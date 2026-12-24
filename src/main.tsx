@@ -63,7 +63,7 @@ async function start(): Promise<void> {
   if (await madeElsewhere()) history.replaceState(null, '', location.pathname + location.search); // the tab beside this one is making it
   if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
-  if (NATIVE && !getSettings().invite) patchSettings({ invite: PUBLIC_CODE });
+  if (NATIVE && getSettings().invite !== PUBLIC_CODE) patchSettings({ invite: PUBLIC_CODE });
   void nativeBoot();
   const kept = cleanTools();
   if (PLAN_WAY) await bootPlans(); // what draws an app made from a description, on a phone that has one or makes one

@@ -177,7 +177,7 @@ export function AppPic({
 }
 
 /** A drawing with styles of its own, in our page itself: it needs no loading. */
-function Drawn({ html, style }: { html: string; style: CSSProperties }) {
+export function Drawn({ html, style }: { html: string; style: CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;

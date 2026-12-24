@@ -439,7 +439,8 @@ def part_comes(browser):
         p.wait(700)
         slow(p, 0.1)
         p.go('pay?w=first')
-        p.page.wait_for_function("() => document.documentElement.dataset.ru === 'in' && !!document.querySelector('.ru') && document.querySelector('.pv-go').getBoundingClientRect().top < innerHeight - 40", timeout=9000)
+        # (Three frames running: between its coming and its first step it is measured where it will end, though that is never drawn, and the tap went to the page under it.)
+        p.page.wait_for_function("() => { const g = document.querySelector('.ru .pv-go'); const ok = document.documentElement.dataset.ru === 'in' && !!g && g.getBoundingClientRect().top < innerHeight - 40; window.__there = ok ? (window.__there || 0) + 1 : 0; return window.__there > 2; }", timeout=9000)
         for _ in range(3):  # it is on its way: on a slow machine it can leave the finger's place between the look and the tap
             b = p.page.locator(sel).bounding_box()
             p.page.mouse.click(b['x'] + b['width'] / 2, min(b['y'] + b['height'] / 2, p.page.viewport_size['height'] - 12))

@@ -5,7 +5,7 @@
 // What it does is what it did. A part is switched as before (lib/features.ts), Undo is the same Undo, and a change is made by Make.tsx: it
 // runs here, unseen, over the app it is for, so its checks, its counting, its reasons to turn something down and its going on after a phone
 // was switched off are all its own. Whatever it has to say (the numbers to call, a no, "It did not finish") it says on its own page.
-import { animate, AnimatePresence, motion, MotionConfig, useMotionValue, useTransform } from 'motion/react';
+import { animate, AnimatePresence, motion, MotionConfig, useIsPresent, useMotionValue, useTransform } from 'motion/react';
 import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../askpics.css';
 import '../customise.css';
@@ -28,10 +28,10 @@ import { cx, uid } from '../lib/util';
 import type { Tool } from '../recipe/types';
 import { Make } from '../screens/Make';
 import { LineIcon } from '../ui/icons';
-import { I } from '../ui/kit';
+import { I, useSheetFocus } from '../ui/kit';
 import { partWord } from './part-names';
 import { AppPic, type Lit, TELL } from './AppPic';
-import { Tile, partName, shortName } from './choice';
+import { Tile, partName, shortName, thingsFor } from './choice';
 
 export type Props = {
   tool: Tool;
@@ -49,6 +49,8 @@ export type Props = {
   fixing: boolean;
   onSend: () => void;
   onIdea: (n: number) => void;
+  /** What one of ours can no longer do once it is changed ('' for every other). */
+  warns: string;
 };
 
 const calm = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,7 +82,7 @@ export default function Customise(o: Props): ReactElement {
   );
 }
 
-function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onSend, onIdea }: Props & { text: string; setText: (t: string) => void }): ReactElement {
+function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onSend, onIdea, warns }: Props & { text: string; setText: (t: string) => void }): ReactElement {
   const stored = useKept(tool.id);
   const html = drawn(stored);
   const [out, setOut] = useState<string[] | null>(null); // the parts that are out by now, a moment before the app itself has them out
@@ -101,21 +103,29 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   const bg = colours[0] || '#ffffff';
   const ask = canAsk && !sent;
   // The tiles: its parts, or what the AI thought of for an app that has none.
-  const some = parts.slice(0, 6);
-  const three = some.length ? [] : ideas.slice(0, 3);
+  // What is wrong ("Not quite right?") is theirs to say: nothing else to choose from there (orders B).
+  const some = fixing ? [] : parts.slice(0, 6);
+  const three = some.length || fixing ? [] : ideas.slice(0, 3);
 
   /* ---------- the app keeps the room above the sheet, so what is at its foot is seen ---------- */
-  const sheet = useRef<HTMLDivElement>(null);
+  const here = useIsPresent();
+  const sheet = useSheetFocus(here); // it takes the focus as it opens, and gives it back to its button as it goes, like every other sheet
+  useEffect(() => {
+    if (!here || sent) return;
+    const key = (e: KeyboardEvent) => void (e.key === 'Escape' && (e.stopPropagation(), onClose()));
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [here, sent, onClose]);
   useLayoutEffect(() => {
     const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
     const el = sheet.current;
     if (!host || !el) return;
-    const fit = () => host.style.setProperty('--cu-h', el.offsetHeight - 14 + lift + 'px');
+    const fit = () => host.style.setProperty('--cu-h', el.offsetHeight - 14 + 'px'); // not the keyboard's height: the app stays as it is and the sheet goes up over its foot, or its tab bar lies over its own numbers
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [lift]);
+  }, []);
   useLayoutEffect(() => {
     const host = root.current?.closest('.ap-hosted') as HTMLElement | null;
     if (!host) return;
@@ -123,12 +133,12 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     const t = window.setTimeout(() => host.classList.add('has-cu'), calm() ? 0 : 380);
     host.classList.add('is-cu');
     const html = document.documentElement;
-    if (!html.dataset.rv) html.dataset.rv = 'cu'; // a new app's tips wait until this is closed, as they do under the reveal (AppFrame.tsx)
+    html.dataset.under = '1'; // an app whose page starts now gets its tips once this is closed (AppFrame.tsx)
     return () => {
       window.clearTimeout(t);
       host.classList.remove('has-cu', 'is-cu');
       host.style.removeProperty('--cu-h');
-      if (html.dataset.rv === 'cu') delete html.dataset.rv;
+      delete html.dataset.under;
     };
   }, []);
   // The keyboard: the sheet goes up by just as much as brings the box over it, and the pictures under the box stay behind the keyboard. An
@@ -263,8 +273,8 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
     then(pictureOf(tool.id, isPlan(stored) ? drawn(prevHtml(tool.id)) : prevHtml(tool.id)), () => (undoApp(tool.id), setOut(null)));
   };
   const can = !!prevHtml(tool.id) && !sent;
-  const both = !!cover?.before;
 
+  const things = thingsFor(some.map((f) => partWord(kind, f.id, f.icon)));
   return (
     <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing')} role="dialog" aria-label="Customise" style={{ ['--turn' as string]: TURN + 'ms', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
       <AnimatePresence>
@@ -280,14 +290,14 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
                 window.setTimeout(settle, TURN);
               }}
             />
-            {cover.before && <Before page={cover.page} onUndo={can ? undo : undefined} onDone={() => setUp(false)} />}
+            {cover.before && <Before page={cover.page} onDone={() => setUp(false)} />}
             {sent && <Sparks />}
           </motion.div>
         )}
       </AnimatePresence>
-      <motion.div ref={sheet} className="cu-sheet" initial={{ y: '100%' }} animate={{ y: -lift }} exit={{ y: '100%' }} transition={PUSH}>
+      <motion.div ref={sheet} tabIndex={-1} className="cu-sheet" initial={{ y: '100%' }} animate={{ y: -lift }} exit={{ y: '100%' }} transition={PUSH}>
         <div className="cu-head">
-          {can && !both ? (
+          {can ? (
             <button type="button" className="cu-round" aria-label="Undo the last change" onClick={undo}>
               <I.undo />
             </button>
@@ -299,12 +309,12 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
             <I.close />
           </button>
         </div>
-        {canAsk && <Say value={text} set={setText} box={field} off={!!sent} typing={typing} onType={setTyping} onSend={send} fixing={fixing} plan={isPlan(stored)} />}
+        {canAsk && <Say value={text} set={setText} box={field} off={!!sent} typing={typing} onType={setTyping} onSend={send} fixing={fixing} warns={warns} plan={isPlan(stored)} />}
         {some.length > 0 && (
           <div className={cx('aq-tiles', 'n' + some.length, sent && 'is-shut')} role="group" aria-label="In your app" inert={!!sent}>
-            {some.map((f) => {
+            {some.map((f, i) => {
               const on = !off.includes(f.id);
-              return <Tile key={f.id} name={partName(kind, f.id, f.label)} says={`${f.label}. ${f.say}`} on={on} off={!on} word={partWord(kind, f.id, f.icon)} onPick={() => flip(f)} />;
+              return <Tile key={f.id} name={partName(kind, f.id, f.label)} says={`${f.label}. ${f.say}`} on={on} off={!on} word={partWord(kind, f.id, f.icon)} thing={things?.[i]} onPick={() => flip(f)} />;
             })}
           </div>
         )}
@@ -360,7 +370,7 @@ function Making(): ReactElement {
 }
 
 /** "Say a change": one line until there is more to say, with the microphone while it is empty and the arrow once it is not. */
-function Say({ value, set, box, off, typing, onType, onSend, fixing, plan }: { value: string; set: (v: string) => void; box: React.RefObject<HTMLTextAreaElement | null>; off: boolean; typing: boolean; onType: (on: boolean) => void; onSend: () => void; fixing: boolean; plan: boolean }): ReactElement {
+function Say({ value, set, box, off, typing, onType, onSend, fixing, warns, plan }: { value: string; set: (v: string) => void; box: React.RefObject<HTMLTextAreaElement | null>; off: boolean; typing: boolean; onType: (on: boolean) => void; onSend: () => void; fixing: boolean; warns: string; plan: boolean }): ReactElement {
   const d = useDictate(value, set, 600);
   const gone = useRef(0);
   useEffect(() => () => window.clearTimeout(gone.current), []);
@@ -380,7 +390,7 @@ function Say({ value, set, box, off, typing, onType, onSend, fixing, plan }: { v
           value={value}
           maxLength={600}
           placeholder={fixing ? 'Say what is wrong' : 'Say a change'}
-          aria-label={fixing ? 'What is not right?' : 'What should change?'}
+          aria-label={fixing ? 'What is wrong?' : 'What should change?'}
           enterKeyHint="send"
           onChange={(e) => set(e.target.value.replace(/\n+/g, ' '))}
           onKeyDown={(e) => {
@@ -402,7 +412,7 @@ function Say({ value, set, box, off, typing, onType, onSend, fixing, plan }: { v
         )}
       </div>
       {/* Where the words go is said while they are being written, and not before (reports/lookask.md says which row). */}
-      {typing && <p className="cu-note">{d.on ? d.say : `Your words and the app go to ${STORE ? 'Claude' : 'our AI'}. What you saved in it does not.`}</p>}
+      {typing && <p className="cu-note">{d.on ? d.say : `Your words and the app go to ${STORE ? 'Claude' : 'our AI'}. What you saved in it does not. ${warns}`}</p>}
     </div>
   );
 }
@@ -429,8 +439,8 @@ function Sparks(): ReactElement {
 }
 
 /** A change has landed: a line crosses the app once, the new behind it, and stays for three seconds to be pulled back (Picsart's own line takes
- *  0.6 seconds, slowing down). Undo stands beside it. */
-function Before({ page, onUndo, onDone }: { page: string; onUndo?: () => void; onDone: () => void }): ReactElement {
+ *  0.6 seconds, slowing down). Undo is where it always is, at the top of the sheet: over the app it lay on the tab they were on. */
+function Before({ page, onDone }: { page: string; onDone: () => void }): ReactElement {
   const at = useMotionValue(0); // how much of it is new, 0 to 1
   const clip = useTransform(at, (v) => `inset(0 ${(1 - v) * 100}% 0 0)`);
   const left = useTransform(at, (v) => v * 100 + '%');
@@ -469,7 +479,6 @@ function Before({ page, onUndo, onDone }: { page: string; onUndo?: () => void; o
       ref={box}
       className={cx('cu-both', held && 'is-held', !there && 'is-coming')}
       onPointerDown={(e) => {
-        if ((e.target as Element).closest('.cu-undo')) return;
         id.current = e.pointerId; // a new finger takes the place of an old one
         window.clearTimeout(timer.current);
         at.stop();
@@ -487,11 +496,6 @@ function Before({ page, onUndo, onDone }: { page: string; onUndo?: () => void; o
       <motion.i className="cu-line" style={{ left }} aria-hidden="true">
         <b />
       </motion.i>
-      {onUndo && (
-        <button type="button" className="cu-undo" onClick={onUndo}>
-          <I.undo /> Undo
-        </button>
-      )}
     </div>
   );
 }

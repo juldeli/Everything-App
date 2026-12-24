@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.89.0';
+export const VERSION = '0.90.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -14,7 +14,10 @@ export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 // first, keeps everything in the phone's own app storage, can remind and buzz, and uses one shared code for the AI,
 // limited per phone by the server.
 export const NATIVE = import.meta.env.VITE_NATIVE === '1';
-export const PUBLIC_CODE = 'app-ios';
+// The TestFlight build is made with a code of its own, out of the build's secrets and never in this repo: the server knows its phones by it.
+export const PUBLIC_CODE: string = (import.meta.env.VITE_NATIVE === '1' && import.meta.env.VITE_LINK_CODE) || 'app-ios';
+/** The TestFlight build, and no other: the App Store's and the web's have none of what hangs on this in them (scripts/ios-check.mjs). */
+export const TESTER: boolean = import.meta.env.VITE_NATIVE === '1' && !!import.meta.env.VITE_LINK_CODE;
 
 // What a link says after the ? (?name=value). Every test switch, the link code and the maker's mark are read here and
 // nowhere else (22 December 2026: Apple allows nothing hidden or dormant in the iPhone app, its rules 2.3.1 and 2.5.19).
@@ -104,10 +107,6 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan';
 // the page closes, so the person's own library is never touched. Nothing is tracked or sent to keep either. Made for
 // Julian to try apps the way they will really sit in his library.
 export const LOOK = !NATIVE && LINK?.says('look') != null;
-// The new look of Calories, Flashcards and Focus, so that none of the three recalls a known app (22 December 2026, row 4.3 of
-// tests/launch.md; kit/draw.py). Only with ?draw=1 on the web link, for the tab until ?draw=0: Julian picks first. None of it is in the
-// iPhone app until then (DRAWN in src/lib/models.ts).
-export const DRAW = !NATIVE && LINK?.kept('draw', 'draw', ['1'], '0') === '1';
 // For filming (23 December 2026, Next round item 46): with ?film=1 the first-time tips wait until a new app has been left once, so nothing of
 // ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
 // until ?film=0; src/lib/film.ts.
@@ -115,17 +114,13 @@ export const FILM = !NATIVE && LINK?.kept('film', 'film', ['1'], '0') === '1';
 // You, built again to the measures of a real one (23 December 2026, screens/You2.tsx): ?you=1 is matched to Cash App's account screen,
 // ?you=2 to the side screen of Apple's Journal. Web link only, for the tab until ?you=0; off for everybody until Julian has looked.
 export const YOU: '' | '1' | '2' = NATIVE ? '' : ((LINK?.kept('you', 'you', ['1', '2'], '0') || '') as '' | '1' | '2');
-// The library and Make another matched piece by piece to real screens (23 December 2026, Julian: "It doesn't look clean at all"). Only on the web
-// link and only for the tab, until he has picked one; none of it is in the iPhone app (scripts/ios-check.mjs).
-//   ?lib=1   the library as Apple Journal's feed, Make another as Apple Music's row of picks
-//   ?lib=2   Flighty's, and Disney+'s
-//   ?lib=3   Apple TV's, and Airbnb's
-//   ?lib=0   back to the one everybody has
+// The library's looks (screens/Lib2.tsx). Everybody picks one with the button beside You, from three apps on. On the web link ?lib= forces one for the tab,
+// whatever they picked and however many apps they have, and there is no button then: 1 pictures, 2 latest, 3 full page. ?lib=0 ends it.
 export const LIB = (NATIVE ? '' : LINK?.kept('lib', 'lib', ['1', '2', '3'], '0') || '') as '' | '1' | '2' | '3';
-// The wait while an app is made, two new ones for Julian to pick from (23 December 2026, on the percentage and the waiting game). With ?wait=1
-// a line comes down over their own app and uncovers it, its height the true percentage; with ?wait=2 their app stands over a sheet with a
-// bar for each step. Web link only, for the tab until ?wait=0; src/pieces/Uncover.tsx.
-export const WAITS = !NATIVE && (LINK?.kept('wait', 'wait', ['1', '2'], '0') as '1' | '2' | '' | undefined);
+// The wait while an app is made (Julian's pick, 23 December 2026, 22:49: B). Their app stands over a sheet with a bar for each step, and what
+// they answered is ticked off as it goes in. For everybody. On the web link ?wait=1 is the one he did not pick, a line that comes down over
+// their app, and ?wait=0 the one before both, for the tab until ?wait=2; src/pieces/Uncover.tsx.
+export const WAITS: '0' | '1' | '2' = NATIVE ? '2' : ((LINK?.kept('wait', 'wait', ['0', '1'], '2') || '2') as '0' | '1' | '2');
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
 export const PRIVACY_URL = SITE + 'privacy.html';

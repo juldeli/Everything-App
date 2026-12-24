@@ -52,7 +52,11 @@ async function pages(out) {
   process.env.VITE_SELFTEST_AUTO = auto ? '1' : '';
   delete process.env.VITE_PREVIEW;
   delete process.env.SINGLE;
-  await build({ root, logLevel: 'error', plugins: open ? control : [], build: { outDir: out, emptyOutDir: true } });
+  // The iPhone build takes the films out of the folder of pictures (vite.config.ts), and the self-test has no pictures (publicDir is off there):
+  // it finds the folder, with nothing in it, and it goes again.
+  const posters = { name: 'no-pictures', enforce: 'pre', generateBundle: () => void mkdirSync(join(out, 'posters'), { recursive: true }) };
+  await build({ root, logLevel: 'error', plugins: [posters, ...(open ? control : [])], build: { outDir: out, emptyOutDir: true } });
+  if (existsSync(join(out, 'posters')) && !readdirSync(join(out, 'posters')).length) rmSync(join(out, 'posters'), { recursive: true });
   if (!readdirSync(join(out, 'assets')).some((f) => f.endsWith('.js') && readFileSync(join(out, 'assets', f), 'utf8').includes('seal-selftest'))) stop('The self-test is not in what was built.');
 }
 

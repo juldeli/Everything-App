@@ -186,7 +186,10 @@ Deno.serve(sized(200_000, headers, async (req: Request) => {
     const why = !hasKey ? 'no_key' : !g ? 'no_code' : !g.ok ? g.why : young;
     // Could not look it up, which is not a no: the phone then keeps the answer it had (askAgain in src/lib/ai.ts).
     const unsure = why === 'server';
-    return reply(req, { ok: !unsure, ...(unsure ? {} : { key: hasKey, ai: !why }), ...(why ? { why } : {}), ...(list ? { blocked: { models: list.models, pages: list.pages } } : {}) });
+    // A TestFlight phone's own few words (20261223_3_testers_page.sql): whether it has been asked its name, what Julian has written to it.
+    const hello = g?.ok && device && code.startsWith('app-tf-') ? await db.rpc('tester_hello', { p_code: code, p_device: device, p_name: typeof body.name === 'string' ? str(body.name, 60) : null, p_seen: Math.max(0, Math.floor(Number(body.seen) || 0)) }) : null;
+    const tester = hello && !hello.error ? hello.data : null;
+    return reply(req, { ok: !unsure, ...(tester ? { tester } : {}), ...(unsure ? {} : { key: hasKey, ai: !why }), ...(why ? { why } : {}), ...(list ? { blocked: { models: list.models, pages: list.pages } } : {}) });
   }
 
   if (ageStop(age, store)) return reply(req, { ok: false, why: 'age' }, 403);

@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect } from 'react';
-import { APP_LINKS, LIB, LOOK, NATIVE, PREVIEW, STORE } from './config';
+import { useEffect } from 'react';
+import { APP_LINKS, LOOK, NATIVE, PREVIEW, STORE } from './config';
 import { peekWish, takeWish } from './lib/make';
+import { MENUS } from './lib/menus';
 import { go, useRoute } from './lib/router';
 import { useStore } from './lib/store';
 import { applyTheme, useTools } from './lib/tools';
@@ -20,16 +21,12 @@ import { shelfOn } from './lib/match';
 import { Ready } from './screens/Ready';
 import { Mine } from './screens/Mine';
 import { Safe } from './screens/Safe';
-import { ToolHost } from './screens/ToolHost';
+import Stage from './screens/Lib2';
 import { You } from './screens/YouSwitch';
 import { AiConsentHost } from './ui/consent';
 import { ConfettiHost, Slab, ToastHost } from './ui/kit';
 import { hearLinks } from './lib/links';
 import { Private } from './screens/Private';
-
-// The library on trial and the app that grows out of its card (?lib=1). Fetched only with the switch. Written out in full, not as NATIVE: only
-// then does the iPhone build never go looking for the file.
-const Stage = import.meta.env.VITE_NATIVE === '1' || !LIB ? null : lazy(() => import('./screens/Lib2'));
 
 export function App() {
   const route = useRoute();
@@ -51,7 +48,7 @@ export function App() {
     if (shut) shelfOn() ? go('ready', undefined, true) : go('new', { k: uid() }, true);
   }, [shut, settings.age, p0]);
   const tool = p0 === 't' ? tools.find((t) => t.id === p1) : undefined;
-  const name = p0 === 'new' ? (NATIVE ? 'ready' : 'builder') : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && (payOn() || (plansHere() && route.q.w === 'plan')) ? 'pay' : p0 === 'ready' && (APP_LINKS || shelfOn()) ? 'ready' : STORE && (p0 === 'mine' || p0 === 'safe') ? p0 : APP_LINKS && p0 === 'm' ? 'link' : 'home';
+  const name = p0 === 'new' ? (NATIVE ? 'ready' : 'builder') : p0 === 'make' ? 'make' : p0 === 't' ? 'tool' : p0 === 'you' ? 'you' : p0 === 'start' ? 'start' : p0 === 'pay' && (payOn() || (plansHere() && route.q.w === 'plan')) ? 'pay' : p0 === 'ready' && (APP_LINKS || shelfOn()) ? 'ready' : STORE && (p0 === 'safe' || (APP_LINKS && p0 === 'mine')) ? p0 : APP_LINKS && p0 === 'm' ? 'link' : 'home';
   // Our terms and rules, to read (the App Store version). Before the age question too, whose line about them leads there.
   const page = STORE && p0 === 'page' && isPage(p1) ? p1 : null;
 
@@ -83,7 +80,7 @@ export function App() {
     <div className="app" id="app" data-jn={NATIVE ? '' : undefined}>
       {page ? (
         <Page key={page} id={page} />
-      ) : askAge ? (
+      ) : askAge || (!NATIVE && MENUS && p0 === 'age') ? (
         <Age />
       ) : shut ? (
         <div className="scr" />
@@ -91,29 +88,24 @@ export function App() {
         <Help />
       ) : !NATIVE && name === 'builder' ? (
         <Builder route={route} />
-      ) : Stage && tools.length > 0 && (name === 'home' || (name === 'tool' && !!tool)) ? (
-        <Suspense fallback={<div className="scr" />}>
-          <Stage tool={tool} route={route} />
-        </Suspense>
+      ) : tools.length > 0 && (name === 'home' || (name === 'tool' && !!tool)) ? (
+        // The library and an open app are one screen: the app grows out of its card and goes back into it (23 December 2026).
+        <Stage tool={tool} route={route} />
       ) : name === 'make' ? (
         <Make key={route.q.k || route.q.edit || 'make'} route={route} />
       ) : name === 'tool' ? (
-        tool ? (
-          <ToolHost key={tool.id} tool={tool} route={route} />
-        ) : (
-          <div className="scr">
-            <div className="k-empty">
-              <div>
-                <p className="h2" style={{ marginBottom: 12 }}>
-                  That tool is not on this device
-                </p>
-                <Slab tone="acc" onClick={() => go('', undefined, true)}>
-                  Go home
-                </Slab>
-              </div>
+        <div className="scr">
+          <div className="k-empty">
+            <div>
+              <p className="h2" style={{ marginBottom: 12 }}>
+                That tool is not on this device
+              </p>
+              <Slab tone="acc" onClick={() => go('', undefined, true)}>
+                Go home
+              </Slab>
             </div>
           </div>
-        )
+        </div>
       ) : name === 'pay' ? (
         <Pay key={route.q.w || 'first'} route={route} />
       ) : name === 'you' ? (
@@ -122,7 +114,7 @@ export function App() {
         firstScreen() || <Start preview />
       ) : name === 'ready' ? (
         <Ready />
-      ) : name === 'mine' ? (
+      ) : APP_LINKS && name === 'mine' ? (
         <Mine />
       ) : name === 'safe' ? (
         <Safe />

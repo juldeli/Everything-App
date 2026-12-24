@@ -1,4 +1,4 @@
-# A card held in the library: Rename opens and is left, Remove asks once more and takes the app away, and the others stay.
+# A card held in the library: what the app is, when it came and what it can use; Report and Rename open and are left, Remove asks once more and takes the app away, and the others stay.
 appId: com.juldeli.everything
 ---
 - runFlow: ../parts/water.yaml
@@ -20,7 +20,19 @@ appId: com.juldeli.everything
 - extendedWaitUntil:
     visible: "Rename"
     timeout: 10000
+- assertVisible: "Added [0-9]+ .*"
+- assertVisible: "Can use what you save in it.*"
 - takeScreenshot: held
+- tapOn: "Report"
+- extendedWaitUntil:
+    visible: "What is wrong with it.*"
+    timeout: 15000
+- takeScreenshot: report
+- tapOn: "Close"
+- longPressOn: "Open Books.*"
+- extendedWaitUntil:
+    visible: "Rename"
+    timeout: 10000
 - tapOn: "Rename"
 - waitForAnimationToEnd:
     timeout: 3000

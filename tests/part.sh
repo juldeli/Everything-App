@@ -9,6 +9,8 @@
 #   bash tests/part.sh native-webkit  the same in one of the two browser engines
 #   bash tests/part.sh apps-3-8       the third of eight shares of our own apps' pages
 #
+# The cloud takes them longest first, and an ordinary push only the ones that what changed can touch: tests/speed.py.
+#
 # It needs a build first: dist/ (npm run build), kit/out (scripts/kit-build.sh) and, for most parts, the iPhone app's pages in $IOS
 # (VITE_NATIVE=1 npx vite build --outDir "$IOS"). What is missing is built.
 set -uo pipefail
@@ -17,17 +19,18 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen)
-CLOUD=(quick main logs live ai apps-{1..10}-10 lint sheet_cover laws crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium tips-webkit listen-chromium listen-webkit)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen game menus askpics ends testers uncover)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..16}-16 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb-{1..2}-2 feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game menus-chromium menus-webkit askpics ends testers uncover)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
 [ "$name" = --cloud ] && { printf '%s\n' "${CLOUD[@]}"; exit 0; }
 
+share='' # "2-3" is the second of three shares: every share together is the whole part, and no share is nothing (tests/speed.py, LONG)
+[[ "$name" =~ ^(.+)-([0-9]+-[0-9]+)$ ]] && { name="${BASH_REMATCH[1]}"; share="${BASH_REMATCH[2]}"; }
 engine=''
 case "$name" in *-chromium | *-webkit) engine="--engine=${name##*-}"; name="${name%-*}" ;; esac
-share=''
-case "$name" in apps-*) share="${name#apps-}"; name=apps ;; esac
+known() { case " $* " in *" ${share:-whole} "*) ;; *) echo "There is no share $share of $name"; exit 2 ;; esac; }
 
 built() { [ -f "$WEB/index.html" ] || npx vite build --logLevel warn --outDir "$WEB" --emptyOutDir; }
 phone() { [ -f "$IOS/index.html" ] || VITE_NATIVE=1 npx vite build --logLevel warn --outDir "$IOS" --emptyOutDir; }
@@ -40,14 +43,14 @@ case "$name" in
   # some minutes). Making and changing an app for less. The iPhone app's own check: nothing hidden in it, its permissions, its locks. Every
   # word in it read against the list of words it may not hold.
   quick)
-    npx tsc --noEmit && npm run check && node scripts/rank-check.mjs && node scripts/server-check.mjs &&
+    python3 tests/speed.py guard && npx tsc --noEmit && npm run check && node scripts/rank-check.mjs && node scripts/server-check.mjs &&
       node scripts/hold-check.mjs && node scripts/abuse-check.mjs --rules && node scripts/cost-check.mjs && node scripts/ios-check.mjs && node scripts/words-check.mjs
     ;;
   # The browser walk, in four parts.
   main) built; PORT=8791 python3 tests/run.py --only-main ;;
   logs) built; PORT=8792 python3 tests/run.py --only-logs ;;
   live) built; PORT=8793 python3 tests/run.py --only-live ;;
-  ai) built; PORT=8794 python3 tests/run.py --only-ai ;;
+  ai) known whole 1-2 2-2; built; PORT=8794 python3 tests/run.py --only-ai ${share:+--size=${share%-*}} ;; # a share: one of its two sizes
   # Every one of our own apps (kit/models): every control tapped two levels deep, and no words out of their box. Those that passed and have
   # not changed since are skipped (tests/apps-pass.json).
   apps)
@@ -65,7 +68,14 @@ case "$name" in
   sheet_cover) python3 tests/sheet_cover.py ;;
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
   # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
-  laws) kit; python3 tests/laws.py ;;
+  laws)
+    known whole 1-3 2-3 3-3; kit
+    case "$share" in
+      1-3) python3 tests/laws.py breaker,exam,same ;;
+      2-3 | 3-3) SHARE="$((${share%-*} - 1))-2" python3 tests/laws.py sweep ;;
+      *) python3 tests/laws.py ;;
+    esac
+    ;;
   # What a fresh look found in calories, habits and meals (22 December), the apps opened as people have them: photos, long names, empty.
   crit) built; kit; PORT=8811 python3 tests/crit.py $engine ;;
   # What brings people back (22 December): real taps from day to day in the eight apps that count days in a row, no app that opens on a
@@ -116,12 +126,28 @@ case "$name" in
   # The way through with a feel of its own (?feel=, on trial, off, web link only; order H): the wait and the reveal; the first screen, the
   # first opening and coming back; the run-up to the price. And none of the three in the iPhone app.
   feel) built; phone; IOS="$IOS" PORT=8953 python3 tests/feel.py $engine ;;
-  feelb) built; phone; PORT=8961 python3 tests/feelb.py --dist="$WEB" --iphone="$IOS" ;;
+  feelb)
+    known whole 1-2 2-2; built; phone
+    some=(); case "$share" in 1-2) some=(words iphone first webkit) ;; 2-2) some=(open back off) ;; esac
+    PORT=8961 python3 tests/feelb.py "${some[@]}" --dist="$WEB" --iphone="$IOS"
+    ;;
   feelc) built; phone; PORT=8971 python3 tests/feelc.py --dist="$WEB" --iphone="$IOS" ;;
   fixwalks2) built; phone; DIST="$WEB" IOS="$IOS" PORT=9051 python3 tests/fixwalks2.py ;;
+  # The looks waiting for his pick (23 December 2026): every app's menu and three questions (?menus=1), the build's questions and Customise as
+  # pictures (?qs=, ?cust=1), and the wait (?wait=).
+  game) python3 tests/game.py $engine ;;
+  menus) built; DIST="$WEB" PORT=9581 python3 tests/menus.py $engine ;;
+  askpics) built; phone; DIST="$WEB" IOS="$IOS" PORT=9531 python3 tests/askpics.py ;;
+  ends) built; phone; DIST="$WEB" PORT=9571 python3 tests/ends.py ;;
+  testers) built; [ -f dist-tester/index.html ] || VITE_LINK_CODE=app-tf-0123456789abcdefg VITE_NATIVE=1 npx vite build --logLevel warn --outDir dist-tester; DIST="$WEB" IOS=dist-tester PORT=9581 python3 tests/testers.py ;;
+  uncover) built; DIST="$WEB" PORT=9591 python3 tests/uncover.py ;;
   # The tips over an app, every picture drawn (23 December 2026): "Show the tips again" in all of our own apps and three the AI wrote, Next to
   # the end; the ring on its button in each picture, one plain fade each way, nothing else that moves; and people who tap fast or turn the phone.
-  tips) built; PORT=9431 python3 tests/tips.py --dist="$WEB" $engine ;;
+  tips)
+    known whole 1-4 2-4 3-4 4-4; built
+    size=(); case "$share" in 1-4) size=(--size=402x874 --light) ;; 2-4) size=(--size=402x874 --dark) ;; 3-4) size=(--size=375x667 --light) ;; 4-4) size=(--size=375x667 --dark) ;; esac
+    PORT=9431 python3 tests/tips.py --dist="$WEB" $engine "${size[@]}"
+    ;;
   # Ready-made against made apps, the dates and words of the plans; then the one free fix (22 December 2026).
   plans2) built; PORT=9111 python3 tests/plans2.py ;;
   freefix) built; PORT=9112 python3 tests/freefix.py ;;

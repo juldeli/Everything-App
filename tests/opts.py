@@ -54,7 +54,6 @@ def walk(page, kind, where):
             if page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click()
             continue
         if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
-        if h == 'Pick its colour': page.locator('.jn-looks.six .jn-look').first.click(); continue
         if h == 'What should it be called?': page.locator('.jn-name').first.click(); continue
         if page.locator('.jn-opts .jn-opt').count():
             page.locator('.jn-opts .jn-opt').first.click(); page.wait_for_timeout(120)

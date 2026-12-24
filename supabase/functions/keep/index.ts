@@ -10,6 +10,8 @@
 //  - put: from the app. A known link code, a phone's random name, a kind from a fixed list, sizes checked, and at most
 //    3,000 rows a day from one phone.
 //  - forget: from the app, when someone stops helping and asks for what they sent to be deleted.
+//  - testers, tester: Julian's other page (public/testers.html), with the same key: what each TestFlight phone has made and spent, and his buttons.
+//    A phone is a number there, never its own name for itself, and nothing anybody typed or saved is in it.
 //  - list, device, app: Julian's page, with the key kept in settings (key 'keep'). list gives everything but the pages
 //    and the usage details; device gives one phone's usage; app gives one version of an app to open.
 //
@@ -93,7 +95,7 @@ Deno.serve(sized(2_000_000, cors, async (req: Request) => {
     const code = clean(b.code, 24);
     if (!KINDS.includes(kind) || device.length < 6) return answer(req, { ok: false, why: 'bad_request' }, 400);
     // The App Store version never sends here (helping() in src/lib/keep.ts), and its code is known to everybody.
-    if (code === 'app-ios' || !(await linkCodes()).has(code)) return answer(req, { ok: false, why: 'unknown_code' }, 403);
+    if (code.startsWith('app-') || !(await linkCodes()).has(code)) return answer(req, { ok: false, why: 'unknown_code' }, 403);
     const since = new Date(Date.now() - 86400000).toISOString();
     const recent = await db.from('kept').select('id', { count: 'exact', head: true }).eq('device', device).gte('at', since);
     if (recent.error) return answer(req, { ok: false, why: 'server' }, 500);
@@ -136,9 +138,19 @@ Deno.serve(sized(2_000_000, cors, async (req: Request) => {
   }
 
   // Everything below is Julian's page, and needs the key.
-  if (!['list', 'device', 'app'].includes(op)) return answer(req, { ok: false, why: 'bad_request' }, 400);
+  if (!['list', 'device', 'app', 'testers', 'tester'].includes(op)) return answer(req, { ok: false, why: 'bad_request' }, 400);
   if (!(await keyOk(b.key))) return answer(req, { ok: false, why: 'no' }, 403);
 
+  if (op === 'tester') {
+    const r = await db.rpc('tester_do', { p_no: Math.floor(Number(b.no) || 0), p_what: str(b.what, 10), p_words: str(b.words, 600) });
+    if (r.error) return answer(req, { ok: false, why: 'server' }, 500);
+    if (r.data !== true) return answer(req, { ok: false, why: 'bad_request' }, 400);
+  }
+  if (op === 'testers' || op === 'tester') {
+    const r = await db.rpc('testers_page');
+    if (r.error || !r.data) return answer(req, { ok: false, why: 'server' }, 500);
+    return answer(req, { ok: true, ...(r.data as Json) });
+  }
   if (op === 'list') {
     // Nothing is kept longer than a year.
     await db.from('kept').delete().lt('at', new Date(Date.now() - KEEP_DAYS * 86400000).toISOString());

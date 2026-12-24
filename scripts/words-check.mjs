@@ -61,6 +61,7 @@ const HOUSE = [
 
 // Text that is allowed to stand, each with its reason: the whole sentence, or a part no other sentence would hold.
 const FINE = [
+  [/^explore=Routines\|/, 'short names of the parts of our workout app; the word is a key, never on a screen'],
   [/^placeholder="–"|" placeholder="–"|data-f="g" placeholder="–"/, 'a dash that stands for an empty box'],
   [/from published shot-tracking data|which your exam board publishes/, 'published by somebody else, and true'],
   [/text PAC to 65075 for a code/, 'what a phone company sends'],

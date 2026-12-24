@@ -34,6 +34,7 @@
     RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   } catch (e) {}
   var BUSY = '.ui-sheet.is-open,.ui-backdrop.is-open,dialog[open],[aria-modal="true"]';
+  var under = false; // one of our own sheets is open with the app above it (Customise): our page says so (ToolHost.tsx)
   var PER = 2; // tips shown together, when they come by themselves
   var VISITS = 2; // times tips may turn up in one visit
   var GAP = 25000; // time between those
@@ -63,6 +64,11 @@
     var d = e.data;
     if (!d || d.__host !== 1) return;
     if (d.id === ASK) return take(d.v);
+    if (d.op === 'under') {
+      under = d.v === true;
+      if (under && open) end(false);
+      return;
+    }
     if (d.op === 'tour' && d.v && typeof d.v === 'object') {
       // "Show the tips again": every tip, at once. One that is up goes first.
       if (open) end(false);
@@ -114,6 +120,7 @@
     if (asked && now - asked > 30000) asked = 0;
     if (rounds >= VISITS || now - since > 1800000) return stop();
     if (document.visibilityState !== 'visible') return;
+    if (under) return; // Customise is open, with the app above it: a tip came up over what was being changed (23 December 2026)
     if (!atOnce && (now - quiet < 1600 || now - since < 1200)) return;
     if (lastEnd && now - lastEnd < GAP) return;
     if (busy()) return;

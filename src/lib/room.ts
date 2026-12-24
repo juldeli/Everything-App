@@ -30,14 +30,14 @@ export function useRoom(on: boolean): void {
     // Whatever scrolls under the finger, from the inside out. One whose words all fit does not count, and there the page would move.
     const scrolls = (from: EventTarget | null): HTMLElement[] => {
       const out: HTMLElement[] = [];
-      for (let e = from instanceof Element ? (from as HTMLElement) : null; e && !e.classList.contains('k-sheet-wrap'); e = e.parentElement)
+      for (let e = from instanceof Element ? (from as HTMLElement) : null; e && !e.matches('.k-sheet-wrap, .cu'); e = e.parentElement)
         if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) out.push(e);
       return out;
     };
     let y = 0;
     const down = (e: TouchEvent): void => void (y = e.touches[0].clientY); // a new touch always takes the place of an old one
     const move = (e: TouchEvent): void => {
-      if (!e.cancelable || e.touches.length > 1 || !(e.target instanceof Element) || !e.target.closest('.k-sheet-wrap')) return;
+      if (!e.cancelable || e.touches.length > 1 || !(e.target instanceof Element) || !e.target.closest('.k-sheet-wrap, .cu')) return;
       const all = scrolls(e.target);
       if (all.some((x) => x.classList.contains('k-sheet-body'))) return; // the sheet itself, which keeps the page out of it by itself
       const by = e.touches[0].clientY - y;

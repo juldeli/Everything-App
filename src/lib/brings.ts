@@ -110,3 +110,9 @@ export function bringsLine(kind: string): string {
   if (!r) return '';
   return `${kind}: ${r.brings.map((b) => SAY[b]).join(', and ')}. ${r.sheet === 'yes' ? 'The sheet at 3, 7, 30 and 100 days.' : r.sheet === 'own' ? 'Milestones of its own, and no sheet.' : 'No milestones.'} ${r.remind ? 'A daily reminder may be offered.' : 'No daily reminder.'}`;
 }
+
+/** For counting who comes back (Next round item 50): the kind of an app, and whether it is one people truly open every day. */
+export const kindTold = (kind: string): { about: string; daily: boolean } => {
+  const about = BRINGS[kind] ? kind : 'other';
+  return { about, daily: BRINGS[about].brings.includes('streak') };
+};

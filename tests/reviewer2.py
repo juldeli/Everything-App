@@ -1074,13 +1074,11 @@ def w8_delete(k):
     w.ready('journal')
     w.tap('Home', wait=2500)
     k.stop('library')
+    no_thanks(w)
     w.tap('You and settings')
-    w.tap('All your mini apps')
-    k.stop('mine')
     w.tap('How your apps are kept safe')
     w.tap('Back')
-    k.must(w.has('My mini apps'), 'Back from the safety page does not lead to My mini apps')
-    w.tap('Back')
+    k.must(w.has('.you'), 'Back from the safety page does not lead to You')
     k.stop('you')
     w.tap('Delete my data')
     k.stop('delete')
@@ -1188,10 +1186,12 @@ def around(k, w):
     w.tap('Close')
     w.tap('Home', wait=2200)
     yield 'library'
+    no_thanks(w)
+    options(w)
+    yield 'held'
+    w.page.keyboard.press('Escape')
+    w.wait(500)
     w.tap('You and settings')
-    w.tap('All your mini apps')
-    yield 'mine'
-    w.tap('Back')
     yield 'you'
     w.tap('Delete my data')
     yield 'delete'
@@ -1271,15 +1271,25 @@ def voice(k, w, name):
     with (SHOTS / f'voice-{k.size}.txt').open('a') as out: out.write(f'\n=== {k.part} {name}\n' + '\n'.join(lines) + '\n')
 
 
-def w9_mine(k):
-    """My mini apps says what each app can use: so must VoiceOver. And the four looks have names."""
-    w = k.phone(planted={**used('app-ios'), **one_app()})
-    w.page.evaluate("location.hash = '#/mine'")
+def no_thanks(w):
+    """The question whether we may count which screens are used comes once, over the library, after the first app (since 23 December 2026)."""
+    if w.has('Can we see which', 2500): w.tap('No thanks')
+
+
+def options(w):
+    """The menu of the first card in the library, by the button VoiceOver finds after it ("Options for NAME"): nobody sees it, so it is pressed as VoiceOver does."""
+    w.page.locator('.h-opt').first.evaluate('(e) => { e.focus({ preventScroll: true }); e.click(); }')
     w.wait(900)
-    k.stop('mine')
-    row = w.page.locator('.mi-open').first
-    said_ = ' '.join([row.get_attribute('aria-label') or row.inner_text(), row.get_attribute('aria-describedby') or ''])
-    k.must('Can use' in said_ or row.get_attribute('aria-describedby'), f'the row shows "{flat(row.inner_text())}", and VoiceOver only says "{said_.strip()}"')
+
+
+def w9_held(k):
+    """The library says what each app can use, under a held card: so must VoiceOver, which cannot hold one. And the four looks have names."""
+    w = k.phone(planted={**used('app-ios'), **one_app()})
+    k.must(w.page.locator('.h-opt').first.get_attribute('aria-label') == 'Options for Words', 'no way to the menu of a card for somebody who cannot hold it')
+    options(w)
+    k.stop('held')
+    menu = w.page.evaluate("() => { const m = document.querySelector('.h-hold'), d = m && document.getElementById(m.getAttribute('aria-describedby')); return m && { name: m.getAttribute('aria-label'), said: d ? d.innerText : '', in: document.activeElement === m }; }")
+    k.must(menu and menu['name'] == 'Options for Words' and 'Added' in menu['said'] and 'Can use' in menu['said'] and menu['in'], f'VoiceOver is given {menu}')
 
 
 def w9_voice(k):

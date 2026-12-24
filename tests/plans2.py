@@ -44,7 +44,7 @@ def drive(p, ms=90000):
             if p.page.locator('.pv, .pl-have, .pl-locked').count(): return False
             if p.page.locator('.jn-look:not(.jn-ghost)').count(): p.page.locator('.jn-look').nth(1).click(timeout=2000)
             elif p.page.locator('.jn-opts .jn-opt').count(): p.page.locator('.jn-opt').first.click(timeout=2000)
-            elif p.page.locator('.jn-looks.six, .jn-fonts').count(): p.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click(timeout=2000)
+            elif p.page.locator('.jn-fonts').count(): p.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click(timeout=2000)
             elif p.page.locator('.jn-foot .k-slab:not(.k-icon)').count(): p.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click(timeout=2000)
         except Exception: pass  # the screen moved on under the finger
         p.wait(150)

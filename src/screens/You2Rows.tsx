@@ -35,8 +35,6 @@ export type RowOf = {
   sheet?: SheetId;
   value?: string;
   danger?: boolean;
-  /** Not one of today's rows. */
-  extra?: boolean;
 };
 export type Group = RowOf[];
 
@@ -188,7 +186,7 @@ function Row({ r, onPress }: { r: RowOf; onPress: () => void }) {
       </span>
     </>
   );
-  const cls = `y-row y2-row${r.danger ? ' y-danger' : ''}${r.extra ? ' is-extra' : ''}`;
+  const cls = `y-row y2-row${r.danger ? ' y-danger' : ''}`;
   if (r.flip)
     return (
       <div className={cls} data-id={r.id}>

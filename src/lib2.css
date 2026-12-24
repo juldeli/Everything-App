@@ -1,5 +1,5 @@
-/* The library matched to real screens (?lib=1, 2 and 3, 23 December 2026; screens/Lib2.tsx). The numbers are Apple Journal's "All Entries" and Apple
-   Music's "Top Picks for You", measured at 402 points wide: docs/notes/our-screens.md, "The library matched to a real screen". */
+/* The library's other looks, the button that picks one, and the way a card turns into its app (screens/Lib2.tsx, LookSheet in screens/Home.tsx). The numbers
+   are measured at 402 points wide: docs/notes/our-screens.md, "The library's looks". */
 
 /* ---------- the page ---------- */
 .lb { --lbp: #f7f7f8; --lbc: #ffffff; --lb2: #6b6b71; --lbs: 0 6px 24px rgba(0, 0, 0, 0.07); background: var(--lbp); padding-top: 0; }
@@ -26,7 +26,6 @@ html[data-dark='1'] .lb .h-barbtn.h-bar .h-box { background: #1c1c1e; box-shadow
 .lb-card { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; border-radius: 16px; background: var(--lbc); box-shadow: var(--lbs); -webkit-tap-highlight-color: transparent; }
 .lb-open { appearance: none; border: 0; background: none; margin: 0; padding: 4px 4px 0; width: 100%; display: block; text-align: left; color: var(--h-ink); font: inherit; border-radius: 16px; cursor: pointer; }
 .lb-pic { position: relative; display: block; aspect-ratio: 354 / 166; border-radius: 12px; overflow: hidden; }
-.lb-pic.is-out { visibility: hidden; }
 .lb-shot { position: absolute; inset: 0; display: block; overflow: hidden; background: #e9e9ee; }
 html[data-dark='1'] .lb-shot { background: #2c2c2e; }
 html[data-dark='1'] .lb-shot::after { content: ''; position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0.1; pointer-events: none; } /* a light picture on a black page glares */
@@ -60,24 +59,46 @@ html[data-dark='1'] .lb-shot::after { content: ''; position: absolute; inset: 0;
 .lb-card.is-hid { filter: grayscale(1); }
 .lb-card.is-hid .lb-pic { opacity: 0.4; }
 
-/* ---------- Make another ---------- */
+/* ---------- a row that swipes ---------- */
 .lb-more { margin: 12px -20px 0; }
 .lb-more h2 { margin: 0 20px 15px; font: 600 20px/25px var(--h-brandf); letter-spacing: -0.015em; color: var(--h-ink); }
 .lb-row { display: flex; align-items: flex-start; gap: 12px; padding: 0 20px 40px; margin-bottom: -40px; overflow: auto hidden; scroll-snap-type: x mandatory; scroll-padding-left: 20px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .lb-row::-webkit-scrollbar { display: none; }
-.lb-post { appearance: none; border: 0; padding: 0; margin: 0; position: relative; flex: none; width: 248px; height: 330px; border-radius: 16px; overflow: hidden; background: #3f3f47; color: #fff; text-align: left; scroll-snap-align: start; scroll-snap-stop: normal; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); -webkit-tap-highlight-color: transparent; cursor: pointer; }
-html[data-dark='1'] .lb-post { background: #2c2c2e; box-shadow: none; }
-.lb-post:active { transform: scale(0.97); }
-.lb-post > img, .lb-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.lb-film { opacity: 0; }
-.lb-film.is-on { opacity: 1; }
-.lb-dusk { position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(to top, rgba(0, 0, 0, 0.46), rgba(0, 0, 0, 0.36) 30%, rgba(0, 0, 0, 0.12) 68%, rgba(0, 0, 0, 0)); }
-.lb-words { position: absolute; left: 16px; right: 16px; bottom: 15px; display: flex; flex-direction: column; gap: 3px; }
-.lb-says { font: 500 14px/18px var(--sys); color: rgba(255, 255, 255, 0.84); }
-.lb-title { font: 600 28px/32px var(--h-brandf); letter-spacing: -0.02em; text-wrap: balance; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.lb-plus { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.94); color: #111; }
 
-/* ---------- version 2: Flighty, and Disney+ ---------- */
+/* ---------- Make another: the row everybody has (Home.tsx) ---------- */
+.lb-next { flex: none; min-width: 0; }
+.lb-next .h-next { margin-top: 0; animation: none; }
+
+/* ---------- the plain list ---------- */
+.lb-list { position: relative; margin: 4px -20px 0; }
+.lb-line { appearance: none; border: 0; background: none; margin: 0; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 60px; padding: 0 20px; text-align: left; color: var(--h-ink); font: inherit; cursor: pointer; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.lb-line + .h-opt + .lb-line::before { content: ''; position: absolute; left: 74px; right: 20px; top: 0; height: 0.5px; background: color-mix(in srgb, var(--h-ink) 16%, transparent); }
+.lb-line:active, .app .lb-line.is-pressing { background: color-mix(in srgb, var(--h-ink) 6%, transparent); }
+.lb-mk { flex: none; width: 40px; height: 40px; border-radius: 11px; overflow: hidden; display: grid; place-items: center; }
+.lb-mk .h-icon2-mark { font-size: 23px; }
+.lb-line .lb-text { flex: 1; min-width: 0; padding: 0; }
+.lb-line .lb-name { font-size: 17px; line-height: 22px; }
+.lb-line .lb-fact { margin-top: 0; font-size: 14px; line-height: 18px; }
+.lb-line .pl-lock { position: static; flex: none; }
+.lb-line.is-hid { filter: grayscale(1); opacity: 0.6; }
+.lb.v4 .lb-next { margin-top: 4px; }
+.app .lb-line.is-held { z-index: 61; background: var(--lbc); border-radius: 18px; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.45); }
+
+/* ---------- picking a look ---------- */
+.h-tops { display: flex; align-items: center; gap: 2px; }
+.h-tops > .h-lookbtn { margin-right: 0; }
+.h-looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; padding: 4px 0 8px; }
+.h-look { appearance: none; border: 0; margin: 0; padding: 0; background: none; color: var(--ink); font: inherit; display: flex; flex-direction: column; align-items: center; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.h-look-pic { --lk-page: #f7f7f8; --lk-card: #ffffff; display: block; box-sizing: border-box; width: 100%; max-width: 92px; aspect-ratio: var(--phone-ar); border-radius: 17% / 8.1%; overflow: hidden; background: var(--lk-page); color: #1b1b1f; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+html[data-dark='1'] .h-look-pic { --lk-page: #000000; --lk-card: #2c2c2e; color: #f2f2f7; }
+.h-look-pic svg { display: block; width: 100%; height: 100%; }
+.h-look:active .h-look-pic { transform: scale(0.97); }
+.h-look-name { margin-top: 9px; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+.h-look-on { margin-top: 6px; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent); display: grid; place-items: center; }
+.h-look[aria-checked='true'] .h-look-on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.h-look[aria-checked='true'] .h-look-pic { box-shadow: 0 0 0 2px var(--ink); }
+
+/* ---------- version 2: Flighty ---------- */
 .lb-tall { position: absolute; inset: 0; overflow: hidden; display: block; }
 .lb-far { position: absolute; inset: -90px; filter: blur(64px) saturate(1.2); opacity: 0.8; }
 .lb-farpage { position: absolute; left: 50%; top: 50%; border: 0; pointer-events: none; transform: translate(-50%, -50%) scale(var(--far, 2.5)); }
@@ -95,7 +116,7 @@ html[data-dark='1'] .lb-hero .lb-tall::after { content: ''; position: absolute; 
 html[data-dark='1'] .lb.v2 { --lbp: #1c1c1e; }
 html[data-dark='1'] .lb.v2 .h-barbtn.h-bar .h-box { background: #2c2c2e; }
 .lb-sheet > .h-top { margin: 0 20px 6px 22px; }
-.lb-sheet .h-lib span { background: color-mix(in srgb, var(--h-ink) 6%, transparent); border-radius: 50%; }
+.lb-sheet :is(.h-lib, .h-lookbtn) span { background: color-mix(in srgb, var(--h-ink) 6%, transparent); border-radius: 50%; }
 .lb.v2 .lb-card { border-radius: 0; background: none; box-shadow: none; }
 .lb.v2 .lb-card + .lb-card::before { content: ''; position: absolute; left: 160px; right: 20px; top: 0; height: 0.5px; background: color-mix(in srgb, var(--h-ink) 16%, transparent); }
 .lb-card.is-row .lb-open { display: flex; align-items: center; height: 115px; padding: 0 20px; }
@@ -104,17 +125,11 @@ html[data-dark='1'] .lb.v2 .h-barbtn.h-bar .h-box { background: #2c2c2e; }
 .lb-card.is-row .lb-dots { right: 12px; bottom: 35.5px; }
 .lb-card.is-row .lb-mark { font-size: 44px; }
 .app .lb.v2 .lb-card.is-held { background: var(--lbc); border-radius: 20px; }
-.lb.v2 .lb-more { margin: 20px 0 0; }
-.lb.v2 .lb-more h2 { margin-left: 22px; }
-.lb.v2 .lb-post { width: calc(100cqw - 51px); height: 470px; border-radius: 22px; scroll-snap-align: center; }
-.lb.v2 .lb-row { gap: 11.5px; padding-left: 25.5px; padding-right: 25.5px; scroll-padding-left: 0; }
-.lb.v2 .lb-more { container-type: inline-size; }
-.lb.v2 .lb-words { left: 22px; right: 22px; bottom: 24px; gap: 5px; }
-.lb.v2 .lb-says { font-size: 17px; line-height: 22px; }
-.lb.v2 .lb-title { font-size: 38px; line-height: 42px; }
-.lb.v2 .lb-plus { width: 40px; height: 40px; right: 16px; top: 16px; }
+.lb.v2 .lb-next { margin: 18px 20px 0; }
 
-/* ---------- version 3: Apple TV, and Airbnb ---------- */
+@media (min-width: 700px) { html[data-native] .lb-tall:not(.is-full, .is-ours) .lb-pic { left: calc(50% - 260px); right: auto; width: 520px; } } /* an iPad: the picture whole, not as wide as the window */
+
+/* ---------- version 3: Apple TV ---------- */
 .h-lib2.lb.v3 > .lb-scroll { padding: 0 0 calc(98px + var(--sb)); gap: 0; }
 .lb.v3 .lb-scroll > .h-top { position: absolute; left: 20px; right: 20px; top: calc(var(--st) + 2px); z-index: 3; margin: 0; pointer-events: none; }
 .lb.v3 .h-top button { pointer-events: auto; color: #fff; }
@@ -135,6 +150,7 @@ html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0,
 .lb-go { display: inline-grid; place-items: center; width: 162px; height: 48px; margin: 18px 56px 0 0; border-radius: 24px; background: #fff; color: #111; font: 600 17px/1 var(--sys); }
 .lb-card.is-full .lb-dots { right: calc(50% - 109px); bottom: 26px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.24); color: #fff; }
 .lb.v3 .lb-more { margin: 26px 0 0; }
+.lb.v3 .lb-next { margin: 22px 20px 0; }
 .lb-card.is-tile { flex: none; width: 248px; scroll-snap-align: start; background: none; box-shadow: none; border-radius: 14px; }
 .lb-card.is-tile .lb-open { padding: 0; }
 .lb-card.is-tile .lb-pic { height: 116px; aspect-ratio: auto; border-radius: 14px; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--h-ink) 12%, transparent); }
@@ -143,17 +159,6 @@ html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0,
 .lb-card.is-tile .lb-fact { display: none; }
 .lb-card.is-tile .lb-dots { bottom: -9px; right: -8px; }
 .lb.v3 .lb-yours .lb-row { padding-bottom: 14px; margin-bottom: -14px; }
-.lb.v3 .lb-post { width: 171px; height: auto; border-radius: 0; background: none; box-shadow: none; overflow: visible; color: var(--h-ink); }
-.lb.v3 .lb-post > img, .lb.v3 .lb-film { height: 163px; border-radius: 20px; object-position: 50% 0; }
-.lb.v3 .lb-post > img { position: relative; }
-.lb.v3 .lb-post::before { content: ''; position: absolute; left: 0; top: 0; width: 171px; height: 163px; border-radius: 20px; background: #d9d9de; }
-.lb.v3 .lb-dusk { display: none; }
-.lb.v3 .lb-words { position: relative; left: 2px; right: auto; bottom: auto; margin-top: 171px; gap: 0; flex-direction: column-reverse; transition: opacity 0.2s linear; }
-.lb.v3 .lb-title { font: 600 14px/19px var(--sys); letter-spacing: 0; }
-.lb.v3 .lb-says { font: 400 13px/18px var(--sys); color: var(--lb2); }
-.lb.v3 .lb-post > img ~ .lb-words { margin-top: 8px; }
-.lb.v3 .is-next .lb-words { opacity: 0; } /* a card that only looks in says nothing yet: half a word is worse */
-.lb.v3 .lb-plus { width: 30px; height: 30px; right: 8px; top: 8px; }
 .lb.v3 .lb-row { gap: 12px; }
 
 /* ---------- a card that turns into its app (Motion's layout move, screens/Lib2.tsx) ---------- */
@@ -169,15 +174,21 @@ html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0,
 .lb-fix { width: 100%; height: 100%; transform-origin: 0 0; display: flex; flex-direction: column; position: relative; }
 .app .lb-over .ap-hb { pointer-events: auto; touch-action: none; } /* it can be pulled down by it */
 .lb-cover { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
-.lb-pic2 { position: absolute; left: 0; width: 100%; aspect-ratio: 354 / 166; }
+.lb-pic2 { position: absolute; left: 0; width: 100%; }
 .lb-coat { position: absolute; inset: 0; background: #e9e9ee; }
 html[data-dark='1'] .lb-coat { background: #2c2c2e; }
-html[data-dark='1'] .lb-cover::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0.1; }
+html[data-dark='1'] .lb-cover:has(.lb-pic2)::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0.1; }
 html[data-dark='1'] .lb-pic2 .lb-shot::after { content: none; }
 .lb-pic2 .lb-shot { background: none !important; }
-.lb-over[data-rest] .lb-cover { visibility: hidden; }
+.lb-card2 { position: absolute; left: 0; top: 0; width: 340px; height: 760px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
+.lb-mk2 { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-shadow: none; }
+i.lb-coat.h-mk { display: block; box-shadow: none; border-radius: 0; }
+/* An app with no picture of it on its card (one that can be locked): its own plain page comes up over the card, and nothing is under it to be seen twice. */
+.lb-over[data-none] { animation: lb-in 0.09s linear; }
+@keyframes lb-in { from { opacity: 0; } }
+.lb-under[data-quiet] .h-bans > .h-ban, .lb-under[data-quiet] .h-next { animation: none; } /* it comes up behind an app: its cards do not rise into place */
 
 @media (prefers-reduced-motion: reduce) {
-  .app .lb-card, .lb-post, .lb-page.is-up { transition: none; }
-  .app .lb-card.is-pressing, .lb-post:active { transform: none; }
+  .app .lb-card, .lb-page.is-up { transition: none; }
+  .app .lb-card.is-pressing { transform: none; }
 }

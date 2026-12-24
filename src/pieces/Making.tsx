@@ -18,6 +18,7 @@ const TOMORROW = 'It starts again tomorrow.';
 const WHY: Record<string, [why: string, then: string]> = {
   network: ['No connection, so no new app just yet.', AGAIN],
   server: ['A new app can’t be made at the moment.', AGAIN],
+  credit: ['New apps are taking longer than usual.', 'We’ll make yours as soon as we can.'],
   off: ['Making new apps is paused for now.', AGAIN],
   budget: ['No more new apps can be made today.', TOMORROW],
   code_limit: ['No more new apps can be made today.', TOMORROW],

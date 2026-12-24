@@ -287,12 +287,15 @@ def running(k):
 
 
 def voice(k):
-    """10. What VoiceOver is given for a row of My mini apps, and for a look."""
+    """10. What VoiceOver is given for a card in the library, which it cannot hold, and for a look."""
     w = k.phone(planted={**used('app-ios'), **one_app()})
-    w.page.evaluate("location.hash = '#/mine'")
     w.wait(900)
-    name = w.page.locator('.mi-open').first.get_attribute('aria-label')
-    k.must(all(x in name for x in ('Open Words', 'Added', 'Can use')), f'a row of My mini apps is read as "{name}"')
+    opt = w.page.get_by_role('button', name='Options for Words', exact=True)
+    k.must(opt.count() == 1, f'{opt.count()} buttons called "Options for Words" in the library')
+    opt.first.evaluate('(e) => { e.focus({ preventScroll: true }); e.click(); }')
+    w.wait(900)
+    said = w.page.evaluate("() => { const m = document.activeElement.closest('.h-hold'); return m ? m.getAttribute('aria-label') + ' ' + document.getElementById(m.getAttribute('aria-describedby')).innerText : ''; }")
+    k.must(all(x in said for x in ('Options for Words', 'Added', 'Can use')), f'the menu of a card is read as "{said}"')
     w.ctx.close()
     fresh()
     w = k.phone()

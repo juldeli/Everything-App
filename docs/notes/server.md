@@ -26,6 +26,8 @@ Supabase project "Everything App" (ref `wzlxbzkpatcvcgdozpmt`, in Julian's own o
 - PostHog's own extras (dead clicks, rage clicks, heatmaps, web vitals) are switched off in `track.ts` and must stay off: PostHog turns them on from its project settings otherwise, and each can carry the words on a tapped button or a web address, which can be something a person typed.
 - Each tester gets a link with a code: `?i=CODE`. Use a code that is not their name. `?owner=1` marks Julian's own device.
 
+- **`wish_end`** (23 December 2026): once for every wish that ends without an app, as its screen is left: `why` (refused, which, busy, budget, device_limit, paused, ai, left_questions, left_wait ...) and `at` (the step), never the words. **`app_make` done and `tool_open`** carry `about` (the kind, `lib/kinds.ts`; a health one says only "health") and `daily` (its row in `brings.ts` has days in a row). Test: `tests/ends.py`.
+
 ## Reading, blocking and telling (0.85, 22 December 2026)
 
 Every app the AI writes is read before it opens: `make`, kind `check` (`make/check.ts`), sends its words to Haiku with the same

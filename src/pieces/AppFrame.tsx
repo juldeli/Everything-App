@@ -247,10 +247,10 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     born.current = Date.now();
     if (!html || off) return;
     // Noted while it starts (lib/guard.ts): crossed out below once it is up, or when it is closed.
-    starting(tool.id);
+    starting(tool.id, 'app');
     // One that stopped everything before is trusted again once it has run for a while, not just started.
     const fine = window.setTimeout(() => isStuck(tool.id) && write(stuckKey(tool.id), false), 20000);
-    return () => (window.clearTimeout(fine), ended(tool.id));
+    return () => (window.clearTimeout(fine), ended(tool.id, 'app'));
   }, [html, off, tool.id]);
   const up = () => {
     sendInset();
@@ -259,7 +259,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     // that, or its numbers would go away and come back. It can be tapped from now on, seen or not.
     window.setTimeout(() => (setLoaded(true), window.setTimeout(() => upRef.current?.(), 240)), under ? 380 : 0);
     if (STORE && !read<boolean>(OPENED, false)) write(OPENED, true); // the question about counting waits for this (ui/consent.tsx)
-    window.setTimeout(() => started(tool.id), 1500);
+    window.setTimeout(() => started(tool.id, 'app'), 1500);
   };
   // What the person brought in while the app was being written, handed over until the app has saved anything of its
   // own (then it is the app's, and the copy here is dropped). Worked out once per version, so the frame never reloads.
@@ -643,8 +643,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const key = 'app-tour:' + tool.id;
         const was = read<TourSeen | null>(key, null);
         if (d.v === 'ask' && typeof d.id === 'number') {
-          // Never under the reveal (?feel=reveal, Reveal in screens/ToolHost.tsx): a new app gets its tips once that has gone.
-          const tell = (): void => void (!NATIVE && document.documentElement.hasAttribute('data-rv') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() && !filming(tool.id) ? unseenTips(html, was) : null }, '*'));
+          // Never under the reveal (?feel=reveal, Reveal in screens/ToolHost.tsx): a new app gets its tips once that has gone. Nor while Customise is open.
+          const tell = (): void => void ((!NATIVE && document.documentElement.hasAttribute('data-rv')) || document.documentElement.hasAttribute('data-under') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() && !filming(tool.id) ? unseenTips(html, was) : null }, '*'));
           tell();
         } else if (d.v === 'seen' && typeof d.k === 'string' && was !== 'off') {
           const had = Array.isArray(was) ? was : [];

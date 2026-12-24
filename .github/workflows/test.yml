@@ -1,5 +1,5 @@
 # The whole test (tests/part.sh), its parts side by side on GitHub's own Linux machines: about half an hour, where one small machine needs half
-# a day (22 December 2026). It costs nothing, because this repository is public. It runs on the branch "try" only: a version is pushed there
+# a day (22 December 2026). An ordinary push runs only the parts that what changed can touch, and a version all of them (24 December). It costs nothing, because this repository is public. It runs on the branch "try" only: a version is pushed there
 # first, and goes to main once every part has passed. What each part said, and the list of our own apps' pages that passed, come back on the
 # branch test-results, because a run's own log cannot be read without signing in to GitHub.
 #
@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write # only to put what came of it on the branch test-results
+  actions: read # how long each machine took
 
 concurrency:
   group: the-whole-test
@@ -47,13 +48,26 @@ jobs:
           path: built.tgz
           retention-days: 3
       - id: parts
-        # "ONLY: name name" in the message tries those parts alone (scripts/try.sh --only="name name"): for the few that failed, once they are mended.
+        # Which parts, longest first (tests/speed.py): those that what changed can touch; all of them when the message says "RELEASE: 0.90.0"; or
+        # "ONLY: name name", for the few that failed, once they are mended.
         run: |
-          only=$(git log -1 --format=%B | sed -n 's/^ONLY: //p')
-          echo "parts=$( ([ -n "$only" ] && echo "$only" || bash tests/part.sh --cloud) | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+          python3 tests/speed.py guard
+          echo "parts=$(python3 tests/speed.py parts)" >> "$GITHUB_OUTPUT"
+  # The two browsers and what they need, fetched once and kept. On 23 December Ubuntu's own store gave them at 25 KB a second: 30 of the 42
+  # minutes of one part were that.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: ~/store
+          key: browsers-${{ env.PLAYWRIGHT }}-${{ env.CHROME }}-1
+      - run: bash scripts/browsers.sh
 
   part:
-    needs: build
+    needs: [build, browsers]
     name: ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
@@ -77,27 +91,21 @@ jobs:
         with:
           name: built
       - run: tar -xzf built.tgz
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/store
+          key: browsers-${{ env.PLAYWRIGHT }}-${{ env.CHROME }}-1
       - name: The two browsers, and letters as wide as an iPhone's
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq fonts-inter
-          pip install -q "playwright==$PLAYWRIGHT" pillow numpy
-          python3 -m playwright install --with-deps chromium webkit
-          # The tests open /usr/bin/google-chrome. The machine's own is the newest Chrome, which keeps a sealed page in a process of its
-          # own, and Playwright's drawn phone (two pixels to a point) does not reach in there: half the size, and no tap arrives. A real
-          # window of that Chrome with a real mouse works (22 December 2026, tests/faults.md). So the tests use the very Chrome they use on
-          # our own machine: Google's build for testing, which also plays our films (Playwright's own cannot).
-          mkdir -p "$HOME/chrome" && cd "$HOME/chrome"
-          curl -sSf -o chrome.zip "https://storage.googleapis.com/chrome-for-testing-public/$CHROME/linux64/chrome-linux64.zip"
-          unzip -q chrome.zip && sudo ln -sf "$HOME/chrome/chrome-linux64/chrome" /usr/bin/google-chrome
-          /usr/bin/google-chrome --version
+        timeout-minutes: 25
+        run: bash scripts/browsers.sh
       - name: ${{ matrix.part }}
         env:
           PART: ${{ matrix.part }}
         run: |
           mkdir -p said
           t=$SECONDS
-          bash tests/part.sh "$PART" > "said/$PART.txt" 2>&1 && echo passed > "said/$PART.how" || echo "did NOT pass" > "said/$PART.how"
+          # No part is longer than 15 minutes (tests/speed.py), so one that says nothing after 25 hangs: it fails then, and does not hold the run (listen-webkit, 24 December: 46 minutes)
+          timeout --kill-after=20 1500 bash tests/part.sh "$PART" > "said/$PART.txt" 2>&1 && echo passed > "said/$PART.how" || echo "did NOT pass" > "said/$PART.how"
           echo "$((SECONDS - t)) seconds" >> "said/$PART.how"
           cp tests/apps-pass.json "said/$PART.pass.json"
           tail -c 6000 "said/$PART.txt"
@@ -111,7 +119,7 @@ jobs:
           retention-days: 7
 
   results:
-    needs: part
+    needs: [build, part]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -123,6 +131,9 @@ jobs:
           path: said
           merge-multiple: true
       - name: Put it all on the branch test-results
+        env:
+          PARTS: ${{ needs.build.outputs.parts }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/test-results.py said out
           cd out

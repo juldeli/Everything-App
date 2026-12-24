@@ -5,12 +5,12 @@
 .app .ap-hosted.has-cu .ap-wrap { margin-bottom: calc(var(--cu-h) + 26px); } /* air between what is at the app's foot and the sheet */
 .app .ap-hosted.has-cu .ap-wrap, .cu-cover { -webkit-mask-image: linear-gradient(#000 calc(100% - 10px), transparent); mask-image: linear-gradient(#000 calc(100% - 10px), transparent); } /* what scrolls under the app's tab bar ends softly, not on a line */
 .ap-hb .hb-cap { transition: opacity .2s; }
-.app .ap-hosted.is-cu, .cu-make { overflow: clip; } /* nothing here may ever be scrolled to: a box that takes the cursor would push the whole screen up */
+.app .ap-hosted.is-cu, .cu-make { overflow-x: visible; overflow-y: clip; } /* nothing here may ever be scrolled to: a box that takes the cursor would push the whole screen up */
 .ap-hosted.is-cu .hb-cap { opacity: 0; pointer-events: none; }
 .ap-hosted.is-cu .ap-tips-again { visibility: hidden; }
 
 /* the sheet: 443 from the top on a phone of 874, corners 14, a soft shadow, and nothing behind it is any darker */
-.cu-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: auto; background: var(--paper); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 28px rgba(0, 0, 0, .12); padding: 6px 16px calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 14px; }
+.cu-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: auto; background: var(--paper); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 28px rgba(0, 0, 0, .12); padding: 6px 16px calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 14px; outline: 0; }
 .cu-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: inherit; margin-top: -1px; }
 html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --card2: #3a3a3c; }
 .cu-head { display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 0 -6px -6px; }
@@ -63,9 +63,7 @@ html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --car
 .cu-new > .aq-app { flex: 1; }
 .cu-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .35); }
 .cu-line b { position: absolute; left: 50%; top: 44%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
-.app[data-jn] .cu-undo { position: absolute; left: 16px; bottom: 26px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 22px; background: #fff; color: #000; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .22); }
-.cu-undo svg { width: 18px; height: 18px; }
-.app:has(.cu-both) .k-toast { visibility: hidden; } /* what the note says is being shown, with Undo beside it */
+.app:has(.cu-both) .k-toast { visibility: hidden; } /* what the note says is being shown, with Undo at the top of the sheet */
 .app:has(.cu) .k-confetti { visibility: hidden; } /* the line is what shows that it is done */
 
 /* the change itself is made by its own screen (Make.tsx), unseen while it works; what it has to say, it says on the whole page */

@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""The wait that uncovers their app (?wait=1), and the scene over a sheet (?wait=2), 23 December 2026: src/pieces/Uncover.tsx, in the real
+"""The wait where their app stands over a sheet (everybody's, Julian's pick of 23 December 2026; way 2 here), and the one he did not pick, where a drawing
+of their page becomes the page (?wait=1): src/pieces/Uncover.tsx, in the real
 built app with our server stood in for. What the AI writes is fed to the page by the test, a piece at a time, so it is known at every
 moment what has really come: neither the number nor the words may say anything else. Screens and sheets move, as they do on a phone.
 
   python3 tests/uncover.py                       everything (needs a build in dist/, or DIST=...; about eight minutes)
-  python3 tests/uncover.py --only=number,rub     only these parts:
-      off       without the switch the wait is the one there was, and nothing of this is fetched
+  python3 tests/uncover.py --only=number,draw    only these parts:
+      off       without a switch the wait is this one, way 2, for everybody; ?wait=0 is the one there was, and nothing of this is fetched
       number    it says what has come (lib/percent.ts, worked out beside it), never goes back, never says 98 or 99, and the line lies as
                 far down as it says; in a silence it stands and nothing at all is drawn; 95, 97 and 100 when they are true
       words     one line, of what has really gone in, no two changes closer than a second and a half, and each fact once
-      rub       a finger rubs the cover clear and it stays clear, through more letters and back from a question; the page never moves
-      ball      28 across, on the line, rolls as letters come and at a tap, never leaves the line; no score
-      lit       a part that is in lights up once, where its own words are on the page
+      draw      under the line lies a drawing of the same page, over it the finished one, and the line is what parts them; no ball, no cover,
+                nothing over the page and nothing that a finger changes
+      cuts      the page begins at its first content and ends between two of its parts, in three apps on two phones; the sheet is as tall as
+                what is in it, from the first letter to the last, and says what they answered in their own words
+      lit       a part that is in lights up once, where its own words are on the page, and never most of the page
       end       the page grows until it is the app: never blank, no second title, no confetti, nothing past its place on the way
       cases     no signal, written again, a fault put right, one of our own with and without extras, a description, a long wait for
                 answers, a phone that is put away and one whose page is gone, turned down, left in the middle
@@ -19,7 +22,7 @@ moment what has really come: neither the number nor the words may say anything e
       calm      with less motion the line and the number move and nothing else
       voice     VoiceOver hears each tenth and no letter; the way out is there
       looks     both, light and dark, at 375x667 and 402x874: the laws of layout, nothing cut, contrast (--pictures=DIR keeps them)
-      iphone    the iPhone app's build holds none of it (IOS=)
+      iphone    the iPhone app has it too, with no switch and no other way (IOS=)
   python3 tests/uncover.py --engine=webkit       in the iPhone's own engine
   python3 tests/uncover.py --film=DIR --way=1    a film of a whole build, for the deck"""
 import json, os, pathlib, re, subprocess, sys, time, traceback
@@ -32,16 +35,16 @@ from sheets import PRO, SE
 
 ROOT, OPT, ONLY = S.ROOT, F.OPT, [x for x in F.OPT.get('only', '').split(',') if x]
 WEBKIT = S.ENGINE == 'webkit'
-FACTS = ['Rub the colour away', 'Usually 2 to 3 minutes', 'You can leave. We keep making it.']
+FACTS = ['Usually 2 to 3 minutes', 'You can leave. We keep making it.']
 SAYS = ['Waiting for your connection', 'Putting one thing right', 'Drawing its look', 'Checking every button', 'Opening it']
 
 # What is on the screen, at every frame it is asked for.
 LOOK = """() => { if (window !== top) return;
   const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((x) => Math.round(x * 100) / 100); };
   window.__un = () => { const over = document.querySelector('.un-over'), in_ = over || document, w = (over ? null : document.querySelector('.jn-waiting')) || over; if (!w) return null;
-    const n = w.querySelector('.un-n number-flow'), s = document.querySelector('.jn-waiting .un-stage'), l = document.querySelector('.jn-waiting .un-line'), b = document.querySelector('.jn-waiting .un-ball');
+    const n = w.querySelector('.un-n number-flow'), s = document.querySelector('.jn-waiting .un-stage'), l = document.querySelector('.jn-waiting .un-line');
     const t = [...document.querySelectorAll('.jn-waiting:not(.un-over *) .un-text')].pop();
-    return { n: n ? n.value : null, h: s ? s.clientHeight : 0, w: s ? s.clientWidth : 0, line: l && s ? l.getBoundingClientRect().y + 2 - s.getBoundingClientRect().y : null, ball: b && s ? [b.getBoundingClientRect().x + 14 - s.getBoundingClientRect().x, b.getBoundingClientRect().y + 14 - s.getBoundingClientRect().y] : null, words: t ? t.textContent : '' }; };
+    return { n: n ? n.value : null, h: s ? s.clientHeight : 0, w: s ? s.clientWidth : 0, line: l && s ? l.getBoundingClientRect().y + 2 - s.getBoundingClientRect().y : null, words: t ? t.textContent : '' }; };
   window.__log = []; let was = '';
   const watch = () => { const f = (window.__feeds || []).filter((x) => ['code', 'edit', 'plan'].includes(x.kind)).pop(), u = __un(), over = document.querySelector('.un-over'), grow = document.querySelector('.un-grow'), app = document.querySelector('.ap-frame');
     const now = { n: u && u.n, words: u && u.words, chars: f ? f.text.length : 0, done: !!(f && f.over), at: location.hash.slice(2, 4), up: !!(app && app.classList.contains('is-loaded')), over: over ? +getComputedStyle(over).opacity : -1, grow: grow && over ? box(grow) : null, sheet: over && over.querySelector('.un-front .un-sheet') ? Math.round(over.querySelector('.un-front .un-sheet').getBoundingClientRect().y) : null, un: !!document.querySelector('.un') };
@@ -81,22 +84,6 @@ def settle(p, js, most=6000, arg=None):
     except Exception: return False
 
 
-def drag(p, points):
-    """A finger over the page. Chromium takes a real touch; the iPhone's engine takes none from outside, so there it is told of one."""
-    if not WEBKIT:
-        c = p.ctx.new_cdp_session(p.page)
-        for i, (x, y) in enumerate(points): c.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-        c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-    else:
-        p.page.evaluate("""(at) => { const e = document.elementFromPoint(...at[0]), say = (t, [x, y]) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
-          say('pointerdown', at[0]); at.slice(1).forEach((x) => say('pointermove', x)); say('pointerup', at[at.length - 1]); }""", points)
-
-
-def clear_at(p, x, y):
-    """Whether the cover is gone at this place of the page (a share of its width and height)."""
-    return p.page.evaluate("([x, y]) => { const c = document.querySelector('.jn-waiting .un-cover'); return c.getContext('2d').getImageData(Math.round(c.width * x), Math.round(c.height * y), 1, 1).data[3]; }", [x, y])
-
-
 def finish(p, c=None):
     """The checks pass, and the app opens."""
     if c: c.push(F.CHECKED); c.end()
@@ -105,17 +92,17 @@ def finish(p, c=None):
 
 # ------------------------------------------------------------------------------------------------------------------------------ the parts
 def part_off(b):
-    asked = []
-    for q in ('', '&wait=0'):
-        real = b.new_context
+    for q, new in (('', True), ('&wait=0', False)):
+        asked = []
         p = F.xmas(b, query='?i=t-secret' + q, hold=('code',))
         p.page.on('request', lambda r: asked.append(r.url))
         p.page.reload(); p.page.wait_for_selector('#app .scr')
-        to_wait(p); f = feed(p); f.push(code_of('xmas')[:9000]); p.page.wait_for_timeout(700)
-        if p.page.locator('.un').count() or not p.page.locator('.jn-wait').count(): fault('off', f'with "{q}" the wait is not the one there was')
+        to_wait(p); f = feed(p); f.push(code_of('xmas')[:9000])
+        p.page.wait_for_selector('.jn-waiting .un2' if new else '.jn-waiting .jn-tick')
+        if bool(p.page.locator('.un').count()) != new or bool(p.page.locator('.jn-wait').count()) == new: fault('off', f'with "{q}" the wait is not {"the new one" if new else "the one there was"}')
+        if bool([u for u in asked if 'ncover' in u]) != new: fault('off', f'with "{q}" the new one was {"not " if new else ""}fetched')
         p.done('off')
-    if [u for u in asked if 'ncover' in u]: fault('off', 'a part of the new one was fetched without its switch')
-    say('off: without the switch, and with ?wait=0, the wait is the one there was and nothing of this is fetched')
+    say('off: without a switch everybody has the app over its sheet; with ?wait=0 the wait is the one there was, and nothing of this is fetched')
 
 
 def part_number(b):
@@ -128,8 +115,8 @@ def part_number(b):
     for i, to in enumerate(cuts):
         f.push(code[n:to]); n = to
         if not settle(p, '(n) => (window.__un() || {}).n === n', 4000, want[i]): fault('number', f'at {to} letters it is {want[i]}, and it says {un(p)["n"]}')
-        if i in (2, 9):  # a silence: it stands, and nothing is drawn
-            p.page.wait_for_timeout(2600)
+        if i in (2, 9):  # a silence, once the words that were still to be said have been (3 seconds and 1.8): it stands, and nothing is drawn
+            p.page.wait_for_timeout(5600)
             p.page.evaluate('() => { window.__asked = 0; }')
             a = un(p); p.page.wait_for_timeout(2500); z = un(p)
             drawn = p.page.evaluate("() => [window.__asked, document.getAnimations().filter((a) => a.playState === 'running').length]")
@@ -189,80 +176,82 @@ def part_words(b):
     say(f'words: one line of what has really gone in, {len(parts)} parts in the last of two apps, never closer than {min(gaps)} ms')
 
 
-def part_rub(b):
-    code = code_of('xmas')
-    p = phone(b, make={'ask': F.ask_lines('xmas', qs=F.LATER)}); to_wait(p, picks=((0,), (0,), (0,))); p.page.wait_for_selector('.un'); f = feed(p); f.push(code[:9000]); p.page.wait_for_timeout(1500)
-    r = p.page.locator('.un-stage').bounding_box()
-    at = lambda x, y: (r['x'] + r['width'] * x, r['y'] + r['height'] * y)
-    if clear_at(p, .5, .75) < 200: fault('rub', 'there is no cover to begin with')
-    where = "() => [scrollX, scrollY, visualViewport.scale, visualViewport.offsetTop, document.querySelector('.un-stage').getBoundingClientRect().y, String(getSelection())]"
-    before = p.page.evaluate(where)
-    drag(p, [at(.2 + i * .05, .75) for i in range(13)])  # a quick finger: thirty points at a time, joined up
-    p.page.wait_for_timeout(200)
-    if any(clear_at(p, .2 + i * .025, .75) for i in range(24)): fault('rub', 'the finger went over it and some of the cover is still there')
-    if clear_at(p, .5, .95) < 200: fault('rub', 'it is clear where no finger was')
-    if p.page.evaluate(where) != before: fault('rub', f'the page moved under the finger: {before} became {p.page.evaluate(where)}')
-    p.page.touchscreen.tap(*at(.5, .9)); p.page.wait_for_timeout(200)
-    if clear_at(p, .5, .9): fault('rub', 'a tap leaves the cover as it was')
-    f.push(code[9000:14000]); p.page.wait_for_timeout(1500)
-    if clear_at(p, .4, .75) or clear_at(p, .5, .9): fault('rub', 'what was rubbed clear is covered again when more has come')
-    p.page.get_by_role('button', name='Change my last answers').click(); p.page.locator('.jn-opt').first.wait_for(); p.page.locator('.jn-opt').nth(1).click()
-    p.page.wait_for_selector('.un'); p.page.wait_for_timeout(900)
-    if clear_at(p, .4, .75) or clear_at(p, .5, .9): fault('rub', 'back from a question, what was rubbed clear is covered again')
-    if 'Rub the colour away' in p.words('.un-words'): fault('rub', 'they are told to rub, and they have')
-    p.done('rub')
-    say('rub: a finger clears the cover where it goes and nowhere else, it stays clear through more letters and back from a question, and the page never moves')
+THINGS = """([a, z]) => { const out = [], bars = [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed').map((e) => e.getBoundingClientRect()).filter((r) => r.height && r.height < innerHeight / 2);
+  const under = (r) => bars.some((q) => q.top < r.bottom && q.bottom > r.top && q.left < r.right && q.right > r.left); /* a row of tabs lies over it, as in the app */
+  document.querySelectorAll('body *').forEach((e) => { if (e.ownerSVGElement) return; const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()), t = e.tagName.toLowerCase(); if (!own && !/^(svg|img|input|button)$/.test(t)) return;
+  const r = e.getBoundingClientRect(), c = getComputedStyle(e); if (r.width < 2 || r.height < 2 || c.visibility === 'hidden' || +c.opacity < .05 || (e.checkVisibility && !e.checkVisibility({ checkOpacity: true, opacityProperty: true })) || r.right <= 0 || r.left >= innerWidth) return; out.push([r.top, r.bottom, own || !!e.placeholder || r.height > 56, (e.textContent || e.placeholder || t).trim().slice(0, 30), under(r), t === 'svg' && r.width >= innerWidth * .85]); });
+  return { first: Math.min(...out.filter((x) => x[2] && x[0] >= a - 1).map((x) => x[0])), through: out.filter((x) => x[0] < z - 1.5 && x[1] > z + 1.5 && !x[4] && (!x[5] || x[1] - x[0] < 120)) }; }"""
 
 
-def part_ball(b):
+def part_draw(b):
     code = code_of('xmas')
-    p = phone(b); to_wait(p); p.page.wait_for_selector('.un'); f = feed(p); f.push(code[:9000]); p.page.wait_for_timeout(1600)
-    size = p.page.evaluate("() => { const e = document.querySelector('.un-ball'); return [e.offsetWidth, e.offsetHeight]; }")
-    if size != [28, 28]: fault('ball', f'it is {size}')
-    a = un(p)
-    if abs(a['line'] - 2 - a['ball'][1] - 14) > 2: fault('ball', f'it is not on the line: its foot is at {a["ball"][1] + 14:.0f} and the line at {a["line"]:.0f}')
-    turned = "() => getComputedStyle(document.querySelector('.un-ball > span')).transform"
-    t0 = p.page.evaluate(turned)
-    f.push(code[9000:17000]); p.page.wait_for_timeout(1600)
-    z = un(p)
-    if z['ball'][0] <= a['ball'][0] or p.page.evaluate(turned) == t0: fault('ball', 'more has come and it did not roll')
-    r = p.page.locator('.un-stage').bounding_box()
-    p.page.evaluate("""() => { window.__path = []; const go = () => { const u = __un(); if (u && u.ball) __path.push([u.ball[0], u.ball[1] - u.line]); if (__path.length < 400) __raf(go); }; go(); }""")
-    p.page.touchscreen.tap(r['x'] + z['ball'][0] - 4, r['y'] + z['ball'][1]); p.page.wait_for_timeout(2600)
-    path = p.page.evaluate('() => __path')
-    far = max(abs(x - z['ball'][0]) for x, _ in path)
-    if far < 40: fault('ball', f'a tap rolled it {far:.0f}')
-    if max(y for _, y in path) - min(y for _, y in path) > 1: fault('ball', 'it left the line: nothing here bounces')
-    if abs(path[-1][0] - z['ball'][0]) > 1: fault('ball', f'it did not come home: {path[-1][0]:.0f}, and it belongs at {z["ball"][0]:.0f}')
-    turns = sum(1 for (a_, _), (b_, _), (c_, _) in zip(path, path[1:], path[2:]) if (b_ - a_) * (c_ - b_) < -.01)
-    if turns > 1: fault('ball', f'it went to and fro {turns} times')
-    if re.search(r'score|best|star|in a row|dropped', p.words('.jn'), re.I) or p.page.locator('.kp').count(): fault('ball', 'there is a score')
-    p.done('ball')
-    say(f'ball: 28 across, on the line; it rolls as letters come, and {far:.0f} along at a tap and home again; no score')
+    p = phone(b); to_wait(p); p.page.wait_for_selector('.un'); f = feed(p); f.push(code[:14000]); p.page.wait_for_timeout(3000)
+    if p.page.locator('.un-ball, .un-cover, .un canvas').count(): fault('draw', 'there is a ball or a cover over the page')
+    fr = [e.content_frame() for e in p.page.query_selector_all('.un-win iframe')]
+    if len(fr) != 2: fault('draw', f'{len(fr)} pages and not a drawing and the finished one')
+    at = "() => [...document.querySelectorAll('body *')].filter((e) => !e.ownerSVGElement && !/^(SCRIPT|STYLE)$/.test(e.tagName)).map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(';')"
+    if fr[0].evaluate(at) != fr[1].evaluate(at): fault('draw', 'the drawing and the finished page are not the same page: a thing stands somewhere else')
+    if [x.evaluate("() => document.documentElement.classList.contains('uw')") for x in fr] != [True, False]: fault('draw', 'the drawing is not under the finished page')
+    filled = fr[0].evaluate("() => [...document.querySelectorAll('body *')].filter((e) => { const c = getComputedStyle(e); return e.ownerSVGElement ? c.fill !== 'none' : !['rgba(0, 0, 0, 0)', getComputedStyle(document.body).backgroundColor].includes(c.backgroundColor) || c.backgroundImage !== 'none'; }).length")
+    if filled: fault('draw', f'{filled} things in the drawing are filled in')
+    u = un(p); clip = p.page.evaluate("() => getComputedStyle(document.querySelector('.un-done')).clipPath")
+    m = re.match(r'inset\(\S+ \S+ ([\d.]+)%', clip)
+    if not m or abs(100 - float(m[1]) - u['n']) > .6: fault('draw', f'it says {u["n"]} and the finished page is cut at {clip}')
+    r = p.page.locator('.un-stage').bounding_box(); a = p.page.screenshot(); p.page.touchscreen.tap(r['x'] + r['width'] / 2, r['y'] + r['height'] * .7); p.page.wait_for_timeout(400)
+    if p.page.screenshot() != a: fault('draw', 'a tap on the page changed something')
+    p.done('draw')
+    say('draw: a drawing of the same page, thing for thing, under the finished one; the line parts them where the number says; nothing lies over the page')
+
+
+def part_cuts(b):
+    seen = []
+    for k in ('xmas', 'sleep', 'urge'):
+        for size in (PRO, SE):
+            for way in (1, 2):
+                at, code = f'cuts, {k}, {size[0]}, wait={way}', code_of(k)
+                p = phone(b, way, k=k, size=size); to_wait(p); p.page.wait_for_selector('.un'); f = feed(p); f.push(code[:3000]); p.page.wait_for_timeout(2200)
+                g = p.page.evaluate("""() => { const s = document.querySelector('.un').style, w = document.querySelector('.un-win').getBoundingClientRect(), e = document.querySelector('.un-sheet'), k = +s.getPropertyValue('--k'); return { a: -parseFloat(s.getPropertyValue('--cut')), h: w.height / k, end: w.bottom, sheet: e && e.getBoundingClientRect().y, foot: e && innerHeight - Math.max(...[...e.querySelectorAll('.un-ans, .un-part')].map((x) => x.getBoundingClientRect().bottom)) }; }""")
+                r = p.page.query_selector('.un-done iframe').content_frame().evaluate(THINGS, [g['a'], g['a'] + g['h']])
+                if r['first'] - g['a'] > 60: fault(at, f'{r["first"] - g["a"]:.0f} of nothing before the first words')
+                if r['through']: fault(at, f'it ends through {[x[3] for x in r["through"]][:3]}')
+                if way == 2:
+                    if not -1 <= g['sheet'] - g['end'] <= 90: fault(at, f'{g["sheet"] - g["end"]:.0f} between the end of the page and the sheet')
+                    if g['foot'] > 60: fault(at, f'{g["foot"]:.0f} of nothing at the foot of the sheet')
+                    for i in range(1, 8):
+                        f.push(code[3000 + (len(code) - 3000) * (i - 1) // 7:3000 + (len(code) - 3000) * i // 7]); p.page.wait_for_timeout(450)
+                        y = p.page.evaluate("() => document.querySelector('.un-sheet').getBoundingClientRect().y")
+                        if abs(y - g['sheet']) > .6: fault(at, f'the sheet moved from {g["sheet"]:.0f} to {y:.0f} as parts went in'); break
+                    said = p.page.locator('.un-ans li').all_inner_texts()
+                    if k == 'xmas' and not said: fault(at, 'nothing they answered is on it')
+                seen.append(round(g['h']))
+                p.done(at)
+    say(f'cuts: {len(seen)} screens of three apps begin at their first content and end between two parts; the sheet is as tall as what is in it and never moves')
 
 
 def part_lit(b):
-    code = code_of('xmas')
-    p = phone(b); to_wait(p); p.page.wait_for_selector('.un'); p.page.wait_for_selector('.un-win iframe'); f = feed(p); p.page.wait_for_timeout(1500)
-    p.page.evaluate("""() => { window.__lits = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => n.classList && n.classList.contains('un-lit') && __lits.push([n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight])))).observe(document.querySelector('.un-top'), { childList: true }); }""")
-    n = 0
-    for i in range(1, 13):
-        f.push(code[n:len(code) * i // 12]); n = len(code) * i // 12
-        p.page.wait_for_timeout(900)
-    lits = p.page.evaluate('() => __lits')
-    if not lits: fault('lit', 'no place on the page lit up')
-    s, k = un(p), p.page.evaluate("() => +getComputedStyle(document.querySelector('.un-stage')).getPropertyValue('--k')")
-    fr = p.page.query_selector('.un-win iframe').content_frame()
-    for x, y, w, h in lits:
-        if x < 0 or y < 0 or x + w > s['w'] + 1 or y + h > s['h'] + 1: fault('lit', f'a light past the page: {[x, y, w, h]}')
-        # What stands there: words, or what a drawn button or an empty box is called.
-        words = fr.evaluate("([x, y, w, h]) => [...document.body.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(), q = Math.min(r.right, x + w) - Math.max(r.left, x), v = Math.min(r.bottom, y + h) - Math.max(r.top, y); return r.width && q > r.width / 2 && v > r.height / 2; }).map((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(' ') + ' ' + (e.getAttribute('aria-label') || '') + (e.getAttribute('placeholder') || '')).join(' ')", [x / k, y / k, w / k, h / k])
-        if not words.strip(): fault('lit', f'a light where there is nothing on the page: {[x, y, w, h]}')
-    p.page.wait_for_timeout(2200)
-    if p.page.evaluate("() => { const e = document.querySelector('.un-lit'); return e ? +getComputedStyle(e).opacity : 0; }") > .02: fault('lit', 'a light stays on')
-    if len(lits) > 11: fault('lit', f'{len(lits)} lights for the parts of one app')
-    p.done('lit')
-    say(f'lit: {len(lits)} parts lit up once, each where it is on the page, and went out')
+    code, seen = code_of('xmas'), []
+    for way in (1, 2):
+        p = phone(b, way); to_wait(p); p.page.wait_for_selector('.un'); p.page.wait_for_selector('.un-win iframe'); f = feed(p); p.page.wait_for_timeout(1500)
+        p.page.evaluate("""() => { window.__lits = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => n.classList && n.classList.contains('un-lit') && __lits.push([n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight])))).observe(document.querySelector('.un-top'), { childList: true }); }""")
+        n = 0
+        for i in range(1, 13):
+            f.push(code[n:len(code) * i // 12]); n = len(code) * i // 12
+            p.page.wait_for_timeout(900)
+        lits = p.page.evaluate('() => __lits')
+        if not lits: fault('lit', 'no place on the page lit up')
+        k, cut, wide, t, z = p.page.evaluate("() => { const s = document.querySelector('.un').style, w = document.querySelector('.un-win'); return [...['--k', '--cut'].map((x) => parseFloat(s.getPropertyValue(x))), w.offsetWidth, w.offsetTop, w.offsetTop + w.offsetHeight]; }")
+        fr = p.page.query_selector('.un-done iframe').content_frame()
+        for x, y, w, h in lits:
+            if x < 0 or y < t - 1 or x + w > wide + 1 or y + h > z + 1: fault('lit', f'a light past the page, wait={way}: {[x, y, w, h]}')
+            if h > (z - t) * .42: fault('lit', f'a light round most of the page, wait={way}: {[x, y, w, h]}')
+            # What stands there: words, or what a drawn button or an empty box is called.
+            words = fr.evaluate("([x, y, w, h]) => [...document.body.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(), q = Math.min(r.right, x + w) - Math.max(r.left, x), v = Math.min(r.bottom, y + h) - Math.max(r.top, y); return r.width && q > r.width / 2 && v > r.height / 2; }).map((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(' ') + ' ' + (e.getAttribute('aria-label') || '') + (e.getAttribute('placeholder') || '')).join(' ')", [x / k, (y - t) / k - cut, w / k, h / k])
+            if not words.strip(): fault('lit', f'a light where there is nothing on the page: {[x, y, w, h]}')
+        p.page.wait_for_timeout(2200)
+        if p.page.evaluate("() => { const e = document.querySelector('.un-lit'); return e ? +getComputedStyle(e).opacity : 0; }") > .02: fault('lit', 'a light stays on')
+        if len(lits) > 11: fault('lit', f'{len(lits)} lights for the parts of one app')
+        p.done('lit'); seen.append(len(lits))
+    say(f'lit: {seen[0]} parts lit up once in the first, {seen[1]} over the sheet, each where it is on the page, and went out')
 
 
 def part_end(b):
@@ -390,8 +379,6 @@ def part_calm(b):
     p = phone(b, calm=True, hold=('code', 'check')); to_wait(p); p.page.wait_for_selector('.un'); f = feed(p); f.push(code[:9000]); p.page.wait_for_timeout(1500); a = un(p)
     f.push(code[9000:20000]); p.page.wait_for_timeout(3200); z = un(p)
     if z['n'] <= a['n'] or z['line'] <= a['line']: fault('calm', 'the line and the number stand still')
-    r = p.page.locator('.un-stage').bounding_box(); p.page.touchscreen.tap(r['x'] + z['ball'][0], r['y'] + z['ball'][1]); p.page.wait_for_timeout(200)
-    if abs(un(p)['ball'][0] - z['ball'][0]) > 1: fault('calm', 'the ball rolls at a tap')
     if p.page.locator('.un-lit svg').count(): fault('calm', 'there are sparks')
     f.push(code[20000:]); f.end(); c = feed(p, 'check'); p.page.wait_for_timeout(1200); p.page.evaluate('() => { window.__log = []; window.__watch(); }'); finish(p, c)
     wide = {round(x['grow'][2]) for x in log(p) if x['grow'] and x['over'] > 0}
@@ -415,7 +402,7 @@ def part_voice(b):
 
 
 CUT = """() => { const out = [], app = document.querySelector('.app').getBoundingClientRect();
-  document.querySelectorAll('.un-n, .un-text > span, .un-list span, .un-bars, .un-win').forEach((e) => { const r = e.getBoundingClientRect(), at = e.className || e.parentElement.className; if (!r.width) return;
+  document.querySelectorAll('.un-n, .un-text > span, .un-ans span, .un-what b, .un-name, .un-bars, .un-win').forEach((e) => { const r = e.getBoundingClientRect(), at = e.className || e.parentElement.className; if (!r.width) return;
     if (r.bottom > app.bottom - (e.closest('.un2') && e.matches('.un-win') ? 0 : 10) || r.right > app.right + .5 || r.left < app.left - .5) out.push('off the page: ' + at + ' "' + e.textContent.slice(0, 40) + '"');
     if (e.closest('.un-words') && (r.right > app.right - 14 || r.left < app.left + 14)) out.push('its words run to the edge: "' + e.textContent + '"'); });
   const w = document.querySelector('.un:not(.un2) .un-win'); if (w) { const r = w.getBoundingClientRect(), n = document.querySelector('.un-n').getBoundingClientRect(), c = document.querySelector('.scr-top button').getBoundingClientRect(); if (r.width < app.width * .9) out.push('the page is ' + r.width + ' wide'); if (n.top < r.bottom + 4) out.push('the number is ' + (n.top - r.bottom) + ' under the page'); if (c.bottom > r.top) out.push('the way out is over the page'); }
@@ -427,10 +414,10 @@ def states(b, size, way, dark):
     code, look = code_of('xmas'), 1 if dark else 0
     p = phone(b, way, size=size, hold=('code', 'check')); to_wait(p, look=look); p.page.wait_for_selector('.un'); f = feed(p); p.page.wait_for_timeout(1500)
     yield p, 'start'
-    f.push(code[:15000]); p.page.wait_for_timeout(9500); yield p, 'half way'
-    f.push(code[15000:]); f.end(); p.page.wait_for_timeout(2500); yield p, 'checks'
+    f.push(code[:9300]); p.page.wait_for_timeout(9500); yield p, 'under way'
+    f.push(code[9300:]); f.end(); p.page.wait_for_timeout(2500); yield p, 'checks'
     p.done(f'looks, {size[0]}')
-    p = phone(b, way, size=size, make={'ask': F.ask_lines('xmas', must=F.LONG, qs=F.LATER, name='Our Whole Flat’s Christmas')}); to_wait(p, look=look, picks=((0, 1), (0, 1), (0,))); p.page.wait_for_selector('.un'); f = feed(p); f.push(code[:22000]); p.page.wait_for_timeout(9500)
+    p = phone(b, way, size=size, make={'ask': F.ask_lines('xmas', must=F.LONG, qs=F.LATER, name='Our Whole Flat’s Christmas')}); to_wait(p, look=look, picks=((0, 1), (0, 1), (0,))); p.page.wait_for_selector('.un'); f = feed(p); f.push(code[:23500]); p.page.wait_for_timeout(9500)
     yield p, 'long lines and a button'
     p.done(f'looks, {size[0]}, long')
 
@@ -456,18 +443,29 @@ def part_looks(b):
 
 def part_iphone(b):
     if not (S.IOS / 'index.html').exists(): return S.wait_for('iphone', 'no build of the iPhone app (IOS=)')
-    held = [f.name for f in S.IOS.rglob('*') if f.suffix in ('.js', '.css') and re.search(r'un-over|un-cover|number-flow|Rub the colour|wait-at', f.read_text(errors='ignore'))]
-    if held: fault('iphone', f'the iPhone app holds some of it: {held}')
-    say('iphone: none of it is in the iPhone app')
+    held = {w: [f.name for f in S.IOS.rglob('*') if f.suffix in ('.js', '.css') and w in f.read_text(errors='ignore')] for w in ('un-over', 'number-flow', 'wait-at')}
+    if not all(held.values()): fault('iphone', f'the iPhone app does not hold it: {held}')
+    code = code_of('xmas')
+    p = F.xmas(b, at='ios/', query='', hold=('code', 'check'))
+    p.page.evaluate(LOOK); to_wait(p); p.page.wait_for_selector('.jn-waiting .un2'); f = feed(p); f.push(code); f.end()
+    c = feed(p, 'check'); p.page.wait_for_function("() => window.__un().n === 95", timeout=30000)
+    p.page.evaluate('() => window.__watch()'); finish(p, c)
+    if p.page.locator('.un, .un-over, .ap-reveal').count(): fault('iphone', 'something of the wait is still there')
+    ns = [x['n'] for x in log(p) if x['n'] is not None]
+    if ns != sorted(ns) or not [x for x in log(p) if x['grow'] and x['up']]: fault('iphone', f'the page did not grow into the app: {ns}')
+    p.done('iphone')
+    say('iphone: the iPhone app has the same wait with no switch, and it ends in the app')
 
 
 def film(b, out, way):
     """A whole build, sped up, and then its last seconds as fast as they are: a frame at a time (Film in tests/feel.py)."""
     out.mkdir(parents=True, exist_ok=True)
     code, n = code_of('xmas'), 0
-    f = F.Film(b, f'wait{way}', out, f'?i=t-secret&wait={way}', {'ask': F.ask_lines('xmas'), 'design': F.design_of('xmas')}, ('code', 'check'))
+    f = F.Film(b, f'wait{way}', out, f'?i=t-secret&film=1&wait={way}', {'ask': F.ask_lines('xmas'), 'design': F.design_of('xmas')}, ('code', 'check'))
     to_wait(f.h); f.p.wait_for_selector('.un'); c = feed(f.h); f.p.wait_for_timeout(1800)
     f.hold(); f.wait(.6)
+    # Motion gives an animation a start of its own, which would run by the real time between two pictures: here it waits to be moved on.
+    f.p.evaluate("() => { const A = Element.prototype.animate; Element.prototype.animate = function (...x) { const a = A.apply(this, x); if (!this.closest('.un, .un-over')) return a; a.pause(); Object.defineProperty(a, 'startTime', { get: () => null, set() {} }); return a; }; }")
     f.on, f.n, f.left = True, 0, 0.0
     f.wait(.8)
 
@@ -476,19 +474,9 @@ def film(b, out, way):
         for _ in range(round(seconds * 5)):
             to = min(len(code), n + rate // 5); c.push(code[n:to]); n = to; f.wait(.2)
     write(3)
-    if way == 1:
-        r = f.p.locator('.un-stage').bounding_box(); x, y = r['x'] + 60, r['y'] + r['height'] * .8
-        f.p.mouse.move(x, y); f.p.mouse.down()
-        for i in range(36):
-            f.p.mouse.move(x + 250 * (i / 35), y + 22 * (1 if i % 12 < 6 else -1) * (i % 6) / 5); f.wait(1 / 30)
-            if i % 6 == 5: c.push(code[n:n + 700]); n += 700
-        f.p.mouse.up(); write(1.4)
-        u = f.p.evaluate("() => { const r = document.querySelector('.jn-waiting .un-ball').getBoundingClientRect(); return [r.x + 10, r.y + 14]; }")
-        f.p.mouse.click(*u); write(1.4)
+    write(2.4)
     while n < len(code): write(.2, 5200)
     c.end(); k = feed(f.h, 'check'); f.wait(2)
-    # Motion gives an animation a start of its own, which would run by the real time between two pictures: here it waits to be moved on.
-    f.p.evaluate("() => { const A = Element.prototype.animate; Element.prototype.animate = function (...x) { const a = A.apply(this, x); if (!this.matches('.un-grow, .un-sheet')) return a; a.pause(); Object.defineProperty(a, 'startTime', { get: () => null, set() {} }); return a; }; }")
     f.on = False  # not all of the checks: they are as long as the machine is slow
     for _ in range(90):  # the unseen check goes on by its own time
         if f.p.evaluate("() => (document.querySelector('.jn-waiting .un-text') || {}).textContent !== 'Putting one thing right'"): break

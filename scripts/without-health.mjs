@@ -77,8 +77,7 @@ export const withoutHealth = () => {
       return { code: text, map: null };
     },
     writeBundle() {
-      const dir = join(out, 'gallery');
-      for (const f of readdirSync(dir)) if (GONE.has(f.replace(/^(?:ex|s)-|\.\w+$/g, ''))) rmSync(join(dir, f), { force: true });
+      for (const dir of ['gallery', 'posters'].map((d) => join(out, d))) for (const f of readdirSync(dir)) if (GONE.has(f.replace(/^(?:ex|s)-|\.\w+$/g, ''))) rmSync(join(dir, f), { force: true });
     },
   };
 };

@@ -23,8 +23,9 @@ import feel as F
 import sheets as S
 from sheets import PRO, SE, fault, say
 
-PLAIN = '?i=t-secret'
-FEEL = '?i=t-secret&feel=wait,reveal'
+# The game stands in the older wait, which only ?wait=0 still shows (everybody's has none: pieces/Uncover.tsx, 23 December 2026).
+PLAIN = '?i=t-secret&wait=0'
+FEEL = PLAIN + '&feel=wait,reveal'
 SIZES = [s for s in (SE, PRO) if F.OPT.get('size', str(s[0])) == str(s[0])]
 
 # Where the ball is, taken from the game's own drawing (the ball is the one thing it moves its pen to), and for every touch what the very

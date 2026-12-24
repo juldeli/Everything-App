@@ -203,8 +203,13 @@ def p_laws(b):
     for W, H, _ in SIZES[:5]:
         for dark in (False, True):
             w = pad(b, (W, H), dark)
-            for hash in ('', 'ready', 'start', 'you', 'mine', 'page/terms', 'sheet'):
-                if hash == 'sheet':
+            for hash in ('', 'ready', 'start', 'you', 'held', 'page/terms', 'sheet'):
+                if hash == 'held':
+                    w.go('')
+                    w.wait(900)
+                    w.page.locator('.h-ban').first.dispatch_event('contextmenu')
+                    w.page.wait_for_selector('.h-hold-facts')
+                elif hash == 'sheet':
                     w.enter('water1')
                     w.page.locator('.ap-hb button').nth(-2).click()
                 else: w.go(hash)
@@ -291,7 +296,7 @@ def p_four(b):
     # The first screen and the library: every idea there is, seen by their pictures and words.
     w = new(b, PAD, n.Writer(), site=site).plant([(i, nm, n.model(k)) for i, nm, k in APPS[:1]])
     w.wait(800)
-    for hash in ('', 'start', 'mine', 'safe', 'page/terms', 'page/rules', 'page/privacy', 'page/help'):
+    for hash in ('', 'start', 'safe', 'page/terms', 'page/rules', 'page/privacy', 'page/help'):
         w.go(hash)
         t = w.page.evaluate("() => [...document.querySelectorAll('.scr, .scr *')].map((e) => [e.getAttribute('aria-label') || '', e.getAttribute('data-key') || '', e.placeholder || '', e.style.backgroundImage || ''].join(' ')).join(' ') + document.querySelector('.scr').innerText")
         for x in names:
@@ -303,7 +308,7 @@ def p_four(b):
         f = w.enter(k + '1')
         if len(f.evaluate('() => document.body.innerText')) < 40: fault('four: ' + k, 'one that was here already no longer opens')
     close(w, 'four: theirs')
-    print('four: three ages, twelve searches, eight pages, and the four themselves on a phone that has them', flush=True)
+    print('four: three ages, twelve searches, seven pages, and the four themselves on a phone that has them', flush=True)
 
 
 def shots(b):

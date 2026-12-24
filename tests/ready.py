@@ -271,6 +271,7 @@ LAST = [
 # Every address but our own is blocked, and what the server would say is played by the test: nothing here can reach the
 # live app's server, its AI or its tracking.
 import functools, http.server, json, os, pathlib, re, socketserver, sys, threading  # noqa: E402
+import looks  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = pathlib.Path(os.environ.get('DIST', ROOT / 'dist'))
@@ -695,9 +696,9 @@ def part_shows(browser):
             if p.page.locator('.k-consent').is_visible(): p.page.click('.k-consent button:has-text("Not now")')
         seen = p.page.query_selector('.scr.ap iframe.ap-frame').content_frame().evaluate("() => document.body.innerText")
         if 'team' in seen.lower() or 'Your day' not in seen or 'Get today' not in seen: fault('iPhone, the morning brief', f'"Your team" can never fill in there, and it opens with their own day and one button for the weather and the news: {seen[:160]!r}')
-        p.page.click('.hb-change')
-        p.page.wait_for_timeout(400)
-        if 'team' in p.page.inner_text('.k-sheet').lower(): fault('iPhone, the morning brief', 'Customise offers a part that can never fill')
+        looks.customise(p.page)
+        parts = p.page.evaluate("() => [...document.querySelectorAll('.cu .aq-tile')].map((e) => e.getAttribute('aria-label') + ' ' + e.innerText)")
+        if len(parts) < 3 or 'team' in ' '.join(parts).lower(): fault('iPhone, the morning brief', f'Customise offers a part that can never fill: {parts}')
         p.done('iPhone, no signal')
         say('shows: the iPhone build: under 13 (26 apps, none of the six left off, nothing sent), 13 to 17 (29 apps) and no signal (32 apps)')
     else:

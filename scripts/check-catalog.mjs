@@ -517,8 +517,9 @@ try {
         same('a hidden toast lets taps through, a shown one takes them', [/\.ui-toast \{[^}]*pointer-events: none/.test(kitCss), /\.ui-toast\.is-open \{[^}]*pointer-events: auto/.test(kitCss)], [true, true]);
         // Life in the drawing and calm words (16 December, from Julian's video of five "AI slop" skills): the fourteen apps
         // given a small living movement keep it, and no ready-made app's words end in an exclamation mark.
+        // (Focus since its new look of 24 December: the potter's wheel turns while the clock runs.)
         for (const id of ['habits', 'focus', 'quit', 'sleep', 'running', 'baby', 'flashcards', 'golf', 'countdown', 'calories', 'budget', 'periods', 'pregnancy', 'chores'])
-          same(`the ready-made ${id} app keeps a drawing that moves`, /class="ui-(sway|wave|bob|twinkle|breathe|heave|blink|orbit)\b/.test(readFileSync(root + `kit/models/${id}.html`, 'utf8')), true);
+          same(`the ready-made ${id} app keeps a drawing that moves`, /class="ui-(sway|wave|bob|twinkle|breathe|heave|blink|orbit)\b|animation: fo-turn/.test(readFileSync(root + `kit/models/${id}.html`, 'utf8')), true);
         same('the living movements are in the kit, and still under Reduce Motion and in tests', [/@media \(prefers-reduced-motion: no-preference\) \{\s*\.ui-sway/.test(kitCss), /html\.ui-still \.ui-sway/.test(kitCss)], [true, true]);
         for (const id of MODEL_IDS) {
           const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');
@@ -667,7 +668,7 @@ try {
       same('other names', named.alt, ['Recall', 'Flipside', 'Cram']);
       same('what the named app has', named.has, ['Flashcards', 'Learn', 'Test']);
       same('no other names, none', readBrief('{"t":"app","name":"T","kind":"k"}\n', true).alt, []);
-      const { renameApp, accentsFor, hueName, frameDoc: frame } = await server.ssrLoadModule('/src/lib/make.ts');
+      const { renameApp, frameDoc: frame } = await server.ssrLoadModule('/src/lib/make.ts');
       same(
         'a picked name replaces the AI\'s, in capitals too, but not inside words or code names',
         renameApp('<title>Deckhand</title><h1>DECKHAND</h1><p>Deckhand, your sets.</p><script>let deckhandSets=1;host.get("Deckhands")</script>', 'Deckhand', 'Flipside'),
@@ -691,24 +692,16 @@ try {
         same(`an app renamed to ${name} still runs, with its name in it`, said, `Welcome to ${name}|${name} export|${name.toUpperCase()}`);
         same(`and ${name} comes out again as it went in`, renameApp(named, name, 'Deckhand'), page);
       }
-      const six = accentsFor('#4255ff');
-      same('six colours, its own first, all different', [six.length, six[0].name, six[0].hex, new Set(six.map((x) => x.name)).size], [6, 'Its own', '#4255ff', 6]);
-      same('a white accent gets ready colours', accentsFor('#ffffff').map((x) => x.hex).slice(0, 3), ['#ffffff', '#4255ff', '#16a34a']);
-      same('colour names', ['#4255ff', '#e11d48', '#16a34a', '#ffffff'].map(hueName), ['Blue', 'Red', 'Green', 'White']);
       same('a picked colour is laid over the accent', [frame('<!doctype html><html><head></head><body></body></html>', false, undefined, null, null, '#16a34a').includes(':root{--accent:#16a34a !important}'), frame('<!doctype html><html><head></head><body></body></html>', false, undefined, null, null, 'red;}body{x').includes('--accent')], [true, false]);
       // Colours that read (13 December, night): a neon lime picked for an app on a cream page could hardly be seen.
       {
         const { readable, contrast, shownAccent, readBrief: rb } = await server.ssrLoadModule('/src/lib/make.ts');
         const cream = '#fff6e8';
         const lime = readable('#9fff1a', cream);
-        same('a neon lime on cream is made to read, and stays a green', [contrast(lime, cream) >= 3, ['Lime', 'Green'].includes(hueName(lime))], [true, true]);
+        same('a neon lime on cream is made to read', contrast(lime, cream) >= 3, true);
         same('a colour that already reads is left exactly as it is', [readable('#4255ff', '#f6f7fb'), readable('#ffd166', '#103b2c'), readable('#ffffff', '#110033', 7)], ['#4255ff', '#ffd166', '#ffffff']);
         same('a pale colour on a dark page is made lighter, not darker', contrast(readable('#2a3a2a', '#0b1020'), '#0b1020') >= 3, true);
         same('anything that is not a colour is left alone', [readable('red', cream), readable('#9fff1a', 'cream')], ['red', '#9fff1a']);
-        const offered = accentsFor('#ff7a1a', cream);
-        same('every colour offered for a cream look reads on it, all different', [offered.length, offered.every((x) => contrast(x.hex, cream) >= 3), new Set(offered.map((x) => x.hex)).size], [6, true, 6]);
-        same('every colour offered for a dark look reads on it', accentsFor('#7c5cff', '#0d1b2a').every((x) => contrast(x.hex, '#0d1b2a') >= 3), true);
-        same('a warm page is offered a cool colour first, a green page a pink one', [['Blue', 'Sky', 'Teal', 'Indigo'].includes(accentsFor('#ff7a1a', cream)[1].name), ['Pink', 'Violet', 'Red'].includes(accentsFor('#2d6a4a', '#e9efe9')[1].name)], [true, true]);
         const lk = rb('{"t":"look","id":"l1","name":"Level up","line":"Bright","bg":"#fff6e8","card":"#ffffff","ink":"#c9b8a6","acc":"#ff7a1a","acc2":"#ffcd1f","font":"round","corner":"pill"}\n', true).looks[0];
         same('a look always reads: text at 7 to 1, the accent at 3 to 1, the second accent left as it is', [contrast(lk.ink, lk.bg) >= 7, contrast(lk.acc, lk.bg) >= 3, lk.acc2, lk.bg, lk.card], [true, true, '#ffcd1f', '#fff6e8', '#ffffff']);
         const page = '<!doctype html>\n<!--\nNAME: Urge Log\nIDEA: x\nPALETTE: #fff6e8, #ff7a1a, #ffffff\n-->\n<html><head></head><body></body></html>';
@@ -749,12 +742,12 @@ try {
         const { stepsFor, keepQs } = await server.ssrLoadModule('/src/lib/kinds.ts');
         const { noneOf } = await server.ssrLoadModule('/src/lib/make.ts');
         const B = (o) => ({ name: 'x', kind: '', like: '', sort: '', copy: '', ...o });
-        const pick = (st) => [st.sort, st.copy, st.look, st.font, st.colour, st.lookQs];
-        same('a named game gets no look, font or colour questions', pick(stepsFor(B({ kind: 'american football game', sort: 'game', copy: 'Retro Bowl', like: 'Retro Bowl' }), 'make me retro bowl')), ['game', 'Retro Bowl', false, false, false, 0]);
+        const pick = (st) => [st.sort, st.copy, st.look, st.font, st.lookQs];
+        same('a named game gets no look, font or colour questions', pick(stepsFor(B({ kind: 'american football game', sort: 'game', copy: 'Retro Bowl', like: 'Retro Bowl' }), 'make me retro bowl')), ['game', 'Retro Bowl', false, false, 0]);
         same('a copy the AI names that is not in their words does not count', stepsFor(B({ sort: 'tracker', copy: 'MyFitnessPal' }), 'a calorie tracker').copy, '');
-        same('a game with nothing named gets no app look cards and one look question', pick(stepsFor(B({ kind: 'basketball game' }), 'a basketball game')), ['game', '', false, false, false, 1]);
-        same('an app keeps its look cards, font and colour', pick(stepsFor(B({ kind: 'tap counter' }), 'a tally counter')), ['tracker', '', true, true, true, 0]);
-        same('a named app of another kind gets no look questions either', pick(stepsFor(B({ kind: 'flashcards', sort: 'learning', like: 'Quizlet, Anki' }), 'make me a quizlet')).slice(1, 5), ['Quizlet', false, false, false]);
+        same('a game with nothing named gets no app look cards and one look question', pick(stepsFor(B({ kind: 'basketball game' }), 'a basketball game')), ['game', '', false, false, 1]);
+        same('an app keeps its look cards and font, and is asked for no colour', pick(stepsFor(B({ kind: 'tap counter' }), 'a tally counter')), ['tracker', '', true, true, 0]);
+        same('a named app of another kind gets no look questions either', pick(stepsFor(B({ kind: 'flashcards', sort: 'learning', like: 'Quizlet, Anki' }), 'make me a quizlet')).slice(1, 4), ['Quizlet', false, false]);
         same('the AI\'s look questions are kept only as many as the kind allows', keepQs([{ ask: 'How should the game look?' }, { ask: 'How should it be drawn?' }, { ask: 'Which mode?' }], 1).map((q) => q.ask), ['How should the game look?', 'Which mode?']);
         {
           // Twenty typed starts (20 Dec 2026, Julian: "planner for school" was offered a board game and a tiny town).
@@ -1202,7 +1195,7 @@ try {
     }
     if (ours('') || ours('<!doctype html><html><head><title>Water</title></head><body>Water</body></html>')) problems.add('a page the AI wrote is taken for one of ours');
     const uses = (id) => reach(readFileSync(join(root, `kit/models/${id}.html`), 'utf8')).join(', ');
-    if (uses('water') !== 'what you save in it' || uses('running') !== 'what you save in it, where you are') problems.add(`what "My mini apps" says our own apps can use has changed: water "${uses('water')}", running "${uses('running')}"`);
+    if (uses('water') !== 'what you save in it' || uses('running') !== 'what you save in it, where you are') problems.add(`what the library says our own apps can use has changed: water "${uses('water')}", running "${uses('running')}"`);
 
     // The address an app store's reviewer, or anybody, writes to is one address everywhere.
     if (!readFileSync(join(root, 'public/support.html'), 'utf8').includes(`mailto:${OUR_EMAIL}`)) problems.add(`the email in the app (${OUR_EMAIL}, lib/report.ts) is not the one on the support page`);

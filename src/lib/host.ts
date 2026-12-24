@@ -1,7 +1,7 @@
 // Everything a mini app may ask our page for: one fixed list in the build (22 December 2026, row 1.5 of tests/launch.md; App
 // Review Guideline 4.7.2: a mini app gets nothing from the phone that we have not said it may have). pieces/AppFrame.tsx answers
-// what is here and nothing else, the page "How your apps are kept safe" (screens/Safe.tsx) is drawn from it, and so is what "My
-// mini apps" (screens/Mine.tsx) says each app can use. npm run check reads AppFrame.tsx and fails when it answers something that is not
+// what is here and nothing else, the page "How your apps are kept safe" (screens/Safe.tsx) is drawn from it, and so is what is said
+// under a held card in the library about what each app can use (HoldFacts in screens/Home.tsx). npm run check reads AppFrame.tsx and fails when it answers something that is not
 // here, or something here is not answered. TO ADD ONE: a row here, in plain words, and its answer in AppFrame.tsx.
 //
 // Some of it is only for our own apps, as they come in the build. So the other half of this file says which those are: ours().
@@ -40,7 +40,7 @@ export type HostRow = {
   part: 'use' | 'small';
   /** One of the line icons (ui/icons.tsx), for the first kind. */
   icon?: string;
-  /** What "My mini apps" says an app can use, when it is worth saying there. */
+  /** What the library says an app can use (hold its card), when it is worth saying there. */
   can?: string;
   /** How one of our own pages asks for it, so that list says what each of them really uses. */
   by?: RegExp;
@@ -182,7 +182,7 @@ export function hostSays(op: unknown, html: string): 'yes' | 'no' | 'none' {
 }
 
 /**
- * What "My mini apps" says about an app. One of ours: what its page really asks for, as we wrote it. One made with AI: all that
+ * What the library says an app can use, under its held card. One of ours: what its page really asks for, as we wrote it. One made with AI: all that
  * our page would let it use, because nobody can promise which of it a page like that will ask for. One our own code drew from a
  * description (`drawn`, lib/plans.ts) keeps things, and takes a photo when it has a place for one: AppFrame.tsx tells it no to the rest.
  */

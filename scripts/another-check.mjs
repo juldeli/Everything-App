@@ -3,6 +3,7 @@
 //   two of every five come from what the person has already made, three are the most popular and the best we can show off
 //   every one of the best three is an app we make well: a ready-made one, or an idea with a picture of the real thing
 //   ten at least for everybody who can see a row, no idea and no kind of app twice, and nothing they have already
+//   every idea that fits them, not the first twenty: the row goes on to the last of them before it begins again
 //   nothing about calories, weight or fasting under 18, whatever their apps are called
 //   in the App Store version nothing about health until their own words or an app of theirs are about that very thing (row 9.5)
 //
@@ -34,7 +35,7 @@ let split = { theirs: 0, all: 0 };
 for (const store of [false, true]) {
   const server = await createServer({ root, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] }, ...(store ? { define: { 'import.meta.env.VITE_NATIVE': '"1"' } } : {}) });
   try {
-    const { cardsFor, cardImg } = await server.ssrLoadModule('/src/lib/examples.ts');
+    const { cardsFor } = await server.ssrLoadModule('/src/lib/examples.ts');
     const { has } = await server.ssrLoadModule('/src/lib/rank.ts');
     const { IDEAS } = await server.ssrLoadModule('/src/lib/ideas.ts');
     const { write } = await server.ssrLoadModule('/src/lib/store.ts');
@@ -47,7 +48,7 @@ for (const store of [false, true]) {
       if (new Set(list.map((c) => c.kind)).size !== list.length || new Set(list.map((c) => c.words)).size !== list.length) bad(`${say}: an idea twice: ${words}`);
       for (const k of has(p.made)) if (list.some((c) => c.kind === k)) bad(`${say}: they have ${k} already`);
       for (const c of list) {
-        const picture = root + 'public/' + cardImg(c.key).replace(/^\//, '');
+        const picture = root + `public/posters/${c.key}.webp`;
         if (!existsSync(picture)) bad(`${say}: "${c.words}" has no picture (${picture})`);
         if (c.from === 'best' && !c.model && !c.pic) bad(`${say}: "${c.words}" is neither ready-made nor an idea with a picture`);
         if (c.model && !IDEAS.some((i) => i.model === c.model && i.key === c.key)) bad(`${say}: "${c.words}" would open the wrong app`);
@@ -66,12 +67,12 @@ for (const store of [false, true]) {
     };
     for (const p of ALL) {
       write('settings', { age: p.age });
-      const list = cardsFor({ made: p.made, age: p.age }, 20);
+      const list = cardsFor({ made: p.made, age: p.age }, 99);
       const goes = has(p.made).length > 0;
       // Somebody whose app the phone cannot read may still get what sits nearest to it, or nothing: both are right.
       const n = look(p, list, goes || list.some((c) => c.from === 'theirs'));
       if (goes) split = { theirs: split.theirs + n, all: split.all + 10 };
-      if (JSON.stringify(cardsFor({ made: p.made, age: p.age }, 20)) !== JSON.stringify(list)) bad(`${at}, ${p.who}: two different lists for the same person`);
+      if (JSON.stringify(cardsFor({ made: p.made, age: p.age }, 99)) !== JSON.stringify(list)) bad(`${at}, ${p.who}: two different lists for the same person`);
     }
     // Every ready-made app and every idea by itself, and every two of the ready-made ones: ten cards for each, at both ages. (With four
     // apps there is no room for a row on any phone.)

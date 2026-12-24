@@ -12,6 +12,7 @@ the clock, the grey bar, the screen staying on), and how much room it says it ke
 Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
 import functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
+import looks
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = pathlib.Path(os.environ.get('DIST', '/tmp/native-dist'))
@@ -572,7 +573,7 @@ def t_build(b, e, s):
     ok('Question b' in w.page.inner_text('.scr-body'), 'the answer given meanwhile was lost: ' + w.page.inner_text('.scr-body')[:80])
     ok(held().count(True) > ons and held()[-1] is False, f'the screen should be held on again while it is drawn, and let go while it waits for them: {held()}')
     w.page.locator('.jn-opt').first.click()
-    for _ in range(3):  # the font, the colour, the name
+    for _ in range(2):  # the font, the name
         w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
         w.wait(500)
     w.page.wait_for_selector('.ap-frame', timeout=30000)
@@ -638,19 +639,17 @@ def t_counter(b, e, s):
       return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('<!doctype html>\\n<!--\\nNAME: Words\\n-->\\n<html><head>\\n<style>\\nbody{}\\n')); } })); }; }""")
     w.go('t/aiapp1')
     w.wait(900)
-    w.page.click('.hb-change')
-    w.wait(400)
-    w.page.fill('.k-sheet textarea', 'make it green')
-    w.page.locator('.k-sheet button', has_text=re.compile('^(Change|Rewrite) it$')).click()
-    upto(w, '.mk-status')
-    w.wait(900)
-    said = w.page.inner_text('.mk-status')
+    looks.customise(w.page)
+    looks.say(w.page, 'make it green')
+    upto(w, '.cu.is-making')
+    w.page.wait_for_function("() => { const s = document.querySelector('.mk-status'); return s && s.textContent.trim(); }")  # unseen: the count that is not to be read out
+    said = looks.heading(w.page)
     ok(said.strip() and 'line' not in said, 'the wait for a change says nothing, or speaks of lines (row 9.4): ' + said)
     said = w.page.evaluate(live)
     ok(said and 'line' not in said and 'takes a minute' not in said, 'the count is read out: ' + said)
     ok([c[1].get('on') for c in w.calls('EverythingShell.awake')][-1:] == [True], 'the screen is not kept on while a change is written')
-    w.page.click('button[aria-label="Stop"]')
-    w.wait(500)
+    w.page.click('.cu-head [aria-label="Stop"]')
+    looks.made(w.page)
     ok([c[1].get('on') for c in w.calls('EverythingShell.awake')][-1:] == [False], 'the screen is still kept on after Stop')
     return w
 
@@ -681,7 +680,7 @@ def t_clock(b, e, s):
             upto(w, '.jn-opt')
             w.page.locator('.jn-opt').first.click()
             w.wait(400)
-        for _ in range(3):
+        for _ in range(2):
             w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
             w.wait(250)
         upto(w, '.jn-waiting', 4000)
@@ -716,32 +715,29 @@ def t_focus(b, e, s):
     w = Phone(b, e, s).plant([('water1', 'Water', model('water'))], hash='t/water1')
     w.wait(900)
     at = "(() => { const a = document.activeElement; return [a.className || a.tagName, a.textContent.trim().slice(0, 20), getComputedStyle(a).outlineStyle, a.matches(':focus-visible')]; })()"
-    w.page.tap('.hb-change')
-    w.wait(500)
+    looks.customise(w.page, tap=True)
     a = w.page.evaluate(at)
-    ok('k-sheet' in a[0] and a[2] == 'none', f'the sheet did not take the focus, or shows a ring: {a}')
-    w.page.locator('.k-sheet .k-icon').tap()
-    w.wait(500)
+    ok(w.page.evaluate("!!document.activeElement.closest('.cu')") and a[2] == 'none', f'Customise did not take the focus, or shows a ring: {a}')
+    looks.close(w.page, tap=True)
     a = w.page.evaluate(at)
     ok('hb-change' in a[0], f'the focus did not go back to the button: {a}')
     ok(a[2] == 'none', f'a ring is drawn round the button after a tap: {a}')
     # One sheet opened from another: closing it leads back to the button that opened the first.
     w.plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='t/aiapp1')
     w.wait(900)
-    w.page.tap('.hb-gear')
-    w.wait(400)
-    w.page.locator('.k-sheet button:has-text("Report this app")').tap()
+    looks.menu(w.page, tap=True)
+    looks.row(w.page, 'Report this app').tap()
     w.wait(500)
     ok('k-sheet' in w.page.evaluate(at)[0], f'the second sheet did not take the focus: {w.page.evaluate(at)}')
     w.page.locator('.k-sheet .k-icon').tap()
     w.wait(500)
     ok('hb-gear' in w.page.evaluate(at)[0], f'after a sheet opened from a sheet the focus is lost: {w.page.evaluate(at)}')
-    # A box to type in keeps it: "What should change?", which an app made with AI has.
-    w.page.tap('.hb-change')
-    w.wait(600)
+    # A box to type in keeps it: the one in Customise, which an app made with AI has. (It opens with the app in view and no keyboard.)
+    looks.customise(w.page, tap=True)
+    w.page.locator('.cu-box textarea').tap()
+    w.page.wait_for_selector('.cu.is-typing')
     ok(w.page.evaluate('document.activeElement.tagName') == 'TEXTAREA', 'the box in the sheet lost the focus to the sheet')
-    w.page.keyboard.press('Escape')
-    w.wait(500)
+    looks.close(w.page, tap=True)
     # By keyboard, the ring is there to be seen.
     w.go('you')
     for _ in range(12):
@@ -957,12 +953,13 @@ def t_edges(b, e, s):
         upto(w, '.jn-opt')
         w.page.locator('.jn-opt').first.click()
         w.wait(400)
-    for _ in range(3):
+    for _ in range(2):
         w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
         w.wait(300)
-    upto(w, '.jn-waiting .kp')
-    w.wait(400)
-    ok(w.page.evaluate(low, '.kp') >= foot, f"the game on the waiting screen ends {w.page.evaluate(low, '.kp')} points from the foot, under the home bar")
+    upto(w, '.jn-waiting .un-sheet')
+    # The sheet goes on behind the home bar; the last thing on it does not (it was the game, until 23 December).
+    last = "() => Math.round(innerHeight - Math.max(...[...document.querySelectorAll('.un-part, .un-ans li, .jn-waiting .scr-foot button')].map((e) => e.getBoundingClientRect().bottom)))"
+    ok(w.page.evaluate(last) >= foot and w.page.evaluate(low, '.un-sheet') == 0, f"the last thing on the waiting screen ends {w.page.evaluate(last)} points from the foot, under the home bar, and its sheet {w.page.evaluate(low, '.un-sheet')}")
     return w
 
 

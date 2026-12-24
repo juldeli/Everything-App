@@ -84,7 +84,8 @@ def sweep(only=None):
     found = {}
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for name in pages():
+        mine, of = [int(x) for x in os.environ.get('SHARE', '1-1').split('-')]  # a share of the pages, in the cloud (tests/part.sh)
+        for name in pages()[mine - 1::of]:
             if only and not any(name.startswith(o) for o in only):
                 continue
             for (w, h) in SIZES:
@@ -325,6 +326,8 @@ SAME = js_of('src/lib/laws.ts', 'SAME_JS')
 STYLES = 14  # the calorie app's own count, measured 22 December (all tabs, with example content)
 # Apps that had more than that when the law was written: they may lose styles, never gain any.
 BASE = json.load(open(os.path.join(ROOT, 'tests/styles-base.json')))
+# A redrawn app (kit/models/*-draw.html) may have as many as the app it is a new drawing of, and no more.
+most_of = lambda app: max(STYLES, BASE.get(app.removesuffix('-draw'), 0))
 
 
 def same_app(pg, plant=None, most=STYLES):
@@ -355,7 +358,7 @@ def sameness(only=None):
             ctx = b.new_context(device_scale_factor=1)
             ctx.clock.install(time=CLOCK)
             pg = page_of(ctx, name, 390, 784)
-            r = same_app(pg, most=max(STYLES, BASE.get(name.replace('-demo.html', ''), 0)))
+            r = same_app(pg, most=most_of(name.replace('-demo.html', '')))
             counts[name] = r['styles']
             for f in r['faults']:
                 if f"{name.replace('.html', '')}|{f['law']}|{f['at']}" in ALLOW:
@@ -384,17 +387,17 @@ def sameness(only=None):
 
 
 if __name__ == '__main__':
-    what = sys.argv[1] if len(sys.argv) > 1 else 'all'
+    what = sys.argv[1] if len(sys.argv) > 1 else 'all'  # or some of them: breaker,exam,same
     bad = 0
-    if what in ('breaker', 'all'):
+    if 'breaker' in what or what == 'all':
         c, t, m = breaker()
         bad += len(m)
-    if what in ('exam', 'all'):
+    if 'exam' in what or what == 'all':
         c, t, m = exam()
         bad += len(m)
-    if what in ('sweep', 'all'):
+    if 'sweep' in what or what == 'all':
         bad += sweep(sys.argv[2:] or None)
-    if what in ('same', 'all'):
+    if 'same' in what or what == 'all':
         bad += sameness(sys.argv[2:] or None)
     print('EXIT', 1 if bad else 0)
     sys.exit(1 if bad else 0)

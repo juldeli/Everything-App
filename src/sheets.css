@@ -1,5 +1,5 @@
 /* The App Store version's own screens and marks (22 December 2026): the line "Made for you with AI.", the report sheet and the line where a
-   reported app was, the screens that say no, "How your apps are kept safe" and "My mini apps". Everything's own black and white
+   reported app was, the screens that say no, "How your apps are kept safe" and what is said under a held card in the library. Everything's own black and white
    (the colours come from .app[data-jn] in styles.css). Nothing here changes a screen the web link has. */
 
 /* ---- the line in a made app's menu, under Report ---- */
@@ -50,15 +50,15 @@ html[data-dark='1'] .app[data-jn] .ap-fault { --paper: #1c1c1e; --card: #2c2c2e;
 .app[data-jn] .ap-fault .k-slab { height: 44px; padding: 0 18px; font-size: 16px; }
 
 /* ---- How your apps are kept safe ---- */
-.app[data-jn] .sf-scr .scr-body, .app[data-jn] .mi-scr .scr-body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(28px + var(--sb)); }
+.app[data-jn] .sf-scr .scr-body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(28px + var(--sb)); }
 .sf { display: block; }
 .app[data-jn] .sf p { margin: 0 2px; font-size: 16px; line-height: 1.45; color: var(--ink); text-wrap: pretty; }
 .app[data-jn] .sf p + p { margin-top: 10px; }
 .app[data-jn] .sf .sf-lead { padding-top: 6px; font-size: 19px; line-height: 1.4; font-weight: 600; letter-spacing: -0.01em; }
 .sf-h { margin: 0 2px; padding: 26px 0 8px; font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
 .app[data-jn] .sf .sf-under { padding-bottom: 10px; font-size: 15px; color: var(--ink2); }
-.sf-list, .mi-list { list-style: none; margin: 0; padding: 0 0 0 14px; border-radius: 16px; background: var(--paper); overflow: hidden; }
-html[data-dark='1'] .sf-list, html[data-dark='1'] .mi-list { background: #1c1c1e; }
+.sf-list { list-style: none; margin: 0; padding: 0 0 0 14px; border-radius: 16px; background: var(--paper); overflow: hidden; }
+html[data-dark='1'] .sf-list { background: #1c1c1e; }
 /* Over an app the page runs on under the sheet's foot, so it is plain that there is more of it. */
 .app[data-jn] .k-sheet:has(.sf) { padding-bottom: 0; overflow: hidden; }
 .app[data-jn] .k-sheet:has(.sf) .sh-body { padding-bottom: calc(24px + var(--sb)); }
@@ -74,24 +74,27 @@ html[data-dark='1'] .sf-list, html[data-dark='1'] .mi-list { background: #1c1c1e
 .sf-text b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
 .is-small .sf-text b { font-size: 16px; font-weight: 500; }
 
-/* ---- My mini apps ---- */
-.app[data-jn] .mi-lead { flex: none; margin: 0 2px; padding: 4px 0 14px; font-size: 16px; line-height: 1.4; color: var(--ink2); text-wrap: balance; }
-.mi-list { flex: none; }
-.mi-row { position: relative; display: flex; align-items: center; }
-.mi-row + .mi-row::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--sep); }
-.mi-open { appearance: none; flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 13px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; transition: opacity 0.12s; }
-.mi-open:active, .mi-report:active { opacity: 0.5; }
-.mi-mark { flex: none; width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center; }
-.mi-scr .mi-mark.h-mk { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(0, 0, 0, 0.1) !important; }
-html[data-dark='1'] .mi-scr .mi-mark.h-mk { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28) !important; }
-.mi-mark .h-icon2-mark { font-size: 24px; text-shadow: none; }
-.mi-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mi-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; }
-.mi-name b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
-.mi-line { font-size: 15px; line-height: 1.35; color: var(--ink); text-wrap: pretty; }
-.mi-small { font-size: 14px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
-.mi-report { appearance: none; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--ink2); -webkit-tap-highlight-color: transparent; }
-.mi-safe { appearance: none; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; margin: 16px 0 0; padding: 0 14px; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); font: inherit; font-size: 17px; text-align: left; }
-html[data-dark='1'] .mi-safe { background: #1c1c1e; }
-.mi-safe svg { flex: none; width: 16px; height: 16px; color: var(--ink3); }
-.mi-safe:active { opacity: 0.6; }
+/* ---- under a held card in the library: what the app is, when it came, what it can use, and the buttons (HoldMenu in screens/Home.tsx) ---- */
+/* The card, its lift, the blur and the round buttons are as they were (styles.css). The padding only tells the code where the clock and the home bar are. */
+.h-hold.is-store { padding: var(--st) 0 var(--sb); outline: none; }
+/* The bar at the foot goes under the blur with everything else: the menu may need its room, and the bar lay over the buttons. */
+.h-lib2:has(.h-hold.is-store) > .scr-body { z-index: 2; }
+.is-store .h-hold-act.is-danger .h-hold-lab { color: #c8281e; }
+html[data-dark='1'] .is-store .h-hold-act.is-danger .h-hold-lab { color: #ff6f66; }
+.h-hold-col { position: fixed; display: flex; flex-direction: column; gap: 14px; pointer-events: none; }
+.h-hold-col.is-over { flex-direction: column-reverse; }
+.h-hold-col.is-tight { gap: 10px; }
+.h-hold-col .h-hold-acts { position: static; }
+.h-hold-facts { align-self: center; box-sizing: border-box; max-width: min(100%, 360px); padding: 12px 16px; border-radius: 18px; background: var(--paper, #fff); color: var(--ink, #000); text-align: center; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 10px 24px -10px rgba(0, 0, 0, 0.35); animation: h-pop 420ms cubic-bezier(.22, 1, .36, 1) both; }
+html[data-dark='1'] .h-hold-facts { background: #2c2c2e; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 24px -10px rgba(0, 0, 0, 0.8); }
+.h-hold-facts p { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.h-hold-facts p.is-small { font-size: 14px; line-height: 1.4; font-weight: 400; letter-spacing: 0; color: var(--ink2); }
+.h-hold-facts p + p { margin-top: 2px; }
+.is-tight .h-hold-facts { padding: 9px 14px; }
+.h-hold.is-out .h-hold-facts { animation: h-pop-out 160ms ease-in both; }
+@media (prefers-reduced-motion: reduce) { .h-hold-facts, .h-hold.is-out .h-hold-facts { animation-duration: 120ms; animation-name: h-hold-in; } }
+/* The same menu for VoiceOver and a keyboard: over its card, cut to nothing so that it is not seen and no finger finds it. */
+.h-bans.has-opt { position: relative; }
+.h-opt { appearance: none; position: absolute; z-index: 1; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; display: flex; justify-content: flex-end; clip-path: inset(50%); }
+.h-opt > span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); }
+.h-opt:focus-visible { clip-path: none; border-radius: 22px; }

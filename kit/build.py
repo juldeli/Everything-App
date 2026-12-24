@@ -35,6 +35,10 @@ def build(src: str, demo: bool = False, version: str = 'v1', plain: bool = False
         djs = open(os.path.join(here, version, 'depth.js'), encoding='utf-8').read()
         extra = '\n<style data-kit-depth>\n' + dcss + '\n</style>\n<script data-kit-depth>\n' + djs + '\n</script>'
         src = re.sub(r'<html([^>]*)>', lambda m: '<html' + m.group(1) + ' data-depth="1" data-kit3d="' + depth + '">', src, count=1)
+    if re.search(r'<html[^>]*\sdata-game\b', src):  # the game kit (23 December 2026): Matter.js and kit/v1/game.js, for pages that say data-game
+        mjs = open(os.path.join(here, version, 'vendor', 'matter-0.20.0.min.js'), encoding='utf-8').read()
+        gjs = open(os.path.join(here, version, 'game.js'), encoding='utf-8').read()
+        extra += '\n<script data-kit-game>\n' + mjs + '\n' + gjs + '\n</script>'
     out = src.replace('<!--KIT-->', '<style data-kit>\n' + css + '\n</style>\n<script data-kit>\n' + js + '\n</script>' + extra, 1)
     if demo:
         out = re.sub(r'<html([^>]*)>', lambda m: '<html' + m.group(1) + ' data-demo="1">', out, count=1)

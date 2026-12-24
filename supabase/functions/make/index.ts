@@ -1358,6 +1358,9 @@ const editAsk = (wish: string, html: string, ask: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\n${onKit(html) ? KIT_NOTE + '\n\n' : ''}WHAT THEY FIRST ASKED FOR\n${wish}\n\nWHAT THEY NOW WANT CHANGED\n${ask}\n\nWrite only the edits that make this change.`;
 // A phone that can have an app made again whole (since 23 December 2026; it says so with "anew") is told "rewrite" for a much simpler app too:
 // taking most of an app out one edit at a time runs past the room there is for edits. An older phone is asked exactly as before.
+// The same edits, asked for once more (23 December 2026): a page of 54,000 letters was written again whole for one renamed button.
+const EDIT_AGAIN = `YOUR LAST EDITS DID NOT FIT
+You were asked this a moment ago, and what you wrote could not be put into the page: a SEARCH block did not stand in it word for word, or stood in it more than once, or there was no edit at all. Write the edits again. Copy each SEARCH letter for letter from the page above, as few lines as make it stand there once, and leave out anything you are not sure of. If what they ask to change is not on the page by the name they give it, change what they most likely mean.`;
 const EDIT_ANEW = `If they want a much simpler app, or one with only some of its parts, do not take it apart with edits: output exactly <!--rewrite--> and nothing else. It is then made again whole.`;
 // That whole page. What comes for the old one is the app in short, written by the phone (src/lib/remake.ts): the page itself would be too long
 // to send and far too long to write again. How long the new one may be, and what is saved, is said in it, for the server from before this too.
@@ -1384,6 +1387,11 @@ const noteCheck = (row: Json) =>
 
 type Said = { text: string; stop: string; category: string; tin: number; tout: number; cw: number; cr: number; err: string };
 /** One short question to Haiku, answered as JSON of a fixed shape. Never throws: err says what went wrong. */
+/** Claude turns everything away once the credit in the Console is gone, with a 400 like any other bad request: only its words tell them apart. Nobody
+ *  can be served then, so whatever was being read is not "could not be read" but that (23 December 2026). It is over a minute after the last such no. */
+let brokeAt = 0;
+const isCredit = (words: string): boolean => /credit balance is too low|reached your specified API usage limits/i.test(words);
+const unreadWhy = (): 'credit' | 'unread' => (Date.now() - brokeAt < 60000 ? 'credit' : 'unread');
 async function askHaiku(key: string, system: string, user: string, schema: Json, max: number, ms: number): Promise<Said> {
   const out: Said = { text: '', stop: '', category: '', tin: 0, tout: 0, cw: 0, cr: 0, err: '' };
   try {
@@ -1403,6 +1411,7 @@ async function askHaiku(key: string, system: string, user: string, schema: Json,
       // The API's own words say what was wrong with the request. They hold no key and none of the app's words.
       console.error('claude check', r.status, str(j.error?.type, 40), str(j.error?.message, 200));
       out.err = 'api_' + r.status;
+      if (r.status === 400 && isCredit(str(j.error?.message, 400))) (brokeAt = Date.now(), out.err = 'credit');
       return out;
     }
     out.stop = String(j.stop_reason || '');
@@ -1586,7 +1595,7 @@ async function lookAt(given: string, wish: string, left: string, age: string, ke
   const no = !!v && (!!v.row || v.care || young || err === 'stopped');
   await noteRead('net_check', t0, cost, who, !!v, !v ? 'unchecked_' + err : no ? declined(v.care) : null);
   // Nobody could read it: it stays shut, and the phone may ask again. Said even when the code was already a no.
-  if (!v) return code || { safe: false, passed: false, unchecked: true, why: 'unread', say: TRY_AGAIN };
+  if (!v) return code || { safe: false, passed: false, unchecked: true, why: unreadWhy(), say: TRY_AGAIN };
   const play = no || code || plan || from ? '' : playFix(html, missed); // PLAY: passed all the same, with what one edit would put right
   if (!no) return code || { safe: true, passed: true, ...(play ? { play } : {}) };
   const said = refused({ row: v.row, care: v.care, young, closed: false, sort: 'other' });
@@ -1629,7 +1638,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   if (little) return no(req, little.why, little.status, little.more);
   if (store && (kind === 'check' || kind === 'wish')) {
     const say = (body: Json, status = 200) => new Response(JSON.stringify({ ok: status === 200, ...(b.n !== undefined ? { n: str(String(b.n), 12) } : {}), ...body }), { status, headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    const unread = { safe: false, passed: false, unchecked: true, why: 'unread', say: TRY_AGAIN };
+    const unread = { safe: false, passed: false, unchecked: true, why: unreadWhy(), say: TRY_AGAIN };
     if (!g.ok) return kind === 'check' && (g.why === 'budget' || g.why === 'off') ? say(unread) : no(req, g.why, g.status);
     // With no key in the database nothing can be passed, so nothing can be built: that is a fault of ours, and is said as one.
     if (!g.pass) return no(req, 'server', 500);
@@ -1654,7 +1663,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     const part = (v: unknown, max: number): string | undefined => (typeof v === 'string' ? str(v, max).trim() : undefined);
     const r = await readWish({ wish, more: part(b.more, 6000), change: part(b.change, 1000), helper: part(b.helper, 4000), app: part(b.app, 80), has: part(b.has, 1500) }, askH, { closed: g.closed, age });
     await noteRead('net_wish', t0, cost, by, r.result !== 'UNREAD', r.result === 'UNREAD' ? 'unread_' + r.err : r.result === 'REFUSE' ? declined(r.care) : null);
-    if (r.result === 'UNREAD') return say({ why: 'unread', say: TRY_AGAIN, ...(lead ? { err: r.err } : {}) }, 503);
+    if (r.result === 'UNREAD') return say({ why: unreadWhy(), say: TRY_AGAIN, ...(lead ? { err: r.err } : {}) }, 503);
     if (r.result === 'REFUSE') {
       const said = refused(r);
       countRow(said.row);
@@ -1756,9 +1765,9 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     const unread = !got.go && 'why' in got && got.why === 'unread';
     if (got.go && kind === 'ask' && g.does && got.read && !shut && !early) does = await whatItDoes(got.read.names, (t) => storeSearch(t, 3, false), askH);
     const turned = !got.go && 'said' in got ? got.said : null; // LIMITS: written down too when words alone settled it, and no AI was asked
-    if (cost.tin || unread || turned) await noteRead('net_wish', t1, cost, by, !unread, unread ? 'unread' : turned && declined(turned.care));
+    if (cost.tin || unread || turned) await noteRead('net_wish', t1, cost, by, !unread, unread ? unreadWhy() : turned && declined(turned.care));
     if (!got.go) {
-      if ('why' in got) return got.why === 'pass' ? no(req, 'pass', 403) : new Response(JSON.stringify({ ok: false, why: 'unread', say: TRY_AGAIN }), { status: 503, headers: { ...cors(req), 'Content-Type': 'application/json' } });
+      if ('why' in got) return got.why === 'pass' ? no(req, 'pass', 403) : new Response(JSON.stringify({ ok: false, why: unreadWhy(), say: TRY_AGAIN }), { status: 503, headers: { ...cors(req), 'Content-Type': 'application/json' } });
       countRow(got.said.row);
       return new Response(kind === 'ask' ? noLine(got.said) : noPage(got.said), { headers: { ...cors(req), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
@@ -1848,7 +1857,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     build: { system: SYSTEM_KIT, user: wish, max: 52000 },
     whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 52000 },
     change: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: (b.anew === true ? anewAsk : changeAsk)(wish, html, ask), max: b.anew === true ? ANEW_MAX : 52000 },
-    edit: { system: EDIT_SYS, user: editAsk(wish, html, ask) + (kind !== 'edit' ? '' : isCare(keptAs(html)) ? '\n\n' + CARE_EDIT + (b.again ? '\n\n' + careAgain(str(b.again, 20)) : '') : b.anew === true ? '\n\n' + EDIT_ANEW : ''), max: 12000 },
+    edit: { system: EDIT_SYS, user: editAsk(wish, html, ask) + (kind !== 'edit' ? '' : isCare(keptAs(html)) ? '\n\n' + CARE_EDIT + (b.again ? '\n\n' + careAgain(str(b.again, 20)) : '') : b.again ? '\n\n' + EDIT_AGAIN : b.anew === true ? '\n\n' + EDIT_ANEW : ''), max: 12000 },
     draw: { system: DRAW_SYS, user: drawAsk(wish, app, look, art), max: 16000 },
     repair: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 52000 },
   };
@@ -1942,8 +1951,12 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   if (!up.ok || !up.body) {
     clearTimeout(timer);
     // The API's own words say what was wrong with the request. They hold no key and none of the person's text.
-    console.error('claude', up.status, (await up.text().catch(() => '')).slice(0, 300));
-    await note({ ok: false, tokens_in: 0, tokens_out: 0, cost_usd: 0, err: `claude_${up.status}` });
+    const words = (await up.text().catch(() => '')).slice(0, 400);
+    console.error('claude', up.status, words);
+    const broke = up.status === 400 && isCredit(words);
+    if (broke) brokeAt = Date.now();
+    await note({ ok: false, tokens_in: 0, tokens_out: 0, cost_usd: 0, err: broke ? 'credit' : `claude_${up.status}` });
+    if (broke) return no(req, 'credit', 503); // nothing was paid for: the phone keeps what they asked for and asks again (PASSES in src/lib/ai.ts)
     return no(req, up.status === 429 || up.status === 529 ? 'busy' : 'ai', 502);
   }
 

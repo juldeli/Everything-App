@@ -26,18 +26,13 @@ import { LineIcon } from '../ui/icons';
 import { I } from '../ui/kit';
 import { useLook } from './Home';
 import { useCalmFrame } from './Journey';
-import { Mine } from './Mine';
 import { Page } from './Page';
 import { Safe } from './Safe';
 import { type Group, Rows, useGroups } from './You2Rows';
 
-/** "All your mini apps" opens the list Apple asks for (Mine.tsx, row 3.5 of tests/launch.md). Where there is no such list yet, there is no
- *  button to it: that is the web link, until the list is for everybody (App.tsx opens it only in the App Store version). */
-const MINE = STORE;
-
 /** The pages inside You. They are the screens there were already, and come in over You here, so that a finger can take them away again. */
-type In = 'mine' | 'safe' | 'terms' | 'rules';
-const inside = (id: string | undefined): In | null => (STORE && (id === 'mine' || id === 'safe' || id === 'terms' || id === 'rules') ? id : null);
+type In = 'safe' | 'terms' | 'rules';
+const inside = (id: string | undefined): In | null => (STORE && (id === 'safe' || id === 'terms' || id === 'rules') ? id : null);
 
 export function You2() {
   const route = useRoute();
@@ -48,7 +43,7 @@ export function You2() {
   useTouched(root);
   // Counted as it was when each was a screen of its own (App.tsx).
   useEffect(() => {
-    if (shown) trackScreen(shown === 'mine' || shown === 'safe' ? shown : 'page', { def: null, tools: tools.length });
+    if (shown) trackScreen(shown === 'safe' ? shown : 'page', { def: null, tools: tools.length });
   }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
   // The screen behind a page is not there for a finger or for VoiceOver.
   useLayoutEffect(() => {
@@ -58,7 +53,7 @@ export function You2() {
   const open = (id: In) => go('you', { in: id });
   const groups = useGroups(open);
   const last = useLast(tools);
-  const screen = { tools, last, groups, mine: MINE ? () => open('mine') : null };
+  const screen = { tools, last, groups };
   return (
     <div className={`scr y2 is-${YOU}`} ref={root}>
       <Calm />
@@ -69,7 +64,7 @@ export function You2() {
         <>
           <div className="y2-shade" ref={shade} aria-hidden="true" />
           <div className={leaving ? 'y2-in is-leaving' : 'y2-in'} ref={page}>
-            {shown === 'mine' ? <Mine /> : shown === 'safe' ? <Safe /> : <Page id={shown} />}
+            {shown === 'safe' ? <Safe /> : <Page id={shown} />}
           </div>
         </>
       )}
@@ -115,7 +110,7 @@ const pale = (c: string): boolean => {
 };
 
 const DAYS7 = 7 * 86400000;
-type Screen = { tools: Tool[]; last: Tool | null; groups: Group[]; mine: (() => void) | null };
+type Screen = { tools: Tool[]; last: Tool | null; groups: Group[] };
 
 const openApp = (tool: Tool) => {
   sfx('tap');
@@ -242,7 +237,7 @@ function BackBtn() {
 
 /* ---------- 1. a sheet over a card ---------- */
 
-function Cash({ tools, last, groups, mine }: Screen) {
+function Cash({ tools, last, groups }: Screen) {
   const colours = usePaint(last);
   const list = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -289,11 +284,6 @@ function Cash({ tools, last, groups, mine }: Screen) {
             <Covers tools={tools} last={last} />
           </button>
           <div className="y2-two">
-            {mine && (
-              <button type="button" data-tap onClick={() => (sfx('tap'), mine())}>
-                All your mini apps
-              </button>
-            )}
             <a data-tap href={SUPPORT_URL} target="_blank" rel="noreferrer">
               Help
             </a>
@@ -314,7 +304,7 @@ function Cash({ tools, last, groups, mine }: Screen) {
 
 /* ---------- 2. two cards and a group ---------- */
 
-function Journal({ tools, last, groups, mine }: Screen) {
+function Journal({ tools, last, groups }: Screen) {
   const colours = usePaint(last);
   const list = useRef<HTMLDivElement>(null);
   const all = useRef<HTMLDivElement>(null);
@@ -329,7 +319,7 @@ function Journal({ tools, last, groups, mine }: Screen) {
   const plan = groups.filter((g) => g[0].id === 'plan');
   const rest = groups.filter((g) => g[0].id !== 'plan');
   const long = rest.slice(0, -2).flat();
-  const rows: Group[] = [...plan, [...(mine ? [{ id: 'mine', title: 'All your mini apps', icon: 'list', tint: '#0a84ff', press: mine, extra: true }] : []), ...long], ...rest.slice(-2)];
+  const rows: Group[] = [...plan, long, ...rest.slice(-2)];
   return (
     <div className={`y2-page${up ? ' is-up' : ''}`} style={colours}>
       <div className="y2-list" ref={list} onScroll={() => list.current && setUp(list.current.scrollTop > 8)} tabIndex={-1}>

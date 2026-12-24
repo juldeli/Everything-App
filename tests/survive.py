@@ -18,6 +18,7 @@ import functools, http.server, json, os, pathlib, re, subprocess, sys, threading
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import looks
 import native as N  # the phone stood in for: its files, its clock, its plug-ins
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -74,7 +75,8 @@ def until(so, ms=12000, every=0.12):
 
 
 WHERE = """() => { const q = (s) => document.querySelector(s);
-  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.jn-looks.six') || q('.jn-fonts')) return 'keep';
+  if ([...document.querySelectorAll('.cu-make .k-empty')].some((e) => getComputedStyle(e).visibility === 'visible')) return 'lost'; if (q('.cu.is-making')) return 'writing';  // a change is made over the app
+  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.jn-fonts')) return 'keep';
   if (q('.jn-look:not(.jn-ghost)')) return 'look'; if (q('.jn-opts')) return 'opt'; if (q('.jn-waiting')) return 'wait'; if (q('.jn-reading')) return 'reading';
   if (q('.mk-status')) return 'writing'; if (q('.mk-text')) return 'box'; if (q('.h-start')) return 'start'; return q('.scr') ? 'other' : ''; }"""
 
@@ -481,9 +483,8 @@ def t_change(b, e):
         w.open('t/oldapp1')
         w.page.wait_for_selector('.ap-frame')
         w.wait(900)
-        w.page.click('.hb-change')
-        w.page.fill('.k-sheet textarea', words)
-        w.page.locator('.k-sheet button', has_text=re.compile('^(Change|Rewrite) it$')).click()
+        looks.customise(w.page)
+        looks.say(w.page, words)
     ask('make the words green')
     ok(until(lambda: w.where() == 'writing'), f'the change never began: {w.where()}')
     ok(until(lambda: 'Green words' in w.read('app:oldapp1'), 25000), 'the change was not made: ' + w.text()[:140])
@@ -710,9 +711,8 @@ def t_address(b, e):
     w.open('t/oldapp1')
     w.page.wait_for_selector('.ap-frame')
     w.wait(900)
-    w.page.click('.hb-change')
-    w.page.fill('.k-sheet textarea', 'make the words green')
-    w.page.locator('.k-sheet button', has_text=re.compile('^(Change|Rewrite) it$')).click()
+    looks.customise(w.page)
+    looks.say(w.page, 'make the words green')
     ok(until(lambda: len(server()['ai']) == 1), 'the change never began')
     two.goto('about:blank')
     two.goto(w.site)

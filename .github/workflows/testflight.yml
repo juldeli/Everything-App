@@ -42,10 +42,18 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: The whole test has passed on exactly this code
+        run: python3 tests/speed.py gate
+
       - run: npm ci
 
       - name: The app's pages, and nothing in them that should not be
+        env:
+          # The code our server knows this build's phones by: no spending limits for testers (23 December 2026). Never in this repository, never
+          # printed. Without the secret the build says it is the App Store's, and its phones have the App Store's limits.
+          VITE_LINK_CODE: ${{ secrets.TESTFLIGHT_CODE }}
         run: |
+          case "$VITE_LINK_CODE" in '') echo "::warning::No TESTFLIGHT_CODE among the secrets: this build has the App Store's limits" ;; app-tf-?????????????????) ;; *) echo "::error::TESTFLIGHT_CODE is not a TestFlight code"; exit 1 ;; esac
           npx tsc --noEmit
           VITE_NATIVE=1 npx vite build --outDir dist-ios
           npx cap sync ios

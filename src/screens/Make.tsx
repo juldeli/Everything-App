@@ -308,8 +308,7 @@ export function Make({ route }: { route: Route }) {
         else saveAppHtml(old.id, withoutPlace(r.html), wish, r.how === 'page');
         leaveBuild(); // done: a phone switched off this moment must not do it twice
         if (STORE && r.left) saveLeft(old.id, [r.left]);
-        // On the web link the gear opens the app's own settings, so Undo is where the change was asked for (ToolHost.tsx).
-        toast(STORE ? 'Changed. Undo is in the menu' : 'Changed. Undo is under Customise');
+        toast('Changed. Undo is in the menu'); // and at the top of Customise, while that is open
         return go('t/' + old.id, undefined, true);
       }
       if (!CODE_WAY) return;

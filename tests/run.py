@@ -10,6 +10,7 @@ It serves dist/ on a local port, then drives Chrome with Playwright.
 import re as _re_empty
 import datetime, http.server, json, os, re, socketserver, sys, tempfile, threading, time, functools, pathlib
 from playwright.sync_api import sync_playwright
+import looks
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / ('dist-preview' if '--preview' in sys.argv else 'dist')
@@ -1991,20 +1992,18 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
     r.check('journey set-up, pick one', shot=True)
     page.locator('.jn-opt').nth(1).click(); page.wait_for_timeout(400)
-    # While it is written, and with no AI: its font, its colour and its name, each seen at once.
+    # While it is written, and with no AI: its font and its name, each seen at once.
     r.check('journey font', shot=True)
     assert 'Pick its font' in r.text() and page.locator('.jn-font').count() == 6 and 'Tally' in page.locator('.jn-font').first.inner_text(), 'the font step should show the app name in six fonts'
     page.locator('.jn-font').first.click(); page.wait_for_timeout(300)
-    r.check('journey colour', shot=True)
-    assert 'Pick its colour' in r.text() and page.locator('.jn-looks.six .jn-look').count() == 6, 'the colour step should offer six colours on little phones'
-    page.locator('.jn-looks.six .jn-look').nth(1).click(); page.wait_for_timeout(300)
-    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--acc').trim()").lower() in (('#fff', '#ffffff') if dark else ('#000', '#000000')), 'Everything should stay black and white when a colour is picked for the app'
+    assert 'What should it be called?' in r.text() and 'colour' not in page.locator('.jn-ask').inner_text(), 'after its font comes its name: nobody is asked for a colour (Julian, 24 December 2026)'
+    assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--acc').trim()").lower() in (('#fff', '#ffffff') if dark else ('#000', '#000000')), 'Everything should stay black and white round a coloured app'
     assert page.locator('.jn-name').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(20, 51, 38)', 'the names should be shown on their app\'s own colours'
     r.check('journey name', shot=True)
     assert 'What should it be called?' in r.text() and [x.strip() for x in page.locator('.jn-name').all_inner_texts()] == ['Tally', 'Clicker', 'Rep Jar', 'Hundred'], 'the name step should offer the AI\'s name and its three others: ' + str(page.locator('.jn-name').all_inner_texts())
     page.get_by_role('button', name='Back').click(); page.wait_for_timeout(250)
-    assert 'Pick its colour' in r.text(), 'Back on the name should go to the colour'
-    page.locator('.jn-looks.six .jn-look').nth(1).click(); page.wait_for_timeout(300)
+    assert 'Pick its font' in r.text(), 'Back on the name should go to the step before it, its font'
+    page.locator('.jn-font').first.click(); page.wait_for_timeout(300)
     page.locator('.jn-name').nth(2).click(); page.wait_for_timeout(400)
     r.check('journey, bring things in', shot=True)
     assert 'Bring in your Quizlet sets' in r.text() and not page.locator('.ap-frame').count(), 'while it is written, it should offer to bring their things in, and not open under their thumb'
@@ -2016,7 +2015,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey, brought in', shot=True)
     assert 'Set 1' in r.text() and 'Ready' in r.text(), 'what was pasted should be listed as ready: ' + r.text()[:300]
     page.get_by_role('button', name='Done', exact=True).click()
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
+    looks.opened(page)
     r.check('written app open', shot=True)
     seen_ev = page.evaluate('window.__tracked || []')
     assert 'builder_start' in seen_ev and 'builder_done' in seen_ev, 'a finished build should send builder_start and builder_done (the share who finish building): ' + str(seen_ev[-12:])
@@ -2028,10 +2027,8 @@ def ai_builder(browser, tag, width, height, dark):
     assert inner.locator('#v').inner_text() == 'v1' and inner.locator('#n').inner_text() == '0', 'the written app should run inside its frame'
     assert inner.locator('#hi').inner_text() == 'Hello Sam, Hard', 'the app should be handed the set-up answers: ' + inner.locator('#hi').inner_text()
     assert 'ea-plexmono' in inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--font')"), 'the font they picked should be laid over the app'
-    # The colours offered read on the look's own page (0.22.4), and the ones across the colour wheel from the page come
-    # first (0.22.5): on Chalk board's dark green the second colour is a red, made lighter to read (#e3244e), and that is
-    # what is laid over the app.
-    assert inner.locator('body').evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()") == '#e3244e', 'the colour they picked should be laid over the app'
+    # Nobody is asked for a colour since 24 December 2026: nothing is laid over the app's own.
+    assert not inner.locator('body').evaluate("() => [...document.querySelectorAll('style')].some((x) => /--accent:[^;}]*!important/.test(x.textContent))"), 'the app keeps the colour of its look, and none is laid over it'
     assert inner.locator('body').evaluate("() => document.title") == 'Rep Jar', 'the app itself should carry the name that was picked'
     assert inner.locator('#got').inner_text() == 'Set 1:2:la maison', 'the app should open with what was brought in while it was written: ' + inner.locator('#got').inner_text()
     assert inner.locator('body').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'the written half must be joined to the designed style'
@@ -2082,42 +2079,53 @@ def ai_builder(browser, tag, width, height, dark):
     # Change it, in the person's own words: the whole app is rewritten, what was saved is kept, and it can be undone.
     # The strip shows the app's name on the left and Customise, settings and home on the right (0.45).
     assert page.locator('.ap-hb .hb-name').inner_text().strip() and page.locator('.hb-change').inner_text().strip() == 'Customise' and page.locator('.hb-gear').get_attribute('aria-label') == 'Settings', 'the strip should show the name, Customise and settings'
-    page.locator('.hb-change').click(); page.wait_for_timeout(300)
+    # Customise has the app above it (23 December 2026): the change is made on the same screen, the app stays in view, a line crosses it,
+    # and the sheet stays until it is closed. The writing screen is not shown any more.
+    looks.customise(page)
     r.check('change a written app', shot=True)
-    assert 'our AI' in page.locator('.k-sheet').inner_text(), 'the change box must say where the words go'
-    page.locator('.k-sheet textarea').fill('make it version two')
-    page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
+    assert looks.heading(page) == 'Customise' and page.locator('.cu-go').get_attribute('aria-label') in ('Make this change', 'Dictate') and page.locator('.k-sheet').count() == 0, 'Customise should be one sheet, with a box to say a change in'
+    page.locator('.cu-box textarea').focus(); page.wait_for_selector('.cu-note')
+    assert 'our AI' in page.locator('.cu-note').inner_text() and 'What you saved in it does not' in page.locator('.cu-note').inner_text(), 'the change box must say where the words go, and that what is saved does not: ' + page.locator('.cu-note').inner_text()
+    # What is seen while a change is made, at every frame: the app or its picture, the heading, and never the writing screen.
+    watch = lambda: page.evaluate("""() => { const w = window.__cu = { heads: [], line: false, stage: 0, gone: 0, on: true };
+      const see = () => { if (!w.on) return; const h = document.querySelector('.cu-head h2'), f = document.querySelector('.ap-frame'), c = document.querySelector('.cu-cover'), m = document.querySelector('.cu-make'), t = h ? h.textContent : '';
+        if (t !== w.heads[w.heads.length - 1]) w.heads.push(t);
+        if (document.querySelector('.cu-line')) w.line = true;
+        if ([...document.querySelectorAll('.mk-stage')].some((e) => getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length)) w.stage++;
+        if (!(f && f.classList.contains('is-loaded')) && !(c && +getComputedStyle(c).opacity > .3)) w.gone++;
+        requestAnimationFrame(see); }; see(); }""")
+    def changed(words, sent=False, line=True):
+        """A change they say, from Customise to Customise; then what was seen on the way, and Close."""
+        if not sent:
+            if not page.locator('.cu').count(): looks.customise(page)
+            watch(); looks.say(page, words)
+        page.wait_for_selector('.cu.is-making', timeout=5000); looks.made(page)
+        w = page.evaluate('() => (window.__cu.on = false, window.__cu)')
+        assert w['heads'] == ['Customise', 'Making the change', 'Customise'] and w['line'] == line, f'"{words}": the heading should say it is being made, and a line should cross the app when it is: {w}'
+        assert not w['stage'] and w['gone'] <= 2, f'"{words}": the app stays in view and the writing screen is not shown: {w}'
+        assert page.locator('.cu-box textarea').input_value() == ('' if line else words) and page.locator('.cu').count() == 1, 'the sheet stays open after a change, with an empty box; when nothing came of it their words are still there'
+        looks.close(page)
+    changed('make it version two')
     inner = page.frame_locator('.ap-frame')
     assert inner.locator('#v').inner_text() == 'v2' and inner.locator('#n').inner_text() == '2' and 'Sam' in inner.locator('#hi').inner_text(), 'a change should rewrite the app and keep what was saved and set up'
     assert made('change')[-1]['wish'].startswith('a tally counter') and 'v1' in made('change')[-1]['html'], 'a change must send the app as it is and what was first asked for'
-    page.locator('.hb-more').click(); page.wait_for_timeout(250)
+    looks.menu(page)
     r.check('written app menu', shot=True)
-    page.locator('.k-sheet .k-slab', has_text='Undo the last change').click(); page.wait_for_timeout(600)
-    assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1', 'undo should put the version before back'
+    looks.row(page, 'Undo the last change').click()
+    inner.locator('#v', has_text='v1').wait_for(timeout=8000)
+    page.wait_for_selector('.k-sheet', state='detached')
     # A small change is made as edits: only the edits come back, nothing is rewritten, and what was saved is kept.
-    page.locator('.hb-change').click(); page.wait_for_timeout(300)
-    page.locator('.k-sheet textarea').fill('a quick change to the title')
-    page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
-    inner = page.frame_locator('.ap-frame')
+    changed('a quick change to the title')
     assert inner.locator('#v').inner_text() == 'quick' and inner.locator('#n').inner_text() == '2', 'a small change should be made as edits and keep what was saved'
     assert made('edit')[-1]['ask'] == 'a quick change to the title' and not any(m.get('ask') == 'a quick change to the title' for m in made('change')), 'a change made as edits must not also be written as a whole page'
     # Edits that do not fit the page are never half applied: the whole page is written instead.
-    page.locator('.hb-change').click(); page.wait_for_timeout(300)
-    page.locator('.k-sheet textarea').fill('a misfit change')
-    page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
+    changed('a misfit change')
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('change')[-1]['ask'] == 'a misfit change', 'edits that do not fit should fall back to writing the whole page'
     # Edits that fit but break the app's code are never kept either (0.17.3): the whole page is written instead.
-    page.locator('.hb-change').click(); page.wait_for_timeout(300)
-    page.locator('.k-sheet textarea').fill('a change that breaks it')
-    page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
+    changed('a change that breaks it', line=False)  # the page written here is letter for letter the one they have, so there is nothing for the line to show
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v2' and made('edit')[-1]['ask'] == 'a change that breaks it' and made('change')[-1]['ask'] == 'a change that breaks it', 'edits that break the code should fall back to writing the whole page'
-    # While a page is written again it shows in the top of a real phone (20 Dec: every drawn phone has an iPhone's
-    # shape), never in a box the shape of whatever room is left. The page is sent slowly, a piece at a time, so the
-    # writing screen can be looked at.
+    # While a page is written again, slowly, a piece at a time, the app they have stays where it is: nothing of the new one is shown until it
+    # is whole, and what is drawn meanwhile passes the laws the rest of the walk is held to. No phone is drawn (it was one until 23 December).
     page.evaluate("""(doc) => { const real = window.fetch;
       window.fetch = async (u, o) => { let b = {}; try { b = JSON.parse((o && o.body) || '{}'); } catch (e) {}
         if (String(u).includes('/functions/v1/make') && b.kind === 'change' && /slow change/.test(b.ask || '')) {
@@ -2125,31 +2133,32 @@ def ai_builder(browser, tag, width, height, dark):
           const stream = new ReadableStream({ pull(c) { return new Promise((res) => setTimeout(() => { if (i < parts.length) c.enqueue(new TextEncoder().encode(parts[i++])); else c.close(); res(); }, 300)); } });
           return new Response(stream, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
         return real(u, o); }; }""", app_doc('Tally', 'v3'))
-    page.locator('.hb-change').click(); page.wait_for_timeout(300)
-    page.locator('.k-sheet textarea').fill('a slow change, please')
-    page.get_by_role('button', name='Rewrite it').click()
-    page.wait_for_selector('.mk-stage [data-phone] iframe', timeout=10000); page.wait_for_timeout(300)
-    phones_true(page, 'an app being written again')
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
+    looks.customise(page); watch(); looks.say(page, 'a slow change, please')
+    page.wait_for_selector('.cu.is-making .cu-cover .aq-page.is-up', timeout=5000)
+    r.check('a change being made', shot=True)
+    assert page.locator('.cu-box textarea').input_value() == 'a slow change, please' and page.locator('.cu-head [aria-label="Stop"]').is_visible() and page.locator('.cu-say').evaluate('(e) => e.inert'), 'while it is made their words stay in the box, which is shut, and there is a way to stop it'
+    assert page.frame_locator('.cu-cover .aq-page.is-up').locator('#v').inner_text() == 'v2', 'the app as it was should be what is in view while the change is made'
+    phones_true(page, 'a change being made')
+    changed('a slow change, please', sent=True)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v3', 'the slowly written page should open when it is done'
-    # Ideas the AI had while writing it: a bulb beside Change, a sheet of three, and one tap sends that change.
-    # Ideas sit in the Change sheet, each with a bulb, and nothing nags on the bar (0.44).
+    # Ideas the AI had while writing it: three pictures with a name in Customise, and nothing nags on the bar (0.44). Since 23 December a tap
+    # puts the whole sentence in the box and sends nothing: a change takes a minute or two, so nobody starts one from three words.
     assert page.locator('.hb-more.has-ideas').count() == 0, 'no dot on the menu for ideas'
-    page.locator('.hb-change').click(); page.wait_for_timeout(400)
-    assert page.locator('.ap-idealist .hb-idea', has_text='Add a weekly chart').count() == 1 and page.locator('.ap-idealist .hb-idea').count() == 2, 'the Change sheet should offer two of the three ideas, beside the way back to the app before: ' + str(page.locator('.ap-idealist .hb-idea').all_inner_texts())
+    looks.customise(page)
+    ideas = page.locator('.cu .aq-tile'); idea = lambda words: page.locator('.cu').get_by_role('button', name=words, exact=True)
+    assert idea('Add a weekly chart').count() == 1 and ideas.count() == 3 and page.locator('.cu-head [aria-label="Undo the last change"]').count() == 1, 'Customise should offer the three ideas, beside the way back to the app before: ' + str(ideas.all_inner_texts())
     r.check('ideas for a written app', shot=True)
-    page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').click()
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(600)
-    assert made('edit')[-1]['ask'] == 'Count by hand too', 'tapping an idea should send it as the change'
-    page.locator('.hb-change').click(); page.wait_for_timeout(400)
-    assert page.locator('.ap-idealist .hb-idea').count() == 2 and page.locator('.ap-idealist .hb-idea', has_text='Count by hand too').count() == 0, 'an idea once added should not be offered again'
-    page.locator('.ap-ideas-off').click(); page.wait_for_timeout(300)
-    assert page.locator('.ap-idealist .hb-idea').count() == 0, 'hidden ideas should stay hidden'
-    page.keyboard.press('Escape'); page.wait_for_timeout(300)
-    if page.locator('.k-sheet').count(): page.locator('.k-sheet').get_by_role('button', name='Close').first.click(); page.wait_for_timeout(300)
+    n = len(made('edit')); idea('Count by hand too').click()
+    assert page.locator('.cu-box textarea').input_value() == 'Count by hand too' and looks.heading(page) == 'Customise' and len(made('edit')) == n, 'tapping an idea should put its whole sentence in the box, and send nothing'
+    watch(); page.locator('.cu-go.is-on').click()
+    changed('Count by hand too', sent=True)
+    assert made('edit')[-1]['ask'] == 'Count by hand too', 'an idea should be sent as the change, in its own words'
+    looks.customise(page)
+    assert ideas.count() == 2 and idea('Count by hand too').count() == 0, 'an idea once added should not be offered again'
+    looks.close(page)
     # Report it (Apple 1.2): the reason picked and the app itself go to the report function, never what was saved in it.
-    page.locator('.hb-more').click(); page.wait_for_timeout(250)
-    page.locator('.k-sheet .k-slab', has_text='Report this app').click(); page.wait_for_timeout(300)
+    looks.menu(page); looks.row(page, 'Report this app').click()
+    page.locator('.k-sheet', has_text='reads every report').wait_for()
     r.check('report a written app', shot=True)
     assert 'reads every report' in page.locator('.k-sheet').inner_text(), 'the report sheet should say who reads it'
     page.locator('.k-sheet .k-slab', has_text='It does not work properly').click(); page.wait_for_timeout(600)
@@ -2212,7 +2221,7 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('app cut short', shot=True)
     assert 'ran out of time' in r.text() and page.get_by_role('button', name='Try again').count() == 1, 'a build that is cut short should say so and offer another go: ' + r.text()[:200]
     page.get_by_role('button', name='Try again').click()
-    page.wait_for_selector('.ap-frame', timeout=20000); page.wait_for_timeout(500)
+    looks.opened(page)
     assert page.frame_locator('.ap-frame').locator('#v').inner_text() == 'v1' and len([m for m in made('ask') if 'cut short' in m['wish']]) == 1, 'trying again should write the app afresh without asking the questions again'
     r.home()
     assert page.locator('.h-item').count() == before + 1, 'a build that was cut short and then finished should leave exactly one app'
@@ -2360,12 +2369,13 @@ def ai_builder(browser, tag, width, height, dark):
     offs = lambda: (re.search(r'<html[^>]*data-off="([^"]*)"', page.evaluate("() => document.querySelector('.ap-frame').getAttribute('srcdoc') || ''")) or [None, ''])[1].split()
     off = offs()
     assert 'learn' not in off and 'test' not in off and 'match' in off and 'review' in off, 'the parts not picked should be switched off: ' + str(off)
-    page.locator('.hb-change').click(); page.wait_for_selector('.ap-part', timeout=4000)
-    assert page.locator('.ap-part').count() == 6, 'Customise should list the app\'s parts'
-    page.locator('.ap-part').nth(2).locator('[role=switch]').click(); page.wait_for_timeout(700)
+    looks.customise(page)
+    part = page.locator('.cu .aq-tile'); pressed = part.evaluate_all("(all) => all.map((e) => e.getAttribute('aria-pressed'))")
+    assert part.count() == 6 and pressed == ['true', 'true', 'false', 'false', 'false', 'false'], 'Customise should show the app\'s six parts, and which are in: ' + str(pressed)
+    part.nth(2).click(); page.wait_for_function("() => document.querySelectorAll('.cu .aq-tile')[2].getAttribute('aria-pressed') === 'true' && !document.querySelector('.cu-cover')")
     off = offs()
-    assert 'match' not in off and 'review' in off, 'a switch should turn its part on straight away: ' + str(off)
-    page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    assert 'match' not in off and 'review' in off, 'a tap should put its part in straight away: ' + str(off)
+    looks.close(page)
     r.home(); page.wait_for_timeout(600)
 
     # Helping test it (0.18): what was kept for this person, who said yes at the start. What they asked for, their answers,
@@ -2393,7 +2403,7 @@ TIP1, TIP2 = '44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-55
 
 def first_tips(browser, tag, width, height, dark):
     """First-time tips (0.51, a friend's feedback via Julian): small pop-outs over an app that dim the rest and point at one
-    control at a time, one or two at a quiet moment, each shown once; the cross turns them off; Customise shows them again.
+    control at a time, one or two at a quiet moment, each shown once; the cross turns them off; the app's menu shows them again.
     On a look link (keeps nothing) with tours=1, as the walk turns them off everywhere else."""
     ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark' if dark else 'light')
     page = ctx.new_page()
@@ -2423,7 +2433,7 @@ def first_tips(browser, tag, width, height, dark):
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(900)
     # Water's other tips (17 December: four of them): the second of the pair is whichever comes next on screen
     second = say().inner_text()
-    assert second.startswith(('Had tea or juice', 'On a hot day')) and fr.locator('everything-tips .next').inner_text() == 'Got it', 'Next should move to the second tip, the last of this pair: ' + second
+    assert second.startswith(('Had tea or juice', 'On a hot day', 'Try a challenge')) and fr.locator('everything-tips .next').inner_text() == 'Got it', 'Next should move to the second tip, the last of this pair: ' + second
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(700)
     assert fr.locator('everything-tips').count() == 0, 'Got it should take the tips away'
     before = fr.locator('#num').inner_text()
@@ -2432,6 +2442,7 @@ def first_tips(browser, tag, width, height, dark):
     r.home(); page.wait_for_timeout(500)
     # The next visit: only the tip not seen yet, and the cross turns them all off.
     open_app(0)
+    fr.locator('#add-other').scroll_into_view_if_needed(timeout=9000)  # on a small phone it is further down, and a tip never moves the page by itself
     say().wait_for(timeout=9000)
     third = say().inner_text()
     assert third != second and third.startswith(('Had tea or juice', 'On a hot day', 'Try a challenge')), 'a tip seen once is never shown again, one left comes next time: ' + third
@@ -2440,12 +2451,14 @@ def first_tips(browser, tag, width, height, dark):
     r.home(); page.wait_for_timeout(500)
     open_app(0); page.wait_for_timeout(4500)
     assert fr.locator('everything-tips').count() == 0, 'tips closed with the cross should not come back on their own'
-    # Customise shows them all again.
-    page.locator('.hb-change').click(); page.wait_for_selector('.ap-tips-again', timeout=4000)
-    page.locator('.ap-tips-again').click()
-    say().wait_for(timeout=9000)
-    assert say().inner_text() == 'Tap a cup each time you drink.', 'Show the tips again should start from the first tip'
-    fr.locator('everything-tips .x').click(); page.wait_for_timeout(400)
+    # The app's menu shows them all again (it was in Customise until 23 December 2026).
+    page.locator('.hb-gear').click()
+    try: looks.row(page, 'Show the tips again').click(timeout=3000)
+    except Exception: problems.append(f'[{tag}-tips] Water has settings of its own, the gear opens those, and "Show the tips again" is nowhere: closed once, the tips are gone for good')
+    else:
+        say().wait_for(timeout=9000)
+        assert say().inner_text() == 'Tap a cup each time you drink.', 'Show the tips again should start from the first tip'
+        fr.locator('everything-tips .x').click(); page.wait_for_timeout(400)
     r.home(); page.wait_for_timeout(500)
     # An app the AI wrote: its own note, a bad selector left out.
     open_app(1)
@@ -2525,7 +2538,7 @@ def look_link(browser, tag, width, height, dark):
     assert max(hs) <= 180, 'with two apps the cards should keep their size, not stretch to fill the page: ' + str(hs)
     assert page.locator('.h-next-item').count() >= 10, 'the room under a short library should hold ideas for the next app'
     keys = [e.get_attribute('data-key') for e in page.locator('.h-next-item').all()]
-    # Ten in a row at least and no idea twice (Julian, 23 December 2026); which ones: scripts/another-check.mjs, and the swipes: tests/another.py.
+    # Ten at least and no idea twice before the row has been swiped (Julian, 23 December 2026); that it then goes on without an end: tests/another.py.
     assert len(keys) >= 10 and len(set(keys)) == len(keys), 'Make another holds ten ideas at least, and none twice: ' + str(keys)
     names = [e.inner_text() for e in page.locator('.h-ban-name').all()]
     assert names == ['Look One', 'Look Two'], 'a look link should show the test apps it names, first at the top: ' + str(names)
@@ -2577,7 +2590,7 @@ def look_link(browser, tag, width, height, dark):
 # letter by letter, by python3 tests/moves.py tops.
 PREVIEW_JS = """() => {
   const out = [];
-  const pairs = [['.h-peek-screen', '.h-peek-frame'], ['.h-next-pic', ':scope > i'], ['.h-card-scr', 'img'], ['.pw-wish-phone > span', ':scope > i']];
+  const pairs = [['.h-peek-screen', '.h-peek-frame'], ['.h-next-pic', 'img'], ['.h-card-scr', 'img'], ['.pw-wish-phone > span', ':scope > i']];
   for (const [scr, inner] of pairs) for (const s of document.querySelectorAll(scr)) {
     const c = s.querySelector(inner); if (!c) continue;
     const a = s.getBoundingClientRect(), b = c.getBoundingClientRect();
@@ -2588,32 +2601,53 @@ PREVIEW_JS = """() => {
 }"""
 
 # The phone on a card never reaches its words (Julian, 20 Dec: the phone covered "Calorie track…" and the line under
-# "Shopping"): every word, the icon and the Make it button keep 12 points from the phone, measured on the letters
+# "Shopping"): every word and the icon keep 12 points from the phone, measured on the letters
 # themselves; nothing is cut off with dots; a name on two lines is balanced (its shorter line at least 45% of the longer).
 CARDS_JS = r'''() => {
   const out = [];
   const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter((x) => x.width > 1); };
   const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
-  const cards = [...document.querySelectorAll('.h-ban:not(.is-tool), .h-next-item')];
+  const cards = [...document.querySelectorAll('.h-ban:not(.is-tool)')];
   for (const c of cards) {
-    const ph = c.querySelector('.h-peek, .h-next-phone');
+    const ph = c.querySelector('.h-peek');
     if (!ph || !vis(c)) continue;
     const p = ph.getBoundingClientRect();
-    const name = (c.querySelector('.h-ban-name, .h-next-words') || {}).textContent || '?';
-    const parts = [...c.querySelectorAll('.h-ban-name, .h-ban-idea, .h-next-words, .h-ban-icon, .h-next-go')];
+    const name = (c.querySelector('.h-ban-name') || {}).textContent || '?';
+    const parts = [...c.querySelectorAll('.h-ban-name, .h-ban-idea, .h-ban-icon')];
     for (const el of parts) {
-      const rs = /icon|go/.test(el.className) ? [el.getBoundingClientRect()] : lines(el);
+      const rs = /icon/.test(el.className) ? [el.getBoundingClientRect()] : lines(el);
       for (const r of rs) {
         const overV = r.bottom > p.top + 2 && r.top < p.bottom - 2;
         if (overV && r.right > p.left - 12) out.push([name, el.className.split(' ')[0], 'within ' + Math.round(p.left - r.right) + 'pt of the phone']);
       }
-      if (!/icon|go/.test(el.className) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) out.push([name, el.className.split(' ')[0], 'cut off']);
+      if (!/icon/.test(el.className) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) out.push([name, el.className.split(' ')[0], 'cut off']);
     }
-    const nm = c.querySelector('.h-ban-name, .h-next-words');
+    const nm = c.querySelector('.h-ban-name');
     if (nm) {
       const ls = []; for (const r of lines(nm)) { const l = ls.find((x) => Math.abs(x.t - r.top) < 4); if (l) l.w += r.width; else ls.push({ t: r.top, w: r.width }); }
       if (ls.length === 2 && Math.min(ls[0].w, ls[1].w) < Math.max(ls[0].w, ls[1].w) * 0.45) out.push([name, 'name', 'lopsided on two lines']);
     }
+  }
+  return out;
+}'''
+
+# A card of Make another is a picture and a name since 23 December 2026: one line of three words at most, 11 points or more, whole, on its own
+# card and clear of the next one's. Every card there is in the row, on the screen or not.
+NAMES_JS = r'''() => {
+  const out = [], cards = [...document.querySelectorAll('.h-next-item')];
+  const words = (c) => { const r = document.createRange(); r.selectNodeContents(c.querySelector('.h-next-words')); return [...r.getClientRects()].filter((x) => x.width > 1); };
+  for (const c of cards) {
+    const el = c.querySelector('.h-next-words'), pic = c.querySelector('.h-next-pic'), name = el ? el.textContent.trim() : '';
+    if (!name || !pic) { out.push('a card without its name or its picture: ' + c.dataset.key); continue; }
+    const at = c.getBoundingClientRect(), p = pic.getBoundingClientRect(), ls = words(c), right = Math.max(...ls.map((r) => r.right));
+    if (ls.length !== 1) out.push('"' + name + '" is on ' + ls.length + ' lines');
+    if (name.split(/\s+/).length > 3) out.push('"' + name + '" is more than three words');
+    if (right > at.right + 0.5 || el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) out.push('"' + name + '" runs ' + Math.round(right - at.right) + ' past its card');
+    const next = cards.find((x) => { const q = x.getBoundingClientRect(); return Math.abs(q.top - at.top) < 1 && q.left > at.left + 1 && q.left < at.right + 40; });
+    if (next && next.getBoundingClientRect().left - right < 8) out.push('"' + name + '" stands ' + Math.round(next.getBoundingClientRect().left - right) + ' from the next card');
+    if (ls.some((r) => r.top < p.bottom)) out.push('"' + name + '" lies on its picture');
+    if (parseFloat(getComputedStyle(el).fontSize) < 11) out.push('"' + name + '" is under 11 points');
+    if (Math.abs(p.width - at.width) > 1 || p.height < 60) out.push('the picture of "' + name + '" is ' + Math.round(p.width) + ' by ' + Math.round(p.height));
   }
   return out;
 }'''
@@ -2807,12 +2841,13 @@ PHONES_JS = r"""() => {
   st.remove();
   // Anything that shows an app on screen sits inside a drawn phone. Frames the app's own checks open off screen and
   // unseen are left out; the running app itself is the whole screen, not a picture of one. A card of the library on trial (?lib=1) shows one drawing
-  // or number out of an app, cut to the card, and no phone (tests/lib2.py measures what is in it).
+  // or number out of an app, cut to the card, and no phone (tests/lib2.py measures what is in it). The wait uncovers the page itself, with no phone
+  // round it, and grows into the app (23 December 2026, tests/uncover.py).
   const seen = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
     return r.width >= 16 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0; };
   for (const e of document.querySelectorAll('body *')) {
     if (e.offsetWidth < 16 || e.closest('[data-phone]')) continue;
-    const pic = e.tagName === 'IFRAME' ? !e.closest('.ap-frame, .ap-wrap, .ap, .lb-shot, .lb-far') : e.tagName === 'IMG' ? /\/gallery\//.test(e.src) : /\/gallery\//.test(getComputedStyle(e).backgroundImage);
+    const pic = e.tagName === 'IFRAME' ? !e.closest('.ap-frame, .ap-wrap, .ap, .lb-shot, .lb-far, .un-stage, .un-over') : e.tagName === 'IMG' ? /\/gallery\//.test(e.src) : /\/gallery\//.test(getComputedStyle(e).backgroundImage);
     if (pic && seen(e)) out.push('an app picture outside a drawn phone: ' + e.tagName.toLowerCase() + '.' + e.className.toString().split(' ')[0]);
   }
   return out;
@@ -2868,19 +2903,21 @@ def look_all(browser, tag, width, height, dark):
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories,water&demo=0')
     page.wait_for_selector('.h-bans', timeout=15000)
     assert [e.inner_text() for e in page.locator('.h-ban-name').all()] == ['Calories', 'Water'], 'a look link can name ready-made apps, first at the top'
-    # Make another's words never end in dots (the design review, 18 December). Habits and workouts is a library whose
-    # ideas include one of the longest (24 letters) however many rows fit, so the narrow tile is tested with it.
+    # Make another's names are never cut (the design review, 18 December), whichever of the ideas they are: the row is rolled until every one
+    # there is has come (it never ends, so until one comes again).
     for lib in ('calories,water', 'calories', 'habits,workouts'):
         if lib != 'calories,water':
             page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look={lib}&demo=0')
             page.wait_for_selector('.h-bans', timeout=15000)
         page.wait_for_timeout(700)
         previews_clear(page, 'library ' + lib + ' with Make another')
-        words = page.evaluate("""() => [...document.querySelectorAll('.h-next-words')].map((w) => [w.textContent, w.scrollHeight <= w.clientHeight + 1, parseFloat(getComputedStyle(w).fontSize)])""")
-        cut = [w for w in words if not w[1] or w[2] < 11]
-        assert not cut, f'every idea under the library should show all its words, at 11 points or more ({lib}): ' + str(cut)
-        if lib == 'habits,workouts':
-            assert any(len(w[0]) >= 24 for w in words), 'the habits and workouts library should show one of the longest ideas, to test it fits: ' + str(words)
+        for _ in range(30):
+            keys = page.evaluate("() => { const l = document.querySelector('.h-next-list'); l.scrollLeft = l.scrollWidth; return [...l.children].map((e) => e.dataset.key); }")
+            if len(set(keys)) < len(keys): break
+            page.wait_for_timeout(120)
+        assert len(set(keys)) < len(keys) and len(set(keys)) >= 20, f'Make another should hold every idea there is, and then begin again ({lib}): {len(keys)} cards, {len(set(keys))} ideas'
+        cut = page.evaluate(NAMES_JS)
+        assert not cut, f'every name under Make another should be whole, on one line and clear of the next ({lib}): ' + str(cut[:4])
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories,water&demo=0')
     page.wait_for_selector('.h-bans', timeout=15000)
     page.locator('.h-ban').first.click()
@@ -2891,6 +2928,15 @@ def look_all(browser, tag, width, height, dark):
     previews_clear(page, 'the first screen\'s examples')
     assert not sent, 'a look link of ready-made apps asks the server for nothing, and sends nothing to tracking or keep: ' + str(sent)
     ctx.close()
+
+def idea_for_ai(page):
+    """The first idea under Make another that is not one of our own apps. It may be further along than what is in the row to begin with, so the
+    row is rolled as a finger rolls it until one has come (it never ends)."""
+    ideas = page.locator('.h-next-item:not([data-key^="kit-"])')
+    for _ in range(20):
+        if ideas.count(): break
+        page.evaluate("() => { const l = document.querySelector('.h-next-list'); l.scrollLeft = l.scrollWidth; }"); page.wait_for_timeout(150)
+    return ideas.first
 
 def pay_flow(browser, tag, width, height, dark):
     """The paywall (0.76, Julian's picks of 19 December): off everywhere, so a library with an app never shows it and a new
@@ -2938,8 +2984,8 @@ def pay_flow(browser, tag, width, height, dark):
     page.locator('.pw-switch button').nth(1).click(); page.wait_for_timeout(300)
     # Making another app on the free plan: the plans, named after what they asked for; after paying, that wish first.
     page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-    idea = page.locator('.h-next-item:not([data-key^="kit-"])').first  # one of our own opens at once
-    words = idea.locator('.h-next-words').inner_text().strip().lower()
+    idea = idea_for_ai(page)  # one of our own opens at once
+    words = idea.get_attribute('aria-label').removeprefix('Make: ').strip().lower()  # what is asked for; the card shows a shorter name
     idea.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
     assert words in page.locator('.pw-wish').inner_text().lower(), 'the second-app paywall names what they asked for: ' + words
     r.check('paywall for a second app', shot=True)
@@ -2950,8 +2996,8 @@ def pay_flow(browser, tag, width, height, dark):
     page.evaluate("location.hash = '#/pay?w=more'"); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(400)
     assert page.locator('.pw-wish').count() == 0, 'a wish left behind by going back never names a later paywall'
     page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-    idea = page.locator('.h-next-item:not([data-key^="kit-"])').first  # the row may have moved on since: what has been seen comes later (23 December 2026)
-    words = idea.locator('.h-next-words').inner_text().strip().lower()
+    idea = idea_for_ai(page)  # the row may have moved on since: what has been seen comes later (23 December 2026)
+    words = idea.get_attribute('aria-label').removeprefix('Make: ').strip().lower()  # what is asked for; the card shows a shorter name
     idea.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
     page.click('.pw-go'); page.wait_for_selector('.pw-done', timeout=6000); page.wait_for_timeout(600)
     assert page.locator('.pw-alt', has_text='Make something else').count() == 1, 'after paying, never forced: something else is offered'
@@ -3035,7 +3081,6 @@ def held_until_asked(browser, tag, width, height, dark):
         for lbl in ('Keep its own', 'Not now', 'Add later', 'Done'):
             b = page.get_by_role('button', name=lbl, exact=True)
             if b.count() and b.first.is_enabled(): b.first.click(); break
-        if page.locator('.jn-looks.six .jn-look').count(): page.locator('.jn-looks.six .jn-look').first.click()
         if page.locator('.jn-name').count(): page.locator('.jn-name').first.click()
     assert page.locator('.ap-frame').count(), 'the first app should open: ' + r.text()[:200]
     page.wait_for_timeout(800)
@@ -3085,14 +3130,14 @@ def kind_questions(browser, tag, width, height, dark):
             cut = page.evaluate("""() => [...document.querySelectorAll('.jn-opts .jn-opt')].flatMap((t) => { const r = t.getBoundingClientRect();
               return [...t.querySelectorAll('b,.jn-eg')].filter((x) => { const q = x.getBoundingClientRect(); return q.width > 2 && q.bottom > r.bottom - 5; }).map((x) => x.textContent.slice(0, 40)); })""")
             assert not cut, 'a choice whose words are cut in half: ' + str(cut)
-            if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame').count(): break
+            if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame, .un').count(): break
             if h == 'Which one?':
                 assert page.locator('.jn-which img, .jn-which image, .jn-which [style*="url("]').count() == 0, 'which one: names in words, never the apps\' pictures'
                 r.check('which one', shot=True)
                 page.locator('.jn-which .jn-opt' if not other else '.jn-which .jn-none').first.click(); continue
             if h == 'Pick its look' and page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click(); continue
             if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
-            if h == 'Pick its colour': phones_true(page, 'the build\'s picture of their app'); page.locator('.jn-looks.six .jn-look').first.click(); continue
+            assert h != 'Pick its colour', 'nobody is asked for a colour any more (Julian, 24 December 2026)'
             if h == 'What should it be called?': page.locator('.jn-name').first.click(); continue
             if page.locator('.jn-none').count():
                 page.locator('.jn-none').first.click(); page.wait_for_timeout(120)
@@ -3131,24 +3176,21 @@ def kind_questions(browser, tag, width, height, dark):
     assert len(asks) == 2 and (asks[1].get('pick') or {}).get('id') == 0, 'a different app asks again with no app picked: ' + str([a.get('pick') for a in asks])
     assert all(not m.get('named') for m in seen[before:] if m.get('kind') in ('design', 'code')), 'with a different app, nothing is sent as named'
     h, n3 = journey('a tally counter for my press-ups')
-    assert 'Pick its look' in h and 'Pick its colour' in h, 'an app still gets its look and colour: ' + str(h)
+    assert 'Pick its look' in h and 'Pick its font' in h, 'an app still gets its look and font: ' + str(h)
     assert 'Not sure yet' not in (n | n2 | n3) and 'You choose' in (n | n2 | n3), 'no question offers "Not sure yet": ' + str(n | n2 | n3)
-    # The wait while the code is written (Julian's pick C, 20 Dec): in the app's own colours, never a blank white page;
-    # their app big, what is going in, and a ball to keep up that scores when tapped.
+    # The wait while the code is written (Julian's pick B, 23 December): in the app's own colours, never a blank white page; their app big,
+    # how far it really is, a bar for each step, and what they answered. No strip above it, no game and no drawn phone.
     h, _ = journey('a tally counter, hold the code')
-    page.wait_for_selector('.jn-waiting', timeout=6000); page.wait_for_timeout(900)
+    page.wait_for_selector('.jn-waiting .un-n number-flow', timeout=8000)
+    page.wait_for_function("() => { const i = document.querySelector('.un-done iframe'); return i && +getComputedStyle(i.closest('.un-page') || i).opacity > .99; }", timeout=8000)
     r.check('the wait, in the app\'s colours', shot=True)
-    w = page.evaluate("""() => { const j = document.querySelector('.jn-waiting'); const cs = getComputedStyle(j);
-      const st = document.querySelector('.jn-stage').getBoundingClientRect(), kp = document.querySelector('.kp').getBoundingClientRect(), ph = document.querySelector('.jn-bigphone').getBoundingClientRect();
-      return { bg: getComputedStyle(j, '::before').backgroundImage, head: document.querySelector('.jn-wait .jn-ask').textContent, tick: !!document.querySelector('.jn-tick'), kp: Math.round(kp.height), ph: Math.round(ph.height), phw: Math.round(ph.width), stage: Math.round(st.height), strip: getComputedStyle(document.querySelector('.jn-strip')).display, h: innerHeight }; }""")
-    assert w['head'].startswith('Building ') and w['tick'] and w['strip'] == 'none', 'the wait says what it builds and what is going in, without the strip above: ' + str(w)
-    assert 'gradient' in w['bg'], 'the wait takes the app\'s colours, never a plain page: ' + w['bg'][:80]
-    assert w['kp'] >= 140 and w['stage'] >= w['h'] * 0.24 and w['phw'] >= 150, 'the game and the phone get real room: ' + str(w)
-    phones_true(page, 'the wait')
-    box = page.locator('.kp-cv').bounding_box()
-    for _ in range(2):
-        page.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] * 0.32); page.wait_for_timeout(140)
-    assert int(page.locator('.kp-score b').inner_text()) >= 1, 'tapping the ball should score'
+    w = page.evaluate("""() => { const j = document.querySelector('.jn-waiting'), un = j.querySelector('.un'), of = (s) => un.querySelector(s), box = (s) => { const e = of(s); return e ? e.getBoundingClientRect() : { width: 0, height: 0 }; };
+      return { bg: getComputedStyle(j, '::before').backgroundColor, sheet: getComputedStyle(of('.un-sheet')).backgroundColor, head: of('h2').textContent, n: of('number-flow').value, words: of('.un-text').textContent.trim(), bars: un.querySelectorAll('.un-bars i').length, row: of('.un-what').textContent.trim(),
+        page: Math.round(box('.un-win').width), high: Math.round(box('.un-win').height), over: [...document.querySelectorAll('.jn-waiting .kp, .jn-waiting [data-phone]')].filter((e) => e.getClientRects().length).length, strip: getComputedStyle(document.querySelector('.jn-strip')).display, stop: !!j.querySelector('.scr-top button'), w: innerWidth, h: innerHeight }; }""")
+    assert w['head'].startswith('Making ') and w['words'] and w['row'] and w['strip'] == 'none' and w['stop'], 'the wait says what it makes and what is going in, with a way out and without the strip above: ' + str(w)
+    assert not {'rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)'} & {w['bg'], w['sheet']}, 'the wait takes the app\'s colours, never a plain page: ' + str(w)
+    assert w['page'] >= w['w'] - 1 and w['high'] >= w['h'] * 0.24 and not w['over'], 'their app gets real room, from side to side, with nothing over it: ' + str(w)
+    assert 0 < w['n'] < 95 and w['bars'] >= 3, 'it says how far it is, and has a bar for each step: ' + str(w)
     ctx.close()
 
 # The clean spec for the paywall (project doc "Paywall visual research", 20 Dec 2026), measured on a cleaned version.
@@ -3204,7 +3246,7 @@ def pay_versions(browser, tag, width, height, dark):
             assert '3 days free' in page.locator('.pv-plansub').inner_text(), 'Yearly says it starts with 3 days free'
             page.locator('.pv-big button').first.click(); page.wait_for_timeout(400); check('monthly')
         page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(400)
-        page.locator('.h-next-item:not([data-key^="kit-"])').first.click(); page.wait_for_selector('.pv-p2', timeout=6000); page.wait_for_timeout(500); check('second app')
+        idea_for_ai(page).click(); page.wait_for_selector('.pv-p2', timeout=6000); page.wait_for_timeout(500); check('second app')
         page.locator('.pv-x').click(); page.wait_for_timeout(400)
         assert page.locator('.pv').count() == 0, 'the X leaves the paywall'
     ctx.close()
@@ -3271,7 +3313,7 @@ def phones_sizes(browser, devices=None):
             page.wait_for_selector('.pw-first', timeout=10000); page.wait_for_timeout(900)
             check('the older paywall')
             page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-            page.locator('.h-next-item:not([data-key^="kit-"])').first.click(); page.wait_for_selector('.pw-plans', timeout=8000); page.wait_for_timeout(900)
+            idea_for_ai(page).click(); page.wait_for_selector('.pw-plans', timeout=8000); page.wait_for_timeout(900)
             check('the older second-app paywall')
             for v in 'abc':
                 page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=habits&pay=1&v={v}')
@@ -3283,7 +3325,7 @@ def phones_sizes(browser, devices=None):
                     page.locator('.pv-go').click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
                     check(f'paywall {v}, plans')
                 page.evaluate("location.hash = '#/'"); page.wait_for_selector('.h-next-item', timeout=8000); page.wait_for_timeout(500)
-                page.locator('.h-next-item:not([data-key^="kit-"])').first.click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
+                idea_for_ai(page).click(); page.wait_for_selector('.pv-p2', timeout=8000); page.wait_for_timeout(1100)
                 check(f'paywall {v}, second app')
             page.goto(f'http://127.0.0.1:{PORT}/index.html?pay=0')
             page.wait_for_timeout(300)
@@ -3314,7 +3356,7 @@ def phones_sizes(browser, devices=None):
             if page.get_by_role('button', name='Agree and carry on').count(): page.get_by_role('button', name='Agree and carry on').click()
             for _ in range(40):
                 page.wait_for_timeout(400)
-                if page.locator('.jn-wait').count(): break
+                if page.locator('.jn-waiting .un').count(): break
                 inp = page.locator('.jn input[type=text], .jn input:not([type])')
                 if inp.count() and inp.first.is_visible() and not inp.first.input_value(): inp.first.fill('Sam')
                 if page.locator('.jn-look:not(.jn-ghost)').count(): page.locator('.jn-look:not(.jn-ghost)').first.click(); continue
@@ -3322,10 +3364,14 @@ def phones_sizes(browser, devices=None):
                 for nm in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
                     bb = page.get_by_role('button', name=nm, exact=True)
                     if bb.count() and bb.first.is_enabled(): bb.first.click(); break
-            if not page.locator('.jn-wait').count(): problems.append(f'[{tag}-phones] the wait never showed')
+            if not page.locator('.jn-waiting .un').count(): problems.append(f'[{tag}-phones] the wait never showed')
             else:
-                page.wait_for_timeout(1500)
+                page.wait_for_selector('.un-done iframe', state='attached', timeout=8000)
+                page.wait_for_function("() => document.querySelectorAll('.un-bars i').length >= 3 && document.querySelector('.un-win').getBoundingClientRect().height > innerHeight * .2", timeout=8000)
                 check('the wait')
+                # No phone is drawn on it any more: their page stands from side to side, and the sheet under it is whole.
+                bad = page.evaluate("() => { const a = document.querySelector('.app').getBoundingClientRect(), p = document.querySelector('.un-win').getBoundingClientRect(), s = document.querySelector('.un-sheet').getBoundingClientRect(), t = [...document.querySelectorAll('.un-what b, .un-text, .un-bars')].map((e) => e.getBoundingClientRect()); return [Math.abs(p.width - a.width) > 2 && 'the page is not from side to side', s.bottom > a.bottom + 1 && 'the sheet runs off the foot', t.some((r) => r.width && (r.left < a.left || r.right > a.right || r.bottom > a.bottom)) && 'words run off the screen'].filter(Boolean); }")
+                if bad: problems.append(f'[{tag}-phones] the wait: ' + '; '.join(bad))
         except Exception as e:
             problems.append(f'[{tag}-phones] STOPPED in the wait: {type(e).__name__}: {str(e)[:300]}')
         for r in held:
@@ -3359,6 +3405,8 @@ def main():
         browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         sizes = [('390x700-light', 390, 700, False), ('375x667-dark', 375, 667, True)]
         if '--quick' in sys.argv: sizes = sizes[:1]
+        for a in sys.argv:
+            if a.startswith('--size='): sizes = [sizes[int(a[7:]) - 1]]  # a share of it, in the cloud (tests/part.sh)
         for tag, w, h, dark in sizes:
             only = [a for a in sys.argv if a.startswith('--only-')]
             try:

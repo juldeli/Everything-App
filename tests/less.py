@@ -47,10 +47,10 @@ SHOTS = OPT.get('shots', '')
 #   iphone-made 15, 11, 712; web-made 13, 9, 580; iphone-ours 14, 10, 709; web-ours 12, 8, 567; iphone-ready 4, 2, 158;
 #   iphone-home 4, 1, 74; web-home 4, 1, 141; iphone-day 2, 0, 44; iphone-using 6, 6, 262.
 CAPS = {
-    'iphone-made': (15, 11, 549),
-    'web-made': (13, 9, 457),
-    'iphone-ours': (14, 10, 548),
-    'web-ours': (12, 8, 456),
+    'iphone-made': (14, 10, 513),
+    'web-made': (12, 8, 415),
+    'iphone-ours': (13, 9, 537),
+    'web-ours': (11, 7, 435),
     'iphone-ready': (6, 3, 271),
     'iphone-home': (4, 1, 95),
     'web-home': (4, 1, 148),

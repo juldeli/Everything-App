@@ -2,13 +2,13 @@
 <!-- NAME: Water
 IDEA: Tap a cup to log a drink and watch the glass fill in the colours of what you drank; caffeine, sugar and challenges too.
 SHORT: Drink enough, one tap a cup
-PALETTE: #eef7fc, #1e8fd6, #ffffff, #0e2a3d, #5fd0f0
+PALETTE: #146aa8, #1e8fd6, #ffffff, #0e2a3d, #5fd0f0
 MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 <html lang="en" data-seed="#1e8fd6" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eef7fc">
+<meta name="theme-color" content="#146aa8">
 <title>Water</title>
 <script type="application/json" id="ui-features">
 [
@@ -351,6 +351,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-toast button:active { opacity: .6; }
 
 /* ---------- tab bar ---------- */
+/* a very short window is an app shown over a sheet of ours (Customise): the bar goes, or it lies over what is being changed (23 December 2026) */
+@media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
 .ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
@@ -2408,6 +2410,38 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .wa-won .b small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
 .wa-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
+
+/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
+:root:not([data-dark]) { --bg: #f3f9fd; }
+:root { --sky1: color-mix(in oklab, var(--accent) 74%, #0a2a48); --sky2: color-mix(in oklab, var(--accent) 88%, #0f4a78); --sky3: color-mix(in oklab, var(--accent) 45%, #dff4ff); }
+:root { --c-a: color-mix(in oklab, var(--accent) 92%, #fff); --c-b: color-mix(in oklab, var(--accent) 90%, #0a2a48); --c-c: color-mix(in oklab, var(--accent) 74%, #0a2a48); --c-d: color-mix(in oklab, var(--accent) 58%, #0a2a48); --c-e: color-mix(in oklab, var(--accent) 42%, #0a2a48); }
+:root[data-dark] { --sky1: color-mix(in oklab, var(--accent) 40%, #061524); --sky2: color-mix(in oklab, var(--accent) 48%, #061524); --sky3: color-mix(in oklab, var(--accent) 60%, #0a2238); }
+.wa-sky { background-color: var(--sky1); background-image: linear-gradient(180deg, var(--sky1) 0, var(--sky2) 42%, var(--sky3) 100%); box-shadow: 0 -300px 0 var(--sky1); padding-bottom: 46px; }
+#home .wa-top h1, #home .wa-top p, #home .wa-num b, #home .wa-num b small, #home .wa-num span { color: #fff; }
+#home .wa-top p, #home .wa-num span { opacity: .95; }
+#home .wa-run { --ink2: #fff; --ink3: rgba(255, 255, 255, .85); --ink: #fff; }
+#home .wa-streak { color: var(--deep); background: #fff; }
+#home .wa-hero { grid-template-columns: 1fr; justify-items: center; padding-top: 2px; gap: 26px; text-align: center; }
+#home .wa-num { display: flex; flex-direction: column; align-items: center; }
+.wa-num b { font-size: 60px; }
+.wa-num .pct { display: none; }
+.wa-glass { width: min(124px, 31vw); }
+@media (max-height: 699px) { .wa-glass { width: 118px; } #home .wa-hero { gap: 26px; } .wa-num b { font-size: 48px; } }
+.wa-panel { position: relative; margin-top: -30px; padding: 18px 0 4px; border-radius: 30px 30px 0 0; background: var(--bg); }
+.wa-panel .wa-cups { margin-top: 0; }
+.wa-panel .wa-boostrow { margin-top: 16px; }
+.wa-cups { gap: 10px; }
+.wa-cup { padding: 14px 4px 12px; border-radius: 22px; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 18px -8px rgba(14, 42, 61, .45); }
+.wa-cup small { color: #fff; opacity: .95; }
+.wa-cup svg { width: 34px; height: 40px; }
+.wa-cup.c0 { background: linear-gradient(170deg, var(--c-a), var(--c-b)); }
+.wa-cup.c1 { background: linear-gradient(170deg, var(--c-b), var(--c-c)); }
+.wa-cup.c2 { background: linear-gradient(170deg, var(--c-c), var(--c-d)); }
+.wa-cup.c3 { background: linear-gradient(170deg, var(--c-d), var(--c-e)); }
+.wa-us { background: linear-gradient(150deg, color-mix(in srgb, var(--dc) 13%, var(--surface)), var(--surface) 70%) !important; }
+.wa-us .ic, .wa-row .ic { background: linear-gradient(160deg, color-mix(in srgb, var(--dc) 78%, #fff), var(--dc)) !important; color: #fff !important; }
+.wa-us .ic svg [stroke="currentColor"], .wa-row .ic svg [stroke="currentColor"] { stroke: #fff; }
+.wa-us .ic svg [fill]:not([fill="none"]), .wa-row .ic svg [fill]:not([fill="none"]) { fill: rgba(255, 255, 255, .62); }
 </style>
 </head>
 <body>
@@ -2417,15 +2451,17 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll">
       <div class="wa-in">
-        <div class="wa-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div></div>
+        <div class="wa-sky" data-top><div class="wa-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div></div>
         <div class="wa-run" id="streak" hidden><div id="run-dots"></div><span class="wa-streak" id="run-n"></span></div>
         <div class="wa-hero"><div class="wa-num" id="num" data-roll></div><div class="wa-glass" id="glass"></div></div>
-        <div class="wa-boostrow" id="boost"></div>
+        </div><div class="wa-panel">
         <div class="wa-cups" id="cups"></div>
+        <div class="wa-boostrow" id="boost"></div>
         <div id="usual"></div>
         <div id="nut"></div>
         <div id="chnow"></div>
         <div class="wa-sec"><div class="wa-sh"><h2>Drinks today</h2><span id="d-s"></span></div><div class="wa-list" id="list"></div></div>
+        </div>
         
       </div>
     </div>
@@ -2616,12 +2652,22 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var wave = function (cls, dy, fill, op) { var d = 'M-80 ' + dy; for (var x = -80; x < 240; x += 40) d += ' q10 -7 20 0 t20 0'; d += ' V230 H-80 Z'; return '<path class="' + cls + '" d="' + d + '" fill="' + fill + '" opacity="' + op + '"/>'; };
     return '<svg viewBox="0 0 150 210" aria-hidden="true"><defs><linearGradient id="wg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="230"></linearGradient>' +
       '<clipPath id="gc"><path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z"/></clipPath></defs>' +
-      '<path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z" fill="var(--surface)"/>' +
+      '<defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".22" stop-color="#fff" stop-opacity=".12"/><stop offset=".8" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".38"/></linearGradient>' +
+      '<linearGradient id="gs" x1="0" x2="1"><stop offset="0" stop-color="#06263c" stop-opacity=".26"/><stop offset=".2" stop-color="#06263c" stop-opacity="0"/><stop offset=".72" stop-color="#06263c" stop-opacity="0"/><stop offset="1" stop-color="#06263c" stop-opacity=".3"/></linearGradient>' +
+      '<linearGradient id="gk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8f7a"/><stop offset="1" stop-color="#e2553f"/></linearGradient>' +
+      '<radialGradient id="gf"><stop offset="0" stop-color="#03263d" stop-opacity=".42"/><stop offset="1" stop-color="#03263d" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse cx="80" cy="212" rx="88" ry="15" fill="url(#gf)"/>' +
+      '<path d="M78 192L106-8l20-9" fill="none" stroke="url(#gk)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z" fill="url(#gb)"/>' +
       '<g clip-path="url(#gc)"><g class="level" style="transform:translateY(204px)">' + wave('wave wave2', 4, 'var(--aqua)', .45) + wave('wave', 8, 'url(#wg)', 1) +
       '<circle cx="50" cy="60" r="3" fill="#fff" opacity=".5"/><circle cx="96" cy="96" r="2" fill="#fff" opacity=".45"/><circle cx="70" cy="140" r="2.5" fill="#fff" opacity=".4"/></g></g>' +
-      '<path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z" fill="none" stroke="color-mix(in srgb, var(--deep) 45%, transparent)" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path class="shine" d="M30 24l9 150" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>' +
-      [.25, .5, .75].map(function (m) { var y = 196 - m * 172; return '<path d="M118 ' + y.toFixed(1) + 'h10" stroke="color-mix(in srgb, var(--deep) 40%, transparent)" stroke-width="2" stroke-linecap="round"/>'; }).join('') +
+      '<path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z" fill="url(#gs)"/>' +
+      '<path d="M26 194h98l-.4 4a9 9 0 0 1-9 8H35a9 9 0 0 1-9-8z" fill="#fff" opacity=".42"/>' +
+      '<path d="M14 10l12 186a10 10 0 0 0 10 9h78a10 10 0 0 0 10-9l12-186" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="75" cy="10" rx="61" ry="7.5" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".95" stroke-width="2.5"/>' +
+      '<path class="shine" d="M27 34l8.6 134" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".62"/><path d="M41 30l2 30" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>' +
+      '<g transform="translate(22 6) rotate(-14)"><circle r="23" fill="#f6b21b"/><circle r="20" fill="#fff6d6"/><circle r="17.6" fill="#ffd64a"/>' + [0, 60, 120].map(function (a) { return '<path d="M-17.6 0h35.2" stroke="#fff6d6" stroke-width="2.4" transform="rotate(' + a + ')"/>'; }).join('') + '<circle r="2.2" fill="#fff6d6"/></g>' +
+      [.25, .5, .75].map(function (m) { var y = 196 - m * 172; return '<path d="M114 ' + y.toFixed(1) + 'h12" stroke="#fff" stroke-opacity=".8" stroke-width="2.5" stroke-linecap="round"/>'; }).join('') +
       '<g class="done" transform="translate(118 0)" style="display:none"><circle cx="16" cy="16" r="15" fill="#ffc83d"/><path d="M9 16l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
   }
 
@@ -2692,7 +2738,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(500) + '</small></button>'; }).join('');
     $$('#boost [data-b]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-b'), cur = Object.assign({}, S.boost[k] || {}); if (cur[id]) delete cur[id]; else cur[id] = 1; if (Object.keys(cur).length) S.boost[k] = cur; else delete S.boost[k]; save(); renderHome(); UI.toast('Today\'s goal: ' + amt(goalFor(k))); }; });
     paintGlass();
-    $('#cups').innerHTML = S.cups.map(function (ml, i) { return '<button class="wa-cup" type="button" data-cup="' + i + '">' + cupArt('water', .25 + i * .2) + '<b>' + amtN(ml) + '</b><small>' + unitL() + '</small></button>'; }).join('');
+    $('#cups').innerHTML = S.cups.map(function (ml, i) { return '<button class="wa-cup c' + i + '" type="button" data-cup="' + i + '">' + cupArt('water', .25 + i * .2) + '<b>' + amtN(ml) + '</b><small>' + unitL() + '</small></button>'; }).join('');
     $$('#cups [data-cup]').forEach(function (bt) { bt.onclick = function () { addDrink(S.cups[+bt.getAttribute('data-cup')], 'water', bt); }; });
     renderUsual(); renderNut(k); renderChNow();
     var list = drinksOn(k).slice().sort(function (a, b2) { return b2.t - a.t; });
@@ -2737,7 +2783,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     clearTimeout(fitT);
     fitT = setTimeout(function () {
       var sc = $('#home .ui-scroll'), g = $('#glass'); if (!sc || !g || !sc.offsetParent) return;
-      var full = innerHeight < 700 ? 108 : Math.min(150, innerWidth * 0.38), now = g.getBoundingClientRect().width || full;
+      var full = innerHeight < 700 ? 118 : Math.min(172, innerWidth * 0.43), now = g.getBoundingClientRect().width || full;
       var over = sc.scrollHeight - sc.clientHeight + (full - now) * 1.4;
       var w = over > 0 && over < 60 ? Math.max(Math.min(96, full), Math.floor(full - over / 1.4 - 2)) : 0;
       if (Math.abs((w || full) - now) > 0.5) g.style.width = w ? w + 'px' : '';

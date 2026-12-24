@@ -4,7 +4,7 @@ import '../sheets.css';
 import { useEffect, useRef, useState } from 'react';
 import { STORE } from '../config';
 import { OUR_EMAIL, type Reason, hideApp, reportOf, reportState, sendReport, useHidden } from '../lib/report';
-import { go } from '../lib/router';
+import { go, goAs } from '../lib/router';
 import { removeTool } from '../lib/tools';
 import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
@@ -147,8 +147,7 @@ export function HiddenApp({ tool }: { tool: Tool }) {
           onClick={() => {
             if (!sure) return setSure(true);
             track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hidden' });
-            removeTool(tool.id);
-            go('', undefined, true);
+            goAs('', () => removeTool(tool.id)); // the page goes with its app, never "not on this device" for a moment
             toast('Removed');
           }}
         >

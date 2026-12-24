@@ -38,6 +38,7 @@ os.environ.setdefault('PORT', '8931')
 os.environ.setdefault('IOS', '/tmp/walkera/ios')
 os.environ.setdefault('DIST', os.environ['IOS'])
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import looks  # noqa: E402  how Customise and an app's menu are tapped
 import native  # noqa: E402  the phone stood in for: its files, its clock, its plug-ins
 import ready  # noqa: E402  the server of the pages, and the phone this one is made from
 
@@ -280,15 +281,34 @@ class Phone(ready.Phone):
         self.page.locator(f'.rd-row[data-model="{model}"]').first.click()
         self.app(1200)
 
+    def hold_card(self, name):
+        """The card of an app in the library, held as a finger holds it; what is said about the app. let_go() closes it again."""
+        self.may_we()
+        card = self.page.locator('.h-ban', has=self.page.locator('.h-ban-name', has_text=re.compile('^' + re.escape(name) + '$'))).first
+        b = card.bounding_box()
+        self.page.mouse.move(b['x'] + 60, b['y'] + b['height'] / 2)
+        self.page.mouse.down()
+        self.page.wait_for_selector('.h-hold-facts', timeout=4000)
+        self.page.mouse.up()
+        self.wait(800)
+        return ' '.join(self.page.locator('.h-hold-facts').inner_text().split())
+
+    def let_go(self):
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_selector('.h-hold', state='detached', timeout=4000)
+        self.wait(300)
+
     def look_library(self):
         """What a machine can see of the cards under "Make another"."""
-        got = self.page.evaluate("""() => { const p = document.querySelector('.h-next-pic'), l = document.querySelector('.h-next-list'); if (!p || !l) return null;
-          const s = getComputedStyle(p), clear = s.backgroundImage === 'none' && /, 0\\)$|transparent/.test(s.backgroundColor); let right = l.getBoundingClientRect().right;
+        got = self.page.evaluate("""() => { const l = document.querySelector('.h-next-list'); if (!l) return null;
+          let right = l.getBoundingClientRect().right;
           for (let a = l.parentElement; a; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') right = Math.min(right, a.getBoundingClientRect().right);
-          const off = [...l.querySelectorAll('.h-next-item')].filter((c) => { const g = document.createRange(), w = c.querySelector('.h-next-words'); if (!w) return false; g.selectNodeContents(w); return g.getBoundingClientRect().right > c.getBoundingClientRect().right - 4; }).map((c) => c.querySelector('.h-next-words').textContent);
-          return { clear, off, cut: l.scrollWidth > l.clientWidth + 2 ? Math.round(innerWidth - right) : 0 }; }""")
+          const cards = [...l.querySelectorAll('.h-next-item')], called = (c) => (c.querySelector('.h-next-words') || {}).textContent || '';
+          const off = cards.filter((c) => { const g = document.createRange(), w = c.querySelector('.h-next-words'); if (!w) return true; g.selectNodeContents(w); return g.getBoundingClientRect().right > c.getBoundingClientRect().right + 0.5; }).map(called);
+          const blank = cards.filter((c) => { const r = c.getBoundingClientRect(), i = c.querySelector('.h-next-pic img'); return r.right > 0 && r.left < innerWidth && !(i && i.complete && i.naturalWidth > 1); }).map(called);
+          return { off, blank, cut: l.scrollWidth > l.clientWidth + 2 ? Math.round(innerWidth - right) : 0 }; }""")
         if not got: return
-        self.must(not got['clear'], 'every phone drawn under "Make another" has a black band where the top of its screen should be', 'look')
+        self.must(not got['blank'], f'under "Make another" there is no picture for {got["blank"]}', 'look')
         for t in got['off']: self.fault('cut', f'"{t}" runs off its card under "Make another"')
         self.must(not got['cut'], f'the row under "Make another" is cut by an invisible wall {got["cut"]} points from the edge of the screen', 'look')
 
@@ -537,9 +557,11 @@ def walk1(w):
     w.stop('water-a-glass', 1200, app=True)
     w.tap('Home', 1500)
     w.stop('library-three')
+    w.hold_card('Water')
+    w.stop('library-held')
+    w.let_go()
     w.tap('You and settings', 900)
-    w.tap('All your mini apps', 900)
-    w.stop('my-mini-apps')
+    w.stop('you')
 
     w.restart()
     w.stop('opened-again')
@@ -591,23 +613,27 @@ def walk2(w):
     server({'texts': {'edit': '<<<<<<< SEARCH\nWho are you buying for?\n=======\nWho gets a present this year?\n>>>>>>> REPLACE\n'}, 'takes': 2500})
     w.tap('Customise', 1000)
     w.stop('customise')
-    w.page.locator('.k-sheet textarea').fill('ask who gets a present this year')
-    w.tap('Change it', 1200)
+    w.page.locator('.cu-box textarea').fill('ask who gets a present this year')
+    w.tap('Make this change', 1200)
     w.stop('changing')
-    end, still = time.time() + 60, []
-    while time.time() < end and not w.page.locator('iframe.ap-frame').count():
-        t = w.text()
+    end, still, heads = time.time() + 60, [], []
+    while time.time() < end and not w.page.evaluate(looks.MADE):
+        t = w.page.evaluate("() => { const e = [...document.querySelectorAll('.cu, .mk-stage, .mk-status')].filter((x) => getComputedStyle(x).visibility !== 'hidden'); return e.map((x) => x.innerText).join(' '); }")
         if 'Checking every button' in t and 'Starting' in t: still.append(t)
+        heads.append(looks.heading(w.page))
         w.wait(250)
     w.must(not still, 'while a change is made it says "Reading your app and what you asked for", "Checking every button works" and "Starting" at once, and its bar never moves', 'untrue')
+    w.must('Making the change' in heads and set(heads) <= {'Making the change', 'Customise'}, f'while a change is made the sheet says {sorted(set(heads))}', 'untrue')
     w.app(900)
     w.stop('changed')
+    w.tap('Close', 900)
     w.must(w.reads('Who gets a present this year?'), 'the change is not in the app')
 
     w.tap('Customise', 1000)
     w.stop('customise-undo')
-    w.tap('Undo the last change', 1500)
+    looks.undo(w.page)
     w.must(w.reads('Who are you buying for?'), 'Undo does not bring the app back')
+    w.tap('Close', 900)
 
     # a name of their own, from the library
     w.tap('Home', 1600)
@@ -842,10 +868,13 @@ def taps(w):
     path('Remove', 'an open app', 'the gear at its top right', 'Remove this app', 'Tap again to remove it and everything in it')
     w.tap('Close', 600)
     w.tap('Home', 1300)
-    w.tap('You and settings', 900)
-    w.tap('All your mini apps', 900)
-    w.must('Every mini app in Everything' in w.text(), 'All your mini apps, in You, is not the list of them')
-    path('My mini apps', 'the E. at the top right of an open app', 'the person at the top right', 'All your mini apps')
+    said = w.hold_card('To Do')
+    w.must('Added ' in said and 'Can use ' in said, f'a held card in the library does not say when the app came and what it can use: {said!r}')
+    w.must(w.there('Report') and w.there('Rename') and w.there('Remove'), 'a held card in the library has no Report, Rename or Remove')
+    path('The list of mini apps (4.7.4)', 'the E. at the top right of an open app', 'every card is one mini app')
+    path('What a mini app is, when it came and what it can use', 'the library', 'touch and hold its card')
+    path('Report, from the library', 'the library', 'touch and hold a card', 'Report', 'a reason')
+    w.let_go()
     w.say['ask'] = no(row('R1'))
     w.home()
     w.wish('a tracker for my football bets with the odds', 900)

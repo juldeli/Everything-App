@@ -1,6 +1,7 @@
 // One choice as a picture with a name of one to three words (23 December 2026): the tiles of the questions (AskPics.tsx) and of Customise
 // (Customise.tsx). What it means in full is still there for VoiceOver, which reads the sentence that is no longer shown.
 import { type ReactNode } from 'react';
+import { LINK, NATIVE } from '../config';
 import { cx } from '../lib/util';
 import { iconPath, isIcon } from '../ui/icons';
 import { I } from '../ui/kit';
@@ -8,7 +9,7 @@ import { partShort } from './part-names';
 
 // Every choice is drawn the way the apps themselves draw their icons: one line, round ends, a soft fill, in the app's own colour (23
 // December 2026: glossy 3D objects beside those thin lines looked like two different apps on one screen). Never a second style beside it.
-const OPEN = new Set('trend list check repeat shuffle link sliders plus dumbbell upload download food target'.split(' ')); // nothing in them to fill
+const OPEN = new Set(['trend', 'list', 'check', 'repeat', 'shuffle', 'link', 'sliders', 'plus', 'dumbbell', 'upload', 'download', 'food', 'target']); // nothing in them to fill
 /** The drawing as text, for the picture of an app that is not there yet. */
 export const glyphText = (word: string): string => {
   const d = iconPath(isIcon(word) ? word : 'sparkle');
@@ -23,6 +24,23 @@ export function Glyph({ word }: { word: string }) {
     </svg>
   );
 }
+
+// The same choices as pictures, for Julian to compare (?qs=1&pics=1, 23 December 2026; a judge on the lines: "near-empty grey boxes"). From the free
+// set the apps with depth use (public/kit3d, Microsoft Fluent Emoji 3D, MIT). All of a screen's choices, or none: never two styles on one.
+const THING: Record<string, string> = {
+  chart: 'bar-chart', trend: 'chart-up', target: 'target', calendar: 'calendar', clock: 'alarm-clock', timer: 'stopwatch', sun: 'sun', moon: 'moon', list: 'clipboard', check: 'tick', book: 'open-book',
+  cards: 'card', pencil: 'pencil', bulb: 'light-bulb', speaker: 'headphones', camera: 'camera', image: 'camera', flame: 'fire', trophy: 'trophy', star: 'glowing-star', heart: 'heart', bell: 'bell',
+  coin: 'coin', wallet: 'money-bag', home: 'house', pin: 'pin', leaf: 'herb', drop: 'droplet', cup: 'coffee', food: 'meal', dumbbell: 'trainer', bed: 'bed', music: 'music', game: 'game', lock: 'lock',
+  note: 'memo', sparkle: 'wand', smile: 'party', shuffle: 'dice', pill: 'pill', repeat: 'hourglass', bolt: 'rocket', person: 'teddy', people: 'teddy', gift: 'gift',
+};
+const PICS = !NATIVE && LINK?.kept('pics', 'pics', ['1'], '0') === '1';
+/** The picture for each word, when every one of them has its own; else none. */
+export function thingsFor(words: string[]): string[] | null {
+  if (!PICS) return null;
+  const all = words.map((w) => THING[w] || '');
+  return all.every(Boolean) && new Set(all).size === all.length ? all : null;
+}
+const Thing = ({ name }: { name: string }) => <img className="aq-thing" src={`${import.meta.env.BASE_URL}kit3d/${name}.webp`} alt="" draggable={false} />;
 
 // A name of one to three words from what the AI calls it now (up to four words, and "a", "the" or "my" in front of many). The whole of it
 // is still what goes into the app, and what VoiceOver reads. When the AI writes names of three words itself (reports/lookask.md, the patch
@@ -51,13 +69,13 @@ export function shortNames(labels: string[]): string[] {
 export const partName = (kind: string, part: string, label: string): string => partShort(kind, part) || shortName(label);
 
 /** A tile: the picture, and its name under it. `art` is drawn instead of a picture (a look, a colour, a font). */
-export function Tile({ name, says, on, off, more, own, word, art, className, onPick }: { name: string; says: string; on?: boolean; off?: boolean; more?: boolean; own?: boolean; word?: string; art?: ReactNode; className?: string; onPick: (el: HTMLElement) => void }) {
+export function Tile({ name, says, on, off, more, own, word, thing, art, className, onPick }: { thing?: string; name: string; says: string; on?: boolean; off?: boolean; more?: boolean; own?: boolean; word?: string; art?: ReactNode; className?: string; onPick: (el: HTMLElement) => void }) {
   return (
     <button type="button" className={cx('aq-tile', on && 'is-on', off && 'is-off', more && 'is-more', className)} aria-pressed={!!on} aria-label={says} onClick={(e) => onPick(e.currentTarget)}>
       <span className="aq-pic">
-        {art || <Glyph word={word || ''} />}
+        {art || (thing ? <Thing name={thing} /> : <Glyph word={word || ''} />)}
         {on && (
-          <i className="aq-tick">
+          <i className="aq-tick" data-tick>
             <I.check />
           </i>
         )}

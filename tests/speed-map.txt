@@ -1,0 +1,131 @@
+# Which parts of the test (tests/part.sh) a changed file can touch (Julian, 24 December 2026: test only what changed). Read by tests/speed.py.
+#
+# One rule on a line: a pattern (* is anything but /, ** anything), then parts, groups (@), "all" or "none". The first rule that fits a file
+# counts. A FILE NO RULE NAMES TOUCHES EVERYTHING. When in doubt, more and not less: a rule too small lets a fault through until the release's
+# full test. "quick" runs every time whatever changed. Which test files a part is made of is not written here: speed.py reads that from
+# tests/part.sh and from what each test imports.
+
+# Groups. A part is named without its share or its engine: feel is feel-webkit and feel-chromium, apps every share of it.
+@kit = apps lint laws crit streaks sheet_cover health opts game plan
+@build = ai live survive uncover askpics ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer consent sheets native shell privacy privacy2 plans2
+@buy = ai live pay plans2 freefix feelc planflow reviewer fixwalks fixwalks2 less change privacy2 sheets moves native ends
+@host = main ai live sealed escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library another planflow reviewer consent less uncover shell links plans2
+@home = main logs live ai library landing first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers menus privacy
+@you = main live ai consent sheets privacy privacy2 plans2 pay links native shell reviewer less fixwalks fixwalks2 moves menus testers library
+@made = change survive ai live askpics feel uncover keepy ends moves less fixwalks fixwalks2 reviewer consent planflow freefix sheets privacy privacy2 plans2 native selftest crit plan
+@old = main logs live ai ready native privacy shell
+
+# Nothing the app or a test of it reads.
+CLAUDE.md                      none
+docs/**                        quick
+design/**                      quick
+reports/**                     none
+.claude/**                     quick
+.github/**                     quick
+tests/faults.md                none
+tests/launch.md                none
+tests/apps-pass.json           apps
+tests/speed-map.txt            quick
+tests/speed.json               quick
+tests/speed.py                 quick
+tests/part.sh                  quick
+tests/all.sh                   none
+tests/stress/**                none
+tests/sim/**                   none
+tests/wishes/**                quick
+tests/lab/**                   quick
+tests/bots/**                  none
+tests/bots.py                  none
+tests/remake.mjs               quick
+tests/closed.mjs               quick
+tests/onlyours.mjs             quick
+tests/owncopy.mjs              quick
+tests/old-tools/**             quick main logs ready survive native
+tests/plans/**                 quick plan planflow
+tests/health-saves.json.gz     health
+tests/lint/**                  lint quick
+tests/ios/**                   escape selftest quick
+tools/sim/**                   all
+tools/loops/**                 feel feelb feelc quick
+tools/critique/**              crit
+tools/impeccable/**            reviewer
+tools/**                       quick
+scripts/kit-build.sh           all
+scripts/lint-docs.mjs          lint links quick
+scripts/hold-check.mjs         quick survive change less reviewer
+scripts/server-check.mjs       quick ready
+scripts/selftest-build.mjs     selftest quick
+scripts/without-health.mjs     shell quick
+scripts/ios-check.mjs          quick askpics health links selftest
+scripts/**                     quick
+
+# The server. The parts that run the real one against a stand-in for the AI.
+supabase/migrations/**         quick
+supabase/functions/make/**     quick survive change first health links planflow privacy2 ready reviewer sheets another uncover
+supabase/functions/_shared/**  quick survive change first health links planflow privacy2 ready reviewer sheets another uncover
+supabase/functions/lab/**      none
+supabase/functions/**          quick survive native reviewer privacy2 sheets testers
+
+# The iPhone's own half.
+ios/links/**                   links quick
+ios/**                         quick selftest native links escape consent
+
+# Our own apps. (tests/apps.py skips a page that has not changed since it passed.)
+kit/games/**                   quick game laws
+kit/plan/**                    quick plan planflow
+kit/samples/**                 quick links
+kit/builds/**                  quick askpics change feel fixwalks links reviewer sheet_cover sheets
+kit/wishes/**                  quick ready
+kit/models/*-draw.html         quick apps laws lint
+kit/models/**                  quick @kit ready tips library another plans2 change first native pay privacy2 reviewer sheets menus moves links feelb askpics testers main ai
+kit/**                         all
+
+# The screens.
+src/screens/Journey.tsx        quick @build
+src/screens/HaveIt.tsx         quick @build
+src/pieces/Uncover.tsx         quick @build
+src/uncover.css                quick @build
+src/pieces/AskPics.tsx         quick @build
+src/pieces/Travel.tsx          quick @build
+src/lib/travel-run.js          quick @build
+src/pieces/Making.tsx          quick @build testers
+src/making.css                 quick @build
+src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready
+src/pieces/{choice.tsx,part-names.ts,AppPic.tsx,Brief.tsx}  quick @build @host
+src/pieces/Customise.tsx       quick @host
+src/customise.css              quick @host
+src/askpics.css                quick @build @host
+src/change.css                 quick @made
+src/screens/Make.tsx           quick @made @host
+src/lib/remake.ts              quick @made
+src/screens/{Pay,PayV,Locked}.tsx  quick @buy
+src/{pay2,freefix}.css         quick @buy @host
+src/lib/{plan,shop,try,first,found}.ts  quick @buy @build @host @you
+src/screens/{You,You2,You2Rows,YouStore,YouSwitch,Private,Mine,Age,Safe}.tsx  quick @you
+src/{you,you2,privacy2}.css    quick @you
+src/pieces/{AdultSheet,NeedsOk,No,Report,Left,AiMade}.tsx  quick @you @host @build
+src/lib/{age,consent,contact,terms,report,forget,no}.ts  quick @you @host @build
+src/screens/{Home,Lib2,Land,First}.tsx  quick @home
+src/{lib2,land,first}.css      quick @home
+src/pieces/land/**             quick landing first main less
+src/lib/{land-cuts,cuts,example-tops,ranked,rank,fact,deep,film}.ts  quick @home
+src/screens/Ready.tsx          quick @home @you
+src/ready.css                  quick @home @you
+src/pieces/{Cover,Cards}.tsx   quick @home @host
+src/pieces/{AppMenu,TesterSheets}.tsx  quick @host testers
+src/menus.css                  quick @host @you
+src/lib/menus.ts               quick @host @you
+src/screens/{Builder,Page}.tsx  quick @old
+src/pieces/{Tracker,Tasks,Log,Habits,CardModes,ImportSheet}.tsx  quick @old
+src/recipe/**                  quick @old plans2
+src/ui/keepy.tsx               quick keepy @build
+src/lib/{plans,planapp}.ts     quick plan planflow @made
+src/lib/{tour.ts,tour-run.js}  quick tips @host
+src/lib/{feel}.ts              quick feel feelb feelc @build
+src/{feel,feelb,feelc}.css     quick feel feelb feelc
+src/{moves,fixwalks,sheets}.css  all
+public/testers.html            quick testers
+public/{privacy,support,looks,try}.html  quick privacy2 sheets links
+public/land/**                 quick landing first
+public/gallery/**              quick @build reviewer
+public/posters/**              quick @home @host @build

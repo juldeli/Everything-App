@@ -268,8 +268,7 @@ def part_off(browser):
             if p.hash() or len(p.tools()) != 1: fault('off', 'the iPhone app listens to links')
         p.go('mine')
         p.wait(300)
-        if not p.page.locator('.mi-row').count(): fault('off', 'My mini apps does not open')
-        if p.page.locator('[title="Copy its link"]').count() or 'examples' in p.words().lower(): fault('off', 'My mini apps shows a link or the examples')
+        if p.page.locator('.mi-row, .mi-scr').count() or 'examples' in p.words().lower(): fault('off', 'the list page is there: it belongs to the links (the library is the list, tests/sheets.py hold)')
         p.done('off')
     say(f'off: none of {len(marks)} pieces of it in {n} files of both builds, and the address of a link opens nothing')
 

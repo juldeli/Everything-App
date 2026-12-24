@@ -443,7 +443,10 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
       const two = one.ok || !NO_FIT.includes(one.why) ? one : await editApp({ ...ask, again: one.why }, signal, false, onText);
       return two.ok ? { ...two, html: sameName(page, two.html) } : two;
     }
-    const quick: Made = kept?.noEdits ? { ok: false, why: 'edits' } : await editApp({ ...ask, anew: !!kept }, signal, false, onText); // so the wait for a change moves as the edits come (Make.tsx)
+    let quick: Made = kept?.noEdits ? { ok: false, why: 'edits' } : await editApp({ ...ask, anew: !!kept }, signal, false, onText); // so the wait for a change moves as the edits come (Make.tsx)
+    // Edits that were written and did not fit (a line quoted a little wrong) are asked for once more, told so: a few seconds and a third of the
+    // price of the whole app again, which one renamed button had cost (23 December 2026, on the live server, with 0.89).
+    if (!quick.ok && quick.why === 'edits' && kept && !kept.noEdits) quick = await editApp({ ...ask, again: 'edits' }, signal, false, onText);
     if (quick.ok && hand) return { ...quick, html: sameName(page, quick.html) };
     // unread: nobody could read the change (the App Store version), and a whole page would only be asked about again.
     if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
@@ -931,7 +934,9 @@ const csp = () => {
 // be sent for repair.
 // bgAt: the colour at the very top, which our strip above it takes. A see-through colour is not one: the grey over the page when a sheet
 // opens was read, could not be used, and the strip turned pale until the sheet shut (22 December 2026).
-const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};var j=null;if(o.job){j={};['job','what','way','to','about','from','until','n','quiz','taken'].forEach(function(k){var x=o[k];if(x===true||typeof x==='string'||typeof x==='number')j[k]=x;else if(Array.isArray(x))j[k]=x.map(String)})}return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null,job:j})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},open:function(k){parent.postMessage({__host:1,op:'open',v:String(k||'')},'*')},cover:function(on){parent.postMessage({__host:1,op:'cover',v:on===true},'*')},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\(|transparent|\\/ 0?\\.\\d/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
+// data-top on a band of an app's own colour at its top: its plain colour is what our bar takes (23 December 2026). Mixed colours come out
+// of the browser as oklab(...), which nothing here can read, so one point is painted and looked at.
+const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};var j=null;if(o.job){j={};['job','what','way','to','about','from','until','n','quiz','taken'].forEach(function(k){var x=o[k];if(x===true||typeof x==='string'||typeof x==='number')j[k]=x;else if(Array.isArray(x))j[k]=x.map(String)})}return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null,job:j})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},open:function(k){parent.postMessage({__host:1,op:'open',v:String(k||'')},'*')},cover:function(on){parent.postMessage({__host:1,op:'cover',v:on===true},'*')},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function flat(c){try{var x=document.createElement('canvas');x.width=x.height=1;x=x.getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);var d=x.getImageData(0,0,1,1).data;return'rgb('+d[0]+', '+d[1]+', '+d[2]+')'}catch(y){return c}}function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(e.hasAttribute('data-top'))return flat(c);if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\(|transparent|\\/ 0?\\.\\d/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
 
 /**
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
@@ -1236,21 +1241,6 @@ export function renameApp(html: string, from: string, to: string): string {
     .join('');
 }
 
-/** Colour names a person would use, by hue. */
-const HUE_NAMES: [number, string][] = [
-  [14, 'Red'],
-  [40, 'Orange'],
-  [64, 'Yellow'],
-  [88, 'Lime'],
-  [150, 'Green'],
-  [180, 'Teal'],
-  [200, 'Sky'],
-  [235, 'Blue'],
-  [258, 'Indigo'],
-  [288, 'Violet'],
-  [330, 'Pink'],
-  [360, 'Red'],
-];
 const toHsl = (hex: string): [number, number, number] => {
   const n = parseInt(hex.slice(1), 16);
   const r = ((n >> 16) & 255) / 255;
@@ -1273,36 +1263,6 @@ const fromHsl = (h: number, s: number, l: number): string => {
   };
   return '#' + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('');
 };
-export const hueName = (hex: string): string => {
-  const [h, s, l] = toHsl(hex);
-  if (s < 0.15) return l > 0.8 ? 'White' : l < 0.2 ? 'Black' : 'Grey';
-  return (HUE_NAMES.find(([top]) => h < top) || HUE_NAMES[0])[1];
-};
-/**
- * Six accents for a look: its own first, then five more as bright and as light as it, round the colour wheel, so text
- * on them reads as well as it did. A grey or white accent gets five ready colours instead.
- */
-export function accentsFor(acc: string, bg?: string): { hex: string; name: string }[] {
-  const [h, s, l] = toHsl(acc);
-  const more = s < 0.2 ? ['#4255ff', '#16a34a', '#e11d48', '#f59e0b', '#7c3aed'] : [60, 120, 180, 240, 300].map((d) => fromHsl((h + d) % 360, Math.min(Math.max(s, 0.55), 0.75), Math.min(Math.max(l, 0.38), 0.6)));
-  // On the look's own background, every colour offered must read (13 December, night: a neon lime was offered for an app
-  // on a cream page, picked, and could hardly be seen). Each keeps its hue and is made darker or lighter until it reads.
-  const fit = (x: string) => (bg ? readable(x, bg) : x);
-  // The colours that suit the page come first: the ones across the colour wheel from it, so a warm page is offered cool
-  // accents first and a cool page warm ones (Julian's learning videos, 13 December: "warm page, cool accent; cool page,
-  // warm accent", "go straight across the colour wheel"). A white, grey or black page keeps the order round the wheel.
-  const [ph, ps, pl] = bg && /^#[0-9a-f]{6}$/i.test(bg) ? toHsl(bg) : [0, 0, 0];
-  const far = (x: string) => {
-    const d = Math.abs(((toHsl(x)[0] - (ph + 180)) % 360 + 540) % 360 - 180);
-    return d;
-  };
-  const tinted = ps >= 0.12 && pl > 0.04 && pl < 0.97;
-  const order = tinted ? [...more].sort((a, b) => far(a) - far(b)) : more;
-  const out = [{ hex: fit(acc), name: 'Its own' }];
-  for (const x of order.map(fit)) if (!out.some((o) => hueName(o.hex) === hueName(x) && o.name !== 'Its own') && !out.some((o) => o.hex === x)) out.push({ hex: x, name: hueName(x) });
-  return out.slice(0, 6);
-}
-
 /**
  * A colour made to read on a background (13 December 2026, night). A tester picked a neon lime for an app on a cream page:
  * it could hardly be seen, and Julian called the screen "the plainest thing ever". The colour keeps its hue; its

@@ -368,6 +368,7 @@ const event = (e) => letters.encode(`event: ${e.type}\ndata: ${JSON.stringify(e)
 async function claude(b, signal) {
   AI.calls += 1;
   const p = /haiku/.test(b.model) ? PRICE.haiku : PRICE.sonnet;
+  if (AI.fails === 'credit') return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.' } }), { status: 400 });
   if (AI.fails) return new Response(JSON.stringify({ error: { type: 'overloaded_error', message: 'busy' } }), { status: AI.fails });
   const use = goesIn(b, p);
   if (!b.stream) {
@@ -489,7 +490,7 @@ async function post(fn, who, body, o = {}) {
   const req = new Request('http://fn.test/' + fn, {
     method: 'POST',
     headers: { origin: 'capacitor://localhost', ...(who.ip ? { 'cf-connecting-ip': who.ip } : {}), ...(who.says ? { 'x-forwarded-for': who.says, 'x-real-ip': who.says } : {}) },
-    body: JSON.stringify({ code: who.code || 'app-ios', device: who.name, ...(who.code ? {} : { store: true, age: 'adult' }), ...body }),
+    body: JSON.stringify({ code: who.code || 'app-ios', device: who.name, ...(who.code && !who.code.startsWith('app-') ? {} : { store: true, age: 'adult' }), ...body }),
   });
   const res = await (o.by || handlers[fn])(req);
   let text = '';
@@ -541,7 +542,7 @@ const written = (r) => r.status === 200 && r.text.length > 2000;
  * Gives why it stopped, or '' when all of it went through.
  */
 async function person(who, o = {}) {
-  const fine = (x) => (who.code ? x.json?.safe : x.json?.passed) === true; // the web link's word for it, and the App Store version's
+  const fine = (x) => (who.code && !who.code.startsWith('app-') ? x.json?.safe : x.json?.passed) === true; // the web link's word for it, and the App Store version's
   let r = await post('make', who, { kind: 'suggest', said: 'my plants keep dying', day: true });
   r = await post('make', who, { kind: 'ask', wish: WISH });
   if (r.why) return 'ask: ' + r.why;
@@ -1261,6 +1262,123 @@ async function rules() {
     same('wishes that are read and turned down count too, though no app comes of them', [no.filter((r) => !r.why).length, no.filter((r) => r.why === 'budget (address)').length, await db.one('select n from public.ai_address')], [60, 40, '0']);
   });
 
+  await part('TestFlight: no caps, and three purses', async () => {
+    const tf = () => phone({ code: 'app-tf-0123456789abcdef' });
+    await db.ask("delete from public.testers; insert into public.link_codes (code, note, daily_calls, uncapped) values ('app-tf-0123456789abcdef', 'TestFlight', 2000, true) on conflict do nothing", 'postgres');
+    await run(morning({ ...ALL_ON, daily_usd: 0 }, { cap: 0 })); // everybody's day is at nothing
+    const [a, app] = [tf(), phone()];
+    same('with the day at nothing, a TestFlight phone gets its app and changes it', await run(person(a)), '');
+    ok('an App Store phone is refused', /budget/.test(await run(person(app))), await run(person(app)));
+    same('and so is a link of the web', /budget/.test(await run(person(phone({ code: 'web-tester' })))), true);
+    same('its questions inside apps go through, past sixty', (await run(at(1, async () => { const w = []; for (let i = 0; i < 70; i += 1) (w.push((await post('net', a, { kind: 'ai', job: 'coach', about: 'sleep', ask: 'why do I wake at four' })).why), await wait(2000)); return w; })))[0].filter(Boolean), []);
+    ok('it has a number, and nothing it asked for is beside it', (await db.one('select count(*), min(name), count(no) from public.testers')) === '1||1', await db.one('select * from public.testers'));
+
+    await run(morning(ALL_ON, { ours: true }));
+    const many = [];
+    const b = tf();
+    for (let i = 0; i < 9; i += 1) (many.push(await run(person(b))), await run(wait(1000)));
+    same('nine apps in a day from one phone', many, Array(9).fill(''));
+    ok('which is more than everybody else has for the day between them', AI.usd > 5, usd(AI.usd));
+    same('and none of it is taken from them', await run(person(phone())), '');
+    ok('nor told to Julian as the day used up', Number(await db.one('select spent_usd from public.ai_budget_now')) < 1, await db.one('select * from public.ai_budget_now'));
+
+    // One phone of his own, on the App Store's link, by hand.
+    await run(morning({ ...ALL_ON, daily_usd: 0 }, { cap: 0 }));
+    const his = phone();
+    await db.ask(`insert into public.testers (device, code, name, open) values (${quote(his.name)}, 'app-ios', 'Julian', true)`, 'postgres');
+    same('a phone opened by hand goes on, on the link everybody has', await run(person(his)), '');
+    same('and only that one', /budget/.test(await run(person(phone()))), true);
+    same('stopping it by hand still works', await (async () => { await db.ask(`insert into public.settings (key, value) values ('blocked', '{"devices": ["${his.name}"]}') on conflict (key) do update set value = excluded.value`, 'postgres'); const r = await run(post('make', his, { kind: 'ask', wish: WISH })); await db.ask("update public.settings set value = '{}' where key = 'blocked'", 'postgres'); return r.why; })(), 'blocked');
+
+    // Our own tests: three dollars a day unless it says otherwise.
+    await run(morning(ALL_ON));
+    await db.ask("insert into public.ai_calls (at, code, device, kind, cost_usd) values (test.now(), 'lead', 'wish-test', 'app_code', 50)", 'postgres');
+    same('our tests far past their allowance change nothing for anybody', [await run(person(phone())), await run(person(tf()))], ['', '']);
+    const left = async (code, device) => Number(await db.one(`select ${await db.one("select value ->> 'daily_usd' from public.settings where key = 'ai'")} - spent from public.ai_today_dev('${code}', '${device}')`));
+    ok('and they have nothing left', (await left('', 'wish-test')) < -40, await left('', 'wish-test'));
+    await db.ask("update public.settings set value = value || '{\"tests_usd\": 62}' where key = 'ai'", 'postgres');
+    same('until they are given more', Math.round(await left('', 'wish-test')), 12);
+    await db.ask("delete from public.testers; delete from public.link_codes where uncapped", 'postgres');
+  });
+
+  await part('the testers: his page, his buttons and what his phone is told', async () => {
+    const T = 'app-tf-0123456789abcdef';
+    await run(morning(ALL_ON));
+    await db.ask(`delete from public.testers; delete from public.testers_told; delete from public.push_log; delete from public.settings where key = 'credit';
+      insert into public.link_codes (code, note, daily_calls, uncapped) values ('${T}', 'TestFlight', 2000, true) on conflict do nothing;
+      update public.settings set value = '{"secret": "a-key-of-twenty-letters"}' where key = 'keep';
+      insert into public.settings (key, value) values ('keep', '{"secret": "a-key-of-twenty-letters"}') on conflict (key) do update set value = excluded.value;
+      update public.settings set value = '{"on": true, "url": "https://ntfy.sh", "topic": "abcdefghijklmnopqrstuvwxyz"}' where key = 'push'`, 'postgres');
+    const [a, b] = [phone({ code: T }), phone({ code: T })];
+    const hello = async (who, more = {}) => (await run(post('ai', who, { kind: 'ping', ...more }))).json?.tester ?? null;
+    const page = async (body = {}, key = 'a-key-of-twenty-letters') => (await run(post('keep', { name: '', code: 'x', ip: '1.1.1.1' }, { op: 'testers', key, device: undefined, ...body }))).json;
+    const told = async () => (await db.one("select string_agg(title, ' | ' order by id) from public.push_log")) || '';
+
+    same('a new phone is asked its name', await hello(a), { ask: true, paused: false });
+    same('a name is kept, and never asked for again', [await hello(a, { name: '  <b>Sam</b>  ' }), await db.one(`select name from public.testers where device = ${quote(a.name)}`)], [{ ask: false, paused: false }, 'b Sam /b']);
+    same('and one left empty is not either', await hello(b, { name: '' }), { ask: false, paused: false });
+    same('an App Store phone and a web link hear nothing of it', [await hello(phone(), { name: 'X' }), await hello(phone({ code: 'web-tester' }), { name: 'X' }), await db.one('select count(*) from public.testers')], [null, null, '2']);
+
+    same('they make an app and change it', [await run(person(a)), await run(person(b))], ['', '']);
+    const p = await page();
+    const all = Number(await db.one('select sum(cost_usd) from public.ai_calls'));
+    ok('the sums are what ai_calls says, to the cent', [p.today, p.week, p.month].every((x) => Math.abs(x - all) < 0.005) && Math.abs(p.people.reduce((n, x) => n + x.total, 0) - all) < 0.005, [p.today, p.week, p.month, all]);
+    same('one app and one change each', p.people.map((x) => [x.apps, x.changes]), [[1, 1], [1, 1]]);
+    ok("no phone's name for itself is in it, and nothing they asked for", !JSON.stringify(p).includes(a.name) && !JSON.stringify(p).includes(WISH.slice(0, 12)), Object.keys(p.people[0]));
+    same('a stranger gets nothing', [await page({}, 'a-key-of-twenty-letterz'), await page({}, ''), await page({ op: 'tester', what: 'pause', no: 1 }, 'x'.repeat(24))].map((x) => [x.ok, x.why, x.people]), Array(3).fill([false, 'no', undefined]));
+
+    same('and they are numbered one after the other', await db.one('select max(no) - min(no) from public.testers'), '1');
+    const no = Number(await db.one(`select no from public.testers where device = ${quote(a.name)}`));
+    ok('a message goes', (await page({ op: 'tester', what: 'say', no, words: ' Take it easy today, please. ' })).ok);
+    const letter = await hello(a);
+    same('to that phone, and no other', [letter.say, (await hello(b)).say], ['Take it easy today, please.', undefined]);
+    same('until it says that it has been seen', [(await hello(a, { seen: letter.id })).say, (await page()).people.find((x) => x.no === no).seen], [undefined, true]);
+
+    await page({ op: 'tester', what: 'pause', no });
+    same('paused: nothing new, and it knows', [(await run(post('make', a, { kind: 'ask', wish: WISH }))).why, (await hello(a)).paused], ['off (tester)', true]);
+    same('what it has can still be changed, and nobody else is stopped', [(await run(post('make', a, { kind: 'edit', wish: WISH, html: APP43, ask: 'make it green' }))).why, (await run(post('make', b, { kind: 'ask', wish: WISH }))).why], ['', '']);
+    await page({ op: 'tester', what: 'go', no });
+    same('one tap undoes it', (await run(post('make', a, { kind: 'ask', wish: WISH }))).why, '');
+
+    const tick = () => db.ask('select public.push_testers()', 'postgres');
+    const spend = (who, n) => db.ask(`insert into public.ai_calls (at, code, device, kind, cost_usd, ok) values (test.now(), '${T}', ${quote(who.name)}, 'app_code', ${n}, true)`, 'postgres');
+    await tick();
+    same('under three dollars nobody is told', await told(), '');
+    await spend(a, 3);
+    await tick();
+    await tick();
+    same('past three dollars: once', await told(), `Tester ${no} has passed $3 today`);
+    await spend(b, 25);
+    await tick();
+    await tick();
+    ok('past thirty together: one message, for the highest ten only', (await told()).split(' | ').filter((x) => /all|Testers have/.test(x)).join() === 'Testers have passed $20 today', await told());
+    await spend(b, 12);
+    await tick();
+    ok('and one more at the next', (await told()).endsWith('Testers have passed $40 today'), await told());
+    await page({ op: 'tester', what: 'credit', words: '25.00' });
+    await run(wait(1000));
+    await tick();
+    await spend(b, 6);
+    await tick();
+    await tick();
+    ok('credit under $20: once', (await told()).split('AI credit is under $20').length === 2, await told());
+    await spend(b, 10);
+    await tick();
+    await tick();
+    ok('under $10: once', (await told()).split('AI credit is under $10').length === 2, await told());
+    ok('no message to his phone holds a name or a word of theirs', !/Sam|easy/.test(await db.one("select string_agg(title || message, ' ') from public.push_log")), '');
+
+    // The credit is gone: Claude says so.
+    AI.fails = 'credit';
+    const c = phone({ code: T });
+    same('then the phone is told why', (await run(post('make', c, { kind: 'ask', wish: WISH }))).why, 'credit');
+    ok('and so is Julian, at once', (await told()).endsWith('AI credit has run out'), await told());
+    AI.fails = null;
+    await run(wait(120000));
+    same('and once there is credit it is made', (await run(post('make', c, { kind: 'ask', wish: WISH }))).why, '');
+    await db.ask('delete from public.testers; delete from public.link_codes where uncapped; update public.settings set value = value || \'{"on": false}\' where key = \'push\'', 'postgres');
+  });
+
   await part('the database file', async () => {
     const F = '20261222_9_limits.sql';
     if (!FILES.includes(F)) throw new Error('there is no such file');
@@ -1271,6 +1389,7 @@ async function rules() {
     const all = () => [pg('pg_dump', ['-h', pgDir, '-U', 'postgres', '--schema-only', '--schema=public', 'twice']).replace(/^\\(un)?restrict .*$/gm, ''), psql('twice', 'select cost_usd, held_usd from ai_calls; select n from ai_address; select count(*), max(salt) from ai_salt; select count(*) from cron.job')];
     const once = all();
     psql('twice', migration(F));
+    for (const f of ['20261223_2_testers.sql', '20261223_3_testers_page.sql']) psql('twice', migration(f)); // which write some of its functions anew, and are run after it whenever it is
     same('a second time changes nothing', JSON.stringify(all()) === JSON.stringify(once), true);
     const without = FILES.filter((f) => f !== '20261222_8_free.sql');
     makeDatabase('noplans', without, (x) => x);

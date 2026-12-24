@@ -1,14 +1,14 @@
 <!doctype html>
 <!-- NAME: Focus
-IDEA: Put your phone down and grow a plant while you focus; leave early and it wilts. Tasks, calm sounds, and a garden of the time you've put in.
-SHORT: Grow a garden as you focus
-PALETTE: #eef6ee, #2f8f5b, #ffffff, #13201a, #f2a93b
+IDEA: Put your phone down and a pot takes shape on the wheel while you focus; leave early and it collapses. Tasks, calm sounds, and a shelf of the time you've put in.
+SHORT: Make a pot as you focus
+PALETTE: #f1f3f7, #2c4a94, #ffffff, #182033, #c97f58
 MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
-<html lang="en" data-seed="#2f8f5b" data-mood="light" data-corners="round" data-density="airy" data-setlook="soft" data-kit="1" data-demo="1">
+<html lang="en" data-seed="#2c4a94" data-mood="light" data-corners="round" data-density="airy" data-setlook="soft" data-kit="1" data-pin="bg:#f1f3f7;surface:#ffffff;surface2:#ffffff;ink:#182033" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eef6ee">
+<meta name="theme-color" content="#f1f3f7">
 <title>Focus</title>
 <script type="application/json" id="ui-features">
 [
@@ -35,10 +35,10 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 },
 {
 "id": "garden",
-"label": "Your garden",
-"say": "Every plant you grew, with charts and plants to unlock",
+"label": "Your shelves",
+"say": "Every pot you made, with charts and pots to unlock",
 "icon": "chart",
-"hide": "[aria-label='Your garden']"
+"hide": "[aria-label='Your shelves']"
 },
 {
 "id": "tasks",
@@ -351,6 +351,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-toast button:active { opacity: .6; }
 
 /* ---------- tab bar ---------- */
+/* a very short window is an app shown over a sheet of ours (Customise): the bar goes, or it lies over what is being changed (23 December 2026) */
+@media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
 .ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
@@ -2430,6 +2432,35 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 .fo-colors { display: flex; gap: 12px; padding: 0 var(--side); flex-wrap: wrap; }
 .fo-colors button { width: 32px; height: 32px; border-radius: 50%; }
 .fo-colors button.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+
+/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
+:root { --lift: none; --wheel: color-mix(in srgb, var(--ink) 9%, var(--bg)); --wheel2: color-mix(in srgb, var(--ink) 21%, var(--bg)); --wood: #c99d73; --wood2: #a97c54; }
+:root[data-dark] { --wheel: color-mix(in srgb, var(--ink) 25%, var(--bg)); --wheel2: color-mix(in srgb, var(--ink) 16%, var(--bg)); --wood: #7d5c41; --wood2: #5f4430; }
+.fo-rb { background: var(--surface); }
+/* the time, then the wheel under it */
+.fo-time { margin-top: 12px; font-size: 78px; letter-spacing: -0.045em; }
+.fo-sub { margin-top: 8px; }
+.fo-dial { width: min(312px, 82vw, 39vh); aspect-ratio: 300 / 262; margin-top: -26px; } /* only the tallest pots reach its top */
+.fo-dial > svg.ring { inset: auto 0 0; height: auto; transform: none; overflow: visible; }
+.fo-dial > svg.ring path, .fo-dial > svg.ring ellipse { stroke: none; }
+.fo-dial > svg.ring .top { fill: var(--wheel); }
+.fo-dial > svg.ring .rim { fill: var(--wheel2); }
+.fo-dial > svg.ring .legs { fill: color-mix(in srgb, var(--wheel2) 60%, var(--bg)); }
+.fo-dial > svg.ring .turn ellipse { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, var(--bg)); stroke-width: 1.4; stroke-dasharray: 17 5 24 9 11 4 22 8; opacity: .6; }
+.fo-dial > svg.ring .t { fill: none; stroke: none; }
+.fo-dial > svg.ring .b { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: butt; }
+@media (prefers-reduced-motion: no-preference) { html:not(.ui-still) .fo-dial.on .turn ellipse { animation: fo-turn 2.6s linear infinite; } }
+@keyframes fo-turn { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.fo-dial .pl, :root:not([data-dark]) .fo-wilt .pl, :root[data-dark] .fo-dial .pl { inset: auto 0 12%; margin: 0 auto; width: 82%; height: 96%; border-radius: 0; overflow: visible; background: none; }
+.fo-dial .pl svg { overflow: visible; }
+.fo-tag { margin-top: 14px; }
+.fo-go { margin-top: 18px; }
+@media (max-height: 700px) { .fo-time { font-size: 64px; margin-top: 10px; } .fo-dial { width: min(220px, 60vw, 33vh); margin-top: -14px; } .fo-tag { margin-top: 8px; } .fo-go { margin-top: 12px; } }
+/* the shelves */
+.fo-garden, :root[data-dark] .fo-garden { background: var(--surface); }
+.fo-garden .sh { fill: var(--wood); } .fo-garden .un { fill: var(--wood2); }
+.fo-garden .none, .fo-garden .more, :root[data-dark] .fo-garden .none, :root[data-dark] .fo-garden .more { color: var(--ink2); }
+.fo-done .art, :root[data-dark] .fo-done .art { background: none; border-radius: 0; }
 </style>
 </head>
 <body>
@@ -2439,18 +2470,18 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   <section class="ui-screen" id="home">
     <div class="ui-scroll">
       <div class="fo-in">
-        <div class="fo-top"><div><h1 class="ui-largetitle" id="home-title">Focus</h1><p id="home-sub"></p></div><div class="fo-rbs"><button class="fo-rb" type="button" id="snd-btn" aria-label="Sounds while you focus"></button><button class="fo-rb" type="button" data-garden aria-label="Your garden"></button><button class="fo-rb" type="button" data-settings aria-label="Settings"></button></div></div>
+        <div class="fo-top"><div><h1 class="ui-largetitle" id="home-title">Focus</h1><p id="home-sub"></p></div><div class="fo-rbs"><button class="fo-rb" type="button" id="snd-btn" aria-label="Sounds while you focus"></button><button class="fo-rb" type="button" data-garden aria-label="Your shelves"></button><button class="fo-rb" type="button" data-settings aria-label="Settings"></button></div></div>
         <div class="fo-modes" id="modes"><div class="ui-seg" id="mode"><button type="button" data-v="timer">Timer</button><button type="button" data-v="pomo">Rounds</button><button type="button" data-v="watch">Stopwatch</button></div></div>
         <div class="fo-stage">
-          <button class="fo-tag" type="button" id="tagbtn"><i id="tag-dot"></i><span id="tag-name"></span><span data-ti="down"></span></button>
-          <div class="fo-dial" id="dial"><svg class="ring" viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="46"/><circle class="b" id="ringb" cx="50" cy="50" r="46" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg><div class="pl" id="plant"></div></div>
           <div class="fo-time" id="time" data-roll>25:00</div>
           <div class="fo-sub" id="sub"></div>
+          <div class="fo-dial" id="dial"><svg class="ring" viewBox="0 0 300 74"><clipPath id="rimclip"><path d="M10 30A140 23 0 0 0 290 30V38A140 24 0 0 1 10 38z"/></clipPath><path class="legs" d="M126 44h48l6 30h-60z"/><path class="rim" d="M10 30A140 23 0 0 0 290 30V38A140 24 0 0 1 10 38z"/><ellipse class="top" cx="150" cy="30" rx="140" ry="23"/><g class="turn"><ellipse cx="150" cy="30" rx="112" ry="17.500" pathLength="100"/><ellipse cx="150" cy="30" rx="82" ry="12" pathLength="100"/></g><path class="t" d="M10 34A140 23.500 0 0 0 290 34"/><path class="b" clip-path="url(#rimclip)" id="ringb" d="M10 34A140 23.500 0 0 0 290 34" pathLength="289.03" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg><div class="pl" id="plant"></div></div>
+          <button class="fo-tag" type="button" id="tagbtn"><i id="tag-dot"></i><span id="tag-name"></span><span data-ti="down"></span></button>
           <div class="fo-pomo" id="pomo" hidden></div>
           <div class="fo-lens" id="lens"></div>
           <div class="fo-go"><button class="fo-pz" type="button" id="pz" aria-label="Pause" hidden></button><button class="ui-btn block" type="button" id="go">Start</button></div>
           <button class="ui-btn plain fo-brk" type="button" id="brk-br" hidden>Breathe while you rest</button>
-          <label class="fo-deep" id="deep-wrap"><span>Wilts if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
+          <label class="fo-deep" id="deep-wrap"><span>Collapses if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
         </div>
         <div style="height:28px"></div>
       </div>
@@ -2459,10 +2490,10 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 
   <!-- Garden -->
   <section class="ui-screen" id="gdn" hidden>
-    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Garden</div><div class="ui-nav-r"></div></header>
+    <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Shelves</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="fo-in">
-        <div class="fo-top" style="padding-top:4px"><div><h1 class="ui-largetitle">Garden</h1><p id="g-sub"></p></div></div>
+        <div class="fo-top" style="padding-top:4px"><div><h1 class="ui-largetitle">Shelves</h1><p id="g-sub"></p></div></div>
         <div class="fo-seg"><div class="ui-seg" id="g-per"><button type="button" data-v="day">Day</button><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button><button type="button" data-v="year">Year</button></div></div>
         <div class="fo-pnav"><button type="button" class="fo-pbtn" id="g-prev" aria-label="Earlier"></button><span id="g-range"></span><button type="button" class="fo-pbtn" id="g-next" aria-label="Later"></button></div>
         <div class="fo-head"><b id="g-total">0m</b><span id="g-cmp"></span></div>
@@ -2473,14 +2504,14 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
         <div class="fo-sec" id="g-tags-sec"><div class="fo-sh"><h2>What you focused on</h2></div><div class="fo-tagbar" id="g-tagbar"></div><div class="fo-tags" id="g-tags"></div></div>
         <div class="fo-sec"><div class="fo-sh"><h2>Your best hours</h2><span id="g-hours-s"></span></div><div class="fo-panel"><div id="g-hours"></div></div></div>
         <div class="fo-sec"><div class="fo-sh"><h2>Sessions</h2><button type="button" id="g-add">Add</button></div><div id="g-list"></div></div>
-        <div class="fo-sec"><div class="fo-sh"><h2>Plants</h2><span id="g-pl-s"></span></div><div class="fo-plants" id="g-plants"></div></div>
+        <div class="fo-sec"><div class="fo-sh"><h2>Pots</h2><span id="g-pl-s"></span></div><div class="fo-plants" id="g-plants"></div></div>
         <div style="height:28px"></div>
       </div>
     </div>
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" data-sub="Your garden grows on this phone" hidden>
+  <section class="ui-screen" id="set" data-sub="Your pots stay on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="fo-in">
@@ -2500,7 +2531,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
         <div class="ui-section" style="margin-top:28px" id="st-tags-sec"><div class="ui-section-head"><h3 class="ui-headline">Tags</h3></div><div class="ui-list" id="st-tags"></div></div>
         <div class="ui-section" style="margin-top:28px"><div class="ui-list">
           <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my sessions</span></span></button>
-          <button class="ui-row" type="button" id="st-wipe" data-confirm="Every focus session and the plants they grew. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
+          <button class="ui-row" type="button" id="st-wipe" data-confirm="Every focus session and the pots they made. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
         <div style="height:28px"></div>
       </div>
@@ -2630,17 +2661,17 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   var add = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var hm = function (m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + m % 60 + 'm' : '') : m + 'm'; };
   var mmss = function (ms) { var s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + s).slice(-2); };
-  var COLORS = ['#2f8f5b', '#3b7bf0', '#8a63f2', '#e5508a', '#f27a2b', '#d99a00', '#0fa3b5', '#7a6a5a'];
-  // Plants, unlocked by total hours of focus: [id, name, hours to unlock, leaf, flower or fruit]
-  var PLANTS = [['sprout', 'Sprout', 0, '#4caf6a', ''], ['fern', 'Fern', 2, '#3f9a5c', ''], ['tulip', 'Tulip', 5, '#4caf6a', '#e5508a'], ['cactus', 'Cactus', 10, '#4f9e6a', '#f6c445'],
-    ['lavender', 'Lavender', 15, '#7fa87a', '#8a6fd1'], ['sunflower', 'Sunflower', 20, '#4caf6a', '#f2b632'], ['pine', 'Pine', 30, '#3f8a5a', ''], ['bonsai', 'Bonsai', 40, '#3c8c55', ''],
-    ['rose', 'Rose bush', 55, '#3f8a4c', '#e0405a'], ['blossom', 'Cherry tree', 70, '#5aa86a', '#f4a6c0'], ['maple', 'Maple', 85, '#e2703a', ''], ['lemon', 'Lemon tree', 100, '#4caf6a', '#f2d33b']];
+  var COLORS = ['#3b7a6b', '#3f67b5', '#8a63f2', '#e5508a', '#f27a2b', '#d99a00', '#0fa3b5', '#7a6a5a'];
+  // What to make, opened up by total hours of focus: [id, name, hours, glaze, brushed band]. The ids are the old ones, so everything saved is still known
+  var PLANTS = [['sprout', 'Cup', 0, '#e9e4d8', '#2f4f9e'], ['fern', 'Bowl', 2, '#8fb3a0', ''], ['tulip', 'Bud vase', 5, '#33529f', ''], ['cactus', 'Mug', 10, '#d9a441', ''],
+    ['lavender', 'Bottle', 15, '#5d7f86', '#e9e4d8'], ['sunflower', 'Jug', 20, '#e9e4d8', '#33529f'], ['pine', 'Lidded jar', 30, '#7a3b36', ''], ['bonsai', 'Footed bowl', 40, '#a9bccb', ''],
+    ['rose', 'Moon jar', 55, '#f0ece4', ''], ['blossom', 'Two-handled vase', 70, '#4b7061', '#e2c07a'], ['maple', 'Gourd vase', 85, '#c26a45', ''], ['lemon', 'Teapot', 100, '#2f4576', '']];
 
   /* ---------- what is kept ---------- */
   var S = null;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S || !Array.isArray(S.sessions);
-  if (fresh) S = { sessions: [], tags: [{ id: 'study', name: 'Study', color: '#2f8f5b' }, { id: 'work', name: 'Work', color: '#3b7bf0' }, { id: 'read', name: 'Reading', color: '#8a63f2' }, { id: 'other', name: 'Other', color: '#7a6a5a' }],
+  if (fresh) S = { sessions: [], tags: [{ id: 'study', name: 'Study', color: '#c0693f' }, { id: 'work', name: 'Work', color: '#3f67b5' }, { id: 'read', name: 'Reading', color: '#8a63f2' }, { id: 'other', name: 'Other', color: '#7a6a5a' }],
     tag: 'study', plant: 'sprout', mode: 'timer', len: 25, deep: true, pf: 25, pb: 5, pl: 15, pn: 4, sound: true, auto: false, goal: 120, run: null };
   S.tasks = Array.isArray(S.tasks) ? S.tasks : []; S.task = S.task || ''; S.snd = S.snd && typeof S.snd === 'object' ? S.snd : { id: 'off', vol: .6 };
   var save = function () { UI.store.set(KEY, S); };
@@ -2676,66 +2707,45 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   var short = function (t, n) { return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; };
 
   /* ---------- the plants, drawn for this app ---------- */
-  // stage 0..4 (seed to grown), dead: wilted brown. viewBox 200x200, the pot at the bottom.
+  // Thrown on a wheel (22 December 2026): a session starts as a lump of clay and is drawn up into a pot as the time goes by; leave it and
+  // it falls in on itself. stage 0 to 4, and anything between: how far it has come. A finished pot is glazed, dipped from the top so the
+  // foot stays bare. dead: it collapsed. viewBox 200 by 200, standing at y 168. Each shape: how high, how wide from the foot to the rim.
+  var SHAPES = {
+    sprout: [74, [25, 33, 37, 39, 40, 40.500]], fern: [54, [20, 36, 50, 58, 62, 64]], tulip: [106, [24, 34, 33, 20, 12, 11, 17]], cactus: [84, [33, 37, 38, 38, 38, 39]],
+    lavender: [122, [29, 38, 40, 36, 20, 12, 12, 15]], sunflower: [112, [28, 42, 47, 41, 30, 26, 32]], pine: [92, [31, 45, 51, 50, 42, 33]], bonsai: [78, [27, 17, 20, 44, 58, 63]],
+    rose: [104, [23, 46, 58, 60, 50, 28, 23]], blossom: [122, [21, 34, 47, 48, 34, 21, 20, 28]], maple: [122, [25, 44, 47, 34, 24, 31, 30, 14, 15]], lemon: [74, [30, 47, 54, 52, 42, 25]] };
   function plant(id, stage, dead, alive, bare) {
-    var p = plantOf(id), leaf = dead ? '#b39a6b' : p[3], dark = dead ? '#8a7350' : shade(p[3], -.22), fl = dead ? '#9c8461' : p[4];
-    var s = Math.max(0, Math.min(4, stage)), g = '';
-    var pot = '<path d="M62 150h76l-8 38a6 6 0 0 1-6 5H76a6 6 0 0 1-6-5z" fill="#c9774a"/><path d="M58 142h84a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H58a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4z" fill="#dd8a5a"/><path d="M70 158h60l-1 5H71z" fill="#b5653c" opacity=".6"/><ellipse cx="100" cy="144" rx="38" ry="5" fill="#6b4a33"/>';
-    var droop = dead ? ' transform="rotate(14 100 142)"' : '';
-    if (s === 0) g = '<ellipse cx="100" cy="140" rx="9" ry="6" fill="#8a5a3a"/><path d="M100 136c2-8 9-11 14-9-3 6-8 9-14 9z" fill="' + leaf + '"/>';
-    else if (id === 'cactus') {
-      var h = [0, 22, 44, 62, 78][s];
-      g = '<rect x="88" y="' + (142 - h) + '" width="24" height="' + h + '" rx="12" fill="' + leaf + '"/><path d="M100 ' + (146 - h) + 'v' + (h - 6) + '" stroke="' + dark + '" stroke-width="2" opacity=".5"/>' +
-        (s >= 3 ? '<path d="M88 112h-10a8 8 0 0 1-8-8v-14a6 6 0 0 1 12 0v10h6z" fill="' + leaf + '"/>' : '') + (s >= 4 ? '<path d="M112 100h8a6 6 0 0 0 6-6V82a6 6 0 0 0-12 0v8h-2z" fill="' + leaf + '"/><circle cx="100" cy="' + (64 + 4) + '" r="7" fill="' + fl + '"/><circle cx="100" cy="68" r="3" fill="#fff6c9"/>' : '') +
-        '<g stroke="#e8f5d8" stroke-width="1.4" stroke-linecap="round" opacity=".8"><path d="M92 126l-4-2M108 118l4-2M92 104l-4-2M108 92l4-2"/></g>';
-    } else if (id === 'sunflower' || id === 'tulip') {
-      var top = [0, 120, 96, 74, 56][s];
-      g = '<path d="M100 142C100 120 101 ' + (top + 20) + ' 100 ' + top + '" stroke="' + leaf + '" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-        '<path d="M100 128c-14-2-24-10-26-20 12 0 22 8 26 20z" fill="' + leaf + '"/>' + (s >= 2 ? '<path d="M100 116c14-2 22-10 24-20-12 0-20 8-24 20z" fill="' + dark + '"/>' : '');
-      if (s >= 3 && id === 'tulip') g += '<path d="M86 ' + top + 'c0-14 6-22 14-24 8 2 14 10 14 24-4 6-10 8-14 8s-10-2-14-8z" fill="' + fl + '"/><path d="M100 ' + (top - 24) + 'c-4 8-4 18 0 26 4-8 4-18 0-26z" fill="' + shade(fl, -.15) + '"/>';
-      if (s >= 3 && id === 'sunflower') { var cy = top - 6, pet = ''; for (var a = 0; a < 12; a++) pet += '<ellipse cx="100" cy="' + (cy - 15) + '" rx="5" ry="11" fill="' + fl + '" transform="rotate(' + a * 30 + ' 100 ' + cy + ')"/>'; g += pet + '<circle cx="100" cy="' + cy + '" r="10" fill="#7a4a24"/><circle cx="100" cy="' + cy + '" r="10" fill="none" stroke="#5c3518" stroke-dasharray="1.5 2"/>'; }
-      if (s === 2) g += '<circle cx="100" cy="' + (top - 4) + '" r="6" fill="' + leaf + '"/>';
-    } else if (id === 'sprout') {
-      var sh = [0, 22, 34, 46, 56][s], lw = [0, 10, 14, 18, 22][s];
-      g = '<path d="M100 142C100 ' + (142 - sh * .5) + ' 99 ' + (142 - sh * .8) + ' 100 ' + (142 - sh) + '" stroke="' + dark + '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<path d="M100 ' + (142 - sh) + 'c-6-' + lw * .9 + '-' + lw * 1.6 + '-' + lw * 1.2 + '-' + lw * 2.2 + '-' + lw * .6 + ' ' + lw * .5 + ' ' + lw * .9 + ' ' + lw * 1.4 + ' ' + lw * 1.1 + ' ' + lw * 2.2 + ' ' + lw * .6 + 'z" fill="' + leaf + '"/>' +
-        '<path d="M100 ' + (142 - sh) + 'c6-' + lw * .9 + ' ' + lw * 1.6 + '-' + lw * 1.2 + ' ' + lw * 2.2 + '-' + lw * .6 + '-' + lw * .5 + ' ' + lw * .9 + '-' + lw * 1.4 + ' ' + lw * 1.1 + '-' + lw * 2.2 + ' ' + lw * .6 + 'z" fill="' + shade(leaf, .12) + '"/>' +
-        (s >= 3 ? '<path d="M100 ' + (142 - sh * .45) + 'c-5-6-14-7-18-3 4 5 12 6 18 3z" fill="' + leaf + '"/>' : '') + (s >= 4 ? '<path d="M100 ' + (142 - sh * .62) + 'c5-6 14-7 18-3-4 5-12 6-18 3z" fill="' + shade(leaf, .12) + '"/>' : '');
-    } else if (id === 'fern') {
-      var n = [0, 2, 3, 5, 7][s], ln = [0, 26, 40, 54, 66][s];
-      for (var i = 0; i < n; i++) { var ang = -70 + i * (140 / Math.max(1, n - 1)); g += '<g transform="rotate(' + ang + ' 100 142)"><path d="M100 142c-6-' + (ln * .4) + '-6-' + (ln * .8) + ' 0-' + ln + ' 6 ' + (ln * .2) + ' 6 ' + (ln * .6) + ' 0 ' + ln + 'z" fill="' + (i % 2 ? dark : leaf) + '"/>' + (id === 'fern' ? '<path d="M100 142v-' + (ln - 4) + '" stroke="' + dark + '" stroke-width="1.2" opacity=".6"/>' : '') + '</g>'; }
-    } else if (id === 'lavender') {
-      var nL = [0, 3, 4, 5, 7][s], lnL = [0, 30, 44, 58, 68][s];
-      for (var q = 0; q < nL; q++) {
-        var aL = -30 + q * (60 / (nL - 1)), rad = aL * Math.PI / 180, sx2 = Math.sin(rad), cy2 = Math.cos(rad), len2 = lnL * (q % 2 ? .88 : 1);
-        g += '<path d="M100 140Q' + (100 + sx2 * len2 * .25).toFixed(1) + ' ' + (140 - cy2 * len2 * .6).toFixed(1) + ' ' + (100 + sx2 * len2).toFixed(1) + ' ' + (140 - cy2 * len2).toFixed(1) + '" stroke="' + dark + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
-        if (s >= 2) for (var u = 0; u < 6; u++) { var f2 = .58 + u * .08, bx = 100 + sx2 * len2 * f2, by = 140 - cy2 * len2 * f2; g += '<ellipse cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" rx="' + (4.4 - u * .4).toFixed(1) + '" ry="' + (5.4 - u * .4).toFixed(1) + '" fill="' + (u % 2 ? fl : shade(fl, .22)) + '" transform="rotate(' + aL.toFixed(0) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1) + ')"/>'; }
-      }
-      g += '<path d="M100 141c-12-3-22-11-25-20 11 2 20 9 25 20zM100 141c12-3 22-11 25-20-11 2-20 9-25 20z" fill="' + leaf + '"/>';
-    } else if (id === 'pine') {
-      var hP = [0, 40, 60, 80, 96][s], wP = [0, 22, 30, 38, 46][s], nT = Math.max(1, s), stP = hP / (nT + .6);
-      g = '<rect x="95.5" y="126" width="9" height="16" rx="2" fill="' + (dead ? '#7d6448' : '#8a5a3a') + '"/>';
-      for (var tI = 0; tI < nT; tI++) {
-        var yb = 132 - tI * stP, wT = wP * (1 - tI / (nT + 1.2)), hT = stP * 1.75;
-        g += '<path d="M' + (100 - wT).toFixed(1) + ' ' + yb.toFixed(1) + 'Q100 ' + (yb + 5).toFixed(1) + ' ' + (100 + wT).toFixed(1) + ' ' + yb.toFixed(1) + 'L100 ' + (yb - hT).toFixed(1) + 'z" fill="' + dark + '"/>' +
-          '<path d="M' + (100 - wT).toFixed(1) + ' ' + yb.toFixed(1) + 'Q' + (100 - wT * .45).toFixed(1) + ' ' + (yb + 4).toFixed(1) + ' 100 ' + (yb + 2.5).toFixed(1) + 'L100 ' + (yb - hT).toFixed(1) + 'z" fill="' + leaf + '"/>';
-      }
-    } else if (id === 'rose') {
-      var rb = [0, 18, 26, 33, 40][s], by1 = 138 - rb * .7;
-      [[-.85, .4, .5], [.85, .4, .5], [-.4, -.15, .6], [.42, -.12, .58], [0, .28, .66]].forEach(function (b2, j) { g += '<circle cx="' + (100 + b2[0] * rb).toFixed(1) + '" cy="' + (by1 + b2[1] * rb).toFixed(1) + '" r="' + (b2[2] * rb).toFixed(1) + '" fill="' + (j % 2 ? dark : leaf) + '"/>'; });
-      if (s >= 3 && fl) (s >= 4 ? [[-.55, -.2], [.45, -.4], [.08, .18], [.82, .22], [-.88, .36]] : [[-.42, -.2], [.46, .02], [0, .32]]).forEach(function (r2) { var rx2 = 100 + r2[0] * rb, ry2 = by1 + r2[1] * rb; g += '<circle cx="' + rx2.toFixed(1) + '" cy="' + ry2.toFixed(1) + '" r="6.6" fill="' + fl + '"/><path d="M' + (rx2 - 2.6).toFixed(1) + ' ' + (ry2 + .4).toFixed(1) + 'a2.8 2.8 0 1 1 2.8 2.6" stroke="' + shade(fl, -.32) + '" stroke-width="1.4" fill="none" stroke-linecap="round"/>'; });
-    } else { // trees: bonsai, blossom, maple, lemon
-      var th = [0, 20, 34, 46, 54][s], cw = [0, 18, 30, 44, 56][s];
-      g = '<path d="M97 142c1-' + th * .5 + ' -4-' + th * .7 + ' 0-' + th + 'h6c' + (id === 'bonsai' ? '8 ' + th * .4 + ' -2 ' + th * .6 + ' -3 ' + th : '-2 ' + th * .5 + ' 1 ' + th * .8 + ' 0 ' + th) + 'z" fill="' + (dead ? '#7d6448' : '#8a5a3a') + '"/>';
-      var cyT = 142 - th - cw * .55;
-      var cx0 = id === 'bonsai' ? 94 : 100, blobs = id === 'bonsai' ? [[-.55, .1, .5], [.1, -.15, .55], [.6, .18, .42]] : [[-.5, .15, .52], [.45, .15, .52], [0, -.25, .6], [-.2, .35, .45], [.25, .35, .45]];
-      blobs.forEach(function (b2, j) { g += '<circle cx="' + (cx0 + b2[0] * cw) + '" cy="' + (cyT + b2[1] * cw) + '" r="' + b2[2] * cw + '" fill="' + (j % 2 ? dark : leaf) + '"/>'; });
-      blobs.forEach(function (b2) { g += '<circle cx="' + (cx0 + b2[0] * cw - b2[2] * cw * .25) + '" cy="' + (cyT + b2[1] * cw - b2[2] * cw * .3) + '" r="' + b2[2] * cw * .45 + '" fill="' + shade(leaf, .18) + '" opacity=".7"/>'; });
-      if (s >= 3 && fl) { var dots = [[-.5, -.1], [.3, -.35], [.55, .15], [-.15, .3], [-.6, .35], [.1, -.05], [.4, .45]]; dots.forEach(function (d) { g += '<circle cx="' + (100 + d[0] * cw) + '" cy="' + (cyT + d[1] * cw * .7) + '" r="' + (id === 'lemon' ? 4.5 : 3.6) + '" fill="' + fl + '"/>'; }); }
-      if (id === 'maple' && s >= 4 && !dead) g += '<path d="M58 128l5-6 5 6-5 4z" fill="' + leaf + '"/><path d="M140 118l5-6 5 6-5 4z" fill="' + dark + '"/>';
+    var p = plantOf(id), sh = SHAPES[p[0]], s = Math.max(0, Math.min(4, stage)), done = s === 4 && !dead, go = dead ? .62 : s / 4, up = 1 - Math.pow(1 - go, 1.700), N = 26, i, B = 168;
+    var clay = dead ? '#a98d7c' : done ? '#cf8d66' : '#b9775a', deep = shade(clay, -.18), lite = shade(clay, .2), n1 = function (v) { return v.toFixed(1); };
+    var H = 34 + (sh[0] - 34) * up, W = function (t) { // half its width at a height, from the lump to the pot
+      var r = sh[1], x = t * (r.length - 1), k = Math.min(r.length - 2, Math.floor(x)), f = x - k, g = function (n) { return r[Math.max(0, Math.min(r.length - 1, n))]; };
+      var a = g(k - 1), b = g(k), c = g(k + 1), d = g(k + 2), pot = b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+      return (42 * Math.pow(1 - Math.pow(t, 2.600), .5)) * (1 - up) + pot * up; };
+    // a pot that fell in: the wall on one side sinks and the other folds over it
+    var X = function (t, side) { var w = W(t), lean = dead ? 20 * Math.pow(t, 1.600) : 0; return 100 + lean + side * w * (dead ? 1 + .28 * Math.sin(t * 5 + (side > 0 ? 0 : 1.700)) * t : 1); };
+    var Yt = function (t, side) { return B - H * t * (dead ? (side > 0 ? .5 : .78) : 1); };
+    var wall = function (from, to, a, b) { var o = ''; for (i = 0; i <= N; i++) { var t = from + (to - from) * i / N; o += (i ? 'L' : 'M') + n1(100 + (X(t, a < 0 ? -1 : 1) - 100) * Math.abs(a)) + ' ' + n1(Yt(t, a < 0 ? -1 : 1)); } for (i = N; i >= 0; i--) { var u = from + (to - from) * i / N; o += 'L' + n1(100 + (X(u, b < 0 ? -1 : 1) - 100) * Math.abs(b)) + ' ' + n1(Yt(u, b < 0 ? -1 : 1)); } return o + 'z'; };
+    var foot = 'M' + n1(X(0, -1)) + ' ' + B + 'Q100 ' + n1(B + W(0) * .24) + ' ' + n1(X(0, 1)) + ' ' + B + 'z', body = wall(0, 1, -1, 1), top = W(1), open = top > 7, g = '', gl = p[3], ed = p[4];
+    // what stands out from the wall goes behind it: a handle, two, a spout
+    var arm = function (d, w) { return '<path d="' + d + '" fill="none" stroke="' + (done ? gl : clay) + '" stroke-width="' + w + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#000" stroke-width="' + w + '" stroke-linecap="round" opacity=".1"/>'; };
+    if (go > .86 && !dead) {
+      if (id === 'cactus') g += arm('M136 104c28-6 30 42 -1 44', 9);
+      if (id === 'sunflower') g += arm('M128 72c34-6 36 40 12 58', 8.500);
+      if (id === 'blossom') g += arm('M80 60c-30-4-34 26-28 44', 7.500) + arm('M120 60c30-4 34 26 28 44', 7.500);
+      if (id === 'lemon') g += arm('M146 110c34-12 38 42 3 40', 8.500) + '<path d="M58 146C40 146 38 118 22 108l9-7c14 6 20 18 34 20z" fill="' + (done ? gl : clay) + '"/>';
     }
-    if (bare) return '<ellipse cx="100" cy="144" rx="22" ry="6" fill="#5d4130" opacity=".5"/><g' + droop + '>' + g + '</g>';
-    return '<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="194" rx="46" ry="5" fill="#000" opacity=".08"/>' + '<g' + droop + '>' + (alive && !dead ? '<g class="ui-sway">' + g + '</g>' : g) + '</g>' + pot + '</svg>';
+    g += '<path d="' + foot + '" fill="' + deep + '"/><path d="' + body + '" fill="' + clay + '"/>';
+    if (done) { // the glaze: down to a line that is never quite level, and a brushed band
+      var ln = .2, wave = 'M' + n1(X(ln, -1)) + ' ' + n1(Yt(ln) - 1.500) + 'L' + n1(X(ln, -1)) + ' ' + n1(Yt(ln)) + 'C' + n1(100 - W(ln) * .5) + ' ' + n1(Yt(ln) + 9) + ' ' + n1(100 + W(ln) * .1) + ' ' + n1(Yt(ln) + 2) + ' ' + n1(100 + W(ln) * .35) + ' ' + n1(Yt(ln) + 8) + 'S' + n1(X(ln, 1) - 3) + ' ' + n1(Yt(ln) + 5) + ' ' + n1(X(ln, 1)) + ' ' + n1(Yt(ln)) + 'V' + n1(Yt(ln) - 1.500) + 'z';
+      g += '<path d="' + wall(ln, 1, -1, 1) + '" fill="' + gl + '"/><path d="' + wave + '" fill="' + gl + '"/>';
+      if (ed) { var bt = .6, bh = .075, y1 = Yt(bt), c1 = W(bt) * .2, y2 = Yt(bt + bh), c2 = W(bt + bh) * .2; g += '<path d="M' + n1(X(bt, -1)) + ' ' + n1(y1) + 'Q100 ' + n1(y1 + c1 * 2) + ' ' + n1(X(bt, 1)) + ' ' + n1(y1) + 'L' + n1(X(bt + bh, 1)) + ' ' + n1(y2) + 'Q100 ' + n1(y2 + c2 * 2) + ' ' + n1(X(bt + bh, -1)) + ' ' + n1(y2) + 'z" fill="' + ed + '"/>'; }
+    } else for (i = 1; i < 7; i++) { var tr = i / 7, wr = W(tr) - 2; if (!dead) g += '<path d="M' + n1(100 - wr) + ' ' + n1(Yt(tr)) + 'Q100 ' + n1(Yt(tr) + wr * .4) + ' ' + n1(100 + wr) + ' ' + n1(Yt(tr)) + '" fill="none" stroke="' + deep + '" stroke-width="1.300" opacity="' + (.28 + .1 * (i % 3)) + '"/>'; }
+    g += '<path d="' + wall(.02, .98, .52, 1) + '" fill="#1c1410" opacity=".13"/><path d="' + wall(.1, .92, -.78, -.6) + '" fill="#fff" opacity="' + (done ? .34 : .16) + '"/>';
+    if (open) { var ry = top * .24, rx = (X(1, 1) - X(1, -1)) / 2, mx = (X(1, 1) + X(1, -1)) / 2, my = (Yt(1, 1) + Yt(1, -1)) / 2, tilt = dead ? Math.atan2(Yt(1, 1) - Yt(1, -1), rx * 2) * 57.300 : 0, el = function (k, c) { return '<ellipse cx="' + n1(mx) + '" cy="' + n1(my) + '" rx="' + n1(rx * k) + '" ry="' + n1(Math.max(1, ry * k - (k < 1 ? .6 : 0))) + '" fill="' + c + '"' + (tilt ? ' transform="rotate(' + n1(tilt) + ' ' + n1(mx) + ' ' + n1(my) + ')"' : '') + '/>'; };
+      g += el(1, done ? shade(gl, .2) : lite) + el(.87, done ? shade(gl, -.42) : shade(clay, -.38)); }
+    if (done && (id === 'pine' || id === 'lemon')) { var ly = Yt(1), lw = top + 3; g += '<path d="M' + n1(100 - lw) + ' ' + n1(ly + 1) + 'C' + n1(100 - lw * .8) + ' ' + n1(ly - 15) + ' ' + n1(100 + lw * .8) + ' ' + n1(ly - 15) + ' ' + n1(100 + lw) + ' ' + n1(ly + 1) + 'Q100 ' + n1(ly + lw * .42) + ' ' + n1(100 - lw) + ' ' + n1(ly + 1) + 'z" fill="' + shade(gl, .12) + '"/><circle cx="100" cy="' + n1(ly - 15) + '" r="6.500" fill="' + shade(gl, -.12) + '"/>'; }
+    if (bare) return g;
+    return '<svg viewBox="14 18 176 164" aria-hidden="true">' + (alive ? '' : '<ellipse cx="102" cy="172" rx="' + n1(W(0) + 16) + '" ry="5.500" fill="#000" opacity=".09"/>') + g + '</svg>';
   }
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; var f = function (c) { return Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k); }; return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1); }
 
@@ -2775,17 +2785,18 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   function paint() {
     var r = R(), now = Date.now(), frac = 0, txt, sub = '', id = r ? r.plant : S.plant, stage = 0, dead = false;
     if (!r) {
-      txt = S.mode === 'watch' ? '0:00' : mmss((S.mode === 'pomo' ? S.pf : S.len) * MIN); sub = S.mode === 'watch' ? 'Counts up until you finish' : S.mode === 'pomo' ? S.pn + ' rounds of ' + S.pf + ', with breaks' : 'Tap the plant to choose another';
+      txt = S.mode === 'watch' ? '0:00' : mmss((S.mode === 'pomo' ? S.pf : S.len) * MIN); sub = S.mode === 'watch' ? 'Counts up until you finish' : S.mode === 'pomo' ? S.pn + ' rounds of ' + S.pf + ', with breaks' : 'Tap the pot to choose another';
       var tk0 = curTask(); if (tk0 && tk0.est) { var st0 = taskStats(tk0.id); sub = st0.n >= tk0.est ? 'All ' + tk0.est + ' planned sessions done' : 'Session ' + (st0.n + 1) + ' of ' + tk0.est + ' for this task'; }
     }
     else {
       var el = (r.paused || r.hold || now) - r.start;
       if (r.phase !== 'focus') { var left = r.end - (r.paused || now); txt = mmss(left); frac = 1 - left / (r.end - r.start); sub = r.phase === 'long' ? 'Long break. Stretch, drink some water.' : 'Short break. Look away from the screen.'; stage = 4; }
-      else if (S.mode === 'watch') { txt = mmss(el); frac = Math.min(1, el / (60 * MIN)); stage = Math.min(4, Math.floor(el / (10 * MIN)) + 1); sub = 'Growing. Finish whenever you like.'; }
-      else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(4, Math.floor(frac * 4) + 1); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Stay with it. Your ' + plantOf(id)[1].toLowerCase() + ' is growing.'; }
+      else if (S.mode === 'watch') { txt = mmss(el); frac = Math.min(1, el / (60 * MIN)); stage = Math.min(3.98, Math.round(el / (10 * MIN) * 25) / 25); sub = 'Taking shape. Finish whenever you like.'; }
+      else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(3.98, Math.round(Math.max(0, frac) * 100) / 25); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Stay with it. Your ' + plantOf(id)[1].toLowerCase() + ' is taking shape.'; }
     }
-    if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it wilts.' : 'Paused. Tap play to carry on.';
+    if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it collapses.' : 'Paused. Tap play to carry on.';
     $('#time').textContent = txt; $('#sub').textContent = sub;
+    $('#dial').classList.toggle('on', !!r && r.phase === 'focus' && !r.hold);
     $('#ringb').style.strokeDashoffset = (C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2);
     var key = id + stage + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
     if (r && r.hold && r.phase === 'focus' && S.deep && S.mode !== 'watch' && now - r.hold > HOLD) { finishSession(r, false, Math.max(1, Math.floor((r.hold - r.start) / MIN)), 'You paused for more than 5 minutes.'); return; }
@@ -2842,10 +2853,10 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   function showDone(s, pomo, why) {
     var p = plantOf(s.plant), ok = s.ok;
     $('#d-art').innerHTML = plant(s.plant, ok ? 4 : 2, !ok);
-    $('#d-title').textContent = ok ? 'You grew a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' wilted.';
+    $('#d-title').textContent = ok ? 'You made a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' collapsed.';
     var next = PLANTS.filter(function (x) { return !unlocked(x); })[0];
     var what = UI.on('tags') ? tagOf(s.tag).name.toLowerCase() : 'focus';
-    $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine() + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more grows a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
+    $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine() + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more and you can make a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
     $('#d-note').value = s.note || ''; $('#d-note').oninput = function () { var v = this.value.trim(); if (v) s.note = v.slice(0, 120); else delete s.note; save(); };
     var dk = s.task ? taskOf(s.task) : null, dt = $('#d-task'); dt.hidden = !dk || !UI.on('tasks');
     if (dk) {
@@ -2876,7 +2887,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app.'); return; }
     paint();
   });
-  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Leaving the app will wilt your plant.' : 'Your plant keeps growing if you leave.'); };
+  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Leaving the app will make your pot collapse.' : 'Your pot keeps its shape if you leave.'); };
   $$('#mode [data-v]').forEach(function (b) { b.onclick = function () { if (R()) return; S.mode = b.getAttribute('data-v'); save(); renderHome(); }; });
   $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
   $('#n-cancel').onclick = function () { UI.close('len'); };
@@ -3052,12 +3063,12 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     var was = perAt; perAt = ymd(shifted(-1)); var pr = range(); perAt = was;
     var pm = S.sessions.filter(function (s) { var k = ymd(new Date(s.t)); return s.ok && k >= pr[0] && k <= pr[1]; }).reduce(function (a, s) { return a + s.mins; }, 0), diff = mins - pm, word = { day: 'the day before', week: 'the week before', month: 'the month before', year: 'the year before' }[per];
     $('#g-cmp').textContent = !mins && !pm ? '' : diff === 0 ? 'Same as ' + word : hm(Math.abs(diff)) + (diff > 0 ? ' more than ' : ' less than ') + word;
-    $('#g-sub').textContent = Math.round(totalH() * 10) / 10 + ' hours grown in all';
+    $('#g-sub').textContent = Math.round(totalH() * 10) / 10 + ' hours at the wheel';
     $('#g-garden').innerHTML = island(list.slice().sort(function (a, b) { return a.t - b.t; }));
     var wilted = list.length - ok.length, avg = ok.length ? mins / ok.length : 0, longest = ok.reduce(function (a, s) { return Math.max(a, s.mins); }, 0), byDay = {};
     ok.forEach(function (s) { var k = ymd(new Date(s.t)); byDay[k] = (byDay[k] || 0) + s.mins; });
     var best = Object.keys(byDay).reduce(function (a, k) { return Math.max(a, byDay[k]); }, 0), fd = Object.keys(byDay).length, at = ok.reduce(function (a, s) { return Math.min(a, s.t); }, Infinity);
-    $('#g-figs').innerHTML = fig(ok.length, 'grown') + fig(wilted, 'wilted') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
+    $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'collapsed') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
     var items = [], k, partsFor = function (ss, div) { if (!tON) return null; var by = {}; ss.forEach(function (s) { by[s.tag] = (by[s.tag] || 0) + s.mins; }); return S.tags.filter(function (t) { return by[t.id]; }).map(function (t) { return { v: by[t.id] / (div || 1), color: t.color }; }); }, sum = function (ss) { return ss.reduce(function (a, s) { return a + s.mins; }, 0); };
     if (per === 'day') { for (var h = 6; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
     else if (per === 'year') { for (var m = 0; m < 12; m++) { var mm = m, ss2 = ok.filter(function (s) { return new Date(s.t).getMonth() === mm; }); items.push({ label: 'JFMAMJJASOND'[m], v: sum(ss2) / 60, parts: partsFor(ss2, 60) }); } $('#g-bars-t').textContent = 'Each month'; }
@@ -3078,33 +3089,18 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     renderList(list);
     renderPlants();
   }
-  // the garden as a small island: one plant for each session, on its own square
+  // the pots on their shelves: one for each session, in the order they were made
   function island(list) {
-    var k = list.length, N = Math.max(3, Math.min(7, Math.ceil(Math.sqrt(k)))), cap = N * N, shown = list.slice(-cap), more = k > cap;
-    var W = 340, cx = W / 2, IW = Math.min(300, 140 + N * 26), TW = IW / N, TH = TW / 2, D = 22, T = Math.round(TW * 1.4 + (k ? 16 : 70)), H = Math.round(T + IW / 2 + D + (more ? 46 : 22));
-    var midY = T + IW / 4, botY = T + IW / 2, L = cx - IW / 2, Rr = cx + IW / 2, f = function (v) { return (+v).toFixed(1); }, i, j;
-    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (k ? k + (k === 1 ? ' plant' : ' plants') : 'An empty garden') + '">' + cloud(44, 30, 1) + cloud(288, 20 + (N % 3) * 8, .8);
-    o += '<ellipse cx="' + cx + '" cy="' + f(botY + D + 8) + '" rx="' + f(IW * .42) + '" ry="8" fill="#1f3b26" opacity=".12"/>';
-    o += '<path d="M' + f(L) + ' ' + f(midY) + 'L' + cx + ' ' + f(botY) + 'V' + f(botY + D) + 'L' + f(L) + ' ' + f(midY + D) + 'z" fill="#a8754a"/>';
-    o += '<path d="M' + cx + ' ' + f(botY) + 'L' + f(Rr) + ' ' + f(midY) + 'V' + f(midY + D) + 'L' + cx + ' ' + f(botY + D) + 'z" fill="#8a5d38"/>';
-    o += '<path d="M' + f(L) + ' ' + f(midY + 13) + 'L' + cx + ' ' + f(botY + 13) + 'L' + f(Rr) + ' ' + f(midY + 13) + '" stroke="#5d3c22" stroke-width="1.6" fill="none" opacity=".25"/>';
-    o += '<path d="M' + f(L) + ' ' + f(midY) + 'L' + cx + ' ' + f(botY) + 'v6L' + f(L) + ' ' + f(midY + 6) + 'z" fill="#6fb153"/><path d="M' + cx + ' ' + f(botY) + 'L' + f(Rr) + ' ' + f(midY) + 'v6L' + cx + ' ' + f(botY + 6) + 'z" fill="#5c9b44"/>';
-    for (i = 0; i < N; i++) for (j = 0; j < N; j++) { var x0 = cx + (i - j) * TW / 2, y0 = T + (i + j) * TH / 2; o += '<path d="M' + f(x0) + ' ' + f(y0) + 'l' + f(TW / 2) + ' ' + f(TH / 2) + 'l' + f(-TW / 2) + ' ' + f(TH / 2) + 'l' + f(-TW / 2) + ' ' + f(-TH / 2) + 'z" fill="' + ((i + j) % 2 ? '#8acd6b' : '#96d576') + '"/>'; }
-    var spots = [], seed = N * 97 + 13; for (i = 0; i < N; i++) for (j = 0; j < N; j++) spots.push([i, j]);
-    for (var q = spots.length - 1; q > 0; q--) { seed = (seed * 9301 + 49297) % 233280; var r2 = seed % (q + 1), tmp = spots[q]; spots[q] = spots[r2]; spots[r2] = tmp; }
-    var items = shown.map(function (s, n) { return { s: s, i: spots[n][0], j: spots[n][1] }; });
-    spots.slice(shown.length).forEach(function (sp) { var h = (sp[0] * 7 + sp[1] * 13 + N) % 5; if (h < 2) items.push({ i: sp[0], j: sp[1], deco: h }); });
-    items.sort(function (a, b) { return (a.i + a.j) - (b.i + b.j) || a.i - b.i; });
-    items.forEach(function (it) {
-      var x = cx + (it.i - it.j) * TW / 2, y = T + (it.i + it.j + 1) * TH / 2;
-      if (it.s) { var sc = TW / 118 * (.86 + .3 * Math.min(1, it.s.mins / 90)); o += '<g transform="translate(' + f(x - 100 * sc) + ' ' + f(y - 143 * sc) + ') scale(' + sc.toFixed(3) + ')">' + plant(it.s.plant, it.s.ok ? 4 : 2, !it.s.ok, false, true) + '</g>'; }
-      else if (it.deco === 0) { var u2 = TW / 40; o += '<path d="M' + f(x - 4 * u2) + ' ' + f(y + 1) + 'l' + f(-1.6 * u2) + ' ' + f(-6 * u2) + 'M' + f(x) + ' ' + f(y + 1) + 'v' + f(-8 * u2) + 'M' + f(x + 4 * u2) + ' ' + f(y + 1) + 'l' + f(1.6 * u2) + ' ' + f(-6 * u2) + '" stroke="#5c9b44" stroke-width="' + f(1.6 * u2) + '" stroke-linecap="round"/>'; }
-      else o += '<ellipse cx="' + f(x) + '" cy="' + f(y + 1) + '" rx="' + f(TW * .13) + '" ry="' + f(TW * .075) + '" fill="#b4aca0"/><ellipse cx="' + f(x - TW * .03) + '" cy="' + f(y - TW * .015) + '" rx="' + f(TW * .065) + '" ry="' + f(TW * .035) + '" fill="#d3cdc3"/>';
-    });
-    o += '</svg>';
-    return (k ? '' : '<p class="none">Nothing planted ' + (per === 'day' ? 'on this day' : 'this ' + per) + ' yet. Each session you finish grows here.</p>') + o + (more ? '<p class="more">Your latest ' + cap + ' of ' + k + ' plants</p>' : '');
+    var k = list.length, n = k <= 8 ? 4 : k <= 15 ? 5 : k <= 24 ? 6 : 7, cap = n * 4, shown = list.slice(-cap), more = k > cap, rows = Math.max(2, Math.ceil(shown.length / n));
+    var W = 340, cell = (W - 28) / n, sc = Math.min(.62, cell / 112), RH = Math.round(150 * sc + 22), H = 12 + rows * RH + (more ? 26 : 10), f = function (v) { return (+v).toFixed(1); };
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (k ? k + (k === 1 ? ' pot' : ' pots') : 'Empty shelves') + '">';
+    for (var r = 0; r < rows; r++) {
+      var y = 12 + (r + 1) * RH - 14;
+      o += '<path d="M10 ' + y + 'H330V' + (y + 7) + 'H10z" class="sh"/><path d="M16 ' + (y + 7) + 'H324V' + (y + 11) + 'H16z" class="un"/>';
+      shown.slice(r * n, r * n + n).forEach(function (s, i) { var z = sc * (.84 + .16 * Math.min(1, s.mins / 60)); o += '<g transform="translate(' + f(14 + cell * (i + .5) - 100 * z) + ' ' + f(y - 171 * z) + ') scale(' + z.toFixed(3) + ')">' + plant(s.plant, s.ok ? 4 : 2, !s.ok, false, true) + '</g>'; });
+    }
+    return (k ? '' : '<p class="none">Nothing made ' + (per === 'day' ? 'on this day' : 'this ' + per) + ' yet. Each session you finish stands here.</p>') + o + '</svg>' + (more ? '<p class="more">Your latest ' + cap + ' of ' + k + ' pots</p>' : '');
   }
-  function cloud(x, y, sc) { return '<g class="fo-cl" fill="#fff" opacity=".85" transform="translate(' + x + ' ' + y + ') scale(' + sc + ')"><ellipse cx="0" cy="8" rx="26" ry="9"/><circle cx="-8" cy="2" r="10"/><circle cx="8" cy="0" r="12"/></g>'; }
   // a row of the day for each day: when each session started and how long it ran
   function renderWhen(r) {
     var sec = $('#g-when-sec'); sec.hidden = per !== 'day' && per !== 'week'; if (sec.hidden) return;
@@ -3123,7 +3119,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     shown.forEach(function (s) {
       var d = ymd(new Date(s.t)); if (d !== last) { html += (last ? '</div>' : '') + '<div class="fo-dh' + (last ? '' : ' first') + '">' + esc(dayName(d)) + '</div><div class="fo-sday">'; last = d; }
       var st = new Date(s.t), en = new Date(s.t + s.mins * MIN), tk = kON && s.task ? taskOf(s.task) : null, tg = tagOf(s.tag), bits = [];
-      if (tON) bits.push(esc(tg.name)); if (tk) bits.push(esc(tk.title)); if (!s.ok) bits.push('wilted');
+      if (tON) bits.push(esc(tg.name)); if (tk) bits.push(esc(tk.title)); if (!s.ok) bits.push('collapsed');
       html += '<div class="ui-swipe" data-id="' + s.id + '"><button class="ui-swipe-act" type="button">Delete</button><button type="button" class="ui-swipe-row fo-srow" data-es="' + s.id + '"><span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span class="m"><b>' + hhmm(st) + '\u2013' + hhmm(en) + '</b>' + (bits.length ? '<small>' + (tON ? '<i style="background:' + tg.color + '"></i>' : '') + '<span>' + bits.join(' \u00b7 ') + '</span></small>' : '') + (s.note ? '<em>' + esc(s.note) + '</em>' : '') + '</span><span class="v">' + hm(s.mins) + '</span></button></div>';
     });
     html += '</div>' + (all.length > 40 ? '<p class="fo-note" style="margin-top:10px">The latest 40 of ' + all.length + '.</p>' : '');
@@ -3143,7 +3139,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     $('#e-title').textContent = E.add ? 'Add a session' : 'Session';
     $('#e-when').hidden = !E.add; $('#e-head').hidden = E.add; $('#e-del-w').hidden = E.add;
     if (E.add) { var st = new Date(Date.now() - E.mins * MIN); $('#e-day').value = ymd(st); $('#e-day').max = ymd(); $('#e-time').value = hhmm(st); }
-    else { var st2 = new Date(s.t); $('#e-head').innerHTML = '<span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span><b>' + esc(dayName(ymd(st2))) + ', ' + hhmm(st2) + '</b><small>' + (s.ok ? 'Grew a ' + plantOf(s.plant)[1].toLowerCase() : 'Wilted') + '</small></span>'; }
+    else { var st2 = new Date(s.t); $('#e-head').innerHTML = '<span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span><b>' + esc(dayName(ymd(st2))) + ', ' + hhmm(st2) + '</b><small>' + (s.ok ? 'Made a ' + plantOf(s.plant)[1].toLowerCase() : 'Collapsed') + '</small></span>'; }
     $('#e-note').value = s ? s.note || '' : '';
     paintSes(); UI.sheet('ses');
   }
@@ -3179,8 +3175,8 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   function renderPlants() {
     var h = totalH();
     $('#g-pl-s').textContent = PLANTS.filter(unlocked).length + ' of ' + PLANTS.length;
-    $('#g-plants').innerHTML = PLANTS.map(function (p) { var on = unlocked(p); return '<button type="button" class="fo-plant' + (on ? '' : ' lock') + (S.plant === p[0] ? ' on' : '') + '" data-pl="' + p[0] + '">' + plant(p[0], 4) + '<b>' + p[1] + '</b><small>' + (on ? (S.plant === p[0] ? 'Growing next' : 'Tap to grow') : hm(Math.ceil((p[2] - h) * 60)) + ' to go') + '</small></button>'; }).join('');
-    $$('#g-plants [data-pl]').forEach(function (b) { b.onclick = function () { var p = plantOf(b.getAttribute('data-pl')); if (!unlocked(p)) { UI.toast('Focus ' + hm(Math.ceil((p[2] - totalH()) * 60)) + ' more to grow a ' + p[1].toLowerCase() + '.'); return; } S.plant = p[0]; save(); renderPlants(); renderHome(); UI.toast('Your next session grows a ' + p[1].toLowerCase() + '.'); }; });
+    $('#g-plants').innerHTML = PLANTS.map(function (p) { var on = unlocked(p); return '<button type="button" class="fo-plant' + (on ? '' : ' lock') + (S.plant === p[0] ? ' on' : '') + '" data-pl="' + p[0] + '">' + plant(p[0], 4) + '<b>' + p[1] + '</b><small>' + (on ? (S.plant === p[0] ? 'Making next' : 'Tap to make') : hm(Math.ceil((p[2] - h) * 60)) + ' to go') + '</small></button>'; }).join('');
+    $$('#g-plants [data-pl]').forEach(function (b) { b.onclick = function () { var p = plantOf(b.getAttribute('data-pl')); if (!unlocked(p)) { UI.toast('Focus ' + hm(Math.ceil((p[2] - totalH()) * 60)) + ' more to make a ' + p[1].toLowerCase() + '.'); return; } S.plant = p[0]; save(); renderPlants(); renderHome(); UI.toast('Your next session makes a ' + p[1].toLowerCase() + '.'); }; });
   }
   $$('#g-per [data-v]').forEach(function (b) { b.onclick = function () { per = b.getAttribute('data-v'); perAt = ymd(); renderGarden(); }; });
 
@@ -3198,7 +3194,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   $('#st-auto').onclick = function () { S.auto = !S.auto; save(); renderSet(); };
   $('#st-snd').onclick = openSounds;
   $('#st-copy').onclick = function () {
-    var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }, lines = ['Date,Time,Minutes,Tag,Task,Plant,Finished,Note'];
+    var q = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }, lines = ['Date,Time,Minutes,Tag,Task,Pot,Finished,Note'];
     S.sessions.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (s) { var tk = s.task ? taskOf(s.task) : null; lines.push([ymd(new Date(s.t)), hhmm(new Date(s.t)), s.mins, q(tagOf(s.tag).name), tk ? q(tk.title) : '', plantOf(s.plant)[1], s.ok ? 'yes' : 'no', s.note ? q(s.note) : ''].join(',')); });
     UI.copy(lines.join('\n'), 'Copied ' + S.sessions.length + ' sessions');
   };
@@ -3210,7 +3206,7 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
-  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8M12 13c0-3.5-2.6-6-6.5-6 0 3.6 2.6 6 6.5 6zM12 11c0-3.2 2.3-5.5 5.8-5.5 0 3.3-2.3 5.5-5.8 5.5zM7 21h10"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Your garden opens when this session ends.'); return; } renderGarden(); UI.push('gdn'); }; });
+  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Your shelves open when this session ends.'); return; } renderGarden(); UI.push('gdn'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'gdn') renderGarden(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (S.run) { if (S.run.phase === 'focus' && S.mode !== 'watch' && Date.now() > S.run.end) { /* finished while the app was closed */ } startTick(); }
