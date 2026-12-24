@@ -31,6 +31,7 @@ a time, so it is known at every moment what has really come: the board may not s
   python3 tests/feel.py --film=DIR             the stills and the films for the deck (--which=today,wait,reveal; --one=1 leaves out the double-size ones)
 
 The phone, its store and its stand-in server are the ones in tests/sheets.py. Nothing here can reach the live app."""
+from shares import mine
 import io, json, os, pathlib, re, subprocess, sys, time, traceback
 from datetime import datetime
 
@@ -1275,7 +1276,8 @@ def main():
         if 'try' in OPT: exec(open(OPT['try']).read(), {**globals(), 'b': b})  # to look at something while it is being made
         elif 'film' in OPT: film(b, pathlib.Path(OPT['film']))
         else:
-            for name, part in PARTS.items():
+            for name in mine(PARTS):
+                part = PARTS[name]
                 if ONLY and name not in ONLY: continue
                 t, S.BEFORE = time.time(), len(S.bad)
                 try: part(b)

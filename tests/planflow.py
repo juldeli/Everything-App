@@ -24,6 +24,7 @@ descriptions in kit/plan/plans, and with broken ones.
   IOS=/a/build python3 tests/planflow.py  the iPhone app's build made with VITE_NATIVE=1 VITE_DESIGN=plan, for the end of "store"
 
 The phone, its store and its stand-in server are the ones in tests/sheets.py. Nothing here can reach the live app."""
+from shares import mine
 import json, os, pathlib, re, sys, time, traceback
 from datetime import datetime, timedelta
 
@@ -960,7 +961,8 @@ def main():
     with sync_playwright() as pw:
         b = getattr(pw, S.ENGINE).launch()
         if S.SHOTS: shots(b, pathlib.Path(S.SHOTS))
-        for name, part in PARTS.items():
+        for name in mine(PARTS):
+            part = PARTS[name]
             if S.SHOTS or not name.startswith(S.ONLY): continue
             t, S.BEFORE = time.time(), len(S.bad)
             try: part(b)

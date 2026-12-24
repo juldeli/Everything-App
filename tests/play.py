@@ -135,6 +135,13 @@ def main():
                 at = P.at()
                 if at['score'] or not P.f.evaluate("document.getElementById('end').hidden"): no(f'{P.tag}: "Play again" does not start a new go: {at}')
                 if best and P.f.evaluate('__game.g.best()') < best: no(f'{P.tag}: the best is not kept')
+                # Behind Customise the game stands still, and goes on when that has gone (24 December 2026: the pancake tower fell while the change was typed).
+                clock = lambda: P.f.evaluate('__game.g.time')
+                P.pg.get_by_role('button', name='Customise').click(); P.pg.wait_for_selector('[role=dialog]'); P.wait(500); t0 = clock(); P.wait(900)
+                if clock() - t0 > .02: no(f'{P.tag}: it plays on behind Customise, {clock() - t0:.2f} s of it')
+                P.shot('held')
+                P.pg.keyboard.press('Escape'); P.pg.wait_for_selector('[role=dialog]', state='detached'); P.wait(300); t0 = clock(); P.wait(600)
+                if clock() - t0 < .2: no(f'{P.tag}: it does not go on once Customise has gone')
                 for e in P.errs: no(f'{P.tag}: {e}')
                 print(f'  {engine:8} {name}: {best} scored', flush=True); P.ctx.close()
             b.close()

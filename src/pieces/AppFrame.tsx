@@ -36,7 +36,7 @@ import { coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native
 import { askEach } from '../lib/ask';
 import { agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
 import { keepAwake } from '../lib/awake';
-import { aiKitOf } from '../lib/kit';
+import { aiKitOf, gameOf } from '../lib/kit';
 import { forWhom, hostSays, noBox, ours, reach, withoutReminder } from '../lib/host';
 import { type Going, OPENED, SendAsk } from '../ui/consent';
 import { sourceOf } from '../lib/sources';
@@ -252,8 +252,25 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     const fine = window.setTimeout(() => isStuck(tool.id) && write(stuckKey(tool.id), false), 20000);
     return () => (window.clearTimeout(fine), ended(tool.id, 'app'));
   }, [html, off, tool.id]);
+  // A game stands still while something of ours lies over it (kit/v1/game.js, "hold"): it went on behind Customise, and the go was lost (24 December 2026).
+  const game = useMemo(() => gameOf(html), [html]);
+  const held = useRef(false);
+  const hold = useRef((again: boolean) => {
+    const v = !!document.querySelector('.app [role="dialog"]:not(.is-out):not(.is-out *)');
+    if (v === held.current && !again) return;
+    held.current = v;
+    frame.current?.contentWindow?.postMessage({ __host: 1, op: 'hold', v }, '*');
+  });
+  useEffect(() => {
+    const app = document.querySelector('.app');
+    if (!game || !app) return;
+    const o = new MutationObserver(() => hold.current(false));
+    o.observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    return () => o.disconnect();
+  }, [game]);
   const up = () => {
     sendInset();
+    if (game) hold.current(true);
     tellNewApp();
     // With a picture of it standing there already (`under`, ToolHost.tsx) it takes over once it has read what was saved in it and drawn
     // that, or its numbers would go away and come back. It can be tapped from now on, seen or not.

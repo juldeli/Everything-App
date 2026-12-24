@@ -896,7 +896,7 @@
         if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; extra = 0; } }
         // It cannot be made to fit: then it scrolls by a real amount, never by a few points that only feel loose (22 December 2026: the
         // to-do app on an iPhone SE, once its + stood in the tab bar and the page no longer kept room for it).
-        if (extra > 1 && sc.classList.contains('ui-scroll')) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
+        if (extra > 1) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
       }
     }
   }

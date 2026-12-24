@@ -69,7 +69,7 @@ import { askGame, codeGame, drawGame, gameKit, gameNote, isGame, onGameKit, miss
 import { costOf, costSet, sharedBlocks, trimmed } from './trim.ts'; // COST: each off until its own setting is there
 import { inParts } from './outline.ts'; // COST
 import { quiet } from './quiet.ts';
-import { NEXT, TODAY, howAsked, roomFor } from './writer.ts';
+import { ASKER, NEXT, TODAY, howAsked, roomFor } from './writer.ts';
 
 // capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
@@ -77,7 +77,7 @@ const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://1
 // about fourteen times the price, and the only one of the two whose apps all ran.
 const PRICE = { in: 2 / 1e6, out: 10 / 1e6 };
 // About what a step costs, in dollars, while it is being written and is not in the log yet. Any other step: a whole app's code.
-const SOON: Record<string, number> = { ask: 0.07, design: 0.1, edit: 0.12, draw: 0.15, plan: 0.07, replan: 0.07 };
+const SOON: Record<string, number> = { ask: 0.11, design: 0.17, edit: 0.15, draw: 0.15, plan: 0.07, replan: 0.07 };
 const SOON_CODE = 0.35;
 
 type Json = Record<string, unknown>;
@@ -1343,6 +1343,11 @@ OUTPUT
 
 ${CRAFT}`;
 
+// The faults our own check has found, put right (24 December 2026, claude/Cost cuts on 5.6.md, step 5b; settings ai, "shortfix"). Each fault says word for
+// word what to change, and still every rule for making an app went with it: 11 cents for an edit of 199 tokens. What an edit looks like stays, and so does
+// what is not built, whole, because anybody can send a page here and call it a fault.
+const FIX_SYS = EDIT_SYS.slice(0, EDIT_SYS.length - CRAFT.length).replace('Keep the rules the app was written with (below)', 'Keep the rules the app was written with') + 'Put right only what is named, in as few edits as it takes. The looks, the words and everything else stay letter for letter as they are.\n\n' + RULES;
+
 const changeAsk = (wish: string, html: string, ask: string) =>
   `THE APP YOU WROTE EARLIER FOR THIS PERSON\n${html}\n\nWHAT THEY FIRST ASKED FOR\n${wish}\n\nWHAT THEY NOW WANT CHANGED\n${ask}\n\nWrite the complete new document. Do what they ask, fully, and let it show: if they ask for a different look, change the look everywhere. Keep everything else they already have. Keep the same host keys and the same shape of saved data, so nothing they saved is lost; if a shape must change, read the old shape and convert it when the app starts. Keep reading window.host.setup the way it is read now. Write a new opening note if the name or the look changes.`;
 // A page built on the design kit (kit/v1 in the app's repository; the phone writes the kit in where the page says <!--KIT-->).
@@ -1858,7 +1863,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     build: { system: SYSTEM_KIT, user: wish, max: 52000 },
     whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 52000 },
     change: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: (b.anew === true ? anewAsk : changeAsk)(wish, html, ask), max: b.anew === true ? ANEW_MAX : 52000 },
-    edit: { system: EDIT_SYS, user: editAsk(wish, html, ask) + (kind !== 'edit' ? '' : isCare(keptAs(html)) ? '\n\n' + CARE_EDIT + (b.again ? '\n\n' + careAgain(str(b.again, 20)) : '') : b.again ? '\n\n' + EDIT_AGAIN : b.anew === true ? '\n\n' + EDIT_ANEW : ''), max: 12000 },
+    edit: { system: cost.shortfix && b.fix === true && kind === 'edit' && onKit(html) ? FIX_SYS : EDIT_SYS, user: editAsk(wish, html, ask) + (kind !== 'edit' ? '' : isCare(keptAs(html)) ? '\n\n' + CARE_EDIT + (b.again ? '\n\n' + careAgain(str(b.again, 20)) : '') : b.again ? '\n\n' + EDIT_AGAIN : b.anew === true ? '\n\n' + EDIT_ANEW : ''), max: 12000 },
     draw: { system: DRAW_SYS, user: drawAsk(wish, app, look, art), max: 16000 },
     repair: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 52000 },
   };
@@ -1866,7 +1871,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   if (cost.trim && !pl) for (const k of new Set([kind, 'design'])) plan[k].system = trimmed(k, plan[k].system, html); // COST: the rules without what is measured anyway
   if (pl) plan[kind] = planStep(kind as 'plan' | 'replan', pl, { wish, ask, app, look, row: setup, answers, must, imp, brief: pl.brief || brief }, store);
   const max = turn.max(plan[kind].max); // LIMITS
-  const ai = cost.next ? { model: NEXT, ...PRICE } : pl ? PLAN_AI : { model: TODAY, ...PRICE }; // plan.ts may be given another AI
+  const ai = cost.asker && kind === 'ask' && !pl ? { model: ASKER, ...HAIKU_PRICE } : cost.next ? { model: NEXT, ...PRICE } : pl ? PLAN_AI : { model: TODAY, ...PRICE }; // plan.ts may be given another AI
   // The App Store version's own words for the same step (store.ts), and what this app has to leave out.
   const system = store && !pl ? forStore(plan[kind].system) : plan[kind].system;
   // PLAY: a game, and only a game, is told what its choices may say, and each one picked is a line it has to meet (play.ts).

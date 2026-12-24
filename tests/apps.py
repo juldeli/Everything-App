@@ -23,7 +23,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 QUICK = '--quick' in sys.argv
 FORCE = '--all' in sys.argv
 SHOTS = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--shots=')), None)  # a picture of every screen measured, for looking over by eye
-CHECK = 'c15'  # bump when the check gets stricter, so every app is walked again
+CHECK = 'c16'  # bump when the check gets stricter, so every app is walked again
 PASS = os.path.join(HERE, 'apps-pass.json')  # apps that passed, by a hash of their page and of this check: unchanged ones are not walked again
 APPS = ARGS or sorted(f[:-10] for f in os.listdir(OUT) if f.endswith('-demo.html'))
 W, H = 390, 784
@@ -32,6 +32,7 @@ T0 = datetime.datetime(2026, 12, 15, 12, 40)  # a fixed clock, so every run sees
 # A stand-in for the phone: every helper is answered and counted, so a tap that asks the phone for something counts as doing something.
 HOST = """
 window.__calls = 0;
+try { speechSynthesis.speak = () => { __calls++; }; } catch (e) {}  // a word said aloud is something done
 window.host = {
   photo: async () => { __calls++; return { id: 'p1', thumb: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', w: 1, h: 1 }; },
   // three foods with names as long as Claude gives (22 December 2026): one called "Toast" hid that longer ones were cut in half
@@ -57,9 +58,11 @@ REACH = r"""
 # What a control is: buttons and links, and anything drawn with a pointer that is the outermost such thing. Only what is on top at its centre.
 FIND = r"""
 () => {
-  const out = [], seen = new Set();
+  const out = [], seen = new Set(), like = new Map();
+  // Down the page too, as a thumb goes (24 December 2026: a dead row under the first screenful was never tapped). Of many alike there, the first four.
+  const scrolled = []; const put = () => { while (scrolled.length) { const [e, x, y] = scrolled.pop(); e.scrollLeft = x; e.scrollTop = y; } };
+  const bring = (el) => { for (let a = el.parentElement; a; a = a.parentElement) scrolled.push([a, a.scrollLeft, a.scrollTop]); el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); };
   const vis = (el) => { const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6) return null;
-    if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') return null; return r; };
   const path = (el) => { const p = []; while (el && el.nodeType === 1 && el !== document.body) { let i = 1, s = el; while ((s = s.previousElementSibling)) if (s.tagName === el.tagName) i++;
     p.unshift(el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase() + ':nth-of-type(' + i + ')'); if (el.id) break; el = el.parentElement; }
@@ -83,9 +86,11 @@ FIND = r"""
     if (el.closest('.ui-backdrop') || el.classList.contains('ui-backdrop')) continue;
     if (btn && el.parentElement && el.parentElement.closest('button, a[href], [role=button]')) continue;
     if (el.querySelector('input, textarea, select') && !btn) continue;
-    const r = vis(el); if (!r) continue;
+    let r = vis(el); if (!r) continue;
+    const far = r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth;
+    if (far) { const k = el.className + '|' + (el.parentElement && el.parentElement.className), n = like.get(k) || 0; if (n >= 4) continue; bring(el); r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) { put(); continue; } like.set(k, n + 1); }
     const x = Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), y = Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2));
-    const top = document.elementFromPoint(x, y); if (!top || !(top === el || el.contains(top))) continue;
+    const top = document.elementFromPoint(x, y); put(); if (!top || !(top === el || el.contains(top))) continue;
     const p = path(el); if (seen.has(p)) continue; seen.add(p);
     const label = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || tag).replace(/\s+/g, ' ').trim().slice(0, 40);
     out.push({ path: p, label, x, y });
@@ -94,10 +99,11 @@ FIND = r"""
 }
 """
 
+# (Only a box that takes typing counts as focus. Chrome gives focus to any button that is tapped, so until 24 December 2026 a dead one always passed.)
 SIG = r"""
 () => {
   const keep = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); keep[k] = localStorage.getItem(k); } } catch (e) {}
-  return document.body.innerHTML.length + ':' + document.body.innerHTML + '|' + JSON.stringify(keep) + '|' + window.__calls + '|' + (document.activeElement && document.activeElement.tagName) + '|' + location.hash;
+  return document.body.innerHTML.length + ':' + document.body.innerHTML + '|' + JSON.stringify(keep) + '|' + window.__calls + '|' + (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') ? document.activeElement.tagName : '') + '|' + location.hash + '|' + [document.scrollingElement, ...document.querySelectorAll('.ui-scroll, .ui-sheet-body')].map((e) => e ? Math.round(e.scrollTop) : 0).join();
 }
 """
 
@@ -864,7 +870,17 @@ LINE = r"""
 }
 """
 
-LOOKS = [(SPILL, 'words run out of their box: '), (CORNERS, 'corners do not match: '), (CENTRE, 'icon not centred: '), (TINY, ''), (EMPTY, ''),
+# A button that can be seen and takes no tap at all (24 December 2026: a whole tab bar made so on purpose got through every walk, because what cannot be
+# tapped was left out of the walk without a word).
+NOTAP = r"""
+() => [...document.querySelectorAll('button, a[href], [role=button], [role=tab]')].filter((el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  if (r.width < 20 || r.height < 20 || r.bottom < 8 || r.top > innerHeight - 8 || r.right < 8 || r.left > innerWidth - 8 || cs.visibility === 'hidden' || cs.pointerEvents !== 'none') return false;
+  if (el.disabled || el.closest('[aria-disabled=true], [inert], [aria-hidden=true], [hidden], [tabindex="-1"]')) return false;  // (tabindex -1: a preview, as the countdown's is)
+  let o = 1; for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; return o > .6 && (el.innerText || el.getAttribute('aria-label') || '').trim(); })
+  .slice(0, 4).map((el) => '"' + (el.getAttribute('aria-label') || el.innerText).replace(/\s+/g, ' ').trim().slice(0, 30) + '"')
+"""
+
+LOOKS = [(NOTAP, 'can be seen and takes no tap: '), (SPILL, 'words run out of their box: '), (CORNERS, 'corners do not match: '), (CENTRE, 'icon not centred: '), (TINY, ''), (EMPTY, ''),
          (EDGE, 'words too near the side of the screen: '), (OFF, 'a control runs off the side of the screen: '), (ROW, ''), (COVER, 'hidden: '),
          (GLOW, ''), (CUTSHADOW, ''), (FAINT, 'words too faint to read: '), (CRAMP, 'words cramped in their pill: '),
          (TEXTON, 'words on top of words: '), (ALIGN, ''), (NOTITLE, ''), (TWICE, ''), (DUPID, ''), (ICON, ''), (TEXTWRAP, ''), (SMALL, ''), (LINE, '')]
@@ -954,13 +970,13 @@ def main():
                 for c in controls:
                     if c['path'] in visited and path: continue
                     if not fresh(page, path): continue
-                    before = page.evaluate(SIG)
                     loc = page.locator(c['path']).first
                     if not loc.count(): continue
                     # a person scrolls a control out from under a floating tab bar before tapping it (17 December: the
                     # quit app's calendar row half under the bar was "tapped" through the bar)
                     try: loc.evaluate(REACH)
                     except Exception: pass
+                    before = page.evaluate(SIG)  # after it is in sight: a button that only moves the page does something
                     try: loc.click(timeout=1500, force=True)
                     except Exception: continue
                     taps += 1; settle()
@@ -982,8 +998,8 @@ def main():
                     elif k not in keys:
                         # a screen or sheet two taps in (18 December: only the first two levels were measured before)
                         keys.add(k); looks(page, where); states.append((path + (c['path'],), where))
-                    if taps >= 110: break
-                if taps >= 110: break
+                    if taps >= 200: break
+                if taps >= 200: break
             ctx.close()
             if not QUICK and not app.endswith('-plain'):
                 for label, vw, vh in FIRST:

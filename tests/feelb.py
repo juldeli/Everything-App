@@ -25,6 +25,7 @@ app (?feel=open) and coming back after some days (?feel=back), on a build with e
   off     with no switch nothing differs (needs --before)
   iphone  nothing of it in the iPhone app (needs --iphone)
 """
+from shares import mine
 import datetime, io, json, os, pathlib, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1457,7 +1458,7 @@ PARTS = {'words': None, 'iphone': None, 'first': first, 'open': open_, 'back': b
 
 
 def main():
-    parts = ARGS or list(PARTS)
+    parts = mine(ARGS or PARTS)
     if 'film' in parts:
         PARTS['film'] = film
     for x in parts:

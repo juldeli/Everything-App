@@ -31,6 +31,7 @@ Phone.
 
 It ends with every fault once, and the pictures it is in. A fault that is a line of `known` was there on 22 December (the report of
 walker-a says where it comes from and how to put it right): take the line out once it is gone, and from then on it may not come back."""
+from shares import mine
 import gzip, json, os, pathlib, re, subprocess, sys, time, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -1001,7 +1002,7 @@ def main():
                 b = getattr(pw, engine).launch(**({'args': [f'--remote-debugging-port={CRAFT}']} if CRAFT and engine == 'chromium' else {}))
                 for size in SIZES:
                     jobs = [j for x in WALKS for j in ({'1': [('1', walk1)], '2': [('2', walk2)], '3': [('3', walk3)], '4': [('4a', lambda w: walk4(w, 12)), ('4b', lambda w: walk4(w, 15))], 'taps': [('taps', taps)], 'hand': [('hand', hand)]}[x])]
-                    for name, walk in jobs:
+                    for name, walk in mine(jobs):
                         for tries in range(2):  # a busy machine: what stops once is walked again before it is believed
                             w, before, t0 = None, {k: list(v) for k, v in FAULTS.items()}, time.time()
                             try:

@@ -375,10 +375,10 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
  * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
  * or the AI says the change needs the page written again, the whole page is written as before.
  */
-async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; anew?: boolean; again?: string }, signal?: AbortSignal, retried = false, onText: (soFar: string) => void = () => undefined): Promise<Made> {
+async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; anew?: boolean; again?: string; /** The faults of our own check, and nothing anybody asked for. */ fix?: boolean }, signal?: AbortSignal, retried = false, onText: (soFar: string) => void = () => undefined): Promise<Made> {
   // anew: this phone can have the app made again whole, so our server may say "rewrite" sooner (EDIT_ANEW in make/index.ts). again: why the
   // same edit did not fit a moment ago.
-  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass, anew: ask.anew || undefined, again: ask.again }, onText, signal);
+  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass, anew: ask.anew || undefined, again: ask.again, fix: ask.fix || undefined }, onText, signal);
   if (!r.ok) return r;
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
@@ -418,7 +418,7 @@ export function newDupIds(before: string, after: string): string[] {
  * not fit, the app opens as it was.
  */
 export function fixLook(wish: string, html: string, ask: string, signal?: AbortSignal, pass?: string): Promise<Made> {
-  return editApp({ kind: 'change', wish, html, ask, pass }, signal, !!pass); // pass: our server's own words about a game (Journey.tsx), sent as they were signed
+  return editApp({ kind: 'change', wish, html, ask, pass, fix: true }, signal, !!pass); // pass: our server's own words about a game (Journey.tsx), sent as they were signed
 }
 
 /** What a change made again from the app in short needs beside the page: what is saved in it (its shape is all that is sent), what they

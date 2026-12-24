@@ -20,6 +20,8 @@
   var root = document.documentElement;
   if (!root.hasAttribute('data-game') || !window.Matter || !window.UI) return;
   var M = window.Matter, STEP = 1000 / 120, BASE = 1000 / 60, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  var held = false;
+  addEventListener('message', function (e) { var d = e.data; if (e.source === parent && d && d.__host === 1 && d.op === 'hold') held = d.v === true; });
   UI.game = function (sel, o) {
     o = o || {};
     var box = typeof sel === 'string' ? document.querySelector(sel) : sel, cv = document.createElement('canvas'), c = cv.getContext('2d');
@@ -30,11 +32,12 @@
     eng.gravity.y = 1; eng.gravity.scale = G;
     var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [], steers = [], beats = [], moves = [], sw = null;
     g.down = false;
+    var drawn = 0;
     function fit() {
       var r = box.getBoundingClientRect(); if (!r.width || !r.height) return;
       dpr = Math.min(3, window.devicePixelRatio || 1); k = r.width / g.W; g.H = r.height / k;
       cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-      if (o.size) o.size(g);
+      drawn = 0; if (o.size) o.size(g);
     }
     new ResizeObserver(fit).observe(box); fit();
     var add = function (b) { M.Composite.add(eng.world, b); b.was = { x: b.position.x, y: b.position.y, a: b.angle }; bodies.push(b); return b; };
@@ -127,8 +130,13 @@
     function frame(t) {
       requestAnimationFrame(frame);
       if (!cv.isConnected || document.hidden || document.querySelector('.ui-sheet.is-open')) { last = 0; return; }
-      var dt = last ? Math.min(50, t - last) : 16; last = t;
-      if (g.running) { left += dt; while (left >= STEP) { step(); left -= STEP; } }
+      // Something of Everything's lies over the game (Customise, the menu, the tips): it stands still, so nobody loses a go they cannot see. A page
+      // that has only just come still gets its first pictures.
+      var rest = held || !!document.querySelector('everything-tips');
+      if (rest) { last = 0; if (drawn > 2) return; }
+      drawn++;
+      var dt = rest ? 0 : last ? Math.min(50, t - last) : 16; if (!rest) last = t;
+      if (g.running && !rest) { left += dt; while (left >= STEP) { step(); left -= STEP; } }
       var f = left / STEP, s = dt / 1000;
       var ended = [];
       moves = moves.filter(function (m) { m.t = Math.min(m.d, m.t + s); var e = 1 - Math.pow(1 - m.t / m.d, 3); for (var n in m.to) m.o[n] = m.from[n] + (m.to[n] - m.from[n]) * e; if (m.t < m.d) return true; if (m.then) ended.push(m.then); return false; });

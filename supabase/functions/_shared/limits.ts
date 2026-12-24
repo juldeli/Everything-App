@@ -215,14 +215,15 @@ export async function countHere(db: Db, req: Request, what: string, add: number,
 
 // ---- what a step costs ----
 
-// A whole app as code, as a rule, in dollars: the looks and questions 5 cents, the design 10, the code 28 (ai_calls, December 2026).
-const APP = 0.44;
+// A whole app as code, as a rule, in dollars: the looks and questions 11 cents, the design 17, the code 35, and about 13 for
+// what our own check has put right in most of them (ai_calls, 24 December 2026, on Sonnet 5.6).
+const APP = 0.76;
 const NEW = ['ask', 'build', 'whole']; // begins an app. design, code, draw and plan belong to one that has begun
 const LAST = ['repair']; // puts right what somebody has already
 const AGAIN = ['change', 'repair']; // writes a whole page again
 
 /** About what each step costs, in cents, until it is known. Any other: a whole page. */
-const CENTS: Record<string, number> = { ask: 7, design: 10, edit: 12, draw: 15, plan: 7, replan: 7 };
+const CENTS: Record<string, number> = { ask: 11, design: 17, edit: 15, draw: 15, plan: 7, replan: 7 };
 const WHOLE = 35;
 const BUILDING = ['design', 'code', 'draw', 'plan']; // go on with an app that has begun
 
