@@ -573,7 +573,7 @@ def t_build(b, e, s):
     ok('Question b' in w.page.inner_text('.scr-body'), 'the answer given meanwhile was lost: ' + w.page.inner_text('.scr-body')[:80])
     ok(held().count(True) > ons and held()[-1] is False, f'the screen should be held on again while it is drawn, and let go while it waits for them: {held()}')
     w.page.locator('.jn-opt').first.click()
-    for _ in range(3):  # the font, the colour, the name
+    for _ in range(2):  # the font, the name
         w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
         w.wait(500)
     w.page.wait_for_selector('.ap-frame', timeout=30000)
@@ -680,7 +680,7 @@ def t_clock(b, e, s):
             upto(w, '.jn-opt')
             w.page.locator('.jn-opt').first.click()
             w.wait(400)
-        for _ in range(3):
+        for _ in range(2):
             w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
             w.wait(250)
         upto(w, '.jn-waiting', 4000)
@@ -953,7 +953,7 @@ def t_edges(b, e, s):
         upto(w, '.jn-opt')
         w.page.locator('.jn-opt').first.click()
         w.wait(400)
-    for _ in range(3):
+    for _ in range(2):
         w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
         w.wait(300)
     upto(w, '.jn-waiting .un-sheet')

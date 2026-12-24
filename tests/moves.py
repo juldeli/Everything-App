@@ -193,7 +193,8 @@ def move(s, name, act, rest=2000, still=True):
     for i in range(1, len(ims) - 1):
         a, b, c = light[i - 1:i + 2]
         out = max(min(a, c) - b, b - max(a, c))
-        yes(out < 6, f'{name}: a flash at {i * STEP} ms: the page is {out:.0f} lighter or darker than just before and just after')
+        # (Bright and dark cards sliding past one another make up to 6 of it by themselves, since the apps have pictures of their own; a flash is 20 and more.)
+        yes(out < 10, f'{name}: a flash at {i * STEP} ms: the page is {out:.0f} lighter or darker than just before and just after')
     both = sum(1 for o, w in lay if 0.05 < o['o'] < 0.95 or 0.05 < w['o'] < 0.95) * STEP
     if both: yes(both <= 5 * STEP, f'{name}: two pages lie half see-through over each other for {both} ms')
     yes(all(max(o['o'], w['o']) > 0.97 for o, w in lay), f'{name}: both pages are see-through at once, and the bare page shows through them')

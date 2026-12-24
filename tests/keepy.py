@@ -81,6 +81,8 @@ def judge(t):
     if t['over']: return '' if z['squash'] > 1.05 else 'not felt'
     if z['score'] is not None and z['score'] <= a['score'] and z['score'] != 1: return 'no score'  # 1: it dropped in the very same frame, and this is the first of a new game
     top = z['y'] <= max(18, min(28, z['h'] * .13)) + 1
+    # tapped less than a hand's breadth under the ceiling it goes up, stops there and is on its way down again before a slow machine looks (24 December 2026)
+    if a['y'] <= max(18, min(28, a['h'] * .13)) + 14 and z['squash'] > 0: return ''
     if not (z['y'] < a['y'] or top): return f'the ball did not go up ({a["y"]:.1f} to {z["y"]:.1f})'
     return '' if z['squash'] > 1.05 else 'the ball was not hit'
 

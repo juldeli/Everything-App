@@ -302,12 +302,31 @@
     wrap._pane = i;
     return el;
   }
+  // A tap on a picker of two or three (ui-seg): the kit lights the choice and tells the app ("change", with e.detail.index); with data-panes its pane
+  // slides in too. Until 24 December 2026 it did so only with data-panes, though our rules read as if it always did: an app that waited to hear, or
+  // looked at which one was lit when it saved, kept the old choice, and 1,500 pounds taken out went in as put in. A picker whose taps the app hears
+  // itself is left to the app, which may turn a choice down; that is why it is noted who listens.
+  var listen = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type) {
+    try { if ((type === 'click' || type === 'pointerup' || type === 'touchend') && this.closest && this.closest('.ui-seg')) this._hears = true; } catch (x) { /* fine */ }
+    return listen.apply(this, arguments);
+  };
+  var segWas = null, hears = function (el) { return !!(el._hears || el.onclick || el.onpointerup || el.ontouchend); };
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-seg[data-panes] > button') : null; if (!b) return;
-    var seg = b.parentElement, bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
-    bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
-    panes(seg.getAttribute('data-panes'), i);
-    try { seg.dispatchEvent(new CustomEvent('change', { detail: { index: i } })); } catch (x) { /* old browser */ }
+    var b = e.target && e.target.closest ? e.target.closest('.ui-seg > button') : null;
+    segWas = b ? { b: b, seg: b.parentElement, on: b.parentElement.querySelector(':scope > button.on') } : null;
+  }, true);
+  doc.addEventListener('click', function () {
+    var was = segWas; segWas = null; if (!was) return;
+    var b = was.b, seg = was.seg, box = seg.getAttribute('data-panes'), asked = false;
+    if (!seg.isConnected || b.parentElement !== seg || b.disabled) return; // the app has drawn it afresh by itself
+    if (!box && was.on === b) return;
+    var bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
+    var light = function () { bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); };
+    var old = function () { return seg.isConnected && seg.querySelector(':scope > button.on') === was.on; };
+    if (box) { light(); panes(box, i); } else if (old() && !hears(b) && !hears(seg)) light();
+    try { seg.dispatchEvent(new CustomEvent('change', { detail: { get index() { asked = true; return i; } } })); } catch (x) { /* old browser */ }
+    if (asked && old() && was.on !== b) light();
   });
   // push(id): slide a screen in from the right. push(id, {quiet: true}) puts it in place at once (to open a set and then a mode)
   function push(id, opts) {
@@ -1364,7 +1383,7 @@
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.insertBefore(th, sg.firstChild); sg.classList.add('has-thumb'); th.style.transition = 'none'; }
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
       var x = on.offsetLeft, w = on.offsetWidth;
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }

@@ -2103,7 +2103,7 @@ def ai_builder(browser, tag, width, height, dark):
         w = page.evaluate('() => (window.__cu.on = false, window.__cu)')
         assert w['heads'] == ['Customise', 'Making the change', 'Customise'] and w['line'] == line, f'"{words}": the heading should say it is being made, and a line should cross the app when it is: {w}'
         assert not w['stage'] and w['gone'] <= 2, f'"{words}": the app stays in view and the writing screen is not shown: {w}'
-        assert page.locator('.cu-box textarea').input_value() == '' and page.locator('.cu').count() == 1, 'the sheet stays open after a change, with an empty box'
+        assert page.locator('.cu-box textarea').input_value() == ('' if line else words) and page.locator('.cu').count() == 1, 'the sheet stays open after a change, with an empty box; when nothing came of it their words are still there'
         looks.close(page)
     changed('make it version two')
     inner = page.frame_locator('.ap-frame')
@@ -2433,7 +2433,7 @@ def first_tips(browser, tag, width, height, dark):
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(900)
     # Water's other tips (17 December: four of them): the second of the pair is whichever comes next on screen
     second = say().inner_text()
-    assert second.startswith(('Had tea or juice', 'On a hot day')) and fr.locator('everything-tips .next').inner_text() == 'Got it', 'Next should move to the second tip, the last of this pair: ' + second
+    assert second.startswith(('Had tea or juice', 'On a hot day', 'Try a challenge')) and fr.locator('everything-tips .next').inner_text() == 'Got it', 'Next should move to the second tip, the last of this pair: ' + second
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(700)
     assert fr.locator('everything-tips').count() == 0, 'Got it should take the tips away'
     before = fr.locator('#num').inner_text()
@@ -2442,6 +2442,7 @@ def first_tips(browser, tag, width, height, dark):
     r.home(); page.wait_for_timeout(500)
     # The next visit: only the tip not seen yet, and the cross turns them all off.
     open_app(0)
+    fr.locator('#add-other').scroll_into_view_if_needed(timeout=9000)  # on a small phone it is further down, and a tip never moves the page by itself
     say().wait_for(timeout=9000)
     third = say().inner_text()
     assert third != second and third.startswith(('Had tea or juice', 'On a hot day', 'Try a challenge')), 'a tip seen once is never shown again, one left comes next time: ' + third

@@ -56,7 +56,7 @@ scripts/hold-check.mjs         quick survive change less reviewer
 scripts/server-check.mjs       quick ready
 scripts/selftest-build.mjs     selftest quick
 scripts/without-health.mjs     shell quick
-scripts/ios-check.mjs          quick askpics health links selftest
+scripts/ios-check.mjs          quick askpics health links selftest testers
 scripts/**                     quick
 
 # The server. The parts that run the real one against a stand-in for the AI.

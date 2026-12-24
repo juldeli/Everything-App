@@ -65,7 +65,7 @@ case "$name" in
   # The look check finds every borrowed part on a page made of them, and none on our own apps.
   lint) kit; python3 tests/lint.py ;;
   # A sheet that opens can be tapped, in the apps the AI wrote (22 December: in two of three of them none could).
-  sheet_cover) python3 tests/sheet_cover.py ;;
+  sheet_cover) python3 tests/sheet_cover.py && python3 tests/pick2.py ;; # two small tests of the kit by itself
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
   # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
   laws)
@@ -139,7 +139,9 @@ case "$name" in
   menus) built; DIST="$WEB" PORT=9581 python3 tests/menus.py $engine ;;
   askpics) built; phone; DIST="$WEB" IOS="$IOS" PORT=9531 python3 tests/askpics.py ;;
   ends) built; phone; DIST="$WEB" PORT=9571 python3 tests/ends.py ;;
-  testers) built; [ -f dist-tester/index.html ] || VITE_LINK_CODE=app-tf-0123456789abcdefg VITE_NATIVE=1 npx vite build --logLevel warn --outDir dist-tester; DIST="$WEB" IOS=dist-tester PORT=9581 python3 tests/testers.py ;;
+  testers) built; [ -f dist-tester/index.html ] || VITE_LINK_CODE=app-tf-0123456789abcdefg VITE_NATIVE=1 npx vite build --logLevel warn --outDir dist-tester; DIST="$WEB" IOS=dist-tester PORT=9581 python3 tests/testers.py
+    # and what Apple's rules bar from the iPhone app is looked for with a tester's code in it too: TestFlight's own build of 0.90.0 was the first to be read that way, and was stopped
+    VITE_LINK_CODE=app-tf-0123456789abcdefg node scripts/ios-check.mjs ;;
   uncover) built; DIST="$WEB" PORT=9591 python3 tests/uncover.py ;;
   # The tips over an app, every picture drawn (23 December 2026): "Show the tips again" in all of our own apps and three the AI wrote, Next to
   # the end; the ring on its button in each picture, one plain fade each way, nothing else that moves; and people who tap fast or turn the phone.

@@ -79,7 +79,7 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 
 ## Rules that hold everywhere
 
-1. **A fault he reports becomes a measured check** (`tests/faults.md`), never only a written rule. Fix and check go in the same round.
+1. **A fault he reports becomes a measured check** (`tests/faults.md`), never only a written rule. Fix and check go in the same round. **What he says about one app is a principle for every app of that kind** (24 December): it goes into the AI's rules, the kit and a check, and it is done when an app of that kind that he has never seen passes.
 2. **Decks for big screens only** (Julian, 24 December; replaces "every visual change is a deck first"): the first screen, the build flow, the library, the pay screens, a whole mini app redrawn, or anything that changes how people move through the app comes as a short Slides deck of real screens in drawn iPhones (`tools/deck/iphone-frame.py`), with films of what moves and our pick built behind a switch. **Small things** (icons, words, colours, spacing, small moves, a menu's look) go straight in, through `copy-top-app` and the checks, and are listed in the build's note. Faults ship without asking.
 3. **People's apps and data must always open.** Never rename a store key, never change the shape of saved data without reading the old one, never tighten the recipe format (`src/recipe/types.ts`): loosen it, add to it, or turn the old shape into the new one as it is read. `tests/old-tools/` guards it.
 4. **No blanket features** (Julian, three times). A streak, reminder, milestone or anything else goes into a mini app only if its kind's row in the table has it or the person asked. Mini apps must not all look the same.

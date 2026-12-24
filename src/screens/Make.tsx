@@ -222,7 +222,7 @@ export function Make({ route }: { route: Route }) {
         setWhy(r.why);
         return setPhase('fail');
       }
-      if (old) countEdit();
+      if (old && (checked || !CODE_WAY)) countEdit(); // once it has been checked: one that the checks turn down is not the free one (24 December 2026)
       track('app_make', {
         stage: 'done',
         kind,

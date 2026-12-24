@@ -1119,7 +1119,8 @@ def l_typed(phone, N):
 def l_video(phone, N):
     ph = phone()
     ph.page.evaluate("""async () => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); window.__paint = setInterval(() => { x.fillStyle = '#' + Math.random().toString(16).slice(2, 8); x.fillRect(0, 0, 32, 32); }, 30);
-      const v = document.createElement('video'); v.id = 'film'; v.muted = true; v.playsInline = true; v.style.cssText = 'position:fixed;left:0;top:0;width:32px;pointer-events:none'; v.srcObject = c.captureStream(20); document.body.append(v); await v.play().catch(() => 0); }""")
+      const v = document.createElement('video'); v.id = 'film'; v.muted = true; v.playsInline = true; v.style.cssText = 'position:fixed;left:0;top:0;width:32px;pointer-events:none'; v.srcObject = c.captureStream(20); document.body.append(v); // This WebKit now and then never says whether it plays, and the part hung for 25 minutes (twice on 24 December): then it counts as one that does not.
+      await Promise.race([v.play().catch(() => 0), new Promise((r) => setTimeout(() => { if (!v.currentTime) v.pause(); r(); }, 4000))]); }""")
     ph.wait(300)
     playing = "(() => { const v = document.getElementById('film'); return !v.paused && v.currentTime })()"
     was = ph.page.evaluate(playing)

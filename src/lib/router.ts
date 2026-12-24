@@ -153,6 +153,12 @@ let first: (() => void) | null = null;
 /** Goes to a screen, and does this just before it is put up: an app is removed in the moment its page has gone. A moment earlier, "that tool is not on
  *  this device" stood in its place for a frame or two (23 December 2026). */
 export function goAs(path: string, f: () => void): void {
+  if (first) {
+    // Another is still waiting for its move: two apps removed within a second and a half left the first one there (24 December 2026).
+    const was = first;
+    first = null;
+    was();
+  }
   first = f;
   go(path, undefined, true);
   window.setTimeout(() => first === f && ((first = null), f()), 1500); // whatever happens to the move, it is done

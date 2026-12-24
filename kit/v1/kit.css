@@ -103,6 +103,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-navbtn svg.ui-i { width: 24px; height: 24px; }
 .ui-navbtn.back { padding-left: 2px; }
 .ui-head { padding: 2px var(--side) 0; }
+/* a large title put straight into the scroller stood against the edge of the screen, in 5 of 8 apps the AI wrote (24 December 2026) */
+:where(.ui-scroll) > .ui-largetitle { padding-left: var(--side); padding-right: var(--side); }
 /* a top screen: the large title and its buttons share one row; a slim bar fades in once it scrolls away */
 .ui-nav.float { position: absolute; top: 0; left: 0; right: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity var(--t-tick) linear; }
 .ui-nav.float.is-scrolled { opacity: 1; pointer-events: auto; }

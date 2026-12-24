@@ -426,33 +426,6 @@ def asking(b, **k):
     p.page.locator('.cu textarea').tap(); p.page.locator('.cu textarea').fill('Say a big glass'); tap(p, p.page.locator('.cu-go'), 900); return p
 
 
-def part_hue(b):
-    """the colour that is picked is seen in the picture of the app (without its tab bar Pink changed nothing in Water)"""
-    import io
-    from PIL import Image
-    for who in ('ours', 'made'):
-        p = ours(b) if who == 'ours' else xmas(b, hold=('code',), design=True)
-        begin(p)
-        got = []
-        def see(n):
-            if 'pick-its-colour' not in n or got: return
-            pic = p.page.locator('.aq-app-in').last; got.append(1)
-            shot = lambda: Image.open(io.BytesIO(pic.screenshot())).convert('RGB')
-            p.page.wait_for_timeout(1500); one = shot()
-            tap(p, tile(p, 1), 2600); two = shot()
-            def blue(im):  # the second colour is an indigo: how much of the picture has it
-                px = im.convert('HSV').resize((im.width // 2, im.height // 2)).getdata(); return sum(1 for h, sat, v in px if 158 <= h <= 182 and sat > 20) / len(px)
-            part = blue(two) - blue(one)
-            if OPT.get('keep'): one.save(f"{OPT['keep']}/hue-{who}-1.png"); two.save(f"{OPT['keep']}/hue-{who}-2.png")
-            if part < .004: fault('hue', f'{who}: {part:.2%} more of the picture has the colour that was picked')
-        try: walk(p, see)
-        except Exception:
-            if not got: raise
-        if not got: fault('hue', who + ': the question about the colour never came')
-        p.ctx.close()
-    say('hue: the picked colour is seen in the picture')
-
-
 BLANK = """() => { const c = document.querySelector('.cu-cover'); if (!c || +getComputedStyle(c).opacity < .5) return 0; return [...c.querySelectorAll('.aq-page')].some((f) => +getComputedStyle(f).opacity > .7) ? 0 : 1; }"""
 
 

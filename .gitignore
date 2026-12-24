@@ -9,3 +9,7 @@ dist-ios
 *.tsbuildinfo
 dist-tester
 dist-ios-plan
+
+# what the cloud gathers from its parts, never part of the code (tests/speed.py takes a print of every file that is not ignored)
+/said/
+/out/

@@ -36,7 +36,7 @@ export function TesterSheets() {
   const call = (as: string) => (write('tester-name', as.trim().slice(0, 30)), void askAgain());
   return (
     <>
-      <Sheet open={here && letter} onClose={close} title="A message from Julian">
+      <Sheet open={here && letter} onClose={close} title="A message for you">
         <div className="k-consent sh-wrap">
           <p style={{ whiteSpace: 'pre-wrap' }}>{said.say}</p>
           <Slab tone="acc" size="lg" sound="pick" onClick={close}>
@@ -46,7 +46,7 @@ export function TesterSheets() {
       </Sheet>
       <Sheet open={here && !letter && said.ask === true && name === null} onClose={() => call('')} title="What should we call you?">
         <div className="k-consent sh-wrap">
-          <p>You are testing Everything. Julian sees this name beside how many apps you make and what they cost. Never what you type or save in them.</p>
+          <p>You are testing Everything. We see this name beside how many apps you make and what they cost. Never what you type or save in them.</p>
           <input className="k-input" value={typed} maxLength={30} placeholder="Your first name" autoComplete="given-name" enterKeyHint="done" aria-label="What should we call you?" data-private onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && typed.trim() && call(typed)} />
           <Slab tone="acc" size="lg" sound="pick" disabled={!typed.trim()} onClick={() => call(typed)}>
             Save

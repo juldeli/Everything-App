@@ -24,8 +24,7 @@
 //   the sparks                      Magic UI, SparklesText (Magic UI, MIT): its star, 0.8 s
 //   what drives them all            Motion 15.0.3 (Motion, MIT): springs with a bounce of 0
 //
-// Only on a link that asks for it, and fetched only then (screens/Journey.tsx). None of this, nor uncover.css, Motion or NumberFlow, is in the
-// iPhone app while Julian has not picked.
+// Everybody's wait since 0.90.0, on the web link and in the iPhone app; fetched when a build begins (screens/Journey.tsx).
 import '../uncover.css';
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import NumberFlow from 'number-flow';
@@ -272,37 +271,38 @@ function Frames({ page, wire, onPage }: { page: ReactElement | null; wire?: stri
 
 /* ---------- the pictures of the parts ---------- */
 
-// The picture of a part, from the words that say what it is (lib/choice-pics.ts).
+// The picture of a part, from the words that say what it is (lib/choice-pics.ts). Each from the start of a word: "Snap a barcode" had a bed beside it (nap,
+// 24 December 2026).
 const PICS: [RegExp, string][] = [
   [/^settings?\b|choose your/i, 'sliders'],
-  [/countdown|calendar|\b(day|date|week|month)s?\b.*plan|plan.*\bday/i, 'calendar'],
+  [/\b(?:countdown|calendar)|\b(day|date|week|month)s?\b.*plan|plan.*\bday/i, 'calendar'],
   [/\b(everyone|people|person|family|friends?|guests?|team)\b(?!.*(price|spend))/i, 'people'],
-  [/idea|tip|suggest/i, 'bulb'],
-  [/spend|chart|graph|stat/i, 'chart'],
-  [/budget|money|cost|price|bill/i, 'wallet'],
-  [/budget|money|cost|price|spend/i, 'coin'],
-  [/tick|done|check/i, 'check'],
-  [/meal|food|recipe|eat|cook/i, 'food'],
-  [/search|find/i, 'search'],
-  [/share|copy|send|message/i, 'chat'],
-  [/remind|alert|nudge/i, 'bell'],
+  [/\b(?:idea|tips?\b|suggest)/i, 'bulb'],
+  [/\b(?:spend|chart|graph|stats?\b|statistic)/i, 'chart'],
+  [/\b(?:budget|money|cost|price|bills?\b)/i, 'wallet'],
+  [/\b(?:budget|money|cost|price|spend)/i, 'coin'],
+  [/\b(?:tick|done|check)/i, 'check'],
+  [/\b(?:meal|food|recipe|eat(?:s|en|ing)?\b|cook)/i, 'food'],
+  [/\b(?:search|find|scan)/i, 'search'],
+  [/\b(?:share|copy|send|message)/i, 'chat'],
+  [/\b(?:remind|alert|nudge)/i, 'bell'],
   [/streak/i, 'flame'],
-  [/goal|target|limit|ring/i, 'target'],
-  [/average|trend|progress/i, 'trend'],
-  [/\bbed|sleep|nap/i, 'bed'],
+  [/\b(?:goal|target|limit|rings?\b)/i, 'target'],
+  [/\b(?:average|trend|progress)/i, 'trend'],
+  [/\b(?:bed|sleep|naps?\b)|asleep/i, 'bed'],
   [/night/i, 'moon'],
-  [/hour|minute|time|timer/i, 'clock'],
-  [/photo|picture|camera/i, 'camera'],
-  [/note|write|journal|reason/i, 'note'],
-  [/card/i, 'cards'],
-  [/water|drink/i, 'drop'],
-  [/weigh/i, 'scale'],
-  [/place|map|where/i, 'pin'],
-  [/sound|music/i, 'music'],
-  [/repeat|undo|again/i, 'repeat'],
+  [/\b(?:hour|minute|time)/i, 'clock'],
+  [/\b(?:photo|picture|camera|snap)/i, 'camera'],
+  [/\b(?:note|write|journal|reason)/i, 'note'],
+  [/\bcard|flashcard/i, 'cards'],
+  [/\b(?:water|drink)/i, 'drop'],
+  [/\bweigh/i, 'scale'],
+  [/\b(?:places?\b|maps?\b|where)/i, 'pin'],
+  [/\b(?:sound|music)/i, 'music'],
+  [/\b(?:repeat|undo|again\b)/i, 'repeat'],
   [/\btap|add\b/i, 'plus'],
-  [/list|every|all\b/i, 'list'],
-  [/plan/i, 'calendar'],
+  [/\b(?:list|every|all\b)|checklist/i, 'list'],
+  [/\bplan(?!t)/i, 'calendar'],
 ];
 /** Its icon word, or else what its words are about; not one of `not`, the pictures that are on the screen already, when there is another. */
 const wordOf = (say: string, word = '', not: string[] = []): string => {

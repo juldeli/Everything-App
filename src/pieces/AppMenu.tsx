@@ -17,7 +17,11 @@ export function menuColours(bg: string, acc: string): CSSProperties {
   const b = /^#[0-9a-f]{6}$/i.test(bg) ? bg : '#f2f2f7';
   const ink = inkOn(b);
   const light = ink === '#111111';
-  return { ['--mcard' as string]: light ? `color-mix(in srgb, #fff 72%, ${b})` : `color-mix(in srgb, #fff 9%, ${b})`, ['--mcard2' as string]: light ? `color-mix(in srgb, #fff 86%, ${b})` : `color-mix(in srgb, #fff 17%, ${b})`, ['--mbg' as string]: b, ['--mink' as string]: ink, ['--macc' as string]: readable(acc || '#5b5b63', b, 3), ['--mbad' as string]: readable('#d92d20', b, 4.5) } as CSSProperties;
+  // The card its rows stand on, as a colour of its own: the red of Remove must read on that, not on the page behind it (24 December 2026: on the
+  // deep blue of Water it read at 3.7 to 1).
+  const part = light ? 0.72 : 0.09;
+  const card = '#' + [1, 3, 5].map((i) => Math.round(255 * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, '0')).join('');
+  return { ['--mcard' as string]: light ? `color-mix(in srgb, #fff 72%, ${b})` : `color-mix(in srgb, #fff 9%, ${b})`, ['--mcard2' as string]: light ? `color-mix(in srgb, #fff 86%, ${b})` : `color-mix(in srgb, #fff 17%, ${b})`, ['--mbg' as string]: b, ['--mink' as string]: ink, ['--macc' as string]: readable(acc || '#5b5b63', b, 3), ['--mbad' as string]: readable('#d92d20', card, 4.7) } as CSSProperties;
 }
 
 export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, onRemove, sure, note, foot }: { tool: Tool; open: boolean; onClose: () => void; bg: string; rows: MenuRow[]; safe?: MenuRow; undo?: () => void; onReport: () => void; onRemove: () => void; sure: boolean; note?: ReactNode; foot?: ReactNode }): ReactElement {

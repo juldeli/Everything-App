@@ -96,6 +96,7 @@ jobs:
           path: ~/store
           key: browsers-${{ env.PLAYWRIGHT }}-${{ env.CHROME }}-1
       - name: The two browsers, and letters as wide as an iPhone's
+        timeout-minutes: 25
         run: bash scripts/browsers.sh
       - name: ${{ matrix.part }}
         env:

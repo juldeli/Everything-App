@@ -182,6 +182,9 @@ def guard():
     had, now = json.loads(text('tests/speed.json'))['pauses'], bare()
     for f, n in now.items():
         if n > had.get(f, 0): wrong.append(f'tests/{f} has {n} pauses that say no reason, and had {had.get(f, 0)}: wait for the thing itself, or write "# timing: why" beside it')
+    # a print is of the code alone: what the cloud downloads beside it was counted on 24 December, so no pass ever fitted the code it was of
+    for f in ('said/quick.how', 'out/summary.txt'):
+        if sh('git', 'check-ignore', f).returncode: wrong.append(f'{f} would count as code in the prints: put its folder in .gitignore')
     # and the gates, and this guard itself
     if 'tests/speed.py guard' not in part: wrong.append('the part "quick" does not call this guard')
     if flow.count('tests/speed.py guard') < 1: wrong.append('the cloud run does not call this guard')
