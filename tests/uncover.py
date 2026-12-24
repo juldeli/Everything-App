@@ -25,6 +25,7 @@ moment what has really come: neither the number nor the words may say anything e
       iphone    the iPhone app has it too, with no switch and no other way (IOS=)
   python3 tests/uncover.py --engine=webkit       in the iPhone's own engine
   python3 tests/uncover.py --film=DIR --way=1    a film of a whole build, for the deck"""
+from shares import mine
 import json, os, pathlib, re, subprocess, sys, time, traceback
 
 os.environ.setdefault('PORT', '9524')
@@ -540,7 +541,8 @@ def main():
         b = getattr(pw, S.ENGINE).launch()
         if 'film' in OPT:
             for w in OPT.get('way', '1,2').split(','): film(b, pathlib.Path(OPT['film']), int(w))
-        for name, part in ({} if 'film' in OPT else PARTS).items():
+        for name in ([] if 'film' in OPT else mine(PARTS)):
+            part = PARTS[name]
             if ONLY and name not in ONLY: continue
             t, S.BEFORE = time.time(), len(S.bad)
             try: part(b)

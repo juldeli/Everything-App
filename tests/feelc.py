@@ -29,6 +29,7 @@ and every server blocked. Nobody can be charged by it.
           picked is not compared: there the plans now stay where they are ("picks")
   iphone  none of it in the iPhone app (needs --iphone)
 """
+from shares import mine
 import datetime, functools, http.server, io, json, os, pathlib, re, shutil, socketserver, subprocess, sys, threading, time, zoneinfo
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -859,7 +860,7 @@ PARTS = {'states': part_states, 'words': part_words, 'trial': part_trial, 'dates
 
 
 def main():
-    names = ARGS or [n for n in PARTS if not WEBKIT or n in ('states', 'turn', 'comes', 'goes', 'calm')]
+    names = ARGS or mine(n for n in PARTS if not WEBKIT or n in ('states', 'turn', 'comes', 'goes', 'calm'))
     todo = {**PARTS, 'film': part_film}
     if any(n not in todo for n in names): raise SystemExit(__doc__)
     t0 = time.time()

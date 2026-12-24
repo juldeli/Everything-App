@@ -7,5 +7,20 @@
  ],
  "sleep-plain": [
   "orb: coloured shadow"
+ ],
+ "meals": [
+  "Cook mode: an empty stretch",
+  "Cook mode (375 wide): an empty stretch",
+  "Cook mode (dark): an empty stretch"
+ ],
+ "meals-plain": [
+  "Cook mode: an empty stretch",
+  "Cook mode (375 wide): an empty stretch",
+  "Cook mode (dark): an empty stretch"
+ ],
+ "meals-depth": [
+  "Cook mode: an empty stretch",
+  "Cook mode (375 wide): an empty stretch",
+  "Cook mode (dark): an empty stretch"
  ]
 }

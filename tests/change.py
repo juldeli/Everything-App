@@ -14,6 +14,7 @@ against the real server function, with a stand-in for the AI (scripts/hold-check
 
 OLDSERVER and OLDWEB: the server and the phone's app before all this. Without them the part "servers" says so and leaves its half out.
 A phone here hides that it is an automated one, so sheets and screens move as they do for a person. Ends with EXIT 0 when all is well."""
+from shares import mine
 import functools, gzip, http.server, json, os, pathlib, re, signal, subprocess, sys, threading, time, traceback, urllib.request
 from playwright.sync_api import sync_playwright
 
@@ -765,8 +766,8 @@ def main():
         browser = getattr(pw, ENGINE).launch()
         if SHOTS: shots(browser, server)
         else:
-            for name, f in parts.items():
-                if name not in (ONLY or ['ten', 'wrong', 'servers', 'scroll']): continue  # our own 32 take a while: they are asked for by name
+            for name in mine(ONLY or ['ten', 'wrong', 'servers', 'scroll']):  # our own 32 take a while: they are asked for by name
+                f = parts[name]
                 n = len(bad)
                 try: f(browser, server)
                 except Exception as e:

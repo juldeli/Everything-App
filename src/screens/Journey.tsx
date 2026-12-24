@@ -1734,9 +1734,10 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
                   aria-pressed={on}
                   onClick={() => (o.sub.length ? (sfx('tap'), setOpenSub(o.l)) : toggle(o.l))}
                 >
-                  {o.i && (
+                  {/* A drawing on each or on none: one without it beside three with it looked broken (the pancake game, 24 December 2026). */}
+                  {q.opts.some((x) => x.i) && (
                     <span className="jn-i">
-                      <LineIcon name={o.i} />
+                      <LineIcon name={o.i || 'sparkle'} />
                     </span>
                   )}
                   <b>{o.l}</b>

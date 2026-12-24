@@ -20,7 +20,7 @@ export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
 ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen game play menus askpics ends testers uncover)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..16}-16 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel-chromium feel-webkit feelb-{1..2}-2 feelc fixwalks fixwalks2 shell-chromium shell-webkit reviewer-chromium reviewer-webkit another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics ends testers uncover)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics ends testers uncover-{1..2}-2)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -117,22 +117,22 @@ case "$name" in
   # everything after, in the web build and in the iPhone app built to make apps that way.
   plan) python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad ;;
   planflow)
-    built
+    known whole 1-2 2-2; built
     [ -f "$IOS-plan/index.html" ] || VITE_NATIVE=1 VITE_DESIGN=plan npx vite build --logLevel warn --outDir "$IOS-plan" --emptyOutDir
-    IOS="$IOS-plan" PORT=8941 python3 tests/planflow.py
+    SHARE="$share" IOS="$IOS-plan" PORT=8941 python3 tests/planflow.py
     ;;
   # A web address for each mini app (row 3.6, APP_LINKS, off): nothing of it is there, and all of it works in a copy with the switch on.
   links) built; phone; PORT=8951 python3 tests/links.py ;;
   # The way through with a feel of its own (?feel=, on trial, off, web link only; order H): the wait and the reveal; the first screen, the
   # first opening and coming back; the run-up to the price. And none of the three in the iPhone app.
-  feel) built; phone; IOS="$IOS" PORT=8953 python3 tests/feel.py $engine ;;
+  feel) known whole 1-2 2-2; built; phone; SHARE="$share" IOS="$IOS" PORT=8953 python3 tests/feel.py $engine ;;
   feelb)
-    known whole 1-2 2-2; built; phone
-    some=(); case "$share" in 1-2) some=(words iphone first webkit) ;; 2-2) some=(open back off) ;; esac
+    known whole 1-4 2-4 3-4 4-4; built; phone
+    some=(); case "$share" in 1-4) some=(words iphone first webkit) ;; 2-4) some=(open) ;; 3-4) some=(back) ;; 4-4) some=(off) ;; esac
     PORT=8961 python3 tests/feelb.py "${some[@]}" --dist="$WEB" --iphone="$IOS"
     ;;
-  feelc) built; phone; PORT=8971 python3 tests/feelc.py --dist="$WEB" --iphone="$IOS" ;;
-  fixwalks2) built; phone; DIST="$WEB" IOS="$IOS" PORT=9051 python3 tests/fixwalks2.py ;;
+  feelc) known whole 1-2 2-2; built; phone; SHARE="$share" PORT=8971 python3 tests/feelc.py --dist="$WEB" --iphone="$IOS" ;;
+  fixwalks2) known whole 1-2 2-2; built; phone; SHARE="$share" DIST="$WEB" IOS="$IOS" PORT=9051 python3 tests/fixwalks2.py ;;
   # The looks waiting for his pick (23 December 2026): every app's menu and three questions (?menus=1), the build's questions and Customise as
   # pictures (?qs=, ?cust=1), and the wait (?wait=).
   game) python3 tests/game.py $engine ;;
@@ -143,7 +143,7 @@ case "$name" in
   testers) built; [ -f dist-tester/index.html ] || VITE_LINK_CODE=app-tf-0123456789abcdefg VITE_NATIVE=1 npx vite build --logLevel warn --outDir dist-tester; DIST="$WEB" IOS=dist-tester PORT=9581 python3 tests/testers.py
     # and what Apple's rules bar from the iPhone app is looked for with a tester's code in it too: TestFlight's own build of 0.90.0 was the first to be read that way, and was stopped
     VITE_LINK_CODE=app-tf-0123456789abcdefg node scripts/ios-check.mjs ;;
-  uncover) built; DIST="$WEB" PORT=9591 python3 tests/uncover.py ;;
+  uncover) known whole 1-2 2-2; built; SHARE="$share" DIST="$WEB" PORT=9591 python3 tests/uncover.py ;;
   # The tips over an app, every picture drawn (23 December 2026): "Show the tips again" in all of our own apps and three the AI wrote, Next to
   # the end; the ring on its button in each picture, one plain fade each way, nothing else that moves; and people who tap fast or turn the phone.
   tips)
@@ -159,7 +159,7 @@ case "$name" in
   # The iPhone app walked as Apple's reviewer walks it: what a machine can see of it, and a picture of every screen for a person to look at.
   # What a first reviewer stopped at, each measured (22 December 2026).
   fixwalks) built; phone; DIST="$WEB" IOS="$IOS" PORT=9041 python3 tests/fixwalks.py ;;
-  reviewer) built; phone; IOS="$IOS" DIST="$IOS" OUT="${SHOTS:-/tmp/reviewer}" PORT=8931 python3 tests/reviewer.py $engine ;;
+  reviewer) known whole 1-2 2-2; built; phone; SHARE="$share" IOS="$IOS" DIST="$IOS" OUT="${SHOTS:-/tmp/reviewer}" PORT=8931 python3 tests/reviewer.py $engine ;;
   # Apple's age question beside ours, an iPad's window, how many questions a wish gets, and the build without the four health apps.
   shell)
     built; phone
@@ -171,7 +171,7 @@ case "$name" in
   another) built; phone; DIST="$WEB" IOS="$IOS" PORT=9431 python3 tests/another.py $engine ;;
   keepy) built; PORT=9411 python3 tests/keepy.py $engine ;;
   moves) built; PORT=9421 python3 tests/moves.py screens over steps made remove $engine ;;
-  change) built; WEB="$WEB" PORT=9401 python3 tests/change.py $engine ;;
+  change) known whole 1-2 2-2; built; SHARE="$share" WEB="$WEB" PORT=9401 python3 tests/change.py $engine ;;
   opts) built; PORT=9471 python3 tests/opts.py ;;
   opts-[a-d]) built; mapfile -t kinds < <(ls kit/models/*.html | grep -v -- -draw | xargs -n1 basename | sed 's/.html$//' | sort); n=$(($(printf '%d' "'${name#opts-}") - 97)); mine=(); for i in "${!kinds[@]}"; do [ $((i % 4)) = "$n" ] && mine+=("${kinds[$i]}"); done; PORT=9471 python3 tests/opts.py "${mine[@]}" && ENGINE=webkit PORT=9472 python3 tests/opts.py "${mine[@]:0:2}" ;;
   less) built; phone; DIST="$WEB" IOS="$IOS" PORT=9461 python3 tests/less.py $engine ;;

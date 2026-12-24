@@ -8,6 +8,7 @@
 
 The phone, the made-up server and the made-up AI are those of tests/reviewer2.py: nothing leaves this machine. A part that stops half way
 is a fault. Ends with EXIT 0 when there is none."""
+from shares import mine
 import os, pathlib, sys, time
 
 ARGS = sys.argv[1:]
@@ -414,7 +415,7 @@ def main():
         with sync_playwright() as pw:
             for engine in said('engine', ['chromium']):
                 browser = getattr(pw, engine).launch()
-                for part in PARTS:
+                for part in mine(PARTS):
                     if only and part.__name__ not in only: continue
                     for size in said('phone', ['se', 'pro']):
                         for mode in said('mode', ['light']):

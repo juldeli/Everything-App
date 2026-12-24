@@ -555,7 +555,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   function digits(it) {
     var l = left(it); if (l.now) return '<div><b>Today</b><small>it is here</small></div>';
     var ms = Math.max(0, when(it) - Date.now()), d = Math.floor(ms / DAY), h = Math.floor(ms % DAY / HR), m = Math.floor(ms % HR / MIN), s = Math.floor(ms % MIN / 1000);
-    return [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), 'hours'], [pad(m), 'mins'], [pad(s), 'secs']].map(function (x) { return '<div><b>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join('');
+    return [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), 'hours'], [pad(m), 'mins'], [pad(s), 'secs']].map(function (x) { return '<div><b' + (String(x[0]).length > 4 ? ' style="font-size:25px"' : '') + '>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join('');
   }
   function hero(it) {
     var ph = UI.on('photo') && it.ph;
@@ -656,7 +656,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     if (!open || UI.top() !== 'one') { clearInterval(tickT); return; }
     var t = when(open), now = Date.now(), ms = t - now, past = ms < 0, a = Math.abs(ms);
     var d = Math.floor(a / DAY), h = Math.floor(a % DAY / HR), m = Math.floor(a % HR / MIN), s = Math.floor(a % MIN / 1000);
-    $('#o-tick').innerHTML = [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), 'hours'], [pad(m), 'mins'], [pad(s), 'secs']].map(function (x) { return '<div><b>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join('');
+    $('#o-tick').innerHTML = [[d.toLocaleString('en-GB'), d === 1 ? 'day' : 'days'], [pad(h), 'hours'], [pad(m), 'mins'], [pad(s), 'secs']].map(function (x) { return '<div><b' + (String(x[0]).length > 4 ? ' style="font-size:25px"' : '') + '>' + x[0] + '</b><small>' + x[1] + '</small></div>'; }).join('');
     if (open.up) {
       // counting up: how long it has been, and the next milestone to reach
       var p = ymdBetween(t, now); $('#o-since').hidden = false; $('#o-since').textContent = 'That’s ' + ymdWords(p) + '.';

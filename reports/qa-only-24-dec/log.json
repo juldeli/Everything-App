@@ -1,0 +1,78 @@
+{
+ "build": "dist",
+ "engine": "webkit",
+ "steps": [
+  {
+   "step": "open:#/ready",
+   "ok": true,
+   "changed": false
+  },
+  {
+   "step": "tap:Water",
+   "ok": true,
+   "changed": true
+  },
+  {
+   "step": "wait:2500",
+   "ok": true
+  },
+  {
+   "step": "app-tap:Close the tips",
+   "ok": true,
+   "pressed": "Close the tips",
+   "changed": false
+  },
+  {
+   "step": "wait:900",
+   "ok": true
+  },
+  {
+   "step": "shot:before",
+   "ok": true
+  },
+  {
+   "step": "app-tap:250",
+   "ok": true,
+   "pressed": "250 ml",
+   "changed": true
+  },
+  {
+   "step": "wait:1800",
+   "ok": true
+  },
+  {
+   "step": "shot:after",
+   "ok": true
+  },
+  {
+   "step": "list:",
+   "ok": true,
+   "ours": [
+    "Customise",
+    "Settings",
+    "Home"
+   ],
+   "app": [
+    "150 ml",
+    "250 ml",
+    "330 ml",
+    "500 ml",
+    "Hot day +500",
+    "I exercised +500",
+    "Today",
+    "History",
+    "Challenges",
+    "Settings",
+    "Undo"
+   ]
+  }
+ ],
+ "consoleErrors": [],
+ "pictures": [
+  "before.png",
+  "after.png"
+ ],
+ "ok": true,
+ "address": "#/t/bc4g9sya?fresh=1",
+ "film": "film.webm"
+}

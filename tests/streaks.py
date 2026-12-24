@@ -419,6 +419,7 @@ def small(browser, row):
     page, taps, want, measure = row
     p = Phone(browser, page).open(15)
     for t in taps: p.tap(t, 900)
+    if taps: p.wait(500); p.pg.wait_for_timeout(350)  # timing: what comes up has come to rest: half way up, the note over a heading passed by luck
     said = p.js(measure)
     check(said == '', f'{page}: {want}: {said}')
     p.close()

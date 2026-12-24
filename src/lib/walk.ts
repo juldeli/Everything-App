@@ -125,7 +125,16 @@ async function sameTabs(){if(document.documentElement.getAttribute('data-ai')!==
 // A thumb on a game, before anybody opens it (24 December 2026; Julian on the 19th: "simulate a drag; the ball moves; the score changes"). Its field is
 // touched as a hand would: held and pulled back, tapped, swiped both ways. It must answer with more than
 // it does by itself (a plane that bobs is no answer), and a game where everything moves anyway is never blamed; and one whose own drawing takes longer than a phone has for it.
-var PLAY='';
+var PLAY='',ONFIELD=[];
+// Words over what a game draws (24 December 2026, the pancake game: its score stood on the ruler). The look check sees no drawing on a canvas, so here the
+// picture itself is read behind each line of words: sharp edges there, three times over, and nothing solid of its own between them.
+function behind(cv){var r=cv.getBoundingClientRect(),k=cv.width/r.width,out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+ while((n=w.nextNode())){var t=(n.nodeValue||'').replace(/\s+/g,' ').trim(),el=n.parentElement;if(t.length<1||!el||el.closest('script,style,button,.ui-toast,[aria-hidden=true]')||!shown(el))continue;
+  var own=false,o=1;for(var a=el;a&&!a.contains(cv);a=a.parentElement){var cs=getComputedStyle(a),m=/rgba?\(([^)]*)\)/.exec(cs.backgroundColor||''),p=m?m[1].split(','):[];o*=+cs.opacity;if((p.length===3||(p.length>3&&+p[3]>.5))||cs.backgroundImage!=='none')own=true}if(own||o<.6)continue;
+  var g=document.createRange();g.selectNodeContents(n);var q=[].filter.call(g.getClientRects(),function(b){return b.width>6&&b.height>8&&b.height<90&&b.left>=r.left&&b.right<=r.right+1&&b.top>=r.top&&b.bottom<=r.bottom+1})[0];if(!q)continue;
+  var W=Math.round(q.width),H=Math.round(q.height),c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d',{willReadFrequently:true}),e=0;try{x.drawImage(cv,(q.left-r.left)*k,(q.top-r.top)*k,q.width*k,q.height*k,0,0,W,H);var d=x.getImageData(0,0,W,H).data}catch(z){continue}
+  var L=function(i){return d[i]*.3+d[i+1]*.59+d[i+2]*.11};for(var y=0;y<H-1;y++)for(var u=0;u<W-1;u++){var i=(y*W+u)*4,l=L(i);if(Math.abs(l-L(i+4))>34||Math.abs(l-L(i+W*4))>34)e++}
+  out.push({t:t.slice(0,24),v:e/(W*H)})}return out}
 async function play(){var cv=null,most=0;[].forEach.call(document.querySelectorAll('canvas'),function(c){if(!shown(c))return;var r=c.getBoundingClientRect(),a=r.width*r.height;if(a>most){most=a;cv=c}});
  if(!cv||most<innerWidth*innerHeight*.35)return;var err='',bad=function(e){err=err||String(e.message||'').slice(0,90)};addEventListener('error',bad);
  var s=document.createElement('canvas');s.width=48;s.height=72;var cx=s.getContext('2d',{willReadFrequently:true});
@@ -140,6 +149,7 @@ async function play(){var cv=null,most=0;[].forEach.call(document.querySelectorA
   try{el.dispatchEvent(new MouseEvent({pointerdown:'mousedown',pointermove:'mousemove',pointerup:'mouseup'}[t],o));if(t==='pointerup')el.dispatchEvent(new MouseEvent('click',o))}catch(e){}}
  var hands=[[0,0],[-30,110],[0,-150],[-120,0],[120,0]];
  for(var i=0;i<hands.length&&!moved&&!over();i++){ev('pointerdown',x,y);for(var j=1;j<=5;j++){await sleep(24);if(hands[i][0]||hands[i][1])ev('pointermove',x+hands[i][0]*j/5,y+hands[i][1]*j/5)}var mid=pic();ev('pointerup',x+hands[i][0],y+hands[i][1]);await sleep(330);if(off(a,mid)>need||off(a,pic())>need||words()!==w0)moved=true}
+ for(var z=0,low={};z<3;z++){behind(cv).forEach(function(b){low[b.t]=low[b.t]||[];low[b.t].push(b.v)});await sleep(260)}Object.keys(low).forEach(function(t){var v=Math.min.apply(null,low[t]);if(low[t].length>1&&v>.018)ONFIELD.push(t);if(v>.004)DBG.push('behind "'+t+'": '+(v*100).toFixed(1)+'%')});
  removeEventListener('error',bad);DBG.push('play: idle '+idle.toFixed(3)+', '+(moved?'it answers':'nothing')+(window.__cost&&window.__cost.n?', '+(window.__cost.ms/window.__cost.n).toFixed(1)+' ms a picture':''));
  if(err)PLAY='The game throws an error as soon as it is touched ("'+err+'"). Find the cause in the script and fix it, so that it plays.';
  else if(!moved&&idle<.02)PLAY='A thumb does nothing on the playing field: it was tapped, pulled back and swiped, and not one thing moved. Give the game its control through UI.game (tap, press, swipe, g.sling or g.steer), let the first touch start it, and show in that same moment that it was felt.';
@@ -172,6 +182,7 @@ async function run(){await sleep(900);if(document.documentElement.hasAttribute('
  if(F.tbar.length)out.push({id:'walk_tbar',say:'Scrolling makes a bar with only a title appear under the strip: '+q(F.tbar)+'. The strip already says which app this is, so a screen that is not opened from another has no small title bar: take the bar off that screen (no ui-nav there), and keep a bar with a title only on a screen opened from another, with its back button.'});
  if(F.gear.length)out.push({id:'walk_gear',say:'There is another settings button on the screen, '+q(F.gear)+', besides the one in the strip above the app. Keep exactly one button with aria-label "Settings" that opens the settings screen with UI.push(\'set\') (the strip\'s button taps it), and no other way into settings.'});
  if(PLAY)out.push({id:'walk_play',say:PLAY});
+ if(ONFIELD.length)out.push({id:'walk_field',say:'These words lie across something the game draws, so both are hard to read: '+q(ONFIELD)+'. Keep that part of the field calm (draw nothing there: no ruler, sign or creature, whatever the view shows), or move the words to where it is.'});
  if(SAME.length)out.push({id:'walk_same',say:'A title or its button stands in another place from tab to tab: '+SAME.slice(0,3).map(function(f){return 'on '+f.at+': '+f.say}).join(' ')+' Give every tab the same first line: the same left edge, the same height from the top, the same size, and the header button on its line.'});
  Object.keys(FZ).forEach(function(k){out.push({id:'walk_'+k,say:'On a screen or sheet a tap opens: '+FZ[k]})});
  try{parent.postMessage({__walk:1,faults:out,taps:n,secs:Math.round((Date.now()-T0)/100)/10,dbg:DBG.slice(0,60)},'*')}catch(e){}}

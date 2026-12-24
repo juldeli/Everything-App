@@ -156,6 +156,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-navbtn svg.ui-i { width: 24px; height: 24px; }
 .ui-navbtn.back { padding-left: 2px; }
 .ui-head { padding: 2px var(--side) 0; }
+/* a large title put straight into the scroller stood against the edge of the screen, in 5 of 8 apps the AI wrote (24 December 2026) */
+:where(.ui-scroll) > .ui-largetitle { padding-left: var(--side); padding-right: var(--side); }
 /* a top screen: the large title and its buttons share one row; a slim bar fades in once it scrolls away */
 .ui-nav.float { position: absolute; top: 0; left: 0; right: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity var(--t-tick) linear; }
 .ui-nav.float.is-scrolled { opacity: 1; pointer-events: auto; }
@@ -229,7 +231,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
-.ui-btn.tinted { background: var(--accent-soft); color: var(--accent); }
+.ui-btn.tinted { background: var(--accent-soft); color: var(--accent-read, var(--accent)); }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
@@ -326,10 +328,14 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
 .ui-sheet .ui-list { background: var(--bg); }
+.ui-sheet .ui-plain, :root[data-dark] .ui-sheet .ui-plain { background: transparent; } /* a plain list has no box, on a sheet as well */
 .ui-sheet .ui-list .ui-row { background: transparent; }
 :root[data-dark] .ui-sheet { background: var(--surface); }
 :root[data-dark] .ui-sheet .ui-list { background: var(--fill); }
 .ui-pad { padding-left: var(--side); padding-right: var(--side); }
+.ui-list[data-in], .ui-search[data-in] { margin-left: 0; margin-right: 0; } /* kit.js, sides() */
+.ui-plain[data-in] .ui-row { padding-left: 0; padding-right: 0; }
+.ui-plain[data-in] .ui-row:not(.has-icon) + .ui-row:not(.has-icon)::before { left: 0; }
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
@@ -727,6 +733,37 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
 
+/* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
+   raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
+   names of their own, so no app there is changes. */
+.ui-band { position: relative; z-index: 0; padding: calc(var(--safe-top) + 12px) var(--side) 52px; color: var(--accent-ink); --ink: var(--accent-ink); --ink2: color-mix(in srgb, var(--accent-ink) 90%, var(--accent)); --ink3: var(--ink2); --line: color-mix(in srgb, var(--accent-ink) 24%, transparent); --fill: color-mix(in srgb, var(--accent-ink) 16%, transparent);
+  background: linear-gradient(176deg, color-mix(in oklab, var(--accent) 80%, var(--band-deep, #000)) 0, var(--accent) 88%); box-shadow: 0 -300px 0 color-mix(in oklab, var(--accent) 80%, var(--band-deep, #000)); }
+.ui-band.soft { color: inherit; --ink: initial; --ink2: initial; --ink3: initial; --line: initial; --fill: initial; background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 14%, var(--bg)) 0, var(--bg) 100%); box-shadow: 0 -300px 0 color-mix(in oklab, var(--accent) 14%, var(--bg)); }
+.ui-band svg:not(.ui-i) { display: block; max-width: 100%; }
+.ui-bigfig { display: block; font: 800 64px/1 var(--ui-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ui-bigfig small { font: 700 22px/1 var(--ui-display); letter-spacing: -.01em; margin-left: 4px; }
+.ui-bigfig.words { font-size: 34px; line-height: 38px; letter-spacing: -.025em; text-wrap: balance; }
+.ui-over { position: relative; z-index: 1; margin-top: -28px; padding: 20px 0 24px; border-radius: 28px 28px 0 0; background: var(--bg); }
+.ui-raised { margin: 0 var(--side); border-radius: 20px; background: var(--surface); box-shadow: 0 1px 2px rgba(22, 22, 34, .05), 0 12px 28px -12px rgba(22, 22, 34, .18); }
+:root[data-dark] .ui-raised { box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .1), 0 12px 28px -12px rgba(0, 0, 0, .7); }
+.ui-raised + .ui-raised { margin-top: 12px; }
+.ui-raised .ui-raised { margin: 0; box-shadow: none; }
+.ui-raised > .ui-list { margin: 0; border-radius: 20px; background: transparent; box-shadow: none; }
+.ui-over > h2, .ui-over > .ui-over-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px var(--side) 12px; font: 700 20px/26px var(--ui-display); letter-spacing: -.015em; }
+.ui-over > h2:first-child, .ui-over > .ui-over-head:first-child { margin-top: 0; }
+.ui-over > .ui-over-head > h2 { margin: 0; font: inherit; letter-spacing: inherit; }
+.ui-over > .ui-over-head > span { font: 500 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
+.ui-tile { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; --t: var(--accent); background: linear-gradient(150deg, color-mix(in oklab, var(--t) 84%, #fff), var(--t)); box-shadow: 0 1px 2px rgba(22, 22, 34, .16); }
+.ui-tile:not([class*=" "]) { color: var(--accent-ink); background: var(--accent); }
+.ui-tile svg.ui-i { width: 20px; height: 20px; }
+.ui-tile.blue { --t: #2560cf; } .ui-tile.violet { --t: #6a45cf; } .ui-tile.teal { --t: #0b7480; } .ui-tile.orange { --t: #b5520a; } .ui-tile.green { --t: #1a7a42; } .ui-tile.red { --t: #c22f33; } .ui-tile.pink { --t: #c02a72; }
+.ui-figs { display: flex; padding: 16px 0; }
+.ui-figs > * { flex: 1; min-width: 0; padding: 0 8px; text-align: center; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+.ui-figs > * + * { border-left: .5px solid var(--line); }
+.ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
+.ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -860,6 +897,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       if (x !== c) root.style.setProperty('--' + k, x);
     });
     if (least > 5) root.style.setProperty('--line', 'color-mix(in srgb, var(--ink) 40%, var(--bg))');
+    // the band's shade goes away from the words on it, so they read at its darkest and at its lightest ("raised" in kit.css)
+    root.style.setProperty('--band-deep', contrast(root.style.getPropertyValue('--accent-ink').trim() || '#ffffff', '#000000') > 10 ? '#000000' : '#ffffff');
     // and words on the accent (a chosen chip, the main button) read at 4.5 to 1: a pinned accent too pale for its words is
     // deepened (or, under dark words, lightened) just enough
     (function () {
@@ -868,6 +907,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var a = hexRgb(ac), to = contrast(ai, '#000000') > contrast(ai, '#ffffff') ? [0, 0, 0] : [1, 1, 1], x = ac, t = 0;
       while (contrast(x, ai) < 4.6 && t < 0.6) { t += 0.03; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (to[i] - a[i]) * t; })); }
       root.style.setProperty('--accent', x);
+    })();
+    // The accent as words on its own tint (a quiet button): as it is where it reads at 4.5 to 1, else moved towards the ink until it does
+    // (24 December 2026: a pale green one read at 4.2, a dark pink one at 3.4).
+    (function () {
+      var g = function (n, d) { return root.style.getPropertyValue(n).trim() || d; }, a = g('--accent', p.accent), s = g('--accent-soft', p.accentSoft), k = g('--ink', p.ink), t = 0, x = a;
+      if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(s) || !/^#[0-9a-f]{6}$/i.test(k)) return root.style.removeProperty('--accent-read');
+      var c = hexRgb(a), i = hexRgb(k);
+      while (contrast(x, s) < 4.6 && t < 1) { t += 0.05; x = rgbHex([0, 1, 2].map(function (n) { return c[n] + (i[n] - c[n]) * t; })); }
+      root.style.setProperty('--accent-read', x);
     })();
     var meta = doc.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.bg);
@@ -1033,12 +1081,31 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     wrap._pane = i;
     return el;
   }
+  // A tap on a picker of two or three (ui-seg): the kit lights the choice and tells the app ("change", with e.detail.index); with data-panes its pane
+  // slides in too. Until 24 December 2026 it did so only with data-panes, though our rules read as if it always did: an app that waited to hear, or
+  // looked at which one was lit when it saved, kept the old choice, and 1,500 pounds taken out went in as put in. A picker whose taps the app hears
+  // itself is left to the app, which may turn a choice down; that is why it is noted who listens.
+  var listen = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type) {
+    try { if ((type === 'click' || type === 'pointerup' || type === 'touchend') && this.closest && this.closest('.ui-seg')) this._hears = true; } catch (x) { /* fine */ }
+    return listen.apply(this, arguments);
+  };
+  var segWas = null, hears = function (el) { return !!(el._hears || el.onclick || el.onpointerup || el.ontouchend); };
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-seg[data-panes] > button') : null; if (!b) return;
-    var seg = b.parentElement, bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
-    bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
-    panes(seg.getAttribute('data-panes'), i);
-    try { seg.dispatchEvent(new CustomEvent('change', { detail: { index: i } })); } catch (x) { /* old browser */ }
+    var b = e.target && e.target.closest ? e.target.closest('.ui-seg > button') : null;
+    segWas = b ? { b: b, seg: b.parentElement, on: b.parentElement.querySelector(':scope > button.on') } : null;
+  }, true);
+  doc.addEventListener('click', function () {
+    var was = segWas; segWas = null; if (!was) return;
+    var b = was.b, seg = was.seg, box = seg.getAttribute('data-panes'), asked = false;
+    if (!seg.isConnected || b.parentElement !== seg || b.disabled) return; // the app has drawn it afresh by itself
+    if (!box && was.on === b) return;
+    var bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
+    var light = function () { bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); };
+    var old = function () { return seg.isConnected && seg.querySelector(':scope > button.on') === was.on; };
+    if (box) { light(); panes(box, i); } else if (old() && !hears(b) && !hears(seg)) light();
+    try { seg.dispatchEvent(new CustomEvent('change', { detail: { get index() { asked = true; return i; } } })); } catch (x) { /* old browser */ }
+    if (asked && old() && was.on !== b) light();
   });
   // push(id): slide a screen in from the right. push(id, {quiet: true}) puts it in place at once (to open a set and then a mode)
   function push(id, opts) {
@@ -1353,7 +1420,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
     var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
@@ -1597,7 +1664,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; extra = 0; } }
         // It cannot be made to fit: then it scrolls by a real amount, never by a few points that only feel loose (22 December 2026: the
         // to-do app on an iPhone SE, once its + stood in the tab bar and the page no longer kept room for it).
-        if (extra > 1 && sc.classList.contains('ui-scroll')) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
+        if (extra > 1) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
       }
     }
   }
@@ -2095,10 +2162,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.insertBefore(th, sg.firstChild); sg.classList.add('has-thumb'); th.style.transition = 'none'; }
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
       var x = on.offsetLeft, w = on.offsetWidth;
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
+  }
+  // One side margin in an app the AI wrote (24 December 2026, Sweet Stock on the live link: its search box stood at 32 points and its rows at 48, under a
+  // title at 16). A list or a search box brings the side margin with it; where the box round it has that margin already, it is not given twice.
+  function sides() {
+    if (root.getAttribute('data-ai') !== '1') return;
+    $$all('.ui-list, .ui-search').forEach(function (el) {
+      var p = el.parentElement, sc = el.closest('.ui-screen, .ui-sheet'); if (!p || !sc || !el.offsetParent || el.hasAttribute('data-in')) return;
+      var c = getComputedStyle(p), side = parseFloat(getComputedStyle(el).marginLeft) || 0, at = p.getBoundingClientRect().left - sc.getBoundingClientRect().left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft);
+      if (at >= 14 && at <= 26 && (side >= 14 || el.classList.contains('ui-plain')) && side <= 26) el.setAttribute('data-in', '');
+    });
   }
   var rollWas = typeof WeakMap === 'function' ? new WeakMap() : null;
   function rolls(muts) {
@@ -2118,9 +2195,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(segThumbs); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
-    window.addEventListener('resize', segThumbs); setTimeout(segThumbs, 50);
+    window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
   }
   function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
