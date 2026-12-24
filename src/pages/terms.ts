@@ -12,7 +12,7 @@ export const TERMS: PageWords = {
     { h: 'What Everything does' },
     { p: 'Everything makes small apps for you. They open and run only inside Everything. Some are ready made by us. The others are written for you by Claude, an AI made by Anthropic, from what you ask for.' },
     { h: 'Who it is for' },
-    { p: 'Making an app is for people of 13 and over. Under 13, you can use the ready-made apps. If you are under 18, please read this with a parent or carer.' },
+    { p: 'Making an app is for people of 18 and over. Under 18, you can use the ready-made apps, and please read this with a parent or carer.' },
     { h: 'An AI gets things wrong' },
     { p: 'Check anything that matters before you rely on it. Nothing in Everything is advice from a doctor, a lawyer or a money adviser. Never rely on it in an emergency: call 999. Outside the UK, call your local emergency number.' },
     { h: 'What is yours' },

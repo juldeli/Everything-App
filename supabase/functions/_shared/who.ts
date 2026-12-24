@@ -12,12 +12,10 @@ export const isApp = (code: string): boolean => code.startsWith('app-');
 export const isStore = (code: string, b: { store?: unknown }): boolean => isApp(code) || b.store === true;
 
 /**
- * WHO MAY USE THE AI in the App Store version. Julian has not decided the age yet (the strategist's table is written for
- * adults only): to make it adults only, take 'teen' out of this line and deploy. Under 13s never may.
+ * WHO MAY USE THE AI in the App Store version: adults only at launch (Julian, 24 December 2026). The phone has the same line (tooYoung in
+ * src/lib/track.ts): change both. Under 13s never may.
  */
-export const AI_AGES: Age[] = ['teen', 'adult'];
-/** Whether anyone under 18 may: then the care words name Childline too. */
-export const YOUNG = AI_AGES.includes('teen');
+export const AI_AGES: Age[] = ['adult'];
 /** Looking things up in public databases with no AI in it (a barcode, a book, the weather): for 13 and over, as today. */
 export const LOOKUP_AGES: Age[] = ['teen', 'adult'];
 /** Why this request is turned away for its age, or '' when it is not. A store request that does not say gets nothing. */

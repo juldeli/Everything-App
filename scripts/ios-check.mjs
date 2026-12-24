@@ -43,7 +43,7 @@ const waits = []; // what is on, and cannot work on a real iPhone yet
 
 // Every file the built app may hold. A file that is new in public/ comes into the iPhone app by itself, so it is added
 // here on purpose, or to WEB_ONLY in vite.config.ts if the iPhone app should not have it.
-const KNOWN = [/^index\.html$/, /^(assets|fonts|gallery|kit3d)\/[^/]+$/, /^posters\/[a-z0-9-]+\.webp$/, /^icon(-\d+)?\.(png|svg)$/, /^(privacy|support)\.html$/];
+const KNOWN = [/^index\.html$/, /^(assets|fonts|gallery|kit3d)\/[^/]+$/, /^posters\/[a-z0-9-]+\.webp$/, /^choices\/(?:i-[a-z-]+\.webp|LICENSE\.txt)$/, /^icon(-\d+)?\.(png|svg)$/, /^(privacy|support)\.html$/];
 // The first screen with the twelve apps, and the question behind its button. While LANDING is off (src/config.ts) the app holds none of it: not
 // its pictures, not a word of it. On, all of it is there, because then it is everybody's first screen.
 const LANDING_ON = /^export const LANDING = true;$/m.test(readFileSync(join(root, 'src/config.ts'), 'utf8'));
@@ -268,6 +268,10 @@ async function theApp(design) {
       else if (NO_FILE.test(f)) problems.push(`${f} is in the iPhone app: nothing may record the screen there`);
       else if (!KNOWN.some((k) => k.test(f))) problems.push(`${f} is in the iPhone app, and this check does not know it (KNOWN, in scripts/ios-check.mjs)`);
     }
+    // The wait's pictures (Uncover.tsx, lib/choice-pics.ts): every one it can ask for is here. They were kept out until 24 December 2026, and only
+    // the iPhone app showed four broken boxes for the whole wait.
+    for (const [, w, own] of readFileSync(join(root, 'src/lib/choice-pics.ts'), 'utf8').split('const WORDS')[1].split('\n};')[0].matchAll(/^  '?([a-z-]+)'?: \[.*, '(\*?)'\],/gm))
+      for (const f of [`i-${w}`, ...(own ? [`i-${w}-d`] : [])]) if (!all.includes(`choices/${f}.webp`)) problems.push(`choices/${f}.webp is not in the iPhone app, and the wait shows it`);
     if (LANDING_ON) for (const w of LANDS) if (!chunks.some((c) => c.code.includes(w))) problems.push(`LANDING is on (src/config.ts), and the iPhone app has no "${w}" of it`);
     if (LANDING_ON && !all.some((f) => /^land\//.test(f))) problems.push('LANDING is on (src/config.ts), and its pictures are not in the iPhone app');
     for (const c of chunks) lookAt(c.fileName, c, out);

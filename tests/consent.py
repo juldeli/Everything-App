@@ -89,7 +89,6 @@ def tool(id, name):
 APPS = {'tools': [tool('aa1', 'Egg Timer'), tool('bb2', 'Morning Page')], 'app:aa1': TRIES, 'app:bb2': BRIEF, 'd:aa1': {'eggs': 3}}
 TERMS = {'v': const('src/lib/terms.ts', 'TERMS_VERSION') if (ROOT / 'src/lib/terms.ts').exists() else '', 'at': 1}
 GROWN = {'settings': {'age': 'adult', 'seen': True, 'invite': 'app-ios', 'track': False, 'help': '', 'share': 'no'}, 'terms-ok': TERMS}  # share: the question about counting has been answered (tests/privacy2.py asks it)
-TEEN = {**GROWN, 'settings': {**GROWN['settings'], 'age': 'teen'}}
 
 
 class Phone(ready.Phone):
@@ -211,7 +210,8 @@ def part_age(browser):
     p = Phone(browser, ios=True, address='', ping='on')
     p.page.click('button:has-text("13 to 17")')
     if p.has('text=Is that right?', 1500): p.page.click('button:has-text("Yes, that is right")')
-    if not p.has('.h-start') or (p.store('settings') or {}).get('track') is not False: fault('age', '13 to 17: sharing starts on')
+    if not p.has('.rd-row') or (p.store('settings') or {}).get('track') is not False: fault('age', '13 to 17: the ready-made apps do not show, or sharing starts on')
+    if p.has('.h-start', 300) or p.of('make'): fault('age', '13 to 17: there is a way to the AI')
     p.done('age')
     # Nothing is made without that yes: never said, and said to terms that have changed since.
     for what, terms in [('never said', None), ('said to older terms', {'v': '2025-01-01', 'at': 1})]:
@@ -572,7 +572,7 @@ def states(browser, size, dark):
         p.page.evaluate("() => { const e = document.querySelector('.pg-text'); e.scrollTop = e.scrollHeight; }")
         yield p, id + '-end'
         p.done('laws')
-    p = Phone(browser, ios=True, address='', make='lines', seed=TEEN, **k)
+    p = Phone(browser, ios=True, address='', make='lines', seed=GROWN, **k)
     p.wish('a counter for my press-ups')
     p.page.wait_for_selector('.k-consent')
     yield p, 'question'

@@ -1,0 +1,47 @@
+// A wish that is plainly one of our own apps, answered by the phone (src/lib/ours.ts). A few seconds, no network, no browser.
+//
+//   node scripts/ours-check.mjs
+//
+// It never takes a wish that says anything more, or that means another app; the first look of each is its page as it was made; every colour is read
+// by the phone as it is written, so text and accents read; and no two kinds have the same words.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+let checks = 0;
+const problems = [];
+const ok = (what, good, got = '') => { checks += 1; if (!good) problems.push(`${what}${got === '' ? '' : ': ' + JSON.stringify(got).slice(0, 300)}`); };
+const vite = await createServer({ root, configFile: false, logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } });
+const [O, M, Make] = await Promise.all(['/src/lib/ours.ts', '/src/lib/models.ts', '/src/lib/make.ts'].map((f) => vite.ssrLoadModule(f)));
+
+for (const id of O.OURS_KINDS) {
+  const b = Make.readBrief(O.oursAsBrief(id), true);
+  ok(`${id}: read as itself, with a name and others to pick`, b.model === id && b.name && b.alt.length >= 2, [b.model, b.name, b.alt]);
+  ok(`${id}: four looks, each by a name of its own`, b.looks.length === 4 && new Set(b.looks.map((l) => l.name)).size === 4);
+  const said = O.oursAsBrief(id).split('\n').filter((l) => l.includes('"t":"look"')).map((l) => JSON.parse(l));
+  for (const [i, l] of b.looks.entries()) {
+    // The first is the app's own page, whatever its colours are: it has passed its own checks. The others had to be written so that they read.
+    if (i) ok(`${id}, ${l.name}: every colour reads as it was written`, ['bg', 'card', 'ink', 'acc', 'acc2'].every((k) => l[k] === said[i][k]), [said[i], l]);
+    ok(`${id}, ${l.name}: its line is short and plain`, said[i].line.split(' ').length <= 8 && !/[!—]/.test(said[i].line + l.name), said[i].line);
+  }
+  const page = await M.loadModel(id);
+  ok(`${id}: the first look is the app as it was made`, M.themeModel(page, b.looks[0]) === page, b.looks[0]);
+  for (const l of b.looks.slice(1)) ok(`${id}, ${l.name}: another look changes it`, M.themeModel(page, l) !== page);
+  ok(`${id}: its own words find it`, O.plainly(M.MODEL_CARD[id].ask) === id && O.plainly('make me ' + M.MODEL_CARD[id].ask + ' app') === id, O.plainly(M.MODEL_CARD[id].ask));
+}
+ok('all but quitting, which has to know what', O.OURS_KINDS.length === 31 && !O.OURS_KINDS.includes('quit') && O.plainly('an app to help me quit something') === null, O.OURS_KINDS.length);
+
+// Every search the shelf is tried with, and the app that should come first: whatever is taken here has to be that one.
+const py = readFileSync(join(root, 'tests/ready.py'), 'utf8');
+const pairs = [...py.matchAll(/\('([^'\n]+)', (?:'([a-z]+)'|None)\)/g)].map((m) => [m[1], m[2] || null]);
+const taken = pairs.filter(([w]) => O.plainly(w));
+ok('there are hundreds of searches to hold it against', pairs.length > 250, pairs.length);
+ok('it takes none for another app', taken.every(([w, id]) => O.plainly(w) === id), taken.filter(([w, id]) => O.plainly(w) !== id).map(([w, id]) => [w, O.plainly(w), id]));
+for (const w of ['a sleep tracker for night shifts', 'make me a quizlet', 'a habit tracker like Streaks', 'a water tracker for my plants', 'meal planner for two on a budget', 'french flashcards', 'a gym log in club colours', 'a list', 'a journal\nIn my own words: I am a nurse', 'a fishing journal', 'a timer', 'tracker', '', 'a budget wedding', 'days without eating', 'golf swing', 'a running total'])
+  ok(`"${w}" is asked about as ever`, O.plainly(w) === null, O.plainly(w));
+await vite.close();
+for (const p of problems) console.log('  - ' + p);
+console.log(`ours, with no AI: ${checks} checks, ${problems.length} problems. ${taken.length} of ${pairs.length} searches are taken`);
+process.exit(problems.length ? 1 : 0);

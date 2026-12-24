@@ -11,7 +11,7 @@ import { read, write } from './store';
 import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
 import { type AppFont, fontBase, fontCss } from './fonts';
-import { getSettings, silent } from './track';
+import { getSettings, silent, tooYoung } from './track';
 import { kitOf, aiKitOf, htmlAttr, kitAccent, withKit, setAttr } from './kit';
 import { type ModelId, isModel, copiesModel } from './models';
 import { liveParts } from './features';
@@ -85,7 +85,7 @@ let turn = Math.floor(Math.random() * COPIES.length);
  */
 export async function send(body: Record<string, unknown>, tell: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
   const onText = passIn(body, tell); // the App Store version's answer to a wish begins with its pass (lib/pass.ts)
-  if (silent()) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent
+  if (silent() || tooYoung()) return { ok: false, why: 'age' }; // too young, or the age question not answered yet: nothing is sent
   // Nothing goes to the AI before they have said that is all right (see consent.ts).
   if (!(await agreeToAi())) return { ok: false, why: 'consent' };
   const r = await seeThrough(body, onText, signal, (more, got, line) => once({ ...body, ...more }, got, line));
@@ -996,8 +996,8 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   }
   // The answers to the set-up questions are written into the page as data: every < is escaped, so nothing in them can end the script.
   const given = live
-    ? // Under 13 an app has nothing to ask with, so it hides the parts that would (22 December 2026): their buttons did nothing.
-      `<script>${silent() ? 'delete window.host.ai;delete window.host.food;delete window.host.web;' : ''}window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
+    ? // Under 13 an app has nothing to ask with, so it hides the parts that would (22 December 2026): their buttons did nothing. From 13 to 17 it has look-ups and no AI.
+      `<script>${silent() || tooYoung() ? 'delete window.host.ai;delete window.host.food;' : ''}${silent() ? 'delete window.host.web;' : ''}window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
     : '';
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
   // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
@@ -1052,7 +1052,7 @@ export const sealStill = (page: string): string => seal(page, csp(), false);
 
 /** What the ready-made apps said about themselves before they had a SHORT line, and their short lines (0.37.1). */
 const OLD_SHORT: Record<string, string> = {
-  "Give every pound a job, log spending in a tap, and see what's left.": "Give every pound a job",
+  "Give every pound a job, log spending in a tap, and see what's left.": "Plan what your money is for",
   "Snap, say or search what you eat, and see what's left for today.": "See what's left to eat today",
   "Your sets, each with Flashcards, Learn, Test and Match.": "Flip, learn, test and match",
   "Tick off today's habits in one tap, and count the days since you quit.": "Tick off your habits each day",

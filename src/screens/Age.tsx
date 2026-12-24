@@ -1,7 +1,8 @@
-// The iPhone app asks a person's age once, before anything else. It is rated 13+ on the App Store, and Apple and
+// The iPhone app asks a person's age once, before anything else. Apple and
 // Anthropic both ask apps with AI in them to know roughly how old people are.
 //  - Under 13: the ready-made apps, with no AI and nothing shared.
-//  - 13 to 17: everything, with sharing how they use it off to start with (they can turn it on under You).
+//  - 13 to 17: the ready-made apps and what those look up, with no AI (Julian, 24 December 2026: adults only at launch; tooYoung in track.ts).
+//    Sharing how they use it is off to start with (they can turn it on under You).
 //  - 18 or over: as on the web link, but nothing is counted before they have been asked (ShareAsk in ui/consent.tsx).
 // The answer is kept on the phone. Its age group goes to our own server with each request (row 2.4 of tests/launch.md),
 // which keeps none of it; it is never counted (track.ts). The web link does not ask: its testers are known to Julian by
@@ -20,7 +21,7 @@ import { type Ages, askApple, stricter } from '../lib/age';
 import { blockAi, bootAi } from '../lib/ai';
 import { href } from '../lib/router';
 import { acceptTerms } from '../lib/terms';
-import { bootTracking, patchSettings } from '../lib/track';
+import { bootTracking, patchSettings, tooYoung } from '../lib/track';
 import { Slab, toast } from '../ui/kit';
 import { NATIVE } from '../config';
 import { MENUS } from '../lib/menus';
@@ -55,7 +56,7 @@ export function Age() {
   const settle = (age: Ages) => {
     sure.current = age;
     patchSettings({ age, seen: true, ...(age === 'adult' && SHARE_FIRST === 'adult' ? {} : { track: false, rec: false }) });
-    if (age === 'u13') blockAi(); // the page they come to says why (Ready.tsx)
+    if (tooYoung(age)) blockAi(); // the page they come to says why (Ready.tsx)
     bootTracking(); // starts only if sharing is on
     bootAi(); // the check whether this phone may use the AI waited for this answer; nothing is sent for under 13
   };

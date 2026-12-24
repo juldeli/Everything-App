@@ -13,7 +13,7 @@ import { wakeBuild } from './hold';
 import { shelfOn } from './match';
 import { readyOpen } from './plan';
 import { read, write } from './store';
-import { getSettings, silent } from './track';
+import { getSettings, silent, tooYoung } from './track';
 import { who } from './who';
 
 type Json = Record<string, unknown>;
@@ -33,6 +33,7 @@ async function post(body: Json, ms: number): Promise<Json | null> {
   // Under 13, or the iPhone app before it knows: nothing goes, the start-up check included (22 December 2026).
   if (silent()) return { ok: false, why: 'age' };
   // Asking whether this link may use AI sends nothing of theirs. Anything else needs their yes first (see consent.ts).
+  if (body.kind !== 'ping' && tooYoung()) return { ok: false, why: 'age' };
   if (body.kind !== 'ping' && !(await agreeToAi())) return { ok: false, why: 'consent' };
   // In the App Store version it goes without this phone's random name until they have said yes (22 December 2026, row 5.2 of
   // tests/launch.md). It still goes, because the answer also says which apps are switched off for everyone.
@@ -70,9 +71,9 @@ export function bootAi(): void {
   if (!AI_BUILDER || !code || silent()) return;
   // Start from the last answer for this link, so the first screen does not show the old buttons for a second and then
   // change under the person's thumb. The server's answer, a moment later, settles it.
-  allowed = lastSaid(code) ?? !noWord;
+  allowed = !tooYoung() && (lastSaid(code) ?? !noWord);
   heard.forEach((f) => f());
-  wakeBuild(); // an app that was being made when this one was last closed is what it opens on (lib/hold.ts)
+  if (!tooYoung()) wakeBuild(); // an app that was being made when this one was last closed is what it opens on (lib/hold.ts)
   void askAgain();
 }
 const lastSaid = (code: string): boolean | null => {
@@ -112,7 +113,7 @@ export function askAgain(): Promise<void> {
       whyNot = navigator.onLine === false ? 'network' : 'server';
       unheard(code);
     } else {
-      allowed = !silent() && r.ok === true && r.ai === true;
+      allowed = !silent() && !tooYoung() && r.ok === true && r.ai === true;
       whyNot = allowed ? '' : typeof r.why === 'string' ? r.why : 'server';
       write('ai-last', { code, ok: allowed });
       // The apps switched off for everyone (lib/off.ts). The server leaves the list out when it could not read it: the last one
@@ -146,7 +147,7 @@ function unheard(code: string): void {
 let watching = false;
 let noWord = false; // asked, and never yet answered
 export const aiOn = (): boolean => allowed;
-/** No AI on this device from now on (the iPhone app, for someone under 13). */
+/** No AI on this device from now on (the iPhone app, for someone too young for it). */
 export function blockAi(): void {
   allowed = false;
   heard.forEach((f) => f());

@@ -3,7 +3,7 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
-import { BORED, CODE_WAY, DESIGN, NATIVE, STORE, WAITS } from '../config';
+import { BORED, CODE_WAY, DESIGN, NATIVE, OURS, STORE, WAITS } from '../config';
 import { PAYS, payOn } from '../lib/plan';
 import { ownVersion } from './HaveIt';
 import { read, write } from '../lib/store';
@@ -71,6 +71,8 @@ import { modelIsOff } from '../lib/off';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
 import { match, shelfOn } from '../lib/match';
+import { oursAsBrief, plainly } from '../lib/ours';
+import { NOT_UNDER_18 } from './Ready';
 import { kept } from '../lib/kept';
 import { Percent, scriptAt } from '../lib/percent';
 import { clearPlan, drawn, dressPlan, placeRows, planBody, planFonts, planLeft, planMade, planName, planShare, planSteps, savePlan, writePlan } from '../lib/plans';
@@ -83,7 +85,7 @@ import { ClockInk, haptic } from '../lib/native';
 import { feels } from '../lib/feel';
 import { sfx } from '../lib/sound';
 import { saveTool } from '../lib/tools';
-import { getSettings, hideWords, patchSettings, track } from '../lib/track';
+import { getSettings, hideWords, patchSettings, track, MAKE_FROM } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
@@ -182,7 +184,7 @@ const LOST: Record<string, string> = {
   ai: STORE ? 'The AI could not make it this time. Try again.' : 'The AI could not write it this time. Try again.',
   no_code: 'This link cannot make new apps.',
   blocked: 'You can’t make new apps on this phone. The ones you have are kept.',
-  age: 'Making apps with the AI is for 13 and over.',
+  age: `Making apps with the AI is for ${MAKE_FROM} and over.`,
 };
 const BUILDING = STORE ? 'Making ' : 'Building '; // and the app's name
 const BUILT = STORE ? 'Made. ' : 'Built. ';
@@ -570,6 +572,13 @@ function InFont({ as = '', style, children }: { as?: string; style?: CSSProperti
  *  was when the phone was switched off, to go on from (lib/hold.ts). */
 // What the first step is told beside the wish: in the App Store version, the most questions it may write.
 const ASK: Record<string, unknown> = STORE ? { most: MOST_QS } : {};
+/** The one of ours that a wish plainly is, where it may be given to them. */
+const oursFor = (wish: string): ModelId | null => {
+  const id = plainly(wish);
+  return !id || needsCare(wish) || modelIsOff(id) || (PAYS && ownVersion(wish)) || (getSettings().age === 'teen' && NOT_UNDER_18.includes(id)) ? null : id;
+};
+/** The ready-made apps nearest to a wish, for the questions: our server then tells the AI what those already do, and not all thirty-two (make/trim.ts, nearAsk). */
+const nearTo = (wish: string): string[] => match(wish.split('\n')[0]).ids.slice(0, 2);
 export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFail }: { wish: string; quiet?: boolean; k?: string; from?: HeldBuild | null; onBack: () => void; onFail: (why: string) => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const said = quiet ? '' : wish; // the wish, as it is kept
@@ -651,6 +660,13 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
 
   const cols = (brief.imp || brief.first)?.fields || []; // what they may bring in, for the app that has to have room for it
   const run = (which: 'ask' | 'design' | 'code' | 'edit' | 'plan', r: Run, body: Record<string, unknown>) => {
+    // One of our own kinds and nothing else in their words: what the first step would say is on the phone (lib/ours.ts). Nothing is sent.
+    const plain = OURS && which === 'ask' && model.current.state !== 'none' && !Object.keys(body).some((k) => k === 'pick') ? oursFor(wish) : null;
+    if (plain) {
+      Object.assign(r, { state: 'done', text: oursAsBrief(plain), tries: 1, t0: Date.now(), again: false, cut: false, sent: undefined });
+      track('app_journey', { step: 'ours', model: plain });
+      return tick();
+    }
     r.state = 'run';
     r.text = '';
     r.tries += 1;
@@ -666,7 +682,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       r.again = again;
       r.text = t;
     };
-    void (DESIGN === 'plan' && which === 'plan' ? writePlan({ wish, ...body }, cols, heard, stop.current.signal) : send({ kind: which, wish, ...body }, (t) => void (r.text = t), stop.current.signal)).then((res) => {
+    void (DESIGN === 'plan' && which === 'plan' ? writePlan({ wish, ...body }, cols, heard, stop.current.signal) : send({ kind: which, wish, ...(which === 'ask' ? { near: nearTo(wish) } : {}), ...body }, (t) => void (r.text = t), stop.current.signal)).then((res) => {
       if (ended.current) return;
       if (!res.ok && res.why === 'network' && r.tries < 3 && (DESIGN === 'plan' || which !== 'edit')) return goOn(which, r, body);
       if (!res.ok) {
@@ -828,6 +844,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         if (ended.current) return;
         m.html = html;
         m.state = html ? 'ready' : 'none';
+        // Ours, and it could not be had: it is written for them after all, so the AI asks its questions first.
+        if (!html && OURS && ask.current.text === oursAsBrief(m.id as ModelId)) return run('ask', ask.current, ASK);
         const parts = html ? askable(m.id, featuresOf(html)) : []; // only real extras (lib/extras.ts)
         if (parts.length && !featQ.current && !leaderNamed(html, wish) && (where.current === 'look' || where.current === 'reading')) {
           featQ.current = {

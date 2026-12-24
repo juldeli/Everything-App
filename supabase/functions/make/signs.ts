@@ -808,7 +808,7 @@ export const minorsDoubt = (text: string): string =>
       return WIDE.some((re) => re.test(t)) && !hits(PROTECTS, t) && !minorsLine(line);
     })
     .join('\n')
-    .slice(0, 3000);
+    .slice(0, 24000); // every such line there can be: one that was cut off was written from and read by nobody (24 December 2026)
 
 // ---- certain, before any AI ----
 

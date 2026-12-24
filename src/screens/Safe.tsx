@@ -6,6 +6,7 @@ import { NATIVE } from '../config';
 import { AI_PHOTOS, ASKED, HOST, type HostRow } from '../lib/host';
 import { back } from '../lib/router';
 import { MENUS } from '../lib/menus';
+import { tooYoung } from '../lib/track';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn } from '../ui/kit';
 import { useCalmFrame } from './Journey';
@@ -25,7 +26,7 @@ const Row = ({ r }: { r: HostRow }) => (
 );
 
 export function SafeWords() {
-  const use = HOST.filter((r) => r.part === 'use');
+  const use = HOST.filter((r) => r.part === 'use' && !(tooYoung() && (r.op === 'ai' || r.op === 'food'))); // nothing goes to Claude for them
   const any = use.filter((r) => r.who === 'any');
   const own = use.filter((r) => r.who !== 'any');
   return (

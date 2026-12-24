@@ -38,7 +38,7 @@ export const CAN_CHANGE = {
 };
 /** Settings that change nothing a person's app does. */
 const INSIDE = {
-  'ai.asker': 'which AI asks the questions: off', 'ai.shortfix': 'shorter instructions when a fault is put right: off', 'ai.looks': 'how a new app is drawn: with depth, or flat', 'ai.shared': 'the same as shared_cache', 'ai.shared_cache': 'what the AI is sent, in another order: cheaper, the same words', 'ai.trim': 'shorter instructions for the same step', 'ai.outline': 'shorter instructions for the same step', 'ai.model': 'the model of the older builder, which the iPhone app does not have',
+  'ai.asker': 'which AI asks the questions: off', 'ai.asks': 'what the questions are told of our own apps: the nearest only: off', 'ai.drawings': 'the writer names a drawing it keeps in place of writing it again: off', 'ai.shortfix': 'shorter instructions when a fault is put right: off', 'ai.looks': 'how a new app is drawn: with depth, or flat', 'ai.shared': 'the same as shared_cache', 'ai.shared_cache': 'what the AI is sent, in another order: cheaper, the same words', 'ai.trim': 'shorter instructions for the same step', 'ai.outline': 'shorter instructions for the same step', 'ai.model': 'the model of the older builder, which the iPhone app does not have',
   'pass.key': 'the key a passed wish is signed with', 'test.code': "the lead's own word", 'test.until': "the last day of the lead's own word", 'keep.secret': 'who may read what helpers sent', 'plan': 'the older builder, which the iPhone app does not have',
 };
 /** Settings that could give more than there was on review day. Named here so that nobody forgets one: each has to go, or be fixed in the app, before review. */
@@ -118,7 +118,12 @@ for (const [age, name] of [['', 'before the age is known'], ['u13', `under ${YOU
 }
 for (const age of ['teen', 'adult']) {
   patchSettings({ age, invite: 'app-ios', track: false });
-  for (const [what, fn] of Object.entries(asks)) { const [n] = await quiet(fn); ok(`${age}, ${what}: it is asked`, n >= 1, `${n} sent`); }
+  for (const [what, fn] of Object.entries(asks)) {
+    const [n] = await quiet(fn);
+    // Under 18 there are look-ups and no AI, whatever our server would allow (24 December 2026).
+    const may = age === 'adult' || what === 'a look-up' || what === 'the start-up question';
+    ok(`${age}, ${what}: ${may ? 'it is asked' : 'nothing is sent'}`, may ? n >= 1 : n === 0, `${n} sent`);
+  }
 }
 // Jobs and look-ups.
 for (const job of AI_JOBS) same(`the job "${job}" is asked for`, (await quiet(() => Net.netAsk({ kind: 'ai', job, ask: 'x y' })))[0], 1);
@@ -177,7 +182,7 @@ same("the look-ups are our server's", Object.keys(LOOKUPS).sort(), [...table.mat
 const hosts = [...new Set([...net.matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})/g)].map((m) => m[1]))].filter((h) => !/anthropic|github\.io|news\.ycombinator/.test(h)).sort(); // the last is a link beside an answer, never asked
 same('and they are asked at these addresses and no others', [...new Set(Object.values(LOOKUPS).flatMap((l) => l.at))].sort(), hosts);
 const { AI_AGES, LOOKUP_AGES } = await load('/supabase/functions/_shared/who.ts');
-ok(`nobody under ${YOUNGEST} on our server either`, YOUNGEST === 13 && ![...AI_AGES, ...LOOKUP_AGES].includes('u13'), [...AI_AGES, ...LOOKUP_AGES]);
+ok(`nobody under ${YOUNGEST} on our server either`, YOUNGEST === 13 && AI_AGES.join() === 'adult' && !LOOKUP_AGES.includes('u13'), [...AI_AGES, ...LOOKUP_AGES]);
 part('lists: what is in the app and what is on our server', from);
 
 /* ---------- the settings and the notes ---------- */

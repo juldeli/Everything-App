@@ -19,7 +19,7 @@ Everything makes small apps for you. They open and run only inside Everything. S
 
 ## Who it is for
 
-Making an app is for people of 13 and over. Under 13, you can use the ready-made apps. If you are under 18, please read this with a parent or carer.
+Making an app is for people of 18 and over. Under 18, you can use the ready-made apps, and please read this with a parent or carer.
 
 ## An AI gets things wrong
 

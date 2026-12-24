@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.92.0';
+export const VERSION = '0.93.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -123,6 +123,9 @@ export const LIB = (NATIVE ? '' : LINK?.kept('lib', 'lib', ['1', '2', '3'], '0')
 // they answered is ticked off as it goes in. For everybody. On the web link ?wait=1 is the one he did not pick, a line that comes down over
 // their app, and ?wait=0 the one before both, for the tab until ?wait=2; src/pieces/Uncover.tsx.
 export const WAITS: '0' | '1' | '2' = NATIVE ? '2' : ((LINK?.kept('wait', 'wait', ['0', '1'], '2') || '2') as '0' | '1' | '2');
+// A wish that is only one of our own kinds ("a habit tracker") goes through on what the phone knows, with no AI (src/lib/ours.ts). ?ours=1 on the web link, for
+// the tab until ?ours=0, until Julian has picked it: the AI's two questions are not asked then.
+export const OURS = !NATIVE && LINK?.kept('ours', 'ours', ['1'], '0') === '1';
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
 export const PRIVACY_URL = SITE + 'privacy.html';

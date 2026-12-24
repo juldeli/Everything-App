@@ -505,6 +505,44 @@ def part_keys(b):
     say('keys: the box stands over the keyboard, the app over the box')
 
 
+def part_known(b):
+    """?ours=1: a wish that is only one of our own kinds goes from the box to the app with nothing sent to the AI; one that says more is asked about as ever"""
+    for words, name in (('a water tracker', 'Water'), ('subscriptions', 'Subscriptions')):
+        p = phone(b, query='?i=t-secret&ours=1')
+        begin(p, words)
+        looks = p.page.locator('.jn-look'); looks.nth(3).wait_for()
+        if OPT.get('to'): p.page.wait_for_timeout(1200); p.page.screenshot(path=f"{OPT['to']}/known-{name}-looks.png")
+        looks.nth(1).tap()
+        steps = []
+        for _ in range(12):
+            p.page.wait_for_timeout(900)  # timing: why: each step slides in, and which step it is cannot be known before
+            if p.page.locator('.ap-hosted, .ap-frame.is-loaded').count(): break
+            head = p.page.locator('.scr h1, .scr .jn-ask').first
+            steps.append(head.inner_text().strip() if head.count() else '')
+            if OPT.get('to'): p.page.screenshot(path=f"{OPT['to']}/known-{name}-{len(steps)}.png")
+            on = p.page.get_by_role('button', name=re.compile('^(No extras|Next|Done|Use this name|Keep this name|Open|Open it|Start|Continue|Go on)', re.I))
+            on = on if on.count() else p.page.locator('.scr-body button:visible')
+            on = on.first
+            if on.count(): on.tap()
+        else: fault('known', f'"{words}" never opened: {steps}')
+        p.page.wait_for_timeout(1500)  # timing: why: a late call to the AI would come in this time, and there must be none
+        if OPT.get('to'): p.page.screenshot(path=f"{OPT['to']}/known-{name}-open.png")
+        if p.to('make'): fault('known', f'"{words}" sent {[x.get("kind") for x in p.to("make")]} to the AI')
+        got = p.read('tools') or []
+        if len(got) != 1: fault('known', f'"{words}" left {len(got)} apps in the library')
+        if p.wrong: fault('known', f'"{words}": {p.wrong}')
+        say(f'known: "{words}" opened after {steps}, and the AI was sent nothing')
+        p.ctx.close()
+    for query, words in (('?i=t-secret&ours=1', 'a water tracker for hot days'), ('?i=t-secret', 'a water tracker')):
+        p = ours(b, query=query); begin(p, words)
+        p.page.locator('.jn-look').nth(3).wait_for()
+        asks = p.to('make', 'ask')
+        if len(asks) != 1: fault('known', f'"{words}" with {query} was asked about {len(asks)} times')
+        elif asks[0].get('near') != ['water']: fault('known', f'"{words}": the phone said {asks[0].get("near")} is near')
+        p.ctx.close()
+    say('known: with more in the words, or without the switch, the AI is asked as ever, and told which of ours is near')
+
+
 def part_off(b):
     """with no switch the build, and with ?cust=0 the old Customise, are the same to the pixel as in OLD"""
     if not S.OLD: return S.wait_for('off', 'OLD=, a build from before')

@@ -8,7 +8,7 @@
 // Before anything first leaves the phone, the person is asked once (consent.ts).
 import { NATIVE, NET_URL, STORE } from '../config';
 import { agreeToAi, agreeToLook } from './consent';
-import { silent, sourceName } from './track';
+import { silent, sourceName, tooYoung } from './track';
 import { who } from './who';
 import { fromThem, mayJob, mayLookUp } from './widest';
 
@@ -26,7 +26,7 @@ const num = (v: unknown): number | null => {
 
 /** One request to the server. Never throws. */
 export async function netCall(body: Json, ms = 45000): Promise<NetResult> {
-  if (silent()) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent
+  if (silent() || (body.kind !== 'web' && tooYoung())) return { ok: false, why: 'age' }; // under 13, or the age question not answered yet: nothing is sent. Under 18, nothing to the AI
   if (!(await (body.kind === 'web' ? agreeToLook() : agreeToAi()))) return { ok: false, why: 'consent' };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);

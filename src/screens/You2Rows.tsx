@@ -13,7 +13,7 @@ import { PAYS, payOn, plansHere, usePlan } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { read, useStore } from '../lib/store';
-import { SETTINGS0, type Settings, getSettings, patchSettings, setHelp, setTracking, sharing, track } from '../lib/track';
+import { SETTINGS0, type Settings, getSettings, patchSettings, setHelp, setTracking, sharing, track, tooYoung } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { sayRestore } from './PayV';
@@ -44,6 +44,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
   const looks = useLookPermission();
   const plan = usePlan();
   const young = s.age === 'u13'; // no AI and nothing shared, so there is nothing to switch
+  const noAi = tooYoung(s.age); // 13 to 17: no AI, but look-ups and sharing are theirs to switch
   const planName = plan.tier === 'year' ? 'Yearly' : plan.tier === 'month' ? 'Monthly' : STORE ? 'No plan' : 'Free';
   const groups: Group[] = [];
   if (PAYS && plansHere())
@@ -53,7 +54,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
     ]);
   const sounds: RowOf = { id: 'sounds', title: 'Sounds', icon: 'speaker', tint: '#ff2d55', on: s.sound, flip: (on) => patchSettings({ sound: on }) };
   if (STORE) {
-    if (!young)
+    if (!noAi)
       groups.push([
         {
           id: 'ai',
@@ -67,7 +68,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
       ]);
     groups.push([
       // A yes to Claude covers look-ups, so this one is there only while that is off (lib/consent.ts).
-      ...(!young && !ai ? [{ id: 'looks', title: 'Look-ups', icon: 'search', tint: '#30b0c7', why: 'What an app searches for goes to our own server.', on: looks, flip: setLookPermission }] : []),
+      ...(!young && (noAi || !ai) ? [{ id: 'looks', title: 'Look-ups', icon: 'search', tint: '#30b0c7', why: 'What an app searches for goes to our own server.', on: looks, flip: setLookPermission }] : []),
       ...(!young ? [{ id: 'share', title: 'Share how I use it', icon: 'chart', tint: '#007aff', why: 'Screens and buttons, never your words.', on: sharing(s), flip: setTracking }] : []),
       sounds,
     ]);
@@ -333,7 +334,7 @@ function WebSheets({ sheet, onClose }: { sheet: SheetId | null; onClose: () => v
           <p className="muted small">
             What you ask for goes to an AI (Claude), which writes your app. What you save in your apps stays on this phone, unless an app asks Claude something or looks something up for you.
           </p>
-        ) : s.age === 'u13' ? null : (
+        ) : tooYoung(s.age) ? null : (
           <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what.{s.track && !PREVIEW && ` It goes straight to ${MAKER}.`}</p>
         )}
         {gotIt}

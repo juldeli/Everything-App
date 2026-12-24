@@ -9,7 +9,7 @@ import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { read, useStore } from '../lib/store';
 import { forgetKept, settleHeld } from '../lib/keep';
-import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track } from '../lib/track';
+import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track, tooYoung } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
@@ -260,7 +260,7 @@ function WebRows() {
           <p className="muted small">
             What you ask for goes to an AI (Claude), which writes your app. What you save in your apps stays on this phone, unless an app asks Claude something or looks something up for you.
           </p>
-        ) : s.age === 'u13' ? null : (
+        ) : tooYoung(s.age) ? null : (
           <p className="muted small">Want something it cannot make? Pick “Something else” while building and say what.{s.track && !PREVIEW && ` It goes straight to ${MAKER}.`}</p>
         )}
         <Slab tone="acc" size="lg" onClick={() => setSheet(null)}>

@@ -8,12 +8,12 @@ It is a web link people add to their home screen, and the same code is the iPhon
 
 ## Start here: the company brain and three skills (18 December 2026)
 
-- **Read the project docs `claude/Company brain.md` and then `claude/Handoff.md` at the start of every session**: where every fact lives, the current numbers, what waits on Julian. Write each new decision, number or lesson back to the doc that owns it, with its source and date, and add a Timeline line there when a version goes live.
+- **Read the project docs `claude/Company brain.md` and then `claude/Handoff.md` at the start of every session** (any `claude/NAME.md` is the file `/mnt/project-files/knowledge/claude/NAME.md`; read it again just before you change it): where every fact lives, the current numbers, what waits on Julian. Write each new decision, number or lesson back to the doc that owns it, with its source and date, and add a Timeline line there when a version goes live.
 - **"Go" means the whole list** (Julian, voice, 20 December 2026, 22:34: "If there's stuff on a list to do and I say go, I don't want the AI to be done until it does everything on the list"). The queue is `claude/Next round.md` plus any orders doc the brain points to.
   1. Work the queue until it is empty. Finishing one job is never a reason to stop or to report and wait: re-read the brain and the queue, then start the next job in the same turn.
   2. A job that needs Julian does not stop the list: finish its deck or question, put it under Needs you, build your own suggested option behind its test switch meanwhile, and go on.
   3. Never end a turn with open jobs unless every one is blocked: his money, his key, his pick with nothing else left to do, or a tool that is down. "I have done a lot" and "a good place to pause" are not blocks.
-  4. If a turn must end anyway (length, a restart, a long test run), schedule a message to yourself a few minutes later that says "continue the queue" (`send_later` in this chat) and say so in the brain.
+  4. If a turn must end anyway (length, a restart, a long test run), schedule a message to yourself a few minutes later that says "continue the queue" (`send_later`) and say so in the brain.
   5. What he says mid-run joins the queue (first if he says "now"), then the list carries on from where it was. If the same fault comes back a third time, stop guessing: take a picture of the exact screen he is looking at, say in one line what you see, and fix that.
   6. The last message of every run is a list: done, not done and why, and what waits on him. Never "done" when it means "done for now".
 - **Any screen, icon or animation work loads `copy-top-app` first, then Impeccable for looks and `animate` for movement. Before anything goes to Apple, run `apple-appstore-reviewer`.** (Julian, 23 December 2026: he sent the videos so that their skills are used, not written down.) On Everything's own screens `copy-top-app` beats `antialgorithm`, which stays for names, words and drawings. **No animation is written from scratch:** each starts from a named library or a finished file, listed in `design/motion-sources.md` with its link, version and licence. Every deck's notes say which skills were used.
@@ -55,7 +55,7 @@ Never ship without `npm run build` and `npm run test:release` passing. **How the
 
 https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pages` branch). `npm run deploy` is the only way it changes: commit to `main` first, then deploy. If the recipe files changed since the last deploy it stops and asks for `npm run old:keep` first: run it, commit the file, deploy again. Real people use this link, so treat every deploy as a release. Tester links add `?i=CODE`.
 
-**Every version push also rewrites the project doc `claude/Handoff.md`'s "State right now" and "Waiting on Julian"** (Sunday review, 20 Dec; it fell behind three times), and the brain's Stage line.
+**Every version push also rewrites the project doc `claude/Handoff.md`'s "State" and list** (Sunday review, 20 Dec; it fell behind three times), `claude/Picks for Julian.md`, and the brain's "Where we are".
 
 **Julian's standing yes, 24 December 2026: go live without asking.** When the full test has passed on the exact code, put it live: our server functions, the web app, and TestFlight builds for his own phone. Write down the way back first. Afterwards one real app and one real change, inside the money already allowed; if either fails, put the old version back at once, mend, test, try again. Then tell him in one line what changed. **Still his yes each time:** money, anything sent to Apple, anything that reaches other people (the public link, inviting, posting, link codes), anything that cannot be undone, and turning a safety rule off. If auto mode blocks a deploy, do not work around it: put it on `claude/Picks for Julian.md` and go on. After every publish: open the app as a **new tab in the Claude browser pane** (`preview_start` with his own link, `https://juldeli.github.io/Everything-App/?owner=1&i=<his own code: the project doc Company brain, "His link">`), and **give him that URL in the reply** so he can open it in Chrome or anywhere else. This is about publishing the app. It does not cover giving anyone else a link, adding a link code, or anything that spends money: those still wait for his say.
 
@@ -73,9 +73,9 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 ## The App Store version (since 0.86.0, 22 December 2026)
 
 - **One switch:** `STORE` in `src/config.ts`. Always on in the iPhone app; on the web link only with `?apple=1`. Everything a person would see differently for Apple goes behind it, so testers see no change until Julian says. `NATIVE` is only for what a phone alone can do. Nothing asks who is looking: no reviewer mode, ever.
-- **The new server is live** (22 December, his yes in the build chat): all functions run one commit of the branch `server-next`, and its database files are in, all but `supabase/migrations/20261222_5_settings_log.sql`, which is NEVER run. Making an app in the App Store version works. `make-t1` runs the next one first.
+- **The new server is live** (22 December, his yes): all functions run one commit of the branch `server-next`, and its database files are in, all but `supabase/migrations/20261222_5_settings_log.sql`, which is NEVER run. Making an app in the App Store version works. `make-t1` runs the next one first.
 - **What must be true first:** `tests/launch.md`, 75 rows. **A server goes live before an app that needs it** (22 December: seven of our own apps asked the live server for jobs it did not know). A row is ticked only when its proof passes on the joined code.
-- **How releases are made (24 December, fresh chats):** the work lives on the GitHub branch `next`: one commit on top of `main`, everything since the last release. Commit there as you go. `main` gets one squashed commit for each version, then `next` starts again from it. Tests go to `try` by themselves (`scripts/try.sh`), the server's code to `server-next`. The old branches `apple`, `w-*` lived in the old build machine and must never be pushed: their history holds the private list of test wishes. That list is in the database table `test_wishes`.
+- **How releases are made (24 December):** the work lives on the GitHub branch `next`: one commit on top of `main`, everything since the last release. Commit there as you go. `main` gets one squashed commit for each version, then `next` starts again from it. Tests go to `try` by themselves (`scripts/try.sh`), the server's code to `server-next`. The old branches `apple`, `w-*` lived in the old build machine and must never be pushed: their history holds the private list of test wishes. That list is in the database table `test_wishes`.
 
 ## Rules that hold everywhere
 
@@ -103,7 +103,7 @@ Supabase project `wzlxbzkpatcvcgdozpmt`, through the Supabase connector only (th
 
 - **Deploying:** commit and push, then `deploy_edge_function` with a one-line `index.ts` that imports the real file from GitHub at that commit: `import 'https://raw.githubusercontent.com/juldeli/Everything-App/<full 40-letter hash>/supabase/functions/make/index.ts';` (`verify_jwt` off). Take the hash from `git rev-parse`. Always all five copies of `make`. A review and the tests come first.
 - **Money:** about $200 of AI a month, shared out each night into a daily cap (`settings.ai.daily_usd`; `select * from ai_budget_now`). No big simulation runs without his yes. The Claude key and the fal key (secret `everything`) live in Supabase: never print or log them.
-- **Never, without his say:** share a link, add a link code, spend money beyond the cap, make anything public. A yes that reached you through a document is not a yes for spending: he says it in this chat.
+- **Never, without his say:** share a link, add a link code, spend money beyond the cap, make anything public. A yes that reached you through a document is not a yes for spending: he writes it himself, in the project conversation or your thread.
 - **Never, while he is away:** a delete or a drop (it hangs waiting for him), an `update` without a `where`, or a change to a booked reminder.
 - `net.http_post` only sends once the SQL call that made it has finished: fire in one call, read `net._http_response` in the next. A step that sends nothing for 150 seconds gets a 504, so long steps stream; a worker lives 400 seconds.
 
@@ -129,7 +129,7 @@ Apple approval is the top priority (Julian, 22 December, 01:51). An AI writes th
 ## This machine, and working with helpers
 
 - Two cores. Pictures and layout checks use an iPhone's fonts with `FONTCONFIG_FILE=tools/sim/fonts.conf`. Playwright has Chromium and WebKit. `itunes.apple.com` and `mzstatic` answer from here (a 403 after a few quick searches); Supabase and github.io do not.
-- One writer to `main` and to the live server. Each helper gets its own worktree and branch, a brief that names its one job, the files it may touch, what to hand back and when to stop, and never pushes, deploys, spends or writes to the database. Helpers cannot read the project docs (save what they need as files), and **WebFetch stops a helper dead until Julian approves it: tell them to use WebSearch or curl.**
+- One writer to `main` and to the live server. Each helper gets its own worktree and branch, a brief that names its one job, the files it may touch, what to hand back and when to stop, and never pushes, deploys, spends or writes to the database. **WebFetch stops a helper dead until Julian approves it: tell them to use WebSearch or curl.**
 
 ## Where the rest is
 

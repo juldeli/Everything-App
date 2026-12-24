@@ -44,7 +44,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/native';
 import { useStore, write } from '../lib/store';
 import { getTools, removeTool, saveTool, useTools } from '../lib/tools';
-import { SETTINGS0, type Settings, patchSettings, setTracking, track, setHelp } from '../lib/track';
+import { SETTINGS0, type Settings, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
 import { I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
@@ -78,8 +78,8 @@ export function Home() {
   const { age } = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
   // In the App Store version (and on the three on trial, lib/first.ts) there is one first screen whatever the server says: it
   // says by its box when an app cannot be made just now, and is never swapped (lib/making.ts, 22 December 2026, rows 7.3 and
-  // 10.1). Under 13 there is no AI at all, so theirs is the ready-made apps.
-  const one = oneFirst() && age !== 'u13';
+  // 10.1). Somebody too young has no AI at all, so theirs is the ready-made apps.
+  const one = oneFirst() && !tooYoung(age);
   const lib = useLib(tools.length);
   const shelf = useShelf(tools.length === 0 && !ai && !one); // the ready-made apps, where there is no AI (Ready.tsx)
 

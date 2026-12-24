@@ -367,3 +367,7 @@ Every fault reported becomes a check that fails the build, never only a written 
 - 24 Dec: Quit: "Log an urge", the main button of the Urges page, did nothing (found by our own check once it looked at every button). Checked by `tests/apps.py` c16: a tap that changes nothing on the screen, in what is kept or in where the page stands
 - 24 Dec: Water: the note after a drink stood on "Drinks today" at an ordinary iPhone's height. Checked by `tests/streaks.py` SMALL, measured once the note has come to rest
 - 24 Dec: To Do in the dark: the band of "All" was pale, its title and + unreadable; Countdown: "1,460" ran out of its box. Checked by `tests/apps.py`
+- 24 Dec (a walk as Apple's reviewer): four broken pictures for the whole wait, in the iPhone app alone: its build left `choices` out and the wait shows them. Checked by `scripts/ios-check.mjs` (every picture the wait can ask for is in the build) and `tests/reviewer.py` ("broken picture" on every screen, and a stop on the wait itself)
+- 24 Dec (the same walk): Journal had Daylio's five mood words and Budget YNAB's line and labels. Our own words now; saved entries keep their numbers. Rule 5 in CLAUDE.md
+- 24 Dec: "are you an AI" was taken for an app to make. A question put to us is asked "What should it do?" on the phone, for nothing (`vague` in `src/lib/no.ts`, `npm run check`)
+- 24 Dec: a repair was sent at most 1,000 letters of what was wrong, so the faults after the fourth were never mended. 2,400 now (`scripts/server-check.mjs`)

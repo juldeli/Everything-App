@@ -17,7 +17,7 @@ import { planNote } from './native';
 import { type Bought, type Goods, type PlanId, dayOf, each, goodsAtOnce, noNotes, pretendState, remindAt, theShop } from './shop';
 import { read, remove, useStore, write } from './store';
 import { getTools } from './tools';
-import { silent, track } from './track';
+import { silent, track, tooYoung } from './track';
 
 /**
  * THE SWITCH. The lead writes true here, and nowhere else, when all of this is there: the two products in App Store Connect, the
@@ -40,7 +40,7 @@ export function payDemo(): boolean {
 }
 /** Whether plans exist on this device right now. Never under 13, nor in the iPhone app before it knows (row 5.2): no paywall,
  *  nothing locked, and the shop is never asked for anything. */
-export const payOn = (): boolean => PAYS && (LIVE || payDemo()) && !silent();
+export const payOn = (): boolean => PAYS && (LIVE || payDemo()) && !silent() && !tooYoung();
 /** Whether there are plans here for anybody, somebody under 13 among them, for whom "Your plan" says that none is needed (row 6.4). */
 export const plansHere = (): boolean => PAYS && (LIVE || payDemo());
 
