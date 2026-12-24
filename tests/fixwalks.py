@@ -16,6 +16,7 @@ os.environ.setdefault('PORT', '9041')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 said = lambda flag, usual='': next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{flag}=')), usual)
 ONLY, ENGINE, SHOTS = [x for x in said('only').split(',') if x], said('engine', 'chromium'), said('shots')
+import looks  # noqa: E402
 import sheets  # noqa: E402  the phone, the server of the pages, and what an app on it looks like
 from sheets import DIST, IOS, OPEN, PRO, ROOT, SE, app, page_of, tool  # noqa: E402
 
@@ -207,16 +208,14 @@ def part_careful(b):
     for way in (WEB, APPLE, PHONE):
         p = Phone(b, 'care, a change', way, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1>')})
         p.enter('aiapp001')
-        p.page.locator('.hb-change').click()
-        p.wait(400)
         words = 'count the days since I last cut myself'
-        p.page.locator('.k-sheet textarea').fill(words)
-        p.page.locator('.k-sheet .k-slab.is-acc').click()
-        p.wait(500)
+        looks.customise(p.page)
+        looks.say(p.page, words)
+        p.page.wait_for_function("() => [...document.querySelectorAll('a[href^=\"tel:\"]')].some((e) => getComputedStyle(e).visibility === 'visible')")
         if cared(p, 'a change'):
             p.tap_on('Back to the app', 900)
             p.ok(p.page.locator('.ap-frame').count() == 1, 'the way back does not lead to the app')
-            if way != WEB: p.ok(p.page.locator('.k-sheet textarea').count() == 1 and p.page.locator('.k-sheet textarea').input_value() == words, 'their words are not in the box any more')
+            p.ok(p.page.locator('.cu-box textarea').count() == 1 and p.page.locator('.cu-box textarea').input_value() == words, 'their words are not in the box any more')
         p.close()
     # An answer typed on the way.
     for way in (WEB, PHONE):
@@ -344,7 +343,7 @@ def part_words(b):
             if ask.startswith('What is your budget'): p.see('a-question')
         p.see('the-wait', 300)
         said_ = ' | '.join(heard)
-        for w in (['Pick a look and it starts', 'Making your app', 'Making Christmas Planner'] if apple else ['Pick a look and the build starts', 'Writing your app · 1 line', 'Building Christmas Planner']):
+        for w in (['Pick a look and it starts', 'Making your app', 'Making Christmas Planner'] if apple else ['Pick a look and the build starts', 'Writing your app · 1 line', 'Making Christmas Planner']):
             p.ok(w in said_, f'on the way it never says "{w}"')
         if apple:
             for h in heard:
@@ -619,7 +618,8 @@ def part_names(b):
         p.page.locator('.hb-gear').click()
         p.wait(600)
         if way != WEB: p.see('long-title')
-        for got in p.page.evaluate(CUT, '.k-sheet-head .h2'): p.ok(got['whole'], f'the title of its sheet: {got}')
+        p.page.wait_for_selector('.mn-name')  # drawn there since 23 December; the sheet's own title is only read out
+        for got in p.page.evaluate(CUT, '.mn-name'): p.ok(got['whole'], f'the title of its sheet: {got}')
         p.close()
         p = Phone(b, 'names', way, size, dark, make={'ask': asked(Q1), 'design': DRAWN, 'code': XBODY})
         p.wish('a Christmas planner', 1200)
@@ -716,7 +716,9 @@ NOW_AT = """() => { const t = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim
 
 
 def part_change(b):
-    """The app as it is, then the new one; one line; a bar that moves only when something has come; and nothing at all before the yes."""
+    """Made over the app since 23 December: their app stays in view, one line says what is going on, and nothing is said or sent before the yes. A phone
+    that was switched off meanwhile opens on the writing screen, where everything is as it was: the app as it is, then the new one; one line; a bar
+    that moves only when something has come."""
     at = re.search(r'<h1[^>]*>[^<]+</h1>', XMAS).group(0)
     edit = f'<<<<<<< SEARCH\n{at}\n=======\n{at.replace("</h1>", " two</h1>")}\n>>>>>>> REPLACE\n'
     for way, size, dark, yes in turns((WEB, SE, False, True), (APPLE, SE, False, True), (PHONE, PRO, True, True), (APPLE, PRO, False, False), (WEB, PRO, False, False)):
@@ -726,22 +728,40 @@ def part_change(b):
         def server(route):
             got = json.loads(route.request.post_data or '{}')
             p.sent.append(('make', got))
+            if got.get('kind') in ('pick-up', 'drop'): return route.fulfill(status=200, content_type='application/json', headers=OPEN, body=json.dumps({'ok': True, 'state': 'failed', 'why': 'none'}))
             held[got.get('kind')] = route
         p.ctx.route(re.compile('/functions/v1/make'), server)
         p.enter('xmasapp1')
-        p.tap_on('Customise', 600)
-        p.page.locator('.k-sheet textarea').first.fill('add two to the title')
-        p.page.locator('.k-sheet .k-slab').last.click()
+        looks.customise(p.page)
+        looks.say(p.page, 'add two to the title')
+        OVER = """() => { const h = document.querySelector('.cu-head h2'), r = h.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), v = (s) => [...document.querySelectorAll(s)].some((e) => getComputedStyle(e).visibility !== 'hidden' && e.getClientRects().length);
+          return { head: h.innerText.trim(), seen: !!top && (top === h || h.contains(top)), stage: v('.mk-stage, .mk-line, .mk-bar'), all: document.querySelector('.cu').innerText.replace(/\\s+/g, ' ').trim() }; }"""
+        if not yes:
+            p.page.wait_for_selector('.k-consent')
+            p.wait(1300)
+            s = p.page.evaluate(OVER)
+            p.ok(not p.to('make', 'edit') and not s['stage'] and not (s['seen'] and s['head'] == 'Making the change'), f'before the yes something was sent, or it says {s}')
+            p.page.locator('.k-sheet .k-slab.is-acc').first.click()
+            p.page.wait_for_selector('.k-consent', state='detached')
+        p.page.wait_for_selector('.cu-cover .aq-page.is-up')
+        for _ in range(30):
+            if p.to('make', 'edit'): break
+            p.wait(100)
+        p.ok(p.to('make', 'edit'), 'nothing was asked for')
+        s = p.page.evaluate(OVER)
+        p.ok(s['head'] == 'Making the change' and s['seen'] and not s['stage'], f'nothing has come yet, and it says "{s["head"]}"{", with the writing screen over it" if s["stage"] else ""}')
+        p.ok(not re.search(r'Reading|lines? written|Starting|Choosing its look|Checking', s['all']), f'it says more than one thing: "{s["all"][:200]}"')
+        f = p.page.query_selector('.cu-cover .aq-page.is-up').content_frame()
+        look = f.evaluate("() => ({ kit: !!window.UI || !!document.querySelector('style[data-kit]'), say: document.body.innerText.trim().slice(0, 60) })")
+        p.ok(look['kit'] and len(look['say']) > 10, f'their app is not in view, or without the kit: {look}')
+        p.ok(p.page.locator('.hb-name').inner_text().strip() == 'Christmas Planner' and p.page.evaluate(CUT, '.hb-name')[0]['whole'], 'the name over it is not whole')
+        p.see('a-change')
+        # Switched off now, and opened again: the writing screen, with everything it was held to.
+        held.clear()
+        p.page.reload()
+        p.page.wait_for_selector('.scr .mk-line')
         p.wait(1800)
         s = p.page.evaluate(NOW_AT)
-        if not yes:
-            p.ok(p.page.locator('.k-sheet').count() == 1, 'the question about the AI does not come')
-            p.ok(not s['line'] and s['bar'] is None and not s['clock'] and not re.search('reading|minute|written', s['body'], re.I), f'before the yes it says {s}')
-            p.page.locator('.k-sheet .k-slab.is-acc').first.click()
-            p.wait(1300)
-            s = p.page.evaluate(NOW_AT)
-            p.ok(s['clock'] in ('0s', '1s', '2s') and s['line'], f'after the yes: {s}')
-        p.ok(p.to('make', 'edit'), 'nothing was asked for')
         p.ok(s['line'] == 'Reading your app and what you asked for' and not s['bar'], f'nothing has come yet, and it says "{s["line"]}" with the bar at {s["bar"]}')
         p.ok(not s['card'] and s['body'].count('Reading') == 1 and not re.search(r'lines? written|Starting|Choosing its look', s['body']), f'it says more than one thing: "{s["body"][:200]}"')
         p.wait(2500)
@@ -752,7 +772,7 @@ def part_change(b):
         look = f and f.evaluate("() => ({ bg: getComputedStyle(document.querySelector('.ui-app') || document.body).backgroundColor, page: getComputedStyle(document.body).backgroundColor, kit: !!window.UI, say: document.body.innerText.trim().slice(0, 60) })")
         p.ok(t['title'] == 'Your app, as it is' and look and look['kit'] and len(look['say']) > 10, f'their app is not drawn, or without the kit: {t["title"]} {look}')
         for got in p.page.evaluate(CUT, '.scr .t-name .clip'): p.ok(got['whole'], f'the name at the top: {got}')
-        p.see('a-change')
+        p.see('a-change-gone-on-with')
         if 'edit' in held:
             held.pop('edit').fulfill(status=200, content_type='text/plain; charset=utf-8', headers=OPEN, body=edit)
             for _ in range(20):

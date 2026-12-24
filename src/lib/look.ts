@@ -3,6 +3,7 @@
 //   - a row id of spike_apps: a test app, fetched from the server (as public/try.html shows them one at a time);
 //   - the id of a ready-made app that ships inside the app (kit/models: calories, quit, habits…), loaded from the app
 //     itself, so it is always this version's;
+//   - hoops: the first game on the game kit;
 //   - all: every ready-made app, in the order each was brought up to the calorie standard.
 // Ready-made apps open with their example content (data-demo, as kit/build.py --demo does), unless the link has demo=0:
 // then they open as a new person sees them. Runs once at start-up, before anything is drawn, in place of the person's own
@@ -23,7 +24,7 @@ const ORDER: readonly ModelId[] = ['calories', 'quit', 'habits', 'periods', 'sle
  *  own, so the iPhone app, which has no look links, does not carry the list.) */
 export const ALL_MODELS: readonly ModelId[] = /* @__PURE__ */ (() => [...ORDER.filter((id) => MODEL_IDS.includes(id)), ...MODEL_IDS.filter((id) => !ORDER.includes(id))])();
 
-export type LookItem = { spike: string } | { model: ModelId };
+export type LookItem = { spike: string } | { model: ModelId } | { game: 'hoops' };
 
 /** What a look link names (the part after look=), in order and once each: up to forty test apps and ready-made apps. */
 export function lookItems(raw: string): LookItem[] {
@@ -36,6 +37,7 @@ export function lookItems(raw: string): LookItem[] {
   };
   for (const tok of raw.split(',').map((s) => s.trim().toLowerCase())) {
     if (/^[0-9a-f-]{36}$/.test(tok)) add(tok, { spike: tok });
+    else if (tok === 'hoops') add(tok, { game: 'hoops' });
     else if (tok === 'all') for (const id of ALL_MODELS) add(id, { model: id });
     else if ((MODEL_IDS as readonly string[]).includes(tok)) add(tok, { model: tok as ModelId });
   }
@@ -45,7 +47,24 @@ export function lookItems(raw: string): LookItem[] {
 /** A ready-made app's page with its example content on, the way kit/build.py --demo marks it. */
 export const withDemo = (html: string): string => html.replace(/<html\b([^>]*)>/i, (m, a: string) => (/\bdata-demo=/i.test(a) ? m : `<html${a} data-demo="1">`));
 
+// The first game on the game kit (23 December 2026; kit/games, kit/v1/game.js, Matter.js under MIT): only on a look link until Julian has played
+// it. The kit's game half goes in after the kit itself, which the phone writes in as the page opens. Asked in full, so the iPhone build never
+// goes looking for the files.
+async function gamePage(id: 'hoops'): Promise<string> {
+  if (import.meta.env.VITE_NATIVE === '1') return '';
+  const [page, engine, kit] = await Promise.all([
+    import('../../kit/games/hoops.html?raw').then((m) => m.default),
+    import('../../kit/v1/vendor/matter-0.20.0.min.js?raw').then((m) => m.default),
+    import('../../kit/v1/game.js?raw').then((m) => m.default),
+  ]);
+  return id === 'hoops' ? page.replace('<!--KIT-->', () => `<!--KIT-->\n<script data-kit-game>\n${engine}\n${kit}\n</script>`) : '';
+}
+
 async function pageFor(item: LookItem, demo: boolean): Promise<{ html: string; wish: string } | null> {
+  if ('game' in item) {
+    const page = await gamePage(item.game);
+    return page ? { html: page, wish: conceptOf(page).idea } : null;
+  }
   if ('model' in item) {
     const page = await loadModel(item.model);
     if (!page) return null;
@@ -70,7 +89,7 @@ export async function bootLook(): Promise<number> {
         if (isPlan(kept)) await needPlans();
         const html = isPlan(kept) ? drawn(kept) : closeOf(pageOf(p.html));
         if (!html) return null;
-        const tid = 'model' in item ? 'lk' + item.model : 'lk' + item.spike.replace(/-/g, '').slice(0, 10);
+        const tid = 'game' in item ? 'lk' + item.game : 'model' in item ? 'lk' + item.model : 'lk' + item.spike.replace(/-/g, '').slice(0, 10);
         const t = checkTool({
           v: 1,
           id: tid,

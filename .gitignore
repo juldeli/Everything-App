@@ -7,3 +7,5 @@ tests/shots
 __pycache__
 dist-ios
 *.tsbuildinfo
+dist-tester
+dist-ios-plan

@@ -10,6 +10,7 @@ import base64, json, os, pathlib, re, sys, time
 
 os.environ.setdefault('PORT', '9111')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import looks as L  # noqa: E402
 import pay  # noqa: E402
 import plans2  # noqa: E402
 import privacy  # noqa: E402
@@ -45,15 +46,13 @@ word = lambda p: re.sub(r'\s+', ' ', p.page.locator('.hb-change').evaluate("(b) 
 WHERE = "() => Object.fromEntries(['.hb-name', '.hb-cap', '.hb-change', '.hb-gear', '.hb-home', '.ap-wrap'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [s, [r.left, r.top, r.width, r.height].map((x) => Math.round(x * 10) / 10)]; }))"
 
 
-def fix(p, words='it should say Eggs', then="() => location.hash.startsWith('#/t/') && !!document.querySelector('.ap-frame')"):
-    p.page.locator('.hb-change').click()
-    p.page.wait_for_selector('.k-sheet textarea')
-    p.page.locator('.k-sheet textarea').fill(words)
-    p.page.locator('.k-sheet .k-slab.is-acc').click()
+def fix(p, words='it should say Eggs', then=L.MADE):
+    """Said in Customise, with the app above it. `then`: until this; the sheet is closed once the app is put right."""
+    L.customise(p.page)
+    L.say(p.page, words)
     if then:
-        p.page.wait_for_function("() => !location.hash.startsWith('#/t/')", timeout=6000)
         p.page.wait_for_function(then, timeout=30000)
-        p.wait(900)
+        if then == L.MADE: L.close(p.page)
 
 
 def shot(p, name, size, dark):
@@ -100,15 +99,14 @@ def part_sheet(browser):
     for size in (SE, PRO):
         for dark in (False, True):
             p = first(browser, size, dark, page=ideas)
-            p.page.locator('.hb-change').click()
-            p.page.wait_for_selector('.k-sheet textarea')
-            p.wait(500)
-            text = p.text('.k-sheet')
-            if 'What is not right?' not in text or 'What should change?' in text: fault('sheet', f'the question is: {text[:120]}')
-            if p.page.locator('.k-sheet .ap-idealist').count() or 'tap an idea' in text: fault('sheet', 'there is something else to choose from')
+            L.customise(p.page)
+            if L.heading(p.page) != 'What is wrong?': fault('sheet', f'the question is: {L.heading(p.page)}')
+            box = p.page.locator('.cu-box textarea')
+            if (box.get_attribute('placeholder'), box.get_attribute('aria-label')) != ('Say what is wrong', 'What is wrong?'): fault('sheet', f'its box says "{box.get_attribute("placeholder")}", and "{box.get_attribute("aria-label")}" to somebody who cannot see it')
+            if p.page.locator('.cu .aq-tile').count() or p.page.locator('.k-sheet').count(): fault('sheet', 'there is something else to choose from')
             shot(p, 'the sheet', size, dark)
             p.done('sheet')
-    say('sheet: one question, "What is not right?", and nothing else to choose from')
+    say('sheet: one question, "What is wrong?", and nothing else to choose from')
 
 
 def part_fixed(browser):
@@ -143,7 +141,7 @@ def part_fixed(browser):
 
 def part_not(browser):
     """A fix that does not fit, is turned down, is stopped or finds no signal is not used up."""
-    lost = "() => !!document.querySelector('.mk .k-empty') || (!location.hash.startsWith('#/t/') && !document.querySelector('.mk-line, .mk-status, .mk-bar'))"
+    lost = "() => [...document.querySelectorAll('.cu-make .k-empty')].some((e) => getComputedStyle(e).visibility === 'visible')"  # it says so on its own page, over the app
     for name, w in (('does not fit', served(edit='<<<<<<< SEARCH\nnot in it\n=======\nx\n>>>>>>> REPLACE\n')), ('is turned down', served(safe=False)), ('is refused', lambda b: {'ok': False, 'why': 'declined'})):
         p = first(browser, writer=w)
         try: fix(p, then=lost)
@@ -157,10 +155,10 @@ def part_not(browser):
     p = first(browser, writer=lambda b: time.sleep(0.1) or {'ok': False, 'why': 'busy'})
     fix(p, then=None)
     p.page.wait_for_function("() => location.hash.includes('make')")
-    p.page.locator('.scr-top .k-icon').first.click()
-    p.page.wait_for_selector('.ap-frame')
-    p.wait(900)
-    if p.page.locator('.k-sheet').count(): p.page.keyboard.press('Escape')
+    p.page.locator('.cu-head [aria-label="Stop"]').click()
+    L.made(p.page)
+    if p.page.locator('.cu-box textarea').input_value() != 'it should say Eggs': fault('not', 'stopped, the words they said are gone from the box')
+    L.close(p.page)
     if p.store('plan-demo-changes') or word(p) != 'Not quite right?': fault('not', 'a fix that was stopped is used up')
     p.done('not')
     say('not: a fix that does not fit, is turned down, refused or stopped leaves the words where they were')
@@ -178,13 +176,13 @@ def part_own(browser):
 
 
 def part_off(browser):
-    """With plans off the strip and the sheet are, to the pixel, what they were."""
+    """With plans off the strip and the sheet are, to the pixel, what they were. (The old sheet itself, so with ?cust=0: Customise has a look of its own since.)"""
     if not BASE: return print('  left out: BASE is not given, a build from before this', flush=True)
     pay.serve(BASE, ready.PORT + 3)
     class Off(pay.Phone):
         def link(self, at=''): return '?i=test-link' + self.sw + ('#/' + at if at else '')
     pics, n = {}, 0
-    for sw in ('', '&apple=1'):
+    for sw in ('&cust=0', '&cust=0&apple=1'):
         for size in (SE, PRO):
             for dark in (False, True):
                 for which in ('was', 'now'):
@@ -204,7 +202,7 @@ def part_off(browser):
                     finally: ready.BASE = old
                 for i, what in enumerate(('the strip', 'the sheet')):
                     n += 1
-                    if pics['was'][i] != pics['now'][i]: fault('off', f'{what} differs from before, {size[0]}{", dark" if dark else ""}{", App Store version" if sw else ""}')
+                    if pics['was'][i] != pics['now'][i]: fault('off', f'{what} differs from before, {size[0]}{", dark" if dark else ""}{", App Store version" if "apple" in sw else ""}')
     say(f'off: {n} pictures with plans off, the same to the pixel as before')
 
 

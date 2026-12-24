@@ -43,7 +43,8 @@ ROOT = S.ROOT
 OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
 ONLY = [x for x in OPT.get('only', '').split(',') if x]
 OLD = S.OLD
-Q = '?i=t-secret&feel=wait,reveal'
+OWN = '?i=t-secret&wait=0'  # the older wait, which these two were made over: everybody's is pieces/Uncover.tsx since 23 December 2026, and tests/uncover.py tests that
+Q = OWN + '&feel=wait,reveal'
 # The font asks who is asking (a sealed frame has no address of its own), and the live site answers everybody.
 S.Quiet.end_headers = lambda h: (h.send_header('access-control-allow-origin', '*'), super(S.Quiet, h).end_headers())[1]
 
@@ -133,7 +134,7 @@ def clock_room(p, on=True):
     p.ctx.new_cdp_session(p.page).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': top, 'topMax': top, 'bottom': foot, 'bottomMax': foot, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
 
 
-def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), font=None, colour=None, name=None):
+def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), font=None, name=None):
     """From the box to the wait. picks: which options of each question; None: its own words for no answer."""
     pg = p.page
     p.go('make?k=' + str(time.time_ns()))
@@ -146,7 +147,7 @@ def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), 
     pg.locator('.jn-look').nth(3).wait_for()
     pg.locator('.jn-look').nth(look).click()
     answer(p, picks)
-    keep(p, font, colour, name)
+    keep(p, font, name)
 
 
 def answer(p, picks):
@@ -161,11 +162,11 @@ def answer(p, picks):
         pg.wait_for_function("(h) => (document.querySelector('.jn-ask') || {}).innerText !== h", arg=head)
 
 
-def keep(p, font=None, colour=None, name=None):
+def keep(p, font=None, name=None):
     pg = p.page
     pg.wait_for_function("() => [...document.querySelectorAll('.jn-ask')].some((h) => /Pick its font|Where did you find us/.test(h.innerText))")
     if 'Where did you find us' in pg.locator('.jn-ask').inner_text(): pg.locator('.jn-none').click()  # only with the plans on
-    for head, own, pick in (('Pick its font', 'Keep its own', font), ('Pick its colour', 'Keep its own', colour), ('What should it be called?', 'Keep it', name)):
+    for head, own, pick in (('Pick its font', 'Keep its own', font), ('What should it be called?', 'Keep it', name)):
         pg.wait_for_function("(n) => [...document.querySelectorAll('.jn-ask')].some((h) => h.innerText.trim() === n)", arg=head)
         if pick is None: pg.get_by_role('button', name=own, exact=True).click()
         else: pg.locator('.jn-font, .jn-look').nth(pick).click()
@@ -835,7 +836,7 @@ def part_same(b):
     for q in ('?i=t-secret', Q):
         p = xmas(b, query=q, hold=())
         p.make['code'] = code_of('xmas')
-        to_wait(p, picks=((0, 2), (1,)), font=1, colour=2, name=1)
+        to_wait(p, picks=((0, 2), (1,)), font=1, name=1)
         p.page.wait_for_function("() => location.hash.startsWith('#/t/')", timeout=90000)
         if q == Q:
             p.page.wait_for_selector('.ap-reveal.is-feel', timeout=9000)
@@ -865,7 +866,7 @@ def part_same(b):
 def part_with(b):
     code = code_of('xmas')
     for q, wait, rv in (('&feel=wait,reveal&apple=1', True, True), ('&feel=1&pay=1', True, True), ('&feel=wait,reveal&first=a', True, True), ('&feel=wait', True, False), ('&feel=reveal', False, True), ('&feel=wait&pay=1', True, False)):
-        p = xmas(b, query='?i=t-secret' + q)
+        p = xmas(b, query=OWN + q)
         p.page.add_init_script(SEEN)
         p.page.reload(); p.page.wait_for_selector('#app .scr')
         to_wait(p, picks=((0, 1), (0,)))
@@ -1068,7 +1069,7 @@ def part_off(b):
         def fixed(p, ms):  # from here on time goes only as told
             p.page.clock.pause_at(datetime(2026, 12, 22, 12, 7)); p.page.clock.run_for(ms)
         mk = {'ask': ask_lines('xmas', qs=LATER), 'design': design_of('xmas')}
-        p, ctx = still_page(b, base, '?i=t-secret', size, mk, ('code',), steady=True)
+        p, ctx = still_page(b, base, OWN, size, mk, ('code',), steady=True)
         p.page.wait_for_timeout(300)
         p.go('make?k=1'); p.page.locator('.mk-box textarea').fill('a planner for Christmas'); p.page.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
         p.page.locator('.jn-look').nth(3).wait_for()
@@ -1081,15 +1082,15 @@ def part_off(b):
         fixed(p, 800); shot('the wait', p)
         f.push(code[:20000]); p.page.wait_for_timeout(250); p.page.clock.run_for(900); shot('the wait, half way', p)
         ctx.close()
-        p, ctx = still_page(b, base, '?i=t-secret', size, {'ask': ask_lines('xmas', name='French Flashcards', qs=OURS, must=['Sets'], model='flashcards', sort='learning')}, ('edit',), steady=True)
+        p, ctx = still_page(b, base, OWN, size, {'ask': ask_lines('xmas', name='French Flashcards', qs=OURS, must=['Sets'], model='flashcards', sort='learning')}, ('edit',), steady=True)
         to_wait(p, 'something for my French words', picks=((0, 1), (0, 1, 2))); feed(p, 'edit'); p.page.wait_for_timeout(1200)
         fixed(p, 4000); shot('the wait of one of our own', p)
         ctx.close()
-        p, ctx = still_page(b, base, '?i=t-secret&design=b', size, {'ask': ask_lines('xmas', name='Christmas Pot')}, ('plan',), steady=True)
+        p, ctx = still_page(b, base, OWN + '&design=b', size, {'ask': ask_lines('xmas', name='Christmas Pot')}, ('plan',), steady=True)
         to_wait(p); f = feed(p, 'plan'); f.push(text[:len(text) // 2]); p.page.wait_for_timeout(1200)
         fixed(p, 900); shot('the wait of a described one', p)
         ctx.close()
-        p, ctx = still_page(b, base, '?i=t-secret&pay=1', size, {**mk, 'ask': ask_lines('xmas'), 'code': code}, (), steady=True)
+        p, ctx = still_page(b, base, OWN + '&pay=1', size, {**mk, 'ask': ask_lines('xmas'), 'code': code}, (), steady=True)
         to_wait(p)
         p.page.wait_for_selector('.ap-reveal', timeout=60000); p.page.wait_for_selector('.ap-frame.is-loaded'); p.page.wait_for_timeout(2500)
         fixed(p, 4000); shot("today's reveal", p)
@@ -1199,12 +1200,12 @@ def film(b, out):
     code, mk = code_of('xmas'), {'ask': ask_lines('xmas'), 'design': design_of('xmas')}
     which = OPT.get('which', 'today,wait,reveal').split(',')
     if 'today' in which:
-        f = Film(b, 'today', out, '?i=t-secret', mk, ('code',))
+        f = Film(b, 'today', out, OWN, mk, ('code',))
         to_wait(f.h); c = feed(f.h); f.p.wait_for_timeout(1500)
         c.push(code[:15000]); f.p.wait_for_timeout(600)
         f.hold(); f.wait(1.6); f.still('wait-0-today')
         f.ctx.close()
-        f = Film(b, 'today', out, '?i=t-secret&pay=1', {**mk, 'code': code}, ())
+        f = Film(b, 'today', out, OWN + '&pay=1', {**mk, 'code': code}, ())
         to_wait(f.h, picks=((0, 1), (0,)))
         f.p.wait_for_selector('.ap-reveal', timeout=60000); f.p.wait_for_selector('.ap-frame.is-loaded'); f.p.wait_for_timeout(3500)
         f.still('reveal-0-today-with-pay')

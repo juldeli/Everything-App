@@ -14,7 +14,7 @@
     ['sushi', 'sushi'], ['paella|risotto', 'paella'], ['curry|stew|chilli con|casserole|tagine|goulash|soup', 'stew'],
     ['burrito|wrap', 'burrito'], ['taco|fajita|quesadilla', 'taco'], ['burger', 'burger'], ['pizza', 'pizza'],
     ['sandwich|toastie|sub\\b|panini|blt', 'sandwich'], ['bagel', 'bagel'], ['croissant|pastry', 'croissant'],
-    ['pancake|crepe', 'pancakes'], ['waffle', 'waffle'], ['porridge|oat|granola|cereal|muesli|weetabix', 'cereal'],
+    ['pancake|crepe', 'pancakes'], ['waffle', 'waffle'], ['berr\\w* porridge|porridge.*berr', 'blueberries'], ['overnight oat', 'honey'], ['porridge|oat|granola|cereal|muesli|weetabix', 'cereal'],
     ['salad|greens|lettuce|spinach|kale', 'salad'], ['egg|omelette|frittata', 'egg'], ['toast|bread|baguette|roll\\b|sourdough', 'bread'],
     ['chicken|turkey|wings', 'chicken'], ['steak|beef|lamb|pork|mince|sausage|bacon|ham\\b', 'steak'],
     ['salmon|cod|tuna|fish|prawn|haddock|mackerel', 'fish'], ['rice|biryani|pilau', 'rice'], ['potato|chips|fries|jacket', 'potato'],

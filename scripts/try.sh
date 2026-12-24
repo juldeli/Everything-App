@@ -3,7 +3,10 @@
 # on top of main, with none of this branch's history (which must never be published: CLAUDE.md, the App Store version), waits, and brings
 # back what every part said.
 #
-#   bash scripts/try.sh            sends, waits, prints the summary and puts everything into /tmp/try
+#   bash scripts/try.sh            the parts that what has changed can touch, on the iPhone's engine (npm run test:changed): sends, waits, prints
+#                                  the summary and puts everything into /tmp/try
+#   RELEASE=1 bash scripts/try.sh  every part, once for each version, on the very code that goes out (npm run test:release)
+#   bash scripts/try.sh --list     sends nothing: which parts it would be
 #   bash scripts/try.sh --look     sends nothing: fetches what the last one said
 #   bash scripts/try.sh --no-wait  sends, and comes back at once
 #   ONLY="shell-webkit feelb" bash scripts/try.sh ...   those parts alone: what failed, once it is mended
@@ -16,11 +19,17 @@ fetch() {
   git archive refs/remotes/origin/test-results | tar -x -C /tmp/try
   cat /tmp/try/summary.txt
 }
-[ "${1:-}" = --look ] && { fetch; exit 0; }
+case "${1:-}" in
+  --look) fetch; exit 0 ;;
+  --list) python3 tests/speed.py "$([ -n "${RELEASE:-}" ] && echo full || echo changed)"; exit 0 ;;
+  '' | --no-wait) ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
+esac
+python3 tests/speed.py guard || { echo "Put that right first."; exit 1; }
 ! git grep -lE "^(<<<<<<< (HEAD|w-|apple)|>>>>>>> (w-|apple|origin))" HEAD -- src kit supabase scripts tests || { echo "A join was not finished in the files above."; exit 1; }
 git diff --quiet HEAD || { echo "Commit first: only what is committed is tried."; exit 1; }
 git fetch -q origin main
-c=$(git commit-tree "HEAD^{tree}" -p origin/main -m "To be tried: $(git log -1 --format=%s)" ${ONLY:+-m "ONLY: $ONLY"})
+c=$(git commit-tree "HEAD^{tree}" -p origin/main -m "To be tried: $(git log -1 --format=%s)" ${ONLY:+-m "ONLY: $ONLY"} ${RELEASE:+-m "RELEASE: $(node -p "require('./package.json').version")"})
 git push -q -f origin "$c:refs/heads/try"
 echo "Sent $c ($(git rev-parse --short HEAD) here)."
 [ "${1:-}" = --no-wait ] && exit 0

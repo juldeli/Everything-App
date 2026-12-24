@@ -241,7 +241,7 @@ def part_rows(b):
             p = Phone(b, address=f'?i=test-link&{q}&you={v}#/you', seed={**library(*FOUR), **more})
             if not p.wait('.scr.you, .y2 .y2-row'): continue
             p.page.wait_for_timeout(700)
-            rows, foot = [r for r in p.js(ROWS) if r['t'] != 'All your mini apps'], p.js(FOOT)  # a button in one, a row in the others: it is looked for by itself below
+            rows, foot = p.js(ROWS), p.js(FOOT)
             sheets, tells = {}, {}
             store = 'apple' in q
             for r in rows:
@@ -276,8 +276,7 @@ def part_rows(b):
             version = re.search(r'Version [\d.]+', was['all'])
             yes(version and version.group(0) in now['all'], f'{at} does not say {version and version.group(0)}')
             yes(f'{len(FOUR)}' in now['all'] and 'Your apps' in now['all'], f'{at} does not say how many apps there are')
-            if 'App Store' in what: yes('All your mini apps' in now['all'], f'{at} has no way to "All your mini apps"')
-            else: yes('All your mini apps' not in now['all'], f'{at} offers a list that is not there')
+            yes('All your mini apps' not in now['all'], f'{at} offers a list that is not there: the library is the list (23 December 2026)')
     # The permission asks, and only a yes turns it on; off takes it back at once, and nothing goes anywhere.
     for v in ('1', '2'):
         p = Phone(b, address=f'?i=test-link&apple=1&you={v}#/you', seed={**library(*FOUR), 'ai-ok-3': False})
@@ -483,14 +482,14 @@ WATCH = """() => { window.__x = []; const t0 = performance.now(); const f = () =
 
 
 def part_pages(b):
-    names = {'All your mini apps': ('mine', 'what each can use'), 'How your apps are kept safe': ('safe', 'A mini app can use what you save in it'), 'Terms of Use': ('terms', 'These are the terms between you and us'), 'Content rules': ('rules', 'These are the things it does not make')}
+    names = {'How your apps are kept safe': ('safe', 'A mini app can use what you save in it'), 'Terms of Use': ('terms', 'These are the terms between you and us'), 'Content rules': ('rules', 'These are the things it does not make')}
     for v in ('1', '2'):
         p = Phone(b, address=f'?i=test-link&apple=1&you={v}#/you', seed={**library(*FOUR), 'you-count': 4})
         p.wait('.y2-row'); p.quiet()
         at = f'?you={v}: '
         inside = lambda: p.js("() => location.hash.includes('in=')")
         for title, (id, words) in names.items():
-            sel = f'.y2-row:has(.r-title:text-is("{title}")), .y2-two > :text-is("{title}")'
+            sel = f'.y2-row:has(.r-title:text-is("{title}"))'
             p.page.locator(sel).first.scroll_into_view_if_needed()
             p.js(WATCH); p.page.locator(sel).first.tap(); p.wait('.y2-in')
             p.page.wait_for_timeout(950)

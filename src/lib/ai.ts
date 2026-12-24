@@ -4,7 +4,7 @@
 // arrives the app behaves exactly as if there were no AI. Whatever comes back is cleaned by
 // cleanPlan() before anything is built from it.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE } from '../config';
+import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE, TESTER } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
@@ -56,6 +56,14 @@ async function post(body: Json, ms: number): Promise<Json | null> {
   }
 }
 
+/* What a TestFlight phone says at each start beside its question, and what it hears (23 December 2026): the name they gave, and a message from Julian
+   (pieces/TesterSheets.tsx). It goes only with this phone's random name, so after their yes to the AI. */
+export type Hello = { ask?: boolean; paused?: boolean; say?: string; id?: number };
+const helloSays = (): Json => ({ ...(typeof read<string | null>('tester-name', null) === 'string' ? { name: read<string>('tester-name', '') } : {}), seen: read<number>('tester-seen', 0) });
+function helloHears(t: unknown): void {
+  if (t && typeof t === 'object') write('tester', t);
+}
+
 /** Asked at start-up: may this link use AI? In the iPhone app it waits for the age question (Age.tsx asks it then). */
 export function bootAi(): void {
   const code = getSettings().invite;
@@ -93,8 +101,9 @@ export function askAgain(): Promise<void> {
   const code = getSettings().invite;
   if (!AI_BUILDER || !code || silent()) return Promise.resolve();
   // 25 seconds, as long as a slow line needs: after eight it said that no app could be made, and one could (22 December 2026).
-  asking ||= post({ kind: 'ping' }, 25000).then((r) => {
+  asking ||= post({ kind: 'ping', ...(TESTER ? helloSays() : {}) }, 25000).then((r) => {
     asking = null;
+    if (TESTER) helloHears(r?.tester);
     mute = !r;
     // Nothing back is not a no (22 December 2026). One missed answer, in a lift or on a bad day for the server, used to take the
     // box, the ideas and Customise away until the app was closed. A server that could not look it up has not said no either,
@@ -169,6 +178,7 @@ const PASSES: Record<string, [why: string, then: string]> = {
   unread: ['It could not be checked just now, so nothing has been made.', 'it tries again by itself'], // the App Store version reads a wish first
   off: ['Making new apps is paused for now.', 'it tries again by itself'],
   budget: ['The AI has done all it can for today.', 'it starts again tomorrow'],
+  credit: ['This one is taking longer than usual. We’ll make it as soon as we can.', 'it tries again by itself'], // the AI's credit is used up (23 December 2026)
   code_limit: [STORE ? 'No more new apps can be made today.' : 'You have used today’s builds.', 'it starts again tomorrow'],
   device_limit: ['That is all the apps this phone can make today.', 'it starts again tomorrow'],
   // Eight wishes turned down within an hour, in the App Store version (functions/_shared/limits.ts, row 3.3 of tests/launch.md).
@@ -179,6 +189,7 @@ export const passes = (why: string): boolean => why in PASSES;
 /** `of`: a wish; an app they were answering questions about; or a change to one they have. */
 export function whyNow(why: string, of: 'wish' | 'answers' | 'change'): string {
   const [first, then] = PASSES[why] || PASSES.server;
+  if (why === 'credit') return `${first} ${of === 'change' ? 'Your app works as it did.' : readyOpen() ? 'The apps you have still work, and some others open.' : 'The apps you have still work.'}`;
   const kept = of === 'answers' ? 'Your answers are kept' : 'What you asked for is kept';
   const still = of === 'change' ? 'Your app works as it did.' : !readyOpen() ? '' : shelfOn() ? 'Some apps still open.' : 'The apps you have still work.';
   return `${of === 'answers' && why === 'network' ? 'It lost the connection.' : first} ${kept}, and ${then}. ${still}`.trim();

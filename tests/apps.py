@@ -155,6 +155,10 @@ CORNERS = r"""
     if (!fill) continue;
     { let o = 1; for (let a = el; a; a = a.parentElement) o *= +getComputedStyle(a).opacity; if (o < 0.05) continue; }
     const rad = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => Math.min(parseFloat(cs[k]) || 0, r.height / 2));
+    // the page itself coming up over a coloured top, edge to edge: round above, and there is nothing under it (23 December 2026)
+    if (r.width >= innerWidth - 1 && rad[0] === rad[1] && rad[0] >= 20 && !rad[2] && !rad[3]) continue;
+    // and a coloured top that comes down over the page from above, the same the other way up
+    if (r.width >= innerWidth - 1 && r.top <= 1 && rad[2] === rad[3] && rad[2] >= 20 && !rad[0] && !rad[1]) continue;
     if (Math.max(...rad) >= 8 && Math.min(...rad) < 2) bad.push((el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName.toLowerCase()) + ' ' + rad.map(Math.round).join('/'));
   }
   return [...new Set(bad)];

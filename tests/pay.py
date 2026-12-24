@@ -19,6 +19,7 @@ import ast, atexit, datetime, json, os, pathlib, re, shutil, subprocess, sys, te
 
 os.environ.setdefault('PORT', '8911')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import looks  # noqa: E402
 import native  # noqa: E402  (the phone's shell, stood in for)
 import ready  # noqa: E402
 
@@ -588,20 +589,19 @@ def part_count(browser):
     def change(words, then):
         p.page.wait_for_selector('.ap-frame')
         p.wait(500)
-        p.page.locator('.hb-change').click()
-        p.page.locator('.k-sheet textarea').fill(words)
-        p.page.locator('.k-sheet .k-slab.is-acc').click()
+        looks.customise(p.page)
+        looks.say(p.page, words)
         p.page.wait_for_function(then, timeout=30000)
         p.wait(700)
         return p.store('plan-demo-edits:' + now) or 0
-    n = change('quick, call it Eggs', "() => location.hash.startsWith('#/t/') && !!document.querySelector('.ap-frame')")
+    n = change('quick, call it Eggs', looks.MADE)
     if n != 1 or 'Eggs' not in (p.store('app:app00') or ''): fault('count', f'one change was made, and {n} are counted')
     p.go('pay?w=plan')
     p.wait(400)
     if 'Changes this month 1 of 10' not in p.text(): fault('count', f'after one change the plan page says: {p.text()}')
     fine[0] = False
     p.go('t/app00')
-    n = change('make it say Eggs again', "() => !location.hash.startsWith('#/t/') && !document.querySelector('.mk-status')")
+    n = change('make it say Eggs again', "() => [...document.querySelectorAll('.cu-make .k-empty')].some((e) => getComputedStyle(e).visibility === 'visible')")
     if n != 1: fault('count', f'a change that was turned down is counted: {n}')
     p.done('count')
     if 'needsPlanToChange' not in (ROOT / 'src/screens/Make.tsx').read_text():
@@ -905,7 +905,12 @@ def screens(browser, size, dark):
     p.open('', shop='fr', as_='never')
     p.page.wait_for_selector('.h-next-item')
     p.wait(500)
-    p.page.locator('.h-next-item:not([data-key^="kit-"])').first.click()  # one of our own opens at once
+    ideas = p.page.locator('.h-next-item:not([data-key^="kit-"])')  # one of our own opens at once
+    for _ in range(20):  # the first of them may be further along the row, which has more the further it is rolled (23 December 2026)
+        if ideas.count(): break
+        p.page.evaluate("() => { const l = document.querySelector('.h-next-list'); l.scrollLeft = l.scrollWidth; }")
+        p.wait(150)
+    ideas.first.click()
     p.page.wait_for_selector('.pl-have, .pv')
     if p.page.locator('.pl-have').count(): p.press('Make my own version')
     p.page.wait_for_selector('.pv')

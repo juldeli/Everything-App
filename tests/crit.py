@@ -252,7 +252,7 @@ def strip(b):
 
 
 def bg(b):
-    src = open(os.path.join(ROOT, 'src/lib/make.ts'), encoding='utf-8').read(); code = re.search(r'function bgAt\(\)\{.*?\}(?=function vis)', src).group(0).replace('\\\\', '\\')
+    src = open(os.path.join(ROOT, 'src/lib/make.ts'), encoding='utf-8').read(); code = re.search(r'function flat\(c\)\{.*?function bgAt\(\)\{.*?\}(?=function vis)', src).group(0).replace('\\\\', '\\')
     ctx = b.new_context(viewport={'width': 390, 'height': 784}); seen = 0
     for f in sorted(x for x in os.listdir(os.path.join(ROOT, 'kit/out')) if x.endswith('-demo.html') and '-plain' not in x):
         pg = ctx.new_page(); pg.goto('file://' + os.path.join(ROOT, 'kit/out', f)); pg.wait_for_timeout(500)

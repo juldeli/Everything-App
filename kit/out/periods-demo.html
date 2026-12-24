@@ -2,7 +2,7 @@
 <!-- NAME: Period Tracker
 IDEA: When your next period is due, and how you feel through your cycle.
 SHORT: Know when your period's due
-PALETTE: #fff4f6, #e5446d, #ffffff, #2b1520, #7c5cf0
+PALETTE: #c22f58, #e5446d, #ffffff, #2b1520, #7c5cf0
 MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 <html lang="en" data-seed="#e5446d" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
   data-pin="bg:#fff4f6;surface:#ffffff;surface2:#ffffff;ink:#2b1520" data-demo="1">
@@ -345,6 +345,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-toast button:active { opacity: .6; }
 
 /* ---------- tab bar ---------- */
+/* a very short window is an app shown over a sheet of ours (Customise): the bar goes, or it lies over what is being changed (23 December 2026) */
+@media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
 .ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
@@ -2407,6 +2409,37 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .pd-ic b { font: 800 19px/24px var(--ui-display); letter-spacing: -0.01em; }
 .pd-ic span { font: 500 14px/19px var(--ui-font); color: var(--ink2); }
 .pd-gp { margin: 0; padding: 14px 16px; font: 500 15px/21px var(--ui-font); color: var(--ink); }
+
+/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
+:root { --b1: color-mix(in oklab, var(--accent) 78%, #5a0a2c); --b2: color-mix(in oklab, var(--accent) 90%, #5a0a2c); --b3: color-mix(in oklab, var(--accent) 58%, #ffd9c2); }
+.pd-band { padding-bottom: 46px; background-color: var(--b1); background-image: radial-gradient(80% 60% at 92% 42%, rgba(255, 214, 190, .34), transparent 70%), linear-gradient(170deg, var(--b1), var(--b2) 50%, var(--b3)); box-shadow: 0 -300px 0 var(--b1); }
+.pd-band .pd-top h1, .pd-band .pd-date { color: #fff; }
+.pd-band .pd-top .ui-roundbtn { background: rgba(255, 255, 255, .22); color: #fff; box-shadow: none; }
+.pd-band .pd-wd b, .pd-band .pd-wd.today b { color: #fff; }
+.pd-band .pd-wd span { color: #fff; }
+.pd-band .pd-wd.per span { background: #fff; color: var(--per); }
+.pd-band .pd-wd.pred span { color: #fff; box-shadow: inset 0 0 0 1.6px #fff; }
+.pd-band .pd-wd.fert span { background: var(--fert-soft); color: color-mix(in oklab, var(--fert) 60%, #0c3029); }
+.pd-band .pd-wd.today span { background: rgba(255, 255, 255, .26); }
+.pd-band .pd-wd.today.per span { background: #fff; }
+.pd-band .pd-wd.today span::after { background: #fff; }
+.pd-band .pd-wd.logged span i { background: #fff; box-shadow: none; }
+.pd-band .pd-hero { margin-top: 20px; width: min(310px, calc(100vw - 2 * var(--side) - 16px)); }
+.pd-band .pd-hero::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: radial-gradient(circle at 50% 22%, var(--surface), color-mix(in srgb, var(--accent) 9%, var(--surface))); box-shadow: 0 2px 6px rgba(40, 8, 22, .16), 0 26px 50px -16px rgba(40, 8, 22, .55), inset 0 2px 0 rgba(255, 255, 255, .9); }
+.pd-band .pd-hero .glow { inset: 13%; }
+.pd-band .pd-hcore .ui-btn { background: linear-gradient(170deg, color-mix(in srgb, var(--k, var(--per)) 88%, #fff), var(--k, var(--per))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 16px -6px rgba(40, 8, 22, .5); }
+.pd-band .pd-legend { padding-top: 26px; }
+/* the first open is one card: nothing under it, and the colour goes on to the foot of the screen */
+.pd-band:has(.pd-setup) { padding-bottom: 4px; box-shadow: 0 -300px 0 var(--b1), 0 160px 0 var(--b3); }
+.pd-band:has(.pd-setup) + #home-more { display: none; }
+.pd-band .pd-legend span { color: #fff; font-weight: 600; }
+.pd-band .pd-legend i { box-shadow: 0 0 0 2px #fff; }
+#home-more { position: relative; margin-top: -26px; border-radius: 28px 28px 0 0; background: var(--bg); }
+#home-more .pd-sechead:first-child { padding-top: 24px; }
+.pd-card, .pd-qb { box-shadow: 0 1px 2px rgba(43, 21, 32, .05), 0 12px 26px -12px rgba(43, 21, 32, .2); }
+.pd-qb { padding: 14px 6px 12px; border-radius: 20px; background: linear-gradient(170deg, color-mix(in srgb, var(--k) 24%, var(--surface)), color-mix(in srgb, var(--k) 8%, var(--surface))); }
+.pd-qb .t { width: 50px; height: 50px; background: var(--surface) !important; box-shadow: 0 5px 10px -4px rgba(43, 21, 32, .28); }
+.pd-qb .t svg { width: 34px; height: 34px; }
 </style>
 </head>
 <body>
@@ -2421,11 +2454,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     </header>
     <div class="ui-scroll">
       <div class="pd-in">
-        <div class="pd-top"><h1 class="ui-largetitle" data-appname>Period Tracker</h1><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div>
+        <div class="pd-band" data-top><div class="pd-top"><h1 class="ui-largetitle" data-appname>Period Tracker</h1><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div>
         <p class="pd-date" id="today-date"></p>
         <div class="pd-week" id="week"></div>
         <div id="hero"></div>
-        <div id="legend"></div>
+        <div id="legend"></div></div>
         <div id="home-more">
           <div class="pd-sechead"><h2>How are you today?</h2><span id="today-n"></span></div>
           <div class="pd-quick" id="quick"></div>

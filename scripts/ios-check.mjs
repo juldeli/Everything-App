@@ -43,7 +43,7 @@ const waits = []; // what is on, and cannot work on a real iPhone yet
 
 // Every file the built app may hold. A file that is new in public/ comes into the iPhone app by itself, so it is added
 // here on purpose, or to WEB_ONLY in vite.config.ts if the iPhone app should not have it.
-const KNOWN = [/^index\.html$/, /^(assets|fonts|gallery|kit3d)\/[^/]+$/, /^icon(-\d+)?\.(png|svg)$/, /^(privacy|support)\.html$/];
+const KNOWN = [/^index\.html$/, /^(assets|fonts|gallery|kit3d)\/[^/]+$/, /^posters\/[a-z0-9-]+\.webp$/, /^icon(-\d+)?\.(png|svg)$/, /^(privacy|support)\.html$/];
 // The first screen with the twelve apps, and the question behind its button. While LANDING is off (src/config.ts) the app holds none of it: not
 // its pictures, not a word of it. On, all of it is there, because then it is everybody's first screen.
 const LANDING_ON = /^export const LANDING = true;$/m.test(readFileSync(join(root, 'src/config.ts'), 'utf8'));
@@ -52,6 +52,7 @@ const LANDS = ['Make one for me', 'A cat that naps while you work', 'What do you
 const NEVER = {
   'try.html': 'a test page',
   'looks.html': 'a test page',
+  'testers.html': 'Julian’s own page',
   'sw.js': 'only for the web link',
   'manifest.webmanifest': 'only for the web link',
   'manifest-ios.webmanifest': 'only for the web link',
@@ -60,12 +61,11 @@ const NEVER = {
 // What exists only for testing: words on screen, and the names things are kept under. None of it may be anywhere in the app.
 // A switch that goes through LINK can still leave the screen it opens in the app, shut (src/config.ts says why), and this
 // check cannot see that by itself: when a new switch has words or a key of its own, add them here.
-const TEST_WORDS = ['data-lb-on', 'lb-stage', 'lib-opened', 'Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
+const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
-// The new look of three apps, until Julian picks it (DRAW in src/config.ts).
-const NOT_YET = /(?:calories|flashcards|focus)-draw-/;
-// (The first three words above are the library on trial: LIB in src/config.ts, screens/Lib2.tsx, lib/cuts.ts.)
+// The first game (?look=hoops) and what it runs on, until people may ask for games like it.
+const NOT_YET = /\b(?:hoops|matter|game)-[\w.-]*\.js/;
 const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
@@ -85,7 +85,7 @@ const HOSTS = [
   /^juldeli\.github\.io$/, // the privacy and help pages
   /^(www|apps)\.apple\.com$/, /^www\.anthropic\.com$/, // pages a person can open
   ...[...readFileSync(join(root, 'src/lib/sources.ts'), 'utf8').matchAll(/ url: 'https:\/\/([^/']+)/g)].map((m) => new RegExp(`^${m[1].replace(/\./g, '\\.')}$`)), // the pages in Sources a person can open
-  /^(www\.)?(w3|schema|json-schema|example)\.org$/, /^react\.dev$/, /^sentry\.io$/, /^yandex\.com$/, // names inside libraries, never opened
+  /^(www\.)?(w3|schema|json-schema|example)\.org$/, /^react\.dev$/, /^sentry\.io$/, /^yandex\.com$/, /^motion\.dev$/, // names inside libraries, never opened
 ];
 
 // Words and names of buying. While plans are off (PAY_LIVE in src/lib/plan.ts) the iPhone app holds none of it: a pay page that
@@ -264,7 +264,7 @@ async function theApp(design) {
     oneWay(design, chunks, out);
     for (const f of all) {
       if (NEVER[f]) problems.push(`${f} is in the iPhone app: ${NEVER[f]}`);
-      else if (NOT_YET.test(f)) problems.push(`${f} is in the iPhone app: the new look of three apps is only on the web link (DRAWN in src/lib/models.ts)`);
+      else if (NOT_YET.test(f)) problems.push(`${f} is in the iPhone app: the first game is only on the web link`);
       else if (NO_FILE.test(f)) problems.push(`${f} is in the iPhone app: nothing may record the screen there`);
       else if (!KNOWN.some((k) => k.test(f))) problems.push(`${f} is in the iPhone app, and this check does not know it (KNOWN, in scripts/ios-check.mjs)`);
     }

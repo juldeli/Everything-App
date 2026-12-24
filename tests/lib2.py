@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The library on trial (?lib=1, screens/Lib2.tsx, 23 December 2026), measured.
+"""The library's looks, the button that picks one, and the way in and out of an app (screens/Lib2.tsx, 23 December 2026), measured.
 
   npm run build && bash scripts/kit-build.sh && python3 tests/lib2.py      everything, about six minutes
-  python3 tests/lib2.py cuts facts page moves row switch                    any of the parts
-      --engine=webkit|chromium   --only=APP,APP (cuts)   --size=375x667 (page)   --dist=DIR   --shots=DIR   --before=DIR (switch: a build from before)
+  python3 tests/lib2.py cuts facts page looks moves edges row switch                    any of the parts
+      --engine=webkit|chromium   --only=APP,APP (cuts)   --size=375x667 (page)   --dist=DIR   --shots=DIR   --look=0..4 (moves)
 
   cuts    the picture a card shows of each of our 32 apps (src/lib/cuts.ts), empty and with entries, taken from the app at 375, 402 and 440 wide:
             no word is cut by an edge or by anything else, no word lies over another, there is something to see, and a drawing that is not on a card of
@@ -11,9 +11,13 @@
   facts   the line under a name is on the app's own page, or worked out from what stands there; four words at most; nothing when nothing is saved
   page    0 of the things a shop or a home screen has; the model's numbers (docs/notes/our-screens.md); 44-point taps; names for VoiceOver; the laws of
           layout; 1, 2, 5 and 12 apps, long names, large text, light and dark, three sizes
-  moves   opening, going back, turning round on the way, pulling down: where each ends, and what stands there after
-  row     every swipe ends with a card at the margin; only that card's film plays, and none with less motion
-  switch  with no switch nothing of it is asked for or drawn
+  looks   the button beside You: none with 2 apps, there with 3; five pictures in the shape of an iPhone; each look comes at once and is there after a
+          restart; with fewer than 3 apps it is the first look again; ?lib= forces one; the plain list's measures
+  moves   opening, going back, turning round on the way, pulling down, in each look: where each ends, and what stands there after
+  edges   what has no card to grow out of, or no picture on it: a link, a removed app, a reported one, one that can be locked, a card half off the screen,
+          the phone's own swipe, the hold menu; each ends where it should and nothing is left over
+  row     Make another is the row everybody has: a picture and a name, no end, no film
+  switch  with nothing picked it is the look with drawn phones
 """
 import json, os, re, subprocess, sys, time
 
@@ -200,11 +204,9 @@ SEE = r"""() => {
   const app = document.querySelector('.app').getBoundingClientRect();
   const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.left - app.left, y: r.top, w: r.width, h: r.height }; };
   const cards = [...document.querySelectorAll('.lb-card')].map((e) => ({ ...box(e), low: e.classList.contains('is-low'), r: px(e, 'borderTopLeftRadius'), pic: box(e.querySelector('.lb-pic')), pr: px(e.querySelector('.lb-pic'), 'borderTopLeftRadius'), name: { ...box(e.querySelector('.lb-name')), size: px(e.querySelector('.lb-name'), 'fontSize'), weight: +getComputedStyle(e.querySelector('.lb-name')).fontWeight, pad: 0 }, fact: { size: px(e.querySelector('.lb-fact'), 'fontSize'), say: e.querySelector('.lb-fact').textContent, cut: e.querySelector('.lb-fact').scrollWidth > e.querySelector('.lb-fact').clientWidth + 1 }, dots: box(e.querySelector('.lb-dots')), say: e.querySelector('.lb-open').getAttribute('aria-label') }));
-  const posts = [...document.querySelectorAll('.lb-post')].map((e) => { const t = e.querySelector('.lb-title'); return { ...box(e), r: px(e, 'borderTopLeftRadius'), t: { ...box(t), size: px(t, 'fontSize'), weight: +getComputedStyle(t).fontWeight, cut: t.scrollHeight > t.clientHeight + 2 || t.scrollWidth > t.clientWidth + 1 }, plus: box(e.querySelector('.lb-plus')), say: e.getAttribute('aria-label') }; });
-  const h = document.querySelector('.lb-more h2'), H = h && { ...box(h), size: px(h, 'fontSize'), weight: +getComputedStyle(h).fontWeight };
   const small = [...document.querySelectorAll('.lb button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.width < 43.5 || r.height < 43.5) && !e.classList.contains('h-brandbtn'); }).map((e) => e.getAttribute('aria-label') || e.textContent);
   const nameless = [...document.querySelectorAll('.lb button')].filter((e) => !(e.getAttribute('aria-label') || e.textContent.trim())).length;
-  return { W: app.width, cards, posts, H, small, nameless, wide: document.querySelector('.lb-scroll').scrollWidth - document.querySelector('.lb-scroll').clientWidth, brand: px(document.querySelector('.lb .h-brand'), 'fontSize'), words: [...document.querySelectorAll('.lb-card, .lb .h-top')].map((e) => e.innerText).join(' ') };
+  return { W: app.width, cards, small, nameless, wide: document.querySelector('.lb-scroll').scrollWidth - document.querySelector('.lb-scroll').clientWidth, brand: px(document.querySelector('.lb .h-brand'), 'fontSize'), words: [...document.querySelectorAll('.lb-card, .lb .h-top')].map((e) => e.innerText).join(' ') };
 }"""
 
 
@@ -245,20 +247,12 @@ def part_page(pw, b):
                         yes(near(c['h'], ph + 74), f'{name}: card {i} is {c["h"]:.0f} high')
                         yes(near(c['name']['x'], 36), f'{name}: card {i}: its name begins at {c["name"]["x"]:.0f}')
                     if i: yes(near(c['y'] - v['cards'][i - 1]['y'] - v['cards'][i - 1]['h'], 16), f'{name}: {c["y"] - v["cards"][i - 1]["y"] - v["cards"][i - 1]["h"]:.0f} between cards {i - 1} and {i}')
-                yes(len(v['posts']) == 10, f'{name}: {len(v["posts"])} suggestions')
                 for c in v['cards']:
                     if c['say'].startswith('Open Journal'): yes(re.match(r'(Opened|Made) ', c['fact']['say']) and s.p.locator('.lb-ours').count() > 0, f'{name}: a diary that can be locked tells what is in it: {c["fact"]["say"]}')
                 # A card's title is never behind the clock, wherever the page stands.
-                if len(kinds) > 1:
+                if len(kinds) > 1 and s.p.evaluate("() => { const l = document.querySelector('.lb-scroll'); return l.scrollHeight - l.clientHeight > 60; }"):
                     hid = s.p.evaluate("""async () => { const l = document.querySelector('.lb-scroll'), v = document.querySelector('.lb-veil'), st = parseFloat(getComputedStyle(l).paddingTop), on = () => +getComputedStyle(v).opacity; l.scrollTop = 300; for (let i = 0; i < 60 && on() < 0.99; i++) await new Promise((r) => setTimeout(r, 50)); const o = on(), h = v.getBoundingClientRect().height; l.scrollTop = 0; for (let i = 0; i < 60 && on() > 0.01; i++) await new Promise((r) => setTimeout(r, 50)); return [o, h, st, on()]; }""")
                     yes(hid[0] > 0.98 and hid[1] >= hid[2] + 20 and hid[3] < 0.02, f'{name}: scrolled, the clock stands on the cards: {hid}')
-                if v['H']:
-                    yes(v['H']['size'] == 20 and v['H']['weight'] == 600 and near(v['posts'][0]['y'] - v['H']['y'] - v['H']['h'], 15), f'{name}: Make another is {v["H"]["size"]}, {v["posts"][0]["y"] - v["H"]["y"] - v["H"]["h"]:.0f} over its cards')
-                    for a, c in zip(v['posts'], v['posts'][1:]): yes(near(c['x'] - a['x'] - a['w'], 12), f'{name}: {c["x"] - a["x"] - a["w"]:.0f} between two suggestions')
-                    for c in v['posts']:
-                        yes(near(c['w'], 248) and near(c['h'], 330) and near(c['r'], 16), f'{name}: {c["say"]} is {c["w"]:.0f} by {c["h"]:.0f}')
-                        yes(c['t']['size'] == 28 and c['t']['weight'] == 600 and not c['t']['cut'], f'{name}: the name on {c["say"]} is {c["t"]["size"]}, or cut')
-                        yes(near(c['plus']['w'], 32) and near(c['x'] + c['w'] - c['plus']['x'] - c['plus']['w'], 12), f'{name}: the plus on {c["say"]}')
                 F.bad.clear()
                 F.look(s, name, root='.lb')
                 bad.extend(F.bad)
@@ -283,11 +277,13 @@ LARGER = r"""() => {
 }"""
 CUT = r"""() => {
   const out = [], see = (e, box) => { const a = e.getBoundingClientRect(), b = box.getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.right <= b.right + 1; };
-  for (const e of document.querySelectorAll('.lb-fact, .lb-title, .lb .h-brand')) if (e.scrollWidth > e.clientWidth + 1 && e.classList.contains('lb-fact') || e.scrollHeight > e.clientHeight + 3 && e.classList.contains('lb-title')) out.push(e.textContent);
+  for (const e of document.querySelectorAll('.lb-fact, .lb .h-brand')) if (e.scrollWidth > e.clientWidth + 1 && e.classList.contains('lb-fact')) out.push(e.textContent);
   for (const e of document.querySelectorAll('.lb-text')) if (!see(e, e.closest('.lb-card'))) out.push(e.textContent);
   return out; }"""
 
-ENDS = "() => { const o = document.querySelector('.lb-over'), u = document.querySelector('.lb-under'); return { at: location.hash, open: !!o, rest: !!(o && o.hasAttribute('data-rest')), under: u && u.hasAttribute('data-off'), up: !!document.querySelector('.ap-frame.is-loaded'), out: document.querySelectorAll('.is-out').length, vt: document.documentElement.dataset.vt || '', first: document.querySelector('.lb-card')?.dataset.tid }; }"
+ENDS = "() => { const o = document.querySelector('.lb-over'), u = document.querySelector('.lb-under'); return { at: location.hash, open: !!o, rest: !!(o && o.hasAttribute('data-rest')), under: !!(u && u.hasAttribute('data-off')), up: !!document.querySelector('.ap-frame.is-loaded'), cover: document.querySelectorAll('.lb-cover').length, vt: document.documentElement.dataset.vt || '', first: document.querySelector('[data-tid]')?.dataset.tid || '', last: '' }; }"
+CARD = {'': '.h-ban', '1': '.lb-open', '2': '.lb-open', '3': '.lb-pages .lb-open', '4': '.lb-line'}
+KEPT = "(k) => new Promise((ok) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const g = q.result.transaction('keyval').objectStore('keyval').get(k); g.onsuccess = () => ok(g.result ?? null); }; })"
 
 
 def until(s, ok, most=15):
@@ -299,40 +295,138 @@ def until(s, ok, most=15):
         s.p.wait_for_timeout(80)
 
 
-def part_moves(pw, b):
-    s = phone(b, ['water', 'habits'])
+def ready(s, look=''):
+    """The library, with a picture of every app on the screen."""
+    if look in ('1', '2', '3'): return drawn(s)
+    s.p.wait_for_selector(CARD[look], timeout=20000)
+    if not look:
+        try: s.p.wait_for_function("() => { const all = [...document.querySelectorAll('.h-peek')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight - 110 && r.width; }); return all.every((e) => e.querySelector('.is-shown, .h-peek-still')); }", timeout=20000)
+        except Exception: no('a preview was never drawn: ' + str(s.p.evaluate("() => [...document.querySelectorAll('.h-peek')].map((e) => [e.closest('[data-tid]')?.dataset.tid, Math.round(e.getBoundingClientRect().top), [...e.querySelectorAll('iframe')].map((x) => x.className)])")))
+    s.p.wait_for_timeout(900)
+
+
+def shut(s, what):
+    s.p.wait_for_timeout(300)
+    e = until(s, lambda e: not e['open'] and not e['vt'])
+    yes(e['at'] in ('#/', '') and not e['open'] and not e['under'] and not e['cover'] and not e['vt'], f'{what}: {e}')
+    return e
+
+
+def opened(s, what, id):
+    s.p.wait_for_timeout(300)
+    e = until(s, lambda e: e['rest'] and e['under'] and e['up'] and not e['vt'])
+    yes(e['at'].split('?')[0] == '#/t/' + id and e['rest'] and e['under'] and e['up'] and not e['cover'] and not e['vt'], f'{what}: {e}')
+    yes(not s.p.locator('.lb-under > *').count() or until(s, lambda e: not e['first'])['first'] == '', f'{what}: the library is still there under the app')
+
+
+def look_is(s): return s.p.evaluate("() => { const l = document.querySelector('.lb'); return l ? (l.className.match(/(?:^|\\s)v(\\d)(?:\\s|$)/) || [])[1] || '?' : document.querySelector('.h-bans') ? '' : 'none'; }")
+
+
+def part_looks(pw, b):
+    three = ['water', 'budget', 'habits']
+    s = phone(b, three[:2], q='')
+    ready(s)
+    yes(not s.p.locator('.h-lookbtn').count(), 'looks: there is a button for the look with two apps')
+    over(s, 'looks, 2 apps')
+    for size in SIZES if not OPT.get('size') else [OPT['size']]:
+        for dark in (False, True):
+            s = phone(b, three, size, dark, q='')
+            p = s.p
+            name = f'looks {size} {"dark" if dark else "light"}'
+            ready(s)
+            v = p.evaluate("() => { const r = (q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return b && [b.left, b.top, b.width, b.height, b.right]; }; return [r('.h-lookbtn'), r('.h-lib')]; }")
+            if not yes(v[0] and v[0][2] >= 43.5 and v[0][3] >= 43.5 and v[0][4] <= v[1][0] + 1 and abs(v[0][1] - v[1][1]) < 1, f'{name}: the button and You: {v}'): continue
+            p.locator('.h-lookbtn').tap()
+            p.wait_for_selector('.h-look', timeout=4000)
+            p.wait_for_timeout(450)
+            q = p.evaluate("() => { const w = innerWidth, sheet = document.querySelector('.k-sheet').getBoundingClientRect(); return { sheet: [sheet.top, sheet.bottom, innerHeight], all: [...document.querySelectorAll('.h-look')].map((e) => { const r = e.getBoundingClientRect(), i = e.querySelector('.h-look-pic').getBoundingClientRect(), n = e.querySelector('.h-look-name'), t = document.createRange(); t.selectNodeContents(n); const x = t.getBoundingClientRect(); return { say: n.textContent, on: e.getAttribute('aria-checked'), w: r.width, h: r.height, ar: i.width / i.height, out: r.left < 0 || r.right > w || x.left < 0 || x.right > w, wide: x.width, gap: i.width }; }) }; }")
+            yes(len(q['all']) == 5 and [x['on'] for x in q['all']] == ['true'] + ['false'] * 4, f'{name}: {q["all"]}')
+            for x in q['all']:
+                yes(abs(x['ar'] - 71.5 / 149.6) < 0.006, f'{name}: the picture of {x["say"]} is not the shape of an iPhone: {x["ar"]:.3f}')
+                yes(x['w'] >= 44 and x['h'] >= 44 and not x['out'] and x['wide'] <= x['w'] + 6 and len(x['say'].split()) <= 2, f'{name}: {x}')
+            if OPT.get('shots'):
+                os.makedirs(OPT['shots'], exist_ok=True)
+                p.screenshot(path=os.path.join(OPT['shots'], f'button-{size}-{"dark" if dark else "light"}.png'))
+            for n, look in ((1, '1'), (2, '2'), (3, '3'), (4, '4'), (0, '')):
+                p.locator('.h-look').nth(n).tap()
+                p.wait_for_timeout(60)
+                yes(look_is(s) == look, f'{name}: picked {n}, and the library is "{look_is(s)}" a moment later')
+                yes(p.locator('.h-look').nth(n).get_attribute('aria-checked') == 'true' and p.locator('.k-sheet').count() == 1, f'{name}: picked {n}, and the sheet does not say so')
+            p.locator('.h-look').nth(4).tap()
+            p.locator('.k-sheet-wrap [aria-label=Close]').tap()
+            p.wait_for_timeout(500)
+            l = p.evaluate("() => [...document.querySelectorAll('.lb-line')].map((e) => { const r = e.getBoundingClientRect(), n = e.querySelector('.lb-name'), f = e.querySelector('.lb-fact'); return { h: r.height, w: r.width, say: e.getAttribute('aria-label'), name: n.textContent, fact: f.textContent, cut: f.scrollWidth > f.clientWidth + 1, opt: e.nextElementSibling?.getAttribute('aria-label') || '' }; })")
+            yes(len(l) == 3, f'{name}: {len(l)} rows in the list')
+            for x in l: yes(near(x['h'], 60, 0.5) and x['w'] >= SIZES[size][0] - 1 and x['name'] and x['fact'] and len(x['fact'].split()) <= 4 and not x['cut'] and x['say'].startswith('Open ') and x['opt'].startswith('Options for '), f'{name}: a row of the list: {x}')
+            F.bad.clear()
+            F.look(s, name + ' list', root='.lb')
+            bad.extend(F.bad)
+            # Kept after a restart, and put aside with fewer than three apps.
+            yes(p.evaluate(KEPT, 'lib-look') == '4', f'{name}: what is kept is {p.evaluate(KEPT, "lib-look")!r}')
+            p.reload()
+            p.wait_for_selector('.h-lib', timeout=15000)
+            p.wait_for_timeout(500)
+            yes(look_is(s) == '4', f'{name}: after a restart it is "{look_is(s)}"')
+            over(s, name)
+    s = phone(b, three[:2], q='', extra=lambda x: x.update({'lib-look': '2'}))
+    ready(s)
+    yes(look_is(s) == '', f'looks: with two apps it is "{look_is(s)}", with no button to change it')
+    over(s, 'looks, 2 apps and a look')
+    s = phone(b, three, q='lib=3', extra=lambda x: x.update({'lib-look': '4'}))
     drawn(s)
-    p = s.p
-    card = lambda n=0: p.locator('.lb-open').nth(n)
-    def shut(what):
-        p.wait_for_timeout(2600)
-        e = p.evaluate(ENDS)
-        yes(e['at'] == '#/' and not e['open'] and not e['under'] and not e['out'], f'moves: {what}: {e}')
-    def opened(what, id):
-        p.wait_for_timeout(3000)
-        e = p.evaluate(ENDS)
-        yes(e['at'] == '#/t/' + id and e['rest'] and e['under'] and e['up'], f'moves: {what}: {e}')
-        yes(e['first'] == id, f'moves: {what}: its card is not the first now ({e["first"]})')
-    card().tap(); opened('opened', 'habits1')
-    p.locator('.hb-home').tap(); shut('gone back')
-    card(1).tap(); p.wait_for_timeout(260); p.evaluate('() => history.back()'); shut('turned round on the way')
-    card(1).tap(); p.wait_for_timeout(30); p.evaluate('() => history.back()'); shut('turned round before it began')
-    card(1).tap(); opened('the second one', 'water0')
-    e = p.locator('.hb-name').bounding_box()
-    p.evaluate("""async ([x, y]) => { const el = document.elementFromPoint(x, y); const f = (t, y, tg) => tg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: x, clientY: y, pointerType: 'touch' }));
-      f('pointerdown', y, el); for (let i = 1; i <= 14; i++) { await new Promise((r) => setTimeout(r, 16)); f('pointermove', y + i * 16, window); } window.__mid = document.querySelector('.lb-over').getBoundingClientRect().top; f('pointerup', y + 224, window); }""", [e['x'] + 10, e['y'] + 10])
-    yes(p.evaluate('() => window.__mid') > 60, 'moves: the app does not follow a finger that pulls its bar down')
-    shut('pulled down')
-    # Left by the browser's own way back, by somebody who asks for less motion: simply there.
-    over(s, 'moves')
+    yes(look_is(s) == '3' and not s.p.locator('.h-lookbtn').count(), 'looks: ?lib=3 does not force its look')
+    over(s, 'looks, forced')
+
+
+PULL = """async ([x, y]) => { const el = document.elementFromPoint(x, y); const f = (t, y, tg) => tg.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: x, clientY: y, pointerType: 'touch' }));
+  f('pointerdown', y, el); for (let i = 1; i <= 14; i++) { await new Promise((r) => setTimeout(r, 16)); f('pointermove', y + i * 16, window); } window.__mid = document.querySelector('.lb-over').getBoundingClientRect().top; window.__lib = !!document.querySelector('.lb-under:not([data-off]) [data-tid]'); f('pointerup', y + 224, window); }"""
+
+
+def part_moves(pw, b):
+    for look in ('', '1', '2', '3', '4'):
+        if OPT.get('look') is not None and OPT['look'] != look: continue
+        s = phone(b, ['calories', 'water', 'habits'], q='', extra=lambda x: x.update({'lib-look': look}))
+        ready(s, look)
+        p = s.p
+        name = f'moves, look "{look}"'
+        # The other screen changes are the browser's own; this one is not, and never both.
+        p.evaluate("() => { window.__v = 0; const g = document.startViewTransition?.bind(document); if (g) document.startViewTransition = (f) => (window.__v++, g(f)); }")
+        card = lambda n=0: p.locator(CARD[look]).nth(n)
+        card().tap(); opened(s, f'{name}: opened', 'habits2')
+        p.locator('.hb-home').tap(); shut(s, f'{name}: gone back')
+        yes(p.evaluate(ENDS)['first'] == 'habits2', f'{name}: the app that was open is not the first')
+        n = 1
+        if look == '3':  # one app at a time: the second is beside it
+            p.evaluate("() => { const l = document.querySelector('.lb-pages'); l.scrollTo({ left: l.clientWidth, behavior: 'instant' }); }")
+            p.wait_for_timeout(500)
+        two = p.locator('[data-tid]' if look != '3' else '.lb-pages [data-tid]').nth(1).get_attribute('data-tid')
+        card(n).tap(); p.wait_for_timeout(260); p.evaluate('() => history.back()'); shut(s, f'{name}: turned round on the way')
+        if look == '3': p.evaluate("() => { const l = document.querySelector('.lb-pages'); l.scrollTo({ left: l.clientWidth, behavior: 'instant' }); }"); p.wait_for_timeout(500)
+        two = p.locator('[data-tid]' if look != '3' else '.lb-pages [data-tid]').nth(1).get_attribute('data-tid')
+        card(n).tap(); p.wait_for_timeout(30); p.evaluate('() => history.back()'); shut(s, f'{name}: turned round before it began')
+        if look == '3': p.evaluate("() => { const l = document.querySelector('.lb-pages'); l.scrollTo({ left: l.clientWidth, behavior: 'instant' }); }"); p.wait_for_timeout(500)
+        two = p.locator('[data-tid]' if look != '3' else '.lb-pages [data-tid]').nth(1).get_attribute('data-tid')
+        card(n).tap(); opened(s, f'{name}: the second one', two)
+        # On the way back into its card, asked for again: it turns round.
+        p.locator('.hb-home').tap(); p.wait_for_timeout(330); p.evaluate('() => history.back()')
+        opened(s, f'{name}: on its way back, and opened again', two)
+        e = p.locator('.hb-name').bounding_box()
+        p.evaluate(PULL, [e['x'] + 10, e['y'] + 10])
+        yes(p.evaluate('() => window.__mid') > 60, f'{name}: the app does not follow a finger that pulls its bar down')
+        yes(p.evaluate('() => window.__lib'), f'{name}: there is no library behind the app that is pulled down')
+        shut(s, f'{name}: pulled down')
+        yes(p.evaluate('() => window.__v') == 0, f'{name}: the browser moved the two pages as well, {p.evaluate("() => window.__v")} times')
+        over(s, name)
+    # With less motion: simply there.
+    s = phone(b, ['water', 'habits', 'budget'], calm=True, q='')
+    ready(s)
+    s.p.locator('.h-ban').first.tap()
+    opened(s, 'moves: with less motion', 'budget2')
+    s.p.evaluate('() => history.back()')
+    shut(s, 'moves: with less motion, back')
+    over(s, 'moves, less motion')
     s = phone(b, ['water', 'habits'], calm=True)
     drawn(s)
-    s.p.locator('.lb-open').first.tap()
-    e = until(s, lambda e: e['rest'] and e['up'])
-    yes(e['rest'] and e['up'], f'moves: with less motion: {e}')
-    s.p.evaluate('() => history.back()')
-    e = until(s, lambda e: not e['open'] and not e['under'])
-    yes(not e['open'] and not e['under'], f'moves: with less motion, back: {e}')
     # Taken out of the library with the three dots.
     s.p.locator('.lb-dots').first.tap()
     s.p.wait_for_selector('.h-hold-act.is-danger', timeout=4000)
@@ -342,45 +436,119 @@ def part_moves(pw, b):
     s.p.locator('.h-hold-act.is-danger').tap()
     s.p.wait_for_timeout(1200)
     yes(s.p.locator('.lb-card').count() == 1 and s.p.locator('.h-hold').count() == 0, 'moves: a card taken out with the three dots is still there')
-    over(s, 'moves, less motion')
+    over(s, 'moves, the three dots')
+
+
+# Every frame from now on: anything that must never be read, how many moves the browser made, and whether the growing box was ever seen.
+WATCH = "() => { window.__w = { v: 0, box: 0, lost: 0 }; const g = document.startViewTransition?.bind(document); if (g && !window.__g) { window.__g = 1; document.startViewTransition = (f) => (window.__w.v++, g(f)); } (function f() { const o = document.querySelector('.lb-over:not([data-rest]):not([data-wait])'); if (o) window.__w.box++; if (/not on this device/.test(document.body.innerText)) window.__w.lost++; requestAnimationFrame(f); })(); }"
+
+
+def part_edges(pw, b):
+    kinds = ['calories', 'journal', 'water', 'habits']
+    s = phone(b, kinds, q='', at='#/t/water2')
+    p = s.p
+    p.evaluate(WATCH)
+    opened(s, 'edges: opened by a link', 'water2')
+    p.wait_for_timeout(5000)  # its picture is taken, unseen
+    yes(not p.locator('.ap-sit').count(), 'edges: what takes the picture of an app opened by a link is still there')
+    p.locator('.hb-home').tap()
+    e = shut(s, 'edges: opened by a link, and home')
+    w = p.evaluate('() => window.__w')
+    yes(e['first'] == 'water2' and w['box'] > 3 and not w['v'], f'edges: opened by a link, it does not go into a card at the top: {e["first"]} {w}')
+    ready(s)
+    # One that can be locked: no picture of it is kept, so its own plain page comes up over the card.
+    i = p.evaluate("() => [...document.querySelectorAll('.h-ban')].findIndex((x) => x.dataset.tid === 'journal1')")
+    p.evaluate(WATCH.replace('window.__w = {', 'window.__w = window.__w0 = {'))
+    p.locator('.h-ban').nth(i).tap()
+    opened(s, 'edges: one that can be locked', 'journal1')
+    p.evaluate('() => history.back()')
+    shut(s, 'edges: one that can be locked, back')
+    ready(s)
+    # The hold menu's Open.
+    box = p.locator('.h-ban').nth(1).bounding_box()
+    want = p.locator('.h-ban').nth(1).get_attribute('data-tid')
+    x, y = box['x'] + 60, box['y'] + 60
+    p.evaluate("([x, y]) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, button: 0, clientX: x, clientY: y, pointerType: 'touch' }))", [x, y])
+    p.wait_for_selector('.h-hold-act', timeout=4000)
+    p.wait_for_timeout(700)
+    p.locator('.h-hold-act').first.tap()
+    opened(s, 'edges: opened from the hold menu', want)
+    # Left by the phone's own swipe: it has moved the pages, so nothing of ours moves.
+    p.evaluate("() => { window.__w.box = window.__w.v = 0; Object.defineProperty(PopStateEvent.prototype, 'hasUAVisualTransition', { configurable: true, get: () => true }); history.back(); }")
+    shut(s, 'edges: swiped back by the phone')
+    w = p.evaluate('() => window.__w')
+    yes(w['box'] <= 1 and not w['v'], f'edges: swiped back by the phone, and moved by us again: {w}')
+    over(s, 'edges')
+    # A card half off the screen, in a long library.
+    s = phone(b, ['calories', 'weight', 'water', 'habits', 'budget', 'todo'], '375x667', q='')
+    ready(s)
+    p = s.p
+    p.evaluate(WATCH)
+    p.evaluate("() => { const l = document.querySelector('.h-bans'), c = l.children[1].offsetTop - l.offsetTop; l.scrollTop = c + 60; }")
+    p.wait_for_timeout(900)
+    id = p.evaluate("() => { const t = document.querySelector('.h-bans').getBoundingClientRect().top + 30; const c = document.elementFromPoint(80, t).closest('.h-ban'); window.__c = [80, t]; return c.dataset.tid; }")
+    p.touchscreen.tap(*p.evaluate('() => window.__c'))
+    opened(s, 'edges: a card half off the screen', id)
+    yes(p.evaluate('() => window.__w.box') > 3, 'edges: a card half off the screen does not grow')
+    # Removed while it is open.
+    p.evaluate("(id) => { window.__w.lost = 0; }", id)
+    over(s, 'edges, half off')
+    s = phone(b, ['water', 'habits', 'budget'], q='apple=1', extra=lambda x: x['settings'].update(age='adult'))
+    ready(s)
+    p = s.p
+    p.evaluate(WATCH)
+    p.locator('.h-ban').first.tap()
+    opened(s, 'edges: opened, to be removed', 'budget2')
+    p.wait_for_timeout(800)
+    p.locator('.hb-gear').tap()
+    p.wait_for_timeout(700)
+    p.locator('.t-danger').tap()
+    p.wait_for_timeout(300)
+    p.locator('.t-danger').tap()
+    e = shut(s, 'edges: removed while open')
+    yes(e['first'] != 'budget2' and p.locator('.h-ban').count() == 2, 'edges: removed while open, and still there')
+    yes(not p.evaluate('() => window.__w.lost'), f'edges: removed while open: "not on this device" is read for {p.evaluate("() => window.__w.lost")} frames')
+    over(s, 'edges, removed')
+    # Reported: grey, with no picture. The browser's own move, and its page says why.
+    s = phone(b, ['water', 'habits', 'budget'], q='apple=1', extra=lambda x: (x['settings'].update(age='adult'), x.update({'hidden-apps': {'budget2': 1}})))
+    ready(s)
+    p = s.p
+    p.evaluate(WATCH)
+    if yes(p.locator('.h-ban.is-hid').count() == 1, 'edges: the reported app is not grey'):
+        p.locator('.h-ban.is-hid').tap()
+        p.wait_for_timeout(1500)
+        yes(p.evaluate('() => window.__w.box') <= 1, 'edges: a reported app grows out of a card with no picture')
+        p.evaluate('() => history.back()')
+        shut(s, 'edges: a reported app, back')
+    over(s, 'edges, reported')
 
 
 def part_row(pw, b):
-    s = phone(b, ['calories'])
-    drawn(s)
-    p = s.p
-    at = "() => { const r = document.querySelector('.lb-row'), L = r.getBoundingClientRect().left; return { left: [...r.children].map((e) => Math.round(e.getBoundingClientRect().left - L)), films: [...r.children].map((e, i) => (e.querySelector('video') ? i : -1)).filter((i) => i >= 0), pics: [...r.children].filter((e) => e.querySelector('img')).length, end: r.scrollLeft + r.clientWidth >= r.scrollWidth - 1 }; }"
-    p.wait_for_timeout(1200)
-    a = p.evaluate(at)
-    yes(a['films'] == [0], f'row: the films that play: {a["films"]}')
-    yes(a['pics'] == 3, f'row: {a["pics"]} pictures are fetched at first, not the three it needs')
-    for to in (70, 205, 390, 640, 900):
-        p.evaluate("(x) => document.querySelector('.lb-row').scrollTo({ left: x, behavior: 'smooth' })", to)
-        p.wait_for_timeout(1400)
+    for look in ('1', '2', '3', '4'):
+        s = phone(b, ['calories', 'water', 'habits'], q='', extra=lambda x: x.update({'lib-look': look}))
+        ready(s, look)
+        p = s.p
+        p.evaluate("() => document.querySelector('.lb-next').scrollIntoView({ block: 'end' })")
+        p.wait_for_timeout(700)
+        at = "() => { const l = document.querySelector('.lb .h-next-list'); return l && { n: l.children.length, end: l.scrollLeft + l.clientWidth >= l.scrollWidth - 1, films: document.querySelectorAll('video').length, parts: [...new Set([...l.children].map((e) => [...e.children].map((x) => x.className).join()))], words: Math.max(...[...l.children].slice(0, 12).map((e) => { const w = e.querySelector('.h-next-words'), r = document.createRange(); r.selectNodeContents(w); return r.getBoundingClientRect().width - w.getBoundingClientRect().width; })), first: l.children[0].getBoundingClientRect().left }; }"
         a = p.evaluate(at)
-        yes(20 in a['left'] or a['end'], f'row: swiped to {to}, no card stands at the margin: {a["left"][:6]}')
-        yes(len(a['films']) == 1 and (a['end'] or a['left'][a['films'][0]] == 20), f'row: swiped to {to}, the film that plays is not the card at the margin: {a["films"]}, {a["left"][:6]}')
-    over(s, 'row')
-    s = phone(b, ['calories'], calm=True)
-    drawn(s)
-    s.p.wait_for_timeout(1200)
-    yes(not s.p.evaluate(at)['films'], 'row: a film plays for somebody who asked for less motion')
-    over(s, 'row, less motion')
+        if not yes(a, f'row, look {look}: there is no Make another'): continue
+        yes(a['parts'] == ['h-next-pic,h-next-words'] and not a['films'] and near(a['first'], 20, 1.5) and a['words'] <= 0.5, f'row, look {look}: {a}')
+        for _ in range(6):
+            p.evaluate("() => { const l = document.querySelector('.lb .h-next-list'); l.scrollTo({ left: l.scrollLeft + 900, behavior: 'instant' }); }")
+            p.wait_for_timeout(250)
+        yes(not p.evaluate(at)['end'], f'row, look {look}: it ends')
+        over(s, f'row, look {look}')
 
 
 def part_switch(pw, b):
-    s = phone(b, ['calories', 'water'], q='')
-    s.p.wait_for_selector('.h-ban', timeout=20000)
-    s.p.wait_for_timeout(2500)
-    yes(not s.p.locator('.lb, .lb-stage').count(), 'switch: with no switch the new library is drawn')
-    got = [u for u in s.got if re.search(r'Lib2|posters/', u)]
-    yes(not got, f'switch: with no switch it is fetched: {got[:3]}')
-    k = s.p.evaluate("() => new Promise((ok) => { const q = indexedDB.open('everything-stills'); q.onsuccess = () => { const d = q.result; if (!d.objectStoreNames.contains('stills')) return ok([]); const g = d.transaction('stills').objectStore('stills').getAll(); g.onsuccess = () => ok(g.result.map((x) => 'pic' in x)); }; })")
-    yes(k and not any(k), f'switch: with no switch a picture for its cards is taken: {k}')
+    s = phone(b, ['calories', 'water', 'habits'], q='')
+    ready(s)
+    yes(not s.p.locator('.lb').count() and s.p.locator('.h-peek').count() == 3, 'switch: with nothing picked another look is drawn')
     over(s, 'switch')
 
 
-PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'moves': part_moves, 'row': part_row, 'switch': part_switch}
+PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch}
 
 
 def main():

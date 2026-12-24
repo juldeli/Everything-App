@@ -114,7 +114,7 @@ export function movingOn(): () => void {
     if (!moving && !next) settledSubs.forEach((f) => f());
   };
 }
-// Whoever moves a change of screens by itself, and so has the browser leave it alone: only the library on trial (LIB in config.ts).
+// Whoever moves a change of screens by itself, and so has the browser leave it alone: an app that grows out of its card and goes back into it (Stage in screens/Lib2.tsx).
 let theirs: ((from: string[], to: string[]) => boolean) | null = null;
 export const moveYourself = (f: (from: string[], to: string[]) => boolean): void => void (theirs = f);
 /** Whether screens and sheets move here. Not under a test that drives the browser, which looks at a page the moment it is there, unless
@@ -149,6 +149,14 @@ const tell = () => [...readers].forEach((f) => f());
 let up: string | null = null; // the address of the screen that is up, while that is not the one in the address bar yet
 let put = true; // it is up: false from the change of address until then
 let next = false;
+let first: (() => void) | null = null;
+/** Goes to a screen, and does this just before it is put up: an app is removed in the moment its page has gone. A moment earlier, "that tool is not on
+ *  this device" stood in its place for a frame or two (23 December 2026). */
+export function goAs(path: string, f: () => void): void {
+  first = f;
+  go(path, undefined, true);
+  window.setTimeout(() => first === f && ((first = null), f()), 1500); // whatever happens to the move, it is done
+}
 const on = () => {
   if (APP_LINKS) readLink();
   const to = parseHash(location.hash).parts;
@@ -169,11 +177,14 @@ const on = () => {
     return;
   }
   // A link opens its app from the screen that is there, with nothing moving in between.
-  const kind = swiped || (APP_LINKS && to[0] === 'm') || theirs?.(shown, to) ? null : kindOf(shown, to);
+  const kind = swiped || (APP_LINKS && to[0] === 'm') || (!first && theirs?.(shown, to)) ? null : kindOf(shown, to);
   swiped = false;
   const address = location.hash;
   shown = to;
   const show = () => {
+    const f = first;
+    first = null;
+    f?.();
     const now = parseHash(location.hash).parts;
     up = now.join('/') === to.join('/') ? location.hash : address;
     put = true;

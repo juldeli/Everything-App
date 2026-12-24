@@ -56,7 +56,7 @@ def jobs():
         add('change', engine=e, how='ok', hash='t/aiapp001', begin='change')
         add('landing', engine=e, q='&land=3'); add('landing', engine=e, q=f'&land={1 if e == W else 2}')
         add('pay', engine=e, q='&pay=1&v=' + ('a' if e == W else 'b'), begin='pay')
-        add('ready-made list', 'ios/', e, hash='ready'); add('my mini apps', 'ios/', e, hash='mine')
+        add('ready-made list', 'ios/', e, hash='ready'); add('held card', 'ios/', e, begin='held')
     add('make', how='refuse', begin='wish'); add('safe page', 'ios/', hash='safe'); add('pay', q='&pay=1&v=c', begin='pay'); add('described app', q='&design=b', how='ok', begin='wait')
     return out
 
@@ -254,6 +254,8 @@ class Bot:
                 self.wait(500)
         if how == 'change':
             p.wait_for_selector('.ap-frame.is-loaded', timeout=9000); p.locator('.hb-change').click(); self.wait(500)
+        if how == 'held':
+            p.locator('.h-ban').first.dispatch_event('contextmenu'); p.wait_for_selector('.h-hold-facts', timeout=9000); self.wait(500)
         if how == 'pay':
             b = p.get_by_role('button', name=re.compile('plan|Unlock|Go further', re.I))
             p.evaluate("location.hash = '#/pay?w=plan'"); self.wait(600)

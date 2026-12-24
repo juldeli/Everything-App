@@ -287,3 +287,12 @@ golf, baby, sleep, calories with no goal set, revision, running, pregnancy's lis
 **One older fault found on the way:** in chores, the Week tab did nothing for a child with no chores yet (drawing it failed on a
 button that was not there). It opens now, and the new test opens every tab of every app on day one.
 **The + in the tab bar** (`.ui-fab.in-bar`) takes taps on its whole square, not only on the round part.
+
+## The game kit, and the first game on it (23 December 2026)
+
+Phone test orders 4b.1. Julian on the AI's basketball game: no drag for power and angle, no smoothness, no animations or vibration, and hoops you went under.
+
+- **`kit/v1/game.js`** (`UI.game`), with Matter.js 0.20.0 (MIT, `kit/v1/vendor`): a canvas in steps of 1/120 of a second drawn between two of them, a sling (pull back and let go) whose dots are the engine's own sums, `through` (a line that hears a thing go through it one way, and nothing else), a following view, bursts, words, a shake, a buzz, a best score. Only in pages that say `data-game`; every other page is unchanged to the letter.
+- **`kit/games/hoops.html`**, "Hoop to hoop": how it plays was studied from Dunk Shot's App Store pictures (drag, dots, hoop after hoop, clean shots, walls); the paper town, the balls and the words are ours. Opened with `?look=hoops` on the web link; not in the iPhone app (`scripts/ios-check.mjs`).
+- **`python3 tests/game.py`** plays it with a finger in both engines.
+- **Still to do:** the AI's rules told about the game kit (a paid test, so Julian's yes first), and the kit written in by the phone (`withKit`) rather than by the look link, before an AI game can use it.

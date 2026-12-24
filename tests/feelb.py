@@ -728,8 +728,9 @@ def open_acts(browser):
     f = s.frame()
     s.p.wait_for_timeout(5200)
     yes(f.evaluate(ASKS) is None and f.locator('everything-tips').count() == 0, 'the second visit: nothing is asked')
-    s.p.locator('.hb-change').click()
-    s.p.locator('.ap-tips-again').click()
+    # (In the app's menu since 23 December 2026.)
+    s.p.locator('.hb-gear').click()
+    s.p.locator('.mn-sheet').get_by_role('button', name='Show the tips again').click()
     asking(s, f)
     one = f.evaluate(ASKS)['say']
     s.p.touchscreen.tap(h1['x'] + 40, h1['y'] + 14)
@@ -834,8 +835,9 @@ def seeds(browser, kinds, when):
     return out
 
 
-# The first three cards have their pictures: the one from the last visit where the app counts the days, today's where it does not.
-DRAWN = "() => document.querySelector('.bk-line') && [...document.querySelectorAll('.h-ban')].slice(0, 3).every((c) => c.querySelector(c.dataset.then === undefined ? '.h-peek-frame.is-shown' : '.bk-then.is-shown'))"
+# The line stands. (Until 24 December 2026 the first three cards' pictures were waited for as well: since a card's picture is asked of the app itself
+# that takes more time than the return gives it, 1.5 seconds, on a clock that is moved by hand.)
+DRAWN = "() => !!document.querySelector('.bk-line')"
 # Long enough to be read on a slow machine: it waits for every picture, however long that takes, and wakes eight times as slowly.
 SLOW = "if (window === top) { const st = window.setTimeout, t = performance.now(); performance.now = () => t; window.setTimeout = (f, ms, ...a) => st(f, ms >= 330 && ms < 3000 ? ms * 8 : ms, ...a); }"
 NAP = """() => { const l = document.querySelector('.h-lib2'); const line = document.querySelector('.bk-line'); return { back: l ? l.dataset.back || '' : null, naps: [...document.querySelectorAll('.h-ban')].map((c) => c.dataset.nap === undefined ? '-' : c.dataset.nap || 'nap'), line: line ? line.textContent : '', whole: [...document.querySelectorAll('.h-ban')].every((c) => +getComputedStyle(c).opacity === 1 && !c.getAnimations().length), name: getComputedStyle(document.querySelector('.h-brandbtn') || document.body).visibility }; }"""
@@ -891,7 +893,7 @@ def back_asleep(browser):
                     s.p.clock.run_for(10)
                 s.p.wait_for_timeout(170)  # the colour spreads in the browser's own time
                 s.shot(f'back waking {size[0]} {"dark" if dark else "light"}')
-                s.p.clock.run_for(2600)
+                s.p.clock.run_for(4400)
                 s.p.wait_for_timeout(900)
                 yes(s.p.locator('.bk-line').count() == 0, f'back awake {size[0]}: it is over')
                 s.shot(f'back awake {size[0]} {"dark" if dark else "light"}')
@@ -913,7 +915,7 @@ def back_order(browser):
     s.creep(DRAWN)
     ids = p.evaluate("() => [...document.querySelectorAll('.h-ban')].map((c) => c.dataset.tid)")
     at, t = {}, 0
-    while t < 4000 and 'end' not in at:
+    while t < 6000 and 'end' not in at:
         up, state, line = p.evaluate("() => [[...document.querySelectorAll('.h-ban[data-nap=up]')].map((c) => c.dataset.tid), document.querySelector('.h-lib2').dataset.back || '', !!document.querySelector('.bk-line')]")
         for x in up + (['roll'] if state == 'roll' else []) + ([] if line else ['end']):
             at.setdefault(x, t)

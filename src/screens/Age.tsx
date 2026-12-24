@@ -22,6 +22,8 @@ import { href } from '../lib/router';
 import { acceptTerms } from '../lib/terms';
 import { bootTracking, patchSettings } from '../lib/track';
 import { Slab, toast } from '../ui/kit';
+import { NATIVE } from '../config';
+import { MENUS } from '../lib/menus';
 import { useCalmFrame } from './Journey';
 
 const SAID: Record<Ages, string> = { u13: 'Under 13', teen: '13 to 17', adult: '18 or over' };
@@ -94,8 +96,15 @@ export function Age() {
       </div>
     );
   return (
-    <div className="scr age">
+    <div className={MENUS ? 'scr age mn-age' : 'scr age'}>
       <div className="scr-body">
+        {MENUS && (
+          <div className="mn-fan" aria-hidden="true">
+            {['kit-habits', 'kit-calories', 'kit-flashcards'].map((x) => (
+              <img key={x} src={`posters/${x}.webp`} alt="" draggable={false} />
+            ))}
+          </div>
+        )}
         <div className="age-in">
           <h1 className="h-make">How old are you?</h1>
           <p className="muted">Your age group goes to our server with what you ask for, and is not kept there.</p>

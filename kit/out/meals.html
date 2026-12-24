@@ -338,6 +338,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-toast button:active { opacity: .6; }
 
 /* ---------- tab bar ---------- */
+/* a very short window is an app shown over a sheet of ours (Customise): the bar goes, or it lies over what is being changed (23 December 2026) */
+@media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
 .ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
@@ -2471,6 +2473,31 @@ html[data-depth] .ml-card { box-shadow: none; }
 .ml-fromr span em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-fromr button { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); flex: none; }
 .ml-fromr button svg.ui-i { width: 13px; height: 13px; }
+
+/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
+:root { --deep: color-mix(in oklab, var(--accent) 72%, #04210f); --deep2: color-mix(in oklab, var(--accent) 88%, #04210f); }
+.ml-band { padding-bottom: 20px; background-color: var(--deep); background-image: linear-gradient(165deg, var(--deep), var(--deep2)); box-shadow: 0 -300px 0 var(--deep); border-radius: 0 0 28px 28px; }
+.ml-band .ml-top h1, .ml-band .ml-weeknav b { color: #fff; }
+.ml-band .ml-top small { color: rgba(255, 255, 255, .86); }
+.ml-band .ui-roundbtn, .ml-band .ml-weeknav button { background: rgba(255, 255, 255, .2); color: #fff; box-shadow: none; }
+.ml-band .ml-sd i, .ml-band .ml-sd b { color: #fff; }
+.ml-band .ml-sd.today b, .ml-band .ml-sd.sel b { background: #fff; color: var(--deep); }
+.ml-band .ml-sd .dots span { box-shadow: 0 0 0 1px rgba(255, 255, 255, .85); }
+#pl-body .ml-bar { padding-top: 18px; }
+#pl-body .ml-row { display: flex; gap: 12px; margin: -4px calc(-1 * var(--side)) 0; padding: 4px var(--side) 18px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); }
+#pl-body .ml-row .ml-meal, #pl-body .ml-row .ml-ghost { flex: 0 0 172px; width: 172px; margin: 0; scroll-snap-align: start; }
+#pl-body .ml-row .ml-meal { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 14px; border-radius: 22px; overflow: hidden; text-align: left; box-shadow: 0 1px 2px rgba(12, 40, 22, .06), 0 10px 18px -10px rgba(12, 40, 22, .3); }
+#pl-body .ml-dayh { padding-top: 14px; }
+#pl-body .ml-bar + .ml-day .ml-dayh { padding-top: 26px; }
+#pl-body .ml-row .ml-meal > :first-child { width: 100%; height: 132px; border-radius: 0; margin: 0 0 12px; }
+#pl-body .ml-row .ml-meal > :nth-child(2) { padding: 0 14px; }
+#pl-body .ml-row .ml-meal .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; min-height: 42px; font: 700 16px/21px var(--ui-font); }
+#pl-body .ml-row .ml-meal .m { white-space: normal; }
+#pl-body .ml-row .ml-meal .tick { position: absolute; top: 10px; right: 10px; box-shadow: 0 2px 8px rgba(12, 40, 22, .22); }
+#pl-body .ml-row .ml-meal.done { opacity: 1; }
+html[data-depth] #pl-body .ml-row .ml-ph.is-pic { padding: 12px 0; background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--g1, #e6f4e9) 60%, #fff), color-mix(in oklab, var(--g1, #cfe9d5) 82%, var(--g2, #8fc79d))); }
+html[data-depth] #pl-body .ml-row .ml-ph.is-pic .ui-pic { width: 108px; height: 108px; margin: 0 auto; filter: drop-shadow(0 12px 12px rgba(12, 40, 22, .26)); }
+#pl-body .ml-row .ml-ghost { min-height: 150px; flex-direction: column; justify-content: center; border-radius: 22px; }
 </style>
 </head>
 <body>
@@ -2856,14 +2883,14 @@ html[data-depth] .ml-card { box-shadow: none; }
     var t = today(); if (!PL.from) PL.from = weekStart(t); if (!PL.sel) PL.sel = t;
     var from = PL.from, h = '';
     var total = 0; for (var i = 0; i < 7; i++) total += dayItems(addDays(from, i)).length;
-    h += '<div class="ml-top"><div><h1>Meal plan</h1><small class="num">' + esc(rangeTxt(from)) + (total ? ' · ' + plural(total, 'meal') : '') + '</small></div><div class="ml-acts"><button class="ui-roundbtn" type="button" id="pl-set" aria-label="Settings">' + icon('settings') + '</button></div></div>';
+    h += '<div class="ml-band" data-top><div class="ml-top"><div><h1>Meal plan</h1><small class="num">' + esc(rangeTxt(from)) + (total ? ' · ' + plural(total, 'meal') : '') + '</small></div><div class="ml-acts"><button class="ui-roundbtn" type="button" id="pl-set" aria-label="Settings">' + icon('settings') + '</button></div></div>';
     h += '<div class="ml-weeknav"><button type="button" id="pl-prev" aria-label="Week before">' + icon('back') + '</button><b>' + (from === weekStart(t) ? 'This week' : from === addDays(weekStart(t), 7) ? 'Next week' : from === addDays(weekStart(t), -7) ? 'Last week' : esc(rangeTxt(from))) + '</b><button type="button" id="pl-next" aria-label="Week after">' + icon('forward') + '</button></div>';
     h += '<div class="ml-strip" id="pl-strip">';
     for (var j = 0; j < 7; j++) {
       var d = addDays(from, j), its = dayItems(d);
       h += '<button type="button" class="ml-sd' + (d === t ? ' today' : '') + (d === PL.sel ? ' sel' : '') + '" data-day="' + d + '"><i>' + esc(shortDay(d)) + '</i><b>' + parse(d).getDate() + '</b><span class="dots">' + its.slice(0, 4).map(function (m) { return '<span style="background:' + slotOf(m.slot).c + '"></span>'; }).join('') + '</span></button>';
     }
-    h += '</div>';
+    h += '</div></div>';
     if (!total) {
       h += '<div class="ml-empty">' + ART_PLAN + '<h2>Plan your week</h2><p>Pick what you\'ll eat each day. Your groceries list fills itself.</p><button class="ui-btn" type="button" id="pl-fill">Fill my week</button><button class="ml-link" type="button" id="pl-one">Or add meals one at a time</button></div>';
     } else {
@@ -2871,14 +2898,14 @@ html[data-depth] .ml-card { box-shadow: none; }
       h += '<div class="ml-bar"><button class="ui-btn tinted" type="button" id="pl-fill">' + icon('shuffle', 'sm') + ' Fill the gaps</button><button class="ui-btn' + (unadded ? '' : ' gray') + '" type="button" id="pl-shop">' + icon('cart', 'sm') + (unadded ? ' Add to groceries' : ' On your list') + '</button></div>';
       for (var k = 0; k < 7; k++) {
         var dd = addDays(from, k), list = dayItems(dd), kc = dayKcal(dd);
-        h += '<div class="ml-day" id="day-' + dd + '"><div class="ml-dayh"><h3>' + (dd === t ? '<em>Today</em>' : esc(dayName(dd))) + ' <span>' + esc(dateTxt(dd)) + '</span></h3>' + (S.set.kcal && kc ? '<span>' + kc.toLocaleString('en-GB') + ' kcal</span>' : '') + '</div>';
+        h += '<div class="ml-day" id="day-' + dd + '"><div class="ml-dayh"><h3>' + (dd === t ? '<em>Today</em>' : esc(dayName(dd))) + ' <span>' + esc(dateTxt(dd)) + '</span></h3>' + (S.set.kcal && kc ? '<span>' + kc.toLocaleString('en-GB') + ' kcal</span>' : '') + '</div><div class="ml-row">';
         shownSlots().forEach(function (s) {
           var ms = list.filter(function (m) { return m.slot === s.id; });
           ms.forEach(function (m) { h += mealRow(m, dd); });
           if (!ms.length) h += '<button class="ml-ghost" type="button" data-addto="' + dd + '" data-slot="' + s.id + '">' + icon('add') + 'Add ' + s.t.toLowerCase() + '</button>';
         });
         list.filter(function (m) { return !S.set.slots[m.slot]; }).forEach(function (m) { h += mealRow(m, dd); });
-        h += '</div>';
+        h += '</div></div>';
       }
     }
     $('#pl-body').innerHTML = h;
@@ -2905,7 +2932,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   var firstSlot = function () { var t = shownSlots(); return t.length ? (S.set.slots.d ? 'd' : t[0].id) : 'd'; };
   function mealRow(m, d) {
     var r = recipeOf(m.r), s = slotOf(m.slot);
-    var sub = r ? [r.mins ? r.mins + ' min' : '', (m.serves || r.serves) ? plural(m.serves || r.serves, 'serving') : '', S.set.kcal && r.kcal ? r.kcal + ' kcal' : ''].filter(Boolean).join(' · ') : 'Note';
+    var sub = r ? [r.mins ? r.mins + ' min' : '', S.set.kcal && r.kcal ? r.kcal + ' kcal' : ''].filter(Boolean).join(' · ') : 'Note';
     return '<button type="button" class="ml-meal' + (m.done ? ' done' : '') + '" data-meal="' + m.id + '">' + (r ? picBox(r) : '<span class="ml-note">' + icon('pen') + '</span>') + '<span style="min-width:0"><span class="slot" style="color:color-mix(in oklab, ' + s.c + ' 66%, var(--ink))">' + s.t + '</span><span class="t">' + esc(r ? r.t : m.t) + '</span><span class="m num">' + esc(sub) + '</span></span><span class="tick" role="checkbox" aria-checked="' + (m.done ? 'true' : 'false') + '" aria-label="Eaten">' + icon('check') + '</span></button>';
   }
   function mealOf(id) { for (var d in S.plan) { var it = (S.plan[d] || []).filter(function (m) { return m.id === id; })[0]; if (it) return { it: it, d: d, r: recipeOf(it.r) }; } return null; }

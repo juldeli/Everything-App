@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The tips that point at an app's buttons, frame by frame, with the animations on (23 December 2026). Julian on his iPhone: Customise,
-"Show the tips again", Next: "it super glitched, like all over the place". No test had ever looked at them moving.
+"Show the tips again" (in the app's menu since 23 December), Next: "it super glitched, like all over the place". No test had ever looked at them moving.
 
   npm run build && python3 tests/tips.py          everything, in the iPhone's engine and in Chrome's, two sizes, light and dark
   python3 tests/tips.py all hands calm            any of the parts
@@ -8,17 +8,18 @@
       --light | --dark           one of the two        --only=todo,water  only these apps
       --dist=DIR                 another build         --films=DIR        a film of every walk, and its frames on one sheet
 
-  all    his path in every app of ours and three the AI wrote: Customise, Show the tips again, Next to the end. In every picture drawn:
+  all    his path in every app of ours and three the AI wrote: the gear, Show the tips again, Next to the end. In every picture drawn:
            - nothing shows before the sheet has gone
            - the ring sits on its button, and neither it, the words nor the page under them moves while they can be seen
            - they come and go by a plain fade, once each for every tip; nothing is blurred, cut out or moved
            - every tip whose button is there is shown, the page scrolled to it first if it must be; one whose button is not is left out
-  hands  as people really tap: Next twice in a row, a tap outside, the button that is lit, the cross, the phone turned, Customise while a
+  hands  as people really tap: Next twice in a row, a tap outside, the button that is lit, the cross, the phone turned, the menu while a
          tip is up, the app closed half way, an app that moves its buttons about. And the first tips, that come by themselves: they
          never scroll the page
   calm   Reduce Motion: no fade at all, and no scrolling to be seen
+  way    on the web link too every app that has tips has a way to see them again
 """
-import functools, gzip, http.server, io, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, time
+import functools, gzip, http.server, io, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -27,6 +28,7 @@ OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1
 sys.argv = sys.argv[:1]
 PORT = int(os.environ.get('PORT', '9431'))  # before feelb, which names its own
 sys.path.insert(0, HERE)
+import looks as L  # noqa: E402
 import feelb as F  # noqa: E402  (a phone with a library in it, and the tips read from the source)
 
 DIST = OPT.get('dist') or os.environ.get('DIST') or os.path.join(ROOT, 'dist')
@@ -55,8 +57,9 @@ def serve():
 
 
 # A browser driven by a test is shown no animations and no tips (router.ts, AppFrame.tsx): this one says it is not driven.
-# The iPhone's engine is given the App Store version, which is what Julian has; Chrome the web link.
-APPLE = {'webkit': '&apple=1'}
+# Both engines are given the App Store version, which is what Julian has: there the gear opens our menu in every app. (Chrome had the web link
+# until Show the tips again went from Customise to the menu; what became of it there is the part "way".)
+APPLE = '&apple=1'
 INIT = "if (window === top) Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });"
 
 # Every picture the app's page draws, written down after everything that moves things has had its turn and just before it is put up (a box
@@ -122,7 +125,7 @@ class Filmed:
 
 class Phone(F.Page):
     """A phone with these apps in it, all their tips seen long ago, open on the library."""
-    def __init__(self, browser, kinds, size=(402, 874), dark=False, calm=False, used=True, seen=True, pages=None):
+    def __init__(self, browser, kinds, size=(402, 874), dark=False, calm=False, used=True, seen=True, pages=None, more=APPLE):
         things, self.ids, self.pages = {'settings': {**F.SETTINGS, 'share': 'no', 'age': 'adult'}, 'ai-ok-2': True, 'tools': []}, {}, {}
         for i, k in enumerate(kinds):
             page = (pages or {}).get(k) or (open(os.path.join(HERE, 'kit', 'builds', k + '.html'), encoding='utf-8').read() if k in WROTE else F.model(k))
@@ -132,7 +135,7 @@ class Phone(F.Page):
             if seen: things['app-tour:' + t['id']] = 'off'
             if used and k in SAVES: things['d:' + t['id']] = SAVES[k]['data']
             self.ids[k], self.pages[k] = t['id'], page
-        super().__init__(browser if isinstance(browser, Filmed) else Filmed(browser, '', size), 'moves=1' + APPLE.get(browser.browser_type.name, ''), size=(f'{size[0]}x{size[1]}', size[0], size[1], 0, 0), dark=dark, calm=calm, seed=things, port=PORT, tours=False, init=INIT)
+        super().__init__(browser if isinstance(browser, Filmed) else Filmed(browser, '', size), 'moves=1' + more, size=(f'{size[0]}x{size[1]}', size[0], size[1], 0, 0), dark=dark, calm=calm, seed=things, port=PORT, tours=False, init=INIT)
 
     def open(self, kind):
         self.p.evaluate("(id) => { location.hash = '#/t/' + id }", self.ids[kind])
@@ -164,20 +167,14 @@ class Phone(F.Page):
     def on(self, box): self.finger(box[0] + box[2] / 2, box[1] + box[3] / 2)
 
     def again(self):
-        """His way: Customise, Show the tips again. (An app with no parts to switch has them behind the gear.)"""
+        """The app's menu, Show the tips again. False where there is no such row."""
         self.quiet()
-        self.p.locator('.hb-change').tap()
-        self.p.wait_for_selector('.k-sheet', timeout=5000)
-        b = self.p.locator('.k-sheet >> text=Show the tips again')
-        self.p.wait_for_timeout(450)
-        if not b.count():
-            self.p.locator('.k-sheet [aria-label=Close]').last.tap()
-            self.p.wait_for_selector('.k-sheet-wrap', state='detached', timeout=5000)
-            self.p.locator('.hb-gear').tap()
-            # On the web link the gear opens the app's own settings where it has them, and there is no way to the tips there.
-            try: b.wait_for(timeout=3000)
-            except Exception: return False
-            self.p.wait_for_timeout(450)
+        self.p.locator('.hb-gear').tap()
+        b = L.row(self.p, 'Show the tips again')
+        # On the web link the gear opens the app's own settings where it has them, and there is no way to the tips there.
+        try: b.wait_for(timeout=5000)
+        except Exception: return False
+        self.p.wait_for_function("() => { const s = document.querySelector('.mn-sheet'), y = s && s.getBoundingClientRect().top, was = window.__mny; window.__mny = y; return s && was === y; }", polling=80)
         self.f.evaluate(WATCH, self.says)
         self.p.evaluate(SHEET)
         self.errors.clear()  # an app's own faults, before the tips
@@ -250,13 +247,12 @@ def seen(where, rows, sheets=(), calm=False, cut=0, pushed=False):
 
 
 def walk(s, kind, where, calm=False):
-    """Customise, Show the tips again, Next to the end."""
+    """The gear, Show the tips again, Next to the end."""
     f = s.open(kind)
     if s.plan.get('wait') and f.evaluate(THERE, [s.plan['wait'], '']): return print(f'     {where}: waits for its first question', flush=True)
     want = [t['say'] for t in s.plan['tips'] if f.evaluate(THERE, [t['sel'], t.get('need', '')])]
     if not s.again():
-        if 'webkit' in where: no(f'{where}: there is no way to "Show the tips again"')
-        return print(f'     {where}: no way to the tips here', flush=True)
+        return no(f'{where}: there is no way to "Show the tips again"')
     had, t = [], s.tip()
     while t and len(had) < 9:
         had.append(t['say'])
@@ -359,7 +355,7 @@ def part_hands(b, size, dark, tag):
     yes(f.evaluate(GONE) and count(s) != n, f'{where}: the tips are {"gone" if f.evaluate(GONE) else "still there"}, and the app went from {n} to {count(s)}')
     seen(where, s.rows(), s.sheets(), pushed=True)
 
-    # Customise while a tip is up, and Show the tips again: from the beginning, never two of them at once.
+    # The menu while a tip is up, and Show the tips again: from the beginning, never two of them at once.
     where = f'{tag} asked for again while one is up'
     s.again()
     s.on(s.tip()['next'])
@@ -415,8 +411,8 @@ def part_hands(b, size, dark, tag):
     s.on(s.tip()['next'])
     s.p.wait_for_timeout(80)
     s.p.locator('.hb-home').tap()
+    s.p.wait_for_selector('iframe.ap-frame', state='detached', timeout=9000)  # it stays until the move home is over, and the next must not be taken for it
     s.p.wait_for_selector('.h-ban', timeout=9000)
-    s.p.wait_for_timeout(600)
     f = s.open('todo')
     s.p.wait_for_timeout(2500)
     yes(f.evaluate(GONE), f'{where}: a tip turns up in another app, whose tips are off')
@@ -456,7 +452,22 @@ def part_calm(b, size, dark, tag):
     s.end(f'{tag} calm')
 
 
-PARTS = {'all': part_all, 'hands': part_hands, 'calm': part_calm}
+def part_way(b, size, dark, tag):
+    """On the web link, where the gear opens an app's own settings if it has them (once for each engine: it is the same on every size)."""
+    if (size, dark) != ((402, 874), False) and not OPT.get('size'): return
+    if dark and not OPT.get('dark'): return
+    s = Phone(b, kinds(), size, dark, more='')
+    none = []
+    for k in kinds():
+        s.open(k)
+        s.quiet()
+        if s.plan['tips'] and not s.again(): none.append(k)
+        s.home()
+    if none: no(f'{tag}: on the web link {len(none)} of {len(kinds())} apps have no way to "Show the tips again": the gear opens their own settings ({", ".join(none)})')
+    s.end(f'{tag} way')
+
+
+PARTS = {'all': part_all, 'hands': part_hands, 'calm': part_calm, 'way': part_way}
 
 
 def main():
@@ -471,7 +482,7 @@ def main():
                 tag = f'{engine} {size[0]}x{size[1]} {"dark" if dark else "light"}'
                 print(f'== {name}, {tag}', flush=True)
                 try: part(b, size, dark, tag)
-                except Exception as e: no(f'{tag} {name}: STOPPED: {type(e).__name__}: {str(e)[:400]}')
+                except Exception as e: no(f'{tag} {name}: STOPPED at line {[t.lineno for t in traceback.extract_tb(e.__traceback__) if t.filename.endswith("tips.py")]}: {type(e).__name__}: {str(e)[:400]}')
             b.close()
     print(f'{len(bad)} problem(s) in {time.time() - t0:.0f}s')
     for x in bad: print(' -', x)

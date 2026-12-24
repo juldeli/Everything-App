@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Puts the app on the live link: https://juldeli.github.io/Everything-App/
 # GitHub Pages serves whatever is on the gh-pages branch, so this builds the
-# app, runs the full test walk, and pushes dist/ there. It stops if anything fails.
+# app and pushes dist/ there. It stops unless the full test has passed on exactly this code.
 #
 #   npm run deploy
-#   SKIP_TESTS=1 npm run deploy   # only when the full walk has just passed on this exact code
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,10 +16,10 @@ fi
 # checked against it: a saved tool that a new version cannot read is taken off the home screen.
 RELEASE=1 node scripts/check-catalog.mjs
 
+# Every part of the whole test has passed on exactly this code (npm run test:release), or nothing goes out (24 December 2026).
+python3 tests/speed.py gate
+
 npm run build
-if [ "${SKIP_TESTS:-}" != "1" ]; then
-  bash tests/all.sh
-fi
 
 sha=$(git rev-parse --short HEAD)
 work=$(mktemp -d)

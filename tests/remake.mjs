@@ -230,6 +230,18 @@ try {
     globalThis.fetch = async (_u, o) => (kinds.push(JSON.parse(o.body).kind), new Response(JSON.stringify({ ok: false, why: 'lost' }), { status: 500 }));
     const r = await within(M.writeApp({ kind: 'change', wish: 'a list', html: hand, ask: 'much simpler' }, () => undefined, undefined, { ...kept(), noEdits: true }), 9000, 'a lost change never answers');
     ok(r?.why === 'lost' && kinds.join() === 'change', `a lost page was asked for again as ${kinds}, and said ${r?.why}`);
+    // One line quoted a little wrong (a renamed button, on the live server, 23 December): asked for once more, told why, and never the whole app again.
+    const said = [];
+    const edit = (find) => `<<<<<<< SEARCH\n${find}\n=======\n<title>Lend something</title>\n>>>>>>> REPLACE`;
+    const title = /<title>[^<]*<\/title>/.exec(hand)[0];
+    globalThis.fetch = async (_u, o) => {
+      const b = JSON.parse(o.body);
+      if (['pick-up', 'drop'].includes(b.kind)) return new Response(JSON.stringify({ ok: true, state: 'failed', why: 'none' }), { status: 200 });
+      said.push(b.kind + (b.again ? ':' + b.again : ''));
+      return new Response(edit(said.length === 1 ? 'words that stand nowhere in it' : title), { status: 200 });
+    };
+    const small = await within(M.writeApp({ kind: 'change', wish: 'a list', html: hand, ask: 'rename it' }, () => undefined, undefined, { ...kept(), noEdits: false }), 9000, 'a small change never answers');
+    ok(small?.ok && said.join() === 'edit,edit:edits', `an edit quoted wrong once: asked for ${said}, and ${show(small?.why)}`);
     const code = readFileSync(join(root, 'src/screens/Make.tsx'), 'utf8');
     ok(/noEdits: tooBig\.current === wish/.test(code) && /tooBig\.current = wish/.test(code), 'the screen does not remember that edits did not fit');
   }

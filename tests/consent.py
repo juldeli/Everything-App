@@ -18,6 +18,7 @@ import json, os, pathlib, re, sys, time
 
 os.environ.setdefault('PORT', '8871')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import looks  # noqa: E402
 import ready  # noqa: E402
 
 ROOT, IOS = ready.ROOT, ready.IOS
@@ -241,7 +242,9 @@ def question(p, where):
         else: at = i + len(flat(w))
     extra = got
     for w in want: extra = extra.replace(flat(w), '', 1)
-    if extra.strip(): fault(where, f'says more than was decided: "{extra.strip()[:120]}"')
+    # The five headings of the new look (23 December 2026) say what each paragraph is about, and nothing more: those, in this order, and no other word.
+    heads = ['What you type', 'Photos and questions', 'Not who you are', 'How long it is kept', 'It can be wrong']
+    if re.sub(r'\s+', ' ', extra).strip() != ' '.join(heads): fault(where, f'says more than was decided: "{extra.strip()[:120]}"')
     for b in p.page.evaluate(IN_VIEW, '.k-consent button'):
         if not b['whole']: fault(where, f'"{b["t"]}" is not in view without scrolling')
         if b['h'] < 44: fault(where, f'"{b["t"]}" is {b["h"]} points tall')
@@ -322,14 +325,13 @@ def part_app(browser):
             if p.of('make', 'ai', 'net', 'keep'): fault(where, f'something was sent: {p.of("make", "ai", "net", "keep")}')
             if any(b.get('device') for _, b in p.sent): fault(where, 'the start-up check carries a name for this phone')
             # A change to it waits too. "Not now" there leaves the app as it was.
-            p.page.click('button:has-text("Customise")')
-            p.page.fill('.k-sheet textarea', 'make it blue')
-            p.page.locator('.k-sheet .k-slab.is-acc').click()
+            looks.customise(p.page)
+            looks.say(p.page, 'make it blue')
             if question(p, where + ', a change'): p.page.click('.k-consent button:has-text("Not now")')
             f = p.app()
             if p.of('make', 'ai', 'net', 'keep') or p.store('app:aa1') != TRIES: fault(where, 'a change to it was sent, or it was changed')
-            if not p.has('.k-sheet textarea', 2000) or p.page.input_value('.k-sheet textarea') != 'make it blue': fault(where, 'the words of the change were not kept in the box')
-            else: p.page.keyboard.press('Escape')
+            if not p.has('.cu:not(.is-making) .cu-box textarea', 2000) or p.page.input_value('.cu-box textarea') != 'make it blue': fault(where, 'the words of the change were not kept in the box')
+            else: looks.close(p.page)
             # Closed while it waits: nothing is left over the library.
             p.page.wait_for_timeout(3200)
             f.click('#ask')
@@ -373,9 +375,9 @@ def part_you(browser):
     p = Phone(browser, ios=True, address='#/you', ping='on', seed={**APPS, **GROWN})
     p.page.wait_for_selector('.you')
     rows = p.page.evaluate(ROWS)
-    want = ['All your mini apps', 'AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
+    want = ['AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
     # "Look-ups" is there only while the AI is off (22 December 2026): a yes to Claude covers them.
-    if not p.page.locator('.y-row:has-text("AI permission") [aria-checked="true"]').count(): want.insert(2, 'Look-ups')
+    if not p.page.locator('.y-row:has-text("AI permission") [aria-checked="true"]').count(): want.insert(1, 'Look-ups')
     if [r['t'] for r in rows] != want: fault('you', f'the rows are {[r["t"] for r in rows]}')
     by = {r['t']: r for r in rows}
     ai = by.get('AI permission') or {}
@@ -426,7 +428,7 @@ def part_you(browser):
     p = Phone(browser, address='?i=test-link&apple=1&pay=1#/you', ping='on', seed={'settings': {'help': 'no'}})
     p.page.wait_for_selector('.you')
     got = [r['t'] for r in p.page.evaluate(ROWS)]
-    if got[:3] != ['All your mini apps', 'Your plan', 'Restore purchases']: fault('you', f'with plans on the rows start {got[:4]}')
+    if got[:2] != ['Your plan', 'Restore purchases']: fault('you', f'with plans on the rows start {got[:4]}')
     p.done('you')
     return 'you: nine rows in their words, the switch and its question, the App Store\'s version, our address, and the two pages'
 
@@ -447,9 +449,9 @@ def part_first(browser):
         p.done('first')
     p = Phone(browser, address='?i=test-link#/t/aa1', ping='on', size=ready.SMALL, seed={**APPS, 'app-prev:aa1': TRIES.replace('Look it up', 'Look up'), 'settings': {'help': 'no'}, 'ai-ok-2': True})
     p.app()
-    p.page.click('button:has-text("Customise")')
-    p.page.fill('.k-sheet textarea', 'make it blue')
-    over = p.page.evaluate("""() => { const b = document.querySelector('.k-sheet .k-slab.is-acc'), r = b.getBoundingClientRect(); let n = 0; for (let x = r.left + 12; x < r.right - 12; x += 8) for (const y of [r.top + 6, r.top + r.height / 2, r.bottom - 6]) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) n++; } return n; }""")
+    looks.customise(p.page)
+    p.page.fill('.cu-box textarea', 'make it blue')
+    over = p.page.evaluate("""() => { const b = document.querySelector('.cu-go.is-on'), r = b.getBoundingClientRect(); let n = 0; for (let x = r.left + 12; x < r.right - 12; x += 8) for (const y of [r.top + 6, r.top + r.height / 2, r.bottom - 6]) { const e = document.elementFromPoint(x, y); if (!e || !(e === b || b.contains(e))) n++; } return n; }""")
     if over: fault('first', f'something lies over the button that sends a change, at {over} places')
     p.done('first')
     return 'first: You can be opened before there is any app, and nothing lies over the button that sends a change'

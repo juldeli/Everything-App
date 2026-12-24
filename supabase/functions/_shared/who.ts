@@ -4,10 +4,12 @@
 import { type Age, ageOf } from '../make/check.ts';
 export { type Age, ageOf };
 
-/** The link code inside the iPhone app from the App Store. */
+/** The link code inside the iPhone app from the App Store. The TestFlight build has one of its own, that also begins with "app-" and stands only in the
+ *  database and in that build's secrets (23 December 2026): the same rules hold for it, and none of the caps (20261223_2_testers.sql). */
 export const STORE_CODE = 'app-ios';
+export const isApp = (code: string): boolean => code.startsWith('app-');
 /** Whether the App Store version is asking: the iPhone app itself, or the web link trying it (?apple=1, which sends store: true). */
-export const isStore = (code: string, b: { store?: unknown }): boolean => code === STORE_CODE || b.store === true;
+export const isStore = (code: string, b: { store?: unknown }): boolean => isApp(code) || b.store === true;
 
 /**
  * WHO MAY USE THE AI in the App Store version. Julian has not decided the age yet (the strategist's table is written for

@@ -21,6 +21,7 @@ Every part fails on the code as it was on 21 December (commit 6db574e): that run
 """
 import base64, gzip, http.server, json, os, pathlib, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
+import looks
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(os.environ.get('PORT', '8812'))
@@ -487,12 +488,12 @@ def grown_up(browser):
     p.step('change its name in the library', rename)
     def change():
         page.locator('.h-ban', has_text=W['a name changed in the library']).first.click(); page.wait_for_selector('.ap-frame'); p.wait(900)
-        p.tap('Customise'); p.typed('add a line about ' + W['a change to the app']); p.tap('Rewrite it'); page.wait_for_selector('.ap-frame', timeout=30000); p.wait(900)
-        p.tap('Customise'); p.wait(500); under = page.evaluate(COVERED_JS)  # now there is a version before it to go back to
-        if 'Undo the last change' not in page.locator('.k-sheet').inner_text(): problems.append(f'{who}: after a change, the box for the next one does not offer to undo it')
+        looks.change(page, 'add a line about ' + W['a change to the app'])
+        looks.customise(page); under = page.evaluate(COVERED_JS)  # now there is a version before it to go back to
+        if not page.locator('.cu-head [aria-label="Undo the last change"]').is_visible(): problems.append(f'{who}: after a change, the box for the next one does not offer to undo it')
         if under: problems.append(f'{who}: in the box for a change, a button lies under something else: {under}')
         # with ideas of the AI's in the box too, it is still there, and the box still fits (22 December 2026: it was left out, and the gear opens the app's own settings)
-        page.keyboard.press('Escape'); p.wait(300)
+        looks.close(page)
     p.step('ask for a change to it', change)
     # Named once more, and the change undone: the page that comes back must not carry the older name into the next change.
     def again():
@@ -500,8 +501,8 @@ def grown_up(browser):
         page.locator('.h-ban', has_text=W['a name changed in the library']).first.dispatch_event('contextmenu'); p.wait(700)
         page.locator('.h-hold-act', has_text='Rename').click(); p.wait(400); p.typed(W['a second name for it']); p.tap('Save', True); p.wait(1500)
         page.locator('.h-ban', has_text=W['a second name for it']).first.click(); page.wait_for_selector('.ap-frame'); p.wait(900)
-        p.tap('Customise'); p.wait(400); p.tap('Undo the last change'); p.wait(900)
-        p.tap('Customise'); p.typed('add a line about ' + W['a change to the app']); p.tap('Rewrite it'); page.wait_for_selector('.ap-frame', timeout=30000); p.wait(900)
+        looks.customise(page); looks.undo(page); looks.close(page)
+        looks.change(page, 'add a line about ' + W['a change to the app'])
     p.step('name it again, undo the change and ask for another', again)
     # An app that breaks in its first seconds is sent to the AI by itself, page and all.
     def mend():
@@ -601,12 +602,12 @@ def phone(browser):
     return ctx, page, wire
 
 # Every button in the open sheet is what a finger finds at five places on it. The arrow of "Undo the last change" had no size and lay
-# over half of "Rewrite it" (22 December 2026): about one tap in two on the middle of that button did nothing.
+# over half of "Rewrite it" (22 December 2026): about one tap in two on the middle of that button did nothing. Customise is looked at the same way.
 COVERED_JS = """() => { const out = [];
-  for (const b of document.querySelectorAll('.k-sheet button')) { const r = b.getBoundingClientRect(); if (!r.width || b.disabled) continue;
+  for (const b of document.querySelectorAll('.k-sheet button, .cu-sheet button')) { const r = b.getBoundingClientRect(); if (!r.width || b.disabled) continue;
     for (const [x, y] of [[.5, .5], [.25, .3], [.75, .3], [.25, .7], [.75, .7]]) {
       const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
-      if (e && !b.contains(e) && !e.contains(b)) { out.push(`"${b.innerText.trim().slice(0, 24)}" at ${x},${y} is under <${e.tagName.toLowerCase()}> of "${(e.closest('button')?.innerText || '').trim().slice(0, 24)}"`); break; } } }
+      if (e && !b.contains(e) && !e.contains(b)) { out.push(`"${(b.getAttribute('aria-label') || b.innerText).trim().slice(0, 24)}" at ${x},${y} is under <${e.tagName.toLowerCase()}> of "${(e.closest('button')?.innerText || '').trim().slice(0, 24)}"`); break; } } }
   return out; }"""
 
 def gone(wire): return [f'{c["method"]} {c["url"][:90]}' for c in wire.calls]

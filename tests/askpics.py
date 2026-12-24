@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The questions with a picture for every answer (?qs=1 and 2) and Customise with their app above it (?cust=1), 23 December 2026
+"""The questions with a picture for every answer (?qs=1 and 2) and Customise with their app above it (everybody's since that evening, Julian's pick), 23 December 2026
 (pieces/AskPics.tsx, pieces/Customise.tsx), in the real built app, on the iPhone's own engine, with real touches and everything moving.
 
   python3 tests/askpics.py                     everything (needs a build in dist/, or DIST=...; PORT=9531)
@@ -397,6 +397,10 @@ def part_custom(b):
     c = p.page.evaluate(COUNT, '.cu')
     print('    words:', c['n'], c['words'], flush=True)
     if p.page.locator('.k-sheet').count(): fault('custom', 'the old sheet is open as well')
+    p.page.wait_for_timeout(3500)  # longer than a first tip waits for its quiet moment
+    inside = p.page.locator('.ap-frame').element_handle().content_frame()
+    if inside.locator('everything-tips').count(): fault('custom', 'a tip came up over the app while it is being changed')
+    if inside.evaluate("() => [...document.querySelectorAll('.ui-tabbar')].some((e) => +getComputedStyle(e).opacity > 0.05)"): fault('custom', "the app's tab bar lies over what is being changed")
     p.page.evaluate("""() => { window.__blank = 0; const see = () => { const f = document.querySelector('.ap-frame'), c = document.querySelector('.cu-cover'); const app = f && f.classList.contains('is-loaded') && +getComputedStyle(f).opacity > .3; const over = c && +getComputedStyle(c).opacity > .3 && c.querySelector('.aq-page.is-up'); if (!app && !over) __blank++; requestAnimationFrame(see); }; see(); }""")
     tile1 = p.page.locator('.cu .aq-tile').nth(1)
     tap(p, tile1, 3500)
@@ -482,7 +486,7 @@ def part_change(b):
     at = p.page.locator('.cu-line').bounding_box()['x']
     if abs(at - 119) > 3: fault('change', f'the line is at {at}, the finger at 120')
     p.page.evaluate("() => document.querySelector('.cu-both').dispatchEvent(new PointerEvent('pointerup', { pointerId: 5, bubbles: true }))")
-    tap(p, p.page.locator('.cu-undo'), 3500)
+    tap(p, p.page.locator('.cu-head [aria-label="Undo the last change"]'), 3500)
     if 'Tap a glass to start' not in p.read('app:w'): fault('change', 'Undo did not put it back')
     if p.read('d:w').get('mine') != {'n': 7}: fault('change', 'what was saved is gone')
     if p.wrong: fault('change', str(p.wrong[:2]))
@@ -529,7 +533,7 @@ def part_keys(b):
 
 
 def part_off(b):
-    """with no switch the build and Customise are the same to the pixel as in OLD"""
+    """with no switch the build, and with ?cust=0 the old Customise, are the same to the pixel as in OLD"""
     if not S.OLD: return S.wait_for('off', 'OLD=, a build from before')
     from PIL import Image, ImageChops
     import io
@@ -538,7 +542,8 @@ def part_off(b):
         p = ours(b, query='?i=t-secret', at=at, calm=True); begin(p)
         p.page.locator('.jn-look').nth(3).wait_for(); p.page.wait_for_timeout(700); hide = "document.querySelectorAll('.scr-top .num').forEach((x) => x.style.visibility = 'hidden')"
         p.page.evaluate(hide); out.append(p.page.screenshot()); p.page.locator('.jn-look').first.tap(); p.page.locator('.jn-opt').first.wait_for(); p.page.wait_for_timeout(1500); p.page.evaluate(hide); out.append(p.page.screenshot()); p.ctx.close()
-        p = opened(b, query='?i=t-secret', at=at, calm=True); tap(p, p.page.locator('.hb-change'), 2500); out.append(p.page.screenshot()); p.ctx.close()
+        p = opened(b, query='?i=t-secret&cust=0', at=at, calm=True)  # the old sheets, which only this switch still shows
+        tap(p, p.page.locator('.hb-change'), 2500); out.append(p.page.screenshot()); p.ctx.close()
         return [Image.open(io.BytesIO(x)).convert('RGB') for x in out]
     for name, x, y in zip(('the look', 'the parts', 'Customise'), shots(''), shots('old/')):
         d = ImageChops.difference(x, y).getbbox()
@@ -547,14 +552,20 @@ def part_off(b):
 
 
 def part_iphone(b):
-    """the iPhone app's build has none of it"""
+    """the iPhone app has Customise with no switch, and none of the questions with pictures"""
     if not (S.IOS / 'index.html').exists(): return S.wait_for('iphone', 'IOS=, the iPhone build')
     text = {f.name: f.read_text(errors='ignore') for f in S.IOS.rglob('*') if f.suffix in ('.js', '.css', '.html')}
-    for w in ('aq-tile', 'cu-sheet', 'Add any extras', 'Making the change","', 'motion-dom', 'Snap plates'):
-        got = [n for n, t in text.items() if w in t]
+    for w in ('Add any extras', 'aq-under"', 'aq-fly"'):
+        got = [n for n, t in text.items() if w in t and n.endswith('.js')]
         if got: fault('iphone', f'{w!r} is in {got}')
     if (S.IOS / 'choices').exists(): S.wait_for('iphone', 'public/choices ships inside it (the pictures alone): scripts/ios-check.mjs or vite.config.ts is to leave them out until this is on')
-    say('iphone: none of it')
+    p = opened(b, query='', at='ios/', things={'d:w': {'mine': {'n': 7}}}); custom(p)
+    c = p.page.evaluate(COUNT, '.cu')
+    if c['n'] > MOST or p.page.locator('.k-sheet').count() or p.page.locator('.cu .aq-tile').count() != 6: fault('iphone', f"Customise there has {p.page.locator('.cu .aq-tile').count()} parts and {c['n']} words: {c['words']}")
+    was = p.read('app:w'); tap(p, p.page.locator('.cu .aq-tile').nth(1)); p.page.wait_for_function("() => document.querySelectorAll('.cu .aq-tile')[1].getAttribute('aria-pressed') === 'false' && !document.querySelector('.cu-cover')")
+    if p.read('app:w') == was or p.read('d:w').get('mine') != {'n': 7}: fault('iphone', 'a part did not go out, or what was saved is gone')
+    p.ctx.close()
+    say('iphone: Customise as everybody has it, and none of the questions with pictures')
 
 
 def film(b, to):

@@ -2,6 +2,6 @@
    scrolls, the sheet's own body, and it ends where the keyboard begins. Its box, its buttons and its rows keep their size. */
 html[data-room] .app .k-sheet-wrap { top: var(--room-top, 0px); bottom: var(--room-foot, 0px); transition: bottom 0.2s cubic-bezier(0.38, 0.7, 0.125, 1); }
 html[data-room] .app .k-sheet-body { overflow-y: auto; overscroll-behavior: contain; margin: 0 -18px; padding: 0 18px; -webkit-overflow-scrolling: touch; }
-html[data-room] .app .k-sheet-body > * { flex: none; }
+html[data-room] .app .k-sheet-body > :not(.ck) { flex: none; } /* not the question about Claude: its words scroll and its two buttons stay in view (you.css) */
 html[data-room] .app .ap-parts { overflow: visible; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) { html[data-room] .app .k-sheet-wrap { transition: none; } }

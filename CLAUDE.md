@@ -8,7 +8,7 @@ It is a web link people add to their home screen, and the same code is the iPhon
 
 ## Start here: the company brain and three skills (18 December 2026)
 
-- **Read the project doc `claude/Company brain.md` at the start of every session**: where every fact lives, the current numbers, what waits on Julian. Write each new decision, number or lesson back to the doc that owns it, with its source and date, and add a Timeline line there when a version goes live.
+- **Read the project docs `claude/Company brain.md` and then `claude/Handoff.md` at the start of every session**: where every fact lives, the current numbers, what waits on Julian. Write each new decision, number or lesson back to the doc that owns it, with its source and date, and add a Timeline line there when a version goes live.
 - **"Go" means the whole list** (Julian, voice, 20 December 2026, 22:34: "If there's stuff on a list to do and I say go, I don't want the AI to be done until it does everything on the list"). The queue is `claude/Next round.md` plus any orders doc the brain points to.
   1. Work the queue until it is empty. Finishing one job is never a reason to stop or to report and wait: re-read the brain and the queue, then start the next job in the same turn.
   2. A job that needs Julian does not stop the list: finish its deck or question, put it under Needs you, build your own suggested option behind its test switch meanwhile, and go on.
@@ -31,9 +31,11 @@ npm install
 npm run dev            # local dev server
 npm run build          # type-check, then build to dist/
 npm run check          # ten seconds, no browser: questions, every tool, the AI's shapes, the seal's text, old saved tools
-npm test               # everything below, needs a build first. Hours when the kit changed, minutes when it did not
-bash scripts/try.sh    # the same whole test in the cloud, its 41 parts side by side: about half an hour, free. Prints what came of it
-bash tests/part.sh     # the names of the parts; with a name after it, that one
+npm run test:changed   # the everyday test, in the cloud, free: only the parts that what changed can touch, on the iPhone's engine
+npm run test:release   # every part, once for each version, on the exact code that goes out. Nothing can be deployed without it
+ONLY="live ai-1-2" bash scripts/try.sh   # some parts alone: what failed, once it is mended. --list says which it would be, --no-wait comes back at once
+bash tests/part.sh     # the names of the parts; with a name after it, that one, here
+npm test               # every part on this machine, one after another: hours. Only when the cloud is down
 python3 tests/run.py --only-main|--only-logs|--only-live|--only-ai   # the walk, one part (add --shots for pictures)
 bash scripts/kit-build.sh             # builds the ready-made apps into kit/out (needed by the four below)
 python3 tests/apps.py APP APP         # taps every control of a ready-made app; no names walks all 67 pages (about 90 minutes)
@@ -44,10 +46,10 @@ python3 tests/escape.py               # 116 hostile apps against the seal, two b
 python3 tests/sealed.py               # what a sealed app may still do
 npm run build:ios      # the iPhone app's pages into dist-ios and into ios/
 npm run old:keep       # before a deploy that changed the recipe files; commit the file it writes
-npm run deploy         # build, full test, then publish. SKIP_TESTS=1 only when the full test just passed on that exact code
+npm run deploy         # build and publish. Refuses code that has no full pass (tests/speed.py gate)
 ```
 
-Never ship without `npm run build` and `npm test` passing. Read the totals (`EXIT 0`) before publishing; never chain a publish after a command that only prints them. **The four parts of the walk use one port: run them one after another.** Run nothing heavy beside the walk (two cores).
+Never ship without `npm run build` and `npm run test:release` passing. **How the test stays quick (Julian, 24 December) is done by `tests/speed.py`, not by remembering:** longest part first, only what changed, no part over 15 minutes, no new pause without a reason (`# timing: why` on its line), nothing out without a full pass. `tests/speed-map.txt` says which file touches which parts: a new file with no rule there runs everything, so give it one. A part that failed is run again by itself; what a mend touches runs again too. While a run goes on, do the next job.
 
 ## The live link
 
@@ -55,7 +57,7 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 
 **Every version push also rewrites the project doc `claude/Handoff.md`'s "State right now" and "Waiting on Julian"** (Sunday review, 20 Dec; it fell behind three times), and the brain's Stage line.
 
-**Julian's standing rule, 10 December 2026: always publish.** As soon as a change passes `npm run build` and `npm test`, publish it without asking ("it doesn't cost us anything, so I can see it as soon as changes are made"). After every publish: open the app as a **new tab in the Claude browser pane** (`preview_start` with his own link, `https://juldeli.github.io/Everything-App/?owner=1&i=<his own code: the project doc Company brain, "His link">`), and **give him that URL in the reply** so he can open it in Chrome or anywhere else. This is about publishing the app. It does not cover giving anyone else a link, adding a link code, or anything that spends money: those still wait for his say.
+**Julian's standing yes, 24 December 2026: go live without asking.** When the full test has passed on the exact code, put it live: our server functions, the web app, and TestFlight builds for his own phone. Write down the way back first. Afterwards one real app and one real change, inside the money already allowed; if either fails, put the old version back at once, mend, test, try again. Then tell him in one line what changed. **Still his yes each time:** money, anything sent to Apple, anything that reaches other people (the public link, inviting, posting, link codes), anything that cannot be undone, and turning a safety rule off. If auto mode blocks a deploy, do not work around it: put it on `claude/Picks for Julian.md` and go on. After every publish: open the app as a **new tab in the Claude browser pane** (`preview_start` with his own link, `https://juldeli.github.io/Everything-App/?owner=1&i=<his own code: the project doc Company brain, "His link">`), and **give him that URL in the reply** so he can open it in Chrome or anywhere else. This is about publishing the app. It does not cover giving anyone else a link, adding a link code, or anything that spends money: those still wait for his say.
 
 ## How it works, in short
 
@@ -66,19 +68,19 @@ https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pag
 - **What each kind is asked** is one table (`src/lib/kinds.ts`). What brings people back to each kind is another (`src/lib/brings.ts`).
 - **Everything is kept on the phone** (`src/lib/store.ts`; on the iPhone also as files). `d:<id>` is what an app saved.
 - **The older tap builder** (`Builder.tsx`, `src/recipe/catalog.ts`) is for under 13s on the iPhone and for when there is no AI.
-- **The paywall is built and switched off** (`PAY_LIVE` in `src/lib/plan.ts`). **Test switches on a link:** `?pay=1` (with `&v=a|b|c|0`, and `&shop=`, `&as=`, `&keep=` for every case of buying: `docs/notes/paywall-and-phones.md`), `?found=1`, `?promise=1`, `?depth=0|1`, `?look=<ids>` or `look=all`, `?ask=1`, `?apple=1` (the App Store version, below), `?land=1` or `3` (the first screen with twelve apps, each turning into the next, then one question; `LANDING` in `src/config.ts` makes it everybody's; `&from=<kind>` for somebody sent by a video), `?film=1` (for filming: a new app's tips wait until it has been left once), `?shelf=1` (the ready-made apps without the AI), `?feel=1` (six moments with a feel of their own, or any of `first,wait,reveal,open,runup,back`: `docs/notes/our-screens.md`), `?small=1` with `?pay=1` (five small ready-made apps open to everybody), and the looks waiting for his pick: `?lib=1|2|3` (the library and Make another), `?you=1|2` (You), `?qs=1|2` (the build questions as pictures), `?cust=1` (Customise), `?wait=1|2` (the wait). They all go through `LINK` in `src/config.ts`, which is empty in the iPhone app (Apple 2.3.1 and 2.5.19: nothing hidden or dormant).
+- **The paywall is built and switched off** (`PAY_LIVE` in `src/lib/plan.ts`). **Test switches on a link:** `?pay=1` (with `&v=a|b|c|0`, and `&shop=`, `&as=`, `&keep=` for every case of buying: `docs/notes/paywall-and-phones.md`), `?found=1`, `?promise=1`, `?depth=0|1`, `?look=<ids>` or `look=all`, `?ask=1`, `?apple=1` (the App Store version, below), `?land=1` or `3` (the first screen with twelve apps, each turning into the next, then one question; `LANDING` in `src/config.ts` makes it everybody's; `&from=<kind>` for somebody sent by a video), `?film=1` (for filming: a new app's tips wait until it has been left once), `?shelf=1` (the ready-made apps without the AI), `?feel=1` (six moments with a feel of their own, or any of `first,wait,reveal,open,runup,back`: `docs/notes/our-screens.md`), `?small=1` with `?pay=1` (five small ready-made apps open to everybody), and the looks waiting for his pick: `?lib=1|2|3` (the library and Make another), `?you=1|2` (You), `?qs=1|2` (the build questions as pictures), `?cust=1` (Customise; with either, `&pics=1` shows the choices as real objects), `?wait=1|2` (the wait), `?apple=1&menus=1` (every app's menu, the age question, the Claude question, the safety page). They all go through `LINK` in `src/config.ts`, which is empty in the iPhone app (Apple 2.3.1 and 2.5.19: nothing hidden or dormant).
 
 ## The App Store version (since 0.86.0, 22 December 2026)
 
 - **One switch:** `STORE` in `src/config.ts`. Always on in the iPhone app; on the web link only with `?apple=1`. Everything a person would see differently for Apple goes behind it, so testers see no change until Julian says. `NATIVE` is only for what a phone alone can do. Nothing asks who is looking: no reviewer mode, ever.
 - **The new server is live** (22 December, his yes in the build chat): all functions run one commit of the branch `server-next`, and its database files are in, all but `supabase/migrations/20261222_5_settings_log.sql`, which is NEVER run. Making an app in the App Store version works. `make-t1` runs the next one first.
 - **What must be true first:** `tests/launch.md`, 75 rows. **A server goes live before an app that needs it** (22 December: seven of our own apps asked the live server for jobs it did not know). A row is ticked only when its proof passes on the joined code.
-- **How releases are made now:** work is joined on the branch `apple` in the build machine; `main` gets one squashed commit for each version (`git merge --squash`), then `git merge -s ours main` on `apple` ties the two together. Never push `w-rules` or `w-survive`: their history holds the private list of test wishes.
+- **How releases are made (24 December, fresh chats):** the work lives on the GitHub branch `next`: one commit on top of `main`, everything since the last release. Commit there as you go. `main` gets one squashed commit for each version, then `next` starts again from it. Tests go to `try` by themselves (`scripts/try.sh`), the server's code to `server-next`. The old branches `apple`, `w-*` lived in the old build machine and must never be pushed: their history holds the private list of test wishes. That list is in the database table `test_wishes`.
 
 ## Rules that hold everywhere
 
 1. **A fault he reports becomes a measured check** (`tests/faults.md`), never only a written rule. Fix and check go in the same round.
-2. **A change to how something looks comes to him first as a short Slides deck of real screens** in drawn iPhones (`tools/deck/iphone-frame.py`), with your own suggestion built behind a switch. Faults ship without asking.
+2. **Decks for big screens only** (Julian, 24 December; replaces "every visual change is a deck first"): the first screen, the build flow, the library, the pay screens, a whole mini app redrawn, or anything that changes how people move through the app comes as a short Slides deck of real screens in drawn iPhones (`tools/deck/iphone-frame.py`), with films of what moves and our pick built behind a switch. **Small things** (icons, words, colours, spacing, small moves, a menu's look) go straight in, through `copy-top-app` and the checks, and are listed in the build's note. Faults ship without asking.
 3. **People's apps and data must always open.** Never rename a store key, never change the shape of saved data without reading the old one, never tighten the recipe format (`src/recipe/types.ts`): loosen it, add to it, or turn the old shape into the new one as it is read. `tests/old-tools/` guards it.
 4. **No blanket features** (Julian, three times). A streak, reminder, milestone or anything else goes into a mini app only if its kind's row in the table has it or the person asked. Mini apps must not all look the same.
 5. **Copy how the leading apps of a kind work and how deep they go; never their name, logo, artwork, characters or wording.** Look them up, do not remember them. Real people are never drawn or named.

@@ -38,6 +38,7 @@ OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1
 os.environ.setdefault('PORT', '8816')
 sys.argv = sys.argv[:1]  # run.py reads the command line for itself
 sys.path.insert(0, HERE)
+import looks  # noqa: E402
 import laws as L  # noqa: E402
 import run as R  # noqa: E402
 
@@ -1089,19 +1090,17 @@ def l_sheet(phone, N):
     for size, dark in (((402, 874), False), ((375, 667), True)):
         ph = phone(size, dark=dark, items=[('aiapp1', 'Words', N.app('<h1>Words</h1>', spy, 'Words'))], hash='', gap=120)
         inner = ph.enter('aiapp1')
-        ph.page.locator('.hb-change').tap()
-        ph.page.wait_for_selector('.k-sheet textarea')
+        looks.customise(ph.page, tap=True)
         for _ in range(20):  # the phone is asked whether it can, and says so a moment later
             if mic(ph).count(): break
             ph.page.wait_for_timeout(250)
         yes(mic(ph).count() == 1, f'{ph.tag}: Customise has a microphone')
         mic(ph).tap()
-        ph.page.wait_for_function("document.querySelector('.k-sheet textarea').value === 'My nan takes four'", timeout=5000)
+        ph.page.wait_for_function("document.querySelector('.cu-box textarea').value === 'My nan takes four'", timeout=5000)
         ph.wait(300)
-        seen(ph, '6-customise', '.k-sheet')
-        ph.page.get_by_role('button', name='Close').tap()
-        ph.wait(500)
-        yes(ph.page.locator('.k-sheet').count() == 0 and not on_(ph) and len(ears(ph, 'forceStop')) == 1, f'{ph.tag}: closed while it listens, the microphone is off')
+        seen(ph, '6-customise', '.cu-sheet')
+        looks.close(ph.page, tap=True)
+        yes(ph.page.locator('.cu').count() == 0 and not on_(ph) and len(ears(ph, 'forceStop')) == 1, f'{ph.tag}: closed while it listens, the microphone is off')
         told = [x for x in inner.evaluate('window.__told') if 'nan' in x]
         yes(not told, f'{ph.tag}: the app under the sheet is told nothing of what was said: {told[:1]}')
         yes(not [b for _, b in ph.sent if 'nan' in json.dumps(b).lower()], f'{ph.tag}: and nothing was sent')

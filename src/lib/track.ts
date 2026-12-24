@@ -163,7 +163,7 @@ export function fit(event: string, props: Props): Props | null {
   if (event === 'app_net' && out.src) out.src = sourceName(out.src);
   if (out.why === 'declined_care') out.why = 'declined'; // never that somebody's words worried us
   let health = false;
-  for (const k of ['model', 'def', 'key', 'from', 'at']) {
+  for (const k of ['model', 'def', 'key', 'from', 'at', 'about']) {
     if (!aboutHealth(out[k])) continue;
     out[k] = k === 'at' ? 'fit:health' : 'health';
     health = true;
@@ -286,7 +286,11 @@ async function record(): Promise<void> {
 
 export function track(event: string, props: Props = {}): void {
   // The test walk reads what would be sent (never in a real browser: only when the browser is driven by a test).
-  if (typeof navigator !== 'undefined' && navigator.webdriver) ((window as unknown as { __tracked?: string[] }).__tracked ||= []).push(event);
+  if (typeof navigator !== 'undefined' && navigator.webdriver) {
+    const w = window as unknown as { __tracked?: string[]; __told?: [string, Props | null][] };
+    (w.__tracked ||= []).push(event);
+    (w.__told ||= []).push([event, fit(event, props)]);
+  }
   if (!canTrack()) return;
   const may = fit(event, props);
   if (!may) return;

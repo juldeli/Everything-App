@@ -260,7 +260,7 @@ export function opening(id: string): Opening {
       if (d.v === 'ask') {
         const was = read<TourSeen | null>(key, null);
         reply(tours && !was?.length ? unseenTips(html, null) : null); // once, the first time it is opened
-      } else if (d.v === 'may') reply(!document.querySelector('.k-toast, .ap-reveal, .k-sheet-wrap') && !document.documentElement.hasAttribute('data-rv')); // our note and the reveal have gone, and no sheet of ours is open
+      } else if (d.v === 'may') reply(!document.querySelector('.k-toast, .ap-reveal, .k-sheet-wrap') && !document.documentElement.matches('[data-rv], [data-under]')); // our note and the reveal have gone, and no sheet of ours is open
       else if (d.v === 'at') {
         const [x, y, dark] = String(d.k).split(',').map(Number);
         if (Number.isFinite(x) && Number.isFinite(y)) at = { x, y, dark: dark === 1, t: Date.now() };

@@ -1,6 +1,6 @@
 // The frame around every tool: its name, a way home, and a menu to change or remove it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { LIB, MAKER, NATIVE, STORE } from '../config';
+import { MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
 import { ClockInk, haptic, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport, useHidden } from '../lib/report';
@@ -16,12 +16,12 @@ import { sortOf } from '../lib/kinds';
 import { match } from '../lib/match';
 import { featuresOf, offOf, withOff } from '../lib/features';
 import { read, remove, useStore, write } from '../lib/store';
+import { kindTold } from '../lib/brings';
 import { keep, withoutName } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
-import { go, moves, type Route, useSettled } from '../lib/router';
+import { go, goAs, type Route, useSettled } from '../lib/router';
 import { markOf, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
-import { AppPeek } from './Home';
 import { removeTool, saveTool, useTools } from '../lib/tools';
 import { fixStep, useFreeFix, useTry } from '../lib/try';
 import { PAYS } from '../lib/plan';
@@ -36,6 +36,8 @@ import { dropReveal, type Handed, takeReveal, useCalmFrame } from './Journey';
 import { drawBall } from '../ui/keepy';
 import { useWhole } from '../ui/whole';
 import { CUST, custom } from '../lib/askpics';
+import { MENUS } from '../lib/menus';
+import { AppMenu, menuColours } from '../pieces/AppMenu';
 import { AiMade, useAiMade } from '../pieces/AiMade';
 import { LeftNote } from '../pieces/Left';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
@@ -92,6 +94,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
       kind: tool.cfg.kind,
       age_days: Math.floor((Date.now() - tool.made) / 86400000),
       fresh: route.q.fresh === '1',
+      ...(tool.cfg.kind === 'app' ? kindTold(modelIdOf(appHtml(tool.id)) || read('app-kind:' + tool.id, 'other')) : {}),
     });
   }, [tool.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => filmed(tool.id), [tool.id]); // left: with ?film=1 its tips may come from now on
@@ -221,8 +224,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
                 age_days: Math.floor((Date.now() - tool.made) / 86400000),
               });
               if (rem) void setReminder(tool, null);
-              removeTool(tool.id);
-              go('', undefined, true);
+              goAs('', () => removeTool(tool.id));
               toast('Removed');
             }}
           >
@@ -822,7 +824,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const toolCount = useTools().length;
   const sheetsOpen = useRef(false);
   // Nor over the sheets the app opens (AppFrame.tsx): what is being pasted in, or the photo being chosen, would be lost with the screen.
-  const saved = useTry(tool.id, toolCount, () => sheetsOpen.current || !!document.querySelector('.k-sheet'), toast);
+  const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
+  const saved = useTry(tool.id, stored, toolCount, () => sheetsOpen.current || !!document.querySelector('.k-sheet'), toast);
   // While they try it, the strip asks whether it is right, and one fix is free (lib/try.ts).
   const notRight = useFreeFix(tool.id);
   useRoom(menu || change || partsOpen); // the keyboard, and scrolling, on the web link
@@ -831,7 +834,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   // above it wears the app's own background and text colour, so it reads as the top of their app rather than a strip laid
   // over it, while its buttons keep Everything's shapes and places (0.21, Julian, 13 December: the black or white bar
   // "stands out kind of weirdly"). The phone's own top bar takes the app's colour too while it is open.
-  const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
   const html = drawn(stored);
   // What the app really shows at its top (reported by the frame: its own page colour, dark mode included), else its note.
   // In the iPhone app it opens in the colour it had the last time, light or dark, so it never changes a moment after (22 December 2026).
@@ -922,14 +924,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   // Just made or just changed, there is no picture of it yet, and the page only comes in over the wait, in its place: nothing slides that
   // the app could hold up, so it starts at once and is there about as soon as the page is.
   const [early] = useState(() => !was && document.documentElement.dataset.vt === 'fade');
-  // One that has never been in the library has no picture there yet, and would come back to an empty phone: it is taken unseen, once,
-  // when the app has been open a little while.
-  const [sit, setSit] = useState(false);
-  useEffect(() => {
-    if (LIB || !isUp || still || !mark || !moves() || (!NATIVE && REVEAL)) return; // (with ?lib=1 the library under it takes them)
-    const t = window.setTimeout(() => setSit(true), 2500);
-    return () => window.clearTimeout(t);
-  }, [isUp, !still]);
   const [inset, setInset] = useState<HostInset | null>(() => ({ top: 56, cap: canChange ? 170 : 104 }));
   useLayoutEffect(() => {
     const c = capRef.current;
@@ -949,6 +943,10 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   }, [roomy, canChange]);
   const [items, setItems] = useState<HostItem[]>([]);
   const cmd = useRef<((op: string, v: unknown) => void) | null>(null);
+  // While Customise stands under the app no tip comes up over what is being changed, and one that is up goes. (Until 24 December 2026 the page
+  // took any low window for that, so turning the phone on its side ended a tip for good.)
+  const lying = partsOpen || change;
+  useEffect(() => cmd.current?.('under', lying), [lying]);
   // The first-time tips (lib/tour.ts), all of them again, at the next quiet moment once the sheet has closed.
   const tour = tourOf(html);
   const tipsAgain = () => {
@@ -1009,10 +1007,10 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
             className="hb-more hb-gear"
             aria-label="Settings"
             onClick={() => {
-              // The app's own settings when it has them (they end with Report and Remove); otherwise Everything's. In the App
-              // Store version always Everything's: an app that says it has settings must not be able to stand in front of Report
-              // and Remove (row 3.1 of tests/launch.md). Its settings are the first row there.
-              const own = STORE ? undefined : items.find((x) => x.label === 'Settings');
+              // Everything's own menu, with the app's settings as the first thing in it: an app that says it has settings must not be able to
+              // stand in front of Report and Remove (row 3.1 of tests/launch.md). On the web link too since 24 December 2026: there the gear
+              // opened the app's settings, and "Show the tips again" was nowhere in 34 of 35 apps. (?menus=0 is as it was.)
+              const own = STORE || MENUS ? undefined : items.find((x) => x.label === 'Settings');
               if (own) return cmd.current?.('tap', own.id);
               setSure(false);
               setMenu(true);
@@ -1029,11 +1027,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
       {/* The app's page starts once the screen has finished growing into place, like an iPhone showing an app's launch
           screen in its own colour first, so the animation never stutters (0.49). */}
       {was && !isUp && <StillFrame className="ap-last" page={was} wait />}
-      {sit && !still && !shut && (
-        <div className="ap-sit" aria-hidden="true">
-          <AppPeek tool={tool} n={0} unseen />
-        </div>
-      )}
       {(settled || early || begun.current) && under && !undoing ? (
         <AppFrame under={!!was} onUp={() => setIsUp(true)} tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? (onReport ? onReport() : setReport(true)) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
       ) : (
@@ -1071,7 +1064,32 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           </div>
         </div>
       )}
-      <Sheet open={menu} onClose={() => setMenu(false)} title={tool.name}>
+      {MENUS && (
+        <AppMenu
+          tool={tool}
+          open={menu}
+          onClose={() => setMenu(false)}
+          bg={apBg}
+          sure={sure}
+          note={STORE && <LeftNote id={tool.id} />}
+          foot={<AiMade on={made} />}
+          rows={[
+            ...items.map((it) => ({ icon: /setting/i.test(it.label) ? 'sliders' : 'list', own: true, short: it.label === 'Settings' ? 'Settings' : undefined, label: it.label === 'Settings' ? 'App settings' : it.label, press: () => (setMenu(false), cmd.current?.('tap', it.id)) })),
+            ...(NATIVE && (rem || daily) ? [{ icon: 'bell', label: `Daily reminder${rem ? `: ${timeText(rem)}` : ''}`, press: () => (setMenu(false), setRemind(true)) }] : []),
+            ...(tour ? [{ icon: 'bulb', label: 'Show the tips again', short: 'Tips', press: () => (setMenu(false), tipsAgain()) }] : []),
+          ]}
+          safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => (setMenu(false), setSafe(true)) } : undefined}
+          undo={!shut && !!prevHtml(tool.id) ? () => (undoApp(tool.id), setMenu(false), track('app_undo', {}), toast('Put back. Undo again to return')) : undefined}
+          onReport={() => (setMenu(false), onReport ? onReport() : setReport(true))}
+          onRemove={() => {
+            if (!sure) return setSure(true);
+            track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
+            if (rem) void setReminder(tool, null);
+            goAs('', () => removeTool(tool.id));
+          }}
+        />
+      )}
+      <Sheet open={menu && !MENUS} onClose={() => setMenu(false)} title={tool.name}>
         <div className={cx('t-menu', STORE && 'sh-menu sh-wrap')}>
           {STORE && <LeftNote id={tool.id} />}
           {items.filter((it) => STORE || it.label !== 'Settings').map((it) => (
@@ -1153,16 +1171,15 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
                 age_days: Math.floor((Date.now() - tool.made) / 86400000),
               });
               if (rem) void setReminder(tool, null);
-              removeTool(tool.id);
-              go('', undefined, true);
+              goAs('', () => removeTool(tool.id));
             }}
           >
             <I.trash /> {sure ? 'Tap again to remove it and everything in it' : 'Remove this app'}
           </Slab>
         </div>
       </Sheet>
-      {/* ?cust=1 (23 December 2026): the two sheets under this as one, with the app above it (pieces/Customise.tsx). Else null. */}
-      {!NATIVE && custom({ tool, open: partsOpen || change, onClose: () => (setPartsOpen(false), setChange(false)), parts, canAsk, ideas, said: kept, fixing: !!(PAYS && notRight), onSend: () => void (PAYS && notRight && fixStep('sent')), onIdea: (n) => (track('app_idea', { n, how: 'add' }), keep('idea', { tool: tool.id, words: ideas[n], data: { n } }), write('app-ideas-used:' + tool.id, [...used, ideas[n]])) })}
+      {/* Customise (Julian's pick, 23 December 2026): the two sheets under this as one, with the app above it (pieces/Customise.tsx). Null with ?cust=0. */}
+      {custom({ tool, open: partsOpen || change, onClose: () => (setPartsOpen(false), setChange(false)), parts, canAsk, ideas, said: kept, fixing: !!(PAYS && notRight), onSend: PAYS ? () => void (notRight && fixStep('sent')) : () => undefined, warns: losesWhenChanged(html), onIdea: (n) => (track('app_idea', { n, how: 'add' }), keep('idea', { tool: tool.id, words: ideas[n], data: { n } }), write('app-ideas-used:' + tool.id, [...used, ideas[n]])) })}
       <TextSheet
         open={change && !CUST}
         onClose={() => setChange(false)}
@@ -1263,7 +1280,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
       </Sheet>
       {/* A name they typed "stays on this phone" (Journey.tsx), so a report carries the name the AI gave it (22 December 2026). */}
       {STORE && (
-        <Sheet open={safe} onClose={() => setSafe(false)} title="How your apps are kept safe" full>
+        <Sheet open={safe} onClose={() => setSafe(false)} title="How your apps are kept safe" full look={MENUS ? { className: 'mn-sheet mn-over', style: menuColours(apBg, '') } : undefined}>
           <div className="sh-body sh-wrap">
             <SafeWords />
           </div>

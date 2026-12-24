@@ -3,7 +3,7 @@ tests/launch.md, tried in a browser on the built app with every server stood in 
 
   python3 tests/sheets.py                 everything (needs a build in dist/, or DIST=...; about four minutes)
   python3 tests/sheets.py --only=list     parts whose name starts with this: list, safe, photo, once, menu, report, blocked,
-                                          refused, mine, repair, customise, undo, mic, laws, iphone, web
+                                          refused, hold, repair, customise, undo, mic, laws, iphone, web
   python3 tests/sheets.py --shots=DIR     only saves a picture of every new screen, at two sizes, light and dark, with apps the AI really wrote
   python3 tests/sheets.py --engine=webkit in the iPhone's own engine
   DIST=/some/dist IOS=/some/dist-ios OLD=/a/dist/from/before python3 tests/sheets.py
@@ -13,6 +13,7 @@ before these screens: with it, the part "web" checks that a tester on the web li
 
 Every address but our own is stopped, and what our server would say is played by the test: nothing here can reach the live app."""
 import functools, http.server, json, os, pathlib, re, socketserver, sys, threading, time
+import looks
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = pathlib.Path(os.environ.get('DIST', ROOT / 'dist'))
@@ -355,11 +356,13 @@ def part_menu(browser):
     tools = [tool(f'{m[:7]:x<7}1', m.capitalize(), days=i) for i, m in enumerate(MODELS)] + [tool('aiapp001', 'Plant Diary'), tool('slyapp01', 'Sly'), tool('chgapp01', 'My Water', given='Water')]
     pages = {f'{m[:7]:x<7}1': page_of(m) for m in MODELS} | {'aiapp001': app('<h1>Plants</h1>'), 'slyapp01': sly, 'chgapp01': page_of('water').replace('Tap a cup to log a drink', 'Tap a cup to log a drink of tea', 1)}
     p = Phone(browser, tools=tools, pages=pages)
-    p.go('mine')
-    p.page.wait_for_selector('.mi-row')
+    p.page.wait_for_selector('.h-ban')
     p.page.wait_for_timeout(900)
-    MARK = "document.querySelectorAll('.sh-ai').length || /AI-made|made (for you )?(with|by) AI/i.test(document.querySelector('.app').innerText + [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ').replace('Three examples made by the AI', '')) ? 1 : 0"
-    if p.page.evaluate(MARK.replace("document.querySelector('.app').innerText", "document.querySelector('.app').innerText.replace('Three examples made by the AI', '')")): fault('menu', 'the list says which apps AI made')
+    MARK = "document.querySelectorAll('.sh-ai').length || /AI-made|made (for you )?(with|by) AI/i.test(document.querySelector('.app').innerText + [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ')) ? 1 : 0"
+    for id in ('aiapp001', 'chgapp01', tools[MODELS.index('water')]['id']):  # what is said under a held card, too
+        hold(p, id)
+        if p.page.evaluate(MARK): fault('menu', f'the library says who made {id}')
+        let_go(p)
     marked = ['aiapp001', 'chgapp01', 'slyapp01']
     n = 0
     for t in tools:
@@ -370,7 +373,7 @@ def part_menu(browser):
         if p.page.locator('.sh-ai').count() or 'AI' in p.words('.hb-id'): fault('menu', f"{t['name']}: its bar says who made it")
         p.page.locator('.hb-gear').click()
         p.page.wait_for_selector('.k-sheet', timeout=3000)
-        have = p.page.evaluate("[...document.querySelectorAll('.k-sheet .t-menu button')].map((b) => b.innerText.trim())")
+        have = looks.menu_rows(p.page)
         if 'Report this app' not in have or 'Remove this app' not in have: fault('menu', f"{t['name']}: our menu holds {have}")
         else: n += 1
         line = p.page.evaluate("[...document.querySelectorAll('.k-sheet .sh-ai')].map((e) => e.innerText)")
@@ -491,7 +494,7 @@ def part_blocked(browser):
     page = app('<h1>Plants</h1>', ASKS)
     p = Phone(browser, make={k: NO for k in ('ask', 'edit', 'change', 'check', 'repair')}, net=lambda b: NO, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': page}, things={'app-ai:aiapp001': 'both'})
 
-    def looks(where, text):
+    def said_no(where, text):
         for w in (BLOCKED, EMAIL, 'The apps you have are kept', 'Back to my apps'):
             if w not in text: fault('blocked', f'{where}: "{w}" is not said ("{text[:90]}")')
     p.go('start')
@@ -499,7 +502,7 @@ def part_blocked(browser):
     p.page.click('.h-send')
     p.page.wait_for_timeout(900)
     if p.page.locator('.sh-no').count():
-        looks('a build', p.words())
+        said_no('a build', p.words())
         phone = p.read('device')
         href = p.page.locator('.sh-no .sh-mail').get_attribute('href')
         if not href.startswith(f'mailto:{EMAIL}?') or phone not in href or phone not in p.words(): fault('blocked', f'the email does not say which phone it is: {href}')
@@ -507,19 +510,19 @@ def part_blocked(browser):
         p.page.wait_for_selector('.h-ban', timeout=3000)
     else: wait_for('blocked', 'a build that is turned away (one line in Journey.tsx: it shows its own words, "' + p.words('.k-empty')[:60] + '")')
     f = p.enter('aiapp001')
-    p.page.locator('.hb-change').click()
-    p.page.wait_for_timeout(200)
-    p.page.locator('.k-sheet textarea').fill('make it blue')
-    if p.page.locator('.k-sheet').get_by_role('button', name='Change it').count() != 1 or 'ewrite' in p.sheet(): fault('blocked', f'the change sheet still speaks of rewriting: "{p.sheet()[:200]}"')
-    p.press('Change it')
+    looks.customise(p.page)
+    p.page.locator('.cu-box textarea').fill('make it blue')
+    if p.page.locator('.cu').get_by_role('button', name='Make this change').count() != 1 or 'ewrite' in p.words('.cu'): fault('blocked', f'Customise still speaks of rewriting: "{p.words(".cu")[:200]}"')
+    p.page.locator('.cu-go.is-on').click()
     p.page.wait_for_selector('.sh-no', timeout=5000)
-    looks('a change', p.words())
+    p.page.wait_for_function("(w) => document.querySelector('.cu-make')?.innerText.includes(w)", arg=EMAIL, timeout=5000)  # the last of its words: they are seen a moment after the screen is there
+    said_no('a change', p.words('.cu-make'))
     if p.read('app:aiapp001') != page: fault('blocked', 'the app was changed all the same')
     f = p.enter('aiapp001')
     p.tap(f, '#claude')
     send(p, 'blocked')
     p.page.wait_for_timeout(300)
-    looks('an app’s own question', p.sheet())
+    said_no('an app’s own question', p.sheet())
     p.press('Carry on with this app')
     if p.sheet() or not p.page.locator('.ap-frame').count() or f.evaluate('said.claude') is not None: fault('blocked', 'the app does not go on')
     # A look-up it does by itself says nothing over the app: the app shows its own words for one that did not work.
@@ -626,50 +629,167 @@ def part_refused(browser):
 
 
 # --------------------------------------------------------------------------------------------------------------- row 3.5
-def part_mine(browser):
-    """My mini apps: every app on the phone, a row in You ("All your mini apps", 23 December 2026), in plain rows."""
+# Where everything of the menu stands once it has come to rest: the card, what is said about the app, and the buttons with their words.
+HELD = """() => { const rgb = (c) => (c.match(/[\\d.]+/g) || []).slice(0, 3).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const clear = (a, b) => { const [x, y] = [rgb(a), rgb(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const on = (e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!h && (e.contains(h) || h.contains(e)) && !!h.closest('.h-hold'); };
+  const at = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const card = document.querySelector('.h-ban.is-held'), facts = document.querySelector('.h-hold-facts'), menu = document.querySelector('.h-hold');
+  return { card: card && at(card), id: card && card.dataset.tid, lift: card && getComputedStyle(card).transform, facts: facts && at(facts), ground: facts && getComputedStyle(facts).backgroundColor,
+           said: facts ? [...facts.children].map((e) => e.textContent.trim()) : [], read: facts ? Math.min(...[...facts.children].map((e) => clear(getComputedStyle(e).color, getComputedStyle(facts).backgroundColor))) : 0, page: document.querySelector('.h-lib2').getBoundingClientRect().top + document.querySelector('.h-lib2').scrollTop, cut: facts ? facts.scrollWidth > facts.clientWidth + 1 : false, inside: !!menu && menu.contains(document.activeElement),
+           acts: [...document.querySelectorAll('.h-hold-act')].map((e) => ({ ...at(e), name: e.textContent.trim(), free: on(e.querySelector('.h-hold-dot')) && on(e.querySelector('.h-hold-lab')) })) }; }"""
+
+
+def hold(p, id, where='nearest'):
+    """A card held as a finger holds it: pressed for longer than a tap. `where` in the list it is scrolled to first."""
+    card = p.page.locator(f'.h-ban[data-tid="{id}"]')
+    # Only the list is rolled: scrollIntoView moves the page round it as well, which no finger can.
+    card.evaluate("""(e, w) => { const l = e.closest('.h-bans'), a = e.getBoundingClientRect(), b = l.getBoundingClientRect(), up = a.top - b.top, down = a.bottom - b.bottom;
+      l.scrollTop += w === 'start' ? up : w === 'end' ? down : w === 'center' ? (up + down) / 2 : up < 0 ? up : Math.max(0, Math.min(down, up)); }""", where)
+    p.page.wait_for_timeout(200)
+    b, list_ = card.bounding_box(), p.page.locator('.h-bans').bounding_box()
+    top, foot = max(b['y'], list_['y']), min(b['y'] + b['height'], list_['y'] + list_['height'])
+    p.page.mouse.move(b['x'] + 60, (top + foot) / 2)
+    p.page.mouse.down()
+    p.page.wait_for_selector('.h-hold', timeout=3000)
+    p.page.mouse.up()
+    p.page.wait_for_timeout(750)
+    return p.page.evaluate(HELD)
+
+
+def let_go(p):
+    p.page.keyboard.press('Escape')
+    p.page.wait_for_selector('.h-hold', state='detached', timeout=3000)
+    p.page.wait_for_timeout(300)
+
+
+EVERY = ['Open', 'Rename', 'Report', 'Remove']
+
+
+def stands(where, h, size, top, foot):
+    """Nothing of the menu off the screen, under the clock or the home bar, and nothing on anything else."""
+    if not h['card'] or h['lift'] != 'matrix(1.035, 0, 0, 1.035, 0, 0)': return fault(where, f'the card is not lifted as it was: {h["card"]}, {h["lift"]}')
+    if not h['facts']: return fault(where, 'nothing is said about the app')
+    got = [a['name'] for a in h['acts']]
+    if got != EVERY: fault(where, f'the buttons are {got}')
+    for name, r in [('what is said', h['facts'])] + [(a['name'], a) for a in h['acts']]:
+        if r['l'] < 8 or r['r'] > size[0] - 8 or r['t'] < top or r['b'] > size[1] - foot: fault(where, f'{name} is off the screen: {r}')
+    row = {'t': min(a['t'] for a in h['acts']), 'b': max(a['b'] for a in h['acts'])}
+    order = [h['card'], h['facts'], row] if h['facts']['t'] > h['card']['t'] else [row, h['facts'], h['card']]
+    for (one, two), what in zip(zip(order, order[1:]), ('card and words' if order[0] is h['card'] else 'buttons and words', 'words and buttons' if order[0] is h['card'] else 'words and card')):
+        if two['t'] - one['b'] < 5: fault(where, f'{what} are {two["t"] - one["b"]:.0f} apart')
+    for a, b in zip(h['acts'], h['acts'][1:]):
+        if b['l'] - a['r'] < 4: fault(where, f'{a["name"]} and {b["name"]} are {b["l"] - a["r"]:.0f} apart')
+    under = [a['name'] for a in h['acts'] if not a['free']]
+    if under: fault(where, f'{under} lie under something')
+    if h['page']: fault(where, f'the page itself has moved by {h["page"]}')
+    if h['read'] < 4.5: fault(where, f'the words stand out {h["read"]:.1f} to 1')
+    if h['cut']: fault(where, 'what is said is cut off')
+    if not re.match(r'rgb\(', h['ground'] or ''): fault(where, f'the blurred page shows through under the words: {h["ground"]}')
+
+
+def part_hold(browser):
+    """The library is the list Apple asks for (4.7.4): every app on the phone is a card, and a held card says what it is, when it came and what
+    it can use, with Report beside Open, Rename and Remove (Julian, 23 December 2026: "from the mini app library, not from the settings page")."""
     tools = [tool('waterap1', 'Water', 9), tool('runapp01', 'Morning Runs', 40, given='Running'), tool('aiapp001', 'Plant Diary', 2), tool('chgapp01', 'Workout Log', 1), tool('longapp1', 'A Very Long Name For An App', 0)]
-    p = Phone(browser, tools=tools, things={'hidden-apps': {'aiapp001': NOW}}, pages={'waterap1': page_of('water'), 'runapp01': page_of('running').replace('<title>Running</title>', '<title>Morning Runs</title>').replace('NAME: Running', 'NAME: Morning Runs'), 'aiapp001': app('<h1>Plants</h1>'), 'chgapp01': page_of('workouts').replace('</body>', '<p>More</p></body>'), 'longapp1': app('<h1>Long</h1>', name='A Very Long Name For An App')})
+    pages = {'waterap1': page_of('water'), 'runapp01': page_of('running').replace('<title>Running</title>', '<title>Morning Runs</title>').replace('NAME: Running', 'NAME: Morning Runs'), 'aiapp001': app('<h1>Plants</h1>'), 'chgapp01': page_of('workouts').replace('</body>', '<p>More</p></body>'), 'longapp1': app('<h1>Long</h1>', name='A Very Long Name For An App')}
+    p = Phone(browser, tools=tools, things={'hidden-apps': {'aiapp001': NOW}}, pages=pages)
     p.page.wait_for_selector('.h-ban')
-    if p.page.get_by_role('button', name='My mini apps').count(): fault('mine', 'the button with three lines is back at the top of the library')
-    p.page.get_by_role('button', name='You and settings').click()
-    way = p.page.get_by_role('button', name='All your mini apps')
-    way.wait_for(timeout=5000)
-    p.page.wait_for_timeout(500)
-    box = way.bounding_box()
-    if not box or box['width'] < 44 or box['height'] < 44: fault('mine', f'the way in from You is {box}')
-    way.click()
-    p.page.wait_for_selector('.mi-row')
-    p.page.wait_for_timeout(600)
-    rows = p.page.evaluate("[...document.querySelectorAll('.mi-row')].map((r) => { const q = (s) => (r.querySelector(s) ? r.querySelector(s).textContent.trim() : ''); const b = r.getBoundingClientRect(); return { id: r.dataset.id, name: q('.mi-name b'), line: q('.mi-line'), ai: q('.sh-ai'), small: q('.mi-small'), report: !!r.querySelector('.mi-report'), left: b.left, top: b.top, wide: b.width } })")
-    if [r['id'] for r in rows] != ['longapp1', 'chgapp01', 'aiapp001', 'waterap1', 'runapp01']: fault('mine', f'not every app, or not the newest first: {[r["id"] for r in rows]}')
-    by = {r['id']: r for r in rows}
-    d = lambda n: time.strftime('%-d %B', time.localtime((NOW - n * DAY - 1000) / 1000))
-    want = {
-        'waterap1': ('Water', 'Drink enough, one tap a cup', '', f'Added {d(9)}. Can use what you save in it.'),
-        'chgapp01': ('Workout Log', 'Log every set, beat last time', '', f'Added {d(1)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
-        'aiapp001': ('Plant Diary', 'What needs water today', '', f'Hidden, because you reported it. Added {d(2)}. Can use what you save in it, photos you hand it, look-ups and Claude.'),
-    }
-    for id, w in want.items():
-        got = tuple(by[id][k] for k in ('name', 'line', 'ai', 'small'))
-        if got != w: fault('mine', f'{id} says {got}, wanted {w}')
-    if not by['runapp01']['small'].endswith('Can use what you save in it and where you are.') or by['runapp01']['ai']: fault('mine', f'the running app says {by["runapp01"]}')
-    if not all(r['report'] for r in rows): fault('mine', 'a row without Report')
-    if len({round(r['left']) for r in rows}) != 1 or len({round(r['wide']) for r in rows}) != 1 or any(b['top'] - a['top'] < 60 for a, b in zip(rows, rows[1:])): fault('mine', 'the apps are not in one column of plain rows')
-    said = p.words()
-    if re.search(r'\bget\b|★|☆|£|\bfree\b|\brating', said, re.I): fault('mine', f'it reads like a shop: {said[:200]}')
-    # Report from the list, and a row opens its app.
-    p.page.locator('.mi-row[data-id="waterap1"] .mi-report').click()
-    p.page.wait_for_timeout(250)
+    p.page.wait_for_timeout(900)
+    cards = p.page.evaluate("[...document.querySelectorAll('.h-ban')].map((e) => e.dataset.tid)")
+    if sorted(cards) != sorted(t['id'] for t in tools): fault('hold', f'not every app is in the library: {cards}')
+    d = lambda n: 'Added ' + time.strftime('%-d %B', time.localtime((NOW - n * DAY - 1000) / 1000)) + (time.strftime(' %Y', time.localtime((NOW - n * DAY - 1000) / 1000)) if time.localtime((NOW - n * DAY - 1000) / 1000).tm_year != time.localtime().tm_year else '')
+    ai = 'Can use what you save in it, photos you hand it, look-ups and Claude'
+    want = {'waterap1': ['Drink enough, one tap a cup', d(9), 'Can use what you save in it'], 'chgapp01': ['Log every set, beat last time', d(1), ai],
+            'aiapp001': ['What needs water today', 'Hidden, because you reported it', d(2), ai], 'longapp1': ['What needs water today', d(0), ai]}
+    for id in cards:
+        h = hold(p, id)
+        stands(f'hold, {id}', h, PRO, 0, 0)
+        if h['id'] != id: fault('hold', f'holding {id} lifts {h["id"]}')
+        if id in want and h['said'] != want[id]: fault('hold', f'{id} says {h["said"]}, wanted {want[id]}')
+        if id == 'runapp01' and (h['said'][-2:] != [d(40), 'Can use what you save in it and where you are'] or len(h['said']) != 3): fault('hold', f'the running app says {h["said"]}')
+        if re.search(r'\bget\b|★|☆|£|\bfree\b|\brating|made (for you )?(with|by) AI', ' '.join(h['said']), re.I): fault('hold', f'it reads like a shop, or says who made it: {h["said"]}')
+        let_go(p)
+    # Somebody who cannot hold: a button after each card, named, that is not seen and that no finger finds; the same menu, and back to where they were.
+    opts = p.page.evaluate("[...document.querySelectorAll('.h-opt')].map((e) => { e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), c = e.previousElementSibling, q = c.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { name: e.getAttribute('aria-label'), of: c.dataset.tid, seen: getComputedStyle(e).clipPath, hit: !!hit && !!hit.closest('.h-opt'), on: r.top >= q.top && r.bottom <= q.bottom && r.right <= q.right && r.left >= q.left }; })")
+    names = {t['id']: t['name'] for t in tools}
+    if [o['of'] for o in opts] != cards or any(o['name'] != 'Options for ' + names[o['of']] for o in opts): fault('hold', f'the buttons for somebody who cannot hold are {opts}')
+    if any(o['hit'] or 'inset(50%' not in o['seen'] or not o['on'] for o in opts): fault('hold', f'they are seen, or a finger finds them, or they do not lie on their card: {opts}')
+    for id in cards:
+        b = p.page.get_by_role('button', name='Options for ' + names[id], exact=True)
+        b.focus()
+        p.page.keyboard.press('Enter')
+        p.page.wait_for_timeout(750)
+        h = p.page.evaluate(HELD)
+        if h['id'] != id or not h['inside']: fault('hold', f'"Options for {names[id]}" opens the menu of {h["id"]}, with VoiceOver in it: {h["inside"]}')
+        stands(f'hold, by its button, {id}', h, PRO, 0, 0)
+        went = []
+        for _ in range(5):
+            p.page.keyboard.press('Tab')
+            went.append(p.page.evaluate("() => (document.activeElement.closest('.h-hold') || { }) && document.activeElement.textContent.trim()"))
+        if went != EVERY + ['Open']: fault('hold', f'a keyboard goes through {went}')
+        let_go(p)
+        if p.page.evaluate("() => document.activeElement.getAttribute('aria-label')") != 'Options for ' + names[id]: fault('hold', 'closing the menu does not lead back to the button it came from')
+    # Report from it, and the card says so.
+    hold(p, 'waterap1')
+    p.page.locator('.h-hold-act', has_text='Report').click()
+    p.page.wait_for_selector('.k-sheet')
+    p.page.wait_for_timeout(400)
+    if p.page.locator('.h-hold, .h-ban.is-held').count(): fault('hold', 'the menu stands under the report sheet')
     p.press('It does not work properly')
     p.page.wait_for_timeout(250)
-    if not p.to('report') or p.to('report')[-1].get('name') != 'Water': fault('mine', 'Report from the list sent nothing, or not that app')
+    if not p.to('report') or p.to('report')[-1].get('name') != 'Water': fault('hold', 'Report from the library sent nothing, or not that app')
     p.press('Hide it')
-    if 'Hidden, because you reported it' not in p.words('.mi-row[data-id="waterap1"]'): fault('mine', 'a hidden app is not said to be hidden')
-    p.page.locator('.mi-row[data-id="longapp1"] .mi-open').click()
+    h = hold(p, 'waterap1')
+    if 'Hidden, because you reported it' not in h['said'] or 'Hidden after your report' not in p.words('.h-ban[data-tid="waterap1"]'): fault('hold', f'a hidden app is not said to be hidden: {h["said"]}')
+    let_go(p)
+    # Remove still asks twice, and takes its button with it.
+    hold(p, 'chgapp01')
+    p.page.locator('.h-hold-act', has_text='Remove').click()
+    p.page.wait_for_timeout(200)
+    if p.read('app:chgapp01') is None: fault('hold', 'Remove does not ask twice')
+    p.page.locator('.h-hold-act', has_text='Tap again').click()
+    p.page.wait_for_timeout(1300)
+    if p.read('app:chgapp01') is not None or p.page.locator('.h-ban').count() != 4 or p.page.locator('.h-opt').count() != 4: fault('hold', 'Remove did not take the app away, card and button')
+    hold(p, 'longapp1')
+    p.page.locator('.h-hold-act', has_text='Open').click()
     p.page.wait_for_selector('.ap-frame', timeout=5000)
-    p.done('mine')
-    say(f'mine: all {len(rows)} apps listed, the hidden one too, each with its line, mark, date, what it can use and Report, in one column')
+    # The page and the row it had are gone (they are there only with web addresses for mini apps: tests/links.py).
+    p.go('mine')
+    p.page.wait_for_selector('.h-ban', timeout=5000)
+    if p.page.locator('.mi-row').count(): fault('hold', '#/mine still opens a page of its own')
+    p.go('you')
+    p.page.wait_for_selector('.y-row')
+    if 'mini apps' in p.words('.you'): fault('hold', 'You still has a row for the list')
+    p.done('hold')
+    # At the top, in the middle and at the foot of the list, on three phones with their clock and home bar.
+    n = 0
+    many = [tool(f'plant{i:03d}', f'Plant Diary {i}', i) for i in range(12)]
+    for size, top, foot in ((SE, 20, 0), (PRO, 59, 34), ((440, 956), 62, 34)):
+        for dark in (False, True):
+            p = Phone(browser, size=size, dark=dark, tools=many, pages={t['id']: app('<h1>Plants</h1>', name=t['name']) for t in many}, things={'hidden-apps': {'plant006': NOW}})
+            p.page.evaluate("([t, b]) => { const s = document.documentElement.style; s.setProperty('--st', t + 'px'); s.setProperty('--sb', b + 'px'); }", [top, foot])
+            p.page.wait_for_selector('.h-ban')
+            p.page.wait_for_timeout(900)
+            ids = p.page.evaluate("[...document.querySelectorAll('.h-ban')].map((e) => e.dataset.tid)")
+            sides = set()
+            # The first, the hidden one (it says the most) wherever the list can put it, and the last.
+            for id, at in ((ids[0], 'start'), ('plant006', 'start'), ('plant006', 'center'), ('plant006', 'end'), (ids[-1], 'end')):
+                h = hold(p, id, at)
+                stands(f'hold {size[0]}x{size[1]}{", dark" if dark else ""}, {id} at {at}', h, size, top, foot)
+                if h['facts'] and h['card']: sides.add(h['facts']['t'] > h['card']['t'])
+                n += 1
+                let_go(p)
+            if len(sides) != 2: fault(f'hold {size[0]}x{size[1]}', 'the menu never went over a card: this measures nothing')
+            p.done('hold')
+    # The web link: the menu it has always had.
+    p = Phone(browser, query='?i=t-secret', tools=tools, pages=pages)
+    p.page.wait_for_selector('.h-ban')
+    p.page.wait_for_timeout(900)
+    h = hold(p, 'waterap1')
+    if [a['name'] for a in h['acts']] != ['Open', 'Rename', 'Remove'] or h['facts'] or p.page.locator('.h-opt').count(): fault('hold', f'the web link’s menu has changed: {h}')
+    p.done('hold')
+    say(f'hold: all {len(tools)} apps in the library, each with its line, date, what it can use and Report under its held card, by a finger and by a button of its own; {n} places on three phones; the web link as it was')
 
 
 # --------------------------------------------------------------------------------------------------------------- row 8.3
@@ -749,17 +869,17 @@ def part_customise(browser):
     water = page_of('water')
     p = Phone(browser, tools=[tool('waterap1', 'Water'), tool('chgapp01', 'My Water', given='Water'), tool('booksap1', 'Books')], pages={'waterap1': water, 'chgapp01': water.replace('</body>', '<p>More</p></body>'), 'booksap1': page_of('books')})
     p.enter('waterap1')
-    p.page.locator('.hb-change').click()
-    p.page.wait_for_timeout(250)
-    if 'Say what to change' not in p.sheet() or not p.page.locator('.k-sheet .k-switch').count(): fault('customise', f'our own app: "{p.sheet()[:200]}"')
-    p.page.locator('.k-sheet .k-switch').nth(0).click()
-    p.page.locator('.k-sheet .k-switch').nth(3).click()
-    p.page.wait_for_timeout(300)
+    looks.customise(p.page)
+    tiles = p.page.locator('.cu .aq-tile')
+    if not p.page.locator('.cu-box textarea').count() or tiles.count() < 5 or p.sheet(): fault('customise', f'our own app: "{p.words(".cu")[:200]}"')
+    for i in (0, 3):
+        if tiles.nth(i).get_attribute('aria-pressed') != 'true': fault('customise', f'part {i} of our own app is out before it was tapped')
+        tiles.nth(i).click()
+    p.page.wait_for_function("() => [0, 3].every((i) => document.querySelectorAll('.cu .aq-tile')[i].getAttribute('aria-pressed') === 'false') && !document.querySelector('.cu-cover')")
     now = p.read('app:waterap1')
     off = re.search(r' data-off="([^"]*)"', now)
     if not off or not off.group(1).split() or now.replace(off.group(0), '') != water: fault('customise', 'after switching two parts the page is not the built-in one with only its parts mark changed')
-    p.press('Close')
-    p.page.wait_for_timeout(500)
+    looks.close(p.page)
     if p.page.locator('.sh-ai').count(): fault('customise', 'our own app is marked AI-made after its parts were switched')
     # With nothing asked for, nothing is sent and the page stays.
     p.go('make?edit=waterap1&k=1')
@@ -767,18 +887,15 @@ def part_customise(browser):
     if p.to('make') or 't/waterap1' not in p.page.url: fault('customise', f'#/make?edit= led to {p.page.url}, sent {len(p.to("make"))}')
     # The box, and what is said beside it before a word is typed.
     p.enter('waterap1')
-    p.page.locator('.hb-change').click()
-    p.page.locator('.k-sheet .ap-parts-ask').click()
-    p.page.wait_for_selector('.k-sheet textarea')
-    p.page.wait_for_timeout(250)
-    if 'go to Claude' not in p.sheet() or p.to('make'): fault('customise', f'the box for a change of our own app says "{p.sheet()[:300]}", sent {len(p.to("make"))}')
-    p.press('Close')
-    p.page.wait_for_timeout(500)
+    looks.customise(p.page)
+    p.page.locator('.cu-box textarea').focus()
+    p.page.wait_for_selector('.cu-note')
+    if 'go to Claude' not in p.words('.cu-note') or p.to('make'): fault('customise', f'the box for a change of our own app says "{p.words(".cu-note")[:300]}", sent {len(p.to("make"))}')
+    looks.close(p.page)
     # The one the AI has changed can still be changed.
     p.enter('chgapp01')
-    p.page.locator('.hb-change').click()
-    p.page.wait_for_timeout(250)
-    if 'Say what to change' not in p.sheet(): fault('customise', 'an app the AI has changed cannot be changed any more')
+    looks.customise(p.page)
+    if not p.page.locator('.cu-box textarea').count(): fault('customise', 'an app the AI has changed cannot be changed any more')
     p.done('customise')
     say(f'customise: two parts of our own app switched ({off.group(1) if off else "none"}), and its page is the built-in text but for that; the box for any other change is there')
 
@@ -792,25 +909,27 @@ def part_mic(browser):
     for query, name in (('?i=t-secret', 'the web link'), ('?i=t-secret&apple=1', 'the App Store version')):
         for size in (SE, PRO):
             p = Phone(browser, size=size, query=query, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': app('<h1>Plants</h1>')})
-            for where in ('the describe page', 'the change sheet'):
+            for where in ('the describe page', 'Customise'):
+                # In Customise (23 December 2026) the box begins as one line, and the arrow takes the microphone's place once there are words.
+                box, mic = ('.k-dict textarea', '.k-dict .k-mic') if where == 'the describe page' else ('.cu-box textarea', '.cu-box .cu-go')
                 if where == 'the describe page':
                     p.go('make?k=1')
                     p.page.wait_for_selector('.mk-text')
                 else:
                     p.enter('aiapp001')
-                    p.page.locator('.hb-change').click()
-                    p.page.wait_for_selector('.k-sheet textarea')
+                    looks.customise(p.page)
                 if not p.page.evaluate("'SpeechRecognition' in window || 'webkitSpeechRecognition' in window"):
                     p.done('mic')
                     return say(f'mic: not measured: {ENGINE} here has no dictation, so no microphone is shown')
                 for typed in ('', six):
-                    p.page.locator('.k-dict textarea').fill(typed)
+                    p.page.locator(box).fill(typed)
                     p.page.wait_for_timeout(300)
-                    at = p.page.evaluate("""() => { const t = document.querySelector('.k-dict textarea'), b = t.getBoundingClientRect(), m = document.querySelector('.k-dict .k-mic').getBoundingClientRect();
-                      return { right: b.right - m.right, bottom: b.bottom - m.bottom, clear: m.left - (b.right - parseFloat(getComputedStyle(t).paddingRight)), lines: t.value ? t.value.split('\\n').length : 0 } }""")
-                    here = f'{name}, {size[0]} by {size[1]}, {where}, {at["lines"]} lines typed'
-                    if not (0 <= at['right'] <= 16 and 0 <= at['bottom'] <= 16): fault('mic', f'{here}: the microphone is {at["right"]:.0f} points from the right of its box and {at["bottom"]:.0f} from the bottom')
-                    if at['clear'] < 0: fault('mic', f'{here}: words can run {-at["clear"]:.0f} points under the microphone')
+                    at = p.page.evaluate("""([box, mic]) => { const t = document.querySelector(box), b = t.getBoundingClientRect(), w = (t.closest('.cu-box') || t).getBoundingClientRect(), m = document.querySelector(mic).getBoundingClientRect();
+                      return { right: w.right - m.right, bottom: w.bottom - m.bottom, clear: m.left - (b.right - parseFloat(getComputedStyle(t).paddingRight)), says: document.querySelector(mic).getAttribute('aria-label') } }""", [box, mic])
+                    here = f'{name}, {size[0]} by {size[1]}, {where}, {"six lines" if typed else "nothing"} typed'
+                    if where == 'Customise' and at['says'] != ('Make this change' if typed else 'Dictate'): fault('mic', f'{here}: the button in the box is "{at["says"]}"')
+                    if not (0 <= at['right'] <= 16 and 0 <= at['bottom'] <= 16): fault('mic', f'{here}: the button is {at["right"]:.0f} points from the right of its box and {at["bottom"]:.0f} from the bottom')
+                    if at['clear'] < 0: fault('mic', f'{here}: words can run {-at["clear"]:.0f} points under the button')
                     n += 1
             p.done('mic')
     say(f'mic: in the bottom right corner of its box, and clear of the words, in all {n} places')
@@ -830,11 +949,11 @@ window.__check = function () { var o = []; document.querySelectorAll('.k-confett
 
 
 # What the laws do not say about a sheet or a page here: every tap 44 points, nothing past the sides, nothing cut off by the sheet.
-OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const top = document.querySelector('.k-sheet') || document.querySelector('.scr');
+OWN = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect(); const top = document.querySelector('.k-sheet') || document.querySelector('.cu-sheet') || document.querySelector('.scr');
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > app.top && r.top < app.bottom };
   top.querySelectorAll('button, a').forEach((b) => { if (!seen(b)) return; const r = b.getBoundingClientRect(); const flat = getComputedStyle(b).display.startsWith('inline');
     const inHead = b.closest('.k-sheet-head, .scr-top, .ap-hb'); if (!inHead && !b.closest('.h-lib2 .h-bans') && (r.height < 40 || r.width < 40) && !b.matches('.k-switch')) out.push('under 44 points to tap: "' + (b.textContent.trim() || b.getAttribute('aria-label')).slice(0, 30) + '" ' + Math.round(r.width) + ' by ' + Math.round(r.height)); });
-  top.querySelectorAll('*').forEach((e) => { if (e.closest('svg, iframe, .h-peek') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+  top.querySelectorAll('*').forEach((e) => { if (e.closest('svg, iframe, .h-peek') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) return; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; // nothing there, or only read out: the menu's title, which is drawn as .mn-name
     let row = e.parentElement; while (row && row !== top && !(/auto|scroll/.test(getComputedStyle(row).overflowX) && row.scrollWidth > row.clientWidth + 1 && row.clientHeight < app.height * 0.55)) row = row.parentElement; const runs = row && row !== top; // a row that is swiped sideways runs off the side on purpose
     if ((r.left < app.left + 11.5 && !(runs && row.scrollLeft > 0)) || (r.right > app.right - 11.5 && !runs)) out.push('"' + e.textContent.trim().slice(0, 30) + '" is nearer than 12 points to the side');
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).display !== 'inline') out.push('ends in dots: "' + e.textContent.trim().slice(0, 40) + '"'); });
@@ -864,9 +983,9 @@ def screens(browser, size, dark, show=False):
     p.page.wait_for_selector('.h-ban')
     p.page.wait_for_timeout(1800)
     yield p, 'library'
-    p.go('mine')
-    p.page.wait_for_timeout(500)
-    yield p, 'my mini apps'
+    hold(p, 'aiapp001', 'start')
+    yield p, 'a held card'
+    let_go(p)
     p.go('safe')
     yield p, 'kept safe'
     p.page.evaluate("document.querySelector('.sf-scr .scr-body').scrollTop = 1e6")
@@ -896,19 +1015,17 @@ def screens(browser, size, dark, show=False):
     p.page.wait_for_timeout(300)
     yield p, 'blocked, over an app'
     p.press('Carry on with this app')
-    p.page.locator('.hb-change').click()
-    p.page.wait_for_timeout(200)
+    looks.customise(p.page)
     yield p, 'the change sheet'
-    p.press('Close')
+    looks.close(p.page)
     p.enter('waterap1')
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
     yield p, 'the menu of one of ours'
     p.press('Close')
-    p.page.locator('.hb-change').click()
-    p.page.wait_for_timeout(200)
+    looks.customise(p.page)
     yield p, 'customise one of ours'
-    p.press('Close')
+    looks.close(p.page)
     report_from(p, 'aiapp001')
     yield p, 'the report sheet'
     p.press('It does not work properly')
@@ -954,6 +1071,7 @@ LEAVE = [
     ('*', 'corner | Home |'),                           # the bar's Home button: a point nearer the top than the side, on the web link too
     ('library', 'corner |'),                            # the round buttons at the top of the library, as they were
     ('library', 'covered_words | Make me a…'),          # the light that lies over the bar, and lets every tap and word through
+    ('a held card', 'under 44 points to tap: "Everything"'),  # the same, under the menu's veil, where it cannot be tapped at all
     ('library', 'under 44 points to tap: "Everything"'),  # our name at the top: a second way to the top of the page
     ('tell us', 'tap_crowded | Put in what I asked for |'),  # the button it is said to crowd lies on the page behind the sheet
     ('customise one of ours', 'fussy:near_edges |'),    # "In your app" stands 2 points in from the list under it, on the web link too
@@ -1009,8 +1127,9 @@ def part_iphone(browser):
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
     if p.page.locator('.k-sheet .sh-ai').count() != 1: fault('iphone', 'the line in the menu is not on in the iPhone app')
+    have = looks.menu_rows(p.page)
     for w in ('Daily reminder', 'How your apps are kept safe', 'Report this app', 'Remove this app'):
-        if w not in p.sheet(): fault('iphone', f'our own menu has no "{w}"')
+        if w not in have: fault('iphone', f'our own menu has no "{w}"')
     p.done('iphone')
     say('iphone: on with no switch; a reminder is for our own apps to ask for, and in our own menu for every app')
 
@@ -1026,29 +1145,24 @@ def part_undo(browser):
         p = Phone(browser, size=size, query='?i=t-secret', tools=[tool('aiapp001', 'Plant Diary', 1), tool('waterap1', 'Water')], pages={'aiapp001': now, 'waterap1': water}, things={'app-prev:aiapp001': was})
         where = f'undo {size[0]}x{size[1]}'
         p.enter('aiapp001')
-        p.page.locator('.hb-change').click()
-        p.page.wait_for_timeout(400)
-        row = p.page.locator('.k-sheet .hb-undo')
+        looks.customise(p.page)
+        row = p.page.locator('.cu-head [aria-label="Undo the last change"]')
         if row.count() != 1: fault(where, 'an app with ideas in it has no way back under Customise')
         else:
-            if p.page.locator('.k-sheet .hb-idea').count() != 2: fault(where, f'{p.page.locator(".k-sheet .hb-idea").count()} ideas stand beside it, not two')
+            if p.page.locator('.cu .aq-tile').count() != 3: fault(where, f'{p.page.locator(".cu .aq-tile").count()} ideas stand under it, not three')
             b = row.bounding_box()
-            if b['y'] + b['height'] > size[1] or b['height'] < 44: fault(where, f'it is not whole on the screen, or too small to tap: {b}')
-            row.click()
-            p.page.wait_for_timeout(700)
+            if b['y'] + b['height'] > size[1] or min(b['height'], b['width']) < 44: fault(where, f'it is not whole on the screen, or too small to tap: {b}')
+            looks.undo(p.page)
             if 'Plants one' not in p.inner().locator('body').inner_text(): fault(where, 'it does not put the version before back')
+        looks.close(p.page)
         p.enter('waterap1')
-        p.page.locator('.hb-change').click()
-        p.page.wait_for_timeout(300)
-        if p.page.locator('.k-sheet .hb-undo').count(): fault(where, 'it is there before anything was changed')
-        p.page.locator('.k-sheet .k-switch').nth(0).click()
-        p.page.wait_for_timeout(400)
-        row = p.page.locator('.k-sheet .hb-undo')
+        looks.customise(p.page)
+        if row.count(): fault(where, 'it is there before anything was changed')
+        p.page.locator('.cu .aq-tile').nth(0).click()
+        p.page.wait_for_function("() => document.querySelector('.cu .aq-tile').getAttribute('aria-pressed') === 'false' && !document.querySelector('.cu-cover')")
         if row.count() != 1: fault(where, 'one of our own apps has no way back under Customise')
         else:
-            row.scroll_into_view_if_needed()
-            row.click()
-            p.page.wait_for_timeout(600)
+            looks.undo(p.page)
             if p.read('app:waterap1') != water: fault(where, 'it does not put our own app back as it was')
         p.done(where)
     # Named again in the library: an app keeps the name it has now, so the page kept for Undo is renamed with it. Left as it was, Undo put the
@@ -1065,21 +1179,21 @@ def part_undo(browser):
         got = p.read(key + 'aiapp001')
         if 'Mabelwort' in got or 'Quillfern' not in got: fault('undo', f'after a new name, {what} still has the older one in it')
     p.done('undo')
-    # Customise on the smallest phone: every row of it can be reached, in our own apps with the longest lists. In 28 of the 32 its last row
+    # Customise on the smallest phone: every part of it is on the screen as it stands (nothing in it scrolls since 23 December), in our own apps with the longest lists. In 28 of the 32 its last row
     # stood past the end of the sheet, and in the App Store version in four (22 December 2026).
     for q in ('?i=t-secret', '?i=t-secret&apple=1'):
         long = ('brief', 'golf', 'quit', 'savings', 'workouts')
         p = Phone(browser, size=SE, query=q, tools=[tool(m + 'app1', m.title()) for m in long], pages={m + 'app1': page_of(m) for m in long})
         for m in long:
             p.enter(m + 'app1')
-            p.page.locator('.hb-change').click()
-            p.page.wait_for_timeout(300)
-            p.page.locator('.k-sheet .k-switch').nth(0).click()
-            p.page.wait_for_timeout(300)
-            end, row = p.page.evaluate("() => { const l = document.querySelector('.ap-parts').lastElementChild; l.scrollIntoView({ block: 'nearest' }); return [document.querySelector('.k-sheet'), l].map((e) => e.getBoundingClientRect().bottom); }")
-            if row > end - 8: fault('undo', f'{m} on the smallest phone, {q}: the last row of Customise ends {row - end:.0f} points past the end of the sheet')
+            looks.customise(p.page)
+            p.page.locator('.cu .aq-tile').nth(0).click()
+            p.page.locator('.cu-head [aria-label="Undo the last change"]').wait_for()
+            out = p.page.evaluate("() => [...document.querySelectorAll('.cu-head > button, .cu-head h2, .cu-box, .cu .aq-tile, .cu .aq-name')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > innerHeight - 4 || r.top < 0 || r.left < 0 || r.right > innerWidth; }).map((e) => e.textContent.slice(0, 30) || e.className)")
+            if out: fault('undo', f'{m} on the smallest phone, {q}: off the screen in Customise: {out}')
+            looks.close(p.page)
         p.done('undo')
-    say('undo: on the web link the last change is taken back from Customise, in an app with ideas and in one of ours, on two sizes of phone; every row of Customise can be reached on the smallest')
+    say('undo: on the web link the last change is taken back from Customise, in an app with ideas and in one of ours, on two sizes of phone; everything in Customise is in sight on the smallest')
 
 
 def part_web(browser):
@@ -1089,7 +1203,8 @@ def part_web(browser):
 
     def walk(at):
         """The screens these changes touch, one after another, on the web link."""
-        p = Phone(browser, at=at, size=SE, query='?i=t-secret', make={'ask': {'ok': False, 'why': 'blocked'}}, tools=tools, pages=pages)
+        # Beside a build from before, the old screens are what is compared (their switches); by itself, what everybody has.
+        p = Phone(browser, at=at, size=SE, query='?i=t-secret' + ('&cust=0&menus=0&wait=0' if OLD else ''), make={'ask': {'ok': False, 'why': 'blocked'}}, tools=tools, pages=pages)
         close = lambda: p.page.locator('.k-sheet').get_by_role('button', name='Close').click()
         rest = p.page.wait_for_timeout  # the phone's own clock, so a preview says today whenever it loads
         p.page.wait_for_selector('.h-ban')
@@ -1125,9 +1240,11 @@ def part_web(browser):
         close()
         rest(400)
         p.page.locator('.hb-change').click()
+        p.page.wait_for_selector('.k-sheet textarea' if OLD else '.cu-box textarea')
+        if not OLD: p.page.locator('.cu-box textarea').focus()
         rest(400)
         yield p, 'the change sheet'
-        close()
+        close() if OLD else looks.close(p.page)
         p.go('t/waterap1')
         p.page.wait_for_selector('.ap-frame')
         rest(2500)
@@ -1151,14 +1268,15 @@ def part_web(browser):
             # The one thing changed for everyone: where the microphone is in the box on the describe page (part_mic). Left out of the picture.
             # So are the films, which are never at the same moment twice, and the picture on an idea's card, which stands 3 points higher or
             # lower as the page's font comes before it or after. Three pictures, so one taken as something slides does not count.
-            p.page.evaluate("document.querySelectorAll('.mk-box, video, .h-next-phone').forEach((b) => { b.style.visibility = 'hidden' })")
+            p.page.evaluate("document.querySelectorAll('.mk-box, video, .h-next-pic').forEach((b) => { b.style.visibility = 'hidden' })")
             shots = []
             for _ in range(3 if OLD else 1):
                 shots.append(p.page.screenshot(animations='disabled', caret='hide'))
                 p.page.wait_for_timeout(300)
             seen.setdefault(state, []).append((text, shots))
-            p.page.evaluate("document.querySelectorAll('.mk-box, video, .h-next-phone').forEach((b) => { b.style.visibility = '' })")
-    if 'Rewrite it' not in seen['the change sheet'][0][0] or 'Julian, who reads every report' not in seen['the report sheet'][0][0]: fault('web', 'the web link’s own words have changed')
+            p.page.evaluate("document.querySelectorAll('.mk-box, video, .h-next-pic').forEach((b) => { b.style.visibility = '' })")
+    words = seen['the change sheet'][0][0]
+    if any(w not in words for w in (['Rewrite it'] if OLD else ['Customise', 'Your words and the app go to our AI. What you saved in it does not.'])) or 'Julian, who reads every report' not in seen['the report sheet'][0][0]: fault('web', 'the web link’s own words have changed')
     if not OLD: return say('web: the web link has none of the new pages and its own words still; not compared with a build from before (OLD=)')
     from PIL import Image, ImageChops
     import io
@@ -1173,7 +1291,7 @@ def part_web(browser):
     say(f'web: {len(seen)} screens on the web link, word for word and point for point as they were')
 
 
-PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'mine': part_mine, 'repair': part_repair,
+PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'hold': part_hold, 'repair': part_repair,
          'customise': part_customise, 'undo': part_undo, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
 
 

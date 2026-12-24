@@ -17,7 +17,7 @@ let away = false;
 const note = (): void => {
   try {
     for (const [set, key] of [[now, KEYS.now], [live, KEYS.live]] as const) {
-      if (set.size && !away) localStorage.setItem(key, JSON.stringify([...set]));
+      if (set.size && !away) localStorage.setItem(key, JSON.stringify([...new Set([...set].map((x) => x.slice(x.indexOf(':') + 1)))]));
       else localStorage.removeItem(key);
     }
   } catch {
@@ -25,20 +25,24 @@ const note = (): void => {
   }
 };
 
-/** An app is about to run (its preview, or the app itself). */
-export function starting(id: string): void {
-  now.add(id);
-  live.add(id);
+/**
+ * An app is about to run: its preview, or the app itself ('app'). The two are noted apart, because the library lies under an open app and
+ * puts its previews away a moment after the app has started (24 December 2026: that crossed the open app out as well, so one that froze later
+ * was never blamed, and stayed as it was in the library).
+ */
+export function starting(id: string, who: 'peek' | 'app' = 'peek'): void {
+  now.add(who + ':' + id);
+  live.add(who + ':' + id);
   note();
 }
 /** It has started properly. It is still noted as running. */
-export function started(id: string): void {
-  if (now.delete(id)) note();
+export function started(id: string, who: 'peek' | 'app' = 'peek'): void {
+  if (now.delete(who + ':' + id)) note();
 }
 /** It was closed, or its preview was taken away. */
-export function ended(id: string): void {
-  const a = now.delete(id);
-  if (live.delete(id) || a) note();
+export function ended(id: string, who: 'peek' | 'app' = 'peek'): void {
+  const a = now.delete(who + ':' + id);
+  if (live.delete(who + ':' + id) || a) note();
 }
 export const stuckKey = (id: string): string => 'app-stuck:' + id;
 export const isStuck = (id: string): boolean => read<boolean>(stuckKey(id), false) === true;

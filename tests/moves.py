@@ -15,6 +15,10 @@ not move for a browser that is driven by a test, unless its link says ?moves=1, 
               - no frame is unlike both its neighbours (a flash), and nothing goes back the way it came
               - two pages are half see-through over each other for a tenth of a second at most, and the bare page never shows through
   apple     the same in the App Store version, where more than one part of the page listens for the address
+  grow      an app out of its card and back into it (screens/Lib2.tsx), a frame at a time on a clock that is moved on by hand: Calories, Weight, Budget and
+            Water, and each look of the library. On no frame is a number of the app there twice: what is seen is wholly the card's picture or
+            wholly the app's page, never one through the other; the two have the main thing in the same place; the box only ever grows, or shrinks;
+            it begins as the screen that was there and ends as the one that comes
   swipe     a screen the phone's own swipe has already moved is not moved again
   over      a second move begun in the middle of the first: nothing jumps, and the last one asked for is where it ends
   sheets    every sheet comes and goes the way it should: no step back, nothing of another size after it has landed
@@ -180,6 +184,7 @@ def move(s, name, act, rest=2000, still=True):
     last = s.shot()
     sheet(f'{s.tag} {name}', [before, *ims, *after, last])
     # (A finger on a card presses it in a little.)
+    # (A finger on a card presses it in a little.)
     yes(unlike(before, ims[0]) < 0.09, f'{name}: it begins with another picture than the screen that was there ({unlike(before, ims[0]):.0%} of it)')
     if still:
         yes(unlike(ims[-1], last) < 0.012, f'{name}: {unlike(ims[-1], last):.1%} of the screen is filled in after it has landed')
@@ -212,12 +217,9 @@ def around(s, apple=False):
     move(s, 'library to You', tap(s, '[aria-label="You and settings"]'))
     move(s, 'You to library', back(s))
     if apple:
-        move(s, 'library to My mini apps', lambda *_: s.p.evaluate("location.hash = '#/mine'"))
-        move(s, 'My mini apps to library', back(s))
-    move(s, 'library to app', tap(s, '.h-ban'))
-    move(s, 'app to library by the E', tap(s, '.hb-home'))
-    move(s, 'library to second app', tap(s, '.h-ban', 1))
-    move(s, 'app to library by going back', back(s))
+        move(s, 'library to How your apps are kept safe', lambda *_: s.p.evaluate("location.hash = '#/safe'"))
+        move(s, 'How your apps are kept safe to library', back(s))
+    # (An app opening and closing is not the browser's move any more: part_grow.)
     move(s, 'library to first screen', tap(s, '.h-brandbtn'), still=False)
     move(s, 'first screen to library', tap(s, '[aria-label="Your apps"]'))
     if p.locator('.h-next-item').count(): move(s, 'Make another to the build', tap(s, '.h-next-item'), still=False)
@@ -233,6 +235,131 @@ def part_apple(b, o):
     s = Phone(b, **{**o, 'q': 'apple=1', 'tag': o['tag'] + ' apple'})
     around(s, apple=True)
     s.end('apple')
+
+
+# What stands where in a frame of the move, and the kept places of the app's main thing (`at` in src/lib/still.ts).
+GROW = """() => { const q = (s) => document.querySelector(s), box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, o = q('.lb-over'), c = q('.lb-cover'), p = c && c.querySelector('.lb-fix'); const seen = (e) => (!e ? 0 : getComputedStyle(e).visibility === 'hidden' ? 0 : +getComputedStyle(e).opacity);
+  return { box: box(o), there: !!o && !o.hasAttribute('data-wait'), rest: !!o && o.hasAttribute('data-rest'), cover: seen(c), pic: seen(p), kind: c && c.querySelector('.lb-card2') ? 'page' : c ? 'pic' : '', page: box(q('.lb-over > .lb-page2')), card: box(q('.lb-cover .lb-card2')), st: q('.lb-st')?.offsetHeight || 0, W: q('.lb-stage')?.offsetWidth || 0 }; }"""
+PLACES = """(id) => new Promise((ok) => { const q = indexedDB.open('everything-stills'); q.onsuccess = () => { const d = q.result; if (!d.objectStoreNames.contains('stills')) return d.close(), ok(null); const g = d.transaction('stills').objectStore('stills').get(id); g.onsuccess = () => (d.close(), ok(g.result && g.result.at || null)); }; })"""
+HIDE = {'page': '.lb-over > .lb-page2 { opacity: 0 !important }', 'pic': '.lb-cover .lb-fix { opacity: 0 !important }'}
+FINGER = """([sel, n, what]) => { const e = document.querySelectorAll(sel)[n], r = e.getBoundingClientRect(), x = r.left + Math.min(40, r.width / 2), y = r.top + Math.min(40, r.height / 2); if (what === 'click') return e.click(); e.dispatchEvent(new PointerEvent(what, { bubbles: true, cancelable: true, pointerId: 5, isPrimary: true, button: 0, clientX: x, clientY: y, pointerType: 'touch' })); }"""
+
+
+def grown(s, name, sel, n, opening, id, film):
+    """One way of it, frame by frame."""
+    p = s.p
+    # The finger is down for a tenth of a second first, as a real one is.
+    p.evaluate(FINGER, [sel, n, 'pointerdown'])
+    p.wait_for_timeout(110)
+    p.evaluate(FINGER, [sel, n, 'pointerup'])
+    p.clock.pause_at(p.evaluate('() => new Date(Date.now() + 900).toISOString()'))  # (a moment ahead: every app on the page has a clock of its own)
+    shot = lambda: Image.open(io.BytesIO(p.screenshot(scale='css', animations='allow'))).convert('RGB')
+    at = p.evaluate(PLACES, id)
+    def still_shot():
+        """Once everything has been drawn at its new size: a sealed page is drawn by itself, a moment after ours."""
+        a = shot()
+        for _ in range(8):
+            p.wait_for_timeout(15)
+            b = shot()
+            if unlike(a, b, 8, 2) == 0: break
+            a = b
+        return b
+    before, ims, was, ended = shot(), [], None, False
+    p.evaluate(FINGER, [sel, n, 'click'])
+    worst, far, swaps, checked = 0, 0, 0, 0
+    last_seen = None
+    for k in range(75):
+        p.clock.run_for(17 if k < 28 else 51)  # (its last hair's breadth, quicker)
+        p.wait_for_timeout(12)
+        g = p.evaluate(GROW)
+        look2 = bool(g['kind']) and not g['rest'] and len(ims) < 25
+        im = shot()
+        ims.append(im)
+        if not g['there'] or (g['rest'] and k > 3 and opening):
+            if was: ended = True
+            if ended: break
+            continue
+        if g['rest']: continue
+        x, y, w, h = g['box']
+        if was:
+            grew = [was[0] - x, was[1] - y, x + w - was[0] - was[2], y + h - was[1] - was[3]]
+            yes(all((d if opening else -d) > -1.2 for d in grew), f'{name}: frame {k}: an edge goes back the way it came: {[round(d, 1) for d in grew]}')
+        was = g['box']
+        if not g['kind']: continue
+        # What is seen is the card's picture or the app's page, never one through the other.
+        if look2 and w > 20:
+            cut = tuple(map(round, (max(0, x) + 1, max(0, y) + 1, min(im.width, x + w) - 1, min(im.height, y + h) - 1)))
+            for take in (shot, still_shot):  # (nothing moves meanwhile: what is not right at once is looked at again when all of it has been drawn)
+                if take is still_shot: im = ims[-1] = take()
+                only = {}
+                for what, css in HIDE.items():
+                    p.evaluate("(c) => { let s = document.getElementById('__only'); if (!s) { s = document.createElement('style'); s.id = '__only'; document.head.append(s); } s.textContent = c; }", css)
+                    only[what] = take()
+                p.evaluate("() => document.getElementById('__only').remove()")
+                a, b, c = im.crop(cut), only['page'].crop(cut), only['pic'].crop(cut)
+                both = min(unlike(a, b, 8, 7), unlike(a, c, 8, 7))
+                if both < 0.015: break
+            worst, checked = max(worst, both), checked + 1
+            yes(both < 0.015,  # (the water in a glass moves by itself: under one hundredth)
+                f'{name}: frame {k}: the card\'s picture and the app\'s page are seen through each other ({both:.1%} of the box is neither)')
+            seen = 'pic' if g['cover'] > 0.5 and g['pic'] > 0.5 else 'page' if g['cover'] < 0.5 else 'colour'
+            swaps += last_seen not in (None, seen)
+            last_seen = seen
+        if g['kind'] == 'page' and at:
+            sp, sc = g['page'][2] / g['W'], g['card'][2] / 340
+            d = max(abs(g['page'][0] + sp * at[0] - g['card'][0] - sc * at[3]), abs(g['page'][1] + sp * (g['st'] + 60 + at[1]) - g['card'][1] - sc * at[4]))
+            far = max(far, d)
+    p.clock.resume()
+    yes(ended, f'{name}: it never landed')
+    yes(checked > 3, f'{name}: only {checked} frames of it were looked at')
+    if at: yes(far < 1.5, f'{name}: the main thing of the app is {far:.1f} points apart in the two pictures')
+    yes(1 <= swaps <= 2, f'{name}: the picture and the page change places {swaps} times')
+    # (Opening, a finger presses the card in; going back, the page is a hair smaller by now, and every letter of it a hair to one side.)
+    yes(unlike(before, ims[0]) < (0.09 if opening else 0.25), f'{name}: it begins with another picture than the screen that was there ({unlike(before, ims[0]):.0%} of it)')
+    p.wait_for_timeout(2500)
+    end = shot()
+    yes(unlike(ims[-1], end) < 0.012, f'{name}: {unlike(ims[-1], end):.1%} of the screen is filled in after it has landed')
+    print(f'     {name}: {len(ims)} frames; the two pictures through each other on at most {worst:.2%} of the box; the main thing {far:.1f} points apart', flush=True)
+    sheet(name, [before, *ims, end])
+    if OPT.get('shots') and unlike(ims[-1], end) >= 0.012:
+        d = np.abs(arr(ims[-1]) - arr(end)).max(2)
+        Image.fromarray(d.clip(0, 255).astype(np.uint8)).save(os.path.join(OPT['shots'], 'late.png'))
+        ims[-1].save(os.path.join(OPT['shots'], 'late-a.png')), end.save(os.path.join(OPT['shots'], 'late-b.png'))
+    if OPT.get('films'):
+        to = os.path.join(OPT['films'], re.sub(r'[^\w-]+', '-', name).strip('-'))
+        os.makedirs(to, exist_ok=True)
+        for k, i in enumerate([before, *ims, end]): i.save(f'{to}/{k:03d}.png')
+
+
+def part_grow(b, o):
+    os.environ['PORT'] = str(PORT)
+    import lib2 as L2
+    size = f'{o["size"][0]}x{o["size"][1]}'
+    looks = [('', ['calories', 'weight', 'budget', 'water'], 4), ('1', ['weight', 'budget', 'water'], 1), ('2', ['budget', 'water', 'weight'], 1), ('3', ['weight', 'budget', 'water'], 1), ('4', ['weight', 'budget', 'water'], 1)]
+    for look, kinds, n in looks:
+        if OPT.get('look') is not None and OPT['look'] != (look or '0'): continue
+        s = L2.phone(b, kinds, size, o['dark'], q='', extra=lambda x: x.update({'lib-look': look}))
+        L2.ready(s, look)
+        s.p.add_style_tag(content='.h-beam, .h-dots { visibility: hidden !important }')  # the light round the box goes round all the time
+        s.p.wait_for_timeout(2500)
+        for i in range(n):
+            # Each of the four in turn, wherever it stands by now (one that has been open is the first); of the other looks, the last one.
+            sel = L2.CARD[look]
+            k = 0 if look == '3' else len(kinds) - 1 if look else s.p.evaluate("(k) => [...document.querySelectorAll('.h-ban')].findIndex((e) => e.dataset.tid.startsWith(k))", kinds[i])
+            s.p.evaluate("([q, k]) => document.querySelectorAll(q)[k].scrollIntoView({ block: 'nearest' })", [sel, k])
+            id = s.p.evaluate("([q, k]) => document.querySelectorAll(q)[k].closest('[data-tid]').dataset.tid", [sel, k])
+            name = f'{o["tag"]} grow, look {look or "0"}, {id[:-1]}'
+            grown(s, name + ', opening', sel, k, True, id, None)
+            s.p.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
+            s.p.wait_for_timeout(1600)
+            grown(s, name + ', closing', '.hb-home', 0, False, id, None)
+            L2.ready(s, look)
+        for e in dict.fromkeys(s.errors):
+            if 'Blocked script execution' not in e: no(f'{o["tag"]} grow, look {look}: an error on the page: {e}')
+        s.errors.clear()
+        s.done('grow')
+    bad.extend(x for x in L2.bad if x not in bad)
+    L2.bad.clear()
 
 
 def part_swipe(b, o):
@@ -251,23 +378,37 @@ def part_over(b, o):
     s = Phone(b, **o)
     s.seen()
     p = s.p
-    for ms in (30, 120, 260):
-        r = p.evaluate("""(ms) => new Promise((ok) => { const n = window.__vts.length, seen = []; const id = location.hash; document.querySelector('.h-ban').click();
+    # An app asked to go back while it opens: it turns round where it is, in one go, and the browser moves nothing.
+    for ms in (30, 120, 260, 480):
+        r = p.evaluate("""(ms) => new Promise((ok) => { const n = window.__vts.length, seen = []; document.querySelector('.h-ban').click();
           const t0 = performance.now(); let gone = false;
-          (function f() { const t = performance.now() - t0; const k = getComputedStyle(document.documentElement, '::view-transition-new(root)'); seen.push([t, window.__vts.length - n, k.transform, +k.opacity]);
-            if (!gone && t > ms) { gone = true; history.back(); } t < 2200 ? requestAnimationFrame(f) : ok({ vts: window.__vts.slice(n), seen, at: location.hash, lib: !!document.querySelector('.h-ban'), app: !!document.querySelector('.scr.ap') }); })(); })""", ms)
-        v = r['vts']
+          (function f() { const t = performance.now() - t0; const o = document.querySelector('.lb-over'); const b = o && !o.hasAttribute('data-wait') && o.getBoundingClientRect(); seen.push([t, gone, b ? b.height : 0]);
+            if (!gone && t > ms) { gone = true; history.back(); } t < 2600 ? requestAnimationFrame(f) : ok({ vts: window.__vts.length - n, seen, at: location.hash, lib: !!document.querySelector('.h-ban'), app: !!document.querySelector('.scr.ap') }); })(); })""", ms)
         yes(r['lib'] and not r['app'], f'over {ms}: it ends on the wrong screen ({r["at"]})')
-        yes(len(v) == 2 and all(x['done'] and not x['err'] for x in v), f'over {ms}: {len(v)} moves: {v}')
+        yes(not r['vts'], f'over {ms}: the browser moved the two pages {r["vts"]} times as well')
+        v = [x for x in r['seen'] if x[2]]
+        top = max(range(len(v)), key=lambda i: v[i][2]) if v else 0
+        yes(all(b[2] >= a[2] - 1 for a, b in zip(v[:top], v[1:top + 1])) and all(b[2] <= a[2] + 1 for a, b in zip(v[top:], v[top + 1:])), f'over {ms}: it does not turn round once: {[round(x[2]) for x in v][:40]}')
+        jump = max((abs(b[2] - a[2]) / max(16.7, b[0] - a[0]) for a, b in zip(v, v[1:])), default=0)
+        yes(jump < 9, f'over {ms}: it jumps by {jump:.1f} points in a thousandth of a second')
+        p.wait_for_timeout(600)
+    # A page of ours, left before it has come: the first move is finished quickly, and the next starts from there.
+    for ms in (30, 120, 260):
+        r = p.evaluate("""(ms) => new Promise((ok) => { const n = window.__vts.length; document.querySelector('[aria-label="You and settings"]').click();
+          const t0 = performance.now(); let gone = false;
+          (function f() { const t = performance.now() - t0; if (!gone && t > ms) { gone = true; history.back(); } const v = window.__vts.slice(n); t < 2200 || (t < 9000 && (v.length < 2 || v.some((x) => !x.done && !x.err))) ? requestAnimationFrame(f) : ok({ vts: v, at: location.hash, lib: !!document.querySelector('.h-ban') }); })(); })""", ms)
+        v = r['vts']
+        yes(r['lib'], f'over, You, {ms}: it ends on the wrong screen ({r["at"]})')
+        yes(len(v) == 2 and all(x['done'] and not x['err'] for x in v), f'over, You, {ms}: {len(v)} moves: {v}')
         if len(v) == 2:
-            yes(v[1]['at'] >= v[0]['ended'] - 1, f'over {ms}: the second began {v[0]["ended"] - v[1]["at"]:.0f} ms before the first had ended, which jumps to its end')
-            yes(v[1]['at'] - v[0]['began'] - ms < 420, f'over {ms}: going back was left waiting {v[1]["at"] - v[0]["began"] - ms:.0f} ms')
+            yes(v[1]['at'] >= v[0]['ended'] - 1, f'over, You, {ms}: the second began {v[0]["ended"] - v[1]["at"]:.0f} ms before the first had ended, which jumps to its end')
+            yes(v[1]['at'] - v[0]['began'] - ms < 420, f'over, You, {ms}: going back was left waiting {v[1]["at"] - v[0]["began"] - ms:.0f} ms')
         p.wait_for_timeout(600)
     s.end('over')
 
 
-SHEET = """([ms, act]) => new Promise((ok) => { const all = []; const t0 = performance.now(); eval(act);
-  (function f() { const e = [...document.querySelectorAll('.k-sheet-wrap')].pop(), s = e && e.querySelector('.k-sheet'); const r = s && s.getBoundingClientRect(); all.push(s ? { t: performance.now() - t0, top: r.top, h: r.height, o: +getComputedStyle(s).opacity, w: +getComputedStyle(e).opacity } : { t: performance.now() - t0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
+SHEET = """([ms, act, sheet, wrap]) => new Promise((ok) => { const all = []; const t0 = performance.now(); eval(act);
+  (function f() { const e = [...document.querySelectorAll(wrap)].pop(), s = e && e.querySelector(sheet); const r = s && s.getBoundingClientRect(); all.push(s ? { t: performance.now() - t0, top: r.top, h: r.height, o: +getComputedStyle(s).opacity, w: +getComputedStyle(e).opacity } : { t: performance.now() - t0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
 
 
 def part_sheets(b, o):
@@ -282,16 +423,25 @@ def part_sheets(b, o):
         for name, sel in sheets:
             where = f'{o["tag"]} {q} sheet {name}'
             if not p.locator(sel).count(): continue
-            for way, act in (('comes', f"document.querySelector('{sel}').click()"), ('goes', "[...document.querySelectorAll('.k-sheet-wrap [aria-label=Close]')].pop().click()")):
-                a = [x for x in p.evaluate(SHEET, [700, act]) if 'top' in x]
+            # Customise rises with the phone's own spring (lib/spring.ts, PUSH: response 0.55), which is at rest after nine tenths of a second; a sheet of
+            # the kit's slides in 220 ms.
+            cust = name == 'Customise'
+            took, rest, sheet, wrap, shut = (1300, 950, '.cu-sheet', '.cu', '.cu-head [aria-label=Close]') if cust else (700, 330, '.k-sheet', '.k-sheet-wrap', '.k-sheet-wrap [aria-label=Close]')
+            for way, act in (('comes', f"document.querySelector('{sel}').click()"), ('goes', f"[...document.querySelectorAll('{shut}')].pop().click()")):
+                a = [x for x in p.evaluate(SHEET, [took, act, sheet, wrap]) if 'top' in x]
+                gaps = sorted(y['t'] - x['t'] for x, y in zip(a, a[1:]))
+                slow = len(gaps) and gaps[len(gaps) // 2] > 45  # (this machine drew only ten or twenty a second: too few to say how a sheet of 220 ms goes)
+                if slow and len(a) <= 4:
+                    print(f'     {where} {way}: this machine drew it too slowly to be looked at')
+                    continue
                 if not yes(len(a) > 4, f'{where} {way}: only {len(a)} frames of it'): continue
                 steps = [x['top'] - y['top'] for x, y in zip(a, a[1:])]
                 wrong = min(steps) if way == 'comes' else max(steps)
                 yes(abs(wrong) < 1 or (wrong >= 0) == (way == 'comes'), f'{where} {way}: it goes back the way it came by {abs(wrong):.0f}')
                 yes(max(x['h'] for x in a) - min(x['h'] for x in a) < 1, f'{where} {way}: it changes size on the way')
                 if way == 'comes':
-                    late = [x for x in a if x['t'] > 330]
-                    yes(late and max(x['top'] for x in late) - min(x['top'] for x in late) < 0.6 and late[0]['o'] > 0.99, f'{where}: it is still settling after a third of a second')
+                    late = [x for x in a if x['t'] > rest]
+                    yes(late and max(x['top'] for x in late) - min(x['top'] for x in late) < 0.6 and late[0]['o'] > 0.99, f'{where}: it is still settling after {rest} ms')
                 p.wait_for_timeout(350)
         s.end('sheets')
 
@@ -299,7 +449,7 @@ def part_sheets(b, o):
 # The steps of making an app: what is on the page at each frame round a tap.
 STEPS = """([ms, act]) => new Promise((ok) => { const all = []; const t0 = performance.now(); eval(act);
   const seen = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
-  (function f() { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2')].pop(); all.push({ t: Math.round(performance.now() - t0), say: h ? h.textContent.slice(0, 30) : '', o: h ? seen(h) : 0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
+  (function f() { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2:not(.sr-only), .jn-waiting .un-name')].filter((e) => !e.closest('.un-over')).pop(); all.push({ t: Math.round(performance.now() - t0), say: h ? h.textContent.slice(0, 30) : '', o: h ? seen(h) : 0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
 
 
 def part_steps(b, o):
@@ -317,7 +467,7 @@ def part_steps(b, o):
     for k in range(6):
         pick = p.evaluate("() => { const e = ['.jn-look:not(.jn-ghost)', '.jn-opt', '.jn-font'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); if (!e) return ''; e.setAttribute('data-pick', ''); return e.className; }")
         if not pick: break
-        was = p.evaluate("() => { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2')].pop(); return h ? h.textContent.slice(0, 30) : ''; }")
+        was = p.evaluate("() => { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2:not(.sr-only), .jn-waiting .un-name')].pop(); return h ? h.textContent.slice(0, 30) : ''; }")
         a = p.evaluate(STEPS, [900, "document.querySelector('[data-pick]').click()"])
         p.evaluate("() => document.querySelectorAll('[data-pick]').forEach((e) => e.removeAttribute('data-pick'))")
         gone = [x for x in a if x['o'] < 0.3]
@@ -448,8 +598,8 @@ def corner(pic, r, where, name):
     return first
 
 
-SQUARE = '.h-peek-screen, .h-next-pic, .h-card-scr, .h-card { border-radius: 0 !important } .h-peek, .h-next-phone, .h-ban, .h-next-item { filter: none !important }'
-SCREENS = """(q) => [...document.querySelectorAll(q)].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: Math.min(r.bottom, e.closest('.h-ban, .h-next-item, .h-show').getBoundingClientRect().bottom) - r.top, r: parseFloat(getComputedStyle(e).borderTopLeftRadius), name: (e.closest('[data-tid], [data-key]') || e).dataset.tid || (e.closest('[data-key]') || e).dataset.key || '' }; }).filter((b) => b.x >= -1 && b.x + b.w <= innerWidth + 1 && b.y >= 0 && b.y + b.h <= innerHeight)"""
+SQUARE = '.h-peek-screen, .h-card-scr, .h-card { border-radius: 0 !important } .h-peek, .h-ban { filter: none !important }'
+SCREENS = """(q) => [...document.querySelectorAll(q)].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: Math.min(r.bottom, e.closest('.h-ban, .h-show').getBoundingClientRect().bottom) - r.top, r: parseFloat(getComputedStyle(e).borderTopLeftRadius), name: (e.closest('[data-tid], [data-key]') || e).dataset.tid || (e.closest('[data-key]') || e).dataset.key || '' }; }).filter((b) => b.x >= -1 && b.x + b.w <= innerWidth + 1 && b.y >= 0 && b.y + b.h <= innerHeight)"""
 
 
 def part_tops(b, o):
@@ -458,10 +608,8 @@ def part_tops(b, o):
     for i in range(0, len(kinds), 3):
         s = Phone(b, **{**o, 'kinds': kinds[i:i + 3]})
         s.seen()
-        if i == 0:
-            looks = [('.h-peek-screen', 'card'), ('.h-next-pic', 'Make another')]
-        else: looks = [('.h-peek-screen', 'card')]
-        here = [(what, c) for q, what in looks for c in s.p.evaluate(SCREENS, q)]
+        # Make another draws no phones since 23 December 2026: a picture and a name on each (tests/another.py).
+        here = [('card', c) for c in s.p.evaluate(SCREENS, '.h-peek-screen')]
         s.p.add_style_tag(content=SQUARE)
         for what, c in here:
             pic = Image.open(io.BytesIO(s.p.screenshot(clip={'x': c['x'], 'y': c['y'], 'width': c['w'], 'height': max(30, c['h'])}))).convert('RGB')
@@ -497,10 +645,11 @@ def part_time(b, o):
     p = s.p
     if b.browser_type.name == 'chromium':
         p.evaluate("() => new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push([e.startTime, e.duration, (e.scripts || []).map((x) => (x.sourceFunctionName || x.invoker || '') + ' ' + Math.round(x.duration)).slice(0, 3).join(', ')]))).observe({ type: 'long-animation-frame', buffered: false })")
-    rec = """(act) => new Promise((ok) => { const n = window.__vts.length, t0 = performance.now(), f = []; let l = t0; window.__long.length = 0; eval(act); (function g(t) { const w = performance.now(); f.push([w - t0, w - l]); l = w; w - t0 < 1500 ? requestAnimationFrame(g) : ok({ f, v: window.__vts.slice(n).map((v) => [v.at - t0, v.began - t0, v.ended - t0]), long: window.__long.map((x) => [Math.round(x[0] - t0), Math.round(x[1]), x[2]]) }); })(); })"""
+    rec = """(act) => new Promise((ok) => { const n = window.__vts.length, t0 = performance.now(), f = [], gr = []; let l = t0; window.__long.length = 0; eval(act); (function g(t) { const w = performance.now(); f.push([w - t0, w - l]); l = w; const o = document.querySelector('.lb-over'); if (o && !o.hasAttribute('data-wait') && !o.hasAttribute('data-rest') && w - t0 < 1200) gr.push(w - t0); w - t0 < 1500 ? requestAnimationFrame(g) : ok({ f, g: gr, v: window.__vts.slice(n).map((v) => [v.at - t0, v.began - t0, v.ended - t0]), long: window.__long.map((x) => [Math.round(x[0] - t0), Math.round(x[1]), x[2]]) }); })(); })"""
     for name, act in (('library to app', "document.querySelector('.h-ban').click()"), ('app to library', "document.querySelector('.hb-home').click()"), ('library to You', "document.querySelector('[aria-label=\"You and settings\"]').click()"), ('You to library', 'history.back()'),
                       ('library to first screen', "document.querySelector('.h-brandbtn').click()"), ('first screen to library', "document.querySelector('[aria-label=\"Your apps\"]').click()")):
         r = p.evaluate(rec, act)
+        if r['g'] and not r['v']: r['v'] = [[0, r['g'][0], r['g'][-1]]]
         if not r['v']: continue
         at, began, ended = r['v'][0]
         during = [d for t, d in r['f'] if began + 5 < t <= ended + 5]
@@ -509,7 +658,7 @@ def part_time(b, o):
     s.end('time')
 
 
-PARTS = ['screens', 'apple', 'swipe', 'over', 'sheets', 'steps', 'made', 'remove', 'stills', 'tops', 'time']
+PARTS = ['screens', 'apple', 'grow', 'swipe', 'over', 'sheets', 'steps', 'made', 'remove', 'stills', 'tops', 'time']
 
 
 def main():
@@ -526,6 +675,7 @@ def main():
                 for dark in shades:
                     for part in ARGS or PARTS:
                         if part in ('swipe', 'over', 'stills', 'remove', 'time') and dark and len(shades) > 1: continue  # nothing in them has a colour
+                        if part == 'grow' and not OPT.get('size') and (size != sizes[0] or (dark and len(shades) > 1)): continue  # five minutes: once in each engine
                         tag = f'{engine} {size[0]} {"dark" if dark else "light"}'
                         t0 = time.time()
                         try: globals()['part_' + part](b, {'size': size, 'dark': dark, 'tag': tag})

@@ -2,17 +2,34 @@
 import '../sheets.css';
 import '../you.css';
 import '../privacy2.css';
-import { PRIVACY_URL, STORE } from '../config';
+import { NATIVE, PRIVACY_URL, STORE, TESTER } from '../config';
+import { MENUS } from '../lib/menus';
+import { LineIcon } from './icons';
 import { aiAgreed, answerAi, answerLook, useAskingAi, useAskingLook } from '../lib/consent';
 import { readyOpen } from '../lib/plan';
 import { acceptTerms, useTermsOk } from '../lib/terms';
 import { NeedsOk } from '../pieces/NeedsOk';
+import { TesterSheets } from '../pieces/TesterSheets';
 import { PageText } from '../screens/Page';
 import { Sheet, Slab } from './kit';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useRoute } from '../lib/router';
 import { useStore } from '../lib/store';
 import { SETTINGS0, type Settings, mayAskShare, patchSettings, setTracking } from '../lib/track';
+
+/** One thing that is said, with a picture beside it (?menus=1); else just the words. */
+const Line = ({ icon, tint, head, children }: { icon: string; tint: string; /** What the lines under it are about: only here, the words themselves are decided. */ head: string; children: ReactNode }) =>
+  MENUS ? (
+    <div className="mn-say">
+      <i style={{ background: tint }}>
+        <LineIcon name={icon} size={20} />
+      </i>
+      <b>{head}</b>
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
+  );
 
 export function AiConsentHost() {
   const asking = useAskingAi();
@@ -53,24 +70,34 @@ function StoreAsk({ asking }: { asking: boolean }) {
   return (
     <>
       <Terms open={asking && !terms} />
-      <Sheet open={asking && terms} onClose={() => answerAi(false)} title="Can we send this to Claude?">
+      <Sheet open={asking && terms} onClose={() => answerAi(false)} title="Can we send this to Claude?" look={MENUS ? { className: 'mn-ask' } : undefined}>
         <div className="k-consent ck">
           <div className="ck-words" tabIndex={0} role="group" aria-label="What is sent">
+            <Line icon="pencil" tint="#ff7a45" head="What you type">
             <p>
               To make your app we send what you type, and the answers you tap, to Claude. Claude is an AI made by Anthropic, a company in the United States. If you ask for a
               change, the app is sent too, but not what you saved in it.
             </p>
+            </Line>
+            <Line icon="camera" tint="#2f9e66" head="Photos and questions">
             <p>
               Some apps ask Claude for help, like reading a photo of your meal or answering your question. Then that photo or question is sent too. Apps can also look things up,
               like the weather or a food. Then only what you search for is sent.
             </p>
+            </Line>
             {/* True since 22 December 2026 (rows 5.4 and 5.10): what is saved goes only when somebody asks about it. Beside such a button in one of
                 our own apps a line says what it sends, and for an app the AI wrote SendAsk (below) shows the words themselves first. */}
+            <Line icon="shield" tint="#3b7de0" head="Not who you are">
             <p>What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone, unless you ask Claude about it.</p>
+            </Line>
+            <Line icon="timer" tint="#8a5cf0" head="How long it is kept">
             <p>
               Anthropic deletes what we send within 30 days, unless it is flagged for breaking Anthropic’s rules or the law needs it kept longer. It is not used to train Claude.
             </p>
+            </Line>
+            <Line icon="sparkle" tint="#e0508a" head="It can be wrong">
             <p>Claude is an AI, not a person. It can get things wrong. Please leave out passwords and other people’s private details.</p>
+            </Line>
           </div>
           <div className="ck-foot">
             <p className="ck-ask">Do you agree to Everything sending this to Anthropic?</p>
@@ -102,6 +129,7 @@ function StoreAsk({ asking }: { asking: boolean }) {
       </Sheet>
       <NeedsOk />
       <ShareAsk />
+      {TESTER && <TesterSheets />}
     </>
   );
 }

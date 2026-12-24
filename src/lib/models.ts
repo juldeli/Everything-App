@@ -2,7 +2,7 @@
 // someone asks for one of these kinds, their app starts from it instead of being written from nothing: in the look and colour
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
-import { DRAW, NATIVE } from '../config';
+import { NATIVE } from '../config';
 import { setAttr, htmlAttr, kitOf } from './kit';
 import { MODEL_COPIES as COPIES, baseOf, sameApp } from '../../supabase/functions/make/names';
 
@@ -27,7 +27,7 @@ export const copiesModel = (id: ModelId, name: string): boolean => (MODEL_COPIES
 export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   flashcards: ['Sets, each with how much you know', 'Flip cards, swipe to sort them', 'Stars on the hard cards', 'Pictures on cards', 'Ready-made sets to start from', 'Your progress day by day'],
   habits: ['Tick off, count or time each habit in one tap', 'Every day, some days or a few a week', 'A year of each habit as squares', 'Streaks that a skipped day never breaks', 'Popular habits to add in a tap'],
-  calories: ['Calories left today in a big ring', 'Breakfast, lunch, dinner and snacks', 'Say what you ate, or search for it', 'A daily goal worked out for you', 'Same as yesterday in one tap'],
+  calories: ['Calories left today, as a loaf you cut from', 'Breakfast, lunch, dinner and snacks', 'Say what you ate, or search for it', 'A daily goal worked out for you', 'Same as yesterday in one tap'],
   periods: ['When your next period is due', 'Your cycle as a ring of days', 'A calendar of past and coming periods', 'Log a period in one tap', 'Your average cycle and period'],
   workouts: ['Routines and empty workouts', "Last time's numbers in every set", 'Records found as you lift', '90 exercises, with how to do the main ones', 'Every workout by month'],
   journal: ['How are you? in one tap', 'Feelings and what you did', 'A note and photos for each day', 'Every entry by day', 'Search and on this day', 'A weekly review'],
@@ -38,7 +38,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   todo: ['Today by morning, afternoon and evening', 'Quick add that reads dates as you type', 'Your own lists, with sections', 'Plan today from what is waiting', 'Templates to start a list', 'Search every task'],
   meals: ['Your recipes in one place', 'Paste or snap a recipe to add it', "The week's meals planned", 'Fill your week in one tap', 'Servings that scale, in metric or cups', 'Cooking mode that keeps the screen on'],
   quit: ['Every second since the last time, or a limit to cut down to', 'A road to your goal, with milestones on the way', 'Help through an urge, with breathing', 'Slips that never wipe your total', 'Helplines one tap away'],
-  focus: ['A timer or a stopwatch', 'A plant that grows while you focus', 'It wilts if you give up', 'Pause for up to 5 minutes', 'A note on what you got done', "A chime when time's up"],
+  focus: ['A timer or a stopwatch', 'A pot that takes shape while you focus', 'It collapses if you give up', 'Pause for up to 5 minutes', 'A note on what you got done', "A chime when time's up"],
   books: ['Find any book, or scan its barcode', 'A cover for every book', "What you're reading, with your page", 'A timer with sounds for reading', 'Ratings with half stars, and notes', 'A reading calendar'],
   baby: ['A feed, sleep or nappy in one tap', 'A timer for each side', 'Nappy colours, with what the NHS says', 'Bottles, solids and allergens', 'Temperature, with when to call', 'A night light for night feeds', "Today's log to edit"],
   fasting: ['One big ring for your fast, and your eating window after', 'Plans from 12 to 20 hours', 'Put right a start or an end you forgot to tap', 'Water while you fast', 'Weight and milestones', 'How each fast felt'],
@@ -65,9 +65,9 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
  * if one drifts from its page); and `ask`, the wish that is kept with an app made from there, for when they ask for a change.
  */
 export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: string; ask: string }> = {
-  flashcards: { name: 'Flashcards', line: 'Flip, learn, test and match', acc: '#4255ff', ask: 'flashcards' },
+  flashcards: { name: 'Flashcards', line: 'Flip, learn, test and match', acc: '#2a6a4a', ask: 'flashcards' },
   habits: { name: 'Habits', line: 'Tick off your habits each day', acc: '#1e7a5a', ask: 'a habit tracker' },
-  calories: { name: 'Calories', line: "See what's left to eat today", acc: '#111111', ask: 'a calorie tracker' },
+  calories: { name: 'Calories', line: "See what's left to eat today", acc: '#8a2250', ask: 'a calorie tracker' },
   periods: { name: 'Period Tracker', line: "Know when your period's due", acc: '#e5446d', ask: 'a period tracker' },
   workouts: { name: 'Workout Log', line: 'Log every set, beat last time', acc: '#1f7aec', ask: 'a gym workout log' },
   journal: { name: 'Journal', line: 'How you feel, in a few taps', acc: '#1f9e6e', ask: 'a mood journal' },
@@ -78,7 +78,7 @@ export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: stri
   todo: { name: 'To Do', line: "Today's tasks and what's next", acc: '#dc4c3e', ask: 'a to-do list' },
   meals: { name: 'Meal Plan', line: 'Plan the week, shop the list', acc: '#2b8a3e', ask: 'a meal planner and recipe book' },
   quit: { name: 'Quit', line: 'Count the days since you quit', acc: '#5b4bdb', ask: 'an app to help me quit something' },
-  focus: { name: 'Focus', line: 'Grow a garden as you focus', acc: '#2f8f5b', ask: 'a focus timer' },
+  focus: { name: 'Focus', line: 'Make a pot as you focus', acc: '#2c4a94', ask: 'a focus timer' },
   books: { name: 'Books', line: 'Track every book you read', acc: '#b3412e', ask: 'a reading tracker' },
   baby: { name: 'Baby', line: 'Feeds, sleeps and nappies', acc: '#e8673a', ask: 'a baby tracker' },
   fasting: { name: 'Fasting', line: 'Your fasting window, timed', acc: '#ff6b3d', ask: 'a fasting timer' },
@@ -134,29 +134,13 @@ const LOAD: Record<ModelId, () => Promise<string>> = {
   skincare: () => import('../../kit/models/skincare.html?raw').then((m) => m.default),
   savings: () => import('../../kit/models/savings.html?raw').then((m) => m.default),
 };
-/** Their new look, only with ?draw=1 (DRAW in config.ts): the page, its line on the shelf and what the wait says of it. An app made before
- *  keeps the page it was made with. (Asked in full, not as NATIVE or DRAW: only then does the iPhone build never go looking for the files.) */
-const DRAWN: Partial<Record<ModelId, () => Promise<string>>> = import.meta.env.VITE_NATIVE === '1'
-  ? {}
-  : {
-      calories: () => import('../../kit/models/calories-draw.html?raw').then((m) => m.default),
-      flashcards: () => import('../../kit/models/flashcards-draw.html?raw').then((m) => m.default),
-      focus: () => import('../../kit/models/focus-draw.html?raw').then((m) => m.default),
-    };
-if (DRAW) {
-  MODEL_CARD.calories.acc = '#8a2250';
-  MODEL_CARD.flashcards.acc = '#2a6a4a';
-  Object.assign(MODEL_CARD.focus, { line: 'Make a pot as you focus', acc: '#2c4a94' });
-  MODEL_HAS.calories = MODEL_HAS.calories.map((x) => (x === 'Calories left today in a big ring' ? 'Calories left today, as a loaf you cut from' : x));
-  MODEL_HAS.focus = MODEL_HAS.focus.map((x) => ({ 'A plant that grows while you focus': 'A pot that takes shape while you focus', 'It wilts if you give up': 'It collapses if you give up' })[x] || x);
-}
 const got = new Map<ModelId, Promise<string>>();
 /** The ready-made app's page, kept once loaded. Resolves to '' if it could not be loaded (then the app is written as usual). */
 export function loadModel(id: ModelId): Promise<string> {
   let p = got.get(id);
   if (!p) {
     // An app this build does not have (NO_HEALTH in config.ts) cannot be loaded either: one of those four on a phone that has it stays as it is.
-    const load = (DRAW && DRAWN[id]) || LOAD[id];
+    const load = LOAD[id];
     p = (load ? load() : Promise.reject(new Error('not here'))).catch(() => {
       got.delete(id);
       return '';

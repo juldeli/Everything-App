@@ -29,6 +29,7 @@ from datetime import datetime, timedelta
 
 os.environ.setdefault('PORT', '8941')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import looks as L  # Customise, the menu and the end of the wait
 import plan as E  # the engine's own test: how each of the twelve is used by tapping
 import sheets as S
 from sheets import PRO, SE, fault, say, tool, wait_for
@@ -79,7 +80,7 @@ def phone(b, size=PRO, make=None, tools=(), kept=None, saved=None, pages=None, t
     return p
 
 
-def wish(p, words, look=2, font=1, colour=2, name=1, typed='', bring=None):
+def wish(p, words, look=2, font=1, name=1, typed='', bring=None):
     """From the box to the wait: the look, every question (the first answer), a font, a colour, a name."""
     pg = p.page
     p.go('make?k=' + str(time.time_ns()))
@@ -95,11 +96,11 @@ def wish(p, words, look=2, font=1, colour=2, name=1, typed='', bring=None):
         pg.locator('.jn-opt').first.click()
         pg.wait_for_timeout(80)
         if p.page.evaluate("(h) => document.querySelector('.jn-opt') && document.querySelector('.jn-ask')?.innerText === h", head): pg.get_by_role('button', name='Next', exact=True).click()
-    steps(p, font, colour, name, typed)
+    steps(p, font, name, typed)
     if bring: bring(p)
 
 
-def steps(p, font=1, colour=2, name=1, typed=''):
+def steps(p, font=1, name=1, typed=''):
     """What is picked while it is made. None: its own. An answer that is refused here comes at once, and its screen takes the place of the next
     step, as it does for somebody still choosing: then nothing more is picked."""
     pg = p.page
@@ -116,7 +117,6 @@ def steps(p, font=1, colour=2, name=1, typed=''):
         return True
     own = pg.get_by_role('button', name='Keep its own')
     if not at('Pick its font') or not tap(own if font is None else pg.locator('.jn-font').nth(font)): return
-    if not at('Pick its colour') or not tap(own if colour is None else pg.locator('.jn-look').nth(colour)): return
     if not at('What should it be called?'): return
     if not typed:
         tap(pg.get_by_role('button', name='Keep it', exact=True) if name is None else pg.locator('.jn-name').nth(name))
@@ -130,23 +130,23 @@ def opened(p, timeout=25000):
     """The new app, once it is open: its id, and its own frame."""
     p.page.wait_for_function("() => location.hash.startsWith('#/t/')", timeout=timeout)
     p.page.wait_for_selector('.ap-frame.is-loaded', timeout=timeout)
+    p.page.wait_for_selector('.un, .un-over', state='detached', timeout=timeout)
     p.inner().wait_for_function('() => window.PLAN || !document.documentElement.dataset.plan', timeout=8000)
     p.page.wait_for_timeout(150)
     return re.search(r'#/t/([a-z0-9]+)', p.page.url).group(1), p.inner()
 
 
 def undo(p):
-    """Undo the last change, where it is for somebody on the web link: in the sheet the change was asked for in."""
-    p.page.get_by_role('button', name='Customise').click()
-    p.page.locator('.k-sheet .hb-undo').click()
-    p.page.wait_for_timeout(600)
+    """Undo the last change, where it is for somebody on the web link: at the top of Customise."""
+    if not p.page.locator('.cu').count(): L.customise(p.page)
+    L.undo(p.page)
+    L.close(p.page)
 
 
 def from_settings(p, name):
-    """The strip's gear opens the app's own settings, and those end with Report and Remove, which open our sheets."""
-    p.page.locator('.hb-gear').click()
-    p.inner().locator('.ui-settings:not([hidden]) .ui-hostrows').get_by_role('button', name=name).click()
-    p.page.locator('.k-sheet .t-menu').wait_for()
+    """The strip's gear opens our menu, on the web link too since 24 December 2026; the app's own settings are the first thing in it."""
+    L.menu(p.page)
+    L.row(p.page, name).click()
     p.page.wait_for_timeout(350)
 
 
@@ -183,9 +183,9 @@ def part_make(b):
             now['k'] = k
             at = f'{k} at {size[0]}'
             p.sent.clear()
-            look, font, colour = LOOKS[i % 4], i % 3, 1 + i % 4
+            look, font = LOOKS[i % 4], i % 3
             try:
-                wish(p, f'something for {k}', look=i % 4, font=font, colour=colour, name=1)
+                wish(p, f'something for {k}', look=i % 4, font=font, name=1)
                 id, f = opened(p)
             except Exception as x:
                 fault(at, 'it never opened: ' + str(x).split('\n')[0][:160])
@@ -208,7 +208,7 @@ def part_make(b):
             if not kept or p.read('app:' + id): fault(at, 'it is not kept as the description alone')
             else:
                 L = kept['look']
-                if [L['page'], L['ink'], kept['name']] != [look[1], look[3], 'Second Name'] or L['seed'] == look[4]: fault(at, f"what was picked is not in it: {L['page']} {L['ink']} {L['seed']} {kept['name']}")
+                if [L['page'], L['ink'], kept['name']] != [look[1], look[3], 'Second Name'] or L['seed'] != look[4]: fault(at, f"what was picked is not in it: {L['page']} {L['ink']} {L['seed']} {kept['name']}")
                 if p.read('app-font:' + id) != L['font']: fault(at, f"the font laid over it is {p.read('app-font:' + id)}, and it asks for {L['font']}")
             words = seen(f)
             if f.evaluate('document.title') != 'Second Name' or len(words) < 40 or re.search(r'\bundefined\b|\bNaN\b|\[object', words): fault(at, f'it opened as "{f.evaluate("document.title")}": {words[:100]}')
@@ -359,40 +359,46 @@ def part_today(b):
 
 # ------------------------------------------------------------------------------------------------------------------------------ the wait
 def part_wait(b):
-    # It is there before they have finished answering: the wait still stays long enough to be read, with the app itself in the phone.
+    # It is there before they have finished answering: the wait still stays long enough to be read, with the app itself on it.
     p = phone(b, make={'ask': ask_of(PLAN['christmas']), 'plan': TEXT['christmas']})
     p.page.evaluate("""() => { window.__w = { from: 0, to: 0, words: new Set(), game: false, real: false }; new MutationObserver(() => { const w = document.querySelector('.jn-waiting'), s = window.__w;
-      if (!w && s.from && !s.to) s.to = performance.now(); if (w) { s.from = s.from || performance.now(); w.querySelectorAll('.jn-ask,.jn-left,.jn-tick span').forEach((x) => s.words.add(x.innerText)); if (w.querySelector('.kp')) s.game = true; if (w.querySelector('.jn-bigphone iframe')) s.real = true } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true }) }""")
+      if (!w && s.from && !s.to) s.to = performance.now(); if (w) { s.from = s.from || performance.now(); w.querySelectorAll('.un-text,.un-what b').forEach((x) => s.words.add(x.innerText)); if (w.querySelector('.kp')) s.game = true; if (w.querySelector('.un-win iframe')) s.real = true } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true }) }""")
     wish(p, 'saving for Christmas')
     opened(p)
     w = p.page.evaluate('() => ({ ...window.__w, words: [...window.__w.words] })')
     if w['to'] - w['from'] < 2300: fault('wait', f"it was on the screen for {w['to'] - w['from']:.0f} thousandths of a second")
     if w['game']: fault('wait', 'a game was started for a wait of two seconds')
-    if not w['real']: fault('wait', 'the app itself never showed in the phone')
+    if not w['real']: fault('wait', 'the app itself never showed over the sheet')
+    if not {'Checking it', 'Opening it', 'Checking every button', 'Making its screens'} & set(w['words']): fault('wait', f"it did not say what it was doing: {w['words']}")
     p.done('wait')
-    # It takes fourteen seconds: what is said is what has come, the time goes down, and there is a game.
+    # It takes fourteen seconds: what is said is what has come, and how far it is goes up. (The seconds left and the game went with the old
+    # wait, 23 December 2026: a percentage of what has really come stands in their place, with a bar for each step.)
     p = phone(b, make={'ask': ask_of(PLAN['christmas']), 'plan': TEXT['christmas']}, slow=14000)
     wish(p, 'saving for Christmas')
-    lines, left, bars = [], [], []
-    for _ in range(80):
-        got = p.page.evaluate("""() => { const w = document.querySelector('.jn-waiting'); return w && { left: w.querySelector('.jn-left')?.innerText, line: w.querySelector('.jn-tick span')?.innerText, bar: parseFloat(w.querySelector('.jn-wbar i')?.style.width), game: !!w.querySelector('.kp'), all: w.innerText } }""")
+    lines, ns, bars, says = [], [], [], []
+    for _ in range(120):
+        got = p.page.evaluate("""() => { const w = document.querySelector('.jn-waiting .un'); return w && { n: w.querySelector('number-flow')?.value, line: [...w.querySelectorAll('.un-what b')].pop()?.innerText, say: [...w.querySelectorAll('.un-text')].pop()?.innerText, bar: w.querySelectorAll('.un-bars .is-done').length, game: !!w.querySelector('.kp'), of: [...w.querySelectorAll('.un-what > span')].pop()?.innerText, all: w.innerText, head: w.querySelector('h2').textContent } }""")
         if not got:
-            if lines: break
+            if ns: break
             p.page.wait_for_timeout(150)
             continue
         if got['line'] and got['line'] not in lines: lines.append(got['line'])
-        left.append(got['left']); bars.append(got['bar'])
+        if got['say'] and got['say'] not in says: says.append(got['say'])
+        ns.append(got['n']); bars.append(got['bar'])
         if re.search(r'\bcode\b|\blines?\b|\bwrit', got['all']): fault('wait', 'it speaks of writing or of code: ' + got['all'][:120])
-        if not got['game'] and len(left) < 4: fault('wait', 'there is no game in a wait of ten seconds'); break
-        p.page.wait_for_timeout(180)
+        if got['game'] or not got['head'].startswith('Making '): fault('wait', f'a game, or no heading: {got["head"]}'); break
+        p.page.wait_for_timeout(120)
     titles = set(re.findall(r'"title":\s*"([^"{}]+)"', TEXT['christmas']))
-    odd = [x for x in lines if x not in titles | {'Its look', 'Its drawing', 'What it keeps', 'How it adds up'}]
-    if len(lines) < 3 or odd: fault('wait', f'what it says is going in: {lines}, not in the app: {odd}')
-    if any(y < x - 0.01 for x, y in zip(bars, bars[1:])): fault('wait', f'the bar went back: {bars}')
-    if not any('seconds left' in x for x in left): fault('wait', f'no time left: {set(left)}')
+    odd = [x for x in lines if x not in titles | {'Its look', 'Its drawing', 'What it keeps', 'How it adds up', PLAN['christmas']['name'], 'Second Name'}]  # the name that was picked, once it has been
+    if len(lines) < 3 or odd: fault('wait', f'what it says is in: {lines}, not in the app: {odd}')
+    steps = ['Reading what you asked for', 'Working out what it keeps', 'Making its screens', 'Checking it', 'Checking every button', 'Opening it']
+    if [x for x in says if x not in steps] or says != sorted(says, key=steps.index) or len(says) < 3: fault('wait', f'the steps it says: {says}')
+    for what, l in (('number', ns), ('bars', bars)):
+        if any(y < x for x, y in zip(l, l[1:])) or l[-1] <= l[0]: fault('wait', f'the {what} went back, or never on: {l}')
+    if {98, 99} & set(ns): fault('wait', f'it said 98 or 99: {ns}')
     opened(p)
     p.done('wait')
-    say(f'wait: two and a half seconds at the least, no game in a short one; in a long one the time goes down and it names what has come ({", ".join(lines[:5])})')
+    say(f'wait: two and a half seconds at the least; in a long one it goes from {ns[0]} to {ns[-1]} per cent and never back, and names what has come ({", ".join(lines[:5])})')
 
 
 # ----------------------------------------------------------------------------------------------------------------- what they bring in with them
@@ -500,9 +506,9 @@ def ask_change(p, id, words):
     p.page.evaluate(NOTES)
     p.go('t/' + id)
     p.page.wait_for_selector('.ap-frame.is-loaded')
-    p.page.get_by_role('button', name='Customise').click()
-    p.page.locator('.k-sheet textarea').fill(words)
-    p.page.locator('.k-sheet').get_by_role('button', name='Change it').click()
+    L.customise(p.page)
+    p.page.locator('.cu-box textarea').fill(words)
+    p.page.locator('.cu').get_by_role('button', name='Change it').click()
 
 
 def part_change(b):
@@ -522,9 +528,8 @@ def part_change(b):
         p = phone(b, tools=[mine], kept={id: was}, saved={id: data}, make={'replan': lambda q: next(got, 'nothing more'), **({'check': check} if check else {})})
         ask_change(p, id, words)
         if ends == 'open':
-            p.page.wait_for_function("(i) => location.hash.startsWith('#/t/' + i)", arg=id, timeout=20000)
-            p.page.wait_for_selector('.ap-frame.is-loaded')
-            p.page.wait_for_timeout(400)
+            L.made(p.page)
+            if id not in p.page.evaluate('() => location.hash'): fault(name, 'they are not where they were')
         else: p.page.wait_for_function('(w) => document.body.innerText.includes(w)', arg=ends, timeout=20000)
         none_of(p, name)
         asked = p.to('make', 'replan')
@@ -543,7 +548,9 @@ def part_change(b):
     if len(p.to('make', 'check')) != 1 or 'plan' not in p.to('make', 'check')[0]: fault('a change', 'the new description was not read before it took the place of the old one')
     if 'Every pound counts' not in seen(p.inner()) or kept_plan(p, id)['name'] != 'Noel Tin': fault('a change', f'it does not show, or the name is gone: {seen(p.inner())[:90]}')
     if p.read('app-plan-prev:' + id) != was: fault('a change', 'the version before was not kept')
-    if not any('Undo is under Customise' in x for x in p.page.evaluate('window.__notes')): fault('a change', 'it does not say where to undo it')
+    # Customise is still open over it, and Undo stands at its top (the note under it is hidden while the two versions are shown: customise.css).
+    at = p.page.locator('.cu-head').get_by_role('button', name='Undo the last change')
+    if not at.count() or not at.is_visible(): fault('a change', 'there is no Undo where the change was asked for')
     for n, want in ((1, False), (2, True)):
         undo(p)
         if ('Every pound counts' in seen(p.inner())) != want or kept_plan(p, id)['name'] != 'Noel Tin': fault('undo', f'number {n} did not put it {"forward again" if want else "back"}')
@@ -588,7 +595,7 @@ def part_closed(b):
     better = json.loads(TEXT[k])
     better['screens'][0]['blocks'].insert(0, {'say': 'Every pound counts'})
     p = phone(b, make={'ask': ask_of(PLAN[k]), 'plan': TEXT[k], 'replan': json.dumps(better)}, slow=12000)
-    wish(p, 'saving for Christmas', font=3, colour=3, typed='Tin of Joy')
+    wish(p, 'saving for Christmas', font=3, typed='Tin of Joy')
     p.page.wait_for_selector('.jn-waiting')
     p.page.wait_for_timeout(1500)
     p.page.reload()
@@ -643,15 +650,15 @@ def part_dress(b):
     first = next(iter(spelt['art']))
     spelt['art'][first]['draw'].append(f'circle 20 20 6 {LOOKS[2][4]}')
     p = phone(b, make={'ask': ask_of(PLAN[k]), 'plan': json.dumps(spelt)})
-    wish(p, 'saving for Christmas', look=2, font=3, colour=3, typed='Tin of Joy')
+    wish(p, 'saving for Christmas', look=2, font=3, typed='Tin of Joy')
     id, f = opened(p)
     kept = kept_plan(p, id)
     if kept['look']['font'] != 'youngserif' or p.read('app-font:' + id) != 'youngserif': fault('dress', f"the font picked is not in it: {kept['look']['font']}")
     if not f.evaluate("document.fonts.ready.then(() => [...document.fonts].some((x) => x.family.includes('youngserif') && x.status === 'loaded'))"): fault('dress', 'the font picked is not the one on the screen')
-    if kept['look']['seed'] == LOOKS[2][4] or kept['look']['seed'] not in kept['art'][first]['draw'][-1]: fault('dress', f"the drawing did not follow the colour: {kept['art'][first]['draw'][-1]}")
+    if kept['look']['seed'] != LOOKS[2][4] or kept['look']['seed'] not in kept['art'][first]['draw'][-1]: fault('dress', f"the app is not in its look's own colour, or its drawing is not: {kept['art'][first]['draw'][-1]}")
     if kept['name'] != 'Tin of Joy' or any('Tin of Joy' in json.dumps(q) for _, q in p.sent): fault('dress', 'the name they typed is not on it, or was sent')
     p.done('dress')
-    say('dress: a new name, a colour and a font are in the description and on the screen, a drawing follows the colour, and nothing they saved has moved')
+    say('dress: a new name and a font are in the description and on the screen, in the look\'s own colour, and nothing they saved has moved')
 
 
 # ------------------------------------------------------------------------------------------------------------------- where an app is sent
@@ -671,9 +678,8 @@ def part_send(b):
     if len(kept) != 1: fault('send', f'a helper sent {len(kept)} apps')
     for q in kept: only('what a helper sends', q.get('html', ''), PLAN[k]['name'])
     ask_change(p, id, 'say something small at the end')
-    p.page.wait_for_function("(i) => location.hash.startsWith('#/t/' + i)", arg=id, timeout=20000)
-    p.page.wait_for_selector('.ap-frame.is-loaded')
-    p.page.wait_for_timeout(300)
+    L.made(p.page)
+    L.close(p.page)
     after = [q for q in p.to('keep') if q.get('kind') == 'app'][1:]
     if len(after) != 1: fault('send', f'{len(after)} apps were sent after a change')
     for q in after: only('what a helper sends after a change', q.get('html', ''), PLAN[k]['name'])
@@ -699,7 +705,6 @@ def part_remove(b):
     p = phone(b, tools=[tool(id, PLAN[k]['name'])], kept={id: TEXT[k]}, saved={id: example(k)}, things={'app-plan-prev:' + id: TEXT[k], 'app-font:' + id: 'newsreader', 'app-import:' + id: []})
     p.enter(id)
     from_settings(p, 'Remove this app')
-    p.press('Remove this app')
     p.page.locator('.k-sheet').get_by_role('button', name=re.compile('Tap again')).click()
     p.page.wait_for_timeout(900)
     left = [x for x in keys_of(p) if id in x]
@@ -821,7 +826,7 @@ def part_engine(b):
     p = phone(b, size=SE, tools=[tool('plset001', PLAN['sourdough']['name'])], kept={'plset001': TEXT['sourdough']})
     p.go('t/plset001')
     _, f = opened(p)
-    p.page.locator('.hb-gear').click()
+    from_settings(p, 'App settings')
     p.page.wait_for_timeout(1200)
     got = f.evaluate(SETTINGS)
     if got['small'] != '0' or got['order'] != ['pl-seth', 'ui-sethead', 'ui-section', 'ui-section', 'ui-hostrows'] or got['hole'] > 24: fault('engine', f'its settings are not laid out as they should be: {got}')
@@ -855,10 +860,11 @@ def part_store(b):
         if p.to('make', 'plan')[0].get('age') is None: fault(name, 'the age did not go with it')
         if 'in the pot' not in seen(f): fault(name, 'it did not open')
         if p.page.locator('.sh-ai').count(): fault(name, 'the bar over a described app says who made it')
-        p.go('mine')
-        p.page.wait_for_selector('.mi-row')
-        row = p.words('.mi-row')
-        if 'Added' not in row or 'AI-made' in row or 'look-ups' in row: wait_for(name, f'the line in "My mini apps": "{row[:110]}" (src/screens/Mine.tsx, src/lib/host.ts, in the patch for the lead)')
+        p.go('')
+        p.page.locator(f'.h-ban[data-tid="{id}"]').dispatch_event('contextmenu')
+        p.page.wait_for_selector('.h-hold-facts')
+        row = p.words('.h-hold-facts')
+        if 'Added' not in row or 'AI-made' in row or 'look-ups' in row: fault(name, f'under its held card in the library: "{row[:110]}"')
         p.done(name)
         # Stopped for one thing: put right once, in our server's own words and with its own pass, then read again.
         reads = iter([stopped, passed])
@@ -913,28 +919,25 @@ def shots(b, out):
         pg.get_by_role('heading', name='Pick its font').wait_for()
         shot('font')
         pg.locator('.jn-font').nth(1).click()
-        shot('colour')
-        pg.locator('.jn-look').nth(2).click()
         shot('name')
         pg.get_by_role('button', name='Keep it', exact=True).click()
         shot('wait-being-made', 1500)
-        pg.wait_for_function("() => document.querySelector('.jn-waiting .jn-bigphone iframe')")
-        pg.wait_for_function("() => document.querySelector('.jn-bigphone iframe').getBoundingClientRect().height")
+        pg.wait_for_function("() => document.querySelector('.jn-waiting .un-done iframe')?.getBoundingClientRect().height")
         shot('wait-being-read', 700)
         opened(p)
         shot('open', 2600)
-        pg.get_by_role('button', name='Customise').click()
-        pg.locator('.k-sheet textarea').fill('say something kind at the top')
+        L.customise(pg)
+        pg.locator('.cu-box textarea').fill('say something kind at the top')
         shot('ask-for-a-change')
-        pg.locator('.k-sheet').get_by_role('button', name='Change it').click()
+        pg.locator('.cu').get_by_role('button', name='Change it').click()
         shot('being-changed', 4000)
-        pg.wait_for_function("() => location.hash.startsWith('#/t/')")
-        pg.wait_for_selector('.ap-frame.is-loaded')
-        shot('changed', 1500)
-        pg.get_by_role('button', name='Customise').click()
+        pg.locator('.cu-line').wait_for()
+        shot('the-line', 300)
+        L.made(pg)
         shot('undo-the-change')
-        pg.keyboard.press('Escape')
-        pg.locator('.hb-gear').click()
+        L.close(pg)
+        shot('changed')
+        from_settings(p, 'App settings')
         shot('its-own-settings', 700)
         p.go('')
         shot('library', 2600)

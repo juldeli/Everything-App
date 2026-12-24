@@ -1,8 +1,8 @@
-// "My mini apps" (22 December 2026, row 3.5 of tests/launch.md; App Review Guideline 4.7.4 asks for a list of the mini apps with what
-// they are): every app on this phone, ready-made ones that were opened and ones made with AI, each with its name, a line on what it
-// is, the mark when it is AI-made, when it came, what it can use (lib/host.ts) and Report. One tap from the library.
+// "My mini apps", ONLY WITH WEB ADDRESSES FOR MINI APPS (APP_LINKS in config.ts, off; lib/links.ts): every app on this phone with its link to
+// copy, and Report. While that is off nothing of this file is in either build, its styles neither (they are written here for that reason).
+// The list Apple asks for (App Review Guideline 4.7.4, row 3.5 of tests/launch.md) is the library itself since 23 December 2026 (Julian: "Can't
+// they do all the required things from the mini app library, not from the settings page?"): hold a card (HoldMenu in Home.tsx).
 // Plain rows, always: never icons in a grid, which reads as a second home screen (2.5.8), and never a "Get", a price or stars.
-import '../sheets.css';
 import { useEffect, useRef, useState } from 'react';
 import { reach } from '../lib/host';
 import { useHidden } from '../lib/report';
@@ -14,14 +14,36 @@ import { ReportSheet } from '../pieces/Report';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Slab, toast } from '../ui/kit';
-import { markStyle, useLook } from './Home';
+import { dayOf as day, listOf as list, markStyle, useLook } from './Home';
 import { useCalmFrame } from './Journey';
 import { APP_LINKS } from '../config';
 import { SAMPLES, copyText, follow, linkOf } from '../lib/links';
 
-const day = (t: number): string => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
-/** "a, b and c". */
-const list = (all: string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`);
+const CSS = `
+.app[data-jn] .mi-scr .scr-body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(28px + var(--sb)); }
+.mi-list { list-style: none; margin: 0; padding: 0 0 0 14px; border-radius: 16px; background: var(--paper); overflow: hidden; }
+html[data-dark='1'] .mi-list { background: #1c1c1e; }
+.app[data-jn] .mi-lead { flex: none; margin: 0 2px; padding: 4px 0 14px; font-size: 16px; line-height: 1.4; color: var(--ink2); text-wrap: balance; }
+.mi-list { flex: none; }
+.mi-row { position: relative; display: flex; align-items: center; }
+.mi-row + .mi-row::before { content: ''; position: absolute; top: 0; left: 60px; right: 0; border-top: 1px solid var(--sep); }
+.mi-open { appearance: none; flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 13px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; transition: opacity 0.12s; }
+.mi-open:active, .mi-report:active { opacity: 0.5; }
+.mi-mark { flex: none; width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center; }
+.mi-scr .mi-mark.h-mk { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(0, 0, 0, 0.1) !important; }
+html[data-dark='1'] .mi-scr .mi-mark.h-mk { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28) !important; }
+.mi-mark .h-icon2-mark { font-size: 24px; text-shadow: none; }
+.mi-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mi-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; }
+.mi-name b { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.mi-line { font-size: 15px; line-height: 1.35; color: var(--ink); text-wrap: pretty; }
+.mi-small { font-size: 14px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
+.mi-report { appearance: none; flex: none; width: 48px; height: 48px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--ink2); -webkit-tap-highlight-color: transparent; }
+.mi-safe { appearance: none; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; margin: 16px 0 0; padding: 0 14px; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); font: inherit; font-size: 17px; text-align: left; }
+html[data-dark='1'] .mi-safe { background: #1c1c1e; }
+.mi-safe svg { flex: none; width: 16px; height: 16px; color: var(--ink3); }
+.mi-safe:active { opacity: 0.6; }
+`;
 
 function Row({ tool, onReport }: { tool: Tool; onReport: () => void }) {
   const stored = useKept(tool.id); // its page, or the description it is drawn from (lib/plans.ts)
@@ -70,6 +92,7 @@ export function Mine() {
   const all = tools.slice().sort((a, b) => b.made - a.made);
   return (
     <div className="scr you mi-scr">
+      <style>{CSS}</style>
       <div className="scr-top">
         <IconBtn label="Back" sound="back" onClick={() => back('')}>
           <I.back />

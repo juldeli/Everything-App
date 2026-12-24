@@ -2,8 +2,10 @@
 // our page answers from (lib/host.ts), so it says neither more nor less than what happens. Reached from You, and from the menu of
 // every app, where it lies over the app and nothing in the app stops (screens/ToolHost.tsx). Only in the App Store version.
 import '../sheets.css';
+import { NATIVE } from '../config';
 import { AI_PHOTOS, ASKED, HOST, type HostRow } from '../lib/host';
 import { back } from '../lib/router';
+import { MENUS } from '../lib/menus';
 import { LineIcon } from '../ui/icons';
 import { I, IconBtn } from '../ui/kit';
 import { useCalmFrame } from './Journey';
@@ -27,7 +29,12 @@ export function SafeWords() {
   const any = use.filter((r) => r.who === 'any');
   const own = use.filter((r) => r.who !== 'any');
   return (
-    <div className="sf">
+    <div className={MENUS ? 'sf mn-sf' : 'sf'}>
+      {MENUS && (
+        <div className="mn-shield" aria-hidden="true">
+          <LineIcon name="shield" size={40} />
+        </div>
+      )}
       {/* The words are decided (claude/Apple screens and words checklist), but for "Nothing else on your phone", which the list under them did not bear out (22 December 2026). */}
       <p className="sf-lead">
         A mini app can use what you save in it, a photo or a list you hand it each time, and look-ups through our server. It can’t read anything else on your phone.

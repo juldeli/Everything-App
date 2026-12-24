@@ -8,21 +8,9 @@ appId: com.juldeli.everything
       APP: "Water"
 - tapOn: "You and settings"
 - extendedWaitUntil:
-    visible: "All your mini apps"
+    visible: "Sounds"
     timeout: 15000
 - takeScreenshot: you
-- tapOn: "All your mini apps"
-- extendedWaitUntil:
-    visible: "My mini apps"
-    timeout: 15000
-- takeScreenshot: my-mini-apps
-- tapOn: "Report Water"
-- extendedWaitUntil:
-    visible: "What is wrong with it.*"
-    timeout: 15000
-- takeScreenshot: report
-- tapOn: "Close"
-- tapOn: "Back"
 - scrollUntilVisible:
     element: "How your apps are kept safe"
 - tapOn: "How your apps are kept safe"

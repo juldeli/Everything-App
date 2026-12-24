@@ -2,14 +2,14 @@
 <!-- NAME: Flashcards
 IDEA: Your sets, each with Flashcards, spaced Review, Learn, Test and Match.
 SHORT: Flip, learn, test and match
-PALETTE: #f6f7fb, #4255ff, #ffffff, #282e3e, #ffcd1f
+PALETTE: #f1f5f3, #2a6a4a, #ffffff, #1d2a24, #e2b77f
 MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
-<html lang="en" data-seed="#4255ff" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
-  data-pin="bg:#f6f7fb;surface:#ffffff;surface2:#ffffff;ink:#282e3e;ink2:#586380;ink3:#939bb4;line:#e3e6ef;fill:#edeff5;fill2:#dfe3ee;accent:#4255ff;accent-soft:#e8ebff;good:#18ae79;good-soft:#e1f6ee;warn:#f2732b;warn-soft:#fff0e6;bad:#e0475b;bad-soft:#fde8eb" data-demo="1" data-off="learn test match review speak notes">
+<html lang="en" data-seed="#2a6a4a" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#f1f5f3;surface:#ffffff;surface2:#ffffff;ink:#1d2a24;good:#2f8a5b;good-soft:#e0f2e8;warn:#b9641d;warn-soft:#f9ecdf" data-demo="1" data-off="learn test match review speak notes">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#4255ff">
+<meta name="theme-color" content="#f1f5f3">
 <title>Flashcards</title>
 <script type="application/json" id="ui-features">
 [
@@ -352,6 +352,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-toast button:active { opacity: .6; }
 
 /* ---------- tab bar ---------- */
+/* a very short window is an app shown over a sheet of ours (Customise): the bar goes, or it lies over what is being changed (23 December 2026) */
+@media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
 .ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
@@ -2247,7 +2249,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 </script>
 <style>
 /* What is this app's own. The kit does the rest. */
-:root { --yellow: #ffcd1f; --on-yellow: #282e3e; --sky: color-mix(in srgb, var(--accent) 26%, var(--surface)); --tint: color-mix(in srgb, var(--accent) 78%, #ffffff); --wash: color-mix(in srgb, var(--accent) 9%, #ffffff); --on-band: var(--accent-ink); --r-card: 18px; --lift: 0 10px 30px rgba(40, 46, 62, .10); --dots: var(--warn); --dots-ink: #fff; }
+:root { --yellow: #e2b77f; --on-yellow: #1d2a24; --sky: color-mix(in srgb, var(--accent) 26%, var(--surface)); --tint: color-mix(in srgb, var(--accent) 78%, #ffffff); --wash: color-mix(in srgb, var(--accent) 9%, #ffffff); --on-band: var(--accent-ink); --r-card: 18px; --lift: 0 10px 30px rgba(40, 46, 62, .10); --dots: var(--warn); --dots-ink: #fff; }
 .ui-largetitle, .ui-title1, .ui-title2, .ui-title3 { font-weight: 800; }
 .fc-in { max-width: 720px; margin: 0 auto; }
 
@@ -2611,6 +2613,73 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-credit { font: 400 12px/16px var(--ui-font); color: var(--ink3); text-align: center; margin: 0 0 14px; overflow-wrap: anywhere; }
 .fc-picbtns { display: grid; gap: 10px; }
 .fc-dk svg.ui-i { width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; }
+
+/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
+:root { --r-card: 16px; --string: #a48d70; --dots: var(--accent); --dots-ink: var(--accent-ink); }
+:root[data-dark] { --string: #8b7a64; }
+/* home: no band. The string, then what is waiting on it */
+.fc-band { background: none; color: var(--ink); padding: calc(var(--safe-top) + 10px) 0 4px; --on-band: var(--ink); }
+.fc-bandbtn { background: var(--surface); color: var(--ink); }
+.fc-hero { padding-top: 0; min-height: 0; }
+.fc-hero-txt { max-width: none; }
+.fc-kicker { display: none; }
+.fc-herotitle { margin: 0; font: 800 30px/35px var(--ui-display); letter-spacing: -0.03em; }
+.fc-herometa { margin-top: 5px; font: 500 16px/21px var(--ui-font); color: var(--ink2); }
+.fc-herobar { background: var(--fill2); max-width: none; }
+.fc-herobar i { background: var(--accent); }
+.fc-ybtn { height: 50px; padding: 0 26px; border-radius: 25px; background: var(--accent); color: var(--accent-ink); font-size: 17px; box-shadow: none; }
+.fc-wbtn { height: 50px; border-radius: 25px; background: var(--fill); color: var(--ink); }
+.fc-string { position: relative; height: 146px; margin: 0 calc(-1 * var(--side)) 14px; }
+.fc-string > svg { position: absolute; inset: 0 0 auto; width: 100%; height: 60px; }
+.fc-string > svg path { stroke: var(--string); stroke-width: 2; }
+.fc-peg { position: absolute; left: 50%; top: -12px; z-index: 3; width: 13px; height: 32px; margin-left: -6.5px; pointer-events: none; }
+.fc-hung { position: absolute; width: 112px; height: 88px; margin-left: -56px; transform: rotate(var(--t)); transform-origin: 50% 4px; }
+.fc-hung .fc-peg { top: -9px; }
+.fc-hung > span { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px 8px 6px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--c) 17%, #fff); box-shadow: 0 1px 1px rgba(29, 42, 36, .08), 0 7px 14px rgba(29, 42, 36, .09); text-align: center; }
+.fc-hung b { font: 700 19px/23px var(--ui-font); letter-spacing: -0.015em; color: color-mix(in srgb, var(--c) 62%, #101512); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fc-hung b.long { font-size: 15px; line-height: 19px; }
+@media (prefers-reduced-motion: no-preference) { html:not(.ui-still) .fc-hung { animation: fc-sway 5.2s ease-in-out infinite alternate; } html:not(.ui-still) .fc-hung:nth-of-type(2) { animation-duration: 6.4s; animation-delay: -2s; } html:not(.ui-still) .fc-hung:nth-of-type(3) { animation-duration: 5.7s; animation-delay: -3.4s; } }
+@keyframes fc-sway { from { transform: rotate(calc(var(--t) - 1.1deg)); } to { transform: rotate(calc(var(--t) + 1.1deg)); } }
+.fc-search { margin-top: 22px; box-shadow: none; }
+.fc-stats, .fc-setcard, .fc-weekcard, .fc-badge, .fc-mode, .fc-prog, .fc-term { box-shadow: none; }
+.fc-stat.streak b { color: inherit; }
+/* a set: a card on its own peg, and a line for what is known */
+.fc-setcard { position: relative; padding: 14px 16px 20px; }
+.fc-cover { width: 40px; height: 46px; border-radius: 0; background: none !important; }
+.fc-cover svg.pegged { width: 40px; height: 46px; }
+.fc-known { position: absolute; left: 70px; right: 16px; bottom: 10px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--n), var(--fill) var(--n)); }
+/* the page of a set */
+.fc-sethead { padding-top: 8px; }
+.fc-carousel { padding-top: 34px; background: linear-gradient(var(--string), var(--string)) 0 26px / 100% 2px no-repeat; margin-top: 14px; }
+.fc-pk { width: 74%; height: 186px; }
+.fc-pk .fc-peg { top: -22px; width: 15px; height: 37px; margin-left: -7.5px; }
+.fc-pk .ui-face { border-radius: 7px; box-shadow: 0 1px 1px rgba(29, 42, 36, .07), 0 7px 16px rgba(29, 42, 36, .07); }
+.fc-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fc-mode { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; padding: 16px; }
+.fc-mode:first-child { grid-column: 1 / -1; flex-direction: row; align-items: center; background: var(--accent); color: var(--accent-ink); }
+.fc-mode:first-child span { color: inherit; }
+.fc-mode:first-child svg.duo { --accent: #fff; --sky: rgba(255, 255, 255, .45); display: none; }
+.fc-mode:not(:first-child) .ui-chev { display: none; }
+.fc-mode:first-child .ui-chev { color: inherit; }
+/* going through the cards: they hang from the string too, and it says in words how it is going */
+.fc-edge { justify-content: center; gap: 22px; padding-top: 16px; }
+.fc-edge b, .fc-edge b.learn, .fc-edge b.know { display: inline-flex; align-items: baseline; gap: 5px; height: auto; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; font: 700 17px/22px var(--ui-font); }
+.fc-edge b::after { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+.fc-edge b.learn::after { content: "still learning"; }
+.fc-edge b.know::after { content: "known"; }
+.fc-edge b.bump.learn { background: none; color: var(--warn); transform: scale(1.12); }
+.fc-edge b.bump.know { background: none; color: var(--good); transform: scale(1.12); }
+#flash .ui-stage { padding-top: 40px; }
+.fc-cardwrap { max-height: 480px; }
+:root[data-dark] .fc-hung > span { filter: brightness(.88); }
+.fc-line2 { position: absolute; left: -60px; right: -60px; top: -8px; height: 2px; background: var(--string); }
+#fl-peg .fc-peg { top: -24px; width: 18px; height: 44px; margin-left: -9px; }
+.fc-cardwrap .ui-face { border-radius: 9px; box-shadow: 0 1px 1px rgba(29, 42, 36, .07), 0 10px 24px rgba(29, 42, 36, .08); }
+.fc-cardwrap .ui-face .side { top: 30px; }
+.fc-cardwrap .tint { display: grid; place-items: center; }
+.fc-cardwrap .tint span { width: auto; height: auto; background: none !important; font: 700 26px/32px var(--ui-display); color: inherit; }
+.fc-cardwrap .tint.know { background: var(--good-soft); box-shadow: none; } .fc-cardwrap .tint.learn { background: var(--warn-soft); box-shadow: none; }
+.fc-rvcard { border-radius: 9px; box-shadow: 0 1px 1px rgba(29, 42, 36, .07), 0 10px 24px rgba(29, 42, 36, .08); }
 </style>
 </head>
 <body>
@@ -2664,9 +2733,9 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     </header>
     <div class="ui-scroll">
       <div class="fc-in">
+        <div class="fc-sethead"><h1 class="fc-settitle ui-largetitle" id="set-title"></h1><div class="fc-setmeta" id="set-meta"></div></div>
         <div class="fc-carousel" id="peek"></div>
         <div class="fc-dots" id="dots"></div>
-        <div class="fc-sethead"><h1 class="fc-settitle ui-largetitle" id="set-title"></h1><div class="fc-setmeta" id="set-meta"></div></div>
         <div class="fc-modes" id="modes"></div>
         <div class="fc-exam" id="exam-box"></div>
         <div class="fc-sec"><div class="fc-sechead"><h2>Your progress</h2></div><div class="fc-prog" id="prog"></div></div>
@@ -2686,7 +2755,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     <div id="fl-play" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <div class="fc-edge"><b class="learn" id="fl-learn" aria-label="Still learning">0</b><b class="know" id="fl-know" aria-label="Know">0</b></div>
       <div class="ui-stage">
-        <div class="ui-face-wrap fc-cardwrap" id="fl-wrap">
+        <div class="ui-face-wrap fc-cardwrap" id="fl-wrap"><i class="fc-line2" aria-hidden="true"></i><span id="fl-peg" aria-hidden="true"></span>
           <div class="ui-face-card" id="fl-card">
             <div class="ui-face front"><span class="side" id="fl-sf"></span><img class="fc-img" id="fl-imgf" alt="" hidden><div class="say" id="fl-front"></div><div class="tint know"><span>Know</span></div><div class="tint learn"><span>Still learning</span></div></div>
             <div class="ui-face back"><span class="side" id="fl-sb"></span><img class="fc-img" id="fl-imgb" alt="" hidden><div class="say" id="fl-back"></div><div class="tint know"><span>Know</span></div><div class="tint learn"><span>Still learning</span></div></div>
@@ -3007,7 +3076,23 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   var LANGS = [['', 'Not set'], ['en-GB', 'English'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German'], ['it-IT', 'Italian'], ['pt-PT', 'Portuguese'], ['nl-NL', 'Dutch'], ['zh-CN', 'Chinese'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean'], ['ar-SA', 'Arabic'], ['ru-RU', 'Russian'], ['hi-IN', 'Hindi'], ['la', 'Latin']];
-  var COVERS = ['#4255ff', '#f2732b', '#18ae79', '#7c5cff', '#e0a800', '#0fa3b1'];
+  var COVERS = ['#2f6b4c', '#c2553a', '#3f6f9f', '#8a5a9c', '#a9781a', '#33808a'];
+  // the string (22 December 2026): cards that are waiting hang from it by wooden pegs, as people hang them up in the room they learn in
+  var PEG = '<svg class="fc-peg" viewBox="0 0 14 34" aria-hidden="true"><path d="M2.300 1.400c1.500-.7 3-.6 4.100.1l.2 31.300c-1.400.7-3 .5-4-.4C1.700 22 1.500 11 2.300 1.400z" fill="#e2b77f"/><path d="M7.500 1.600c1.200-.8 3-.9 4.300-.2.8 10 .7 20.600-.2 31-1.200.8-2.700.9-3.900.3z" fill="#c9975a"/><path d="M1.500 13.800c3.600-1 7.500-1.100 11.200-.1l-.1 3c-3.600-.8-7.400-.8-11 .1z" fill="#8d8f94"/></svg>';
+  function hang(list) {
+    var at = [[17.500, -4, 26], [50, 2.500, 36], [82.500, 5, 25]];
+    return '<div class="fc-string" aria-hidden="true"><svg viewBox="0 0 402 60" preserveAspectRatio="none"><path d="M-4 16C90 47 300 52 406 12" fill="none" vector-effect="non-scaling-stroke"/></svg>' + list.map(function (c, i) {
+      return '<div class="fc-hung" style="left:' + at[i][0] + '%;top:' + at[i][2] + 'px;--t:' + at[i][1] + 'deg;--c:' + c[1] + '">' + PEG + '<span><b class="' + (c[0].length > 9 ? 'long' : '') + '">' + esc(c[0]) + '</b></span></div>'; }).join('') + '</div>';
+  }
+  // up to three to hang up: those due first, then any, the short ones, each set in its own colour
+  function waiting() {
+    var end = endToday(), all = [];
+    S.sets.forEach(function (st, n) { var cap = UI.on('review'); st.cards.forEach(function (c, i) { var p = S.srs[c.id], due = cap && p && p.q && p.due <= end; if (c.t && c.t.length <= 22) all.push({ c: [c.t, COVERS[n % COVERS.length]], k: (due ? 0 : 100) + i + n * .1 + (c.t.length > 14 ? 50 : 0) }); }); });
+    all.sort(function (a, b) { return a.k - b.k; });
+    return all.slice(0, 3).map(function (x) { return x.c; });
+  }
+  var FIRST = [['le chat', '#c2553a'], ['7 \u00d7 8', '#2f6b4c'], ['H\u2082O', '#3f6f9f']];
+
 
   /* ---------- drawings, all our own ---------- */
   var ART = {
@@ -3031,7 +3116,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       return '<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="80" r="64" style="fill:var(--accent-soft)"/><rect x="64" y="14" width="22" height="12" rx="6" fill="#282e3e"/><rect x="71" y="22" width="8" height="12" fill="#282e3e"/><circle cx="75" cy="84" r="44" fill="#fff"/><circle cx="75" cy="84" r="44" fill="none" style="stroke:var(--accent)" stroke-width="8"/>' +
         '<path d="M75 84V56" stroke="#282e3e" stroke-width="6" stroke-linecap="round"/><path d="M75 84l18 12" style="stroke:var(--yellow)" stroke-width="6" stroke-linecap="round"/><circle cx="75" cy="84" r="6" fill="#282e3e"/><path d="M114 40l8-8" stroke="#282e3e" stroke-width="6" stroke-linecap="round"/></svg>';
     },
-    cover: function (c) { return '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="7" y="5" width="18" height="22" rx="4" fill="' + c + '" opacity=".45" transform="rotate(12 16 16)"/><rect x="5" y="4" width="18" height="22" rx="4" fill="' + c + '"/><rect x="9" y="12" width="10" height="2.6" rx="1.3" fill="#fff"/><rect x="9" y="17" width="6" height="2.6" rx="1.3" fill="#fff" opacity=".75"/></svg>'; },
+    cover: function (c) { return '<svg class="pegged" viewBox="0 0 44 50" aria-hidden="true"><path d="M5 12.500c11-.6 23-.7 34 .1.8 11 .8 22-.1 33-11 .8-23 .8-34-.1-.8-11-.8-22 .1-33z" fill="' + c + '"/><path d="M12 28.500h20M12 35h12" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".85"/><rect x="18.500" y="3" width="3.600" height="17" rx="1.300" fill="#e2b77f"/><rect x="22.500" y="3" width="3.600" height="17" rx="1.300" fill="#c9975a"/><rect x="18" y="9.500" width="8.600" height="1.900" rx=".6" fill="#8d8f94"/></svg>'; },
     lib: function (k, c) {
       var w = 'fill="#fff"';
       if (k === 'lang') return '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 5h18a3.5 3.5 0 0 1 3.5 3.5v9A3.5 3.5 0 0 1 24 21H13l-5.5 4.5V21H6a3.5 3.5 0 0 1-3.5-3.5v-9A3.5 3.5 0 0 1 6 5z" fill="' + c + '"/><rect x="8" y="10" width="14" height="2.6" rx="1.3" ' + w + '/><rect x="8" y="14.6" width="9" height="2.6" rx="1.3" ' + w + ' opacity=".75"/></svg>';
@@ -3049,7 +3134,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       match: '<svg class="duo" viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="7" width="14" height="19" rx="4" style="fill:var(--accent)"/><rect x="18" y="11" width="14" height="19" rx="4" style="fill:var(--yellow)"/><path d="M14 17h8" stroke="#282e3e" stroke-width="3" stroke-linecap="round"/></svg>'
     },
     badge: {
-      first: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="#4255ff"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="#5868ff"/><rect x="23" y="20" width="18" height="23" rx="4" fill="#c9d2ff" transform="rotate(10 32 31)"/><rect x="21" y="19" width="18" height="23" rx="4" fill="#fff"/><rect x="25" y="27" width="10" height="3" rx="1.5" fill="#4255ff"/><rect x="25" y="33" width="7" height="3" rx="1.5" fill="#ffcd1f"/></svg>',
+      first: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="#2a6a4a"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="#3c8560"/><rect x="23" y="20" width="18" height="23" rx="4" fill="#cfe5d8" transform="rotate(10 32 31)"/><rect x="21" y="19" width="18" height="23" rx="4" fill="#fff"/><rect x="25" y="27" width="10" height="3" rx="1.5" fill="#2a6a4a"/><rect x="25" y="33" width="7" height="3" rx="1.5" fill="#ffcd1f"/></svg>',
       streak3: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#ffe1cc"/><circle cx="32" cy="30" r="23" fill="#f2732b"/><path d="M32 14c4.5 6 10 9.5 10 17a10 10 0 0 1-20 0c0-4.5 2.4-7 4.6-9.2.2 3.4 1.4 5.6 3.4 6.8-1.2-6.2.8-10.6 2-14.6z" fill="#fff"/><rect x="21" y="47" width="22" height="14" rx="7" fill="#282e3e"/><text x="32" y="57.6" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-weight="800" fill="#fff">3</text></svg>',
       streak7: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#ffd7d7"/><circle cx="32" cy="30" r="23" fill="#e0475b"/><path d="M32 14c4.5 6 10 9.5 10 17a10 10 0 0 1-20 0c0-4.5 2.4-7 4.6-9.2.2 3.4 1.4 5.6 3.4 6.8-1.2-6.2.8-10.6 2-14.6z" fill="#fff"/><rect x="21" y="47" width="22" height="14" rx="7" fill="#282e3e"/><text x="32" y="57.6" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-weight="800" fill="#fff">7</text></svg>',
       perfect: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l24 9v17c0 16-10 27-24 33C18 56 8 45 8 29V12z" fill="#18ae79"/><path d="M32 9l18 6.8V29c0 12.4-7.6 21-18 26-10.4-5-18-13.6-18-26V15.8z" fill="#2fc48e"/><path d="M22 31.5l7 7 13.5-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -3256,7 +3341,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $$('[data-opts]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { openOpts(b.getAttribute('data-opts')); }; });
   $('#set-share').innerHTML = icon('share'); $('#set-more').innerHTML = icon('more');
   $('#fl-undo').innerHTML = icon('undo'); $('#fl-say').innerHTML = icon('speaker'); $('#fl-play-btn').innerHTML = icon('play');
-  $('#ts-again').innerHTML = icon('undo'); $('#ed-add').innerHTML = icon('add');
+  $('#fl-peg').innerHTML = PEG; $('#ts-again').innerHTML = icon('undo'); $('#ed-add').innerHTML = icon('add');
   $('#op-round-dn').innerHTML = '<svg class="ui-i sm" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; $('#op-round-up').innerHTML = icon('add', 'sm');
   if (!UI.canSay()) { $('#fl-say').hidden = true; $('#op-say-row').hidden = true; }
   $('#rv-undo').innerHTML = icon('undo'); $('#rv-why').innerHTML = icon('chat'); $('#rv-say').innerHTML = icon('speaker'); $('#rv-edit').innerHTML = icon('edit'); $('#rv-star').innerHTML = icon('star');
@@ -3273,24 +3358,24 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var hero = $('#hero'), due = has && UI.on('review') ? dueAll() : { nw: 0, lrn: 0, rev: 0 }, dn = due.lrn + due.rev;
     if (has && dn) {
       var mins = Math.max(1, Math.round((dn + due.nw) * 8 / 60));
-      hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><p class="fc-kicker">Due today</p><h2 class="fc-herotitle">' + plural(dn, 'card') + ' to review</h2><p class="fc-herometa">' + (due.nw ? 'Plus ' + plural(due.nw, 'new card') + ', ' : '') + 'about ' + mins + ' min</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-review">Review now</button></div>';
+      hero.innerHTML = hang(waiting()) + '<div class="fc-hero-txt"><p class="fc-kicker">Due today</p><h2 class="fc-herotitle">' + plural(dn, 'card') + ' to review</h2><p class="fc-herometa">' + (due.nw ? 'Plus ' + plural(due.nw, 'new card') + ', ' : '') + 'about ' + mins + ' min</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-review">Review now</button></div>';
       $('#hero-review').onclick = function () { startReview(null); };
     } else if (has && last) {
       var s = stats(last), pct = s.total ? Math.round(s.known / s.total * 100) : 0;
       var lm = last.lastMode && UI.on(last.lastMode) ? last.lastMode : UI.on('learn') ? 'learn' : 'flash';
       var mode = !last.studied ? (lm === 'flash' ? 'Start studying' : 'Start learning') : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test', match: 'Play Match' }[lm] || 'Keep studying';
-      hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
+      hero.innerHTML = hang(waiting()) + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
       requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $('#hero .fc-herobar i'); if (b) b.style.width = pct + '%'; }); });
       $('#hero-go').onclick = function () { cur = last; startMode(lm); };
     } else {
-      hero.innerHTML = ART.hero() + '<div class="fc-hero-txt"><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from another app, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';
+      hero.innerHTML = hang(FIRST) + '<div class="fc-hero-txt"><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from another app, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';
       $('#hero-new').onclick = function () { openEdit(null); };
       $('#hero-imp').onclick = function () { importInto(null); };
     }
     var cards = S.sets.reduce(function (n, x) { return n + x.cards.length; }, 0);
-    $('#stats').innerHTML = '<div class="fc-stat"><b>' + S.sets.length + '</b><span>' + (S.sets.length === 1 ? 'Set' : 'Sets') + '</span></div><div class="fc-stat"><b>' + cards + '</b><span>Cards</span></div>' + (r.total ? '<div class="fc-stat streak" id="stat-streak" role="button" tabindex="0"><b>' + icon('flame') + (r.n || r.best) + '</b><span>' + (!r.n ? 'Best run' : r.n === 1 ? 'Day in a row' : 'Days in a row') + '</span></div><button class="fc-run" type="button" id="stat-week"><span class="wide" id="run-dots"></span></button>' : '');
+    $('#stats').innerHTML = '<div class="fc-stat"><b>' + S.sets.length + '</b><span>' + (S.sets.length === 1 ? 'Set' : 'Sets') + '</span></div><div class="fc-stat"><b>' + cards + '</b><span>Cards</span></div>' + (r.total ? '<div class="fc-stat streak" id="stat-streak" role="button" tabindex="0"><b>' + (r.n || r.best) + '</b><span>' + (!r.n ? 'Best run' : r.n === 1 ? 'Day in a row' : 'Days in a row') + '</span></div><button class="fc-run" type="button" id="stat-week"><span class="wide" id="run-dots"></span></button>' : '');
     $('#stats').hidden = !has; $('#stats').classList.toggle('two', !r.total); // no row of zeros before there is a set (pick A)
-    if (r.total) { UI.dots($('#run-dots'), r, { icon: 'flame' }); $('#stat-streak').onclick = $('#stat-week').onclick = openStreak; }
+    if (r.total) { UI.dots($('#run-dots'), r); $('#stat-streak').onclick = $('#stat-week').onclick = openStreak; }
     $('#sets').hidden = !has; $('#home-empty').hidden = has;
     if (!has) {
       $('#home-empty').innerHTML = ART.empty() + '<h3>No sets yet</h3><p>Create one, or bring your sets in from another app in one go.</p><p style="margin-top:14px"><button class="ui-btn tinted md" type="button" id="empty-lib">' + icon('book', 'sm') + 'Find a ready-made set</button></p>' + (host && host.ai ? '<p style="margin-top:14px"><button class="ui-btn tinted md" type="button" id="empty-notes">' + icon('pen', 'sm') + 'Make cards from my notes</button></p>' : '');
@@ -3299,9 +3384,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     }
     $('#sets').innerHTML = S.sets.slice().sort(function (a, b) { return (b.studied || b.made || 0) - (a.studied || a.made || 0); }).map(function (set) {
       var t = stats(set), col = COVERS[S.sets.indexOf(set) % COVERS.length];
-      return '<button class="fc-setcard" type="button" data-set="' + set.id + '"><span class="fc-cover" style="background:' + col + '1f">' + ART.cover(col) + '</span><span style="flex:1;min-width:0"><span class="t">' + esc(set.title) + '</span><span class="m">' + esc(plural(t.total, 'card') + (t.known ? ', ' + t.known + ' known' : '')) + (function () { if (!UI.on('review')) return ''; var d = dueOf(set), n = d.lrn + d.rev; return n ? '<span class="fc-duepill">' + n + ' due</span>' : ''; })() + '</span></span><span class="ui-ring" data-ring="' + (t.total ? t.known / t.total : 0) + '"><div><b style="font:800 ' + (t.total && t.known === t.total ? 10 : 11) + 'px/1 var(--ui-font)">' + (t.total ? Math.round(t.known / t.total * 100) : 0) + '%</b></div></span></button>';
+      return '<button class="fc-setcard" type="button" data-set="' + set.id + '"><span class="fc-cover" style="background:' + col + '1f">' + ART.cover(col) + '</span><span style="flex:1;min-width:0"><span class="t">' + esc(set.title) + '</span><span class="m">' + esc(plural(t.total, 'card') + (t.known ? ', ' + t.known + ' known' : '')) + (function () { if (!UI.on('review')) return ''; var d = dueOf(set), n = d.lrn + d.rev; return n ? '<span class="fc-duepill">' + n + ' due</span>' : ''; })() + '</span></span><i class="fc-known" style="--n:' + (t.total ? Math.round(t.known / t.total * 100) : 0) + '%;--c:' + col + '"></i></button>';
     }).join('');
-    $$('#sets [data-ring]').forEach(function (r) { UI.ring(r, +r.getAttribute('data-ring'), 42, 4.5, 'var(--good)'); });
     $$('#sets [data-set]').forEach(function (b) { b.onclick = function () { openSet(b.getAttribute('data-set')); }; });
     $('#badges').innerHTML = AWARDS.map(function (a) { var on = S.ach[a[0]]; return '<div class="fc-badge' + (on ? '' : ' locked') + '">' + ART.badge[a[0]] + '<b>' + a[1] + '</b><span>' + (on ? 'Earned ' + nice(on) : 'Locked') + '</span></div>'; }).join('');
     $('#lib-row').hidden = !has;
@@ -3356,14 +3440,14 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     renderHome();
     var s = stats(cur), stars = cur.cards.filter(function (c) { return c.star; }).length;
     $('#set-title').textContent = cur.title; $('#set-nav').textContent = cur.title;
-    $('#set-meta').innerHTML = '<span class="fc-avatar">Y</span><span>Made by you</span><span>' + plural(s.total, 'term') + '</span>';
+    $('#set-meta').innerHTML = '<span>Made by you</span><span>' + plural(s.total, 'term') + '</span>';
     $('#peek').innerHTML = cur.cards.slice(0, 40).map(function (c) {
       var im = c.img ? '<img class="fc-img" src="' + esc(c.img) + '" alt="">' : '';
-      return '<button class="fc-pk" type="button" aria-label="Flip"><div class="ui-face-card"><div class="ui-face front"><span class="side">Term</span>' + im + '<div class="say ' + sizeOf(c.t) + '">' + esc(c.t) + '</div></div><div class="ui-face back"><span class="side">Definition</span><div class="say ' + sizeOf(c.d) + '">' + esc(c.d) + '</div></div></div></button>';
+      return '<button class="fc-pk" type="button" aria-label="Flip">' + PEG + '<div class="ui-face-card"><div class="ui-face front"><span class="side">Term</span>' + im + '<div class="say ' + sizeOf(c.t) + '">' + esc(c.t) + '</div></div><div class="ui-face back"><span class="side">Definition</span><div class="say ' + sizeOf(c.d) + '">' + esc(c.d) + '</div></div></div></button>';
     }).join('');
     var nDots = Math.min(cur.cards.length, 5);
     $('#dots').innerHTML = cur.cards.length > 1 ? Array.apply(null, Array(nDots)).map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') : '';
-    $$('#peek .fc-pk').forEach(function (b) { b.onclick = function () { b.firstChild.classList.toggle('is-flipped'); }; });
+    $$('#peek .fc-pk').forEach(function (b) { b.onclick = function () { b.querySelector('.ui-face-card').classList.toggle('is-flipped'); }; });
     var pk = $('#peek'); pk.scrollLeft = 0;
     pk.onscroll = function () { var w = pk.firstChild ? pk.firstChild.offsetWidth + 12 : 1, i = Math.round(pk.scrollLeft / w), n = Math.min(cur.cards.length, 40), dot = n <= 5 ? i : Math.min(4, Math.round(i / Math.max(1, n - 1) * 4)); $$('#dots i').forEach(function (d, k) { d.classList.toggle('on', k === dot); }); };
     var testCap = cur.test != null ? 'Last score ' + cur.test + '%' : 'Take a practice test';
@@ -4091,7 +4175,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 
   /* ---------- ready-made sets, checked, to start from ---------- */
   var LIB = [
-    { id: 'fr30', g: 'lang', k: 'lang', col: '#4255ff', title: 'French basics', sub: 'Everyday words', about: 'Greetings, the home, food and time words.', tl: 'fr-FR', dl: 'en-GB', cards: [['bonjour', 'hello'], ['merci', 'thank you'], ['s’il vous plaît', 'please'], ['oui', 'yes'], ['au revoir', 'goodbye'], ['l’eau', 'water'], ['le pain', 'bread'], ['la maison', 'house'], ['la voiture', 'car'], ['le chien', 'dog'], ['le chat', 'cat'], ['l’école', 'school'], ['le livre', 'book'], ['l’ami', 'friend'], ['la ville', 'town'], ['le jour', 'day'], ['la nuit', 'night'], ['manger', 'to eat'], ['boire', 'to drink'], ['parler', 'to speak'], ['aller', 'to go'], ['aimer', 'to like, to love'], ['grand', 'big, tall'], ['petit', 'small'], ['heureux', 'happy'], ['aujourd’hui', 'today'], ['demain', 'tomorrow'], ['hier', 'yesterday'], ['toujours', 'always'], ['souvent', 'often']] },
+    { id: 'fr30', g: 'lang', k: 'lang', col: '#3f6f9f', title: 'French basics', sub: 'Everyday words', about: 'Greetings, the home, food and time words.', tl: 'fr-FR', dl: 'en-GB', cards: [['bonjour', 'hello'], ['merci', 'thank you'], ['s’il vous plaît', 'please'], ['oui', 'yes'], ['au revoir', 'goodbye'], ['l’eau', 'water'], ['le pain', 'bread'], ['la maison', 'house'], ['la voiture', 'car'], ['le chien', 'dog'], ['le chat', 'cat'], ['l’école', 'school'], ['le livre', 'book'], ['l’ami', 'friend'], ['la ville', 'town'], ['le jour', 'day'], ['la nuit', 'night'], ['manger', 'to eat'], ['boire', 'to drink'], ['parler', 'to speak'], ['aller', 'to go'], ['aimer', 'to like, to love'], ['grand', 'big, tall'], ['petit', 'small'], ['heureux', 'happy'], ['aujourd’hui', 'today'], ['demain', 'tomorrow'], ['hier', 'yesterday'], ['toujours', 'always'], ['souvent', 'often']] },
     { id: 'es30', g: 'lang', k: 'lang', col: '#e0475b', title: 'Spanish basics', sub: 'Everyday words', about: 'Greetings, the home, food and time words.', tl: 'es-ES', dl: 'en-GB', cards: [['hola', 'hello'], ['gracias', 'thank you'], ['por favor', 'please'], ['sí', 'yes'], ['adiós', 'goodbye'], ['el agua', 'water'], ['el pan', 'bread'], ['la casa', 'house'], ['el coche', 'car'], ['el perro', 'dog'], ['el gato', 'cat'], ['la escuela', 'school'], ['el libro', 'book'], ['el amigo', 'friend'], ['la ciudad', 'city'], ['el día', 'day'], ['la noche', 'night'], ['comer', 'to eat'], ['beber', 'to drink'], ['hablar', 'to speak'], ['ir', 'to go'], ['querer', 'to want, to love'], ['grande', 'big'], ['pequeño', 'small'], ['feliz', 'happy'], ['hoy', 'today'], ['mañana', 'tomorrow'], ['ayer', 'yesterday'], ['siempre', 'always'], ['a menudo', 'often']] },
     { id: 'de30', g: 'lang', k: 'lang', col: '#e0a800', title: 'German basics', sub: 'Everyday words', about: 'Greetings, the home, food and time words.', tl: 'de-DE', dl: 'en-GB', cards: [['hallo', 'hello'], ['danke', 'thank you'], ['bitte', 'please'], ['ja', 'yes'], ['tschüss', 'bye'], ['das Wasser', 'water'], ['das Brot', 'bread'], ['das Haus', 'house'], ['das Auto', 'car'], ['der Hund', 'dog'], ['die Katze', 'cat'], ['die Schule', 'school'], ['das Buch', 'book'], ['der Freund', 'friend'], ['die Stadt', 'town'], ['der Tag', 'day'], ['die Nacht', 'night'], ['essen', 'to eat'], ['trinken', 'to drink'], ['sprechen', 'to speak'], ['gehen', 'to go'], ['mögen', 'to like'], ['groß', 'big, tall'], ['klein', 'small'], ['glücklich', 'happy'], ['heute', 'today'], ['morgen', 'tomorrow'], ['gestern', 'yesterday'], ['immer', 'always'], ['oft', 'often']] },
     { id: 'elem20', g: 'sci', k: 'sci', col: '#18ae79', title: 'The first 20 elements', sub: 'Chemistry', about: 'Each element’s symbol and atomic number.', tl: 'en-GB', dl: 'en-GB', cards: [['Hydrogen', 'H, atomic number 1'], ['Helium', 'He, atomic number 2'], ['Lithium', 'Li, atomic number 3'], ['Beryllium', 'Be, atomic number 4'], ['Boron', 'B, atomic number 5'], ['Carbon', 'C, atomic number 6'], ['Nitrogen', 'N, atomic number 7'], ['Oxygen', 'O, atomic number 8'], ['Fluorine', 'F, atomic number 9'], ['Neon', 'Ne, atomic number 10'], ['Sodium', 'Na, atomic number 11'], ['Magnesium', 'Mg, atomic number 12'], ['Aluminium', 'Al, atomic number 13'], ['Silicon', 'Si, atomic number 14'], ['Phosphorus', 'P, atomic number 15'], ['Sulfur', 'S, atomic number 16'], ['Chlorine', 'Cl, atomic number 17'], ['Argon', 'Ar, atomic number 18'], ['Potassium', 'K, atomic number 19'], ['Calcium', 'Ca, atomic number 20']] },

@@ -23,7 +23,7 @@ const NAMES: Record<string, string> = {
   pregnancy: 'mov=Movements|con=Contractions|bump=Bump photos|appt=Appointments|bag=Hospital bag|names=Names',
   quit: 'pledge=Pledge|won=Money back|health=Your body|urges=Urges|why=Reasons|steps=Steps',
   revision: 'topics=Topics|tomorrow=Tomorrow|progress=Progress|papers=Past papers|grades=Target grades|homework=Homework',
-  running: 'path=Your plan|prog=Progress|goal=Monthly goal|shoes=Shoes',
+  running: 'path=Training plan|prog=Progress|goal=Monthly goal|shoes=Shoes',
   savings: 'plan=Plans|sched=This week|chal=Challenges|total=Total|miles=Milestones|isa=Interest',
   shopping: 'recent=Usuals|lists=Shop lists|prices=Prices|templates=Ready lists|photos=Photos|cards=Cards',
   skincare: 'shelf=Products|diary=Skin diary|photos=Photos|clash=Clashes|insights=Progress|check=Questions',
@@ -33,7 +33,7 @@ const NAMES: Record<string, string> = {
   todo: 'up=Upcoming|goal=Daily goal|repeat=Repeats|prio=Priorities|matrix=Matrix|photos=Photos',
   water: "streak=Streak|hist=History|chal=Challenges|nut=Caffeine|boost=Hot days|usual=Usual drinks",
   weight: 'trends=Trends|pred=Predictions|bmi=BMI|rp=Reports|photos=Progress photos|body=Waist',
-  workouts: 'explore=Routines|rest=Rest timer|lift=Warm-ups|prog=Progress|build=Build one|body=Measurements',
+  workouts: 'explore=Routines|rest=Rest timer|lift=Warm-ups|prog=Progress|build=New routine|body=Measurements',
 };
 export const partShort = (kind: string, part: string): string => (NAMES[kind] || '').split('|').find((x) => x.startsWith(part + '='))?.slice(part.length + 1) || '';
 

@@ -17,7 +17,12 @@ jobs:
   simulator:
     runs-on: xcode-27 # iOS 27, with the Xcode a Mac gets from the App Store today
     timeout-minutes: 170
+    outputs: &ran
+      ran: ${{ steps.ran.outputs.ran }}
     steps: &simulator
+      - id: ran # a Mac took it: from here on, red means something is wrong
+        run: echo ran=1 >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
@@ -180,19 +185,22 @@ jobs:
           if-no-files-found: ignore
 
   # GitHub drops a job that has waited 15 minutes for a Mac, which it did to most of them on 22 December 2026; one that asked just after another
-  # had been dropped had its Mac within five seconds, twice out of twice. So the same is asked for again, up to twice, and only then.
+  # had been dropped had its Mac within five seconds, twice out of twice. So the same is asked for again, up to twice, and only then. (Asked by whether
+  # a Mac ever took it, since 24 December: GitHub shows such a job as cancelled and tells the next one something else, so 0.89.0 was never tried again.)
   simulator-2:
     needs: simulator
-    if: ${{ always() && needs.simulator.result == 'cancelled' }}
+    if: ${{ always() && needs['simulator'].result != 'skipped' && needs['simulator'].outputs.ran != '1' }}
     runs-on: xcode-27
     timeout-minutes: 170
+    outputs: *ran
     steps: *simulator
 
   simulator-3:
     needs: simulator-2
-    if: ${{ always() && needs.simulator-2.result == 'cancelled' }}
+    if: ${{ always() && needs['simulator-2'].result != 'skipped' && needs['simulator-2'].outputs.ran != '1' }}
     runs-on: xcode-27
     timeout-minutes: 170
+    outputs: *ran
     steps: *simulator
 
   # The same on the iOS before this one, with its own Xcode, whenever GitHub has such a machine free. It never holds anything up: it says what it
@@ -201,7 +209,11 @@ jobs:
     runs-on: macos-26-intel # the newer Macs are short today and drop a job after a quarter of an hour; these are free too
     timeout-minutes: 80
     continue-on-error: true
+    outputs: *ran
     steps: &older
+      - id: ran
+        run: echo ran=1 >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
@@ -261,7 +273,7 @@ jobs:
 
   older-ios-2:
     needs: older-ios
-    if: ${{ always() && needs.older-ios.result == 'cancelled' }}
+    if: ${{ always() && needs['older-ios'].result != 'skipped' && needs['older-ios'].outputs.ran != '1' }}
     runs-on: macos-26-intel # the newer Macs are short today and drop a job after a quarter of an hour; these are free too
     timeout-minutes: 80
     continue-on-error: true

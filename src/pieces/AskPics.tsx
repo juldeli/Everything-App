@@ -14,8 +14,8 @@ import { featuresOf, withOff } from '../lib/features';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 import { FOUND_Q } from '../lib/found';
 import { forWhom } from '../lib/host';
-import { kitOf } from '../lib/kit';
-import { type Answer, type Brief, type Look, type Q, accentsFor, contrast, frameDoc, hueName, inkOn, nameOf, noneOf, peekDoc, readable, renameApp } from '../lib/make';
+import { kitAccent, kitOf } from '../lib/kit';
+import { type Answer, type Brief, type Look, type Q, contrast, frameDoc, inkOn, nameOf, noneOf, peekDoc, readable, renameApp } from '../lib/make';
 import { type ModelId, retitle, themeModel } from '../lib/models';
 import { haptic } from '../lib/native';
 import { planFonts } from '../lib/plans';
@@ -27,20 +27,21 @@ import { LineIcon } from '../ui/icons';
 import { I } from '../ui/kit';
 import { EMark } from '../ui/mark';
 import { useWhole } from '../ui/whole';
-import { AppPic, type Lit, TELL } from './AppPic';
-import { Glyph, Tile, glyphText, partName, shortNames } from './choice';
+import { AppPic, Drawn, type Lit, TELL } from './AppPic';
+import { Glyph, Tile, glyphText, partName, shortNames, thingsFor } from './choice';
 import { partWord } from './part-names';
+import { type Go, Travel, sampleApp, travelDoc, wears } from './Travel';
 
 const MOVES_ON = 700; // one answer goes on by itself: long enough to see what it did, short enough not to be waited for
 const still = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** What Journey.tsx knows and can do. */
 export type Handed = {
-  v: '1' | '2';
+  v: '1' | '2' | '3';
   /** This step keeps its own screen. */
   stays: boolean;
   brief: Brief;
-  st: { look: boolean; font: boolean; colour: boolean } | null;
+  st: { look: boolean; font: boolean } | null;
   asked: boolean;
   look: Look | string | null;
   qs: Q[];
@@ -81,13 +82,12 @@ export type Handed = {
   stop: () => void;
 };
 
-type Step = 'read' | 'look' | 'q' | 'think' | 'font' | 'colour' | 'name' | 'first' | 'imp' | 'none';
+type Step = 'read' | 'look' | 'q' | 'think' | 'font' | 'name' | 'first' | 'imp' | 'none';
 function stepOf(o: Handed): Step {
   if (o.at === 0) return !o.st || !o.st.look || (o.brief.looks.length < 4 && !o.asked) ? 'read' : 'look';
   if (o.q) return 'q';
   if (!o.allDone) return 'think';
   if (o.font === undefined && o.brief.looks.length > 0) return 'font';
-  if (o.accent === undefined && o.look && typeof o.look !== 'string') return 'colour';
   if (o.named === undefined) return 'name';
   if (o.brief.first && !o.impDone) return 'first';
   return o.brief.imp && !o.impDone ? 'imp' : 'none';
@@ -167,7 +167,9 @@ function Called({ children, style }: { children: string; style: CSSProperties })
 }
 
 export default function AskPics(o: Handed): ReactElement {
-  const { v, brief, q, ans } = o;
+  const { brief, q, ans } = o;
+  const v = o.v === '2' ? '2' : '1';
+  const travels = o.v === '3'; // the first look, with their app moving through itself (Travel.tsx)
   const step = stepOf(o);
   const id = step === 'q' ? `q:${q?.id}:${o.sub || ''}` : step;
   const look = o.look && typeof o.look !== 'string' ? o.look : null;
@@ -179,13 +181,22 @@ export default function AskPics(o: Handed): ReactElement {
   const [lit, setLit] = useState<Lit>(null);
   const [fly, setFly] = useState<{ n: number; what: ReactNode; from: DOMRect } | null>(null);
   const count = useRef(0);
+  const under = useRef<HTMLDivElement>(null);
+  // The room under a travelling app only ever grows: the app keeps its size from question to question, so nothing jumps while it moves.
+  const deep = useRef(0);
+  useLayoutEffect(() => {
+    const el = under.current;
+    if (!travels || !el) return;
+    deep.current = Math.max(deep.current, el.offsetHeight);
+    el.style.minHeight = deep.current + 'px';
+  });
   const root = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLHeadingElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const born = useRef(true);
 
   // Which way they went, for the slide.
-  const place = o.at * 10 + ['font', 'colour', 'name', 'first', 'imp'].indexOf(step) + (o.sub ? 0.5 : 0);
+  const place = o.at * 10 + ['font', 'name', 'first', 'imp'].indexOf(step) + (o.sub ? 0.5 : 0);
   const was = useRef(place);
   const backwards = place < was.current;
   useEffect(() => {
@@ -223,7 +234,7 @@ export default function AskPics(o: Handed): ReactElement {
   const page = useMemo(() => {
     const type = font || null;
     // One of our own apps, in the look, with the parts that are on so far.
-    if (own) return peekDoc(forWhom(retitle(withOff(o.look === null ? themeModel(own, seen) : own, off ? off.split(' ') : []), called)), {}, undefined, null, type, accent, { head: TELL });
+    if (own) return peekDoc(filled(retitle(withOff(o.look === null ? themeModel(own, seen) : own, off ? off.split(' ') : []), called)), {}, undefined, null, type, accent, { head: TELL });
     if (o.plan) return o.plan;
     if (o.page) {
       const p = called !== brief.name ? renameApp(o.page, nameOf(o.page) || brief.name, called) : o.page;
@@ -234,6 +245,33 @@ export default function AskPics(o: Handed): ReactElement {
 
   // The first thing that is seen is drawn, because that is there at once; the app itself fades in over it as soon as it stands.
   const first = useMemo(() => (step === 'read' ? '' : drawnApp(seen, called, [])), [seen, called, step === 'read']); // eslint-disable-line react-hooks/exhaustive-deps
+  /* ---------- or their app itself, moving through its screens (?qs=3) ---------- */
+  // One of our own apps is that from the first question to the last, whatever has come of the page in its look.
+  const bare = o.model?.html || own;
+  // Every answer there can be is in the page from the start, and shown once it is theirs: so nothing is loaded again for one.
+  const every = useMemo(() => (travels && !bare ? o.qs.flatMap((x) => (x.id === FOUND_Q.id || x.pick === 'text' ? [] : x.opts.map((y, i) => ({ id: `${x.id}-${i}`.replace(/[^\w-]/g, ''), label: y.l, eg: y.eg, icon: y.i })))).slice(0, 40) : []), [travels, !!bare, o.qs]);
+  const theirs = travels && !bare && kitOf(o.page) ? o.page : '';
+  const base = bare ? filled(bare) : // the page as it is before a look is on it, so that it is loaded once
+    theirs || sampleApp(brief.name || 'My app', PLAIN, every);
+  const live = useMemo(() => (travels && step !== 'read' && !o.plan && !(o.page && !bare && !theirs) ? travelDoc(retitle(base, brief.name || 'My app')) : ''), [travels, base, step === 'read', !!o.plan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wear = useMemo(() => {
+    const dressed = themeModel(base, theirs && brief.named ? null : seen, true);
+    const got = bare ? off.split(' ').filter(Boolean) : theirs ? [] : every.filter((x) => !chosen.some((y) => y?.l === x.label)).map((x) => x.id);
+    return wears(kitAccent(dressed, accent), font, got, called);
+  }, [base, seen.id, seen.bg, accent, font?.id, called, off, chosen.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [go, setGo] = useState<Go | null>(null);
+  const went = useRef(0); // when it last set out over several screens: the next question does not send it off again
+  const travel = (to: Omit<Go, 'n'>) => {
+    if (!travels) return;
+    if (to.go === 'sweep') went.current = Date.now();
+    setGo((g) => ({ n: (g?.n || 0) + 1, ...to }));
+  };
+  useEffect(() => {
+    if (!travels || step === 'read' || step === 'think' || step === 'look') return;
+    if (step === 'name') return travel({ go: 'top' }); // where its name stands
+    if (Date.now() - went.current > 1100) travel({ go: 'next' });
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* ---------- a tap: the picture goes up into the app, and to its place there when it has one ---------- */
   const flown = useRef(0);
   const held = useRef<{ el: HTMLElement; word: string } | null>(null); // a part whose place in the app is not known yet
@@ -314,6 +352,7 @@ export default function AskPics(o: Handed): ReactElement {
         onPick={() => {
           touch();
           setTried({ id, look: l, key: l.id });
+          travel({ go: 'sweep', many: 2 });
           soon(() => (track('app_journey', { step: 'look', n: i, own: false }), o.setLook(l), o.setAt(1)));
         }}
       />
@@ -368,6 +407,7 @@ export default function AskPics(o: Handed): ReactElement {
       mine = a?.own || '';
       const names = shortNames(q.opts.map((x) => x.l));
       const isFeat = q.id === 'feat';
+      const things = thingsFor(q.opts.map((x) => (isFeat && partOf(x.l) ? partWord(kind, partOf(x.l), x.i) : x.i)));
       tiles = q.opts.map((x, i) => {
         const inside = picked.filter((y) => y.startsWith(x.l + ': ')).map((y) => y.slice(x.l.length + 2));
         const on = now ? now.key === x.l : picked.includes(x.l) || inside.length > 0;
@@ -381,13 +421,16 @@ export default function AskPics(o: Handed): ReactElement {
             on={on}
             more={x.sub.length > 0}
             word={word}
+            thing={things?.[i]}
             onPick={(el) => {
               if (x.sub.length) return void (touch(), o.setSub(x.l));
               touch();
               if (q.pick === 'many') {
                 if (!on) {
                   setLit(part ? { id: part, hide: hides[part] || '' } : null);
-                  if (part) held.current = { el, word };
+                  const place = travels && live ? (bare ? part : theirs ? '' : `${q.id}-${i}`.replace(/[^\w-]/g, '')) : '';
+                  if (place) travel({ go: 'part', id: place, fresh: true });
+                  if (part || place) held.current = { el, word };
                   else up(el, word);
                 }
                 return o.toggle(x.l);
@@ -420,42 +463,18 @@ export default function AskPics(o: Handed): ReactElement {
         onPick={() => {
           touch();
           setTried({ id, font: f, key: f.id });
+          travel({ go: 'sweep', many: 1 });
           soon(() => (track('app_journey', { step: 'font', font: f.id }), o.setFont(fontById(f.id))));
         }}
       />
     ));
     foot = quietBtn('Keep its own', () => (track('app_journey', { step: 'font', font: 'own' }), o.setFont(null)));
-  } else if (step === 'colour' && look) {
-    const all = accentsFor(look.acc, look.bg);
-    ask = 'Pick its colour';
-    n = all.length;
-    back = () => o.setFont(undefined);
-    tiles = all.map((x, i) => (
-      <Tile
-        key={x.hex}
-        name={i ? x.name : hueName(x.hex)}
-        says={i ? x.name : `Its own, ${hueName(x.hex)}`}
-        on={now ? now.key === x.hex : i === 0}
-        art={
-          <svg className="aq-glyph aq-dot" viewBox="0 0 40 40" aria-hidden="true">
-            <circle cx="20" cy="20" r="20" fill={x.hex} />
-          </svg>
-        }
-        className="is-own"
-        onPick={() => {
-          touch();
-          setTried({ id, accent: i ? x.hex : null, key: x.hex });
-          soon(() => (track('app_journey', { step: 'colour', n: i }), o.setAccent(i ? x.hex : null)));
-        }}
-      />
-    ));
-    foot = quietBtn('Keep its own', () => (track('app_journey', { step: 'colour', n: 0 }), o.setAccent(null)));
   } else if (step === 'name') {
     const all = [brief.name || 'My app', ...brief.alt].slice(0, 4);
     ask = 'Name it';
     n = all.length;
     type = () => o.type('name');
-    back = () => (o.st && !o.st.font && !o.st.colour ? o.setAt(o.qs.length) : look && (!o.st || o.st.colour) ? o.setAccent(undefined) : o.setFont(undefined));
+    back = () => (o.st && !o.st.font ? o.setAt(o.qs.length) : o.setFont(undefined));
     const ink = contrast(accent || seen.acc, seen.bg) >= 3 ? accent || seen.acc : seen.ink;
     tiles = all.map((x, i) => (
       <Tile
@@ -530,8 +549,16 @@ export default function AskPics(o: Handed): ReactElement {
         <div className="aq-reading">
           <EMark size={44} />
         </div>
+      ) : live ? (
+        <Travel page={live} wear={wear} go={go} first={<Drawn html={first} style={{ position: 'absolute', inset: 0 }} />} onSeen={stands} style={{ background: seen.bg }}>
+          {mine && (
+            <span className="aq-mine" data-own>
+              {mine}
+            </span>
+          )}
+        </Travel>
       ) : (
-        <AppPic focus={page.includes('aq:1,r:R') && (step === 'colour' || step === 'name' ? 'hue' : true)} page={page} first={first} lit={lit} edge={v === '2'} onStand={stands} style={{ background: own || o.page || o.plan ? undefined : seen.bg }}>
+        <AppPic focus={page.includes('aq:1,r:R') && (step === 'name' ? 'hue' : true)} page={page} first={first} lit={lit} edge={v === '2'} onStand={stands} style={{ background: own || o.page || o.plan ? undefined : seen.bg }}>
           {mine && (
             <span className="aq-mine" data-own>
               {mine}
@@ -560,7 +587,7 @@ export default function AskPics(o: Handed): ReactElement {
       {top}
       {v === '1' && question}
       {app}
-      <div className={cx('aq-under', n < 4 && 'is-few')}>
+      <div ref={under} className={cx('aq-under', n < 4 && 'is-few')}>
         {v === '2' && (
           <div className="aq-head">
             <button type="button" className="aq-arrow" aria-label="Back" disabled={!back} onClick={() => (sfx('back'), back?.())}>
@@ -586,6 +613,10 @@ export default function AskPics(o: Handed): ReactElement {
     </MotionConfig>
   );
 }
+
+/** One of our own apps with its example things in, so that what an answer adds can be seen: an empty one looked like nothing (the blind score,
+ *  23 December 2026). Only the picture above the questions: their app opens empty. */
+const filled = (html: string): string => forWhom(html).replace(/<html\b([^>]*)>/i, (m, a: string) => (/\bdata-demo=/i.test(a) ? m : `<html${a} data-demo="1">`));
 
 /** A page still being written has no script of its own: ours, which only looks where things are, goes in. */
 const told = (doc: string): string => doc.replace(/<\/head>/i, () => TELL + '</head>');

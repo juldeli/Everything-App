@@ -19,6 +19,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
+import looks as L  # noqa: E402
 import native as N  # noqa: E402  its store and its apps
 
 said = lambda flag, usual: next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{flag}=')), usual)
@@ -131,25 +132,35 @@ class Phone:
         return ' '.join(self.page.inner_text(sel).split())
 
     def sheet(self):
-        """Customise, up to the box where a change is typed."""
-        self.page.locator('.hb-change').tap()
-        self.page.wait_for_selector('.k-sheet')
-        if self.page.locator('.ap-parts-ask').count():
-            self.page.locator('.ap-parts-ask').tap()
-        self.page.wait_for_selector('.k-sheet textarea')
-        self.page.wait_for_timeout(350)
+        """Customise, where a change is typed: one screen since 23 December 2026, the app above it."""
+        if self.site.endswith(f':{PORT + 3}/'):  # a phone from before (OLDWEB): the two sheets there were
+            self.page.locator('.hb-change').tap()
+            self.page.wait_for_selector('.k-sheet')
+            if self.page.locator('.ap-parts-ask').count(): self.page.locator('.ap-parts-ask').tap()
+            self.page.wait_for_selector('.k-sheet textarea')
+            return
+        L.customise(self.page, tap=True)
 
     def change(self, ask):
         self.sheet()
-        self.page.locator('.k-sheet textarea').fill(ask)
-        self.page.locator('.k-sheet').get_by_role('button', name=re.compile('^(Rewrite|Change) it$')).tap()
-        self.page.wait_for_function("() => !document.querySelector('.ap-frame')")
+        if self.site.endswith(f':{PORT + 3}/'):
+            self.page.locator('.k-sheet textarea').fill(ask)
+            self.page.locator('.k-sheet').get_by_role('button', name=re.compile('^(Rewrite|Change) it$')).tap()
+            return self.page.wait_for_function("() => !document.querySelector('.ap-frame')")
+        L.say(self.page, ask, tap=True)
+        self.page.wait_for_selector('.cu.is-making')
+        ok(L.heading(self.page) == 'Making the change', f'while it is made the sheet says "{L.heading(self.page)}"')
 
     def end(self, ms=60000):
-        """'app' when it is open again, or the words it failed with."""
-        self.page.wait_for_function("() => document.querySelector('.ap-frame.is-loaded') || document.querySelector('.mk .k-empty p')", timeout=ms)
+        """'app' when the change is in the app and Customise is closed, or the words it failed with. The app was on the screen all the while."""
+        if self.site.endswith(f':{PORT + 3}/'): self.page.wait_for_function("() => document.querySelector('.ap-frame.is-loaded') || document.querySelector('.mk .k-empty p')", timeout=ms)
+        else:
+            self.page.wait_for_function("(made) => (0, eval)(made)() || [...document.querySelectorAll('.cu-make .k-empty p')].some((e) => getComputedStyle(e).visibility === 'visible')", arg=L.MADE, timeout=ms, polling=100)
+            shown = self.page.evaluate("() => [...document.querySelectorAll('.mk-stage')].some((e) => getComputedStyle(e).visibility === 'visible')")
+            ok(not shown, 'the writing screen is over the app')
         p = self.page.query_selector('.mk .k-empty p')
         if p: return p.inner_text()
+        if self.page.locator('.cu').count(): L.close(self.page, tap=True)
         self.asked()
         return 'app'
 
@@ -164,15 +175,16 @@ class Phone:
             self.page.wait_for_function("() => !document.querySelector('.k-sheet')")
 
     def undo(self):
-        # On the web link the gear opens the app's own settings, so Undo is under Customise; in the App Store version it is behind the gear.
-        apple = 'apple=1' in self.page.url
-        self.page.locator('.hb-gear' if apple else '.hb-change').tap()
-        row = self.page.locator('.k-sheet').get_by_text('Undo the last change') if apple else self.page.locator('.k-sheet .hb-undo')
-        row.wait_for()
-        self.page.wait_for_timeout(350)
-        row.tap()
-        self.page.wait_for_selector('.ap-frame.is-loaded')
-        self.page.wait_for_timeout(700)
+        """At the top of Customise on the web link; in the App Store version by its other way, the app's menu."""
+        if 'apple=1' in self.page.url and self.page.locator('.hb-gear').count():
+            L.menu(self.page, tap=True)
+            self.page.evaluate("() => { document.querySelector('.ap-frame').dataset.was = '1'; }")
+            L.row(self.page, 'Undo the last change').tap()
+            self.page.wait_for_function("() => { const f = document.querySelector('.ap-frame.is-loaded'); return f && !f.dataset.was && !document.querySelector('.k-sheet'); }")
+        else:
+            L.customise(self.page, tap=True)
+            L.undo(self.page, tap=True)
+            L.close(self.page, tap=True)
 
     def close(self):
         errs = self.page.evaluate('window.__errs')
@@ -508,10 +520,10 @@ def part_own(browser, server):
             ok(p.read('app:own00002') == page, f'{id}: the same app beside it changed with it')
             ok(p.read('d:own00001') == was, f'{id}: what was saved is not as it was after the change')
             ok(p.words('.hb-name') == 'My own one', f'{id}: it is called "{p.words(".hb-name")}"')
-            p.page.locator('.hb-gear').tap()
-            p.page.wait_for_selector('.k-sheet .sh-ai')
+            L.menu(p.page, tap=True)
+            p.page.wait_for_selector('.mn-sheet .sh-ai')
             ok('Made for you with AI' in p.words('.k-sheet'), f'{id}: its menu does not say that AI made it')
-            p.page.locator('.k-sheet').get_by_text('Undo the last change').wait_for()
+            L.row(p.page, 'Undo the last change').wait_for()
             p.page.go_back() if not p.page.locator('.k-sheet').get_by_role('button', name='Close').count() else p.page.locator('.k-sheet').get_by_role('button', name='Close').first.tap()
             p.page.wait_for_function("() => !document.querySelector('.k-sheet')")
             # Once more, and then all of it back.
@@ -567,8 +579,8 @@ def part_care(browser, server):
         ok('HEALTH' in asked[0][1], f'{where}: the AI is not told what has to stay')
         ok(how == 'app' and MARK in now and 'href="tel:116123"' in re.sub(r'<!--.*?-->', '', now, flags=re.S), f'{where}: with the helpline put back it ended with "{how}"')
         if how == 'app' and query == APPLE:
-            p.page.locator('.hb-gear').tap()
-            p.page.wait_for_selector('.k-sheet .sh-ai')
+            L.menu(p.page, tap=True)
+            p.page.wait_for_selector('.mn-sheet .sh-ai')
             ok('We kept the lines about getting help and the safe limits as they were.' in p.words('.k-sheet'), f'{where}: the menu does not say that something was kept: "{p.words(".k-sheet")[:200]}"')
         p.close()
         # The lowest calorie goal is taken out and does not come back: the app stays as it was, and says why.
@@ -602,11 +614,11 @@ def part_care(browser, server):
         p = Phone(browser, server, [tool('care0001', 'Mine')], [['app:care0001', model(id)], ['d:care0001', SAVES[id]['data']]], query=APPLE)
         p.open('care0001')
         p.sheet()
-        w = p.words('.k-sheet')
+        p.page.locator('.cu-box textarea').focus()
+        w = p.words('.cu-note')
         ok(tells in w and ('Once it is changed' in w) == bool(tells), f'{id}: the note under the box says "{w[-300:]}"')
-        p.page.locator('.k-sheet textarea').fill('Calmer colours')
-        p.page.locator('.k-sheet').get_by_role('button', name=re.compile('^(Rewrite|Change) it$')).tap()
-        p.page.wait_for_function("() => !document.querySelector('.ap-frame')")
+        L.say(p.page, 'Calmer colours', tap=True)
+        p.page.wait_for_selector('.cu.is-making')
         how = p.end()
         ok(how == 'app' and p.inner().evaluate("!(window.host && window.host.location)") == bool(tells), f'{id}: changed ("{how}"), its page {"still has a way to ask where it is" if tells else "lost a way it never had"}')
         p.close()
@@ -646,8 +658,8 @@ def shots(browser, server):
             p = Phone(browser, server, [tool('big00001', 'Reminders')], [['app:big00001', page], ['d:big00001', data]], size=size, dark=dark)
             p.open('big00001')
             p.change(TEN[0][2])
-            p.page.wait_for_function("() => /whole app again/.test(document.body.innerText)")
-            p.page.wait_for_timeout(1500)
+            p.page.wait_for_selector('.cu-cover .aq-page.is-up')
+            p.page.wait_for_timeout(1500)  # timing: a picture of the sparks half way, not of the first frame
             p.page.screenshot(path=str(out / f'wait-{tag}.png'))
             p.end()
             p.page.wait_for_timeout(1500)
@@ -664,16 +676,17 @@ def shots(browser, server):
 
 
 # ------------------------------------------------------------------------------------------------ Customise and the change's box
-GEO = """() => { const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), foot: Math.round(b.bottom), y: Math.round(e.scrollTop), more: e.scrollHeight - e.clientHeight }; };
-  const w = document.querySelectorAll('.k-sheet-body, .k-sheet-body *'), all = [...w].filter((e) => e.tagName !== 'TEXTAREA' && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY));
-  return { page: Math.round(scrollY), seen: Math.round((window.__vh || innerHeight) + (window.__vt || 0)), sheet: r('.k-sheet'), head: r('.k-sheet-head'), body: r('.k-sheet-body'), box: r('.k-sheet textarea'), last: r('.k-sheet .hb-undo'), scrollers: all.length }; }"""
+GEO = """() => { const r = (s) => { const e = [...document.querySelectorAll(s)].pop(); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), foot: Math.round(b.bottom) }; };
+  const all = [document.querySelector('.ap-hosted'), document.querySelector('#app'), document.querySelector('.cu'), ...document.querySelectorAll('.cu-sheet, .cu-sheet *')].filter((e) => e.tagName !== 'TEXTAREA');
+  return { page: Math.round(scrollY) + all.reduce((n, e) => n + e.scrollTop, 0), seen: Math.round((window.__vh || innerHeight) + (window.__vt || 0)), sheet: r('.cu-sheet'), head: r('.cu-head'), box: r('.cu-box'), last: r('.cu-sheet .aq-tile'), scrollers: all.filter((e) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)).length }; }"""
 FINGER = """([kind, x, y]) => { const t = window.__on || document.elementFromPoint(x, y) || document.body; const p = [{ identifier: 1, target: t, clientX: x, clientY: y }], e = new Event(kind, { bubbles: true, cancelable: true });
   Object.assign(e, { touches: kind === 'touchend' ? [] : p, targetTouches: kind === 'touchend' ? [] : p, changedTouches: p }); window.__on = kind === 'touchend' ? null : t; return !t.dispatchEvent(e); }"""
 
 
 def part_scroll(browser, server):
-    """Both sheets, dragged down, up, fast and past both ends, with the keyboard down and up: nothing but the sheet's own body moves, every
-    part of it can be reached above the keyboard, and the page stands where it stood when it has gone."""
+    """Customise, dragged down, up, fast and past both ends, with the keyboard down and up. (It was two sheets with a body that scrolled. It is one
+    now, and nothing in it scrolls: so everything has to be in sight as it stands.) A finger moves nothing, all of it is on the screen, the box
+    and its button stand over the keyboard, and it stands where it stood when the keyboard has gone."""
     page, key, data = case('todo', 'todo:v1', None)
     ideas = '<!--IDEAS: Add a weekly review of what I finished | Show my tasks by place | Let me share a list with Mum--></body>'
     real = browser.browser_type.name == 'chromium'  # there the fingers are real ones; the iPhone's engine is given a wheel, and touches as events
@@ -700,56 +713,48 @@ def part_scroll(browser, server):
                 seen.append(p.page.evaluate(GEO))
             return seen
 
-        def round_trip(what):
+        def round_trip(what, keys=False):
             g = p.page.evaluate(GEO)
             low, high = min(g['sheet']['foot'], g['seen']) - 24, g['head']['foot'] + 12
             where = f'{what} at {size[0]}'
-            ok(g['sheet']['foot'] <= g['seen'] + 1, f'{where}: the sheet ends at {g["sheet"]["foot"]}, and what can be seen at {g["seen"]}')
-            ok(g['scrollers'] <= 1, f'{where}: {g["scrollers"]} things scroll one inside the other')
-            for name, run in (('down', drag(low, high)), ('down, fast, past the end', drag(low, high, 4, 8) + drag(low, high, 4, 8))):
-                still(where, name, run, g)
-            end = p.page.evaluate(GEO)
-            ok(end['last']['foot'] <= end['seen'] and end['last']['foot'] <= end['sheet']['foot'], f'{where}: at the end of the scroll the last button ends at {end["last"]["foot"]}, and what can be seen at {end["seen"]}')
-            up = drag(high, low)
-            for name, run in (('up', up), ('up, fast, past the top', drag(high, low, 4, 8) + drag(high, low, 4, 8))): still(where, name, run, g)
-            for name, run in (('up', up),):
-                ys = [s['body']['y'] for s in run]
-                ok(all(b <= a + 1 for a, b in zip(ys, ys[1:])), f'{where}: scrolled {name} it jumps: {ys}')
-            ok(p.page.evaluate(GEO)['body']['y'] <= 1, f'{where}: it does not come back to its top')
+            ok(not g['scrollers'], f'{where}: {g["scrollers"]} things in it scroll')
+            ok(g['box']['foot'] <= g['seen'], f'{where}: the box ends at {g["box"]["foot"]}, and what can be seen at {g["seen"]}')
+            if not keys: ok(g['last']['foot'] <= g['seen'] and g['sheet']['foot'] <= g['seen'] + 15, f'{where}: the last picture ends at {g["last"]["foot"]}, the sheet at {g["sheet"]["foot"]}, and what can be seen at {g["seen"]}')
+            ok(g['head']['top'] >= 0, f'{where}: its title is off the top, at {g["head"]["top"]}')
+            for name, run in (('down', drag(low, high)), ('down, fast, past the end', drag(low, high, 4, 8) + drag(low, high, 4, 8)), ('up', drag(high, low)), ('up, fast, past the top', drag(high, low, 4, 8) + drag(high, low, 4, 8))):
+                moved = [s for s in run if s['page'] or any(abs(s[k][e] - g[k][e]) > 1 for k in ('sheet', 'head', 'box') for e in ('top', 'foot'))]
+                ok(not moved, f'{where}: dragged {name}, something moved: {moved[:1]}, and it was {g}')
+            ok(p.page.locator('.cu').count() == 1 and L.heading(p.page) == 'Customise', f'{where}: a finger on it closed it, or did something')
+            return g
 
-        def still(where, name, run, g):
-            moved = [s for s in run if s['page'] or abs(s['sheet']['top'] - g['sheet']['top']) > 1 or abs(s['head']['top'] - g['head']['top']) > 1 or abs(s['sheet']['foot'] - g['sheet']['foot']) > 1]
-            ok(not moved, f'{where}: scrolled {name}, the sheet itself moved: {moved[:1]}')
-
-        p.page.locator('.hb-change').tap()
-        p.page.wait_for_selector('.k-sheet')
-        p.page.wait_for_timeout(500)
-        round_trip('Customise')
-        p.page.locator('.ap-parts-ask').scroll_into_view_if_needed()
-        p.page.locator('.ap-parts-ask').tap()
-        p.page.wait_for_selector('.k-sheet textarea')
-        p.page.wait_for_timeout(500)
-        round_trip('What should change?')
+        still = "() => { const y = document.querySelector('.cu-sheet').getBoundingClientRect().top, was = window.__sty; window.__sty = y; return was === y; }"
+        L.customise(p.page, tap=True)
+        first = round_trip('Customise')
+        p.page.locator('.cu-box textarea').tap()
         p.page.evaluate('__keys(true)')
         p.page.wait_for_timeout(450)
-        round_trip('What should change?, the keyboard up')
-        # Where nothing scrolls a finger must not take the page with it: the title, and the grey round the sheet.
+        p.page.wait_for_function(still, polling=80)
+        round_trip('Customise, the keyboard up', keys=True)
+        # Where nothing scrolls a finger must not take the page with it: the title.
         g = p.page.evaluate(GEO)
-        for what, y in (('the title', g['head']['top'] + 20), ('the box', g['box']['top'] + 40)):
-            p.page.evaluate(FINGER, ['touchstart', x - 60, y])
-            held = p.page.evaluate(FINGER, ['touchmove', x - 60, y + 60])
-            p.page.evaluate(FINGER, ['touchend', x - 60, y + 60])
-            if what == 'the title': ok(held, f'{size[0]}: a finger on {what} moves the whole page')
-        # Slid up by the phone itself, as it does to keep the box in sight: the sheet follows, and stands right again afterwards.
+        y = g['head']['top'] + 20
+        p.page.evaluate(FINGER, ['touchstart', x - 60, y])
+        held = p.page.evaluate(FINGER, ['touchmove', x - 60, y + 60])
+        p.page.evaluate(FINGER, ['touchend', x - 60, y + 60])
+        ok(held, f'{size[0]}: a finger on the title moves the whole page')
+        # Slid up by the phone itself, as it does to keep the box in sight: the box follows, and stands right again afterwards.
         p.page.evaluate("() => { __vt = 60; visualViewport.dispatchEvent(new Event('scroll')); }")
         p.page.wait_for_timeout(350)
+        p.page.wait_for_function(still, polling=80)
         g = p.page.evaluate(GEO)
-        ok(g['sheet']['top'] >= 60 and g['sheet']['foot'] <= g['seen'] + 1, f'{size[0]}: with the page slid up by 60 the sheet stands from {g["sheet"]["top"]} to {g["sheet"]["foot"]}, and what can be seen ends at {g["seen"]}')
-        p.page.evaluate("() => { __vt = 0; __keys(false); }")
+        ok(g['head']['top'] >= 60 and g['box']['foot'] <= g['seen'], f'{size[0]}: with the page slid up by 60 the title stands at {g["head"]["top"]}, the box ends at {g["box"]["foot"]}, and what can be seen ends at {g["seen"]}')
+        p.page.evaluate("() => { __vt = 0; __keys(false); document.activeElement.blur(); }")
         p.page.wait_for_timeout(450)
-        round_trip('What should change?, the keyboard gone')
+        p.page.wait_for_function(still, polling=80)
+        last = round_trip('Customise, the keyboard gone')
+        ok(last == first, f'{size[0]}: with the keyboard gone it does not stand where it stood: {last}, and it was {first}')
         p.close()
-    print(f'  scroll: Customise and the change’s box, at two sizes, with {"real fingers" if real else "the iPhone’s engine"}', flush=True)
+    print(f'  scroll: Customise, at two sizes, with {"real fingers" if real else "the iPhone’s engine"}', flush=True)
 
 
 def main():

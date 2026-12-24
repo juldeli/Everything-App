@@ -4,14 +4,17 @@
 // asked may be something the wish already answered: a wish that names a real thing to copy gets no look questions at
 // all, because it looks like the thing named.
 //
-//   kind       our look cards   font   colour   the AI's own look question
-//   game       no               no     no       one at most (how it is drawn)
-//   tracker    yes              yes    yes      none (our look cards ask it)
-//   list       yes              yes    yes      none
-//   tool       yes              yes    yes      one at most (a themed timer or toy: how it is drawn)
-//   learning   yes              yes    yes      none
-//   other      yes              yes    yes      one at most (a pet, a toy: how it is drawn)
-//   named copy (any kind): no look cards, font, colour or look question; it takes the first look ("Like …").
+//   kind       our look cards   font   the AI's own look question
+//   game       no               no     one at most (how it is drawn)
+//   tracker    yes              yes    none (our look cards ask it)
+//   list       yes              yes    none
+//   tool       yes              yes    one at most (a themed timer or toy: how it is drawn)
+//   learning   yes              yes    none
+//   other      yes              yes    one at most (a pet, a toy: how it is drawn)
+//   named copy (any kind): no look cards, font or look question; it takes the first look ("Like …").
+//
+// Nobody is asked for a colour (Julian, 24 December 2026: "I don't really like how we're making users pick the accent color"): an app keeps the
+// colour of the look they picked. Apps made before keep theirs.
 //
 // The AI's other questions (what it must do) are asked for every kind; the name is asked for every kind.
 import { NATIVE } from '../config';
@@ -20,13 +23,13 @@ import type { Brief, Q } from './make';
 
 export type Sort = 'game' | 'tracker' | 'list' | 'tool' | 'learning' | 'other';
 export const SORTS: Sort[] = ['game', 'tracker', 'list', 'tool', 'learning', 'other'];
-export const KINDS: Record<Sort, { look: boolean; font: boolean; colour: boolean; lookQs: number }> = {
-  game: { look: false, font: false, colour: false, lookQs: 1 },
-  tracker: { look: true, font: true, colour: true, lookQs: 0 },
-  list: { look: true, font: true, colour: true, lookQs: 0 },
-  tool: { look: true, font: true, colour: true, lookQs: 1 },
-  learning: { look: true, font: true, colour: true, lookQs: 0 },
-  other: { look: true, font: true, colour: true, lookQs: 1 },
+export const KINDS: Record<Sort, { look: boolean; font: boolean; lookQs: number }> = {
+  game: { look: false, font: false, lookQs: 1 },
+  tracker: { look: true, font: true, lookQs: 0 },
+  list: { look: true, font: true, lookQs: 0 },
+  tool: { look: true, font: true, lookQs: 1 },
+  learning: { look: true, font: true, lookQs: 0 },
+  other: { look: true, font: true, lookQs: 1 },
 };
 
 // Games known by name are matched on the web link only: no other game is named in the iPhone app (22 December 2026, row 4.3).
@@ -80,7 +83,7 @@ export function stepsFor(b: Brief, wish: string) {
   // is never asked a look it would then not use (the review: "neat eat app" was matched, asked a look, and the look dropped).
   const copy = (b.named && b.named.name) || copyOf(b, wish);
   const k = KINDS[sort];
-  if (copy) return { sort, copy, look: false, font: false, colour: false, lookQs: 0 };
+  if (copy) return { sort, copy, look: false, font: false, lookQs: 0 };
   return { sort, copy, ...k };
 }
 

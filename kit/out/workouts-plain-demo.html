@@ -2,7 +2,7 @@
 <!-- NAME: Workout Log
 IDEA: Log every set, see last time's numbers, and beat them.
 SHORT: Log every set, beat last time
-PALETTE: #f4f5f7, #1f7aec, #ffffff, #111318, #22a559
+PALETTE: #10182a, #1f7aec, #ffffff, #111318, #22a559
 MODEL: Hevy, Strong, Fitbod, Liftoff -->
 <html lang="en" data-seed="#1f7aec" data-mood="light" data-corners="soft" data-density="regular" data-setlook="cards" data-kit="1"
   data-pin="bg:#f4f5f7;surface:#ffffff;surface2:#ffffff;ink:#111318;ink2:#666c77;ink3:#a2a7b1;line:#e3e5ea;fill:#eceef2;fill2:#dfe2e8;accent:#1f7aec;accent-soft:#e6effd;accent-ink:#ffffff" data-demo="1" data-off="explore rest lift prog build body">
@@ -352,6 +352,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-toast button:active { opacity: .6; }
 
 /* ---------- tab bar ---------- */
+/* a very short window is an app shown over a sheet of ours (Customise): the bar goes, or it lies over what is being changed (23 December 2026) */
+@media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
 .ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
@@ -2698,6 +2700,30 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .wo-how { margin: 0 var(--side); padding: 14px 16px 14px 40px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); font: 400 15px/21px var(--ui-font); }
 .wo-how li + li { margin-top: 8px; }
 .wo-how li::marker { font-weight: 700; color: var(--accent); }
+
+/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
+:root { --r1: color-mix(in oklab, var(--accent) 14%, #0b0f1a); --r2: color-mix(in oklab, var(--accent) 34%, #0b0f1a); }
+.wo-room { padding-bottom: 44px; color: #fff; background-color: var(--r1); background-image: radial-gradient(75% 60% at 50% 74%, color-mix(in oklab, var(--accent) 62%, #0b0f1a), transparent 72%), linear-gradient(180deg, var(--r1), var(--r2)); box-shadow: 0 -300px 0 var(--r1); }
+.wo-room .wo-top { padding-bottom: 6px; }
+.wo-room .wo-top h1 { color: #fff; }
+.wo-room .wo-top .ui-roundbtn { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: none; }
+.wo-room .wo-week { padding: 12px 4px 0; color: #fff; }
+.wo-room .wo-wtop small, .wo-room .wo-wtop p { color: rgba(255, 255, 255, .86); }
+.wo-room .wo-wtop strong { font-size: 58px; line-height: 1; color: #fff; }
+.wo-room .wo-wtop strong em { font-size: 20px; color: #fff; }
+.wo-room .wo-bar { margin-top: 26px; filter: drop-shadow(0 16px 12px rgba(0, 0, 0, .55)); }
+.wo-room .wo-days { margin-top: 26px; }
+.wo-room .wo-day b, .wo-room .wo-day.today b { color: rgba(255, 255, 255, .9); }
+.wo-room .wo-day i { width: 11px; height: 11px; background: rgba(255, 255, 255, .26); }
+.wo-room .wo-day.on i { background: #fff; }
+.wo-room .wo-day.today i { box-shadow: 0 0 0 2.5px var(--r2), 0 0 0 4px #fff; }
+.wo-floor { position: relative; margin-top: -24px; border-radius: 28px 28px 0 0; background: var(--bg); }
+.wo-floor > div:first-child > .wo-h { padding-top: 24px; }
+.wo-card, .wo-quick, .wo-two button { box-shadow: 0 1px 2px rgba(17, 19, 24, .05), 0 14px 28px -14px rgba(17, 19, 24, .24); }
+.wo-ready { grid-template-columns: 146px minmax(0, 1fr); padding: 18px 16px 18px 8px; }
+.wo-ready .ui-btn { background: linear-gradient(170deg, color-mix(in oklab, var(--accent) 86%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 16px -8px rgba(17, 19, 24, .5); }
+.wo-quick { color: #fff; background: linear-gradient(170deg, var(--r2), var(--r1)); }
+.wo-quick svg.ui-i { color: #fff; }
 </style>
 </head>
 <body>
@@ -2708,8 +2734,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Workout Log</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wo-in">
-        <div class="wo-top"><h1 class="ui-largetitle"><span data-appname>Workout Log</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
-        <button class="wo-card wo-week" type="button" id="week"></button>
+        <div class="wo-room" data-top><div class="wo-top"><h1 class="ui-largetitle"><span data-appname>Workout Log</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
+        <button class="wo-week" type="button" id="week"></button></div>
+        <div class="wo-floor">
         <div id="build-sec"><div class="wo-h"><h2>What to train next</h2><span id="ready-sub"></span></div><div class="wo-card wo-ready" id="ready"></div></div>
         <div class="wo-h"><h2>Quick start</h2></div>
         <button class="wo-quick" type="button" id="quick"></button>
@@ -2717,6 +2744,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         <div class="wo-two"><button type="button" id="new-rt"></button><button type="button" id="explore"></button></div>
         <div class="wo-h"><h2>My routines</h2><span id="my-n"></span></div>
         <div class="wo-rts" id="my-rts"></div>
+        </div>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -3172,14 +3200,14 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function barArt(done, goal, fresh) {
     goal = Math.max(1, Math.min(7, goal || 3));
     var cy = 32, hs = [54, 48, 42, 37, 32, 28, 24], s = '<svg class="wo-bar" viewBox="0 0 320 64" aria-hidden="true">';
-    s += '<rect x="4" y="' + (cy - 3) + '" width="312" height="6" rx="3" style="fill:var(--fill2)"/>';
+    s += '<defs><linearGradient id="bst" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".5" stop-color="#aab3c2"/><stop offset="1" stop-color="#5d6779"/></linearGradient><linearGradient id="bpl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--accent) 62%, #fff)"/><stop offset=".42" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--accent) 60%, #05070d)"/></linearGradient></defs><rect x="4" y="' + (cy - 3) + '" width="312" height="6" rx="3" fill="url(#bst)"/>';
     for (var k = 0; k < 15; k++) s += '<rect x="' + (117 + k * 6) + '" y="' + (cy - 3) + '" width="2" height="6" style="fill:var(--surface)" opacity=".55"/>';
-    s += '<rect x="96" y="' + (cy - 10) + '" width="7" height="20" rx="2.5" style="fill:var(--ink3)"/><rect x="217" y="' + (cy - 10) + '" width="7" height="20" rx="2.5" style="fill:var(--ink3)"/>';
+    s += '<rect x="96" y="' + (cy - 10) + '" width="7" height="20" rx="2.5" fill="url(#bst)"/><rect x="217" y="' + (cy - 10) + '" width="7" height="20" rx="2.5" fill="url(#bst)"/>';
     for (var i = 0; i < goal; i++) {
       var h = hs[i], on = i < done, xs = [94 - (i + 1) * 13 + 1, 226 + i * 13];
       xs.forEach(function (x) {
-        if (on) s += '<g class="pl' + (fresh && i === done - 1 ? ' new' : '') + '"><rect x="' + x + '" y="' + (cy - h / 2) + '" width="11" height="' + h + '" rx="3" style="fill:var(--accent)"/><rect x="' + (x + 2.5) + '" y="' + (cy - h / 2 + 4) + '" width="2" height="' + (h - 8) + '" rx="1" fill="#fff" opacity=".28"/></g>';
-        else s += '<rect x="' + x + '" y="' + (cy - h / 2) + '" width="11" height="' + h + '" rx="3" style="fill:var(--fill)"/>';
+        if (on) s += '<g class="pl' + (fresh && i === done - 1 ? ' new' : '') + '"><rect x="' + x + '" y="' + (cy - h / 2) + '" width="11" height="' + h + '" rx="3" fill="url(#bpl)"/><rect x="' + (x + 2.5) + '" y="' + (cy - h / 2 + 4) + '" width="2" height="' + (h - 8) + '" rx="1" fill="#fff" opacity=".28"/></g>';
+        else s += '<rect x="' + (x + .75) + '" y="' + (cy - h / 2 + .75) + '" width="9.5" height="' + (h - 1.5) + '" rx="2.6" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".34" stroke-width="1.5" stroke-dasharray="3 3"/>';
       });
     }
     return s + '</svg>';

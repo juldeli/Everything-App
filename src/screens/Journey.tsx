@@ -3,10 +3,11 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
-import { DESIGN, NATIVE, STORE, WAITS } from '../config';
+import { CODE_WAY, DESIGN, NATIVE, STORE, WAITS } from '../config';
 import { PAYS, payOn } from '../lib/plan';
 import { ownVersion } from './HaveIt';
 import { read, write } from '../lib/store';
+import { kindTold } from '../lib/brings';
 import { FOUND_Q, foundAsk } from '../lib/found';
 import { aboutOf, askedParts, firstOn } from '../lib/first';
 import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -43,7 +44,6 @@ import {
   saveAppBrought,
   saveAppFont,
   saveAppAccent,
-  accentsFor,
   renameApp,
   applyEdits,
   extrasPicked,
@@ -61,6 +61,7 @@ import { passIn } from '../lib/pass';
 import { ended as checked, starting } from '../lib/guard';
 import { type HeldBuild, type HeldStep, holdBuild, leaveBuild, lineDown, makingHere } from '../lib/hold';
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
+import { shortName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
 import { Care } from '../pieces/No';
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
@@ -101,11 +102,11 @@ const WAIT = !NATIVE && feels('wait');
 const REVEAL = !NATIVE && feels('reveal');
 if (import.meta.env.VITE_NATIVE !== '1' && (WAIT || REVEAL)) void import('../feel.css').catch(() => undefined);
 // The wait that uncovers their app, or a scene over a sheet (?wait=1 and ?wait=2, 23 December 2026; pieces/Uncover.tsx, with its styles and the
-// two libraries it moves with). Fetched only on a link that asks, so nobody else's page and no iPhone app has any of it; until it is here, or
-// if it never comes, the wait is the one above. It ends by itself: the page grows until it is the app, so no reveal comes after it.
-const UNCOVER = !NATIVE && !!WAITS;
+// two libraries it moves with). Everybody's since 23 December (Julian's pick: 2). Fetched as this screen is, on its own; until it is here,
+// or if it never comes, the wait is the one above. It ends by itself: the page grows until it is the app, so no reveal comes after it.
+const UNCOVER = WAITS !== '0';
 let un: typeof import('../pieces/Uncover') | null = null;
-if (import.meta.env.VITE_NATIVE !== '1' && UNCOVER) void import('../pieces/Uncover').then((m) => void (un = m), () => undefined);
+if (UNCOVER) void import('../pieces/Uncover').then((m) => void (un = m), () => undefined);
 
 type Run = {
   text: string;
@@ -401,7 +402,7 @@ const isIn = (line: string, come: string): boolean => {
 };
 /** What a change adds, from its edits that are all here: the lines that were not there before. */
 const added = (edits: string): string =>
-  [...edits.matchAll(/<<<<<<< SEARCH\r?\n([\s\S]*?)\r?\n?=======\r?\n([\s\S]*?)\r?\n?>>>>>>> REPLACE/g)].map(([, was, is]) => is.split('\n').filter((l) => !was.includes(l)).join('\n')).join('\n');
+  !CODE_WAY ? '' : [...edits.matchAll(/<<<<<<< SEARCH\r?\n([\s\S]*?)\r?\n?=======\r?\n([\s\S]*?)\r?\n?>>>>>>> REPLACE/g)].map(([, was, is]) => is.split('\n').filter((l) => !was.includes(l)).join('\n')).join('\n');
 /**
  * What has come by now, going on from what had. A line lands once its own words are in what has been written, and never more lines than
  * there is writing for (`room`). One that has been found is kept back for the end, so that the last tick is a true one too. The two lines
@@ -598,6 +599,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const tid = useRef(from?.id || uid()); // what it will be saved under: the same however often the phone is switched off
   const thumbAt = useRef(0);
   const ended = useRef(false);
+  const madeIt = useRef(false); // an app came of it
+  const noApp = useRef<{ why: string; at: string } | null>(null); // the last thing that stopped it, until it is tried again
   // For people helping test it (lib/keep.ts): the wish once the AI has taken it on, and where they were if they leave.
   const keptWish = useRef(!!from?.told);
   const where = useRef('reading');
@@ -733,6 +736,11 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       tick();
     }, 400);
     return () => {
+      if (!madeIt.current) {
+        const at = noApp.current?.at || where.current;
+        const why = noApp.current?.why || (at === 'which' ? 'which' : at === 'waiting' ? 'left_wait' : 'left_questions');
+        if (!(STORE && why === 'consent')) track('wish_end', { why, at: at.replace(/^question .*/, 'questions') });
+      }
       if (!ended.current && keptWish.current) keep('stop', { words: said, data: { at: where.current, secs: Math.round((Date.now() - t0.current) / 1000) } });
       ended.current = true;
       window.clearInterval(clock);
@@ -806,7 +814,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       return;
     }
     if (st && look !== null && !st.font && font === undefined) setFont(null);
-    if (st && look !== null && !st.colour && accent === undefined) setAccent(null);
+    if (look !== null && accent === undefined) setAccent(null); // the look's own: nobody is asked for a colour (lib/kinds.ts)
     // A kind of app made by hand already (flashcards, a habit tracker): loaded as soon as the first step says so.
     const m = model.current;
     if (brief.model && m.state === 'idle') {
@@ -1037,6 +1045,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       }
       ended.current = true;
       const own = Object.values(ans).filter((x) => x.own).length;
+      madeIt.current = true;
       track('builder_done', { mode: 'journey', secs: Math.round((Date.now() - t0.current) / 1000), asked: qs.length });
       track('app_make', {
         stage: 'done',
@@ -1048,6 +1057,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         left: Object.values(ans).filter((x) => x.auto).length,
         brought: brought.reduce((n, x) => n + x.rows.length, 0),
         model: d.model || null,
+        ...kindTold(d.model || (st ? st.sort : 'other')),
         extras: d.model ? (c.why === 'extras' ? 'ideas' : c.text ? 'edits' : 'none') : null,
       });
       saveAppHtml(id, html);
@@ -1055,6 +1065,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       saveAppBrought(id, brought);
       saveAppFont(id, font ? font.id : '');
       saveAppAccent(id, accent || '');
+      write('app-kind:' + id, d.model || (st ? st.sort : 'other')); // which kind it is, for counting who comes back (lib/brings.ts); never the wish
       if (STORE) saveLeft(id, [brief.left, design.current.left, code.current.left]);
       // The reveal (orders C4, behind the plans switch): up to three of their own answers, shown as already inside it.
       if (PAYS && payOn() && !un) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
@@ -1077,7 +1088,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         },
       });
       leaveBuild(); // it is saved: what was kept to go on from goes, here and on our server
-      if (!NATIVE && un) return un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true));
+      if (un) return un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true));
       if (REVEAL) return showIt(id, theirsIn(!d.model || (made.html !== d.text && c.why !== 'extras')));
       sfx('win');
       confetti();
@@ -1201,8 +1212,9 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const left = Object.values(ans).filter((x) => x.auto).length;
     const secs = Math.round((Date.now() - t0.current) / 1000);
     const rows = brought.reduce((n, x) => n + x.rows.length, 0);
+    madeIt.current = true;
     track('builder_done', { mode: 'journey', secs, asked: qs.length });
-    track('app_make', { stage: 'done', kind: 'journey', design: 'plan', secs, chars: (text || html).length, asked: qs.length, own, left, brought: rows, model: d.model || null, again: c.again ? 1 : 0 });
+    track('app_make', { stage: 'done', kind: 'journey', design: 'plan', secs, chars: (text || html).length, asked: qs.length, own, left, brought: rows, model: d.model || null, ...kindTold(d.model || (st ? st.sort : 'other')), again: c.again ? 1 : 0 });
     const placed = d.model ? brought : rows ? placeRows(text, cols, brought) : [];
     if (d.model) saveAppHtml(id, page);
     else savePlan(id, text);
@@ -1210,6 +1222,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     if (d.model) {
       saveAppFont(id, font ? font.id : '');
       saveAppAccent(id, accent || '');
+      write('app-kind:' + id, d.model || (st ? st.sort : 'other')); // which kind it is, for counting who comes back (lib/brings.ts); never the wish
     }
     if (STORE) saveLeft(id, [brief.left, c.left]);
     if (PAYS && payOn() && !un) write('app-reveal:' + id, qs.filter((x) => x.when === 'design' && x.id !== FOUND_Q.id).flatMap((x) => ans[x.id]?.picks || []).slice(0, 3));
@@ -1223,7 +1236,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     leaveBuild(); // it is saved: what was kept to go on from goes, here and on our server
     // Never quietly lost: the AI was asked for a place for them and gave none, twice.
     const none = () => placed || toast('This app has no list for what you put in, so that is not in it');
-    if (!NATIVE && un) return void (none(), un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true)));
+    if (un) return void (none(), un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true)));
     if (REVEAL) return void (none(), showIt(id, theirsIn(!d.model)));
     sfx('win');
     confetti();
@@ -1309,7 +1322,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           if (c.state !== 'done' || design.current.model || !c.text) return '';
           const text = withPicks(polish.current.html || c.text);
           const made = planMade(text);
-          return made.ok ? peekDoc(made.html, {}, undefined, brought.length ? placeRows(text, cols, brought) : null, made.font, undefined, !NATIVE && un ? un.PAGE : undefined) : '';
+          return made.ok ? peekDoc(made.html, {}, undefined, brought.length ? placeRows(text, cols, brought) : null, made.font, undefined, un ? un.PAGE : undefined) : '';
         }, [code.current.state, code.current.text, polish.current.html, named, accent, font, brought]) // eslint-disable-line react-hooks/exhaustive-deps
       : '';
 
@@ -1331,6 +1344,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   function fail(why: string, at: string) {
     if (ended.current) return;
     ended.current = true;
+    noApp.current = { why: why.startsWith('declined') || why === 'adult' ? 'refused' : why, at };
     stop.current.abort();
     // A wish turned down after it was taken on (rare: at the design or code step) is taken back off the server, never kept.
     if (keptWish.current) keep('stop', why.startsWith('declined') || why === 'adult' ? { data: { declined: true } } : { words: said, data: { at: 'failed at ' + at, why, secs: Math.round((Date.now() - t0.current) / 1000) } });
@@ -1363,6 +1377,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   // Tried again from the step that failed, with everything they had answered.
   const again = () => {
     ended.current = false;
+    noApp.current = null;
     stop.current = new AbortController();
     t0.current = Date.now();
     // What has come stays. Whatever else was under way was stopped together with the step that failed, so it is begun again too: a
@@ -1542,26 +1557,36 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const board = plan || lines.length ? onBoard(lines.map((say) => ({ say })), had) : { rows: [], done: 0, of: 0 };
     const again = c.again || (c.state === 'run' && c.tries > 1) || (pol.state === 'run' && pol.found.length > 0);
     const made = c.state === 'done' && d.state === 'done';
+    const way2 = WAITS === '2';
     const at = !made ? 'made' : pol.state === 'done' ? 'passed' : 'check';
     const script = scriptAt(c.text) >= 0;
+    // What they answered, each in once its words, or those of the example under it, are in what has been written, and all of them when the
+    // writing is over: it was written to them.
+    const adds = lines.filter((x) => x.startsWith('Adding: ')).map((x) => x.slice(8).toLowerCase()); // one of our own has the rest already
+    const come = way2 ? `${d.model ? '' : d.text}\n${c.text}`.toLowerCase() : '';
+    const picked = way2
+      ? [...qs.filter((x) => x.pick === 'many'), ...qs.filter((x) => x.pick === 'one')].flatMap((x) => (x.id === 'found-us' ? [] : (ans[x.id]?.picks || []).flatMap((p) => x.opts.filter((y) => y.l === p).map((y) => ({ word: y.i, name: shortName(y.l), done: made || (!!d.model && !adds.includes(y.l.toLowerCase())) || isIn(y.l, come) || isIn(y.eg, come) })))))
+          .filter((x, i, all) => !/^(yes|no|both|neither|maybe|not sure)\b/i.test(x.name) && all.findIndex((y) => y.name === x.name) === i) // a name that says nothing without its question
+      : [];
     // How long it usually is: the code of an app is about 52,000 letters and 350 of them come in a second (docs/notes/making-apps.md), so it is
     // said only while two minutes of it are still to come. That we go on when they leave: only when our server has said that it has this step.
     const long = !plan && !d.model && c.state === 'run' && c.tries < 2 && c.text.length < 10000;
     const holding = c.state === 'run' && Object.values(read<Record<string, { had?: true; gone?: true; at: number }>>('jobs-now', {}) || {}).some((x) => x.had && !x.gone && x.at >= c.t0 - 2000);
     return (
       <Uncover
-        way={WAITS === '2' ? '2' : '1'}
+        way={way2 ? '2' : '1'}
         id={tid.current}
         name={appName}
-        page={thumbEl(PAGE)}
+        page={thumbEl(PAGE) || (lookObj ? <LookPhone look={lookObj} name={appName} acc={appAcc} /> : null)}
         bg={appBg || '#fff1ec'}
         ink={appInk || '#1d1d1f'}
         acc={appAcc || '#ff5a3c'}
-        acc2={lookObj?.acc2 || appAcc || '#ff5a3c'}
         pct={pct}
         at={at}
-        parts={board.rows.slice(0, board.done).filter((x) => !x.off).map((x) => rowWords(x.say.replace(/^(Adding: |Putting in )/, '')))}
+        parts={(at === 'passed' ? board.rows : board.rows.slice(0, board.done)).filter((x) => !x.off).map((x) => rowWords(x.say.replace(/^(Adding: |Putting in )/, '')))}
         had={had}
+        of={board.rows.filter((x) => !x.off).length}
+        answers={picked}
         say={cut ? NO_SIGNAL : again ? 'Putting one thing right' : d.state !== 'done' ? 'Drawing its look' : at === 'check' ? 'Checking every button' : at === 'passed' ? 'Opening it' : ''}
         facts={[...(long ? ['Usually 2 to 3 minutes'] : []), ...(holding && (long || c.text.length < 30000) ? ['You can leave. We keep making it.'] : [])]}
         steps={
@@ -1807,33 +1832,6 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         </Slab>
       </div>
     );
-  } else if (accent === undefined && lookObj) {
-    // Its colour: the look's own accent, or one of five more as bright, shown on the same little phone as the looks.
-    body = (
-      <div className="jn-q">
-        <h2 className="jn-ask">Pick its colour</h2>
-        <div className="jn-looks six">
-          {accentsFor(lookObj.acc, lookObj.bg).map((x, i) => (
-            <LookCard
-              key={x.hex}
-              look={{ ...lookObj, name: x.name, line: '', acc: x.hex }}
-              on={false}
-              onPick={() => (sfx('pick'), track('app_journey', { step: 'colour', n: i }), setAccent(i === 0 ? null : x.hex))}
-            />
-          ))}
-        </div>
-      </div>
-    );
-    foot = (
-      <div className="jn-foot bar">
-        <IconBtn label="Back" sound="back" onClick={() => setFont(undefined)}>
-          <I.back />
-        </IconBtn>
-        <Slab size="lg" onClick={() => (track('app_journey', { step: 'colour', n: 0 }), setAccent(null))}>
-          Keep its own
-        </Slab>
-      </div>
-    );
   } else if (named === undefined) {
     // Its name: the AI's, three more, or their own. Set in the font they picked, in the colour they picked.
     const names = [brief.name || 'My app', ...brief.alt].slice(0, 4);
@@ -1857,7 +1855,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     );
     foot = (
       <div className="jn-foot bar">
-        <IconBtn label="Back" sound="back" onClick={() => (st && !st.font && !st.colour ? setAt(qs.length) : lookObj && (!st || st.colour) ? setAccent(undefined) : setFont(undefined))}>
+        <IconBtn label="Back" sound="back" onClick={() => (st && !st.font ? setAt(qs.length) : setFont(undefined))}>
           <I.back />
         </IconBtn>
         <button type="button" className="jn-typebar" onClick={() => setTyping('name')}>
@@ -1956,12 +1954,12 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         ]);
     const shown = steps ? steps.length : Math.min(going.length, 2 + (d.model ? Math.floor((Date.now() - c.t0) / 1500) : Math.floor(c.text.length / 2600)));
     // One of our own apps with nothing to add is open in the same moment: then there is no wait to show.
-    const atOnce = !NATIVE && !!un && !!d.model && c.state === 'done' && !c.text && !c.why;
+    const atOnce = !!un && !!d.model && c.state === 'done' && !c.text && !c.why;
     waiting = !atOnce;
     if (DESIGN === 'plan' && !waited.current.from) waited.current = { from: Date.now(), game: c.state === 'run' && !d.model };
     if (!since.current && waiting) since.current = Date.now();
     const now = going[Math.max(0, shown - 1)];
-    body = atOnce ? <div className="jn-q" /> : !NATIVE && un ? uncovering(un, going, !!steps) : WAIT ? boardWait(going, !!steps) : (
+    body = atOnce ? <div className="jn-q" /> : un ? uncovering(un, going, !!steps) : WAIT ? boardWait(going, !!steps) : (
       <div className="jn-q jn-wait">
         <div className="jn-wait-head">
           <h2 className="jn-ask">{(c.state === 'done' ? 'Opening ' : BUILDING) + appName}</h2>

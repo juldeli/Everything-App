@@ -1,42 +1,46 @@
-// The library matched to real screens (?lib=1|2|3 on the web link, 23 December 2026; LIB in src/config.ts). Julian: "It really needs to be reworked. It
-// doesn't look clean at all", and he has asked us to stop inventing and to match one real screen "spacing, sizes, layout and movement piece by piece".
-//   1  Apple Journal's feed ("All Entries"), and under it Apple Music's row of picks
-//   2  Flighty: the last app over the whole top, a sheet over it with the others, and Disney+'s one large card
-//   3  Apple TV: one app at a time, and Airbnb's two across
-// The numbers and what differs from them, with the reason, are in docs/notes/our-screens.md, "The library matched to a real screen". Layout and
-// movement are taken from them, never a picture, a name, a colour or a word.
+// The library's other looks, and the way every card turns into its app and back (23 December 2026).
 //
-// What works stays as it was and is shared with the library everybody has (Home.tsx): opening, holding, removing, renaming, the ranker, the bar.
-// New here are the picture on a card (lib/cuts.ts), the line under a name (lib/fact.ts), and the way a card turns into its app and back: `Stage`, which
-// App.tsx puts up in place of both screens. It keeps the library under an open app, so the app grows out of its card and goes back into it, can be
-// caught on the way with a finger, and only place, size and see-through ever change.
+// `Stage` is everybody's: App.tsx puts it up in place of the library and of an open app. An app grows out of the picture on its card and goes back into it,
+// can be caught on the way with a finger, and only place, size and see-through ever change.
+//
+// The looks are picked with the button beside You (LookButton in Home.tsx), from three apps on. The one everybody starts with is Home.tsx's own.
+//   1  Pictures: Apple Journal's feed ("All Entries")
+//   2  Latest: Flighty, the last app over the whole top, a sheet over it with the others
+//   3  Full page: Apple TV, one app at a time
+//   4  List: a plain list
+// Julian asked us to stop inventing and to match one real screen "spacing, sizes, layout and movement piece by piece". The numbers and what differs from
+// them, with the reason, are in docs/notes/our-screens.md, "The library's looks". Layout and movement are taken from them, never a picture, a name, a
+// colour or a word.
+//
+// What works is shared with the look everybody starts with (Home.tsx): holding, removing, renaming, Make another, the bar. New here are the picture on a card
+// (lib/cuts.ts) and the line under a name (lib/fact.ts).
 import '../lib2.css';
-import { MotionConfig, motion, useDragControls } from 'motion/react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig, animate, motion, useDragControls, useMotionValue } from 'motion/react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { LIB } from '../config';
-import type { Card } from '../lib/rank';
 import { CUT, CUT_S } from '../lib/cuts';
 import { factOf, openedOf } from '../lib/fact';
-import { drawn, useKept } from '../lib/plans';
+import { drawn, keptAs, useKept } from '../lib/plans';
 import { go, moveYourself, moves, movingOn, type Route, useSettled } from '../lib/router';
 import { useHidden } from '../lib/report';
 import { sfx } from '../lib/sound';
-import { markOf, sigOf, useStill } from '../lib/still';
+import { PEEK_TOP, markOf, sigOf, stillNow, useStill } from '../lib/still';
 import { read, useStore, write } from '../lib/store';
+import { getTools } from '../lib/tools';
 import { modelIdOf } from '../lib/tour';
 import { cx } from '../lib/util';
 import { StillFrame } from '../pieces/Still';
-import { MODEL_CARD, isModel } from '../lib/models';
+import { isModel } from '../lib/models';
 import type { Tool } from '../recipe/types';
 import { Blob } from '../ui/kit';
-import { AnimName, AppPeek, HID, Home, HoldMenu, MakeBar, ProfileIcon, askHold, cap, drawLibrary, useCards, useHold, useIdeas, useLook } from './Home';
+import { AnimName, AnotherRow, AppPeek, CardOptions, HID, Home, HoldMenu, LibFoot, LibTop, type LibLook, PEEK_W, askHold, drawLibrary, markStyle, useCards, useFirstPlans, useHold, useLib, useLook } from './Home';
 import { useCalmFrame } from './Journey';
 import { LockMark, PlanLine } from './Locked';
 import { ToolHost } from './ToolHost';
 
 const NONE: Record<string, unknown> = {};
 const OPENED = 'lib-opened'; // when each app was last opened, on this phone only: the line under its name says it
+const Which = createContext<LibLook>('1'); // the look that is drawn
 const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- the picture on a card ----------
@@ -114,14 +118,7 @@ export function Shot({ tool, size = CUT, soon, clear }: { tool: Tool; size?: { w
   );
 }
 
-/** The picture's own colour over the whole window while a card turns into its app: what fades is one whole sheet, never a picture with a strip of the app on
- *  either side of it. It is the window's, not the page's, so its colours run from edge to edge and are the card's own when it lands. */
-function Coat({ tool }: { tool: Tool }) {
-  const { still } = useShot(tool);
-  const look = useLook(tool);
-  return <i className="lb-coat" style={{ background: look.app ? still?.bg || look.bg : undefined }} />;
-}
-
+const poster = (key: string): string => `${import.meta.env.BASE_URL}posters/${key}`;
 const fills = (page: string): boolean => page.includes('[data-lb-on]{overflow:hidden!important;position:fixed'); // a card of the app's own, to the picture's edges
 // See-through. (A frame whose page and whose place disagree about dark mode is painted solid by the browser: both say light, here and in lib2.css.)
 const bare = (page: string): string => page.replace(/html,body\{background:[^}]*\}/, 'html{color-scheme:light!important}html,body{background:transparent!important}');
@@ -161,16 +158,17 @@ function Tall({ tool, soon }: { tool: Tool; soon?: boolean }) {
 }
 
 /** Takes the pictures that are out of date, one app at a time, unseen, once nothing moves: the app runs for a moment with what is saved in it and is asked
- *  for its picture (AppPeek in Home.tsx, as for the library everybody has). While an app is open its own picture is taken again a moment after something
- *  was saved in it, so the card it goes back into has it already. */
-function Taker({ tools }: { tools: Tool[] }) {
+ *  for its picture (AppPeek in Home.tsx). While an app is open (`open`) its own picture is taken again a moment after something was saved in it, so the card
+ *  it goes back into has it already. */
+function Taker({ tools, open }: { tools: Tool[]; open: boolean }) {
   const settled = useSettled();
   const [old, setOld] = useState<Record<string, string>>({}); // what is saved in each app whose picture is of something else
+  const last = useRef(0); // when one was last begun: an app that saves every second (a timer) is not run again every second
   const next = settled ? tools.find((t) => old[t.id]) : undefined;
   return (
     <>
       {settled && tools.map((t) => t.def === 'app' && <Watch key={t.id} tool={t} onOld={(sig) => setOld((o) => (sig && (o[t.id] || '').replace(/~+$/, '') === sig ? o : { ...o, [t.id]: sig }))} />)}
-      {next && <Take key={next.id + old[next.id]} tool={next} onLate={() => setOld((o) => ({ ...o, [next.id]: (o[next.id] || '').endsWith('~~') ? '' : o[next.id] + '~' }))} />}
+      {next && <Take key={next.id + old[next.id]} tool={next} open={open} last={last} onLate={() => setOld((o) => ({ ...o, [next.id]: (o[next.id] || '').endsWith('~~') ? '' : o[next.id] + '~' }))} />}
     </>
   );
 }
@@ -183,18 +181,19 @@ function Watch({ tool, onOld }: { tool: Tool; onOld: (sig: string) => void }) {
   }, [still, data, off]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
-function Take({ tool, onLate }: { tool: Tool; onLate: () => void }) {
+function Take({ tool, open, last, onLate }: { tool: Tool; open: boolean; last: { current: number }; onLate: () => void }) {
   const { still } = useShot(tool);
   const [on, setOn] = useState(false);
   useEffect(() => {
     // A moment after the last thing was saved, so that somebody who is in the middle of something has the whole phone to themselves.
-    const t = window.setTimeout(() => setOn(true), still ? 900 : 60);
-    const late = window.setTimeout(onLate, 9000); // it never answered: again, three times in all, and then not before they come back
+    const wait = open && Date.now() - last.current < 8000 ? 4000 : still ? 900 : open ? 2500 : 60;
+    const t = window.setTimeout(() => ((last.current = Date.now()), setOn(true)), wait);
+    const late = window.setTimeout(onLate, 9000 + wait); // it never answered: again, three times in all, and then not before they come back
     return () => (window.clearTimeout(t), window.clearTimeout(late));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return on ? (
     <div className="ap-sit" aria-hidden="true">
-      <AppPeek tool={tool} n={0} />
+      <AppPeek tool={tool} n={0} unseen={open} />
     </div>
   ) : null;
 }
@@ -222,6 +221,7 @@ const openApp = (tool: Tool): void => {
 
 /** One app. `kind`: the wide card with its picture over its name, or the low one of a long library with the picture on the left. */
 function AppCard({ tool, kind, n }: { tool: Tool; kind: 'wide' | 'low' | 'row' | 'tile' | 'full'; n: number }) {
+  const lib = useContext(Which);
   const hidden = useHidden(tool.id);
   const fact = useFact(tool);
   const ref = useRef<HTMLDivElement>(null);
@@ -233,11 +233,7 @@ function AppCard({ tool, kind, n }: { tool: Tool; kind: 'wide' | 'low' | 'row' |
       className={cx('lb-card', 'is-' + kind, hidden && 'is-hid')}
       data-tid={tool.id}
       {...hold}
-      onPointerDown={(e) => {
-        if ((e.target as Element).closest('.lb-dots')) return;
-        hold.onPointerDown(e);
-        warm(tool.id, e.nativeEvent);
-      }}
+      onPointerDown={(e) => void ((e.target as Element).closest('.lb-dots') || hold.onPointerDown(e))}
     >
       <button type="button" className="lb-open" onClick={() => openApp(tool)} aria-label={`Open ${tool.name}. ${line}`}>
         {kind === 'full' ? (
@@ -256,7 +252,7 @@ function AppCard({ tool, kind, n }: { tool: Tool; kind: 'wide' | 'low' | 'row' |
         </span>
         <LockMark id={tool.id} /> {/* PAY: only on a locked one */}
       </button>
-      {(kind !== 'tile' || LIB === '3') && (
+      {(kind !== 'tile' || lib === '3') && (
         <button type="button" className="lb-dots" aria-label={'More for ' + tool.name} onClick={() => ref.current && askHold({ tool, rect: ref.current.getBoundingClientRect(), kind: 'ban' })}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
             <circle cx="5.6" cy="12" r="1.9" />
@@ -269,127 +265,36 @@ function AppCard({ tool, kind, n }: { tool: Tool; kind: 'wide' | 'low' | 'row' |
   );
 }
 
-// ---------- Make another ----------
-
-// A poster's name has two lines at most and one size, as the model's have. Words that need more give way to the app's plain name; what is asked for,
-// and what VoiceOver says, stay the idea's own words.
-const SHORT: Record<string, string> = { grumpy: 'Grumpy weather', zombies: 'Running from zombies', sleepy: 'Sleep tracker with animals' };
-// A small line over the name: what it does, in four words at most. Two sizes on a card, as the model sets them.
-const SAYS: Record<string, string> = {
-  'kit-calories': 'What you eat, counted',
-  'kit-meals': 'Your week of dinners',
-  'kit-workouts': 'Sets, weights and rests',
-  'kit-running': 'Runs, week by week',
-  'zombies': 'Run or be caught',
-  'kit-intervals': 'Work, rest, repeat',
-  'kit-weight': 'The trend, not the day',
-  'kit-fasting': 'Hours since you ate',
-  'kit-water': 'Every glass, all day',
-  'kit-skincare': 'Each step in order',
-  'kit-periods': 'What to expect, when',
-  'walk': 'Every walk moves you',
-  'kit-sleep': 'How long you slept',
-  'sleepy': 'They sleep when you do',
-  'kit-journal': 'How each day felt',
-  'kit-meditate': 'A few quiet minutes',
-  'kit-habits': 'Small things, every day',
-  'kit-quit': 'Every day without it',
-  'kit-flashcards': 'Learn a few a day',
-  'kit-focus': 'One thing at a time',
-  'cat1': 'Study while it naps',
-  'kit-revision': 'Every exam, planned',
-  'kit-budget': 'What is left this month',
-  'kit-savings': 'Watch it fill up',
-  'kit-subs': 'What renews, and when',
-  'kit-split': 'Who owes whom',
-  'kit-shopping': 'Sorted by aisle',
-  'kit-chores': 'Stars for jobs done',
-  'kit-baby': 'Feeds, naps and nappies',
-  'kit-pregnancy': 'Week by week',
-  'kit-todo': 'Today, then the rest',
-  'kit-planner': 'Your day, hour by hour',
-  'kit-brief': 'Your day at a glance',
-  'grumpy': 'Rain, with complaints',
-  'kit-countdown': 'Days, hours, minutes',
-  'kit-books': 'What you read, kept',
-  'kit-golf': 'Every hole, every round',
-  'game-hoop': 'Tap to stay up',
-};
-function Title({ card }: { card: Card }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [plain, setPlain] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const look = () => el && el.scrollHeight > el.clientHeight + 2 && setPlain(true);
-    look();
-    document.fonts?.ready.then(look).catch(() => undefined);
-    window.addEventListener('resize', look); // and when the phone's text has grown
-    return () => window.removeEventListener('resize', look);
-  }, [card.words]);
-  const name = SHORT[card.key] || (card.model ? MODEL_CARD[card.model].name : '') || card.words;
+/** One app in the plain list: its mark, its name and its one true line. */
+function Line({ tool }: { tool: Tool }) {
+  const look = useLook(tool);
+  const hidden = useHidden(tool.id);
+  const fact = useFact(tool);
+  const hold = useHold(tool, 'ban');
+  const line = hidden ? HID : fact;
   return (
-    <span className="lb-words">
-      {SAYS[card.key] && <span className="lb-says">{SAYS[card.key]}</span>}
-      <span className="lb-title" ref={ref}>
-        {cap(plain ? name : card.words)}
+    <button type="button" className={cx('lb-line', hidden && 'is-hid')} data-tid={tool.id} {...hold} onClick={() => openApp(tool)} aria-label={`Open ${tool.name}. ${line}`}>
+      {look.app ? (
+        <span className="lb-mk h-mk" style={markStyle(look.acc)} aria-hidden="true">
+          <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
+            {look.mark}
+            <i />
+          </span>
+        </span>
+      ) : (
+        <span className="lb-mk" data-hue={tool.look.hue || undefined} aria-hidden="true">
+          <Blob emoji={tool.look.emoji} hue={tool.look.hue} shape={tool.look.shape} size={36} />
+        </span>
+      )}
+      <span className="lb-text">
+        <span className="lb-name">
+          <AnimName text={tool.name} />
+        </span>
+        <span className="lb-fact">{line}</span>
       </span>
-    </span>
+      <LockMark id={tool.id} /> {/* PAY: only on a locked one */}
+    </button>
   );
-}
-const poster = (key: string): string => `${import.meta.env.BASE_URL}posters/${key}`;
-
-/** Suggestions for one person, in one row that swipes. The card at the margin plays, once it has stood there a moment; the others are still. */
-function Picks({ picks }: { picks: Card[] }) {
-  const list = useRef<HTMLDivElement>(null);
-  const open = useIdeas(picks, 1, list);
-  const [at, setAt] = useState(0);
-  const [seen, setSeen] = useState(false);
-  const [films] = useState(() => !calm());
-  useEffect(() => {
-    const row = list.current;
-    if (!row) return;
-    let t = 0;
-    const look = () => {
-      window.clearTimeout(t);
-      t = window.setTimeout(() => {
-        const step = row.children.length > 1 ? (row.children[1] as HTMLElement).offsetLeft - (row.children[0] as HTMLElement).offsetLeft : 1;
-        setAt(Math.max(0, Math.min(picks.length - 1, Math.round(row.scrollLeft / step))));
-      }, 90);
-    };
-    row.addEventListener('scroll', look, { passive: true });
-    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => setSeen(es[es.length - 1].isIntersecting), { threshold: 0.5 }) : null;
-    io?.observe(row);
-    return () => (row.removeEventListener('scroll', look), window.clearTimeout(t), io?.disconnect());
-  }, [picks.length]);
-  const settled = useSettled();
-  if (!picks.length) return null;
-  return (
-    <section className="lb-more" aria-labelledby="lb-more">
-      <h2 id="lb-more">Make another</h2>
-      <div className="lb-row" ref={list}>
-        {picks.map((e, i) => (
-          <button key={e.key} type="button" className={cx('lb-post', LIB === '3' && i > at + 1 && 'is-next')} data-key={e.key} aria-label={'Make: ' + e.words} onClick={() => open(e, i)}>
-            {/* Four pictures ahead of the one at the margin are loaded (a quick swipe passes two), and one film; the rest come as the row is swiped. */}
-            {i <= at + 4 && <img src={poster(e.key) + '.webp'} alt="" decoding="async" draggable={false} />}
-            {films && settled && seen && i === at && <Film key={e.key} src={poster(e.key) + '.mp4'} />}
-            <span className="lb-dusk" />
-            <Title card={e} />
-            <span className="lb-plus" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** A poster that moves, over its own first picture, from the moment it can: until then, and where it may not play, the picture stands. */
-function Film({ src }: { src: string }) {
-  const [on, setOn] = useState(false);
-  return <video className={cx('lb-film', on && 'is-on')} src={src} muted playsInline autoPlay loop preload="auto" disablePictureInPicture tabIndex={-1} aria-hidden="true" onPlaying={() => setOn(true)} />;
 }
 
 // ---------- the library ----------
@@ -405,83 +310,83 @@ function useWide(all: Tool[], last: string): (id: string) => boolean {
   return (id) => !low.has(id);
 }
 
-function Lib2({ tools, ai }: { tools: Tool[]; ai: boolean }) {
+function Lib2({ tools, ai, look }: { tools: Tool[]; ai: boolean; look: LibLook }) {
   const lastId = useStore<string>('last-open', '');
   const newest = tools.slice().reverse();
   const last = newest.find((t) => t.id === lastId);
   const all = last ? [last, ...newest.filter((t) => t !== last)] : newest;
   useCalmFrame();
-  const picks = useCards(tools, ai).slice(0, 10);
+  useFirstPlans(all);
+  const cards = useCards(tools, ai);
   const wide = useWide(all, lastId);
-  const top = (
-    <div className="h-top">
-      <button type="button" className="h-brand h-brandbtn" aria-label="Make a new app" onClick={() => (sfx('tap'), go('start'))}>
-        Everything
-        <i aria-hidden="true" />
-      </button>
-      <button type="button" className="h-lib" aria-label="You and settings" title="You and settings" onClick={() => go('you')}>
-        <span>
-          <ProfileIcon />
-        </span>
-      </button>
-    </div>
-  );
+  const top = <LibTop n={tools.length} />;
   const plan = <PlanLine />; // PAY: one line, only when there is something to know about the plan
+  const another = <AnotherRow picks={cards} tools={all} />;
   return (
-    <div className={cx('scr h-v2 h-lib2 lb', 'v' + LIB)}>
-      <div className="scr-body lb-scroll" onScroll={(e) => e.currentTarget.parentElement?.toggleAttribute('data-down', e.currentTarget.scrollTop > (LIB === '1' ? 6 : e.currentTarget.clientHeight * (LIB === '2' ? 0.34 : 0.72)))}>
-        {LIB === '2' ? (
-          <>
-            {/* The one opened last, over the whole top; it is the first in the list on the sheet as well, which is how it is named and held. */}
-            <div className="lb-hero" data-hero={all[0].id} onPointerDown={(e) => warm(all[0].id, e.nativeEvent)} onClick={() => openApp(all[0])} aria-hidden="true">
-              <Tall tool={all[0]} soon />
-            </div>
-            <div className="lb-sheet">
+    <Which.Provider value={look}>
+      <div className={cx('scr h-v2 h-lib2 lb', 'v' + look)}>
+        <div className="scr-body lb-scroll" onScroll={(e) => e.currentTarget.parentElement?.toggleAttribute('data-down', e.currentTarget.scrollTop > (look === '2' ? e.currentTarget.clientHeight * 0.34 : look === '3' ? e.currentTarget.clientHeight * 0.72 : 6))}>
+          {look === '2' ? (
+            <>
+              {/* The one opened last, over the whole top; it is the first in the list on the sheet as well, which is how it is named and held. */}
+              <div className="lb-hero" data-hero={all[0].id} onClick={() => openApp(all[0])} aria-hidden="true">
+                <Tall tool={all[0]} soon />
+              </div>
+              <div className="lb-sheet">
+                {top}
+                {plan}
+                {all.map((t, i) => (
+                  <AppCard key={t.id} tool={t} n={i} kind="row" />
+                ))}
+                {another}
+              </div>
+            </>
+          ) : look === '3' ? (
+            <>
+              {top}
+              <div className="lb-pages" onScroll={(e) => here(e.currentTarget)}>
+                {all.slice(0, 8).map((t, i) => (
+                  <AppCard key={t.id} tool={t} n={i} kind="full" />
+                ))}
+              </div>
+              {plan}
+              {all.length > 1 && (
+                <section className="lb-more lb-yours" aria-labelledby="lb-yours">
+                  <h2 id="lb-yours">Your apps</h2>
+                  <div className="lb-row">
+                    {all.map((t, i) => (
+                      <AppCard key={t.id} tool={t} n={i} kind="tile" />
+                    ))}
+                  </div>
+                </section>
+              )}
+              {another}
+            </>
+          ) : look === '4' ? (
+            <>
+              {top}
+              {plan}
+              <div className="lb-list">
+                {all.flatMap((t) => [<Line key={t.id} tool={t} />, <CardOptions key={t.id + '-o'} tool={t} />])}
+              </div>
+              {another}
+            </>
+          ) : (
+            <>
               {top}
               {plan}
               {all.map((t, i) => (
-                <AppCard key={t.id} tool={t} n={i} kind="row" />
+                <AppCard key={t.id} tool={t} n={i} kind={wide(t.id) ? 'wide' : 'low'} />
               ))}
-              <Picks picks={picks} />
-            </div>
-          </>
-        ) : LIB === '3' ? (
-          <>
-            {top}
-            <div className="lb-pages" onScroll={(e) => here(e.currentTarget)}>
-              {all.slice(0, 8).map((t, i) => (
-                <AppCard key={t.id} tool={t} n={i} kind="full" />
-              ))}
-            </div>
-            {plan}
-            {all.length > 1 && (
-              <section className="lb-more lb-yours" aria-labelledby="lb-yours">
-                <h2 id="lb-yours">Your apps</h2>
-                <div className="lb-row">
-                  {all.map((t, i) => (
-                    <AppCard key={t.id} tool={t} n={i} kind="tile" />
-                  ))}
-                </div>
-              </section>
-            )}
-            <Picks picks={picks} />
-          </>
-        ) : (
-          <>
-            {top}
-            {plan}
-            {all.map((t, i) => (
-              <AppCard key={t.id} tool={t} n={i} kind={wide(t.id) ? 'wide' : 'low'} />
-            ))}
-            <Picks picks={picks} />
-          </>
-        )}
+              {another}
+            </>
+          )}
+        </div>
+        <HoldMenu />
+        <div className="lb-veil" aria-hidden="true" />
+        <LibFoot ai={ai} />
       </div>
-      <Taker tools={all} />
-      <HoldMenu />
-      <div className="lb-veil" aria-hidden="true" />
-      <div className="scr-foot h-foot">{ai && <MakeBar />}</div>
-    </div>
+    </Which.Provider>
   );
 }
 drawLibrary(Lib2);
@@ -490,42 +395,34 @@ drawLibrary(Lib2);
 //
 // The move is not ours (Julian, 23 December: no animation is written from scratch). It is the layout move of Motion for React, version 15.0.3, MIT,
 // github.com/motiondivision/motion, "Layout animations": a thing is put where it belongs, and the library measures it before and after and moves it there
-// by its transform alone, with what is inside and its corners kept in shape. The page of an app is one such thing: in its card it is as wide as the
-// picture and cut to the picture's height, open it is the whole screen. The spring is Motion's own as well, half a second and no bounce, which is the
+// by its transform alone, with what is inside and its corners kept in shape. The page of an app is one such thing: in its card it is as small as the picture
+// there and cut to its edges, open it is the whole screen. The spring is Motion's own as well, half a second and no bounce, which is the
 // one Apple's apps have when nobody says otherwise (SwiftUI, interpolatingSpring(duration: 0.5, bounce: 0)). Pulling an app down by its bar is the
 // library's `drag`, as in its own example of the App Store's cards. Asked to go back on the way there it turns round where it is.
+//
+// **No number of the app is ever seen twice** (Julian, 23 December: "the numbers show double for a moment halfway"). Over the page lies a cover with the card's
+// picture. The two are never see-through over each other:
+//   a phone on a card   its picture is of the very page that comes, laid out a little narrower. The page's main thing is kept in one place, at one size, in both
+//                       (`at` in lib/still.ts), and the cover goes in one frame, as soon as the page under it is drawn.
+//   a cut-out picture   goes on its own colour first, and then the colour goes (Material's "fade through": one is gone before the other comes).
 const SPRING = { type: 'spring', visualDuration: 0.5, bounce: 0 } as const;
-const CORNER = 12; // the corner of a card's picture
-
-// A finger on a card gets the picture that will grow ready under it, a moment before it lets go.
-let ready: ((id: string) => void) | null = null;
-function warm(id: string, from: PointerEvent): void {
-  const t = window.setTimeout(() => ready?.(id), 50);
-  const stop = (e: PointerEvent) => {
-    if (e.type === 'pointermove' && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) < 8) return;
-    window.clearTimeout(t);
-    if (e.type !== 'pointerup') ready?.(''); // it was a scroll
-    window.removeEventListener('pointermove', stop);
-    window.removeEventListener('pointerup', stop);
-    window.removeEventListener('pointercancel', stop);
-  };
-  window.addEventListener('pointermove', stop);
-  window.addEventListener('pointerup', stop);
-  window.addEventListener('pointercancel', stop);
-}
+const CURVE = [{ duration: 0.12, ease: 'linear' }, { duration: 0.42, ease: 'easeIn' }] as const; // its corners: round until it is nearly there, and round again at once
+const OFF = 50; // the cover goes this long after the app has left its card
+const ON = 130; // and is back this long after the app has set off for it
 
 let stages = 0;
 let letGo: (() => void) | null = null; // the router's "something is moving", while it is this
+let start: ((id: string, open: boolean) => boolean) | null = null; // the Stage that is up: is there a card to come out of, or to go back into? It gets ready as it answers
 const home = (x: string[]): boolean => !x[0] || x[0] === 'x';
 moveYourself((from, to) => {
-  const ours = stages > 0 && moves() && !document.hidden && !calm() && ((home(from) && to[0] === 't') || (from[0] === 't' && home(to)));
-  if (ours) {
-    const was = letGo;
-    letGo = movingOn();
-    was?.();
-    if (to[0] === 't') ready?.(to[1] || ''); // it stands over its card before the app's screen is put up
-  }
-  return ours;
+  if (!stages || !moves() || document.hidden || calm()) return false;
+  const open = home(from) && to[0] === 't';
+  if (!open && !(from[0] === 't' && home(to))) return false;
+  if (!start?.((open ? to[1] : from[1]) || '', open)) return false; // nothing to grow out of: the browser moves the two pages (moves.css)
+  const was = letGo;
+  letGo = movingOn();
+  was?.();
+  return true;
 });
 const landed = (): void => {
   const f = letGo;
@@ -533,8 +430,40 @@ const landed = (): void => {
   f?.();
 };
 
-/** Where the picture on the card is, how large the screen is, and which piece of the app's page stands there. */
-type Spot = { x: number; y: number; w: number; h: number; W: number; H: number; top: number };
+/** `x`, `y`, `w`, `h`: the piece of the card's picture that is on the screen, and its corners. `X`, `Y`, `s`: where the app's whole page would lie, and how small,
+ *  for its main thing to stand on the picture's. `on`: the picture on the page, in the page's own points (a cut-out one: its height, its top, and whether it is laid out for a large place). */
+type Spot = { x: number; y: number; w: number; h: number; round: number[]; W: number; H: number; X: number; Y: number; s: number; kind: 'page' | 'pic' | 'mark' | 'none'; on: { x: number; y: number; k: number } };
+const NOTHING = [0, 0, 0, 0];
+
+/** What lies over the app's page as it leaves its card and as it comes back: the picture that is on the card. */
+function Picture({ tool, spot }: { tool: Tool; spot: Spot }) {
+  const { still } = useShot(tool);
+  const look = useLook(tool);
+  const [page] = useState(still?.card || '');
+  if (spot.kind === 'mark')
+    return look.app ? (
+      <span className="lb-mk2 h-mk" style={{ ...markStyle(look.acc), width: spot.W, height: spot.W }}>
+        <span className="h-icon2-mark" style={{ fontFamily: look.face, fontSize: spot.W * 0.5 }}>
+          {look.mark}
+          <i />
+        </span>
+      </span>
+    ) : null;
+  if (spot.kind === 'pic')
+    return (
+      <span className="lb-pic2" style={{ top: spot.on.y, height: spot.on.x }}>
+        <Shot tool={tool} size={spot.on.k ? CUT : CUT_S} clear />
+      </span>
+    );
+  return <StillFrame className="lb-card2" page={page} style={{ transform: `translate(${spot.on.x}px, ${spot.on.y}px) scale(${spot.on.k})` }} />;
+}
+/** Its own colour under the picture, over the whole window: what goes is one whole sheet, never a picture with a strip of the app on either side of it. It is
+ *  the window's, not the page's, so its colours run from edge to edge and are the card's own when it lands. */
+function Coat({ tool, kind }: { tool: Tool; kind: Spot['kind'] }) {
+  const { still } = useShot(tool);
+  const look = useLook(tool);
+  return <i className={cx('lb-coat', kind === 'mark' && look.app && 'h-mk')} style={kind === 'mark' ? (look.app ? markStyle(look.acc) : undefined) : { background: look.app ? (kind === 'page' ? still?.tint : still?.bg) || look.bg : undefined }} />;
+}
 
 export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   const want = tool?.id || '';
@@ -543,69 +472,183 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   const [open, setOpen] = useState(!!want); // where it belongs now: the whole screen, or its card
   const [spot, setSpot] = useState<Spot | null>(null);
   const [rest, setRest] = useState(true);
-  const [wait, setWait] = useState(false); // it is up, over its card, and not to be seen yet: its picture is not drawn
+  const [wait, setWait] = useState(false); // about to move: a picture it needs is not drawn yet
+  const [lib, setLib] = useState(false); // the library is put up under an open app: somebody is on the way back to it
+  const [at, setAt] = useState(want); // the address that has been taken in: a new one is not, on the first drawing after it changed
+  const [pull, setPull] = useState(false); // the app follows a finger, and the library is seen behind it
   const tools = useStore<Tool[]>('tools', NO_TOOLS);
+  const look = useLib(tools.length);
   if (want && want !== held) setHeld(want);
   const id = want || held || near.id;
   const shown = tools.find((t) => t.id === id);
   const root = useRef<HTMLDivElement>(null);
   const over = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLDivElement | null>(null);
   const grip = useDragControls();
+  const touched = useRef<Element | null>(null); // the card under the finger: the same app can stand in the library twice
+  const been = useRef(!!want); // it comes up behind an app: its cards are simply there, and do not rise into place
+  if (want) been.current = true;
+  const now = useRef({ want, held, open, rest, wait, spot });
+  now.current = { want, held, open, rest, wait, spot };
 
+  // ---------- where a card's picture is ----------
+  const picOf = (x: string): HTMLElement | null => {
+    const at = root.current?.querySelector('.lb-under');
+    if (!at || !x) return null;
+    const q = CSS.escape(x);
+    const all = [...at.querySelectorAll<HTMLElement>(`[data-hero="${q}"], [data-tid="${q}"]`)];
+    // Reported, switched off, locked: another page than the one on its card comes, or no picture stands there.
+    if (!all.length || all.some((c) => c.matches('.is-hid') || c.querySelector('.pl-lock, .h-peek-still'))) return null;
+    const card = all.find((c) => c === touched.current) || all[0];
+    return card.querySelector<HTMLElement>('.h-peek-screen, .lb-pic, .lb-mk');
+  };
+  const measure = (x: string): Spot | null => {
+    const el = picOf(x);
+    const box = root.current;
+    if (!el || !box) return null;
+    const b = box.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const st = box.querySelector<HTMLElement>('.lb-st')?.offsetHeight || 0;
+    const [W, H] = [b.width, b.height];
+    const phone = el.classList.contains('h-peek-screen');
+    // What of it is on the screen: a drawn phone goes on under its card's lower edge, and a card under the list's.
+    const edges = [b, ...(phone ? [el.closest('.h-ban')!.getBoundingClientRect(), el.closest('.h-bans')!.getBoundingClientRect()] : [])];
+    const [l, t, e, f] = [Math.max(r.left, ...edges.map((q) => q.left)), Math.max(r.top, ...edges.map((q) => q.top)), Math.min(r.right, ...edges.map((q) => q.right)), Math.min(r.bottom, ...edges.map((q) => q.bottom))];
+    if (e - l < Math.min(r.width * 0.6, 60) || f - t < Math.min(r.height, 36)) return null;
+    const c = getComputedStyle(el);
+    const curve = (v: string, cut: boolean) => (cut ? 0 : parseFloat(v) || 0);
+    const [top, foot] = [t > r.top + 1, f < r.bottom - 1];
+    const cut = { x: l - b.left, y: t - b.top, w: e - l, h: f - t, W, H, round: [curve(c.borderTopLeftRadius, top), curve(c.borderTopRightRadius, top), curve(c.borderBottomRightRadius, foot), curve(c.borderBottomLeftRadius, foot)] };
+    const [x0, y0] = [r.left - b.left, r.top - b.top];
+    const small = r.width / W;
+    if (el.classList.contains('lb-mk')) return { ...cut, X: x0, Y: y0, s: small, kind: 'mark', on: { x: 0, y: 0, k: 1 } };
+    if (!phone) {
+      // The piece of the app's page that stands where the picture is: the piece its best thing is in, so that the rest of the page comes round it.
+      const win = r.height / small;
+      const mid = parseFloat(el.querySelector<HTMLElement>('.lb-shot')?.dataset.mid || '') || 0;
+      const y = st + 60 + Math.max(0, Math.min(H - st - 60 - win, mid - win / 2));
+      return { ...cut, X: x0, Y: y0 - y * small, s: small, kind: 'pic', on: { x: r.height / small, y, k: r.width < 200 ? 0 : 1 } };
+    }
+    const still = stillNow(x, markOf(drawn(keptAs(x)), read<string | null>('app-font:' + x, null), read<string | null>('app-accent:' + x, null)));
+    if (!still) return { ...cut, X: x0, Y: y0, s: small, kind: 'none', on: { x: 0, y: 0, k: 1 } };
+    const k = r.width / PEEK_W;
+    const up = Math.max(PEEK_TOP, still.top);
+    const a = still.at;
+    const by = a ? Math.max(0.8, Math.min(1.35, a[2] / a[5])) : W / PEEK_W;
+    const s = k / by;
+    const X = a ? x0 + k * a[3] - s * a[0] : x0;
+    const Y = a ? y0 + k * (a[4] + up) - s * (st + 60 + a[1]) : y0 + k * up - s * (st + 60);
+    return { ...cut, X, Y, s, kind: 'page', on: { x: (x0 - X) / s, y: (y0 - Y) / s + up * by, k: by } };
+  };
+
+  // ---------- the cover ----------
+  const timers = useRef<number[]>([]);
+  const later = (ms: number, f: () => void) => void timers.current.push(window.setTimeout(f, ms));
+  const stopFade = useRef<() => void>(() => undefined);
+  const uncover = (off: boolean, ms: number) => {
+    stopFade.current();
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+    const el = cover.current;
+    const pic = el?.querySelector<HTMLElement>('.lb-fix'); // (never the one Motion moves: it writes that one's see-through itself, and the picture was back too soon)
+    const kind = now.current.spot?.kind;
+    if (!el || !pic) return;
+    if (kind === 'page') {
+      const go2 = (late = false) => {
+        const under = over.current?.querySelector('.ap-last');
+        if (off && !late && under && !drawnIn.current.has(under)) return void ((heard.current = () => go2()), later(400, () => go2(true))); // the page under it is not drawn yet
+        heard.current = () => undefined;
+        // Not to be seen, and yet drawn: one that was hidden came back empty for a frame, because a browser draws nothing of a sealed page that is hidden.
+        el.style.opacity = off ? '0.004' : '1';
+      };
+      return ms ? later(ms, go2) : go2(true);
+    }
+    if (!ms) {
+      el.style.opacity = pic.style.opacity = off ? '0' : '1';
+      return;
+    }
+    // Drawn by the same hand as the move itself, frame by frame: handed to the browser, a fade began up to a quarter of a second after it on a busy machine.
+    const fade = (e: HTMLElement, s: number) => {
+      const v = animate(+(e.style.opacity || 1), off ? 0 : 1, { duration: s, ease: 'linear', onUpdate: (o) => void (e.style.opacity = String(o)) });
+      stopFade.current = () => v.stop();
+    };
+    later(ms, () => fade(off ? pic : el, 0.06));
+    later(ms + 70, () => (stopFade.current(), ((off ? pic : el).style.opacity = off ? '0' : '1'), fade(off ? el : pic, 0.08)));
+  };
+
+  // ---------- getting ready ----------
+  // A finger on a card gets the picture that will grow ready under it, a moment before it lets go.
+  const stand = (x: string): boolean => {
+    if (now.current.want || now.current.held) return false; // on its way already
+    const at = x ? measure(x) : null;
+    const was = now.current.spot;
+    const same = !!was && !!at && JSON.stringify(was) === JSON.stringify(at);
+    flushSync(() => {
+      setNear((o) => (at && o.id === x && same ? o : { id: at ? x : '', n: o.n + 1 }));
+      if (at) setSpot(at);
+      setOpen(false);
+    });
+    return !!at;
+  };
+  const press = (e: React.PointerEvent) => {
+    const at = e.target as Element;
+    const card = at.closest<HTMLElement>('[data-tid], [data-hero]');
+    touched.current = card;
+    if (!card || at.closest('.lb-dots') || want || held || !moves() || calm()) return;
+    const x = card.dataset.tid || card.dataset.hero || '';
+    const from = e.nativeEvent;
+    const t = window.setTimeout(() => stand(x), 50);
+    const stop = (q: PointerEvent) => {
+      if (q.type === 'pointermove' && Math.hypot(q.clientX - from.clientX, q.clientY - from.clientY) < 8) return;
+      window.clearTimeout(t);
+      if (q.type !== 'pointerup') stand(''); // it was a scroll
+      for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) window.removeEventListener(k, stop);
+    };
+    for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) window.addEventListener(k, stop);
+  };
+  // A finger on the way home, or on the bar the app is pulled down by, gets the library ready under the app.
+  const put = useRef(0);
+  const under = () => {
+    window.clearTimeout(put.current);
+    setLib(true);
+    put.current = window.setTimeout(() => setLib(false), 1500); // it was only touched
+  };
   useEffect(() => {
     stages++;
-    ready = (x) => {
-      const now = busy.current;
-      if (now || (x && !root.current)) return; // on its way already
-      const at = x ? measure(x, false) : null;
-      const same = (s: Spot | null) => !!s && !!at && (Object.keys(at) as (keyof Spot)[]).every((k) => s[k] === at[k]);
-      flushSync(() => {
-        setNear((o) => (o.id === x && same(where.current) ? o : { id: x, n: o.n + 1 }));
-        if (at) setSpot(at);
-        setOpen(false);
-      });
+    start = (x, to) => {
+      const n = now.current;
+      if (to) return n.held === x || stand(x); // (`held`: on its way back into its card, it turns round)
+      if (!getTools().some((t) => t.id === x) || !root.current?.querySelector('.ap-hosted')) return false; // removed, or its page is not up
+      if (n.rest) {
+        touched.current = null;
+        if (read('last-open', '') !== x) write('last-open', x); // it is the first in the library
+        window.clearTimeout(put.current);
+        flushSync(() => setLib(true));
+        if (!measure(x)) return false;
+      }
+      return true;
     };
     return () => {
       stages--;
-      ready = null;
+      start = null;
+      window.clearTimeout(put.current);
+      timers.current.forEach((t) => window.clearTimeout(t));
       landed();
     };
-  }, []);
-
-  const where = useRef<Spot | null>(null);
-  where.current = spot;
-  const busy = useRef(false); // an app is up, or on its way
-  busy.current = !!held || !!want;
-  const measure = (x: string, out = true): Spot => {
-    const box = root.current!;
-    const b = box.getBoundingClientRect();
-    const pic = box.querySelector<HTMLElement>(`.lb-under [data-hero="${CSS.escape(x)}"] .lb-pic`) || box.querySelector<HTMLElement>(`.lb-under [data-tid="${CSS.escape(x)}"] .lb-pic`);
-    const r = pic?.getBoundingClientRect();
-    const st = box.querySelector<HTMLElement>('.lb-st')?.offsetHeight || 0;
-    const W = b.width;
-    const H = b.height;
-    const seen = pic && r && r.bottom > b.top + 20 && r.top < b.bottom - 60;
-    // No card to come out of (it was opened from somewhere else): out of the middle, as large as a card.
-    const at = seen ? { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height } : { x: 24, y: H * 0.3, w: W - 48, h: (W - 48) * 0.469 };
-    // The piece of the app's page that stands where the picture is: the piece its best thing is in, so that thing stays where it is and the rest of the
-    // page comes round it.
-    const win = (at.h * W) / at.w;
-    const mid = parseFloat(pic?.querySelector<HTMLElement>('.lb-shot')?.dataset.mid || '') || 0;
-    box.querySelectorAll('.lb-under .is-out').forEach((e) => e.classList.remove('is-out'));
-    if (seen && out) pic.classList.add('is-out');
-    return { ...at, W, H, top: st + 60 + Math.max(0, Math.min(H - st - 60 - win, mid - win / 2)) };
-  };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const end = (to: boolean) => {
+    window.clearTimeout(put.current);
+    setAt(now.current.want);
     setRest(true);
     setWait(false);
+    setLib(false);
+    setPull(false);
     if (to) {
-      // Under the open app, where nobody sees it, its card goes to the top.
-      write('last-open', want || held);
+      write('last-open', now.current.want || now.current.held);
       const all = read<Tool[]>('tools', NO_TOOLS);
-      write(OPENED, Object.fromEntries([...Object.entries(read<Record<string, number>>(OPENED, {})).filter(([k]) => all.some((t) => t.id === k)), [want || held, Date.now()]]));
+      write(OPENED, Object.fromEntries([...Object.entries(read<Record<string, number>>(OPENED, {})).filter(([k]) => all.some((t) => t.id === k)), [now.current.want || now.current.held, Date.now()]]));
     } else {
-      root.current?.querySelectorAll('.lb-under .is-out').forEach((e) => e.classList.remove('is-out'));
       setHeld('');
       setNear((o) => ({ id: '', n: o.n }));
     }
@@ -619,8 +662,8 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     was.current = want;
     if (before === want) return;
     const to = !!want;
-    // Moved by somebody else (the phone's own swipe, a browser that asks for less motion, a test), or removed, or from one app to another: simply there.
-    if (!letGo || (before && want) || !tools.some((t) => t.id === (want || before))) {
+    // Moved by somebody else (the phone's own swipe, a browser that asks for less motion, a test), or from one app to another: simply there.
+    if (!letGo || (before && want) || (wait && to !== open)) {
       setOpen(to);
       return void end(to);
     }
@@ -628,32 +671,50 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
       setOpen(to); // it had not begun
       return void end(to);
     }
-    if (!rest) return setOpen(to); // on its way already: it turns round
+    if (!rest) {
+      uncover(to, 1); // on its way already: it turns round
+      return setOpen(to);
+    }
     if (!to) {
-      root.current?.querySelectorAll('.lb-scroll, .lb-pages, .lb-yours .lb-row').forEach((e) => e.scrollTo({ left: 0, top: 0 })); // its card went to the top while it was open
+      root.current?.querySelectorAll('.lb-scroll, .lb-pages, .lb-row, .h-bans').forEach((e) => e.scrollTo({ left: 0, top: 0 }));
       setSpot(measure(before));
-      setRest(false);
-      return setOpen(false);
     }
     setWait(true);
     setRest(false);
   }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
-  // It stands over its card now. It starts as soon as its picture is there, which with a finger on the card it is; never later than seven frames.
+  // It starts as soon as what is needed is drawn, which with a finger there first it is; never later than nine frames. Opening: the picture on its card. Going
+  // back: that, and the pictures on the other cards.
+  const drawnIn = useRef(new WeakSet<Element>());
+  const heard = useRef<() => void>(() => undefined);
+  useLayoutEffect(() => {
+    const box = root.current;
+    if (!box) return;
+    const on = (e: Event) => void (e.target instanceof HTMLIFrameElement && (drawnIn.current.add(e.target), heard.current()));
+    box.addEventListener('load', on, true);
+    return () => box.removeEventListener('load', on, true);
+  }, []);
   useLayoutEffect(() => {
     if (!wait) return;
+    let frames = 0;
+    let over2 = false;
+    const go2 = (late: boolean) => {
+      const need = [...(root.current?.querySelectorAll('.lb-cover iframe' + (open ? ', .lb-under .h-peek-last, .lb-under .lb-page' : '')) || [])];
+      if (over2 || frames < 2 || (!late && need.some((e) => !drawnIn.current.has(e)))) return;
+      over2 = true;
+      const to = !open;
+      flushSync(() => {
+        if (!to) setSpot((s) => measure(want || held) || s);
+        setWait(false);
+        setOpen(to);
+      });
+      uncover(to, to ? OFF : ON);
+    };
+    heard.current = () => go2(false);
     // (Two frames, so that the library has seen where it stands before it is somewhere else.)
-    let f = requestAnimationFrame(() => (f = requestAnimationFrame(() => (seen ? start() : (go2 = true)))));
-    let seen = false;
-    let go2 = false;
-    // Its card's own picture goes out of sight in the very frame this one is seen: a moment earlier left the card white.
-    const start = () => (measure(want), flushSync(() => (setWait(false), setOpen(true))));
-    const there = () => ((seen = true), go2 && start());
-    const pic = over.current?.querySelector('.lb-cover iframe');
-    if (!pic || over.current?.querySelector('.lb-cover .lb-shot[data-up]')) seen = true;
-    else pic.addEventListener('load', there, { once: true });
-    const late = window.setTimeout(there, 110);
-    return () => (cancelAnimationFrame(f), pic?.removeEventListener('load', there), window.clearTimeout(late));
-  }, [wait]);
+    let f = requestAnimationFrame(() => ((frames = 1), (f = requestAnimationFrame(() => ((frames = 2), go2(false))))));
+    const late = window.setTimeout(() => ((frames = 2), go2(true)), 150);
+    return () => (cancelAnimationFrame(f), window.clearTimeout(late), void (heard.current = () => undefined));
+  }, [wait]); // eslint-disable-line react-hooks/exhaustive-deps
   // What is heavy may start once it is there to the eye: the last hair's breadth of a spring is nobody's to wait for.
   useEffect(() => {
     if (rest || wait) return;
@@ -662,19 +723,29 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     return () => (window.clearTimeout(t), window.clearTimeout(late));
   }, [rest, wait, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const dim = useMotionValue(open ? 0.28 : 0); // the library behind it
+  useEffect(() => {
+    if (rest) return dim.set(open && held ? 0.28 : 0);
+    const v = animate(dim, open ? 0.28 : 0, SPRING);
+    return () => v.stop();
+  }, [open, rest, held]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const back = () => (history.length > 1 ? history.back() : go(''));
-  const s0 = spot ? spot.w / spot.W : 1;
   const small = spot && !open ? spot : null;
-  const page = small ? { left: 0, top: -small.top * s0, width: small.w, height: small.H * s0 } : { left: 0, top: 0, width: '100%', height: '100%' };
-  const fix = small ? { width: small.W, height: small.H, transform: `scale(${s0})` } : undefined;
+  const page = small ? { left: small.X - small.x, top: small.Y - small.y, width: small.W * small.s, height: small.H * small.s } : { left: 0, top: 0, width: '100%', height: '100%' };
+  const fix = small ? { width: small.W, height: small.H, transform: `scale(${small.s})` } : undefined;
+  const [a, b, c, d] = small ? small.round : NOTHING;
+  const round = { borderTopLeftRadius: a, borderTopRightRadius: b, borderBottomRightRadius: c, borderBottomLeftRadius: d };
+  const away = !!want && rest && at === want; // the app is the whole screen
+  const pics = look === '1' || look === '2' || look === '3';
   return (
     <MotionConfig reducedMotion="user" transition={SPRING}>
       <div className="lb-stage" ref={root}>
         <i className="lb-st" aria-hidden="true" />
-        <div className="lb-under" inert={!!want && rest} data-off={want && rest ? '' : undefined}>
-          <Home />
+        <div className="lb-under" inert={away} data-off={away && !pull ? '' : undefined} data-quiet={been.current ? '' : undefined} onPointerDown={press}>
+          {(!away || lib) && <Home />}
         </div>
-        <motion.div className="lb-shade" initial={false} animate={{ opacity: open && held ? 0.28 : 0 }} aria-hidden="true" />
+        <motion.div className="lb-shade" style={{ opacity: dim }} aria-hidden="true" />
         {shown && (
           <motion.div
             className="lb-over"
@@ -682,10 +753,12 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
             ref={over}
             layout
             data-rest={rest && held ? '' : undefined}
-            data-wait={wait || !held ? '' : undefined}
+            data-wait={(wait && !open) || !held ? '' : undefined}
+            data-none={spot?.kind === 'none' && !rest ? '' : undefined}
             style={small ? { left: small.x, top: small.y, width: small.w, height: small.h } : { left: 0, top: 0, width: '100%', height: '100%' }}
-            initial={{ borderRadius: open ? 0 : CORNER }}
-            animate={{ borderRadius: open ? 0 : CORNER }}
+            initial={round}
+            animate={round}
+            transition={{ ...SPRING, borderTopLeftRadius: CURVE[+open], borderTopRightRadius: CURVE[+open], borderBottomRightRadius: CURVE[+open], borderBottomLeftRadius: CURVE[+open] }}
             onLayoutAnimationComplete={() => !rest && !wait && end(open)}
             drag="y"
             dragListener={false}
@@ -694,26 +767,44 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
             dragElastic={{ top: 0, bottom: 0.6 }}
             onPointerDown={(e) => {
               const at = e.target as Element;
-              if (rest && at.closest('.ap-hb') && !at.closest('button')) grip.start(e);
+              if (!rest || !at.closest('.ap-hb') || !moves() || calm()) return;
+              if (at.closest('.hb-home')) return under();
+              if (at.closest('button')) return;
+              under();
+              grip.start(e);
             }}
-            onDragEnd={(_e, x) => (x.offset.y > 90 || x.velocity.y > 500) && back()}
+            onDragStart={() => (window.clearTimeout(put.current), setPull(true))}
+            onDragEnd={(_e, x) => {
+              if (x.offset.y > 90 || x.velocity.y > 500) return back();
+              put.current = window.setTimeout(() => (setLib(false), setPull(false)), 700);
+            }}
           >
             <motion.div className="lb-page2" layout style={page}>
               <div className="lb-fix" style={fix}>{held && <ToolHost tool={shown} route={route} />}</div>
             </motion.div>
-            <motion.div className="lb-cover" initial={false} animate={{ opacity: open ? 0 : 1 }} transition={{ duration: 0.08, ease: 'linear', delay: open ? 0.05 : 0.13 }} aria-hidden="true">
-              <Coat tool={shown} />
-              <motion.div className="lb-page2" layout style={page}>
-                <div className="lb-fix" style={fix}>
-                  <span className="lb-pic2" style={{ top: spot ? spot.top : 119 }}>
-                    <Shot tool={shown} clear />
-                  </span>
-                </div>
-              </motion.div>
-            </motion.div>
+            {spot && spot.kind !== 'none' && !(rest && held) && (
+              <div
+                className="lb-cover"
+                aria-hidden="true"
+                ref={(e) => {
+                  if (e && e !== cover.current) {
+                    cover.current = e;
+                    if (now.current.open) uncover(true, 0); // going back: it is there, and not to be seen yet
+                  }
+                }}
+              >
+                <Coat tool={shown} kind={spot.kind} />
+                <motion.div className="lb-page2" layout style={page}>
+                  <div className="lb-fix" style={fix}>
+                    <Picture tool={shown} spot={spot} />
+                  </div>
+                </motion.div>
+              </div>
+            )}
           </motion.div>
         )}
       </div>
+      <Taker tools={away ? (tool && moves() ? [tool] : []) : pics ? tools : NO_TOOLS} open={away} />
     </MotionConfig>
   );
 }

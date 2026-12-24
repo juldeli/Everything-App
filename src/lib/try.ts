@@ -6,7 +6,7 @@
 //
 // Then what comes before paying is counted (22 December 2026, row 6.5 of tests/launch.md): one app and one change to it, each
 // once it has been made and is on the screen.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { aiAgreed } from './consent';
 import { ours } from './host';
 import { appHtml, prevHtml, send } from './make';
@@ -58,8 +58,9 @@ export function tryEnded(): void {
 const nothing = (): void => undefined;
 /** Runs the try for one app screen. The returned function is called by the frame on each save; `busy` says a sheet of
  * ours is open. The after-save wait starts again with every save, so it never cuts in while they are still typing
- * (review, 21 Dec), and every timer is cleared when they leave the app. */
-export function useTry(id: string, toolCount: number, busy: () => boolean, say: (t: string) => void): () => void {
+ * (review, 21 Dec), and every timer is cleared when they leave the app. `page` is the app as it is kept: this screen stays up
+ * while a change is made (Customise), so a new page is what says that a change has landed. */
+export function useTry(id: string, page: string, toolCount: number, busy: () => boolean, say: (t: string) => void): () => void {
   if (!PAYS) return nothing; // fixed when it is built, so the hooks below are always there or never
   const fired = useRef(false);
   const t0 = useRef(Date.now());
@@ -78,10 +79,19 @@ export function useTry(id: string, toolCount: number, busy: () => boolean, say: 
     ending = { how, secs: Math.round((Date.now() - t0.current) / 1000) };
     go('pay', { w: 'first' });
   };
-  useEffect(() => opened(id), [id]);
+  // A change counts once it is on the screen, whether this screen has just opened or was there all along (24 December 2026: with Customise
+  // over the app it was counted only when the app was next opened, so changes were free for as long as it stayed open).
+  const [round, setRound] = useState(0);
+  const came = useRef('');
+  useEffect(() => {
+    const again = came.current === id;
+    came.current = id;
+    if (opened(id, again) && again) setRound((n) => n + 1); // the try starts again on the app as it is now
+  }, [id, page]);
   useEffect(() => {
     alive.current = true;
     if (!on) return;
+    t0.current = Date.now();
     void getGoods(); // asked for now, so the prices are there when the paywall comes
     const k = 'try-hint:' + id;
     if (!read<boolean>(k, false)) {
@@ -98,7 +108,7 @@ export function useTry(id: string, toolCount: number, busy: () => boolean, say: 
       retry.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, id]);
+  }, [on, id, round]);
   return () => {
     if (!on || fired.current) return;
     if (after.current) window.clearTimeout(after.current);
@@ -108,15 +118,16 @@ export function useTry(id: string, toolCount: number, busy: () => boolean, say: 
 
 /* ---------- what comes before paying, counted ---------- */
 
-/** An app is on the screen: whatever has just been made or changed in it now counts. */
-function opened(id: string): void {
-  if (!payOn()) return;
-  noteFull();
+/** An app is on the screen: whatever has just been made or changed in it now counts. `again`: it was there already, and its page is another
+ *  (a change, or only a part switched off, which counts for nothing). Says whether a change was counted. */
+function opened(id: string, again: boolean): boolean {
+  if (!payOn()) return false;
+  if (!again) noteFull();
   const page = appHtml(id);
   const trying = onTrial(id, getTools());
   const changed = openedChanged(id, page, prevHtml(id));
   if (changed && trying) fixStep('done');
-  if (!LIVE) return;
+  if (!LIVE || (again && !changed)) return changed;
   // Our own ready-made pages cost nothing to open, so only what the AI wrote is told.
   if (changed) waiting({ what: 'fix', one: id + ':' + Date.now().toString(36) });
   else if (page && !ours(page) && !read<string[]>(TOLD, []).includes(id)) {
@@ -124,6 +135,7 @@ function opened(id: string): void {
     waiting({ what: 'build', one: id });
   }
   void tellServer();
+  return changed;
 }
 
 type Opened = { what: 'build' | 'fix'; one: string };

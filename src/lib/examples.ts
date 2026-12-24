@@ -1,4 +1,4 @@
-import { DRAW, NATIVE, STORE } from '../config';
+import { NATIVE, STORE } from '../config';
 import { kept, unasked } from './kept';
 import { exampleScreen } from './example-tops';
 import type { ModelId } from './models';
@@ -38,15 +38,15 @@ export const EXAMPLES: Example[] = [
   // Three that people already pay for, then a surprise that shows how far it goes (Julian, 15 and 16 December). Chosen
   // to read at a glance: one big thing on each screen (a ring, a glass, a timer, a drawing), never a busy list, so the
   // calendar, the budget, the planner and the like are left to be found by asking.
-  { key: 'kit-calories', words: 'calorie tracker', glow: '#7dde97', tags: ['calorie', 'calories', 'food', 'macros', 'protein', 'diet'], form: 'tracker', area: 'food' },
+  { key: 'kit-calories', words: 'calorie tracker', glow: '#dca6bd', tags: ['calorie', 'calories', 'food', 'macros', 'protein', 'diet'], form: 'tracker', area: 'food' },
   { key: 'kit-water', words: 'water tracker', glow: '#89cad2', tags: ['water', 'drink', 'drinking', 'hydration'], form: 'tracker', area: 'body' },
   { key: 'kit-periods', words: 'period tracker', glow: '#ec9fb0', tags: ['period', 'periods', 'cycle'], form: 'tracker', area: 'body' },
   { key: 'cat1', words: 'study timer with a cat', wild: true, glow: '#edc16e', tags: ['cat', 'kitty', 'study', 'studying', 'timer'], form: 'timer', area: 'study' },
   { key: 'kit-fasting', words: 'fasting tracker', glow: '#ff8c4a', tags: ['fasting', 'fast'], form: 'tracker', area: 'food' },
-  { key: 'kit-flashcards', words: 'flashcards for my Spanish', glow: '#7d8cf0', tags: ['flashcards', 'cards', 'french', 'spanish', 'vocab', ...(NATIVE ? [] : ['quizlet'])], form: 'cards', area: 'study' },
+  { key: 'kit-flashcards', words: 'flashcards for my Spanish', glow: '#a3cfb6', tags: ['flashcards', 'cards', 'french', 'spanish', 'vocab', ...(NATIVE ? [] : ['quizlet'])], form: 'cards', area: 'study' },
   { key: 'kit-sleep', words: 'sleep tracker', glow: '#8990d2', tags: ['sleep', 'sleeping', 'bedtime', 'nap'], form: 'tracker', area: 'sleep' },
   { key: 'kit-quit', words: 'quit vaping tracker', glow: '#8990d2', tags: ['quit', 'quitting', 'vape', 'vaping', 'smoking', 'sober'], form: 'tracker', area: 'habits' },
-  { key: 'kit-focus', words: 'study timer', glow: '#94d289', tags: ['study', 'studying', 'focus', 'pomodoro', 'timer'], form: 'timer', area: 'study' },
+  { key: 'kit-focus', words: 'study timer', glow: '#a9b8e2', tags: ['study', 'studying', 'focus', 'pomodoro', 'timer'], form: 'timer', area: 'study' },
   { key: 'kit-weight', words: 'weight tracker', glow: '#89d2cb', tags: ['weight', 'weigh', 'scale', 'kg'], form: 'tracker', area: 'body' },
   { key: 'zombies', words: 'running log where zombies chase me', wild: true, glow: '#f08a5d', tags: ['zombie', 'zombies', 'horde'], form: 'game', area: 'fitness' },
   { key: 'kit-shopping', words: 'shopping list', glow: '#f2a08a', tags: ['shopping', 'groceries', 'grocery', 'list', 'supermarket', 'food'], form: 'list', area: 'home' },
@@ -63,9 +63,8 @@ export const EXAMPLES: Example[] = [
   { key: 'sleepy', words: 'sleep tracker with sleepy animals', wild: true, glow: '#8990d2', tags: ['animals', 'sleepy', 'sleep'], form: 'tracker', area: 'sleep' },
 ];
 
-// With ?draw=1 the three apps with a new look (DRAW in config.ts) have a picture of it.
-export const exampleImg = (key: string) => import.meta.env.BASE_URL + (DRAW && /^kit-(?:calories|flashcards|focus)$/.test(key) ? 'draw' : 'gallery') + '/ex-' + key + '.webp';
-if (DRAW) for (const e of [...EXAMPLES, ...TOP_TEN]) e.glow = ({ 'kit-calories': '#dca6bd', 'kit-flashcards': '#a3cfb6', 'kit-focus': '#a9b8e2' } as Record<string, string>)[e.key] || e.glow;
+// The pictures of our own apps, as they are now (scripts/example-all.py).
+export const exampleImg = (key: string) => import.meta.env.BASE_URL + 'gallery/ex-' + key + '.webp';
 
 // The picture of the sleepy animals shows a score for a night's sleep, and nothing here gives a night a score any more (22 December
 // 2026, row 2.8 of tests/launch.md): not in the App Store version, where a picture has to be of what is made.
@@ -92,30 +91,15 @@ export function matchExample(text: string, shown: readonly Example[] = EXAMPLES)
 
 // ---------- the cards of Make another ----------
 
-/** Cards of the ready-made apps the first screen has no picture of (23 December 2026, scripts/card-shot.py): the colour at the top and at the
- *  foot of each. Their pictures are public/gallery/card-<key>.webp. */
-const CARDS: Record<string, readonly [top: string, foot: string]> = {
-  'kit-baby': ['#fef2f2', '#fef3f0'],
-  'kit-books': ['#fef2f2', '#fef2f2'],
-  'kit-brief': ['#f6f4f2', '#f6f4f0'],
-  'kit-chores': ['#fef2f2', '#fcf4f0'],
-  'kit-countdown': ['#fcf3f4', '#fcf3f4'],
-  'kit-golf': ['#1e714a', '#f2f5f1'],
-  'kit-intervals': ['#fef2f2', '#fef2f2'],
-  'kit-planner': ['#ffffff', '#ffffff'],
-  'kit-savings': ['#f3f5f5', '#f3f5f5'],
-  'kit-skincare': ['#f6f4f5', '#f6f4f5'],
-  'kit-split': ['#eef8f5', '#eef8f5'],
-};
-export const cardImg = (key: string): string => (CARDS[key] ? `${import.meta.env.BASE_URL}gallery/card-${key}.webp` : exampleImg(key));
-export const cardScreen = (key: string): string => (CARDS[key] ? `linear-gradient(to bottom, ${CARDS[key][0]} 0 50%, ${CARDS[key][1]} 50% 100%)` : exampleScreen(key));
+/** The ready-made apps the first screen has no picture of. Every idea's own picture is public/posters/<key>.webp (tools/posters). */
+const DRAWN: readonly string[] = ['kit-baby', 'kit-books', 'kit-brief', 'kit-chores', 'kit-countdown', 'kit-golf', 'kit-intervals', 'kit-planner', 'kit-savings', 'kit-skincare', 'kit-split'];
 
 /** What a card says when a tap opens a ready-made app as it comes: nothing about Spanish is in it yet. */
 const AS_IT_COMES: Partial<Record<ModelId, string>> = { flashcards: 'flashcards' };
 
 /** The cards for this person, best first (`another` in rank.ts). `off`: whether a ready-made app is switched off for everyone. */
 export const cardsFor = (who: Who, count: number, off: (id: ModelId) => boolean = () => false): Card[] =>
-  another(who, { count: count + 8, drawn: Object.keys(CARDS) })
+  another(who, { count: count + 8, drawn: DRAWN })
     .filter((c) => !(c.model && off(c.model)) && !(STORE && c.key === 'sleepy'))
     .slice(0, count)
     .map((c) => ({ ...c, words: (c.model && AS_IT_COMES[c.model]) || c.words }));

@@ -88,7 +88,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => void (byKey = false), true);
   document.addEventListener('keydown', () => void (byKey = true), true);
 }
-function useSheetFocus(open: boolean) {
+export function useSheetFocus(open: boolean) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -117,11 +117,14 @@ export function Sheet({
   top,
   full,
   action,
+  look,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title?: string;
+  /** A look of its own: an app's menu takes that app's colours (pieces/AppMenu.tsx). */
+  look?: { className: string; style?: React.CSSProperties };
   top?: boolean;
   full?: boolean;
   action?: ReactNode;
@@ -167,7 +170,7 @@ export function Sheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div ref={box} tabIndex={-1} className="k-sheet" role="dialog" aria-modal="true" aria-label={shown.title}>
+      <div ref={box} tabIndex={-1} className={cx('k-sheet', look?.className)} style={look?.style} role="dialog" aria-modal="true" aria-label={shown.title}>
         <div className="k-sheet-head">
           <h2 className="h2 clip">{shown.title}</h2>
           {shown.action}

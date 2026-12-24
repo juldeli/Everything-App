@@ -10,16 +10,19 @@
 // link keeps none. It is a picture and nothing is ever read from it: with no picture there is the app's own colour, as before.
 import { createStore, del, entries, set } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import { LIB, LOOK, YOU } from '../config';
+import { LOOK } from '../config';
 import { type Cut, pick } from './cuts';
 import { STRIP, sealStill } from './make';
 import { kitOf } from './kit';
 
 /** `card` is how it stands in a drawn phone, `strip` how it stands on this phone, under our strip, where its own name and its gear are left
  *  out. `of` is the page it is a picture of, `dark` how the phone was, `tint` the colour at its very top, `top` how far down the app starts in a drawn phone (AppPeek). */
-export type Still = { card: string; strip: string; of: string; dark: boolean; top: number; tint?: string; pic?: string; bg?: string; mid?: number; sig?: string };
-// `pic`: its best thing for a card of the library on trial (lib/cuts.ts), '' when it has none, `bg` the colour that stands on, `mid` how far down its page it is, and `sig` what it had
-// saved, and on which day, when it was taken. Only with ?lib=1 (LIB in config.ts).
+export type Still = { card: string; strip: string; of: string; dark: boolean; top: number; tint?: string; at?: At; pic?: string; bg?: string; mid?: number; sig?: string };
+// `pic`: its best thing for a card of the library's other looks (lib/cuts.ts), '' when it has none, `bg` the colour that stands on, `mid` how far down its page it is, and `sig` what it had
+// saved, and on which day, when it was taken. `at`: where the page's main thing stands, on `strip` and on `card`. The app grows out of its card with that
+// thing kept in one place (Stage in screens/Lib2.tsx), because the two pages are not laid out the same.
+/** Its left edge, its top, and its size (a drawing's width, or a number's letters), on this phone under our strip and in a drawn phone. */
+export type At = [number, number, number, number, number, number];
 const MOST = 700_000; // letters: an app full of photographs is not kept twice
 const all = new Map<string, Still>();
 const subs = new Set<() => void>();
@@ -58,6 +61,8 @@ export function useStill(id: string, of: string): Still | null {
   );
   return s && of && s.of === of && s.dark === isDark() ? s : null;
 }
+/** The same, once, for whoever is about to move it. */
+export const stillNow = (id: string, of: string): Still | null => (hasStill(id, of) ? all.get(id)! : null);
 export const hasStill = (id: string, of: string): boolean => !!of && all.get(id)?.of === of && all.get(id)?.dark === isDark();
 
 /** How far down an app starts in its drawn phone, in its own points (23 December 2026, Julian on the empty band there was at the top, as tall
@@ -89,6 +94,10 @@ const ASK = String.raw`(function(){var P=parent,R=document.documentElement,W=win
 function round(b,r,w){if(b.height<1||b.width<1||b.top>=r||b.bottom<=0)return 0;var x=Math.max(0,Math.min(b.left,w-b.right));if(x>=r)return 0;return r-Math.sqrt(Math.max(0,r*r-(r-x)*(r-x)))+3-b.top}
 function top(r){var w=W.innerWidth,m=0,n=0,t=document.createTreeWalker(document.body,4),g=document.createRange(),e;while((e=t.nextNode())&&n<600){if(!e.nodeValue.trim())continue;n++;var p=e.parentElement;if(!p||/^(SCRIPT|STYLE|TEMPLATE)$/.test(p.tagName)||getComputedStyle(p).visibility==='hidden')continue;g.selectNodeContents(e);var c=g.getClientRects();for(var i=0;i<c.length&&i<3;i++)m=Math.max(m,round(c[i],r,w))}
 var s=document.querySelectorAll('svg,img');for(var j=0;j<s.length&&j<80;j++){var b=s[j].getBoundingClientRect();if(b.width<=64)m=Math.max(m,round(b,r,w))}return Math.ceil(m)}
+var A=null;function shows(e){var s=getComputedStyle(e),b=e.getBoundingClientRect();return b.width>1&&b.height>1&&s.visibility!=='hidden'&&+s.opacity>.05}
+function main(){var m=null,a=document.querySelectorAll('svg,canvas,img'),i,b,z,f,e,n=0,t,g;for(i=0;i<a.length&&i<120;i++){e=a[i];if(e.parentElement&&e.parentElement.closest('svg')||!shows(e))continue;b=e.getBoundingClientRect();if(b.width<88||b.height<60||b.top<0||b.top>300||b.width>W.innerWidth+2)continue;z=Math.min(b.width,280)*Math.min(b.height,240)*(1-b.top/700);if(!m||z>m.z)m={e:e,z:z}}
+t=document.createTreeWalker(document.body,4);while((g=t.nextNode())&&n<500){e=g.parentElement;if(!g.nodeValue.trim()||!e||/^(SCRIPT|STYLE|TEMPLATE)$/.test(e.tagName)||!shows(e))continue;n++;f=parseFloat(getComputedStyle(e).fontSize);b=e.getBoundingClientRect();if(b.top<0||b.top>300||f<15)continue;z=f*f*(/\d/.test(g.nodeValue)?13:4)*(1-b.top/700);if(!m||z>m.z)m={e:e,z:z,n:g}}return m}
+function at(){try{if(!A||!A.e.isConnected||A.n&&!A.n.isConnected||!shows(A.e))A=main();if(!A)return null;var b=A.e.getBoundingClientRect(),g;if(A.n){g=document.createRange();g.selectNodeContents(A.n);b=g.getBoundingClientRect()}return[b.left,b.top,A.n?parseFloat(getComputedStyle(A.e).fontSize):b.width]}catch(x){return null}}
 function tint(){var e=document.elementFromPoint(W.innerWidth/2,1),c;while(e){c=getComputedStyle(e).backgroundColor;if(/^rgb\(/.test(c))return c;e=e.parentElement}return''}
 function less(t){var o='',i=0,n=t.length,j,c,p,q,h,s;while(i<n){for(j=i,p=-1,q=0;j<n;j++){c=t[j];if(c==='"'||c==="'"){for(j++;j<n&&t[j]!==c;j++)if(t[j]==='\\')j++}else if(c==='{'){if(!q)p=j;q++}else if(c==='}'){if(--q<1)break}else if(c===';'&&!q)break}
 s=t.slice(i,j+1);i=j+1;if(p<0){o+=s;continue}h=t.slice(i-s.length,p).trim();if(/^@media/i.test(h)){if(matchMedia(h.slice(6).trim()).matches)o+=h+'{'+less(s.slice(s.indexOf('{')+1,-1))+'}'}
@@ -97,10 +106,10 @@ function page(){var C=R.cloneNode(true),i,a=document.querySelectorAll('canvas'),
 a=document.querySelectorAll('input,textarea,select');b=C.querySelectorAll('input,textarea,select');for(i=0;i<a.length;i++){var f=a[i],o=b[i];if(f.tagName==='TEXTAREA')o.textContent=f.value;else if(f.tagName==='SELECT')[].forEach.call(o.options,function(q,z){q.toggleAttribute('selected',z===f.selectedIndex)});else if(f.type==='checkbox'||f.type==='radio')o.toggleAttribute('checked',f.checked);else if(f.type!=='password')o.setAttribute('value',f.value)}
 a=document.querySelectorAll('style');b=C.querySelectorAll('style');for(i=0;i<a.length;i++)try{b[i].textContent=less(a[i].textContent.replace(/\/\*[\s\S]*?\*\//g,''))}catch(x){}
 C.querySelectorAll('script').forEach(function(s){s.replaceWith(document.createElement('template'))});return C.outerHTML}
-addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||!d.__still)return;R.classList.toggle('in-strip',d.__still===1);setTimeout(function(){var v='',t=0;try{t=top(+d.r||0)}catch(x){}try{v=d.keep?page():''}catch(x){}P.postMessage({__still:d.__still,v:v,top:t,tint:tint()},'*')},130)})})();`;
+addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||!d.__still)return;R.classList.toggle('in-strip',d.__still===1);setTimeout(function(){var v='',t=0;try{t=top(+d.r||0)}catch(x){}try{v=d.keep?page():''}catch(x){}P.postMessage({__still:d.__still,v:v,top:t,tint:tint(),at:d.keep?at():null},'*')},130)})})();`;
 // (Of the style sheets only the rules that something on the page goes by are kept, less() above: the picture is a fifth of the size, and is up
 // in a fraction of the time, while the old screen stands and waits for it.)
-export const stillHead = (html: string): string => `<script>${ASK}</` + 'script>' + (LIB || YOU ? `<script>${pick()}</` + 'script>' : '') + (kitOf(html) ? '' : STRIP);
+export const stillHead = (html: string): string => `<script>${ASK}</` + 'script>' + `<script>${pick()}</` + 'script>' + (kitOf(html) ? '' : STRIP);
 
 /** How much room an app has when it is open: the phone, less the clock and our strip (.ap-wrap). */
 function room(): { w: number; h: number } {
@@ -153,41 +162,44 @@ export function sigOf(data: unknown): string {
 }
 
 /** Asks a preview that has started, and that nobody can see yet, how it looks. Always answers, within a second and a half whatever the page
- *  does: with how far down it starts. `keep`: its picture is wanted as well. */
+ *  does: with how far down it starts, or -1 when the page never said. `keep`: its picture is wanted as well. */
 export async function askStill(frame: HTMLIFrameElement, id: string, of: string, corner: number, keep: boolean, lib?: { sig: string; rows: readonly Cut[] }): Promise<{ top: number; tint: string }> {
   if (!of) {
     forget(id); // one from before it could be locked goes too
     keep = false;
   }
-  const ask = (n: 1 | 2): Promise<{ v: string; top: number; tint: string }> =>
+  const ask = (n: 1 | 2): Promise<{ v: string; top: number; tint: string; at: number[] | null }> =>
     new Promise((ok) => {
       const win = frame.contentWindow;
-      const end = (v: string, top: number, tint = '') => {
+      const end = (v: string, top: number, tint = '', at: number[] | null = null) => {
         window.clearTimeout(late);
         window.removeEventListener('message', on);
-        ok({ v, top, tint });
+        ok({ v, top, tint, at });
       };
       const on = (e: MessageEvent) => {
-        const d = e.data as { __still?: number; v?: unknown; top?: unknown; tint?: unknown } | null;
-        if (win && e.source === win && d && d.__still === n) end(typeof d.v === 'string' && d.v.length <= MOST ? d.v : '', Math.max(0, Math.min(80, Number(d.top) || 0)), /^rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)$/.test(String(d.tint)) ? String(d.tint) : '');
+        const d = e.data as { __still?: number; v?: unknown; top?: unknown; tint?: unknown; at?: unknown } | null;
+        if (win && e.source === win && d && d.__still === n) end(typeof d.v === 'string' && d.v.length <= MOST ? d.v : '', Math.max(0, Math.min(80, Number(d.top) || 0)), /^rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)$/.test(String(d.tint)) ? String(d.tint) : '', Array.isArray(d.at) && d.at.length === 3 && d.at.every((x) => typeof x === 'number' && Math.abs(x) < 3000) && d.at[2] > 4 ? (d.at as number[]) : null);
       };
-      const late = window.setTimeout(() => end('', 0), (LIB || YOU) && lib ? 3000 : 700); // (for the library on trial nobody is waiting: a slow phone gets its time)
+      const late = window.setTimeout(() => end('', -1), lib ? 3000 : 700); // (nobody is waiting: a slow phone gets its time)
       window.addEventListener('message', on);
       win?.postMessage({ __still: n, r: corner, keep }, '*');
     });
   let strip = '';
+  let from: number[] | null = null;
   let pic: { v: string; bg: string; mid: number } | null = null;
   if (keep) {
     const { w, h } = room();
     frame.style.width = w + 'px';
     frame.style.height = h + 'px';
-    strip = (await ask(1)).v;
-    if ((LIB || YOU) && lib) pic = await askPic(frame, lib.rows);
+    const one = await ask(1);
+    strip = one.v;
+    from = one.at;
+    if (lib) pic = await askPic(frame, lib.rows);
     frame.style.width = frame.style.height = '';
   }
-  const { v, top, tint } = await ask(2);
+  const { v, top, tint, at } = await ask(2);
   if (v && strip) {
-    const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, tint, ...((LIB || YOU) && pic && lib ? { pic: pic.v && sealStill(pic.v), bg: pic.bg, mid: pic.mid, sig: lib.sig } : {}) };
+    const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, tint, ...(from && at ? { at: [...from, ...at] as At } : {}), ...(pic && lib ? { pic: pic.v && sealStill(pic.v), bg: pic.bg, mid: pic.mid, sig: lib.sig } : {}) };
     all.set(id, s);
     if (drawer) void set(id, s, drawer).catch(() => undefined);
     say();
