@@ -272,7 +272,7 @@ html[data-depth] .ml-card { box-shadow: none; }
 .ml-cook b span { color: #e0a526; font-weight: 500; letter-spacing: 1px; }
 .ml-cook p { margin: 4px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink2); white-space: pre-wrap; }
 .ml-rate { display: flex; gap: 6px; justify-content: center; margin: 4px 0 14px; }
-.ml-rate button { width: 46px; height: 46px; display: grid; place-items: center; color: var(--fill2); }
+.ml-rate button { width: 46px; height: 46px; display: grid; place-items: center; color: color-mix(in srgb, var(--ink) 34%, var(--surface)); }
 .ml-rate button.on { color: #e0a526; }
 .ml-rate svg { width: 36px; height: 36px; }
 .ml-card small .st { color: color-mix(in oklab, #e0a526 58%, var(--ink)); }

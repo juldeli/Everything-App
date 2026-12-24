@@ -241,6 +241,9 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-panel { position: relative; margin-top: -30px; padding: 18px 0 4px; border-radius: 30px 30px 0 0; background: var(--bg); }
 .wa-panel .wa-cups { margin-top: 0; }
 .wa-panel .wa-boostrow { margin-top: 16px; }
+/* on an ordinary iPhone too, once the row of days stands above the glass (24 December 2026) */
+@media (max-height: 810px) { .wa-glass { width: 116px; } #home .wa-hero { gap: 18px; } .wa-sky { padding-bottom: 40px; } .wa-panel .wa-boostrow { margin-top: 8px; } .wa-panel .wa-sec { margin-top: 24px; } }
+@media (max-height: 699px) { .wa-glass { width: 108px; } #home .wa-hero { gap: 18px; } .wa-num b { font-size: 48px; } }
 .wa-cups { gap: 10px; }
 .wa-cup { padding: 14px 4px 12px; border-radius: 22px; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 18px -8px rgba(14, 42, 61, .45); }
 .wa-cup small { color: #fff; opacity: .95; }

@@ -563,7 +563,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-money">Cancel</button><h2 id="m-t">Money</h2><button class="ui-navbtn strong" type="button" id="m-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="ui-seg" id="m-kind"><button type="button" data-k="add">Money in</button><button type="button" data-k="spend">Spent</button><button type="button" data-k="cash">Paid out</button></div>
-    <p class="ui-muted" id="m-say" style="margin:10px 2px 0;font:500 14px/19px var(--ui-font)"></p>
+    <p class="ui-muted" id="m-say" style="margin:10px 0 0;font:500 14px/19px var(--ui-font)"></p>
     <span class="ch-lab">How much</span>
     <div class="ch-amt"><span>£</span><input enterkeyhint="done" id="m-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="How much"></div>
     <div class="ch-pick" id="m-chips" style="margin-top:10px"></div>

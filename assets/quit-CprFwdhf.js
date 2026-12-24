@@ -1568,6 +1568,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   }
   $$('#u-when [data-v]').forEach(function (b) { b.onclick = function () { U.when = b.getAttribute('data-v'); paintUlog(); }; });
   $$('#u-out button').forEach(function (b) { b.onclick = function () { U.out = b.getAttribute('data-v'); paintUlog(); }; });
+  $('#u-log').onclick = function () { openUlog(null); };  // 24 December 2026: it had never been given a job
   $('#u-cancel').onclick = function () { UI.close('ulog'); };
   $('#u-save').onclick = function () {
     var it = item(), now = Date.now(), t = U.when === 'now' ? now : U.when === 'earlier' ? now - 2 * HR : new Date($('#u-date').value).getTime();
