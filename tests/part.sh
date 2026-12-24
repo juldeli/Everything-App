@@ -65,7 +65,7 @@ case "$name" in
   # The look check finds every borrowed part on a page made of them, and none on our own apps.
   lint) kit; python3 tests/lint.py ;;
   # A sheet that opens can be tapped, in the apps the AI wrote (22 December: in two of three of them none could).
-  sheet_cover) python3 tests/sheet_cover.py ;;
+  sheet_cover) python3 tests/sheet_cover.py && python3 tests/pick2.py ;; # two small tests of the kit by itself
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
   # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
   laws)

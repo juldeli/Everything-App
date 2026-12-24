@@ -20,23 +20,38 @@ get() {
   return 1
 }
 echo "PLAYWRIGHT_BROWSERS_PATH=$store/pw" >> "$GITHUB_ENV"
-# Without the packages a package only recommends: Playwright never fetched those, so apt found them missing and every one of 91 machines went back to
-# Ubuntu's store on 24 December, one of them for 49 minutes. If a machine still lacks something, only that is fetched, and what we have stays.
-if [ -f "$store/whole" ] && sudo apt-get install -yq --no-install-recommends --no-download "$store"/debs/*.deb > /tmp/apt.txt 2>&1; then
+# From what is kept, without asking Ubuntu's store for anything: the packages are laid down as they are, and both browsers are opened to see that nothing
+# lacks. Until 24 December apt did it, found one thing or another missing for a machine that was not quite the same, and every machine went back to the
+# store: 30 seconds each time, and four times that day one of them stood there for 25 minutes and more. Only if a browser does not open is it asked.
+opens() {
+  python3 - <<'PY'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    for b in (p.webkit.launch(), p.chromium.launch()):
+        page = b.new_page(); page.set_content('<p style="font-family:Inter">Open</p>'); assert page.inner_text('p') == 'Open'; b.close()
+PY
+}
+kept() {
+  sudo timeout --kill-after=10 180 dpkg --force-depends --force-confold --force-confdef -i "$store"/debs/*.deb > /tmp/apt.txt 2>&1 || true
+  sudo ldconfig
+  timeout 60 bash -c "$(declare -f opens); opens" > /tmp/opens.txt 2>&1 || { tail -5 /tmp/apt.txt /tmp/opens.txt; return 1; }
+}
+if [ -f "$store/whole" ] && kept; then
   echo "From the store."
-elif [ -f "$store/whole" ] && tail -5 /tmp/apt.txt && get update -q && get install -yq --no-install-recommends "$store"/debs/*.deb > /tmp/apt.txt 2>&1; then
+elif [ -f "$store/whole" ] && get update -q && get install -yq --fix-broken && get install -yq --no-install-recommends "$store"/debs/*.deb > /tmp/apt.txt 2>&1 && opens; then
   echo "From the store, with something fetched."
 else
   [ ! -f "$store/whole" ] || tail -5 /tmp/apt.txt
   rm -rf "${store:?}" && mkdir -p "$store/debs" "$store/chrome"
   sudo rm -f /var/cache/apt/archives/*.deb
   echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep > /dev/null
-  sudo apt-get update -q
-  sudo apt-get install -yq fonts-inter
+  get update -q
+  get install -yq fonts-inter
   python3 -m playwright install --with-deps chromium webkit
   cp /var/cache/apt/archives/*.deb "$store/debs/"
   curl -sSf -o /tmp/chrome.zip "https://storage.googleapis.com/chrome-for-testing-public/$CHROME/linux64/chrome-linux64.zip"
   unzip -q /tmp/chrome.zip -d "$store/chrome"
+  opens
   touch "$store/whole"
 fi
 sudo ln -sf "$store/chrome/chrome-linux64/chrome" /usr/bin/google-chrome

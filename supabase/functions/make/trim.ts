@@ -138,7 +138,7 @@ export const CUTS: Cut[] = [
     to: "- Common actions use the kit's icons (a gear for settings, never a sun, which means brightness, and never rays around a circle). Draw every other icon in the same style: viewBox 0 0 24 24, fill none, stroke currentColor, stroke-width 1.8, round ends and joins.",
     more: 16,
   },
-  { at: "- Layout follows Apple's: the same side margin", by: 'law 1 margin, law 9 uneven_gap, look check near_edges; the kit has the titles', to: null },
+  { at: "- Layout follows Apple's: one side margin", by: 'law 1 margin, law 9 uneven_gap, look check near_edges; the kit has the titles', to: null },
   {
     at: '- Do not fall back on the looks every generated app has',
     by: 'look check caps_labels, glow, gradient_hero, pulse_dot',

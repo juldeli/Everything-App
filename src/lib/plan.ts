@@ -273,7 +273,7 @@ export const editsUsed = (): number => read<number>(EK(), 0);
 let changed = false;
 /** Whether the one free change has been used, for a screen that shows it. */
 export const useChanges = (): number => useStore<number>(CK(), 0);
-/** A change has come back from the AI (screens/Make.tsx says so twice, before and after it has been checked). It counts when it opens. */
+/** A change has come back from the AI (screens/Make.tsx says so once it has been checked). It counts when it opens. */
 export function countEdit(): void {
   changed = payOn();
 }
