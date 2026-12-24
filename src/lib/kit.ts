@@ -7,6 +7,8 @@ import css1 from '../../kit/v1/kit.css?raw';
 import js1 from '../../kit/v1/kit.js?raw';
 import depthCss from '../../kit/v1/depth.css?raw';
 import depthJs from '../../kit/v1/depth.js?raw';
+import gameJs from '../../kit/v1/game.js?raw';
+import matterJs from '../../kit/v1/vendor/matter-0.20.0.min.js?raw';
 import { depthOn, kit3dBase } from './depth';
 
 const KITS: Record<string, { css: string; js: string }> = {
@@ -19,6 +21,10 @@ export function aiKitOf(html: string): boolean {
   const tag = /<html\b[^>]*>/i.exec(String(html || '').slice(0, 4000))?.[0] || '';
   return /\sdata-ai\s*=\s*"1"/i.test(tag);
 }
+
+/** A page whose playing is built on the game kit (kit/v1/game.js): it says so, or it calls it. The AI writes the playing after the page's own tag
+ *  is written (supabase/functions/make/play.ts), so nobody has to remember to say so. */
+export const gameOf = (html: string): boolean => /<html\b[^>]*\sdata-game\b/i.test(String(html || '').slice(0, 4000)) || /\bUI\.game\s*\(/.test(html);
 
 /** The kit version a page was made with ('' when it was not made with the kit). */
 export function kitOf(html: string): string {
@@ -36,8 +42,12 @@ export function withKit(html: string, scripts = true, depth = depthOn(html)): st
   // Depth (a test switch, 20 December 2026): its layer goes in after the kit, and the page is told where the pictures are.
   const extra = depth ? `\n<style data-kit-depth>\n${depthCss}\n</style>` + (scripts ? `\n<script data-kit-depth>\n${depthJs}\n</script>` : '') : '';
   if (depth) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(setAttr(tag, 'data-depth', '1'), 'data-kit3d', kit3dBase()));
+  // The game kit, for a page that says it is a game (24 December 2026: until then only our own basketball page had it, from kit/build.py).
+  const isGame = scripts && gameOf(html);
+  if (isGame) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-game', '1'));
+  const game = isGame ? `\n<script data-kit-game>\n${matterJs}\n${gameJs}\n</script>` : '';
   // A function, so nothing in the kit is read as a replacement pattern ($& and the like).
-  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : '') + extra);
+  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : '') + extra + game);
 }
 
 const attr = (tag: string, name: string): string => {

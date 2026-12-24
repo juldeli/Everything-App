@@ -3,7 +3,7 @@
 // what it must do are answered. Everything after that needs no AI and changes the app the moment it opens: its font,
 // its colour, its name, and what they bring in from elsewhere. So the two minutes of writing are spent making it
 // theirs, not waiting. See supabase/functions/make.
-import { CODE_WAY, DESIGN, NATIVE, STORE, WAITS } from '../config';
+import { BORED, CODE_WAY, DESIGN, NATIVE, STORE, WAITS } from '../config';
 import { PAYS, payOn } from '../lib/plan';
 import { ownVersion } from './HaveIt';
 import { read, write } from '../lib/store';
@@ -107,6 +107,10 @@ if (import.meta.env.VITE_NATIVE !== '1' && (WAIT || REVEAL)) void import('../fee
 const UNCOVER = WAITS !== '0';
 let un: typeof import('../pieces/Uncover') | null = null;
 if (UNCOVER) void import('../pieces/Uncover').then((m) => void (un = m), () => undefined);
+let bo: typeof import('../pieces/Bored') | null = null;
+if (import.meta.env.VITE_NATIVE !== '1' && BORED) void import('../pieces/Bored').then((m) => void (bo = m), () => undefined);
+/** Now, or when a game that is going on has been left. */
+const whenDone = (open: () => void): void => (bo ? bo.whenDone(open) : open());
 
 type Run = {
   text: string;
@@ -824,19 +828,19 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         if (ended.current) return;
         m.html = html;
         m.state = html ? 'ready' : 'none';
-        const parts = html ? askable(m.id, featuresOf(html)) : []; // with the pictures, only real extras (lib/extras.ts)
+        const parts = html ? askable(m.id, featuresOf(html)) : []; // only real extras (lib/extras.ts)
         if (parts.length && !featQ.current && !leaderNamed(html, wish) && (where.current === 'look' || where.current === 'reading')) {
           featQ.current = {
             id: 'feat',
             when: 'design',
-            ask: !NATIVE && QS ? 'Add any extras?' : 'What should it do?',
+            ask: 'Add any extras?',
             pick: 'many',
             opts: parts.map((f) => ({ i: f.icon, l: f.label, eg: f.say, sub: [] })),
             hint: '',
-            none: !NATIVE && QS ? 'No extras' : 'Just the basics',
+            none: 'No extras',
           };
           // From the new first screens (22 December 2026): the parts they asked for in their own words come ticked, never asked twice.
-          const asked = firstOn() || QS ? askedParts(wish, parts, m.id || '') : [];
+          const asked = askedParts(wish, parts, m.id || '');
           if (asked.length) setAns((was) => (was.feat ? was : { ...was, feat: { picks: asked, own: '' } }));
           track('app_journey', { step: 'parts', model: m.id, n: parts.length });
         }
@@ -1088,7 +1092,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         },
       });
       leaveBuild(); // it is saved: what was kept to go on from goes, here and on our server
-      if (un) return un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true));
+      if (un) return whenDone(() => un?.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true)));
       if (REVEAL) return showIt(id, theirsIn(!d.model || (made.html !== d.text && c.why !== 'extras')));
       sfx('win');
       confetti();
@@ -1236,7 +1240,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     leaveBuild(); // it is saved: what was kept to go on from goes, here and on our server
     // Never quietly lost: the AI was asked for a place for them and gave none, twice.
     const none = () => placed || toast('This app has no list for what you put in, so that is not in it');
-    if (un) return void (none(), un.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true)));
+    if (un) return void (none(), whenDone(() => un?.openIt(id, html, () => go('t/' + id, { fresh: '1' }, true))));
     if (REVEAL) return void (none(), showIt(id, theirsIn(!d.model)));
     sfx('win');
     confetti();
@@ -1397,7 +1401,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     code.current.state = code.current.why === 'unopened' ? 'done' : 'idle'; // made already: only the reading is done again
     tick();
   };
-  useAgain(lost || (failed === 'unopened' ? 'unread' : failed), () => (lost ? again() : goOnFrom()));
+  const spent = useAgain(lost || (failed === 'unopened' ? 'unread' : failed), () => (lost ? again() : goOnFrom()));
 
   // A question can be gone back to only while its answer can still change what is made.
   const floor = code.current.state !== 'idle' ? Math.min(firstBuild, qs.length + 1) : look !== null ? 1 : 0;
@@ -1488,7 +1492,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           ? 'Drawing your look'
           : c.state === 'idle'
             ? d.model
-              ? 'Your app is ready. Now, what to add'
+              ? 'It is ready. Now, what to add'
               : 'Look drawn. Now, what it does'
             : c.state === 'run'
               ? d.model
@@ -1587,6 +1591,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         had={had}
         of={board.rows.filter((x) => !x.off).length}
         answers={picked}
+        extra={!!bo && <bo.Bored pct={pct} name={appName} over={at === 'passed'} />}
         say={cut ? NO_SIGNAL : again ? 'Putting one thing right' : d.state !== 'done' ? 'Drawing its look' : at === 'check' ? 'Checking every button' : at === 'passed' ? 'Opening it' : ''}
         facts={[...(long ? ['Usually 2 to 3 minutes'] : []), ...(holding && (long || c.text.length < 30000) ? ['You can leave. We keep making it.'] : [])]}
         steps={
@@ -1606,7 +1611,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   if (c.state === 'fail' && !d.model) {
     body = (
       <div className="k-empty">
-        <p>{passes(c.why) ? whyNow(c.why, 'answers') : WHY[c.why] || WHY.ai}</p>
+        <p>{passes(c.why) ? whyNow(c.why, 'answers', spent) : WHY[c.why] || WHY.ai}</p>
       </div>
     );
     foot = (
@@ -1735,7 +1740,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
                     </span>
                   )}
                   <b>{o.l}</b>
-                  <span className="jn-eg">{subs.length ? subs.join(', ') : o.eg}</span>
+                  <span className={cx('jn-eg', !subs.length && 'is-said')}>{subs.length ? subs.join(', ') : o.eg}</span>
                 </button>
               );
             })}
@@ -2010,11 +2015,11 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         </div>
         <div className="scr-body">
           <div className="k-empty">
-            <p>{passes(lost) ? whyNow(lost, 'wish') : LOST[lost]}</p>
+            <p>{passes(lost) ? whyNow(lost, 'wish', spent) : LOST[lost]}</p>
           </div>
         </div>
         <div className="scr-foot">
-          {LOST_AGAIN.includes(lost) && (
+          {(LOST_AGAIN.includes(lost) || spent) && (
             <Slab tone="acc" size="lg" onClick={again}>
               Try again
             </Slab>

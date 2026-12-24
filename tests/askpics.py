@@ -528,7 +528,7 @@ def part_iphone(b):
     """the iPhone app has Customise with no switch, and none of the questions with pictures"""
     if not (S.IOS / 'index.html').exists(): return S.wait_for('iphone', 'IOS=, the iPhone build')
     text = {f.name: f.read_text(errors='ignore') for f in S.IOS.rglob('*') if f.suffix in ('.js', '.css', '.html')}
-    for w in ('Add any extras', 'aq-under"', 'aq-fly"'):
+    for w in ('aq-under"', 'aq-fly"'):  # ("Add any extras?" is everybody's since 0.91.0)
         got = [n for n, t in text.items() if w in t and n.endswith('.js')]
         if got: fault('iphone', f'{w!r} is in {got}')
     if (S.IOS / 'choices').exists(): S.wait_for('iphone', 'public/choices ships inside it (the pictures alone): scripts/ios-check.mjs or vite.config.ts is to leave them out until this is on')

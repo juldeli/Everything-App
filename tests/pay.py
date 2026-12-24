@@ -522,7 +522,7 @@ def part_plan(browser):
     for state, (is_open, _, _, says) in STATES.items():
         where = f'plan, {state}'
         p = Phone(browser, size=SE, apps=2, as_=state, at='you')
-        p.page.wait_for_selector('.you')
+        p.page.wait_for_selector('.y2')
         row = p.page.locator('.y-row', has_text='Your plan')
         if not row.count(): fault(where, 'You has no "Your plan"')
         row.first.click()

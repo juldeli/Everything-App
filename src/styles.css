@@ -691,7 +691,8 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
    sentence under each is still read aloud. */
 .jn .scr-body:has(.jn-opts) { overflow-y: auto; overscroll-behavior: contain; }
 .jn-q:has(> .jn-opts) { flex: 1 0 auto; }
-.jn-opts:not(.jn-which-opts) { flex: 1 0 auto; min-height: min-content; max-height: calc(var(--r, 3) * 142px - 10px); }
+.jn-opts:not(.jn-which-opts) { flex: 1 0 auto; min-height: min-content; max-height: calc(var(--r, 3) * 118px - 10px); }
+.jn-eg.is-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* read out loud, never drawn: a choice is a picture and a name */
 .jn-opts.tight:not(.jn-which-opts) .jn-eg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .jn-opts.tight .jn-opt b { font-size: 14.5px; }
 .jn-own { flex: none; appearance: none; border: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in oklab, var(--acc) 16%, var(--card)); color: var(--ink); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 2px var(--acc); }
@@ -828,7 +829,7 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-card[data-d='-3'] { transform: translateX(calc(-50% - var(--w) * 2.42 - 40px)) scale(0.6); }
 .h-v2 .h-make { margin: 6px 0 12px; font-family: var(--h-brandf); font-weight: 700; font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; color: var(--h-ink); flex: none; }
 .h-ask { position: relative; flex: none; }
-.h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 13px 100px 13px 16px; border-radius: 22px; border: 0;
+.h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 8px 100px 8px 16px; /* three lines stand in it whole (24 December 2026: the first was cut) */ border-radius: 22px; border: 0;
   background: var(--h-glass2); color: var(--h-ink); box-shadow: none; }
 .h-ask .h-box::placeholder { color: var(--h-ink2); opacity: 1; }
 .app[data-jn] .h-ask .h-box:focus { box-shadow: none; }
@@ -847,7 +848,7 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-v2 .h-notice { color: var(--h-ink2); font-size: 12px; }
 .h-v2 .h-notice button { color: var(--h-ink); }
 .h-install { align-self: center; font-size: 13px; color: var(--h-ink); }
-@media (max-height: 700px) { .h-v2 .h-make { font-size: 28px; margin: 4px 0 10px; } .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { height: 80px; } .h-ask .k-dict.is-multi .k-mic, .h-send { top: 20px; } .h-chip { min-height: 44px; } .h-chips { min-height: 96px; margin-top: 10px; } }
+@media (max-height: 700px) { .h-v2 .h-make { font-size: 28px; margin: 4px 0 10px; } .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { height: 80px; padding-top: 4px; padding-bottom: 4px; } .h-ask .k-dict.is-multi .k-mic, .h-send { top: 20px; } .h-chip { min-height: 44px; } .h-chips { min-height: 96px; margin-top: 10px; } }
 @media (prefers-reduced-motion: reduce) { .h-card { transition: none; } }
 /* Picking the app's font: its own name, set in each font, in the look's colours. */
 .jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }

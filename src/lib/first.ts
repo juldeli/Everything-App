@@ -44,7 +44,7 @@ export const wishOf = (app: string, said: string): string => {
 export const appOf = (wish: string): string => wish.split(MINE)[0];
 export const aboutOf = (wish: string): string => wish.split(MINE).slice(1).join(' ').trim();
 
-// The parts of a ready-made app they have asked for already, so "What should it do?" can open with those ticked and never
+// The parts of a ready-made app they have asked for already, so "Add any extras?" can open with those ticked and never
 // ask twice. A part counts when they said its name ("I scan the barcode": "Scan barcodes") or one of the things its name
 // lists ("more protein": "Protein, carbs and fat"), or when both are about photos. Words that say nothing on their own, and
 // the app's own word (a shopping list is not "A list for each shop"), do not count.

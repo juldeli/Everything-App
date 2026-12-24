@@ -187,9 +187,10 @@ const PASSES: Record<string, [why: string, then: string]> = {
 };
 export const passes = (why: string): boolean => why in PASSES;
 /** `of`: a wish; an app they were answering questions about; or a change to one they have. */
-export function whyNow(why: string, of: 'wish' | 'answers' | 'change'): string {
-  const [first, then] = PASSES[why] || PASSES.server;
-  if (why === 'credit') return `${first} ${of === 'change' ? 'Your app works as it did.' : readyOpen() ? 'The apps you have still work, and some others open.' : 'The apps you have still work.'}`;
+export function whyNow(why: string, of: 'wish' | 'answers' | 'change', spent = false): string {
+  const [first, by] = PASSES[why] || PASSES.server;
+  const then = spent && /by itself/.test(by) ? 'you can tap to try again' : by; // it has stopped trying by itself: never say that it still does (24 December 2026)
+  if (why === 'credit') return `${spent ? 'This one is taking longer than usual. Tap to try again.' : first} ${of === 'change' ? 'Your app works as it did.' : readyOpen() ? 'The apps you have still work, and some others open.' : 'The apps you have still work.'}`;
   const kept = of === 'answers' ? 'Your answers are kept' : 'What you asked for is kept';
   const still = of === 'change' ? 'Your app works as it did.' : !readyOpen() ? '' : shelfOn() ? 'Some apps still open.' : 'The apps you have still work.';
   return `${of === 'answers' && why === 'network' ? 'It lost the connection.' : first} ${kept}, and ${then}. ${still}`.trim();
@@ -199,9 +200,9 @@ const TRIES = 5; // by itself, on one screen: after that it is for them to tap
 /**
  * Tries again by itself on a screen that shows one of those reasons ('' for none): when the signal comes back, when the app comes to
  * the front, and every minute while somebody looks. Our server is asked first whether the AI can be used, which costs nothing; `go`
- * is called once it can.
+ * is called once it can. True once it has tried as often as it does by itself: then the screen says that it is theirs to tap.
  */
-export function useAgain(why: string, go: () => void): void {
+export function useAgain(why: string, go: () => void): boolean {
   const now = useRef(go);
   now.current = go;
   const tries = useRef(0);
@@ -227,6 +228,7 @@ export function useAgain(why: string, go: () => void): void {
       document.removeEventListener('visibilitychange', ask);
     };
   }, [why]);
+  return tries.current >= TRIES;
 }
 
 /* ---------- when there is no AI to notice ----------

@@ -316,11 +316,9 @@ def part_own(b):
     pg.get_by_role('button', name='Start building').click()
     pg.locator('.jn-look').nth(3).wait_for()
     pg.locator('.jn-look').nth(2).click()
-    pg.get_by_role('heading', name='What should it do?').wait_for()
+    pg.locator('.jn-font').first.wait_for()
+    if pg.get_by_role('heading', name='Add any extras?').count(): fault('own', 'the habit tracker has no extras, and it asks for some')
     if pg.get_by_text('Type your own').count(): fault('own', 'it asks for words of theirs, and nothing here can put them in')
-    pg.locator('.jn-opt').first.click()
-    pg.get_by_role('button', name='Next', exact=True).click()
-    pg.wait_for_timeout(200)
     if pg.get_by_role('heading', name='Who is it for?').count(): fault('own', 'it asks a question whose answer goes nowhere')
     steps(p)
     id, f = opened(p)
@@ -328,7 +326,7 @@ def part_own(b):
     if "KEY='habits" not in page.replace(' ', '') or p.read('app-plan:' + id) or f.evaluate('document.title') != 'Second Name': fault('own', f'what opened is not our own habit tracker under the name they picked: {f.evaluate("document.title")}')
     if [q['kind'] for q in p.to('make')] != ['ask']: fault('own', f"it asked for more than the first step: {[q['kind'] for q in p.to('make')]}")
     p.done('own')
-    say('own: one of our own apps, in their look and under their name, asked only which of its parts it should have, with one request in all')
+    say('own: one of our own apps, in their look and under their name, asked nothing about parts that every habit tracker has, with one request in all')
 
 
 def part_today(b):
@@ -858,7 +856,7 @@ def part_store(b):
         none_of(p, name)
         if [q.get('pass') for q in p.to('make') if q['kind'] in ('plan', 'check')] != ['wish-pass'] * 2: fault(name, f"the pass did not go with it: {[(q['kind'], q.get('pass')) for q in p.to('make')]}")
         if p.to('make', 'plan')[0].get('age') is None: fault(name, 'the age did not go with it')
-        if 'in the pot' not in seen(f): fault(name, 'it did not open')
+        if 'week to save' not in seen(f).lower(): fault(name, f'it did not open: {seen(f)[:200]}')
         if p.page.locator('.sh-ai').count(): fault(name, 'the bar over a described app says who made it')
         p.go('')
         p.page.locator(f'.h-ban[data-tid="{id}"]').dispatch_event('contextmenu')

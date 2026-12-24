@@ -199,7 +199,7 @@ class Phone(ready.Phone):
         self.may_we()
         l = (at or self.page).get_by_role('button', name=name, exact=not name.endswith('*')) if not name.endswith('*') else self.page.get_by_role('button', name=re.compile('^' + re.escape(name[:-1])))
         l.first.wait_for(state='attached')
-        some = [i for i in range(l.count()) if l.nth(i).is_visible()]
+        some = [i for i in range(l.count()) if l.nth(i).is_visible() and not l.nth(i).evaluate("(e) => !!e.closest('[inert]')")]  # a screen that lies behind another is not there to be tapped
         l.nth((some or [0])[-1 if last else 0]).click()
         self.wait(wait)
 

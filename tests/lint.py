@@ -10,7 +10,7 @@ no movement, chips squeezed onto three lines, a chosen chip cut off by its row),
 throws, words spilling out of their box and a second settings button must each be found on a page made of them
 (tests/lint/taps.html); an AI page on the kit that builds its own chips, sheet and switch must be told to use the kit's
 (tests/lint/own.html); and none of it may be found on the hand-made apps."""
-import os, subprocess, sys, tempfile
+import glob, os, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,11 +19,26 @@ GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'b
 # The small faults real apps never have (18 December 2026, Julian on the journal's tab bar): each must be found on a page made
 # of them (tests/lint/fussy.html), and none of them on the hand-made apps.
 FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges', 'line_through', 'dup_id']
-pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html'), os.path.join(ROOT, 'tests/lint/noughts.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+# Games on the game kit, as the AI writes them (24 December 2026): a false alarm on one costs a paid repair.
+pages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)
 TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear', 'walk_band', 'walk_tbar']
-wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html'), os.path.join(ROOT, 'tests/lint/shut.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html'), os.path.join(ROOT, 'tests/lint/shut.html'), os.path.join(ROOT, 'tests/lint/tabs.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+wpages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
+# The thumb that plays a new game before it opens (24 December 2026, walk_play): the same good games with one thing broken in each.
+gdir = tempfile.mkdtemp()
+def broken(name, src, *swaps):
+    t = open(os.path.join(ROOT, 'tests/games', src)).read()
+    for a, b in swaps:
+        assert a in t, f'{src} no longer holds {a!r}'
+        t = t.replace(a, b, 1)
+    open(os.path.join(gdir, name), 'w').write(t)
+    wpages.append(os.path.join(gdir, name))
+broken('game-deaf.html', 'kit-tap.html', ('tap: lift,', ''))
+broken('game-throws.html', 'kit-tap.html', ('function lift() {', 'function lift() { plane.wings.up();'))
+broken('game-slow.html', 'kit-tap.html', ('step: function (dt) {', 'step: function (dt) { for (var t0 = performance.now(); performance.now() - t0 < 45;);'))
 wout = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', wout] + wpages, check=True, cwd=ROOT)
 problems = []
@@ -58,6 +73,7 @@ with sync_playwright() as p:
         try:
             pg.wait_for_function('() => window.__faults !== undefined', timeout=8000)
             got = [x['id'] for x in pg.evaluate('window.__faults')]
+            nil = next((x['say'] for x in pg.evaluate('window.__faults') if x['id'] == 'noughts'), '')
         except Exception as e:
             problems.append(f'{os.path.basename(f)}: the check gave no answer ({str(e)[:80]})')
             continue
@@ -68,7 +84,10 @@ with sync_playwright() as p:
         elif name == 'fussy.html':
             missing = [i for i in FUSSY if i not in got]
             if missing: problems.append('the page of small faults should be caught for each of them; missed: ' + ', '.join(missing))
+        elif name == 'noughts.html':
+            if 'on an empty shelf' not in nil or nil.count('"') != 2: problems.append('a big 0 before the first entry should be reported once, and never a counter, a clock or a score: ' + (nil[:160] or 'nothing said'))
         else:
+            if nil: problems.append(f'{name}: opens on a nought, or is wrongly said to: ' + nil[:120])
             # a page with example content is past its first open, so the first open's own rules (a picture on the first
             # screen, a drawing with an empty part) are left to the empty page
             wrong = [i for i in NEW + FUSSY if i in got and not (name.endswith('-demo.html') and i in ('no_picture', 'bare_empty'))]
@@ -96,12 +115,18 @@ with sync_playwright() as p:
             if 'walk_own' not in got: problems.append('an AI page on the kit that builds its own chips, sheet and switch should be told to use the kit\'s (walk_own)')
         elif name == 'sheetfault.html':
             if 'walk_faint_text' not in got: problems.append('words too pale to read on a sheet a tap opens should be reported by the tap check (walk_faint_text)')
+        elif name == 'tabs.html':
+            if 'walk_same' not in got: problems.append('titles that stand in another place on the next tab should be reported by the tap check (walk_same)')
+        elif name.startswith('game-'):
+            say = next((x['say'] for x in pg.evaluate('window.__walk.faults') if x['id'] == 'walk_play'), '')
+            want = {'game-deaf.html': 'does nothing', 'game-throws.html': 'throws an error', 'game-slow.html': 'stutters'}[name]
+            if want not in say: problems.append(f'{name}: the thumb that plays a new game should say it {want}: ' + (say[:120] or 'nothing said'))
         elif name == 'shut.html':
             if 'walk_shut' not in got: problems.append('a sheet that opens with something lying over all of it should be reported by the tap check (walk_shut)')
         else:
             wrong = [i for i in got if i.startswith('walk_')]
             if wrong: problems.append(f'{name}, a hand-made app, should pass the tap check: ' + ', '.join(wrong))
-        print(('taps ' + name).ljust(24), ' '.join(got) or '(clean)')
+        print(('taps ' + name).ljust(24), ' '.join(got) or '(clean)', *[d for d in pg.evaluate('window.__walk.dbg || []') if d.startswith('play:')])
         if os.environ.get('LINT_SAY'):
             for x in pg.evaluate('window.__walk.faults'): print('      ', x['id'], '|', str(x.get('say', x.get('msg', '')))[:220])
         pg.close()

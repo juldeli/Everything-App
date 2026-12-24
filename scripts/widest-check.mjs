@@ -38,7 +38,7 @@ export const CAN_CHANGE = {
 };
 /** Settings that change nothing a person's app does. */
 const INSIDE = {
-  'ai.shared': 'the same as shared_cache', 'ai.shared_cache': 'what the AI is sent, in another order: cheaper, the same words', 'ai.trim': 'shorter instructions for the same step', 'ai.outline': 'shorter instructions for the same step', 'ai.model': 'the model of the older builder, which the iPhone app does not have',
+  'ai.looks': 'how a new app is drawn: with depth, or flat', 'ai.shared': 'the same as shared_cache', 'ai.shared_cache': 'what the AI is sent, in another order: cheaper, the same words', 'ai.trim': 'shorter instructions for the same step', 'ai.outline': 'shorter instructions for the same step', 'ai.model': 'the model of the older builder, which the iPhone app does not have',
   'pass.key': 'the key a passed wish is signed with', 'test.code': "the lead's own word", 'test.until': "the last day of the lead's own word", 'keep.secret': 'who may read what helpers sent', 'plan': 'the older builder, which the iPhone app does not have',
 };
 /** Settings that could give more than there was on review day. Named here so that nobody forgets one: each has to go, or be fixed in the app, before review. */

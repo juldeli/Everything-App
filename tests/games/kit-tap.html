@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- NAME: Paper plane
+IDEA: Tap to lift a paper plane through the gaps between towers. -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#2f6fde" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper plane</title>
+<!--KIT-->
+<style>
+.gm { display: flex; flex-direction: column; height: 100%; }
+.gm-top { display: flex; justify-content: space-between; align-items: baseline; padding: 14px var(--side) 8px; }
+.gm-top b { font: 700 34px/40px var(--ui-display); }
+.gm-top span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+#stage { flex: 1; min-height: 0; position: relative; }
+.gm-end { position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.gm-end[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen gm" id="play">
+<div class="gm-top"><b id="score">0</b><span id="best"></span></div>
+<div id="stage"></div>
+<div class="gm-end" id="end" hidden><p id="say"></p><button class="ui-btn block" id="again">Play again</button></div>
+</section></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, score = 0, begun = false, state = 'ready';
+  var show = function () { $('score').textContent = score; $('best').textContent = g && g.best() ? 'Best ' + g.best() : ''; };
+  var add = function (n, x, y) { score += n; g.score(score); g.buzz('light'); g.burst(x, y, '#2f6fde'); g.say(x, y - 24, '+' + n, '#2f6fde'); show(); };
+  var end = function (why) { if (state === 'over') return; state = 'over'; g.buzz('heavy'); g.shake(6); g.stop(); $('say').textContent = why; $('end').hidden = false; };
+  var hint = function (c, t) { if (begun) return; c.fillStyle = '#4b5563'; c.font = '600 17px system-ui'; c.textAlign = 'center'; c.fillText(t, g.W / 2, g.cam + g.H * 0.28); };
+  var g;
+  var plane, towers, beat;
+  function begin() { state = 'ready'; begun = false; plane = { x: 110, y: g.H * 0.45, r: 13, v: 0, turn: 0 }; towers = []; if (beat) beat.off(); beat = null; }
+  function tower() { var gap = 190, top = 60 + Math.random() * (g.H - gap - 140); towers.push({ x: g.W + 40, top: top, gap: gap, done: false }); }
+  function lift() { if (state === 'over') return; if (!begun) { begun = true; state = 'play'; tower(); beat = g.every(1.9, tower); } plane.v = -330; g.buzz('light'); plane.s = 0.8; g.to(plane, { s: 1 }, 180); }
+  g = UI.game('#stage', { gravity: 0, name: 'plane', says: 'A paper plane that you tap to lift through gaps between towers.', tap: lift,
+    step: function (dt) {
+      if (!begun) { plane.y = g.H * 0.45 + Math.sin(g.time * 3) * 6; return; }
+      plane.v += 900 * dt; plane.y += plane.v * dt; plane.turn = Math.max(-0.4, Math.min(0.9, plane.v / 700));
+      towers.forEach(function (t) {
+        var was = t.x; t.x -= 130 * dt;
+        if (!t.done && was >= plane.x && t.x < plane.x) { t.done = true; add(1, plane.x, plane.y); }
+        if (g.hits(plane, { x: t.x, y: t.top / 2, w: 52, h: t.top }) || g.hits(plane, { x: t.x, y: (t.top + t.gap + g.H) / 2, w: 52, h: g.H - t.top - t.gap })) end('The plane met a tower');
+      });
+      towers = towers.filter(function (t) { return t.x > -40; });
+      if (plane.y > g.H - 10 || plane.y < -30) end('The plane left the sky');
+    },
+    draw: function (c) {
+      c.fillStyle = '#dcebff'; c.fillRect(0, g.cam, g.W, g.H); c.fillStyle = '#5b7db1';
+      towers.forEach(function (t) { c.fillRect(t.x - 26, 0, 52, t.top); c.fillRect(t.x - 26, t.top + t.gap, 52, g.H - t.top - t.gap); });
+      c.save(); c.translate(plane.x, plane.y); c.rotate(plane.turn); c.scale(1, plane.s || 1); c.fillStyle = '#ffffff'; c.strokeStyle = '#2f6fde'; c.lineWidth = 2; c.beginPath(); c.moveTo(20, 0); c.lineTo(-16, -13); c.lineTo(-8, 0); c.lineTo(-16, 13); c.closePath(); c.fill(); c.stroke(); c.restore();
+      hint(c, 'Tap to lift the plane');
+    } });
+  function look() { return { y: plane.y, v: plane.v, H: g.H, towers: towers.map(function (t) { return [t.x, t.top, t.gap]; }) }; }
+  $('again').onclick = function () { $('end').hidden = true; score = 0; begin(); show(); g.go(); };
+  begin(); show();
+  window.__game = { g: g, at: function () { return Object.assign({ state: state, score: score, begun: begun }, look()); } };
+})();
+</script>
+</body>
+</html>

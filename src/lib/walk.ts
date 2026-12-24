@@ -9,10 +9,11 @@
 // instruction, sent with the look check's as one edit.
 
 import { peekDoc, STRIP, type Brought } from './make';
+import { gameOf } from './kit';
 import type { AppFont } from './fonts';
 import type { Fault } from './lint';
 import { FUSSY_JS } from './fussy';
-import { LAWS_JS } from './laws';
+import { LAWS_JS, SAME_JS } from './laws';
 
 // Runs inside the app's frame, as it is: plain JavaScript (async functions and promises, nothing newer).
 export const WALK = String.raw`<script>(function(){
@@ -113,7 +114,38 @@ async function topBars(){if(!document.documentElement.classList.contains('in-str
  if(!sc)return;var y=sc.scrollTop;sc.scrollTop=Math.min(sc.scrollHeight,y+420);try{sc.dispatchEvent(new Event('scroll'))}catch(e){}await sleep(200);
  bars().forEach(function(el){if(before.indexOf(el)>=0&&!/float|fixed|sticky/.test(getComputedStyle(el).position))return;var w=words(el);if(w&&!ctl(el)&&w.split(' ').length<=4)add('tbar',w)});
  sc.scrollTop=y;try{sc.dispatchEvent(new Event('scroll'))}catch(e){}await sleep(80)}
-async function run(){await sleep(900);await topBars();recordBase();look(document);gears();ownParts();
+// The same place on every tab (24 December 2026; Julian on the 21st): a title that starts elsewhere on the next tab jumps under the eye. Our own apps
+// were held to it (SAME_JS in laws.ts, tests/laws.py same) and a new one never was: 1 of 8 moved. Only where the title stands and its button, not type.
+var SAME=[];
+async function sameTabs(){if(document.documentElement.getAttribute('data-ai')!=='1'||!(window.UI&&UI.top))return;
+ var bar=function(){var s=document.getElementById(UI.top());return s?[].filter.call(s.querySelectorAll('.ui-tabbar .ui-tab'),shown):[]};var n=bar().length;if(n<2||n>6)return;var home=UI.top(),all=[];
+ for(var i=0;i<n&&!over();i++){var t=bar()[i];if(!t)break;var L=label(t);if(!t.matches(CHOSEN)){tap(t);await sleep(420)}all.push({tab:L,m:sameMeasure()})}
+ if(UI.top()!==home){UI.show(home);await sleep(300)}
+ SAME=sameJudge(all,999).faults.filter(function(f){return f.law!=='text_styles'})}
+// A thumb on a game, before anybody opens it (24 December 2026; Julian on the 19th: "simulate a drag; the ball moves; the score changes"). Its field is
+// touched as a hand would: held and pulled back, tapped, swiped both ways. It must answer with more than
+// it does by itself (a plane that bobs is no answer), and a game where everything moves anyway is never blamed; and one whose own drawing takes longer than a phone has for it.
+var PLAY='';
+async function play(){var cv=null,most=0;[].forEach.call(document.querySelectorAll('canvas'),function(c){if(!shown(c))return;var r=c.getBoundingClientRect(),a=r.width*r.height;if(a>most){most=a;cv=c}});
+ if(!cv||most<innerWidth*innerHeight*.35)return;var err='',bad=function(e){err=err||String(e.message||'').slice(0,90)};addEventListener('error',bad);
+ var s=document.createElement('canvas');s.width=48;s.height=72;var cx=s.getContext('2d',{willReadFrequently:true});
+ function pic(){cx.clearRect(0,0,48,72);try{cx.drawImage(cv,0,0,48,72);return cx.getImageData(0,0,48,72).data}catch(e){return null}}
+ function off(a,b){if(!a||!b)return 1;var n=0;for(var i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])+Math.abs(a[i+3]-b[i+3])>36)n++;return n/(a.length/4)}
+ function words(){return (document.body.innerText||'').replace(/\s+/g,' ').slice(0,2000)}
+ var st=[].filter.call(document.querySelectorAll('button,[role=button]'),function(b){return shown(b)&&/^(play|start|begin|go|ready|new game|let.?s go)\b/i.test(label(b))})[0];if(st){tap(st);await sleep(500)}
+ var a=pic(),idle=0;for(var q=0;q<4;q++){await sleep(210);idle=Math.max(idle,off(a,pic()))}var need=.002+idle*2.5;var r=cv.getBoundingClientRect(),h=[];try{h=(window.UI&&UI.game&&UI.game.last&&UI.game.last.holds?UI.game.last.holds():[])}catch(e){}
+ var at=h.length?h[0]:{x:r.width/2,y:r.height*.62},x=r.left+at.x,y=r.top+at.y,moved=false,w0=words();
+ function ev(t,X,Y){var o={bubbles:true,cancelable:true,composed:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:X,clientY:Y,buttons:t==='pointerup'?0:1,button:0};var el=document.elementFromPoint(X,Y);el=el&&(el===cv||cv.contains(el)||el.contains(cv))?el:cv;try{el.dispatchEvent(new PointerEvent(t,o))}catch(e){}
+  try{var T=new Touch({identifier:7,target:el,clientX:X,clientY:Y});el.dispatchEvent(new TouchEvent({pointerdown:'touchstart',pointermove:'touchmove',pointerup:'touchend'}[t],{bubbles:true,cancelable:true,touches:t==='pointerup'?[]:[T],targetTouches:t==='pointerup'?[]:[T],changedTouches:[T]}))}catch(e){}
+  try{el.dispatchEvent(new MouseEvent({pointerdown:'mousedown',pointermove:'mousemove',pointerup:'mouseup'}[t],o));if(t==='pointerup')el.dispatchEvent(new MouseEvent('click',o))}catch(e){}}
+ var hands=[[0,0],[-30,110],[0,-150],[-120,0],[120,0]];
+ for(var i=0;i<hands.length&&!moved&&!over();i++){ev('pointerdown',x,y);for(var j=1;j<=5;j++){await sleep(24);if(hands[i][0]||hands[i][1])ev('pointermove',x+hands[i][0]*j/5,y+hands[i][1]*j/5)}var mid=pic();ev('pointerup',x+hands[i][0],y+hands[i][1]);await sleep(330);if(off(a,mid)>need||off(a,pic())>need||words()!==w0)moved=true}
+ removeEventListener('error',bad);DBG.push('play: idle '+idle.toFixed(3)+', '+(moved?'it answers':'nothing')+(window.__cost&&window.__cost.n?', '+(window.__cost.ms/window.__cost.n).toFixed(1)+' ms a picture':''));
+ if(err)PLAY='The game throws an error as soon as it is touched ("'+err+'"). Find the cause in the script and fix it, so that it plays.';
+ else if(!moved&&idle<.02)PLAY='A thumb does nothing on the playing field: it was tapped, pulled back and swiped, and not one thing moved. Give the game its control through UI.game (tap, press, swipe, g.sling or g.steer), let the first touch start it, and show in that same moment that it was felt.';
+ else if(window.__cost&&window.__cost.n>25&&window.__cost.ms/window.__cost.n>30)PLAY='The game stutters: each picture takes '+Math.round(window.__cost.ms/window.__cost.n)+' thousandths of a second to draw, and a phone has 16. Draw what does not move once, on a canvas of its own, and use no shadows, blurs or new gradients inside draw.';
+}
+async function run(){await sleep(900);if(document.documentElement.hasAttribute('data-ai')||document.documentElement.hasAttribute('data-game'))await play();await topBars();await sameTabs();recordBase();look(document);gears();ownParts();
  var done={},n=0,openers=[],top0=window.UI&&UI.top?UI.top():null,tops={};
  while(n<22&&!over()){var next=null,l=keyed(document);for(var i=0;i<l.length;i++)if(!done[l[i].k]){next=l[i];break}if(!next)break;done[next.k]=1;n++;
   var opened=await probe(next.el,next.L);if(opened&&openers.length<2&&window.UI)openers.push(next.k);
@@ -139,6 +171,8 @@ async function run(){await sleep(900);await topBars();recordBase();look(document
  if(F.band.length)out.push({id:'walk_band',say:'At the very top, right under the strip above the app, there is an empty band of colour ('+q(F.band)+'). Take it out: the strip already sits there, so a screen that is not opened from another starts straight with its own content. On the kit, a screen opened from the tab bar has no ui-nav at all.'});
  if(F.tbar.length)out.push({id:'walk_tbar',say:'Scrolling makes a bar with only a title appear under the strip: '+q(F.tbar)+'. The strip already says which app this is, so a screen that is not opened from another has no small title bar: take the bar off that screen (no ui-nav there), and keep a bar with a title only on a screen opened from another, with its back button.'});
  if(F.gear.length)out.push({id:'walk_gear',say:'There is another settings button on the screen, '+q(F.gear)+', besides the one in the strip above the app. Keep exactly one button with aria-label "Settings" that opens the settings screen with UI.push(\'set\') (the strip\'s button taps it), and no other way into settings.'});
+ if(PLAY)out.push({id:'walk_play',say:PLAY});
+ if(SAME.length)out.push({id:'walk_same',say:'A title or its button stands in another place from tab to tab: '+SAME.slice(0,3).map(function(f){return 'on '+f.at+': '+f.say}).join(' ')+' Give every tab the same first line: the same left edge, the same height from the top, the same size, and the header button on its line.'});
  Object.keys(FZ).forEach(function(k){out.push({id:'walk_'+k,say:'On a screen or sheet a tap opens: '+FZ[k]})});
  try{parent.postMessage({__walk:1,faults:out,taps:n,secs:Math.round((Date.now()-T0)/100)/10,dbg:DBG.slice(0,60)},'*')}catch(e){}}
 /*FUSSY*/
@@ -153,11 +187,16 @@ if(document.readyState==='complete')go();else addEventListener('load',go);
 // Nobody is listening: whatever a tapped button would play or say aloud is made in silence (22 December 2026).
 const QUIET = "try{speechSynthesis.speak=function(){}}catch(e){}try{var AC=window.AudioContext||window.webkitAudioContext;if(AC)AC.prototype.resume=function(){return Promise.resolve()};if(window.AudioNode)Object.defineProperty(AudioNode.prototype,'connect',{value:function(d){return d}});HTMLMediaElement.prototype.play=function(){return Promise.resolve()}}catch(e){}";
 
+// A frame that nobody sees gets no animation frames from some phones, and a game would stand still: here they come by the clock, and how long each takes is
+// written down.
+const FRAMES =
+  'window.__cost={n:0,ms:0};window.requestAnimationFrame=function(f){return setTimeout(function(){var a=performance.now();try{f(a)}finally{window.__cost.n++;window.__cost.ms+=performance.now()-a}},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};';
+
 export function walkDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
   // In an automated browser the kit stands still for the checks (html.ui-still); here the movement is what is measured.
-  const moving = `<script>try{Object.defineProperty(navigator,'webdriver',{get:function(){return false}})}catch(e){}document.documentElement.classList.add('in-strip');${QUIET}</` + `script>`;
+  const moving = `<script>try{Object.defineProperty(navigator,'webdriver',{get:function(){return false}})}catch(e){}document.documentElement.classList.add('in-strip');${QUIET}${gameOf(html) || /<canvas/i.test(html) ? FRAMES : ''}</` + `script>`;
   const doc = peekDoc(html, {}, setup, brought, font, accent, { moving: true, head: moving + STRIP });
-  return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK.replace('/*FUSSY*/', () => FUSSY_JS + '\n' + LAWS_JS) + '</body>');
+  return doc.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => WALK.replace('/*FUSSY*/', () => FUSSY_JS + '\n' + LAWS_JS + '\n' + SAME_JS) + '</body>');
 }
 
 /** Walks the app unseen. Resolves to the faults found ([] when clean, or when it cannot finish in time). */

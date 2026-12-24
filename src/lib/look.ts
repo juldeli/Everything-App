@@ -47,17 +47,11 @@ export function lookItems(raw: string): LookItem[] {
 /** A ready-made app's page with its example content on, the way kit/build.py --demo marks it. */
 export const withDemo = (html: string): string => html.replace(/<html\b([^>]*)>/i, (m, a: string) => (/\bdata-demo=/i.test(a) ? m : `<html${a} data-demo="1">`));
 
-// The first game on the game kit (23 December 2026; kit/games, kit/v1/game.js, Matter.js under MIT): only on a look link until Julian has played
-// it. The kit's game half goes in after the kit itself, which the phone writes in as the page opens. Asked in full, so the iPhone build never
-// goes looking for the files.
+// The first game on the game kit (23 December 2026; kit/games): only on a look link until Julian has played it. The phone writes the game kit into it
+// as into every page that says data-game (lib/kit.ts). Asked in full, so the iPhone build never goes looking for the file.
 async function gamePage(id: 'hoops'): Promise<string> {
-  if (import.meta.env.VITE_NATIVE === '1') return '';
-  const [page, engine, kit] = await Promise.all([
-    import('../../kit/games/hoops.html?raw').then((m) => m.default),
-    import('../../kit/v1/vendor/matter-0.20.0.min.js?raw').then((m) => m.default),
-    import('../../kit/v1/game.js?raw').then((m) => m.default),
-  ]);
-  return id === 'hoops' ? page.replace('<!--KIT-->', () => `<!--KIT-->\n<script data-kit-game>\n${engine}\n${kit}\n</script>`) : '';
+  if (import.meta.env.VITE_NATIVE === '1' || id !== 'hoops') return '';
+  return (await import('../../kit/games/hoops.html?raw')).default;
 }
 
 async function pageFor(item: LookItem, demo: boolean): Promise<{ html: string; wish: string } | null> {

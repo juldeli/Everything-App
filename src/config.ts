@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.90.1';
+export const VERSION = '0.91.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -111,9 +111,11 @@ export const LOOK = !NATIVE && LINK?.says('look') != null;
 // ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
 // until ?film=0; src/lib/film.ts.
 export const FILM = !NATIVE && LINK?.kept('film', 'film', ['1'], '0') === '1';
-// You, built again to the measures of a real one (23 December 2026, screens/You2.tsx): ?you=1 is matched to Cash App's account screen,
-// ?you=2 to the side screen of Apple's Journal. Web link only, for the tab until ?you=0; off for everybody until Julian has looked.
-export const YOU: '' | '1' | '2' = NATIVE ? '' : ((LINK?.kept('you', 'you', ['1', '2'], '0') || '') as '' | '1' | '2');
+// "Bored? Play a game" in the wait (pieces/Bored.tsx): ?bored=1 on the web link, for the tab, until Julian has seen its films.
+export const BORED = !NATIVE && LINK?.kept('bored', 'bored', ['1'], '0') === '1';
+// You (screens/You2.tsx): '1' for everybody since 24 December 2026, matched to Cash App's account screen. On the web link only, for the tab:
+// ?you=2 is matched to the side screen of Apple's Journal, ?you=0 is the one before (screens/You.tsx).
+export const YOU: '' | '1' | '2' = NATIVE ? '1' : ((v) => (v === '0' ? '' : v === '2' ? '2' : '1'))(LINK?.kept('you', 'you', ['0', '2'], '1'));
 // The library's looks (screens/Lib2.tsx). Everybody picks one with the button beside You, from three apps on. On the web link ?lib= forces one for the tab,
 // whatever they picked and however many apps they have, and there is no button then: 1 pictures, 2 latest, 3 full page. ?lib=0 ends it.
 export const LIB = (NATIVE ? '' : LINK?.kept('lib', 'lib', ['1', '2', '3'], '0') || '') as '' | '1' | '2' | '3';

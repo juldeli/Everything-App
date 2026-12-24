@@ -417,7 +417,7 @@ try {
       const b = readBrief(lines.join('\n') + '\n{"t":"q","id":"half","ask":"Half wri', false);
       same('the brief: name', [b.name, b.kind], ['Tally', 'tap counter']);
       same('the brief: one look kept, cleaned', b.looks, [{ id: 'l1', name: 'Deep purple', line: 'Dark', bg: '#110033', card: '#221155', ink: '#ffffff', acc: '#ffcc00', acc2: '#ffcc00', font: 'round', corner: 'pill' }]);
-      same('the brief: questions', b.qs.map((q) => [q.id, q.when, q.pick, q.opts.length]), [['q1', 'design', 'one', 2], ['q2', 'design', 'many', 6], ['q3', 'design', 'text', 0], ['s1', 'build', 'text', 0], ['s2', 'build', 'many', 2]]);
+      same('the brief: questions', b.qs.map((q) => [q.id, q.when, q.pick, q.opts.length]), [['q1', 'design', 'one', 2], ['q2', 'design', 'many', 4], ['q3', 'design', 'text', 0], ['s1', 'build', 'text', 0], ['s2', 'build', 'many', 2]]);
       same('the brief: checklist', b.must, ['A big button', 'A total']);
       same('option icons: a known one is kept, anything else dropped', b.qs[0].opts.map((o) => o.i), ['dumbbell', '']);
       // The AI is told the same icon names the app can draw.

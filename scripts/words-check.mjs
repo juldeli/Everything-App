@@ -168,6 +168,7 @@ function judge(s, where) {
   for (const h of HOUSE) if (h.re.test(s) && !h.not?.test(s)) say(h.say);
 }
 
+const PHYSICS = readFileSync(join(root, 'kit/v1/vendor/matter-0.20.0.min.js'), 'utf8').trim();
 process.env.VITE_NATIVE = '1';
 delete process.env.VITE_PREVIEW;
 delete process.env.SINGLE;
@@ -191,6 +192,7 @@ try {
       return { file: relative(root, resolve(out, dirname(c.fileName), e.originalSource.split('?')[0])), line: e.originalLine + 1 };
     };
     for (const t of textsOf(c.code)) {
+      t.s = t.s.split(PHYSICS).join(''); // somebody else's code, as they wrote it: its few words are for programmers and no screen says one
       const w = from(t.at);
       if (/node_modules/.test(w.file)) continue;
       const page = /^\s*(?:<!--[\s\S]*?-->\s*)*<(?:!doctype|html|body)\b/i.test(t.s);

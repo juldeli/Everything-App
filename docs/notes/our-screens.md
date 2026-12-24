@@ -271,3 +271,9 @@ Julian turned down the three first screens called a, b and c ("return to simple,
 - **When a phone cannot keep up:** late frames are counted on the phone; one bad change and it uses 7 pieces, three in a row and it is a soft fade. The same fade for less motion. `land_drawn` sends two numbers once a visit: late frames, frames.
 - **The second** (`src/screens/First.tsx`): "What do you want help with?" by itself, then three apps. `?feel=first` shows the same question in its own look.
 - **Tests:** `tests/landing.py` (list, look, turn, button, still, island, frames), `tests/first.py`. **Films for a deck:** `tools/land/film.py OUT.mp4`, then `tools/deck/iphone-film.py`; `--sheet --at=0,1` lays a change out moment by moment.
+
+## You is the new one for everybody (0.91.0, 24 December 2026)
+
+Look A (matched to Cash App's account screen, `src/screens/You2.tsx`) is what everybody has, the iPhone app too: a small thing under Julian's answer of 24 December, so our own pick. Every row and sentence is the one that was there (`tests/you2.py rows`). On the web link `?you=0` is the page before and `?you=2` the other look; the iPhone app holds neither.
+
+**"Bored? Play a game" (24 December 2026, `src/pieces/Bored.tsx`, `?bored=1`, web link only until Julian has seen the films).** A pill over the foot of their page in the wait. Tapped, our own basketball page comes up over the wait in a sealed frame, with the percentage in its bar and one tap back; its best round is kept under `wait-game`. When the app is ready in the middle of a round nothing is cut off: "Your app is ready", Open it (`whenDone`). Checked by `tests/uncover.py --only=bored`.

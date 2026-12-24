@@ -133,7 +133,7 @@ async function writer(base) {
 }
 const now = await writer(root);
 const was = await writer(older);
-const [Trim, Out, Store, Phone] = await Promise.all(['supabase/functions/make/trim.ts', 'supabase/functions/make/outline.ts', 'supabase/functions/make/store.ts', 'src/lib/make.ts'].map((f) => load(join(root, f))));
+const [Trim, Out, Store, Phone, Raised] = await Promise.all(['supabase/functions/make/trim.ts', 'supabase/functions/make/outline.ts', 'supabase/functions/make/store.ts', 'src/lib/make.ts', 'supabase/functions/make/raised.ts'].map((f) => load(join(root, f))));
 
 const ask = async (h, body) => {
   S.calls = [];
@@ -222,6 +222,26 @@ await part('nothing on: every step is what it was, letter for letter', async () 
 
 const steps = {}; // the words of each step, as the web link sends them
 for (const kind of ['design', 'code', 'edit']) steps[kind] = wordsOf(big(await ask(now, full(kind)))[0]);
+
+await part('looks: three levels of depth, for a phone that has the parts', async () => {
+  for (const kind of ['design', 'code', 'edit']) same(`${kind}: every line it takes the place of is there, once`, Raised.raisedMisses(steps[kind]), []);
+  const kinds = ['design', 'code'];
+  S.ai = {};
+  for (const kind of kinds) same(`${kind}: while it is off, a phone that has them is told what every phone is`, wordsOf(big(await ask(now, { ...full(kind), raised: true }))[0]), wordsOf(big(await ask(now, full(kind)))[0]));
+  S.ai = { looks: 'raised' };
+  for (const kind of kinds) {
+    const [old, has] = [wordsOf(big(await ask(now, full(kind)))[0]), wordsOf(big(await ask(now, { ...full(kind), raised: true }))[0])];
+    ok(`${kind}: a phone without the parts is told nothing of them`, !/ui-band|ui-raised/.test(old) && /A PAGE, NOT A PILE OF BOXES/.test(old));
+    ok(`${kind}: one with them is told what is raised and what never is`, /THREE LEVELS, NOT A PILE OF BOXES/.test(has) && /LEVEL 1, the band/.test(has) && /LEVEL 3, raised/.test(has) && !/Most screens need no card at all/.test(has) && /mend them: something raised that holds a heading/.test(has));
+  }
+  const edit = async (html) => wordsOf(big(await ask(now, { ...full('edit'), raised: true, html }))[0]);
+  ok('an app without a band is not rebuilt by a small change', !/LEVEL 1, the band/.test(await edit(OLD_PAGE)));
+  // What it names has to be in the kit.
+  const css = read('kit/v1/kit.css');
+  const told = [...new Set(read('supabase/functions/make/raised.ts').match(/\bui-(?:band|bigfig|over|raised|tile|figs)\b/g))];
+  same('every part it names is in the kit', told.filter((c) => !css.includes(`.${c} {`)), []);
+  S.ai = {};
+});
 
 await part('trim: only what is measured goes', async () => {
   const missed = Object.values(steps).map((w) => {

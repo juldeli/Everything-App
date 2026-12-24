@@ -20,7 +20,8 @@
   var tabs = function () { return all('.ui-tabbar .ui-tab').filter(function (t) { return shown(t) && !t.closest('.ui-screen[hidden]') && t.matches('[data-tab]'); }); };
   var name = function (t) { return t.getAttribute('data-tab') || t.textContent.trim(); };
   var on = function () { var t = tabs().filter(function (x) { return x.classList.contains('on') || x.getAttribute('aria-selected') === 'true' || x.getAttribute('aria-current'); })[0]; return t ? name(t) : ''; };
-  var screen = function () { var l = all('.ui-screen').filter(shown); return l[l.length - 1] || document.body; };
+  // The one the kit says is on top: a card on its way out is still to be seen for a moment, and the list's part was scrolled to on the card (24 December).
+  var screen = function () { var t = window.UI && UI.top && document.getElementById(UI.top()), l = all('.ui-screen').filter(shown); return t && shown(t) ? t : l[l.length - 1] || document.body; };
   var scroller = function () {
     var s = screen();
     return [s].concat(all('*', s)).filter(function (e) { return e.scrollHeight > e.clientHeight + 24 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight * 0.4; })[0] || document.scrollingElement;
@@ -126,7 +127,9 @@
     if (tab) { if (!toTab(tab)) rise(); return true; }
     var find = function () { return all(sel).filter(function (e) { return e.offsetHeight > 11 && e.offsetWidth > 11 && !e.closest('.ui-sheet, [role=dialog]'); })[0]; };
     // A card is open over the list: it goes back first, and only then is the part looked for (24 December: the list's part was looked for on the card).
-    if (window.UI && UI.stack && UI.stack().length > 1 && all('[data-open]').length) { UI.pop(); later(function () { to(id, isNew); }, 400); return all(sel).length > 0; }
+    // In an app with no tabs the card may lie over the very screen that holds the part ("Keep or cancel" in Subscriptions): back to it as well.
+    var deep = window.UI && UI.stack && UI.stack().length > 1;
+    if (deep && (all('[data-open]').length || (!find() && all(sel).some(function (x) { var c = x.closest('.ui-screen'); return c && UI.stack().indexOf(c.id) >= 0; })))) { UI.pop(); later(function () { to(id, isNew); }, 420); return all(sel).length > 0; }
     var e = find(), l = tabs();
     // Not on this screen: which screen holds it? Kit apps keep every screen in the page, named as its tab.
     if (!e) {
@@ -182,7 +185,7 @@
     var d = e.data;
     if (e.source !== parent || !d || d.aqt !== 1) return;
     try {
-      stop();
+      if (d.go) stop(); /* what only changes how it looks does not call off a way that has begun (24 December: a part was put in, and the list never went down to it) */
       if (d.wear) { if (d.go === 'part') wear(d.wear); else turn(function () { wear(d.wear); }); }
       var seen = true;
       if (d.go === 'part') seen = to(String(d.id || ''), !!d.fresh);

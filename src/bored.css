@@ -1,0 +1,17 @@
+/* "Bored? Play a game" in the wait (pieces/Bored.tsx, 24 December 2026). */
+.bo-btn { position: absolute; right: 16px; bottom: calc(100% + 14px); z-index: 3; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(20, 20, 22, .82); color: #fff; font: 500 15px/20px var(--font); -webkit-tap-highlight-color: transparent; transition: transform .1s; }
+.bo-btn b { font-weight: 650; }
+.bo-btn:active { transform: scale(.96); }
+.bo { position: absolute; inset: 0; z-index: 44; display: flex; flex-direction: column; background: #f3ead9; color: #2a2320; }
+.bo-top { position: relative; flex: none; display: flex; align-items: center; gap: 10px; padding: calc(var(--st) + 8px) 12px 8px; background: #fffaf0; }
+.bo-back { flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; padding: 0; display: grid; place-items: center; background: transparent; color: inherit; -webkit-tap-highlight-color: transparent; }
+.bo-back svg { width: 22px; height: 22px; }
+.bo-back:active { transform: scale(.92); }
+.bo-say { flex: 1; min-width: 0; text-align: center; font: 500 16px/20px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.bo-say b { font-weight: 680; }
+.bo-room { flex: none; width: 44px; }
+.bo-open { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #c9441f; color: #fff; font: 650 16px/20px var(--font); }
+.bo-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #e4572e; transform-origin: 0 50%; transition: transform .5s cubic-bezier(.32, .72, 0, 1); }
+.bo-frame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; }
+@media (prefers-reduced-motion: reduce) { .bo-line { transition: none; } }
+.un-over .bo-btn { display: none; }

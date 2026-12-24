@@ -187,7 +187,7 @@ HEARD = [
     (['I', 'I want'], 'I want'),
     (['', '  '], ''),
 ]
-# What they said, and the parts of the ready-made app that were asked for in it: ticked before "What should it do?" is asked.
+# What they said, and the parts of the ready-made app that were asked for in it: ticked before "Add any extras?" is asked.
 ASKED_FOR = [
     ('calories', 'An app that counts calories from a photo.', ['Snap your plate']),
     ('calories', 'I want to lose weight and I scan the barcode on everything', ['Scan barcodes', 'Progress and weight']),
@@ -620,7 +620,7 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
     """Taps through the whole build and checks that every step was sent everything they said, word for word."""
     p = s.p
     ticked = None
-    parts_up = lambda: p.locator('.jn-opt').count() and 'What should it do?' in p.locator('.jn').inner_text()
+    parts_up = lambda: p.locator('.jn-opt').count() and 'Add any extras?' in p.locator('.jn').inner_text()
     s.agree()
     for _ in range(60):
         p.wait_for_timeout(300)
@@ -661,14 +661,14 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
 
 
 def fitted(browser):
-    """A ready-made app is changed to suit what they said, even when every question was left to us; and the parts they
-    asked for in their own words are ticked before they are asked about."""
+    """A ready-made app is changed to suit what they said, even when every question was left to us; and what every
+    app of its kind has is simply in."""
     mine = 'a calorie tracker, I am breastfeeding so I need 500 more a day, and I scan barcodes and photos of my plate'
     s = Screen(browser, 'a', model='calories')
     s.three(mine)
     s.p.locator('.fi-card').first.click()
     had = through(s, 'a ready-made app', [mine], steps=('ask', 'edit'))
-    yes(had == ['Snap your plate', 'Scan barcodes'], 'the parts they asked for in their own words come ticked: ' + str(had))
+    yes(had is None, 'photos and barcodes are in every calorie app, so nobody is asked about them: ' + str(had))
     ed = [m for m in s.made if m.get('kind') == 'edit']
     yes(ed and mine in ed[0].get('ask', ''), 'the ready-made app is changed to suit what they said: ' + repr(ed[0].get('ask', '') if ed else 'no change was asked for'))
     print('  the change asked for: ' + (repr(ed[0]['ask']) if ed else 'none'))

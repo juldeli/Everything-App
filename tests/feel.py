@@ -425,7 +425,8 @@ def part_extras(b):
     tick(p)
     s = board(p)
     parts = s['n'] - 1 - len(has)
-    if parts != 2 or s['now'] != 'Adding: Exam countdown' or s['next'] != 'Adding: Accents row' or s['of'] != len(has) + 2 + 3: fault('extras', f'what it has already should be in at once ({len(has)} and the 2 parts switched on), and the first thing asked for in the making: {s}')
+    # Every part that leading apps of the kind have is simply in since 0.91.0 (only real extras are asked about): all six, the two they picked among them.
+    if parts != 6 or s['now'] != 'Adding: Exam countdown' or s['next'] != 'Adding: Accents row' or s['of'] != len(has) + 6 + 3: fault('extras', f'what it has already should be in at once ({len(has)} and the 6 parts switched on), and the first thing asked for in the making: {s}')
     still(p, 'extras', 3400)  # it used to tick a line every second and a half
     one, two = edit(CARD, CARD + '\n<p id="ex">Exam countdown: 40 days</p>'), edit('<p id="ex">Exam countdown: 40 days</p>', '<p id="ex">Exam countdown: 40 days</p>\n<div id="ac">Accents row</div>')
     f.push(one[:-20])  # not a whole edit yet

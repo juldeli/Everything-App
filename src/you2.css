@@ -2,7 +2,7 @@
    side screen of Apple's Journal; tests/you2.py holds theirs and ours side by side. Sizes are in points at an iPhone's own scale. Only
    transform and opacity ever move. Everything's colours come from .app[data-jn] in styles.css. */
 
-.app[data-jn] .scr.y2 { position: relative; padding: 0; overflow: hidden; --y2-st: max(var(--st), 20px); --danger: #d70015; }
+.app[data-jn] .scr.y2 { position: relative; padding: 0; overflow: hidden; --y2-st: max(var(--st), 5px); --danger: #d70015; }
 html[data-dark='1'] .app[data-jn] .scr.y2 { --danger: #ff6961; }
 .y2-under, .y2-page, .y2-list, .y2-in, .y2-shade { position: absolute; inset: 0; }
 .y2-list { overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; outline: none; }
@@ -84,6 +84,7 @@ html[data-dark='1'] .y2-tile.is-pic::before { content: ''; position: absolute; z
 
 /* ================================================================ 1 */
 .is-1 { --y2-glass: rgba(247, 247, 247, 0.84); --y2-page: #f0f0f0; --y2-lid: #ffffff; --y2-card: #ffffff; --y2-mar: 16px; }
+@media (min-width: 600px) { html[data-native] .app .is-1 { --y2-mar: max(16px, var(--aside)); } } /* on an iPad the rows are a column of 640 in the middle, as on every page of ours */
 html[data-dark='1'] .is-1 { --y2-glass: rgba(14, 14, 15, 0.8); --y2-page: #000000; --y2-lid: #1c1c1e; --y2-card: #1c1c1e; }
 /* Where things stand down the page: the round button, the card, the sheet. */
 .is-1 { --y2-c: calc(var(--y2-st) + 73px); --y2-s: calc(var(--y2-c) + 58px); }
@@ -186,7 +187,7 @@ html[data-dark='1'] .app[data-jn] .is-2 .y2-row + .y2-row::before { background: 
 /* ---------- short and narrow phones ---------- */
 @media (max-height: 700px) {
   .is-1 { --y2-c: calc(var(--y2-st) + 58px); }
-  .is-1 .y2-back { top: var(--y2-st); }
+  .is-1 .y2-back { top: max(var(--y2-st), 16px); }
   .is-1 .y2-bar { height: calc(var(--y2-st) + 52px); }
   .app[data-jn] .y2-top { min-height: 176px; padding-top: 28px; }
   .is-1 .y2-covers { --cw: 92px; --cs: 42px; top: 34px; }

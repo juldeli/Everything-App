@@ -64,8 +64,8 @@ const NEVER = {
 const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
-// The first game (?look=hoops) and what it runs on, until people may ask for games like it.
-const NOT_YET = /\b(?:hoops|matter|game)-[\w.-]*\.js/;
+// The first game (?look=hoops, ?bored=1), which is only on the web link. What games run on is in it since 0.91.0: every game somebody asks for has it.
+const NOT_YET = /\b(?:hoops|Bored|bored)-[\w.-]*\.js/;
 const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
@@ -85,7 +85,7 @@ const HOSTS = [
   /^juldeli\.github\.io$/, // the privacy and help pages
   /^(www|apps)\.apple\.com$/, /^www\.anthropic\.com$/, // pages a person can open
   ...[...readFileSync(join(root, 'src/lib/sources.ts'), 'utf8').matchAll(/ url: 'https:\/\/([^/']+)/g)].map((m) => new RegExp(`^${m[1].replace(/\./g, '\\.')}$`)), // the pages in Sources a person can open
-  /^(www\.)?(w3|schema|json-schema|example)\.org$/, /^react\.dev$/, /^sentry\.io$/, /^yandex\.com$/, /^motion\.dev$/, // names inside libraries, never opened
+  /^(www\.)?(w3|schema|json-schema|example)\.org$/, /^react\.dev$/, /^sentry\.io$/, /^yandex\.com$/, /^motion\.dev$/, /^brm\.io$/, // names inside libraries, never opened (brm.io: Matter.js, what a game runs on)
 ];
 
 // Words and names of buying. While plans are off (PAY_LIVE in src/lib/plan.ts) the iPhone app holds none of it: a pay page that

@@ -661,14 +661,14 @@ def part_paste(b):
 
 
 def part_small(b):
-    """You counts apps and does not say that ours were made; VoiceOver on an idea; and Budget's link clear of the + button."""
+    """You counts apps, and says of none that it was made; VoiceOver on an idea; and Budget's link clear of the + button."""
     for way in [t[0] for t in turns((WEB,), (APPLE,), (PHONE,))]:
         made = app('<h1>Ferns</h1>')
-        for what, tools, want in ((('one of ours',), [('waterapp1', page_of('water'))], '1 app'), (('one made',), [('madeapp1', made)], '1 app made'), (('two, one of them ours',), [('waterapp1', page_of('water')), ('madeapp1', made)], '2 apps')):
+        for what, tools, want in ((('one of ours',), [('waterapp1', page_of('water'))], 'Your apps, 1. Back to your apps'), (('one made',), [('madeapp1', made)], 'Your apps, 1. Back to your apps'), (('two, one of them ours',), [('waterapp1', page_of('water')), ('madeapp1', made)], 'Your apps, 2. Back to your apps')):
             p = Phone(b, 'You, ' + what[0], way, SE, tools=[tool(i, 'Water') for i, _ in tools], pages=dict(tools))
             p.go('you')
             p.wait(500)
-            got = ' '.join(p.page.locator('.y-stats > div').first.locator('b, span').all_inner_texts())
+            got = (p.page.locator('.y2 [aria-label^="Your apps"]').first.get_attribute('aria-label') or '')
             p.ok(got == want, f'it says "{got}"')
             if len(tools) == 1 and tools[0][0] == 'waterapp1':
                 if way == APPLE: p.see('you')
