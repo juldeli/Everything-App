@@ -90,7 +90,7 @@ def part_sheets(b):
     p.page.locator('.k-sheet input').fill('Sam')
     p.ping = {**said, 'tester': {'ask': False, 'paused': False, 'say': 'Take it easy today, please.\nThank you.', 'id': 2}}
     p.press('Save')
-    p.page.wait_for_selector('text=A message from Julian')
+    p.page.wait_for_selector('text=A message for you')
     pings = [q for f, q in p.sent if f == 'ai']
     if pings[-1].get('name') != 'Sam' or 'name' in pings[0]: fault('sheets', f'the name went as {pings}')
     p.page.wait_for_timeout(500)
