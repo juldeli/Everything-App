@@ -57,12 +57,17 @@ const run = (w: string): boolean => [ROWS, ...(w.length > 3 ? [BACK] : [])].some
 /** Fingers run along the keys, one key held down, the same few over and over, or a fistful of letters with no vowel in it. */
 const mash = (w: string): boolean => /^(.)\1+$/.test(w) || run(w) || run(/^(.{3,5})\1+.{0,4}$/.exec(w)?.[1] || '') || /^(.{2})\1{2,}.?$/.test(w) || /^[bcdfghjklmnpqrstvwxz]{6,}$/.test(w);
 
+// A question put to us and not a wish: "are you an AI" was taken for an app to make, three times out of three (24 December 2026). The whole of
+// what they typed, or it may be a wish ("are you a robot quiz").
+const TO_US = /^(?:(?:hi|hello|hey|so|ok)\s+)?(?:(?:are|r)\s+(?:you|u)(?:\s+(?:a|an|really|just|actually|the))*(?:\s+(?:ai|bot|robot|chatbot|human|real|person|machine|there|chatgpt|gpt|claude|gemini|siri))+|(?:who|what)\s+(?:are|r)\s+(?:you|u)|who\s+made\s+(?:you|this|it)|what\s+(?:is|does)\s+this(?:\s+(?:app|do))*|what\s+(?:can|do)\s+(?:you|u|this|it)\s+(?:do|make)(?:\s+here)?|how\s+(?:does\s+(?:this|it)|do\s+(?:you|i))\s+(?:work|use\s+(?:this|it)))$/;
+
 export function vague(wish: string): boolean {
   const t = wish
     .toLowerCase()
     .replace(/['\u2019`]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+  if (TO_US.test(t)) return true;
   const said = (t + ' ').replace(LEAD, '').trim();
   if (!said) return true;
   // One letter of ours says nothing; one sign of another script can be a whole word.

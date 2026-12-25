@@ -26,7 +26,7 @@ import { sfx } from '../lib/sound';
 import { getTools, saveTool } from '../lib/tools';
 import { tellServer } from '../lib/try';
 import { read } from '../lib/store';
-import { hideWords, ownName, track } from '../lib/track';
+import { hideWords, ownName, track, MAKE_FROM } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { HUES, checkTool } from '../recipe/types';
 import { HINTS, useTyped } from '../lib/typed';
@@ -52,7 +52,7 @@ const FAIL: Record<string, string> = {
   declined: STORE ? 'That is not something this app will make.' : 'That is not something this app will build.',
   adult: 'This kind of app is for over-18s.',
   blocked: 'You can’t make new apps on this phone. The ones you have are kept.',
-  age: 'Making apps with the AI is for 13 and over.',
+  age: `Making apps with the AI is for ${MAKE_FROM} and over.`,
   stopped: 'Stopped.',
   // A change made as quick edits, and nothing else, that did not fit.
   edits: 'That change did not fit this time. Try saying it another way, or ask for one thing at a time.',

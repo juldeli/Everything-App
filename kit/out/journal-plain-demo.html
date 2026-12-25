@@ -2865,8 +2865,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var nice = function (t, o) { return new Date(t).toLocaleDateString('en-GB', o || { weekday: 'long', day: 'numeric', month: 'long' }); };
   var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
 
-  /* ---------- moods: 5 rad, 4 good, 3 meh, 2 bad, 1 awful ---------- */
-  var MOODS = { 5: 'rad', 4: 'good', 3: 'meh', 2: 'bad', 1: 'awful' };
+  /* ---------- moods: 5 great, 4 good, 3 okay, 2 low, 1 rough ---------- */
+  var MOODS = { 5: 'great', 4: 'good', 3: 'okay', 2: 'low', 1: 'rough' };
   var mcol = function (m) { return 'var(--m' + m + ')'; };
   var mtxt = function (m) { return 'color-mix(in oklab, var(--m' + m + ') 68%, var(--ink))'; };
   // our own faces: a round face in the mood's colour, eyes and mouth in a dark ink
@@ -3489,7 +3489,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   }
   function bringIn() {
     var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0;
-    var words = { 5: /rad|great|amazing|awesome|excellent|fantastic/i, 4: /good|happy|nice/i, 3: /meh|okay|ok|fine|neutral|alright|average/i, 2: /bad|sad|down|low|poor/i, 1: /awful|terrible|horrible|worst|very bad/i };
+    var words = { 5: /rad|great|amazing|awesome|excellent|fantastic/i, 4: /good|happy|nice/i, 3: /meh|okay|ok|fine|neutral|alright|average/i, 2: /bad|sad|down|low|poor/i, 1: /rough|awful|terrible|horrible|worst|very bad/i };
     var nameMap = {}; Object.keys(ACT).forEach(function (k) { nameMap[ACT[k].name.toLowerCase()] = k; nameMap[k.replace(/_/g, ' ')] = k; });
     lists.forEach(function (list) {
       (list.rows || []).slice(0, 20000).forEach(function (r) {

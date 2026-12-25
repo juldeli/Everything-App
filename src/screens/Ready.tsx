@@ -21,7 +21,7 @@ import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
 import { getTools, saveTool, useTools } from '../lib/tools';
 import { modelIdOf } from '../lib/tour';
-import { SETTINGS0, type Settings, getSettings, track } from '../lib/track';
+import { SETTINGS0, type Settings, getSettings, track, MAKE_FROM, tooYoung } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { checkTool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
@@ -93,7 +93,7 @@ function useLeftAlone(text: string): boolean {
  *  back to describing an app is there as soon as it works. At most every 20 seconds. */
 function useAiAgain(ai: boolean): void {
   useEffect(() => {
-    if (ai || !getSettings().invite || getSettings().age === 'u13') return;
+    if (ai || !getSettings().invite || tooYoung()) return;
     let last = 0;
     const again = () => {
       if (document.hidden || !navigator.onLine || Date.now() - last < 20000) return;
@@ -151,8 +151,8 @@ export function Ready({ words }: { words?: string }) {
   const ai = useAi();
   const full = ['budget', 'code_limit', 'device_limit'].includes(useAiWhy()); // nothing more can be made today, so it is not offered
   const settings = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
-  const young = settings.age === 'u13';
-  const not = young ? NOT_UNDER_13 : settings.age === 'teen' ? NOT_UNDER_18 : [];
+  const young = tooYoung(settings.age); // no AI at all, and none is missed
+  const not = settings.age === 'u13' ? NOT_UNDER_13 : settings.age === 'teen' ? NOT_UNDER_18 : [];
   // Whatever they had already said comes with them: from the first screen's box, or from an app that could not be started.
   const [text, setText] = useState(() => words ?? takeWish());
   const [finding, setFinding] = useState(false); // the title folds away once they use the box, and stays folded
@@ -246,7 +246,7 @@ export function Ready({ words }: { words?: string }) {
                 </>
               ) : young ? (
                 // Said here, where it covers nothing, and not in a note over the title as they come from the age question (22 December 2026).
-                'Making an app of your own is for 13 and over. These are all yours.'
+                `Making an app of your own is for ${MAKE_FROM} and over. These are all yours.`
               ) : (
                 'Tap one and it opens.'
               )}

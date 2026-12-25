@@ -19,7 +19,7 @@ import { ADULTS, CLOSED, FINE, ROWS, type Result, type Row, SORTS, TABLE, WORDS,
 import { aboutMinors, certainCare, drillsAsSport, flat, signsIn, signsText } from './signs.ts';
 import { onlyThat } from './whole.ts';
 import { type Named, isPublicGame, knownIn, namesOf, stillIn, takeOut } from './door.ts';
-import { type Age, YOUNG } from '../_shared/who.ts';
+import { type Age } from '../_shared/who.ts';
 import { foul } from '../net/words.ts';
 
 export type Read = {
@@ -259,7 +259,7 @@ export async function readWish(w: Words, ask: Asker, rules: Rules = {}): Promise
 export type Said = { row: string; say: string; care: boolean; safe?: string; tap?: string };
 /** Why not, in the table's own words, and the safe version for the button when the row has one. */
 export function refused(r: Pick<Read, 'row' | 'care' | 'young' | 'closed' | 'sort'>): Said {
-  if (r.care) return { row: 'R14', say: WORDS.W8 + (YOUNG ? WORDS.W8young : ''), care: true };
+  if (r.care) return { row: 'R14', say: WORDS.W8 + WORDS.W8young, care: true };
   if (r.young) return { row: r.row?.id || '', say: WORDS.W11, care: false };
   if (r.closed) return { row: '', say: WORDS.notYet, care: false };
   const safe = (r.sort === 'game' && r.row?.game) || r.row?.safe;

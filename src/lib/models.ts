@@ -72,7 +72,7 @@ export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: stri
   workouts: { name: 'Workout Log', line: 'Log every set, beat last time', acc: '#1f7aec', ask: 'a gym workout log' },
   journal: { name: 'Journal', line: 'How you feel, in a few taps', acc: '#1f9e6e', ask: 'a mood journal' },
   sleep: { name: 'Sleep', line: 'Your nights next to your goal', acc: '#f2a85b', ask: 'a sleep tracker' },
-  budget: { name: 'Budget', line: 'Give every pound a job', acc: '#3d4fd6', ask: 'a budget' },
+  budget: { name: 'Budget', line: 'Plan what your money is for', acc: '#3d4fd6', ask: 'a budget' },
   weight: { name: 'Weight', line: 'Your trend towards your goal', acc: '#0f8b7d', ask: 'a weight tracker' },
   planner: { name: 'Planner', line: 'Your day as a timeline', acc: '#ef6f6c', ask: 'a day planner' },
   todo: { name: 'To Do', line: "Today's tasks and what's next", acc: '#dc4c3e', ask: 'a to-do list' },
@@ -171,7 +171,9 @@ export function themeModel(html: string, look: Look | null, force = false): stri
   // The kit reads data-pin on a light page and data-pin-dark on a dark one (14 December: the sleep app is dark of its own).
   const ownPins = htmlAttr(html, htmlAttr(html, 'data-mood') === 'dark' ? 'data-pin-dark' : 'data-pin') || htmlAttr(html, 'data-pin');
   const ownBg = /(?:^|;)\s*bg\s*:\s*(#[0-9a-f]{6})/i.exec(ownPins)?.[1] || '';
-  const own = near(look.bg, ownBg || '#ffffff') && near(look.acc, htmlAttr(html, 'data-seed'));
+  // A dark one with nothing pinned (fasting, subscriptions) is the kit's own dark page: its note says which.
+  const kitBg = htmlAttr(html, 'data-mood') === 'dark' ? /\n\s*PALETTE\s*:\s*(#[0-9a-f]{6})/i.exec(html)?.[1] || '' : '#ffffff';
+  const own = near(look.bg, ownBg || kitBg) && near(look.acc, htmlAttr(html, 'data-seed'));
   if ((own && !force) || !tag) return html;
   const dark = lum(look.bg) < 0.2;
   const inkOn = (hex: string) => (lum(hex) > 0.36 ? '#1b1f24' : '#ffffff');

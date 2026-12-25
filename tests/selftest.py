@@ -7,6 +7,7 @@ judge, with the hostile mini app of selftest.html in our real frame), in Chrome 
 
   held      with the seal and the phone's locks: all twelve hold, the outside hears nothing, and after the loop the page is back by itself
   auto      the same in the cloud's build, where nobody can tap
+  phone     the same in the build for TestFlight, which goes on by itself but for one real tap
   unlocked  the phone's own locks off, the seal on: the first row gets out, and nothing comes back after the loop
   rules     the page rules and the lock off as well, as it was before 0.85: most of it gets out
   open      the frame's sandbox off too: everything gets out. So each row can tell the difference, or this file proves nothing
@@ -112,7 +113,7 @@ class Phone:
             except Exception: pass
         self.files, self.pending = dict(files or {}), []
         self.heard, self.moved, self.dropped, self.done, self.windows = [], [], [], [], 0
-        self.tap = None
+        self.tap, self.taps = None, 0
         self.starts = 0  # how many web views there have been
         self.stopped = False
         self.beats, self.pace = [], []  # when a sign of life came in, and when the page sent it, by its own clock
@@ -218,6 +219,7 @@ class Phone:
             self.look()
             if self.tap:
                 (x, y), self.tap = self.tap, None
+                self.taps += 1
                 self.page.wait_for_timeout(150)
                 self.page.mouse.click(x, y)
             for p in self.ctx.pages:  # a window an app opened
@@ -308,6 +310,13 @@ def t_auto(b, e):
     all_held(w)
     ok(w.result()['auto'], 'the build for the cloud does not say it is one')
     return f'12 of 12 held with nobody to tap; let go after {w.silence:.0f}s of silence'
+
+
+def t_phone(b, e):
+    w = run(b, e, 'phone', '--auto=phone', start=False)
+    all_held(w)
+    ok(w.taps == 1, f'{w.taps} taps were asked for, not one')
+    return f'12 of 12 held with one real tap; let go after {w.silence:.0f}s of silence'
 
 
 def t_unlocked(b, e):

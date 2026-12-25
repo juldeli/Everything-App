@@ -70,7 +70,7 @@ globalThis.__client = () => ({
     const q = { test: [], one: false };
     const run = async () => {
       const hit = table(t).filter((r) => q.test.every((x) => x(r)));
-      return q.one ? { data: hit[0] || null, error: null } : { data: hit, error: null, count: hit.length };
+      return q.one ? { data: hit[0] || null, error: null } : { data: hit, error: null, count: t === 'ai_calls' ? S.asks || 0 : hit.length };
     };
     const b = new Proxy({}, {
       get: (_o, k) =>
@@ -158,6 +158,15 @@ const theirs = process.env.PAGES ? readdirSync(process.env.PAGES).filter((f) => 
 const KIT_PAGE = written[0].html;
 const OLD_PAGE = KIT_PAGE.replace(/ data-kit="\d+"/, '');
 
+await part('every fault our own check found reaches the AI', async () => {
+  const long = 'Fix exactly these faults:\n' + Array.from({ length: 9 }, (_, i) => `${i + 1}. ${'Give the words room. '.repeat(11)}`).join('\n') + '\nTHE LAST FAULT';
+  S.ai = {};
+  const sent = async (more) => big(await ask(now, { kind: 'edit', wish: 'a water tracker', html: KIT_PAGE, ask: long, ...more }))[0].messages[0].content;
+  ok('the last fault is there', (await sent({ fix: true })).includes('THE LAST FAULT'));
+  ok('what a person types keeps its limit', !(await sent({})).includes('THE LAST FAULT'));
+  return `${long.length} letters of faults, all of them sent`;
+});
+
 /* ---------- tokens and money ---------- */
 
 const PLAIN = 4.05;
@@ -196,7 +205,9 @@ await part('nothing on: every step is what it was, letter for letter', async () 
           for (const h of [now, was]) {
             const more = way === 'the web link' ? {} : await store(h, 'a small app');
             const r = await ask(h, { ...full(kind, page), ...more });
-            got.push({ status: r.status, text: big(r).length ? '' : r.text, calls: apart(kind, r.calls) });
+            // What the shared block has done for a change and for the questions since 24 December 2026 has a part of its own, below: here, the rest.
+            const own = (c) => (settings.shared_cache && c.stream && (kind === 'ask' || kind === 'edit') ? { ...c, system: 0 } : c);
+            got.push({ status: r.status, text: big(r).length ? '' : r.text, calls: apart(kind, r.calls).map(own) });
           }
           same(`${way}, ${kind}${settings.shared_cache ? ', with the shared block on' : ''}: the same requests`, got[0], got[1]);
           ok(`${way}, ${kind}: there was one to compare`, got[0].calls.some((c) => c.stream) || /plan/.test(kind), got[0]);
@@ -312,6 +323,120 @@ await part('the shared block: the same for the design and the code, in both vers
   }
   S.ai = {};
   return out.join(', ');
+});
+
+/* ---------- 3b. what else is not paid for twice (24 December 2026) ---------- */
+
+const letters = (t) => t.replace(/\s+/g, '');
+await part('a change begins with the rules the new app was written by', async () => {
+  for (const trim of [false, true])
+    for (const way of ['web', 'App Store']) {
+      const name = `${way}${trim ? ', trimmed' : ''}`;
+      const more = way === 'web' ? {} : await store(now, 'a small app');
+      S.ai = { shared_cache: true, trim };
+      const [c, e] = [big(await ask(now, { ...full('code'), ...more }))[0], big(await ask(now, { ...full('edit', KIT_PAGE), ...more }))[0]];
+      same(`${name}: the very block, and only that one is kept`, [e.system.length, e.system[0].text === c.system[0].text, !!e.system[0].cache_control, !!e.system[1].cache_control], [2, true, true, false]);
+      S.ai = { trim };
+      const plain = wordsOf(big(await ask(now, { ...full('edit', KIT_PAGE), ...more }))[0]);
+      const at = plain.indexOf('\nWHERE IT RUNS\n') + 1;
+      ok(`${name}: every rule of an edit is there`, at > 0 && e.system[0].text.includes(plain.slice(at).trim()));
+      same(`${name}: and so is what is its own, word for word`, e.system[1].text, plain.slice(0, at).trim().split('(below)').join('(above)'));
+      S.ai = { shared_cache: true, trim };
+      same(`${name}: a change to an app from before the kit is as it was`, big(await ask(now, { ...full('edit', OLD_PAGE), ...more }))[0].system.length, 1);
+    }
+  S.ai = {};
+});
+
+await part('the questions: their rules are kept only when somebody else has just asked', async () => {
+  S.ai = { shared_cache: true };
+  const [alone] = big(await ask(now, full('ask')));
+  S.asks = 1;
+  const [after] = big(await ask(now, full('ask')));
+  S.asks = 0;
+  S.ai = {};
+  const [off] = big(await ask(now, full('ask')));
+  same('alone, as plain words: nothing extra is paid', [typeof alone.system, alone.system === wordsOf(off)], ['string', true]);
+  same('after another one, kept for the next', [after.system.length, !!after.system[0].cache_control, wordsOf(after) === wordsOf(off)], [1, true, true]);
+  same('and with the setting off, as ever', !!off.system[0].cache_control, true);
+});
+
+await part('the questions: only the nearest ready-made apps', async () => {
+  const out = [];
+  const kinds = [...read('src/lib/models.ts').match(/MODEL_IDS[^=]*=\s*\[([^\]]+)\]/)[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+  ok('there are thirty-two', kinds.length === 32, kinds.length);
+  for (const way of ['web', 'App Store']) {
+    const more = way === 'web' ? {} : await store(now, 'a small app');
+    S.ai = {};
+    const before = wordsOf(big(await ask(now, { ...full('ask'), ...more, near: ['meals'] }))[0]);
+    S.ai = { asks: 'near' };
+    same(`${way}: a phone that does not say which are near is asked as before`, wordsOf(big(await ask(now, { ...full('ask'), ...more }))[0]), before);
+    const all = {};
+    for (const k of kinds) all[k] = big(await ask(now, { ...full('ask'), ...more, near: [k] }))[0];
+    const sys = wordsOf(all.meals);
+    ok(`${way}: what goes first is the same whatever is near`, kinds.every((k) => wordsOf(all[k]) === sys));
+    const none = big(await ask(now, { ...full('ask'), ...more, near: [] }))[0];
+    same(`${way}: with none near nothing is said`, [wordsOf(none) === sys, /WHAT OUR READY-MADE APP/.test(JSON.stringify(none.messages))], [true, false]);
+    ok(`${way}: which kinds there are, and how to know them, is all still there`, kinds.every((k) => sys.includes(`\n- "${k}": `)));
+    // Nothing is lost: each line that went is in the question of its own kind, word for word.
+    const gone = before.split('\n').filter((l) => !sys.includes(l));
+    const asked = Object.fromEntries(kinds.map((k) => [k, letters(JSON.stringify(all[k].messages))]));
+    const has = gone.filter((l) => /^ {2}[a-z]+: /.test(l));
+    same(`${way}: what each of them does`, has.filter((l) => !asked[l.trim().split(':')[0]]?.includes(letters(JSON.stringify(l.slice(l.indexOf(': ') + 2)).slice(1, -1)))), []);
+    same(`${way}: one for each kind`, has.length, 32);
+    const withs = gone.filter((l) => /^- With "/.test(l));
+    // Whatever is near, or nothing: what is never written, the columns and the first line are there for every kind, since the AI may give any.
+    const rules = before.split('\n').filter((l) => /^- With "[a-z]+", /.test(l)).map((l) => l.replace(/^- With "[a-z]+", (extras that fit, for example: .+?\.(?= [A-Z]|$) ?)?/, '')).filter(Boolean);
+    same(`${way}: every rule in the notes stays for every kind`, [rules.length > 15, rules.filter((x) => !sys.includes(x))], [true, []]);
+    same(`${way}: and the notes on each`, withs.filter((l) => { const [, k, t] = /^- With "([a-z]+)", .(.+?\.)(?= [A-Z]|$)/.exec(l); return !asked[k].includes(letters(JSON.stringify(t).slice(1, -1))); }), []);
+    ok(`${way}: every kind has extras that suit it`, kinds.every((k) => /Extrasthatfit|extrasthatfit/i.test(asked[k])), kinds.filter((k) => !/extrasthatfit/i.test(asked[k])));
+    same(`${way}: nothing else has gone`, gone.filter((l) => !has.includes(l) && !withs.includes(l)).map((l) => l.slice(0, 30)), ['- With a model, always write t', '- Then the questions offer onl', '- Check every option against t']);
+    ok(`${way}: the rule to offer nothing it does already stands`, /All of it is in: no option offers any of it/.test(sys) && /what our ready-made app already does and the must list/.test(sys));
+    const two = big(await ask(now, { ...full('ask'), ...more, near: ['meals', 'shopping', 'budget', 'nonsense'] }))[0].messages[0].content;
+    ok(`${way}: two at most, and only ones we have`, /\n"meals": /.test(two) && /\n"shopping": /.test(two) && !/\n"budget": /.test(two));
+    out.push(`${way} ${k(before.length)} to ${k(sys.length)} letters, and ${k(two.length - none.messages[0].content.length)} for two near ones`);
+  }
+  S.ai = {};
+  return out.join('; ');
+});
+
+await part('the drawings: named, not written again', async () => {
+  const D = await load(join(root, 'supabase/functions/make/drawings.ts'));
+  let pages = 0;
+  for (const p of [...written, ...ours]) {
+    const n = D.numbered(p.html);
+    if (!n) continue;
+    pages += 1;
+    ok(`${p.name}: without the numbers it is the page`, n.html.replace(/<!--ART \d+-->/g, '') === p.html);
+    ok(`${p.name}: each is one whole drawing`, n.art.every((a) => /^<svg/i.test(a) && /<\/svg\s*>$/i.test(a) && (a.match(/<svg\b[^>]*[^/]>/gi) || []).length === (a.match(/<\/svg/gi) || []).length));
+  }
+  ok('and there were pages with some', pages > 5, pages);
+  const art = ['<svg class="a">' + 'x'.repeat(300) + '</svg>', '<svg class="b">$& $1</svg>'];
+  const said = '<body><div><!--ART 1--></div><!-- a note --><p>1 < 2</p><!--ART 2--><!--ART 2--><!--ART 9--><script>x="<!--ART 1-->"</script></body></html>';
+  const want = `<body><div>${art[0]}</div><!-- a note --><p>1 < 2</p>${art[1]}<script>x="<!--ART 1-->"</script></body></html>`;
+  for (let size = 1; size < 40; size += 1) {
+    const b = D.redraw(art);
+    let got = '';
+    for (let i = 0; i < said.length; i += size) got += b.put(said.slice(i, i + size));
+    same(`put back when it comes ${size} letters at a time`, got + b.end(), want);
+  }
+  // The number and the drawing too: it is there once. Another drawing right behind a number is another drawing.
+  for (const [what, came, out] of [['copied with its number', `<body>\n<!--ART 1-->\n${art[0]}<p>`, `<body>\n\n${art[0]}<p>`], ['another one behind it', `<body><!--ART 1--><svg class="z"></svg><p>`, `<body>${art[0]}<svg class="z"></svg><p>`]])
+    for (let size = 1; size < 30; size += 1) {
+      const b = D.redraw(art);
+      let got = '';
+      for (let i = 0; i < came.length; i += size) got += b.put(came.slice(i, i + size));
+      same(`${what}, ${size} letters at a time`, got + b.end(), out);
+    }
+  same('one behind a script has no number', D.numbered(`<body><script>1</script>${art[0]}</body>`), null);
+  S.ai = { drawings: 'kept' };
+  const page = KIT_PAGE.replace(/<body[^>]*>/, (m) => m + art[0]);
+  S.whole = '<body><!--ART 1--><script>1</script></body></html>';
+  const r = await ask(now, full('code', page));
+  S.whole = '<<<<<<< SEARCH\nx\n=======\ny\n>>>>>>> REPLACE';
+  ok('through the function: the writer is told', /THE DRAWINGS YOU KEEP/.test(big(r)[0].messages[0].content) && big(r)[0].messages[0].content.includes('<!--ART 1-->' + art[0]));
+  ok('and the phone gets the drawing', r.text.includes(art[0]) && !/ART 1/.test(r.text), r.text.slice(0, 200));
+  S.ai = {};
+  return `${pages} pages`;
 });
 
 /* ---------- 4. the page in parts ---------- */
@@ -666,10 +791,11 @@ await part('what an app costs, on the same twelve wishes', async () => {
       for (const [name, settings] of [['now', {}], ['trim', { trim: true }], ['shared', { shared_cache: true }], ['both', { trim: true, shared_cache: true }]]) {
         S.ai = settings;
         const b = big(await ask(now, { kind, ...said1, html: kind === 'code' ? designed : '' }))[0];
-        const t = b.system.map((x) => x.text.length / PLAIN);
+        const kept = Array.isArray(b.system);
+        const t = (kept ? b.system : [{ text: b.system }]).map((x) => x.text.length / PLAIN);
         const asked = (kind === 'code' ? designed.length / PAGE : 0) + (b.messages[0].content.length - (kind === 'code' ? designed.length : 0)) / PLAIN;
         // The code step finds the shared block in the cache: the design step, a moment before, put it there.
-        const usd = t.reduce((n, x, i) => n + x * (kind === 'code' && t.length === 2 && i === 0 ? USD.read : USD.write), 0) + asked * USD.in + WRITES[kind] * USD.out;
+        const usd = t.reduce((n, x, i) => n + x * (!kept ? USD.in : kind === 'code' && t.length === 2 && i === 0 ? USD.read : USD.write), 0) + asked * USD.in + WRITES[kind] * USD.out;
         by[name] = { rules: t.reduce((a, c) => a + c, 0), asked, usd };
         total[name] += usd / wishes.length;
       }

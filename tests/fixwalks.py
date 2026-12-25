@@ -525,7 +525,7 @@ def part_under(b):
 
 def part_photo(b):
     """The photo sheet says that a photo may go to Claude only where it may."""
-    for way, age, id, name, page, sent in turns((PHONE, 'adult', 'journal1', 'Journal', 'journal', False), (PHONE, 'teen', 'caloriea', 'Calories', 'calories', True), (PHONE, 'u13', 'mealsap1', 'Meal Plan', 'meals', False), (APPLE, '', 'madeapp1', 'Plant Diary', '', True), (WEB, '', 'journal1', 'Journal', 'journal', False)):
+    for way, age, id, name, page, sent in turns((PHONE, 'adult', 'journal1', 'Journal', 'journal', False), (PHONE, 'adult', 'caloriea', 'Calories', 'calories', True), (PHONE, 'teen', 'caloriet', 'Calories', 'calories', False), (PHONE, 'u13', 'mealsap1', 'Meal Plan', 'meals', False), (APPLE, '', 'madeapp1', 'Plant Diary', '', True), (WEB, '', 'journal1', 'Journal', 'journal', False)):
         p = Phone(b, f'photo, {name}, {age or "no age"}', way, SE, things=aged(age), tools=[tool(id, name)], pages={id: page_of(page) if page else app('<h1>Plants</h1>', sheets.ASKS)})
         f = p.enter(id)
         f.evaluate("() => { const b = document.createElement('button'); b.id = 'ph'; b.style = 'position:fixed;left:20px;top:200px;width:120px;height:60px;z-index:99999'; b.onclick = () => { host.photo(); }; document.documentElement.append(b); }")

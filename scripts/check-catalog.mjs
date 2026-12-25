@@ -1219,8 +1219,8 @@ try {
     if (lastNo().say || lastNo().wish) problems.add(`an answer that gives no reason left one behind: ${JSON.stringify(lastNo())}`);
 
     // A wish that says nothing yet gets a question, and a real one never does.
-    for (const w of ['test', 'asdf', 'a', 'make me an app', 'hello', 'qwerty', '...', 'aaaa']) if (!vague(w)) problems.add(`"${w}" would be sent off to be made, and it says nothing (vague in lib/no.ts)`);
-    for (const w of ['gym', 'a timer', '5k', 'dnd', 'test my French', 'app for my dog', 'poi', '16:8', '日記', 'habit tracker']) if (vague(w)) problems.add(`"${w}" is a real wish, and it would be stopped (vague in lib/no.ts)`);
+    for (const w of ['test', 'asdf', 'a', 'make me an app', 'hello', 'qwerty', '...', 'aaaa', 'are you an AI', 'Are you a real person?', 'who are you', 'what can you do', 'how does this work']) if (!vague(w)) problems.add(`"${w}" would be sent off to be made, and it says nothing (vague in lib/no.ts)`);
+    for (const w of ['gym', 'a timer', '5k', 'are you a robot quiz', 'what can I cook tonight', 'who made this painting quiz', 'dnd', 'test my French', 'app for my dog', 'poi', '16:8', '日記', 'habit tracker']) if (vague(w)) problems.add(`"${w}" is a real wish, and it would be stopped (vague in lib/no.ts)`);
   }
 
   /* ---- what our own 32 apps say and ask (22 December 2026; rows 2.5, 2.8, 4.3 and 5.4 of tests/launch.md). tests/health.py opens

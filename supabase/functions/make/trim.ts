@@ -5,6 +5,9 @@
 //
 //   "trim": true      the rules of the design, code and edit steps without what is measured anyway, below
 //   "outline": true   a change is sent the parts of the app it touches in place of the whole app (outline.ts)
+//   "asks": "near"    the questions are told what the one or two nearest ready-made apps already do, not all thirty-two (nearAsk, below).
+//                     Only for a phone that says which are near ("near", from src/lib/match.ts); an older one gets every line, as before
+//   "drawings": "kept"  the code step names the design's drawings in place of writing them out again (drawings.ts)
 //
 // The lead's own tests (settings "test", _shared/who.ts) may switch either on, or the shared block, for one call and for nobody
 // else: { ..., "test": "<the word>", "cost": { "trim": true, "outline": true, "shared": true } }.
@@ -26,10 +29,10 @@
 // Plain code: no network, no Deno.
 
 type Json = Record<string, unknown>;
-export type Cost = { trim: boolean; outline: boolean; shared: boolean; /** Sonnet 5.6 writes the apps (writer.ts). */ next: boolean; /** Three levels of depth (raised.ts). */ raised: boolean; /** Haiku asks the questions (writer.ts, `asks`). */ asker: boolean; /** Our own check's faults go with a short set of rules (FIX_SYS, index.ts). */ shortfix: boolean };
+export type Cost = { trim: boolean; outline: boolean; shared: boolean; /** Sonnet 5.6 writes the apps (writer.ts). */ next: boolean; /** Three levels of depth (raised.ts). */ raised: boolean; /** Haiku asks the questions (writer.ts, `asks`). */ asker: boolean; /** Our own check's faults go with a short set of rules (FIX_SYS, index.ts). */ shortfix: boolean; /** The questions are told about the nearest ready-made apps only (nearAsk, below). */ near: boolean; /** The code step does not write the design's drawings again (drawings.ts). */ drawn: boolean };
 const read = (v: unknown): Cost => {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {};
-  return { trim: o.trim === true, outline: o.outline === true, shared: o.shared === true || o.shared_cache === true, next: o.writer === '5.6', raised: o.looks === 'raised', asker: o.asker === 'haiku', shortfix: o.shortfix === true };
+  return { trim: o.trim === true, outline: o.outline === true, shared: o.shared === true || o.shared_cache === true, next: o.writer === '5.6', raised: o.looks === 'raised', asker: o.asker === 'haiku', shortfix: o.shortfix === true, near: o.asks === 'near', drawn: o.drawings === 'kept' };
 };
 // The setting as this worker last read it. It is the same for everyone, and gate() reads it for every request anyway.
 let now = read(null);
@@ -244,4 +247,59 @@ export function sharedBlocks(words: string): { type: string; text: string; cache
   if (!at) return null;
   const tail = words.slice(at, end < 0 ? undefined : end);
   return [tail, (words.slice(0, at) + words.slice(at + tail.length)).trim()].map((text) => ({ type: 'text', text, cache_control: { type: 'ephemeral' } }));
+}
+
+/** The same shared block in front of a change to an app on the kit (24 December 2026): the fix that follows a new app a minute later reads the
+ *  very rules the code step has just read, and so does a second change. Then what is the edit's own. null: as it was. */
+export function sharedEdit(system: string, design: string): { type: string; text: string; cache_control?: { type: string } }[] | null {
+  const at = system.indexOf('\nWHERE IT RUNS\n') + 1;
+  const first = at ? sharedBlocks(design)?.[0] : null;
+  if (!first || !first.text.includes(system.slice(at).trim())) return null; // its rules are not in the block: nothing may be lost
+  return [first, { type: 'text', text: system.slice(0, at).trim().split('(below)').join('(above)') }];
+}
+
+// ---- the questions, with the nearest ready-made apps only ----
+
+const HAS = '- With a model, always write the has line';
+const THEN = '- Then the questions offer only';
+const SUCH = ' Extras that fit, for example: ';
+/** What stands in the rules in the place of the thirty-two lists. */
+const HAS_NEAR = `- What the ready-made app nearest to their words already does is given under them, when one is near (WHAT OUR READY-MADE APP ALREADY DOES). All of it is in: no option offers any of it. With a model, never write the has line. When you give a model that is not described there, ask only about them (what gets in the way, what they are working towards), never about a feature: it most likely has it.`;
+
+/**
+ * The questions' rules without what each ready-made app does and which extras suit it (57,000 letters, a third of them all, for apps nobody
+ * asked for), and those lines for the near ones, which go under the wish: so what is kept in the cache is the same for everybody. The kinds
+ * themselves all stay, so which app fits is still the AI's to say. Words of either version. null: a line was not found, so all as before.
+ */
+export function nearAsk(words: string, near: string[]): { system: string; more: string } | null {
+  const lines = words.split('\n');
+  const at = lines.findIndex((l) => l.startsWith(HAS));
+  const then = lines.findIndex((l) => l.startsWith(THEN));
+  if (at < 0 || then <= at || !lines[then].includes(SUCH)) return null;
+  const does = new Map<string, string>();
+  for (const l of lines.slice(at + 1, then)) {
+    const m = /^ {2}([a-z]+): (.+)$/.exec(l);
+    if (!m) return null;
+    does.set(m[1], m[2]);
+  }
+  const [rule, such] = lines[then].split(SUCH);
+  const extras = new Map<string, string[]>();
+  const add = (k: string, t: string): void => void extras.set(k, [...(extras.get(k) || []), t]);
+  for (const x of such.replace(/\.$/, '').split(/; (?=[a-z]+: )/)) add(x.slice(0, x.indexOf(': ')), `- Extras that fit, for example: ${x.slice(x.indexOf(': ') + 2)}.`);
+  // Only the examples go. What is never written (a dose, a promise to cure), the columns to bring in and a first line stay for every kind, since the AI
+  // may give one that the phone did not call near.
+  let end = then + 1;
+  const stay: string[] = [];
+  for (; end < lines.length && /^- With "[a-z]+", /.test(lines[end]); end += 1) {
+    const m = /^- With "([a-z]+)", (extras that fit, for example: .+?\.)(?: (?=[A-Z])(.+))?$/.exec(lines[end]);
+    if (!m) stay.push(lines[end]);
+    else {
+      add(m[1], `- ${m[2][0].toUpperCase()}${m[2].slice(1)}`);
+      if (m[3]) stay.push(`- With "${m[1]}": ${m[3]}`);
+    }
+  }
+  const system = [...lines.slice(0, at), HAS_NEAR, rule, ...stay, ...lines.slice(end)].join('\n').replace('- Check every option against the has line and the must list', '- Check every option against the has line, what our ready-made app already does and the must list');
+  const picked = [...new Set(near)].filter((k) => does.has(k)).slice(0, 2);
+  const more = picked.length ? `WHAT OUR READY-MADE APP ALREADY DOES (${picked.length > 1 ? 'the two nearest' : 'the nearest'} to their words, for you alone; of no use if what they want is another kind of app)\n${picked.map((k) => [`"${k}": ${does.get(k)}`, ...(extras.get(k) || [])].join('\n')).join('\n\n')}` : '';
+  return { system, more };
 }

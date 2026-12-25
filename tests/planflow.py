@@ -874,11 +874,11 @@ def part_store(b):
         if len(fix) != 1 or fix[0]['ask'] != stopped['fix'] or fix[0]['pass'] != 'signed-by-us' or 'races' not in fix[0]['plan']: fault(name, f'it was not put right the one way agreed: {[(q.get("ask"), q.get("pass")) for q in fix]}')
         if 'races' in (p.read('app-plan:' + id) or 'races') or len(p.to('make', 'check')) != 2: fault(name, 'what opened is not what was passed')
         p.done(name)
-        # Refused twice, for somebody of 15: not one of the three of ours that are kept from them (lib/kept.ts), but the screen that says so.
+        # Somebody of 15 has no AI here (24 December 2026): the ready-made apps, nothing of the AI's asked for, and none of the three kept from them.
         p = phone(b, make={**asks, 'plan': CUT}, query=query, at=at, things={'settings': {**age['settings'], 'age': 'teen'}})
-        wish(p, 'count my calories')
-        p.page.wait_for_function("() => document.body.innerText.match(/could not (write|make) it this time/)", timeout=15000)
-        if [x for x in keys_of(p) if re.match('app(-plan)?:', x)]: fault(name, 'somebody of 15 was given our calorie app in its place')
+        p.page.locator('.rd-row').first.wait_for(timeout=15000)
+        if p.page.locator('.h-start').count() or p.to('make'): fault(name, 'somebody of 15 has a way to the AI')
+        if p.page.locator('.rd-row[data-model=calories]').count(): fault(name, 'somebody of 15 is offered our calorie app')
         p.done(name)
         # Stopped twice: it never opens.
         p = phone(b, make={**asks, 'plan': lucky, 'check': stopped, 'replan': lucky}, query=query, at=at, things=age)

@@ -1103,8 +1103,9 @@ def w8_ages(k):
         k.stop(name + '-first')
         w.tap('You and settings')
         k.stop(name + '-you')
+        k.must(not w.has('AI permission'), f'{band}: a switch for the AI, which they have not')
         if name == 'child':
-            k.must(not w.has('AI permission') and not w.has('Share how I use it'), 'under 13 there are switches for things that never happen')
+            k.must(not w.has('Share how I use it'), 'under 13 there are switches for things that never happen')
             k.must(not w.sent and not ask()['sent'] and not w.strangers, f'under 13 something was sent: {w.sent[:2]} {w.strangers[:2]}')
         else: k.must(w.page.get_by_role('switch', name='Share how I use it').get_attribute('aria-checked') == 'false', '13 to 17: sharing is on by itself')
         w.tap('Delete my data')

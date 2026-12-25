@@ -5,7 +5,7 @@ import { MENUS } from './lib/menus';
 import { go, useRoute } from './lib/router';
 import { useStore } from './lib/store';
 import { applyTheme, useTools } from './lib/tools';
-import { SETTINGS0, type Settings, trackScreen } from './lib/track';
+import { SETTINGS0, type Settings, trackScreen, tooYoung } from './lib/track';
 import { Age } from './screens/Age';
 import { Builder } from './screens/Builder';
 import { Help } from './screens/Help';
@@ -39,11 +39,11 @@ export function App() {
   // Since 21 December it waits until they come back to their library with an app: nothing is asked before they have one.
   // Never in the iPhone app (22 December 2026): nothing there is a test, and nothing records the screen.
   const askHelp = !STORE && !askAge && !PREVIEW && !LOOK && !settings.help && !settings.owner && settings.age !== 'u13' && tools.length > 0 && (!p0 || p0 === 'x');
-  // Under 13 there is no AI (22 December 2026). The two pages that ask it for an app are shut, whatever led there (the
+  // Too young for the AI, there is none (22 December 2026). The two pages that ask it for an app are shut, whatever led there (the
   // library's name, an old address, a wish still held): the ready-made apps, or the tools made by tapping, open instead.
-  const shut = settings.age === 'u13' && (p0 === 'start' || p0 === 'make');
+  const shut = tooYoung(settings.age) && (p0 === 'start' || p0 === 'make');
   useEffect(() => {
-    if (settings.age !== 'u13') return;
+    if (!tooYoung(settings.age)) return;
     if (peekWish()) takeWish(); // dropped, so nothing can pick it up later
     if (shut) shelfOn() ? go('ready', undefined, true) : go('new', { k: uid() }, true);
   }, [shut, settings.age, p0]);

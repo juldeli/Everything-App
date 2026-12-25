@@ -5,7 +5,7 @@ import { read, useStore, write } from './store';
 
 /** Which Terms and Content rules these are (src/pages): the day they were written. When a change is one that people have to agree
  *  to again, it gets a new day, and each phone is asked once more, before the next app it makes (ui/consent.tsx). */
-export const TERMS_VERSION = '2026-12-22';
+export const TERMS_VERSION = '2026-12-24';
 export const TERMS_KEY = 'terms-ok';
 export type TermsYes = { v: string; at: number };
 

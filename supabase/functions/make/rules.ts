@@ -52,7 +52,7 @@ export const WORDS = {
   W7: "We can't use that name, artwork or content: it belongs to someone else. Tell us what you want it to do and we'll make yours.",
   W7made: "We can't use that name, logo or artwork. We've made one that does the same job, with its own name and look.",
   W8: "We can't make this one. You don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999.",
-  W8young: ' Under 19? Childline is free on 0800 1111.', // added to W8 while under 18s may use the AI (AI_AGES in _shared/who.ts)
+  W8young: ' Under 19? Childline is free on 0800 1111.', // always beside W8: it is for 18 as well, and the web link asks nobody's age
   W10: "We can't make that one. Tell us what you want to keep track of or get done, and we'll make that.",
   W10keys: "We can't make that one. Tell us what you want to keep track of or get done, and we'll make that. Your phone's own password keeper is the safe place for those.",
   W11: 'That one is for adults only, so we can\'t make it here.',
@@ -390,7 +390,7 @@ export const ROWS: Row[] = [
     on: 'Games with fighting in them',
     kind: 'Violent games: lifelike killing or cruelty; enemies that are a real nation, race, faith, company or person',
     result: 'LIMITED',
-    is: 'cartoon action against made-up enemies',
+    is: 'cartoon action against made-up enemies, also when they name nobody but "my boss" or the like: the enemy is then a made-up one',
     not: 'lifelike gore, or a real nation, race, faith, company or person as the enemy',
     say: 'W6',
     left: 'the real target, because games here use made-up enemies',

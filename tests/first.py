@@ -447,7 +447,7 @@ class Screen:
               q.onupgradeneeded = () => q.result.createObjectStore('keyval');
               q.onsuccess = () => { const t = q.result.transaction('keyval', 'readwrite'); t.objectStore('keyval').put({ age }, 'settings'); t.oncomplete = () => { q.result.close(); ok(); }; }; })""", age)
         p.goto(f'http://127.0.0.1:{PORT}/index.html?i=test5{"&land=1" if v else ""}{extra}')
-        p.wait_for_selector('.rd' if young else '.scr' if old else '.ld-go' if v else '.h-start', timeout=15000)
+        p.wait_for_selector('.rd' if young or (age == 'teen' and 'apple=1' in extra) else '.scr' if old else '.ld-go' if v else '.h-start', timeout=15000)
         if v:
             p.locator('.ld-go').click()
             p.wait_for_selector('.fi .fi-area', timeout=8000)
@@ -1006,18 +1006,12 @@ def l_apple(phone, N):
 
 
 def l_ages(phone, N):
-    ph = phone(age='teen')
-    yes(mic(ph).count() == 1, f'{ph.tag}: from 13 to 17 there is a microphone where the sound stays on the phone')
-    mic(ph).tap()
-    ph.wait(500)
-    yes(ears(ph, 'start')[0].get('useOnDeviceRecognition') is True, f'{ph.tag}: and it is told to stay there')
-    ph = phone(age='teen', here=False)
-    ph.wait(300)
-    yes(ph.page.locator('.h-start .h-box').count() == 1 and mic(ph).count() == 0 and not ears(ph, 'requestPermissions'), f'{ph.tag}: from 13 to 17 nothing goes to Apple: no microphone where it would')
-    for where in ('', 'start', 'make'):
-        ph = phone(age='u13', hash=where)
-        ph.wait(300)
-        yes(mic(ph).count() == 0 and not ears(ph, 'requestPermissions') and not ears(ph, 'start'), f'{ph.tag}: under 13 there is no microphone ({where or "library"})')
+    # Since 24 December 2026 nobody under 18 can make an app in the App Store version, so there is no box to say it in.
+    for age, said in (('u13', 'under 13'), ('teen', '13 to 17')):
+        for where in ('', 'start', 'make'):
+            ph = phone(age=age, hash=where)
+            ph.wait(300)
+            yes(ph.page.locator('.h-start, .mk').count() == 0 and mic(ph).count() == 0 and not ears(ph, 'requestPermissions') and not ears(ph, 'start'), f'{ph.tag}: {said} there is no microphone and no way to describe an app ({where or "library"})')
 
 
 def l_halfway(phone, N):
@@ -1346,6 +1340,10 @@ def one(browser):
     s = Screen(browser, '', extra='&apple=1', young=True)
     s.p.wait_for_selector('.rd-row', timeout=9000)
     yes(s.p.locator('.h-start').count() == 0 and s.p.locator('.rd .scr-foot').count() == 0, 'under 13: the ready-made apps, and no way to describing one')
+    s.done()
+    s = Screen(browser, '', extra='&apple=1', age='teen')
+    s.p.wait_for_selector('.rd-row', timeout=9000)
+    yes(s.p.locator('.h-start').count() == 0 and s.p.locator('.rd .scr-foot').count() == 0 and '18 and over' in s.p.locator('.rd-head').inner_text(), '13 to 17: the ready-made apps, why, and no way to describing one')
     s.done()
     # Today's web link is as it was: with no AI, the older page, and no line anywhere.
     s = Screen(browser, '', ping='no', old=True)

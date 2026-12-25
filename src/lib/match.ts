@@ -279,6 +279,9 @@ function gist(t: string): string {
   return t.split(' ').filter((w) => !STOP.has(w)).join(' ');
 }
 
+/** Their words in plain letters and without endings, for words that are held whole against a list (ours.ts): "Track my habits!" is "track my habit". */
+export const bare = (typed: string): string[] => plain(typed).split(' ').filter(Boolean).map(stem);
+
 const same = (p: Word, q: Word): boolean => (p.exact ? p.raw === q.raw : p.stem === q.stem);
 
 /** Where a phrase sits in what they typed: the places of its words, in order, with up to `gap` others between them (words

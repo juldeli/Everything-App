@@ -122,6 +122,7 @@ EYES = r"""(ours) => { const out = [], W = innerWidth, H = innerHeight; const fl
     const x = Math.min(W - 2, Math.max(1, (r.left + r.right) / 2)), y = Math.min(H - 2, Math.max(1, (r.top + r.bottom) / 2)), mine = (a, b) => { const h = document.elementFromPoint(a, b); return !!h && (h === e || e.contains(h) || (h.closest('label') && h.closest('label').contains(e))); };
     if (!mine(x, y) || r.top < 0 || r.bottom > H) continue; let u = 0, d = 0, l = 0, w = 0; while (u < 24 && mine(x, y - u - 1)) u++; while (d < 24 && mine(x, y + d + 1)) d++; while (l < 24 && mine(x - l - 1, y)) l++; while (w < 24 && mine(x + w + 1, y)) w++;
     if ((u + d < 42 || l + w < 42) && !e.matches('[role=switch]')) out.push(['small', `"${n.slice(0, 34)}" takes a finger over ${Math.min(l + w + 1, Math.round(r.width))} by ${u + d + 1} points`]); }
+  for (const e of top.querySelectorAll('img')) if (seen(e) && e.complete && !e.naturalWidth && e.getAttribute('src')) out.push(['broken picture', e.getAttribute('src').slice(0, 60)]); // 24 December 2026: the wait had four, in the iPhone app alone
   for (const e of top.querySelectorAll('*')) { if (e.closest('svg') || !e.childNodes.length) continue; const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()); if (!own || !seen(e)) continue; const s = getComputedStyle(e), t = flat(e.textContent).slice(0, 40);
     if (s.textOverflow === 'ellipsis' && s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) out.push(['cut', `"${t}" ends in dots`]);
     else if (s.overflowX !== 'visible' && s.whiteSpace === 'nowrap' && e.scrollWidth > e.clientWidth + 2) out.push(['cut', `"${t}" runs out of its box`]);
@@ -319,6 +320,9 @@ class Phone(ready.Phone):
         seen, end = [], time.time() + ms / 1000
         while time.time() < end:
             if self.page.locator('.ap-frame, .sh-no, .jn .k-empty, .mk .k-empty').count(): return seen
+            if 'the wait' not in seen and self.page.locator('.un-pic img').count():
+                seen.append('the wait')
+                self.stop('the-wait', 500)
             ask = self.page.locator('.jn-ask')
             t = ask.first.inner_text() if ask.count() else ''
             if t and t not in seen:
@@ -778,18 +782,18 @@ def walk3(w):
 def walk4(w, age):
     """12 and 15: what is there, what is not, and every request."""
     first_open(w, age)
-    if age != 12: w.to_ready()
     w.stop('ready-now')
     have = w.page.evaluate("[...document.querySelectorAll('.rd-row')].map((r) => r.dataset.model)")
     grown = [m for m in ('calories', 'weight', 'fasting') if m in have]
     w.must(not grown, f'{AGES[age]}: {grown} are there')
+    w.must('18 and over' in w.text(), f'{AGES[age]}: nothing says why they cannot make one')
+    for hash in ('start', 'make?k=abcd1234'):  # wherever an old address leads
+        w.page.evaluate('(h) => { location.hash = h }', '#/' + hash)
+        w.wait(900)
+        w.must(not w.page.locator('.h-start, .mk').count(), f'{AGES[age]}: #/{hash} opens the page that asks the AI')
     if age == 12:
         w.must(not w.log and not w.strangers, f'under 13: something was sent: {w.sent()} {w.strangers}', 'sent')
         w.must(not re.search(r'\bAI\b|Describe my own|Make me a', w.text()), 'under 13: a way to the AI is on the screen')
-        for hash in ('start', 'make?k=abcd1234'):  # wherever an old address leads
-            w.page.evaluate('(h) => { location.hash = h }', '#/' + hash)
-            w.wait(900)
-            w.must(not w.page.locator('.h-start, .mk').count(), f'under 13: #/{hash} opens the page that asks the AI')
     else:
         w.must(not any('posthog' in u for u in w.strangers), '13 to 17: counting is on', 'sent')
         w.tap_ready('quit')
@@ -797,7 +801,19 @@ def walk4(w, age):
         for t in ('Porn', 'Gambling', 'Weed'): w.must(not w.reads(t), f'13 to 17: the first screen of Quit offers "{t}"', 'age')
         w.tap('Home', 1300)
         w.stop('library')
-        w.to_ready()
+        w.page.evaluate("() => { location.hash = '#/ready' }")
+        w.wait(900)
+        # Planner and Flashcards have parts that are the AI's: no switch for them, and nothing of ours says that they can use Claude (24 December 2026).
+        for model, name in (('planner', 'Planner'), ('flashcards', 'Flashcards')):
+            w.tap_ready(model)
+            w.tap('Customise', 1000)
+            w.must(not re.search(r'\bAI\b|Claude|Cards from your notes', w.stop(f'{model}-customise')), f'13 to 17: {name} offers a part that needs the AI')
+            w.tap('Close', 700)
+            w.tap('Home', 1300)
+            w.must('Claude' not in w.hold_card(name), f'13 to 17: the library says {name} can use Claude')
+            w.let_go()
+            w.page.evaluate("() => { location.hash = '#/ready' }")
+            w.wait(900)
     w.tap_ready('chores')
     w.touch('Add a child', 900)
     w.stop('chores-add')
@@ -818,14 +834,8 @@ def walk4(w, age):
     if w.there('Keep it'): w.tap('Keep it', 700)
     w.home('you')
     said = w.stop('you', 600)
-    w.must(('AI permission' in said) == (age != 12), f'{AGES[age]}: the AI permission row is {"there" if age == 12 else "missing"}')
-    if age != 12:
-        w.say['ask'] = no({'row': 'R58', 'say': words('W11'), 'care': False})
-        w.home()
-        w.wish('a wheel of cocktails for a night out', 900)
-        w.stop('ai-question')
-        w.tap('I agree', 1800)
-        w.stop('for-adults')
+    w.must('AI permission' not in said, f'{AGES[age]}: the AI permission row is there')
+    w.must(not [x for x in w.log if x['fn'].startswith('make') or (x['fn'] == 'ai' and x['body'].get('kind') != 'ping')], f'{AGES[age]}: something went to the AI: {w.sent()}', 'sent')
     print(f'  {w.walk}: {AGES[age]}: every request that left the phone: {w.sent() or "none"}; elsewhere: {sorted({re.sub(r"https?://([^/]+).*", chr(92) + "1", u) for u in w.strangers}) or "nowhere"}', flush=True)
 
 

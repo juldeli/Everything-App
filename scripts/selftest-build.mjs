@@ -6,6 +6,8 @@
 //   node scripts/selftest-build.mjs --out=DIR --auto     the same for the cloud, where nobody can tap: it goes on by itself
 //   node scripts/selftest-build.mjs --xcode=DIR          a folder to open in Xcode and run on a real iPhone. After npm run build:ios (or
 //                                                        npx cap sync ios), which writes the settings the shell reads
+//   node scripts/selftest-build.mjs --xcode=DIR --auto   the same folder for TestFlight (.github/workflows/sealtest.yml): it goes on by itself, but
+//                                                        for one tap. --out=DIR --auto=phone is its pages alone, for tests/selftest.py
 //   node scripts/selftest-build.mjs --out=DIR --open=rules|all    a control for tests/selftest.py, never for a phone: the seal's rules
 //                                                        and its lock taken off (rules), and the frame's sandbox too (all). Most of it
 //                                                        must then get out, or holding would prove nothing
@@ -18,8 +20,9 @@ import { build } from 'vite';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const said = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) || '';
 const open = said('open');
-const auto = process.argv.includes('--auto');
 const xcode = said('xcode') && resolve(said('xcode'));
+// For a real iPhone it goes on by itself too, but for one tap: 'phone' (24 December 2026).
+const auto = said('auto') === 'phone' || (process.argv.includes('--auto') && xcode) ? 'phone' : process.argv.includes('--auto') ? '1' : '';
 const stop = (why) => {
   console.error(why);
   process.exit(1);
@@ -49,7 +52,7 @@ const control = [
 async function pages(out) {
   process.env.VITE_NATIVE = '1';
   process.env.VITE_SELFTEST = '1';
-  process.env.VITE_SELFTEST_AUTO = auto ? '1' : '';
+  process.env.VITE_SELFTEST_AUTO = auto;
   delete process.env.VITE_PREVIEW;
   delete process.env.SINGLE;
   // The iPhone build takes the films out of the folder of pictures (vite.config.ts), and the self-test has no pictures (publicDir is off there):

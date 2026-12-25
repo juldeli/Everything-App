@@ -8,6 +8,7 @@
 import { NATIVE, STORE } from '../config';
 import { htmlAttr, setAttr } from './kit';
 import { isIcon } from '../ui/icons';
+import { tooYoung } from './track';
 
 export type Feat = { id: string; label: string; say: string; icon: string };
 
@@ -21,7 +22,9 @@ const ID = /^[a-z0-9_-]{1,24}$/i;
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 
 /** The parts a page can switch on and off, in its own order. */
-export const featuresOf = (html: string): Feat[] => allParts(html).filter((f) => !DEAD.includes(f.id) && !(STORE && !NATIVE && f.label === ASK_BOX));
+export const featuresOf = (html: string): Feat[] => allParts(html).filter((f) => !DEAD.includes(f.id) && !(STORE && !NATIVE && f.label === ASK_BOX) && !(NEEDS_AI.test(f.label + ' ' + f.say) && tooYoung()));
+/** Parts that are the AI's: "Plan with AI", cards from notes, a plate read from a photo. Somebody too young for it had a switch that did nothing. */
+const NEEDS_AI = /\b(?:AI|Claude)\b/;
 /** Skincare's box that asks Claude, which the App Store version does not have (noBox in lib/host.ts): no switch for it there either. Only for the web
  *  link with ?apple=1: in the iPhone app the page has no such part (withoutLines in vite.config.ts, 23 December 2026), nor these words. */
 const ASK_BOX = 'Answers to questions';

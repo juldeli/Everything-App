@@ -61,6 +61,14 @@ export const silent = (): boolean => {
   const { age } = getSettings();
   return age === 'u13' || (NATIVE && !age);
 };
+/**
+ * Whether somebody of this age is kept from the AI: in the App Store version everybody under 18 (Julian, 24 December 2026; AI_AGES in
+ * supabase/functions/_shared/who.ts is the same line on our server), and under 13 everywhere. From 13 to 17 the ready-made apps are theirs,
+ * and what those look up with no AI in it (the weather, a barcode). Every way to the AI asks this: ai.ts, make.ts, net.ts, plan.ts and the screens.
+ */
+export const tooYoung = (age: Settings['age'] = getSettings().age): boolean => age === 'u13' || (STORE && age === 'teen');
+/** The age from which an app can be made, for the screens that say it. */
+export const MAKE_FROM = STORE ? 18 : 13;
 
 /**
  * In the App Store version nothing is counted before somebody has said yes to it (22 December 2026, row 5.5 of tests/launch.md, reopened):

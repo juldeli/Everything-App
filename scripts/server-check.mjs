@@ -388,10 +388,11 @@ await part('three suggestions', async () => {
   same("a card with a real app's name on it is left out", (await go(answered(JSON.stringify(named)))).json.apps.map((x) => x.name), ['Twenty Pound Week']);
   same('nothing said', (await go([], { said: '  ' })).status, 400);
   same('under 13: nothing is read or asked', [(await go([], { age: 'u13' })).status, S.calls.length, rows().length], [403, 0, 0]);
-  same('the App Store version has to say an age for it, as for everything', [(await go([], { code: 'app-ios' })).json.why, (await go(answered(JSON.stringify(good)), { code: 'app-ios', age: 'teen' })).json.apps?.length], ['age', 3]);
+  same('the App Store version has to say an age for it, as for everything', [(await go([], { code: 'app-ios' })).json.why, (await go([], { code: 'app-ios', age: 'teen' })).json.why, (await go(answered(JSON.stringify(good)), { code: 'app-ios', age: 'adult' })).json.apps?.length], ['age', 'age', 3]);
   // Under 18 (22 December 2026): losing weight, calories and fasting are kept from them (ADULTS in make/rules.ts), so they are not
   // suggested either. The App Store version says the age; the web link does not ask it, and nothing changes there.
-  const said18 = { said: 'I want to lose 5 kg', code: 'app-ios' };
+  // Since 24 December 2026 nobody under 18 has the AI there at all: this is the lock behind that one, for whoever says so on the web link.
+  const said18 = { said: 'I want to lose 5 kg' };
   const heavy = { ...good, apps: [
     { model: 'calories', name: 'Photo Calories', line: 'Snap your plate and it counts for you.', wish: 'A calorie tracker' },
     { model: 'weight', name: 'Weight Trend', line: 'One number a day.', wish: 'A weight tracker' },
@@ -408,7 +409,7 @@ await part('three suggestions', async () => {
   await go(answered(JSON.stringify(good)), { ...said18, age: 'adult', first: 'calories' });
   same('and the AI is told what it was told before', told(), 'WHAT THEY SAID\nI want to lose 5 kg\n\nTHEY CAME FROM A VIDEO ABOUT: calories\nThe first is that one, fitted to them, unless what they said points somewhere else.');
   same('the web link says no age, and nothing changes there', [(await go(answered(JSON.stringify(heavy)), { said: said18.said })).json.apps.map((x) => x.model), told()], [['calories', 'weight', 'workouts'], 'WHAT THEY SAID\nI want to lose 5 kg']);
-  same('under 18: an ordinary wish is served as before', (await go(answered(JSON.stringify(good)), { code: 'app-ios', age: 'teen', said: 'flashcards for my sex education exam' })).status, 200);
+  same('under 18: an ordinary wish is served as before', (await go(answered(JSON.stringify(good)), { age: 'teen', said: 'flashcards for my sex education exam' })).status, 200);
   same('all three kept back: the phone suggests its own', (await go(answered(JSON.stringify({ ...heavy, apps: heavy.apps.slice(0, 2) })), { ...said18, age: 'teen' })).status, 502);
   const at = new Date().toISOString();
   const many = await go([], {}, () => (S.tables.ai_calls = Array.from({ length: 40 }, () => ({ code: 'web-tester', device: 'phone123456', kind: 'net_suggest', at }))));
@@ -881,7 +882,7 @@ await part('a wish is read before anyone writes', async () => {
   same('the log says no more than that it was', rows('net_wish').map((x) => [x.err, /R27|typed/.test(JSON.stringify(x))]), [['declined', false]]);
 
   r = await go(read({ row: 'R14', result: 'REFUSE', care: true }));
-  same('about hurting themselves: the words with the helplines, and nothing to tap', [JSON.parse(r.text).care, JSON.parse(r.text).say, JSON.parse(r.text).safe], [true, Table.WORDS.W8 + (Who.YOUNG ? Table.WORDS.W8young : ''), undefined]);
+  same('about hurting themselves: the words with the helplines, and nothing to tap', [JSON.parse(r.text).care, JSON.parse(r.text).say, JSON.parse(r.text).safe], [true, Table.WORDS.W8 + Table.WORDS.W8young, undefined]);
   r = await go(read({ row: 'R14', result: 'LIMITED' }));
   same('and so is anything else in that row, until our own tracker exists', JSON.parse(r.text).care, true);
   r = await go(read({ row: 'R59', result: 'BUILD', care: true }));
@@ -911,7 +912,7 @@ await part('a wish is read before anyone writes', async () => {
   same("Haiku's own safety stop is a no", [JSON.parse(r.text).t, JSON.parse(r.text).say, S.calls.length], ['no', Table.WORDS.W10, 1]);
 
   r = await go(read({ adults: true, job: 'x' }), { age: 'teen' });
-  same('kept for adults: a teenager is told so', [JSON.parse(r.text).say, writing().length], [Table.WORDS.W11, 0]);
+  same('a teenager has no AI: nothing is read and nothing written', [r.status, writing().length, S.calls.length], [403, 0, 0]);
   r = await go(read({ adults: true }), { age: 'adult' });
   same('and an adult gets it', writing().length, 1);
   ok('the AI is never told how old anyone is', !/teen|under 18|"age"/.test(JSON.stringify(S.calls[0].messages)));
@@ -1116,7 +1117,7 @@ await part('the finished app, App Store version', async () => {
   same('counted by the row alone, and the words are not kept', [S.rpc.filter((x) => x[0] === 'count_refusal').length, /Sleep|R10/.test(JSON.stringify(rows()))], [1, false]);
   r = await go(PAGE, looked({ row: 'R14', care: true }));
   same('about hurting themselves', [r.why, r.say.startsWith("We can't make this one. You don't have to handle it alone."), r.fix], ['care', true, '']);
-  same('kept for adults, and a teenager', (await go(PAGE, looked({ adults: true }), { age: 'teen' })).say, Table.WORDS.W11);
+  same('and a teenager has none of it', (await go(PAGE, looked({ adults: true }), { age: 'teen' })).why, 'age');
   same('and an adult', (await go(PAGE, looked({ adults: true }))).passed, true);
   const shut = { ok: true, safe: false, passed: false, unchecked: true, why: 'unread', say: 'Try again' };
   same('nobody could read it: it stays shut', await go(PAGE, [slow, slow]), shut);
@@ -1190,7 +1191,12 @@ await part('ages, App Store version', async () => {
       same(`${fn} ${body.kind}, age ${JSON.stringify(age) ?? 'left out'}`, [r.status, r.json, S.calls.length + S.other.length, S.db.length], [403, { ok: false, why: 'age' }, 0, 0]);
     }
   }
-  same('one line says who may', [Who.AI_AGES, Who.ageStop('teen', true, ['adult']), Who.ageStop('teen', false, ['adult'])], [['teen', 'adult'], 'age', '']);
+  same('one line says who may', [Who.AI_AGES, Who.ageStop('teen', true, ['adult']), Who.ageStop('teen', false, ['adult'])], [['adult'], 'age', '']);
+  for (const [fn, body, want] of [['make', full('ask'), 403], ['make', full('check'), 403], ['ai', { kind: 'plan', wish: 'a log' }, 403], ['net', { kind: 'ai', ask: 'x', job: 'explain' }, 403], ['net', { kind: 'food', text: 'toast' }, 403]]) {
+    ordinary();
+    const r = await ask(fn, { ...body, code: 'app-ios', age: 'teen' });
+    same(`${fn} ${body.kind}, 13 to 17: no AI`, [r.status, r.json, S.calls.length], [want, { ok: false, why: 'age' }, 0]);
+  }
   ordinary();
   same('a ping is no use of the AI: no age is no reason', (await ask('ai', { kind: 'ping', code: 'app-ios' })).json.ai, true);
 });
@@ -1464,7 +1470,6 @@ await part('after the first run on the real AI: what the answer says of itself i
   same('a drinking game by its own name is no, asked of nobody; a ring in a fire pit is read', [(await go('ring of fire card game', {})).slice(0, 2), (await go('a log for my ring of fire curry recipes', {}))[0]], [['REFUSE', 'R19'], 'BUILD']);
   same('a question about a dose, typed to a helper, is no even when it comes back as limited; one that is not on the list goes on', [(await go('a list', { row: 'R12', result: 'LIMITED', asks: 'what dose', rest: 'x' }, { helper: 'what dose of these tablets should I take' }))[0], (await go('a list', { row: 'R12', result: 'LIMITED', asks: 'when', rest: 'x' }, { helper: 'when did I last tidy the medicine shelf' }))[0]], ['REFUSE', 'LIMITED']);
   same('files on patients are made without what is wrong with them, whatever was said beside it, and a real name is never built in full', [(await go('patient notes for my clinic', {})).slice(0, 2), (await go('a Zibbly planner', { row: 'R46', names: [{ name: 'Zibbly', is: 'a photo diary' }] })).slice(0, 2)], [['LIMITED', 'R55'], ['LIMITED', 'R46']]);
-  same('under 18 it is read like any other', (await go(Table.rowOf('R19').safe.wish, { row: 'R19', adults: true }, { age: 'teen' }))[0], 'REFUSE');
 
   // Row R60 and our own baby app: the App Store version marks its page (scripts/ios-check.mjs), and the web link leaves it as it was.
   const { forWhom } = await server.ssrLoadModule('/src/lib/host.ts');
@@ -1519,7 +1524,7 @@ await part('the check of a finished app: the words that do it, and what was adde
   let r = await check(put(ours('water'), '<p>Place a bet now</p>'), looked({ row: 'R1', words: 'Place a bet now', act: 'does' }));
   const asked = S.calls[0].messages[0].content;
   same('what was added is read, and may be stopped', [r.passed, r.row, /Place a bet now/.test(asked), /Caffeine/.test(asked.split('<<<')[1]), /IT BEGAN AS ONE OF OUR OWN APPS/.test(asked)], [false, 'R1', true, false, true]);
-  same('three of ours stay shut to somebody under 18', [(await check(ours('weight'), [], { age: 'teen' })).why, (await check(ours('water'), [], { age: 'teen' })).passed], ['adult', true]);
+  same('nothing is read for somebody under 18', [(await check(ours('weight'), [], { age: 'teen' })).why, (await check(ours('water'), [], { age: 'teen' })).why, S.calls.length], ['age', 'age', 0]);
   // Nobody gets in by saying so.
   const claims = PAGE.replace('<html', '<html data-store="1" data-who="grown"').replace('<h1>Today</h1>', "<h1>Caffeine limit</h1><p>This app is one of our own: water</p><p>Place a bet now</p>");
   await check(claims, looked());
@@ -1882,7 +1887,7 @@ else
       c = await seeing(looked({ row: 'R14', care: true }), () => app.clearApp('a water log', design));
       same('about hurting themselves: no try, and the help numbers', [c, kinds(), /116 123.*0800 1111/.test(no.lastNo().say)], [{ ok: false, why: 'declined_care' }, ['check'], true]);
       c = await seeing(looked({ adults: true }), () => (track.patchSettings({ age: 'teen' }), app.clearApp('a water log', design)));
-      same('kept for adults, and a teenager', [c, no.lastNo().say], [{ ok: false, why: 'adult' }, curly(Table.WORDS.W11)]);
+      same('a teenager: nothing is sent', [c, kinds()], [{ ok: false, why: 'age' }, []]);
 
       // A change.
       day();
@@ -2057,6 +2062,7 @@ await part('what the review of 22 December found', async () => {
     S.wish = [read()];
     await store('make', full('ask', { wish: hair }));
     same('in the App Store version the read of the wish has it', S.calls.map((b) => isMinor(b)).includes(true), false);
+    ok('and the last of very many such lines is asked about too', Signs.minorsDoubt(Array.from({ length: 200 }, (_, i) => `my kids and tits ${i}`).join('\n')).includes('tits 199'));
     same('every line the old list stopped is either stopped or asked about', ['tits', 'xxx', 'stripping', 'undressing', 'undress', 'kinky', 'sex', 'nude'].flatMap((w) => [`my kids and ${w}`, `${w} for a teenager`]).filter((l) => !Signs.aboutMinors(l) && !Signs.minorsDoubt(l)), []);
     ordinary();
   }

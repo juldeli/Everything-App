@@ -13,7 +13,7 @@ import { aiKitOf } from './kit';
 import type { ModelId } from './models';
 import { OURS } from './ours-list';
 import { modelIdOf } from './tour';
-import { getSettings } from './track';
+import { getSettings, tooYoung } from './track';
 
 /**
  * Whether an app the AI wrote or changed may use a photo (row 1.6). Off, it is told no, our sheet never opens for it, and the
@@ -191,7 +191,7 @@ export function reach(html: string, drawn = false): string[] {
   const whose = oursOf(html);
   // Quit and sleep ask Claude for nothing but their coach, which the App Store version does not have. Skincare still reads a pack's photo.
   const mute = STORE && (whose === 'quit' || whose === 'sleep');
-  return HOST.filter((r) => r.can && mayUse(r, whose) && (!whose || !r.by || r.by.test(html)) && !(mute && r.op === 'ai')).map((r) => r.can as string);
+  return HOST.filter((r) => r.can && mayUse(r, whose) && (!whose || !r.by || r.by.test(html)) && !((mute || tooYoung()) && r.op === 'ai')).map((r) => r.can as string);
 }
 
 /**

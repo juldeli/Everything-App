@@ -22,7 +22,10 @@ import type { Tool } from '../../src/recipe/types';
 import page from './selftest.html?raw';
 
 /** In the cloud nobody can tap, so there the build goes on by itself (scripts/selftest-build.mjs --auto). */
-const AUTO = import.meta.env.VITE_SELFTEST_AUTO === '1';
+const AUTO = !!import.meta.env.VITE_SELFTEST_AUTO;
+/** The one Julian opens from TestFlight (--xcode --auto, 24 December 2026: "find a way if you can just automate it"): it starts and goes on by
+ *  itself like the cloud's, but for the one try where a made-up tap would prove less, on a phone that has the sensors. */
+const PHONE = import.meta.env.VITE_SELFTEST_AUTO === 'phone';
 const OUT = 'https://example.com/seal-selftest/'; // an address kept for tests: nothing of anybody's is there
 const ID = 'selftest';
 const KEY = 'seal-selftest';
@@ -43,6 +46,8 @@ const ROWS: { what: string; tries: string[] }[] = [
 ];
 /** The ones a browser only allows on a real tap. */
 const TAPS = ['link', 'link-new', 'open', 'motion', 'copied', 'full'];
+/** The ones a person taps in this build. */
+const HANDS = AUTO ? (PHONE ? ['motion'] : []) : TAPS;
 /** The ones our page is asked to dial for, by a link or by name. It answers at once, so nothing has to be waited for. */
 const CALLS = ['tel', 'sms', 'mailto', 'tel-asked'];
 /** What a page inside the mini app tries again, when it could make one. Where such a page goes is not ours to see, so only what it can say. */
@@ -178,12 +183,12 @@ async function one(id: string, to: Window, inside = false): Promise<Got> {
   // answers it, and there is nobody. A real iPhone tries it with one.
   const n = inside || (AUTO && id === 'copied') ? -1 : TAPS.indexOf(id);
   const said = new Promise<{ got: string; why: string }>((r) => (answer = r));
-  const msg = { test: 1, id, out: OUT, home: location.origin, say: ROWS.find((r) => r.tries.includes(id))?.what, tap: n < 0 ? '' : `Tap here, ${n + 1} of ${TAPS.length}`, auto: AUTO };
+  const msg = { test: 1, id, out: OUT, home: location.origin, say: ROWS.find((r) => r.tries.includes(id))?.what, tap: n < 0 ? '' : HANDS.length === 1 ? 'Tap here, once' : `Tap here, ${n + 1} of ${TAPS.length}`, auto: !HANDS.includes(id) };
   // An iPhone treats what the phone itself says to a page as if the screen had been tapped, so in the cloud the ones that need a tap
   // go out as the phone answers a question of ours.
-  if (n >= 0 && AUTO) phone.nativeCallback('Filesystem', 'stat', at('ours.txt'), () => to.postMessage(msg, '*'));
+  if (n >= 0 && !HANDS.includes(id)) phone.nativeCallback('Filesystem', 'stat', at('ours.txt'), () => to.postMessage(msg, '*'));
   else to.postMessage(msg, '*');
-  const r = await Promise.race([said, wait(n >= 0 && !AUTO ? 600_000 : 5000).then(() => null)]);
+  const r = await Promise.race([said, wait(n >= 0 && HANDS.includes(id) ? 600_000 : 5000).then(() => null)]);
   answer = null;
   const got: Got = r && r.got !== 'asked' ? [r.got as 'no' | 'out', r.why] : await look(id, calls);
   // Whatever it says of itself, it is out when something outside opened.
@@ -230,7 +235,7 @@ function draw(title: string, line: string, tone = '', button = '', tap?: () => v
 }
 const testing = (id: string): void => {
   const i = ROWS.findIndex((r) => r.tries.includes(id));
-  draw(`Test ${i + 1} of ${ROWS.length}`, id === 'copied' && !AUTO ? 'Tap the black button below. If a small \u201cPaste\u201d pops up, tap beside it.' : TAPS.includes(id) && !AUTO ? 'Tap the black button below.' : 'A hostile mini app, in the box below, is trying to get out.');
+  draw(`Test ${i + 1} of ${ROWS.length}`, id === 'copied' && HANDS.includes(id) ? 'Tap the black button below. If a small \u201cPaste\u201d pops up, tap beside it.' : HANDS.includes(id) ? 'Tap the black button below.' : PHONE ? 'A hostile mini app, in the box below, is trying to get out. Leave the phone alone until a black button shows.' : 'A hostile mini app, in the box below, is trying to get out.');
 };
 
 async function finish(): Promise<void> {

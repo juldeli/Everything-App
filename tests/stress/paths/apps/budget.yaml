@@ -2,7 +2,7 @@
 appId: com.juldeli.everything
 env:
   APP: "Budget"
-  LINE: "Give every pound a job"
+  LINE: "Plan what your money is for"
   MARK: "(?s).*Accounts.*"
 ---
 - runFlow: ../parts/start.yaml

@@ -18,7 +18,7 @@ import { flushFiles } from '../lib/files';
 import { plainErr } from '../lib/plain-err';
 import { read, useStore, write } from '../lib/store';
 import { helping, keep, withoutName } from '../lib/keep';
-import { getSettings, patchSettings, silent, track } from '../lib/track';
+import { getSettings, patchSettings, silent, track, tooYoung } from '../lib/track';
 import { type TourSeen, modelIdOf, unseenTips } from '../lib/tour';
 import { cleanFields } from '../lib/table';
 import { cx } from '../lib/util';
@@ -730,8 +730,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       />
       <PhotoSheet
         open={!!shot}
-        // Only an app that asks Claude can have a photo read, and only where Claude may be asked at all (never under 13).
-        read={!silent() && reach(html, planned).includes('Claude')}
+        // Only an app that asks Claude can have a photo read, and only where Claude may be asked at all (tooYoung).
+        read={!silent() && !tooYoung() && reach(html, planned).includes('Claude')}
         name={tool.name}
         onDone={(p) => {
           if (shot) {
