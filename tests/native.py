@@ -963,6 +963,62 @@ def t_edges(b, e, s):
     return w
 
 
+def t_alerts(b, e, s):
+    """An alert at a thing's own time (25 December 2026): a task at its day and time, a free trial two days before it ends. Done, put off or
+    removed, it goes too; one tap in the menu turns them off. And "I'm no longer pregnant" takes the daily reminder away at once."""
+    now = "new Date(Date.now() + %d * 864e5)"
+    day = "((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)"
+    w = Phone(b, e, s).plant([('todo1', 'To-do', model('todo')), ('subs1', 'Subscriptions', model('subs')), ('preg1', 'Pregnancy', model('pregnancy'))], more=[['reminders', {'preg1': {'h': 8, 'm': 0}}]])
+    days = [w.page.evaluate(day + '(' + now % n + ')') for n in (-1, 1, 3, 9)]
+    left = lambda: [n for c in w.calls('LocalNotifications.schedule') for n in c[1]['notifications']]
+    w.go('t/todo1')
+    w.wait(900)
+    ok(not left(), 'a new to-do app left alerts with the phone')
+    task = lambda i, due, time, **k: {'id': i, 't': 'Task ' + i, 'due': due, 'time': time, 'pri': 4, 'subs': [], 'done': None, 'at': 1, **k}
+    tasks = [task('a', days[1], '09:30'), task('b', days[1], None), task('c', days[0], '09:30'), task('d', days[2], '18:05', done=1)]
+    put = lambda k, v: (w.inner().evaluate('([k, v]) => window.host.set(k, v)', [k, v]), w.wait(900))
+    put('todo:v1', {'tasks': tasks, 'lists': [], 'log': []})
+    got = left()
+    ok([n['body'] for n in got] == ['Task a'], f"only the task still to do, with a time that has not been, gets an alert: {[n['body'] for n in got]}")
+    if got:
+        at = w.page.evaluate("(t) => { const d = new Date(t); return [d.getHours(), d.getMinutes()]; }", got[0]['schedule']['at'])
+        ok(at == [9, 30] and got[0]['title'] == 'To-do' and got[0]['extra'] == {'tool': 'todo1'}, f'the alert is not at the task’s own time, or does not open its app: {got[0]}')
+        tasks[0]['done'] = 1
+        put('todo:v1', {'tasks': tasks, 'lists': [], 'log': []})
+        gone = [n['id'] for c in w.calls('LocalNotifications.cancel') for n in c[1]['notifications']]
+        ok(got[0]['id'] in gone and len(left()) == 1, 'a task that is done still has its alert')
+        tasks[0]['done'] = None
+        put('todo:v1', {'tasks': tasks, 'lists': [], 'log': []})
+    n = len(w.calls('LocalNotifications.cancel'))
+    w.page.click('.hb-gear')
+    w.wait(400)
+    w.page.click('.k-sheet button:has-text("Alert me at a task’s time: on")')
+    w.wait(500)
+    ok(len(w.calls('LocalNotifications.cancel')) == n + 1 and w.read('alerts-off') == {'todo1': True}, 'turned off in the menu, the alerts are still with the phone')
+    w.go('t/subs1')
+    w.wait(900)
+    n = len(left())
+    put('subs:v1', {'subs': [{'id': 'x', 'name': 'Netflix', 'price': 6, 'unit': 'm', 'n': 1, 'trial': True, 'tend': days[3], 'next': days[3]}, {'id': 'y', 'name': 'Gym', 'price': 30, 'unit': 'm', 'n': 1, 'next': days[2]}]})
+    ok([x['body'] for x in left()[n:]] == ['Your Netflix free trial ends in two days.'], f'the free trial: {left()[n:]}')
+    w.go('t/preg1')
+    w.wait(900)
+    ok(w.read('reminders') == {'preg1': {'h': 8, 'm': 0}}, 'the pregnancy app lost its reminder by being opened')
+    put('pregnancy:v1', {'due': days[3], 'ask': [{'id': 'q', 'text': 'Can I swim?', 'done': False}]})
+    w.page.reload()
+    w.page.wait_for_selector('.ap-frame.is-loaded', timeout=15000)
+    w.wait(900)
+    f = w.inner()
+    ok('39' in f.inner_text('#home-body') or '38' in f.inner_text('#home-body'), 'the weeks are not there to stop')
+    for sel in ('#home [data-settings]', '#s-over', '#ov-go'):
+        f.evaluate('(q) => document.querySelector(q).click()', sel)  # the first is in our own menu here
+        w.wait(700)
+    says = f.inner_text('#home')
+    ok(not re.search(r'week \d|size of|to go|trimester', says, re.I) and 'we are so sorry' in says and '0303 003 6464' in says and 'For my midwife' in says, f'after it: {says[:200]}')
+    ok(not f.locator('.ui-tabbar').first.is_visible() and w.read('d:preg1')['pregnancy:v1']['ask'], 'the weeks can still be opened, or what they saved is gone')
+    ok(w.read('reminders') == {}, 'no longer pregnant, and the daily reminder is still set')
+    return w
+
+
 def t_refused(b, e, s):
     """A no from the phone is said in one plain line, and leaves a way on: reminders, and where the phone is."""
     w = Phone(b, e, s).plant([('water1', 'Water', app('<h1>Water</h1>', '', 'Water')), ('run1', 'Running', model('running'))])

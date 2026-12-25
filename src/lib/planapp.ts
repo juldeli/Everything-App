@@ -14,7 +14,9 @@ import { PlanCore as C, type Field, type Kind, type PlanData, type Scope } from 
 import core from '../../kit/plan/core.js?raw';
 import engine from '../../kit/plan/engine.js?raw';
 import css from '../../kit/plan/plan.css?raw';
+import dcss from '../../kit/plan/designs.css?raw';
 import { STORE } from '../config';
+import { type Design, fill, isDesign, rampsOf } from './designs';
 import { fontById, type AppFont } from './fonts';
 import { contrast, readable } from './make';
 
@@ -699,7 +701,7 @@ class Reader {
     // A screen that no tab, button or link opens is one that nobody will ever see.
     const said1 = JSON.stringify([P.screens, Object.values(P.keep).map((K) => K.page), Object.values(P.lists).map((K) => K.page)]);
     P.screens.slice(1).forEach((s) => {
-      if ((s.off || (P.look as Json).nav === 'none') && !new RegExp('"(?:go|more)":"' + s.id + '"').test(said1) && !new RegExp('"links":\\[[^\\]]*"' + s.id + '"').test(said1)) this.note('nothing opens the screen "' + s.id + '": give it a button that goes there, or a tab');
+      if (!P.design && (s.off || (P.look as Json).nav === 'none') && !new RegExp('"(?:go|more)":"' + s.id + '"').test(said1) && !new RegExp('"links":\\[[^\\]]*"' + s.id + '"').test(said1)) this.note('nothing opens the screen "' + s.id + '": give it a button that goes there, or a tab');
     });
     if (!P.screens[0].title && !P.screens[0].lead.length) bad('the first screen has nothing at its top');
   }
@@ -762,7 +764,13 @@ const common = (R: Reader, b: Json, o: Block, sc: Scope, w: string): void => {
   o.empty = R.words(b.empty, 140) || undefined;
   o.tone = R.maybe(w, b.tone, () => R.fx(b.tone, sc));
 };
+const PARTS = ['gallery', 'hero', 'rings', 'jobs', 'soon', 'facts', 'cards', 'counts', 'out', 'covers', 'band', 'worth', 'sums', 'goal'];
 const BLOCK: Record<string, Make> = {
+  // A part of a finished design (designs.ts). Only designs.ts writes one: in a description of the older kind it is left out.
+  design: (R, b, o) => {
+    if (!R.P.design) bad('there is no such part');
+    o.design = PARTS.includes(String(b.design)) ? b.design : bad('it is no part of a design');
+  },
   big: (R, b, o, sc, w) => {
     o.big = R.tpl(b.big, sc, 60);
     common(R, b, o, sc, w);
@@ -1060,6 +1068,7 @@ function pageFor(P: PlanData, demo: unknown): string {
   const t = tones(page, L.ink || (dark ? '#f4f4f2' : '#16161a'), seed, L.card);
   t.second = L.second ? readable(L.second, page, 3) : t.accent;
   const band = L.band || (L.frame === 'band' || L.frame === 'sheet' ? t.accent : page);
+  if (P.design) Object.assign(t, rampsOf((P.design as Design).colour));
   const on = L.bandink || (contrast(band, '#ffffff') >= 4.5 ? '#ffffff' : mix(band, '#000000', 0.88));
   const b = tones(band, on, L.band ? L.second || seed : on, '', 5); // big words on a block of colour read at less than small ones on a page
   t.band = band;
@@ -1071,6 +1080,7 @@ function pageFor(P: PlanData, demo: unknown): string {
   const open =
     `<html lang="en-GB" data-kit="1" data-plan="1" data-seed="${attr(t.accent)}" data-mood="${dark ? 'dark' : 'light'}" data-corners="${L.corners === 'cut' ? 'sharp' : attr(L.corners)}" data-density="${attr(L.density)}" data-setlook="mono" ` +
     `${dark ? 'data-pin-dark' : 'data-pin'}="${pins}" data-heads="${attr(L.heads)}" data-charts="${attr(L.charts)}" data-frame-is="${attr(L.frame)}" data-nav="${attr(L.nav)}"` +
+    (P.design ? ` data-design="${(P.design as Design).id}"` : '') +
     on1('edge', L.edge, 'flat') + on1('pattern', L.pattern, 'none') + on1('align', L.align, 'left') + on1('weight', L.weight, 'bold') + (L.corners === 'cut' ? ' data-cut' : '') + (mono ? ' data-mono' : '') + '>';
   const note = [`NAME: ${plainNote(P.name)}`, `IDEA: ${plainNote(P.idea)}`, P.short ? `SHORT: ${plainNote(P.short)}` : '', `PALETTE: ${[t.bg, t.accent, t.surface, t.ink, t.second].join(' ')}`].filter(Boolean).join('\n');
   const { setMap: _s, ...rest } = P;
@@ -1078,7 +1088,7 @@ function pageFor(P: PlanData, demo: unknown): string {
   const data = { ...rest, keep: Object.fromEntries(Object.entries(P.keep).map(([k, v]) => { const { map: _m, ...x } = v; void _m; return [k, x]; })) };
   const plain = core.replace(/\nexport \{[^}]*\};\s*$/, '\n');
   return (
-    `<!doctype html>\n<!--\n${note}\n-->\n${open}\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>${attr(P.name)}</title>\n<!--KIT-->\n<style>\n${css}\n</style>\n</head>\n<body>\n<div class="ui-app" id="app"></div>\n` +
+    `<!doctype html>\n<!--\n${note}\n-->\n${open}\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>${attr(P.name)}</title>\n<!--KIT-->\n<style>\n${css}${P.design ? '\n' + dcss : ''}\n</style>\n</head>\n<body>\n<div class="ui-app" id="app"></div>\n` +
     `<script type="application/json" id="plan">${asText(data)}</script>\n` +
     (demo ? `<script type="application/json" id="demo">${asText(demo)}</script>\n` : '') +
     `<script>\n${plain}\n${engine}\n</script>\n</body>\n</html>\n`
@@ -1092,8 +1102,9 @@ function pageFor(P: PlanData, demo: unknown): string {
  * with its sums as formulas; the iPhone app has no such way in it.
  */
 export function planApp(src: unknown, opts: { demo?: unknown; strict?: boolean } = {}): PlanMade {
-  const read = (d: Json, given: Json, notes: string[]): PlanMade => {
+  const read = (d: Json, given: Json, notes: string[], design?: Design): PlanMade => {
     const R = new Reader();
+    if (design) R.P.design = design as unknown as Json;
     try {
       const P = R.read(given);
       return { ok: true, html: pageFor(P, opts.demo), font: fontById(P.look.font), notes: [...notes, ...R.notes], plan: P, json: JSON.stringify(d) };
@@ -1104,6 +1115,10 @@ export function planApp(src: unknown, opts: { demo?: unknown; strict?: boolean }
   };
   try {
     const d = readJson(src);
+    if (isDesign(d)) {
+      const f = fill(d); // content for a finished design: the description it stands for is ours, and never the AI's
+      return read(d, f.d, [], f.design);
+    }
     const c = closed(d);
     if (!c.faults.length) {
       const made = read(d, c.d, c.notes);

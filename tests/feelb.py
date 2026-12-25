@@ -670,8 +670,9 @@ def open_(browser):
                     # (over something that is dark on one side and light on the other, either will do).
                     pic = Image.open(io.BytesIO(s.p.screenshot())).convert('L')
                     box, k = s.p.locator('iframe.ap-frame').bounding_box(), pic.width / s.p.viewport_size['width']
-                    mid = (t['t'] + t['b']) / 2
-                    behind = [pic.getpixel((min(pic.width - 1, max(0, int((box['x'] + x) * k))), int((box['y'] + mid) * k))) for x in (t['l'] - 5, t['r'] + 5)]
+                    # The middle of what stands all the way down each edge: one point could be a letter of the page (Budget, 24 December 2026).
+                    edge = lambda x: sorted(pic.getpixel((min(pic.width - 1, max(0, int((box['x'] + x) * k))), min(pic.height - 1, int((box['y'] + y) * k)))) for y in range(int(t['t']), int(t['b']) + 1))
+                    behind = [e[len(e) // 2] for e in map(edge, (t['l'] - 5, t['r'] + 5))]
                     yes(a['plain'] and ((sum(behind) / 2 < 128) == a['white'] or min(behind) < 110 < 150 < max(behind)), f'{name}: a {"white" if a["white"] else "black"} sentence on a page this light there: {behind}')
                     yes(t['t'] >= g['b'] - 1 or t['b'] <= g['t'] + 1 or t['l'] >= g['r'] - 1 or t['r'] <= g['l'] + 1, f'{name}: the sentence is beside the ring, not on it')
             yes(f.evaluate("() => document.querySelectorAll('everything-tips').length") == 0, f'{name}: none of the older tips')

@@ -865,22 +865,47 @@ export function joinApp(design: string, code: string): Made {
   return whole(html) ? { ok: true, html } : { ok: false, why: 'cut' };
 }
 
+/** The element of `html` with this id, whole, from its first letter to its last; '' when there is none or it never ends. */
+function elementOf(html: string, id: string): string {
+  const open = html.match(new RegExp(`<([a-z][\\w-]*)\\b[^>]*\\sid=["']${id}["'][^>]*>`, 'i'));
+  if (!open || open.index === undefined) return '';
+  if (/\/>$/.test(open[0])) return open[0];
+  let deep = 0;
+  for (const m of html.slice(open.index).matchAll(new RegExp(`<(/?)${open[1]}\\b[^>]*>`, 'gi'))) {
+    if (m[1]) deep -= 1;
+    else if (!/\/>$/.test(m[0])) deep += 1;
+    if (!deep) return html.slice(open.index, open.index + m.index + m[0].length);
+  }
+  return '';
+}
+
 /**
  * The written body replaces the designed one, and drawings defined only in the designed body (an SVG sprite of
  * <symbol>s used with <use href="#star">) would stay behind: on 12 December one app's illustration and every sticker
- * came out blank that way. So any symbol the written body uses but does not define is carried across from the design.
+ * came out blank that way. So any drawing the written body uses but does not define is carried across from the design.
+ * What a carried drawing itself uses comes too, whatever kind of element it is, and so do the ones a script picks by the
+ * start of their name ('#pc-' + kind) or keeps by name in a list: on 25 December a plant app came without its pots, and a
+ * pipe puzzle with seven of its nine pipes unseen.
  */
 function carrySymbols(designBody: string, body: string): string {
-  const used = new Set([...body.matchAll(/<use\b[^>]*?(?:xlink:)?href=["']#([\w-]+)["']/gi)].map((m) => m[1]));
-  const has = (html: string, id: string) => new RegExp(`\\bid=["']${id}["']`).test(html);
-  const found: string[] = [];
-  for (const id of used) {
-    if (has(body, id)) continue;
-    const m = designBody.match(new RegExp(`<symbol\\b[^>]*\\bid=["']${id}["'][^>]*>[\\s\\S]*?</symbol>`, 'i'));
-    if (m) found.push(m[0]);
+  const has = (id: string) => new RegExp(`\\sid=["']${id}["']`).test(body);
+  const uses = (html: string) => [...html.matchAll(/<use\b[^>]*?href=\\?["']#([\w-]+)\\?["']/gi)].map((m) => m[1]);
+  const starts = [...new Set([...body.matchAll(/<use\b[^>]*?href=\\?["']#([\w-]*[a-z][\w-]*)(?:["']\s*\+|\$\{)/gi)].map((m) => m[1]))];
+  const named = [...designBody.matchAll(/<symbol\b[^>]*\sid=["']([\w-]+)["']/gi)].map((m) => m[1]);
+  const want = [...uses(body), ...named.filter((id) => starts.some((s) => id.startsWith(s)) || new RegExp(`["'\`]#?${id}["'\`]`).test(body))];
+  const seen = new Set<string>();
+  let found = '';
+  for (let id = want.shift(); id !== undefined; id = want.shift()) {
+    if (seen.has(id) || has(id)) continue;
+    seen.add(id);
+    const el = elementOf(designBody, id);
+    // One that lies inside a drawing carried already is there.
+    if (!el || new RegExp(`\\sid=["']${id}["']`).test(found)) continue;
+    found += /^<symbol/i.test(el) ? el : `<defs>${el}</defs>`;
+    want.push(...uses(el));
   }
-  if (!found.length) return body;
-  const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${found.join('')}</svg>`;
+  if (!found) return body;
+  const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${found}</svg>`;
   return body.replace(/<body\b[^>]*>/i, (open) => open + sprite);
 }
 

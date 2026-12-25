@@ -17,6 +17,7 @@
 // Plain parts only: no network, no Deno, so scripts/server-check.mjs and kit/plan/prompt.mjs can use it as it is.
 import { FONTS, FORMAT, ICONS, LOOK_WORDS, PLANS } from './planformat.ts';
 import { closed, refused } from '../../../kit/plan/closed.js'; // what a description may be: one file, the phone's too (row 7.7 of tests/launch.md)
+import { FILL_MAX, FILL_SYS, fillAsk } from './fill.ts';
 import { NEVER, WORDS } from './rules.ts';
 import type { Said } from './wish.ts';
 
@@ -186,6 +187,8 @@ export type PlanAsk = {
   why: string;
   /** The lead's trial: the example that is the answer to this very wish, left out. */
   without: string;
+  /** The lead's trial: one of the finished designs, filled in (fill.ts), in place of a description of its own. */
+  design: boolean;
 };
 
 /**
@@ -239,6 +242,7 @@ export function planAsk(kind: string, b: Json, store: boolean, lead: boolean): P
     plan,
     why: oneLine(b.why, 1200),
     without: lead ? oneLine(b.without, 20) : '',
+    design: lead && kind === 'plan' && b.way === 'design',
   };
 }
 
@@ -273,6 +277,7 @@ export function planStep(kind: 'plan' | 'replan', p: PlanAsk, t: Told, store: bo
       max: PLAN_MAX.replan,
       user: [part('THE APP AS IT IS NOW', p.plan), part('WHAT THEY FIRST ASKED FOR', t.wish), part('WHAT THEY WANT CHANGED', t.ask), part('YOUR LAST TRY AT THIS COULD NOT BE USED. WHY (only the first fault is named)', p.why)].filter(Boolean).join('\n\n'),
     };
+  if (p.design) return { system: FILL_SYS, user: fillAsk(t, `TODAY IS ${p.today}. ${p.place}`), max: FILL_MAX };
   const look = [t.look && (p.style ? `“${t.look}”.` : t.look), p.style ? `Use exactly ${p.style}. Choose the rest of "look" to go with it.` : 'Choose the colours and the font from the subject’s own world.'].filter(Boolean).join(' ');
   return {
     system: same(store) + PLAN_CUT + shown(nearest(t.wish, t.answers, p.without)),

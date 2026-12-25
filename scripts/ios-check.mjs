@@ -64,8 +64,8 @@ const NEVER = {
 const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
-// The first game (?look=hoops, ?bored=1), which is only on the web link. What games run on is in it since 0.91.0: every game somebody asks for has it.
-const NOT_YET = /\b(?:hoops|Bored|bored)-[\w.-]*\.js/;
+// The first game (?look=pack, ?bored=1), which is only on the web link. What games run on is in it since 0.91.0: every game somebody asks for has it.
+const NOT_YET = /\b(?:pack|Bored|bored|[Dd]esigns|designs-show|rooms|birds)(?:\.demo)?-[\w.-]*\.js/;
 const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
@@ -264,7 +264,7 @@ async function theApp(design) {
     oneWay(design, chunks, out);
     for (const f of all) {
       if (NEVER[f]) problems.push(`${f} is in the iPhone app: ${NEVER[f]}`);
-      else if (NOT_YET.test(f)) problems.push(`${f} is in the iPhone app: the first game is only on the web link`);
+      else if (NOT_YET.test(f)) problems.push(`${f} is in the iPhone app: the first game and the finished designs are only on the web link`);
       else if (NO_FILE.test(f)) problems.push(`${f} is in the iPhone app: nothing may record the screen there`);
       else if (!KNOWN.some((k) => k.test(f))) problems.push(`${f} is in the iPhone app, and this check does not know it (KNOWN, in scripts/ios-check.mjs)`);
     }

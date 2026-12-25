@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { APP_LINKS, LOOK, NATIVE, PREVIEW, STORE } from './config';
+import { lazy, Suspense, useEffect } from 'react';
+import { APP_LINKS, LOOK, NATIVE, PREVIEW, SHOW_DESIGNS, STORE } from './config';
 import { peekWish, takeWish } from './lib/make';
 import { MENUS } from './lib/menus';
 import { go, useRoute } from './lib/router';
@@ -24,9 +24,14 @@ import { Safe } from './screens/Safe';
 import Stage from './screens/Lib2';
 import { You } from './screens/YouSwitch';
 import { AiConsentHost } from './ui/consent';
+import { ShredHost } from './pieces/Moment';
+import { PlaneHost } from './pieces/Plane';
 import { ConfettiHost, Slab, ToastHost } from './ui/kit';
 import { hearLinks } from './lib/links';
 import { Private } from './screens/Private';
+
+// Asked in full, so the iPhone build never goes looking for the file.
+const Designs = import.meta.env.VITE_NATIVE !== '1' && SHOW_DESIGNS ? lazy(() => import('./screens/Designs')) : null;
 
 export function App() {
   const route = useRoute();
@@ -86,6 +91,10 @@ export function App() {
         <div className="scr" />
       ) : askHelp ? (
         <Help />
+      ) : Designs && !p0 ? (
+        <Suspense fallback={<div className="scr" />}>
+          <Designs />
+        </Suspense>
       ) : !NATIVE && name === 'builder' ? (
         <Builder route={route} />
       ) : tools.length > 0 && (name === 'home' || (name === 'tool' && !!tool)) ? (
@@ -126,6 +135,8 @@ export function App() {
       <AiConsentHost />
       <ToastHost />
       <ConfettiHost />
+      <PlaneHost />
+      <ShredHost />
     </div>
   );
 }

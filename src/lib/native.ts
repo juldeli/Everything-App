@@ -360,6 +360,37 @@ export async function setReminder(tool: { id: string; name: string }, at: Remind
   }
 }
 
+/** Leaves an app's alerts with the phone in place of the ones it left before (lib/alerts.ts says when and what). One at a time, because each
+ *  takes away the last lot first. False when notes are not allowed. `ask`: the phone may ask the person now, which it does only once. */
+let turn: Promise<unknown> = Promise.resolve();
+export function alertsSet(tool: { id: string; name: string }, list: { key: string; at: number; body: string }[], ask = false): Promise<boolean> {
+  if (!NATIVE) return Promise.resolve(false);
+  const go1 = async (): Promise<boolean> => {
+    try {
+      const all = { ...read<Record<string, number[]>>('alerts', {}) };
+      const had = all[tool.id] || [];
+      if (!list.length && !had.length) return true;
+      const { LocalNotifications } = await import('@capacitor/local-notifications');
+      if (had.length) await LocalNotifications.cancel({ notifications: had.map((id) => ({ id })) }).catch(() => undefined);
+      delete all[tool.id];
+      write('alerts', all);
+      if (!list.length) return true;
+      let may = await LocalNotifications.checkPermissions();
+      if (may.display !== 'granted' && ask) may = await LocalNotifications.requestPermissions();
+      if (may.display !== 'granted') return false;
+      const notes = list.map((a) => ({ id: idOf(tool.id + ':' + a.key), title: tool.name, body: a.body, schedule: { at: new Date(a.at), allowWhileIdle: true }, extra: { tool: tool.id } }));
+      await LocalNotifications.schedule({ notifications: notes });
+      write('alerts', { ...all, [tool.id]: notes.map((n) => n.id) });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const r = turn.then(go1);
+  turn = r;
+  return r;
+}
+
 /** For "Reset the app": every reminder goes with the tools. */
 export async function clearReminders(): Promise<void> {
   if (!NATIVE) return;

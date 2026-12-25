@@ -18,6 +18,7 @@ export type PlanData = {
   name: string; short: string; idea: string; look: Json; colors: Record<string, string>; art: Record<string, { w: number; h: number; at: string; shapes: unknown[] }>;
   set: Field[]; setMap: Record<string, Field>; ask: Json | null; keep: Record<string, KeepData>; lists: Record<string, ListData>; nums: Record<string, string>;
   screens: (Json & { id: string; title: string; lead: Json[]; blocks: Json[] })[]; cheer: string; foot: string;
+  design?: Json; // one of the finished designs (src/lib/designs.ts), and what it is filled with
 };
 export const PlanCore: {
   Bad: new (why: string) => Error;
@@ -28,6 +29,7 @@ export const PlanCore: {
   tidy: (v: unknown, max: number) => string;
   spaced: (id: string) => string;
   manyOf: (w: string) => string;
+  capital: (s: string) => string;
   goodFmt: (s: string) => boolean;
   RESERVED: string[];
   treeOf: (src: string) => { a: unknown[]; e?: string };

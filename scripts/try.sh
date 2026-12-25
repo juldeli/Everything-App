@@ -25,6 +25,8 @@ case "${1:-}" in
   '' | --no-wait) ;;
   *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
+# RELEASE with ONLY begins a new full run of those parts alone, and every other part's pass stops counting (25 December 2026: 52 minutes again).
+[ -z "${RELEASE:-}" ] || [ -z "${ONLY:-}" ] || { echo "Leave RELEASE out: parts sent again with ONLY count for the full run there is."; exit 1; }
 python3 tests/speed.py guard || { echo "Put that right first."; exit 1; }
 ! git grep -lE "^(<<<<<<< (HEAD|w-|apple)|>>>>>>> (w-|apple|origin))" HEAD -- src kit supabase scripts tests || { echo "A join was not finished in the files above."; exit 1; }
 git diff --quiet HEAD || { echo "Commit first: only what is committed is tried."; exit 1; }

@@ -51,6 +51,7 @@ input, textarea, select { font: inherit; color: inherit; font-size: 17px; }
 /* typing never makes words jump between lines (the body's pretty wrapping re-balanced a text box as each word was typed) */
 textarea, [contenteditable] { text-wrap: wrap; }
 svg.ui-i { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tab.on svg.ui-i { fill: currentColor; --ui-line: 0; }
 svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28px; }
 .ui-num { font-variant-numeric: tabular-nums; }
 

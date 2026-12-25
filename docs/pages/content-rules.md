@@ -55,7 +55,7 @@ Open the app’s menu, tap Report this app and say what is wrong. It sends us th
 - We can switch an app off. What you saved in it stays.
 - We can stop a phone making apps when these rules are broken on purpose, or again and again. The apps already on it stay, with what is saved in them.
 
-If you think we got it wrong, write to juliandelorenzo1@gmail.com and a person looks again.
+If you think we got it wrong, tap Tell us on the screen that says no, and a person looks again. Or write to juliandelorenzo1@gmail.com.
 
 ## If things are hard
 

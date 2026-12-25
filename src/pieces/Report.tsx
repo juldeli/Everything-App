@@ -3,13 +3,15 @@
 import '../sheets.css';
 import { useEffect, useRef, useState } from 'react';
 import { STORE } from '../config';
-import { OUR_EMAIL, type Reason, hideApp, reportOf, reportState, sendReport, useHidden } from '../lib/report';
+import { send as post } from '../lib/post';
+import { type Reason, hideApp, reportState, useHidden } from '../lib/report';
 import { go, goAs } from '../lib/router';
 import { removeTool } from '../lib/tools';
 import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
 import { useCalmFrame } from '../screens/Journey';
 import { I, IconBtn, Sheet, Slab, TextSheet, toast } from '../ui/kit';
+import { packPlane } from './Plane';
 
 const REASONS: [Reason, string][] = [
   ['harm', 'Something harmful or upsetting'],
@@ -18,38 +20,31 @@ const REASONS: [Reason, string][] = [
   ['broken', 'It does not work properly'],
   ['other', 'Something else'],
 ];
-/** Our address, tapped to write to us. As text, so it can be read and copied where a phone has no mail set up. */
-export const OurEmail = ({ about = '' }: { about?: string }) => (
-  <a className="sh-mail" href={`mailto:${OUR_EMAIL}${about}`}>
-    {OUR_EMAIL}
-  </a>
-);
-
 /**
  * One sheet, a step at a time: what is wrong, then it goes, then what happens next. Something harmful hides the app at once,
  * whether or not the report gets through; for anything else that is offered. The parent keeps it open on top of whatever takes the
  * app's place (ToolHost.tsx, Mine.tsx).
  */
 export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean; onClose: () => void }) {
-  const [step, setStep] = useState<'why' | 'words' | 'going' | 'sent' | 'lost'>('why');
-  const last = useRef<{ reason: Reason; note: string }>({ reason: 'other', note: '' });
+  const [step, setStep] = useState<'why' | 'words' | 'going' | 'sent' | 'kept'>('why');
+  const last = useRef<Reason>('other');
   const hidden = useHidden(tool.id);
   useEffect(() => {
-    if (open) setStep('why');
+    if (open) setStep('why'), void packPlane();
   }, [open, tool.id]);
   const send = async (reason: Reason, note = '') => {
-    last.current = { reason, note };
+    last.current = reason;
     if (reason === 'harm') hideApp(tool.id, true);
     setStep('going');
-    setStep((await sendReport({ ...reportOf(tool), reason, note }, tool.id)) ? 'sent' : 'lost');
+    setStep((await post({ of: 'app', id: tool.id, reason, note })) ? 'sent' : 'kept');
   };
   const young = getSettings().age === 'u13'; // the five reasons and no box to type in, and nothing that tells whose phone it is (lib/report.ts)
-  const harm = last.current.reason === 'harm';
+  const harm = last.current === 'harm';
   const what = tool.cfg.kind === 'app' ? 'app' : 'tool';
   if (!STORE) return null;
   return (
     <>
-      <Sheet open={open && step !== 'words'} onClose={onClose} title={step === 'sent' ? 'Reported' : step === 'lost' ? 'It did not send' : 'What is wrong with it?'}>
+      <Sheet open={open && step !== 'words'} onClose={onClose} title={step === 'sent' ? 'Reported' : step === 'kept' ? 'It will go by itself' : 'What is wrong with it?'}>
         {(step === 'why' || step === 'going') && (
           <div className="t-menu sh-body">
             {REASONS.map(([id, label]) => (
@@ -59,9 +54,6 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
             ))}
             <p className="sh-small" role="status">
               {step === 'going' ? 'Sending it.' : young ? `We get the ${what} itself and your reason. Never what you saved in it.` : `We get the ${what} itself, your reason and a random number for this phone. Never what you saved in it.`}
-            </p>
-            <p className="sh-small">
-              Or write to us: <OurEmail />
             </p>
           </div>
         )}
@@ -80,17 +72,12 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
             </Slab>
           </div>
         )}
-        {step === 'lost' && (
+        {step === 'kept' && (
           <div className="sh-body">
-            <p className="sh-say">{harm ? 'We’ve hidden it here, but we have not had your report.' : 'We have not had your report.'}</p>
-            <p>
-              Check your connection and send it again, or write to us: <OurEmail />
-            </p>
-            <Slab tone="acc" size="lg" onClick={() => void send(last.current.reason, last.current.note)}>
-              Send it again
-            </Slab>
-            <Slab size="lg" sound="back" onClick={onClose}>
-              Not now
+            <p className="sh-say">{harm ? 'We’ve hidden it. Your report has not gone yet.' : 'Your report has not gone yet.'}</p>
+            <p>There is no connection. It is kept on this phone and goes as soon as there is one.</p>
+            <Slab tone="acc" size="lg" onClick={onClose}>
+              Done
             </Slab>
           </div>
         )}

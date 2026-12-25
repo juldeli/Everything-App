@@ -46,6 +46,8 @@ const BARRED = [
   { re: /\bapp library\b|\btrending\b|\bhand-?made\b/i },
   { re: /\bfor life\b|\bnever lose your apps\b|\bin your phone'?s backup\b|\byours to keep\b/i },
   { re: /\bjulian\b/i },
+  // Another company's own line or labels (the reviewer's walks of 24 and 25 December 2026: YNAB's in Budget, twice).
+  { re: /\b(?:every|each) (?:pound|dollar|euro|penny)\b.{0,20}\bjobs?\b|\bready to assign\b/i },
 ];
 const OWN = /^src\/(?:screens|pieces|ui)\/|^src\/lib\/(?:ai|making|hold)\.ts/; // where those screens' words are
 // Exactly this and nothing else on a button or a heading: the words of a store.
@@ -61,6 +63,7 @@ const HOUSE = [
 
 // Text that is allowed to stand, each with its reason: the whole sentence, or a part no other sentence would hold.
 const FINE = [
+  [/^Give every pound a job, log spending in a tap, and see what's left\.$/, 'an old line, looked for in saved apps so that ours takes its place'],
   [/^explore=Routines\|/, 'short names of the parts of our workout app; the word is a key, never on a screen'],
   [/^placeholder="–"|" placeholder="–"|data-f="g" placeholder="–"/, 'a dash that stands for an empty box'],
   [/from published shot-tracking data|which your exam board publishes/, 'published by somebody else, and true'],

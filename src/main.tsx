@@ -10,7 +10,7 @@ import { madeElsewhere } from './lib/hold';
 import { bootGuard } from './lib/guard';
 import { applyTheme, cleanTools } from './lib/tools';
 import { bootAi } from './lib/ai';
-import { LOOK, NATIVE, PLAN_WAY, PREVIEW, PUBLIC_CODE } from './config';
+import { LOOK, NATIVE, PLAN_WAY, PREVIEW, PUBLIC_CODE, SHOW_DESIGNS } from './config';
 import { bootLook } from './lib/look';
 import { bootPlans } from './lib/plans';
 import { nativeBoot } from './lib/native';
@@ -61,7 +61,8 @@ async function start(): Promise<void> {
   // An app that stopped everything last time (lib/guard.ts): start at home, so it does not open itself again.
   if (bootGuard()) history.replaceState(null, '', location.pathname + location.search);
   if (await madeElsewhere()) history.replaceState(null, '', location.pathname + location.search); // the tab beside this one is making it
-  if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
+  if (import.meta.env.VITE_NATIVE !== '1' && SHOW_DESIGNS) await (await import('./lib/designs-show')).bootDesigns(); // the finished designs, in this visit's library only
+  else if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
   if (NATIVE && getSettings().invite !== PUBLIC_CODE) patchSettings({ invite: PUBLIC_CODE });
   void nativeBoot();

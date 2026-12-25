@@ -5,6 +5,7 @@
   python3 tests/plan.py --only=sleep,birds  some of the twelve
   python3 tests/plan.py --part=open,laws    some of the parts: sums, open, use, laws, taps, look, bad
   python3 tests/plan.py --set=unseen        the six wishes drawn at random after the format was made (kit/plan/unseen): no "use"
+  python3 tests/plan.py --set=designs       the finished designs, the same four parts (kit/plan/designs)
   python3 tests/plan.py --part=bad --cases=inject   only the hostile ones with this in their name
   python3 tests/plan.py --engine=webkit     in the iPhone's own browser engine instead of Chromium
   python3 tests/plan.py --pictures=DIR      pictures too: the first screen and two more of each, empty and in use
@@ -30,9 +31,10 @@ SIZES = [(390, 784), (375, 667)]
 PORT = int(os.environ.get('PLAN_PORT', '8814'))
 arg = {a.split('=')[0]: a.split('=', 1)[1] if '=' in a else '1' for a in sys.argv[1:]}
 UNSEEN = arg.get('--set') == 'unseen'
-PLANS = os.path.join(ROOT, 'kit/plan/unseen' if UNSEEN else 'kit/plan/plans')
-PARTS = arg.get('--part', 'open,laws,taps,look' if UNSEEN else 'sums,open,use,laws,taps,look,bad').split(',')
-KEYS = arg['--only'].split(',') if '--only' in arg else sorted(f[:-5] for f in os.listdir(PLANS) if f.endswith('.json'))
+DESIGNS = arg.get('--set') == 'designs'  # the finished designs (kit/plan/designs, src/lib/designs.ts)
+PLANS = os.path.join(ROOT, 'kit/plan/unseen' if UNSEEN else 'kit/plan/designs' if DESIGNS else 'kit/plan/plans')
+PARTS = arg.get('--part', 'open,laws,taps,look' if UNSEEN or DESIGNS else 'sums,open,use,laws,taps,look,bad').split(',')
+KEYS = arg['--only'].split(',') if '--only' in arg else sorted(f[:-5] for f in os.listdir(PLANS) if f.endswith('.json') and not f.endswith('.demo.json'))
 PICS = arg.get('--pictures')
 problems = []
 done = []
@@ -89,7 +91,7 @@ def serve(docs):
 
 
 def build(out, *more):
-    env = dict(os.environ, PLAN_ORIGIN=f'http://127.0.0.1:{PORT}', PLAN_SET='unseen' if UNSEEN else 'plans')
+    env = dict(os.environ, PLAN_ORIGIN=f'http://127.0.0.1:{PORT}', PLAN_SET='unseen' if UNSEEN else 'designs' if DESIGNS else 'plans')
     subprocess.run(['node', os.path.join(ROOT, 'kit/plan/build.mjs'), out, *more], check=True, cwd=ROOT, env=env)
     return json.load(open(os.path.join(out, 'report.json')))
 
@@ -194,6 +196,10 @@ def part_open(b, rep):
                 a.go(s)
                 w = a.words()
                 n += 1
+                if DESIGNS and s != 'set':
+                    twice = a.js("()=>{const m=document.elementFromPoint(innerWidth/2,innerHeight/2),n=[...((m&&m.closest('.ui-screen'))||document.body).querySelectorAll('button')].filter(b=>b.offsetWidth&&/^(Add|Lend) /.test(b.innerText.trim()||b.getAttribute('aria-label')||'')&&!b.closest('.dg-hd')).map(b=>b.innerText.trim()||b.getAttribute('aria-label'));return n.filter((x,i)=>n.indexOf(x)!==i)}")
+                    if twice:
+                        bad(f'{k}{end} {s}', f'the same button stands twice: {twice}')
                 if len(w) < 12:
                     bad(f'{k}{end} {s}', 'the screen is blank')
                 if re.search(r'\bundefined\b|\bNaN\b|\[object|\bnull\b|Infinity', w):
@@ -524,13 +530,16 @@ def part_app(b, rep):
 # ------------------------------------------------------------------------------------------ laws
 LAWS = 'window.__check=(function(){' + js_of('src/lib/laws.ts', 'LAWS_JS') + ';return lawsCheck})();' + js_of('src/lib/laws.ts', 'SAME_JS') + ';window.sameMeasure=sameMeasure;window.sameJudge=sameJudge;'
 STYLES = 14
+# Where a finished design leaves a law on purpose, because the app it follows does (docs/notes/making-apps.md, "The finished designs").
+MEANT = {('today', 'title_top'), ('today', 'title_size'),  # its first page is one thing under its photo (Planta), the others a list under a title
+         ('shelf', 'title_top')}  # the button stands above the title on the first page (Libby)
 
 
 def part_laws(b, rep):
     found = {}
     looked = 0
     for k in KEYS:
-        for end in ('', '-demo'):
+        for end in ('', '-demo', *(['-long'] if DESIGNS else [])):
             for size in SIZES:
                 a = App(b, k + end + '.html', size, quick=True)
                 a.js('()=>{' + LAWS + '}')
@@ -549,19 +558,24 @@ def part_laws(b, rep):
                         a.go(s)
                     # the tabs are held against each other as they are once in use: on a first open the card of first
                     # questions stands above the title, and a page that slides in has a title of its own kind
-                    if end and a.js("()=>{const t=document.getElementById(UI.top());return !!(t&&t.querySelector('.ui-tab.on, .pl-topnav'))}"):
+                    if end == '-demo' and a.js("()=>{const t=document.getElementById(UI.top());return !!(t&&t.querySelector('.ui-tab.on, .pl-topnav'))}"):
                         tabs.append({'tab': s, 'm': a.js('()=>sameMeasure()')})
                     for where in ('rest', 'end'):
                         if where == 'end':
                             a.js("()=>{const l=[...document.querySelectorAll('.ui-screen:not([hidden]) .ui-scroll')].pop();if(l){l.scrollTop=l.scrollHeight;l.dispatchEvent(new Event('scroll'))}}")
                             a.pg.wait_for_timeout(140)
                         looked += 1
+                        # a name over the tag on its photo card, which the laws do not see: words over a photo are meant there (25 December 2026)
+                        for w in a.js("()=>[...document.querySelectorAll('.ui-screen:not([hidden]) .dg-cd')].filter(c=>{const t=c.querySelector('em'),n=c.querySelector('.dg-cw b');return t&&n&&t.offsetWidth&&n.getBoundingClientRect().top<t.getBoundingClientRect().bottom}).map(c=>c.innerText.slice(0,40))") if DESIGNS else []:
+                            found.setdefault((k, 'name_over_tag', w), ('A long name runs over the tag above it', f'{end or "empty"} {size[0]}x{size[1]} {s} {where}'))
                         for f in a.js('()=>window.__check(null)'):
                             if not f['law'].startswith('fussy:'):
                                 found.setdefault((k, f['law'], f['at']), (f['say'], f'{end or "empty"} {size[0]}x{size[1]} {s} {where}'))
                 if len(tabs) > 1:
                     r = a.js('([t,n])=>sameJudge(t,n)', [tabs, STYLES])
                     for f in r['faults']:
+                        if DESIGNS and (k, f['law']) in MEANT:
+                            continue
                         found.setdefault((k, f['law'], f['at']), (f['say'] + (' ' + json.dumps(r['list']) if f['law'] == 'text_styles' else ''), f'{end or "empty"} {size[0]}x{size[1]}'))
                 a.close()
     for (k, law, at), (say, where) in sorted(found.items()):

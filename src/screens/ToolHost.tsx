@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
+import { alertsName, alertsOff, followAlerts, hasAlerts, isOver, turnAlerts } from '../lib/alerts';
 import { ClockInk, haptic, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport, useHidden } from '../lib/report';
 import { forWhom, losesWhenChanged, mayRemind } from '../lib/host';
@@ -39,6 +40,7 @@ import { CUST, custom } from '../lib/askpics';
 import { MENUS } from '../lib/menus';
 import { AppMenu, menuColours } from '../pieces/AppMenu';
 import { AiMade, useAiMade } from '../pieces/AiMade';
+import { shred } from '../pieces/Moment';
 import { LeftNote } from '../pieces/Left';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
 import { Lockable } from './Locked';
@@ -225,6 +227,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
               });
               if (rem) void setReminder(tool, null);
               goAs('', () => removeTool(tool.id));
+              shred();
               toast('Removed');
             }}
           >
@@ -863,6 +866,15 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
     const near = match(wish);
     return planRemind(near.sure ? near.ids[0] : '', sortOf({ kind: '', sort: '' }, wish));
   }, [stored, html, wish]);
+  // Alerts at a thing's own time (lib/alerts.ts): on for the kinds that have them, and one tap to turn them off.
+  const ended = NATIVE && menu && isOver(read('d:' + tool.id, {}));
+  const alertRow = NATIVE && hasAlerts(html) ? { icon: 'bell', label: `${alertsName(html)}: ${alertsOff(tool.id) ? 'off' : 'on'}`, press: () => {
+    const on = alertsOff(tool.id);
+    turnAlerts(tool.id, on);
+    followAlerts(tool, html, read('d:' + tool.id, {}), true);
+    setMenu(false);
+    toast(on ? 'Alerts are on' : 'Alerts are off');
+  } } : null;
   const apInk = apBg ? inkOn(apBg) : '';
   useThemeColour(rv ? '' : apBg);
   useCalmFrame();
@@ -1075,7 +1087,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           foot={<AiMade on={made} />}
           rows={[
             ...items.map((it) => ({ icon: /setting/i.test(it.label) ? 'sliders' : 'list', own: true, short: it.label === 'Settings' ? 'Settings' : undefined, label: it.label === 'Settings' ? 'App settings' : it.label, press: () => (setMenu(false), cmd.current?.('tap', it.id)) })),
-            ...(NATIVE && (rem || daily) ? [{ icon: 'bell', label: `Daily reminder${rem ? `: ${timeText(rem)}` : ''}`, press: () => (setMenu(false), setRemind(true)) }] : []),
+            ...(alertRow ? [alertRow] : []),
+            ...(NATIVE && !ended && (rem || daily) ? [{ icon: 'bell', label: `Daily reminder${rem ? `: ${timeText(rem)}` : ''}`, press: () => (setMenu(false), setRemind(true)) }] : []),
             ...(tour ? [{ icon: 'bulb', label: 'Show the tips again', short: 'Tips', press: () => (setMenu(false), tipsAgain()) }] : []),
           ]}
           safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => (setMenu(false), setSafe(true)) } : undefined}
@@ -1086,6 +1099,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
             track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
             if (rem) void setReminder(tool, null);
             goAs('', () => removeTool(tool.id));
+            shred();
           }}
         />
       )}
@@ -1117,7 +1131,12 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               <I.undo /> Undo the last change
             </Slab>
           )}
-          {NATIVE && (rem || daily) && (
+          {alertRow && (
+            <Slab size="lg" onClick={alertRow.press}>
+              <LineIcon name="bell" size={22} /> {alertRow.label}
+            </Slab>
+          )}
+          {NATIVE && !ended && (rem || daily) && (
             <Slab
               size="lg"
               onClick={() => {
@@ -1172,6 +1191,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               });
               if (rem) void setReminder(tool, null);
               goAs('', () => removeTool(tool.id));
+              shred();
             }}
           >
             <I.trash /> {sure ? 'Tap again to remove it and everything in it' : 'Remove this app'}

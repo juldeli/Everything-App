@@ -1,16 +1,17 @@
 // The screens that say no, in the App Store version (22 December 2026, rows 2.6 and 3.3 of tests/launch.md): a wish we do not make, and
-// a phone that may make nothing new. Each says why in a line, has a way on, and our email as text for when we got it wrong. And, on the web
+// a phone that may make nothing new. Each says why in a line, has a way on, and a button that tells us when we got it wrong (lib/post.ts; an email until 25 December 2026). And, on the web
 // link too, the one for somebody who may be hurting themselves or not eating (Care). Opened from Make.tsx, and from an app that asked
 // Claude something (AppFrame.tsx).
 import '../sheets.css';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { deviceId } from '../lib/ai';
 import { lastNo } from '../lib/no';
-import { OUR_EMAIL } from '../lib/report';
+import { send } from '../lib/post';
 import { go } from '../lib/router';
 import { useTools } from '../lib/tools';
-import { I, IconBtn, Sheet, Slab, Switch } from '../ui/kit';
-import { OurEmail } from './Report';
+import { I, IconBtn, Sheet, Slab } from '../ui/kit';
+import { Drawing } from './Moment';
+import { packPlane } from './Plane';
 
 function Screen({ title, onBack, children, foot }: { title: string; onBack: () => void; children: ReactNode; foot: ReactNode }) {
   return (
@@ -37,67 +38,63 @@ const parts = (say: string): [string, string] => {
   const m = /^(.+?[.?])\s+(\S.*)$/.exec(say);
   return m ? [m[1], m[2]] : [say, ''];
 };
-const mail = (subject: string, body = ''): string => `?subject=${encodeURIComponent(subject)}${body ? '&body=' + encodeURIComponent(body) : ''}`;
+
+/** What became of it, in the place of the button that sent it. */
+const HEARD = { sent: 'Sent. We’ll take another look.', kept: 'No connection. It goes by itself as soon as there is one.' };
+type Told = '' | 'going' | 'sent' | 'kept';
 
 /**
  * Something we do not make: the broad reason our server gave (lib/no.ts), or the sentence that has always been there; something near
- * it that we do make, one tap away; and a way to say we were wrong. `asked` is what they typed: it goes into an email only when they
- * switch that on themselves.
+ * it that we do make, one tap away; and a way to say we were wrong. `asked` is what they typed: it goes to us only when they
+ * press Tell us, and the line by it says so.
  */
 export function Refused({ sentence, own, asked, change, onChange, onBack, onSafe }: { sentence: string; own: boolean; asked: string; change: string; onChange: () => void; onBack: () => void; onSafe: (wish: string) => void }) {
-  const [tell, setTell] = useState(false);
-  const [mine, setMine] = useState(false);
+  const [told, setTold] = useState<Told>('');
+  useEffect(() => void packPlane(), []);
+  const say = () => {
+    setTold('going');
+    void send({ of: 'no', ask: asked }).then((ok) => setTold(ok ? 'sent' : 'kept'));
+  };
   const no = lastNo();
   const [head, rest] = parts(no.say || sentence);
   return (
-    <>
-      <Screen
-        title="Not this one"
-        onBack={onBack}
-        foot={
-          <>
-            {no.wish && (
-              <>
-                <p className="sh-small sh-lead">We can make this instead</p>
-                <Slab tone="acc" size="lg" sound="pick" className="sh-long" onClick={() => onSafe(no.wish)}>
-                  {no.tap}
-                </Slab>
-              </>
-            )}
-            <Slab size="lg" sound="back" onClick={onChange}>
-              {change}
-            </Slab>
-          </>
-        }
-      >
-        {/* "For over-18s" would tell a recording how they answered the age question, which stays on this phone. */}
-        <h1 className="sh-say" data-private={own || undefined}>
-          {head}
-        </h1>
-        {rest && <p data-private={own || undefined}>{rest}</p>}
+    <Screen
+      title="Not this one"
+      onBack={onBack}
+      foot={
+        <>
+          {no.wish && (
+            <>
+              <p className="sh-small sh-lead">We can make this instead</p>
+              <Slab tone="acc" size="lg" sound="pick" className="sh-long" onClick={() => onSafe(no.wish)}>
+                {no.tap}
+              </Slab>
+            </>
+          )}
+          <Slab size="lg" sound="back" onClick={onChange}>
+            {change}
+          </Slab>
+        </>
+      }
+    >
+      {/* "For over-18s" would tell a recording how they answered the age question, which stays on this phone. */}
+      <Drawing name="pencil" />
+      <h1 className="sh-say" data-private={own || undefined}>
+        {head}
+      </h1>
+      {rest && <p data-private={own || undefined}>{rest}</p>}
+      {told === 'sent' || told === 'kept' ? (
+        <p role="status">{HEARD[told]}</p>
+      ) : (
         <p>
           Think we got this wrong?{' '}
-          <button type="button" className="sh-link" onClick={() => setTell(true)}>
+          <button type="button" className="sh-link" disabled={told === 'going'} onClick={say}>
             Tell us
           </button>
+          <span className="sh-what">Sends us what you asked for.</span>
         </p>
-      </Screen>
-      <Sheet open={tell} onClose={() => setTell(false)} title="Tell us">
-        <div className="sh-body">
-          <p>Write to us and we will look at it. What you asked for is not in the email unless you put it there.</p>
-          <div className="sh-switch">
-            <span>Put in what I asked for</span>
-            <Switch label="Put in what I asked for" on={mine} onChange={setMine} />
-          </div>
-          <a className="k-slab is-acc sz-lg" href={`mailto:${OUR_EMAIL}${mail('Everything said no to my app', mine ? `I asked for: ${asked}` : '')}`} onClick={() => setTell(false)}>
-            Open the email
-          </a>
-          <p className="sh-small">
-            Or write to us: <OurEmail />
-          </p>
-        </div>
-      </Sheet>
-    </>
+      )}
+    </Screen>
   );
 }
 
@@ -155,14 +152,31 @@ export function Care({ say, change, onChange, onBack }: { say: string; change: s
  *  changing, look-ups and questions to Claude are turned away, and nothing on the phone is touched. */
 function BlockedWords() {
   const phone = deviceId();
+  const [told, setTold] = useState<Told>('');
+  useEffect(() => void packPlane(), []);
   return (
     <>
       <p>The apps you have are kept and still open. New apps, changes, look-ups and questions to Claude are off.</p>
-      <p>
-        Think that is wrong? Write to us and we will look at it: <OurEmail about={mail('Please look at my phone again', `My phone’s number in Everything: ${phone}`)} />
-      </p>
+      {told === 'sent' || told === 'kept' ? (
+        <p role="status">{HEARD[told]}</p>
+      ) : (
+        <p>
+          Think that is wrong?{' '}
+          <button
+            type="button"
+            className="sh-link"
+            disabled={told === 'going'}
+            onClick={() => {
+              setTold('going');
+              void send({ of: 'off' }).then((ok) => setTold(ok ? 'sent' : 'kept'));
+            }}
+          >
+            Ask us to look again
+          </button>
+        </p>
+      )}
       <p className="sh-small">
-        So we can find it, put this phone’s number in: <span className="sh-num">{phone}</span>
+        This phone’s number, which goes with it: <span className="sh-num">{phone}</span>
       </p>
     </>
   );

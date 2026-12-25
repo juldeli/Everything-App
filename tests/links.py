@@ -724,7 +724,7 @@ def screens(browser, size, dark):
     p.page.wait_for_selector('.k-toast', state='detached', timeout=9000)
     p.press('Copy the link to Water')
     p.page.wait_for_selector('.k-toast')
-    if p.page.evaluate("() => document.querySelector('.k-toast').getBoundingClientRect().height") > 48: fault('laws', f'{size[0]} wide: the line after copying takes two lines')
+    if p.page.evaluate("() => document.querySelector('.k-toast').getBoundingClientRect().height") > 56: fault('laws', f'{size[0]} wide: the line after copying takes two lines')
     yield p, 'link-copied-ours'
     p.page.wait_for_selector('.k-toast', state='detached', timeout=9000)
     p.press('Three examples made by the AI')

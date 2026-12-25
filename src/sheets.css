@@ -25,9 +25,8 @@ html[data-dark='1'] .app[data-jn] .sh-menu .k-slab.t-danger, html[data-dark='1']
 /* A title that names an app, or says a whole sentence, goes onto a second line rather than ending in dots. */
 .app[data-jn] .k-sheet:has(.sh-wrap) .k-sheet-head { align-items: flex-start; padding: 10px 0 8px; }
 .app[data-jn] .k-sheet:has(.sh-wrap) .k-sheet-head .h2 { white-space: normal; overflow: visible; text-wrap: balance; padding-top: 3px; }
-.sh-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 0 16px; border-radius: 16px; background: var(--card); font-size: 17px; }
+.sh-what { display: block; font-size: 15px; }
 /* Our email and a phone's number for us are there to be read and copied. */
-.app[data-jn] .sh-mail { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; padding: 14px 0; }
 .app[data-jn] .sh-body a.k-slab + p.sh-small { margin: 14px 0 10px; }
 .sh-num { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .app[data-jn] .sh-link { appearance: none; border: 0; background: none; margin: 0; padding: 12px 0; min-height: 44px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }

@@ -35,6 +35,7 @@ import { Sheet, Slab, toast } from '../ui/kit';
 import { coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
 import { askEach } from '../lib/ask';
 import { agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
+import { followAlerts } from '../lib/alerts';
 import { keepAwake } from '../lib/awake';
 import { aiKitOf, gameOf } from '../lib/kit';
 import { forWhom, hostSays, noBox, ours, reach, withoutReminder } from '../lib/host';
@@ -82,7 +83,7 @@ export const tellsWhere = (text: string, at: LatLon | null): boolean => {
 // An app drawn from a description keeps things, brings rows in and takes a photo, and our own code draws it (kit/plan/engine.js): it never
 // asks for any of these. So they are a plain no for it, whatever is in it (22 December 2026).
 /** The numbers in our own Quit app as it comes, for one that somebody has changed: nobody who taps one is told that an app can't call. */
-const HELPLINES = ['999', '116123', '08001111', '03001231044', '03001231110', '03001236600', '08088020133', '08000852219', '0800848484'].map((n) => `tel:${n}`);
+const HELPLINES = ['999', '116123', '08001111', '03001231044', '03001231110', '03001236600', '08088020133', '08000852219', '0800848484', '03030036464', '08000147800'].map((n) => `tel:${n}`);
 const NOT_DRAWN = ['web', 'ai', 'food', 'loc', 'adult', 'call', 'remind'];
 // Where the phone is goes to our own running and golf apps only (22 December 2026): they are part of Everything. An app the AI
 // wrote is told no, whatever it asks (App Review Guideline 4.7.2: no phone features for mini apps).
@@ -290,6 +291,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       timer.current = 0;
       if (!keptAs(tool.id)) return; // removed a moment ago: its last save must not come back
       write('d:' + tool.id, kv.current);
+      followAlerts(tool, html, kv.current, true);
       if (appBrought(tool.id).length) saveAppBrought(tool.id, []);
     };
     const allow = (k: 'web' | 'ai'): boolean => {
@@ -469,8 +471,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (may === 'none') return;
       if (may === 'no') {
         // A number or an address in an app made with AI: the app gets no answer, and the person a line (row 1.3, version 1.0).
-        // A Quit app somebody has changed keeps its helplines (23 December 2026): these numbers and no other, on a tap, and the phone asks first.
-        if (d.op === 'call' && modelIdOf(html) === 'quit' && HELPLINES.includes(String(d.v || ''))) {
+        // A Quit app somebody has changed keeps its helplines (23 December 2026), and a Pregnancy app too: these numbers and no other, on a tap, and
+        // the phone asks first.
+        if (d.op === 'call' && ['quit', 'pregnancy'].includes(modelIdOf(html) || '') && HELPLINES.includes(String(d.v || ''))) {
           if ((act && !act.isActive) || Date.now() - lastCall.current < 1500) return;
           lastCall.current = Date.now();
           window.location.href = String(d.v);
@@ -688,6 +691,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (timer.current) flush();
       void flushFiles();
     };
+    followAlerts(tool, html, kv.current, false);
     window.addEventListener('message', on);
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', put);

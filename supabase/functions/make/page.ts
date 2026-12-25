@@ -301,7 +301,7 @@ type Page = {
 /** A row that calls a helpline is a help and no way out of the app: the phone asks before it dials, and our page lets a plain number
  *  through only after a tap (AppFrame.tsx, call). These numbers and no other, each read on the service's own page on 22 December 2026:
  *  999, 111, Samaritans, Childline, the stop smoking lines of England, Scotland and Wales, Drinkline, FRANK, the gambling helpline. */
-const HELPLINES = /(\bhref ?= ?)(["'])tel:(?:999|111|116123|08001111|03001231044|0800848484|08000852219|03001231110|03001236600|08088020133)\2/g;
+const HELPLINES = /(\bhref ?= ?)(["'])tel:(?:999|111|116123|08001111|03001231044|0800848484|08000852219|03001231110|03001236600|08088020133|03030036464|08000147800)\2/g;
 /** Only our own running and golf apps may ask where the phone is, untouched: the phone answers any other page "no" (who, in
  *  src/lib/host.ts), one of these with an extra put in included, and both then ask for the distance to be typed. So their own calls, word
  *  for word, are not a fault in a page made from one of them. */

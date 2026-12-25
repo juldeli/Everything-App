@@ -23,6 +23,7 @@ reports/**                     none
 .claude/**                     quick
 .github/**                     quick
 tests/faults.md                none
+tests/wander.*                 none
 tests/launch.md                none
 tests/apps-pass.json           apps
 tests/speed-map.txt            quick
@@ -55,6 +56,7 @@ scripts/lint-docs.mjs          lint links quick
 scripts/hold-check.mjs         quick survive change less reviewer
 scripts/server-check.mjs       quick ready
 scripts/selftest-build.mjs     selftest quick
+scripts/seal-apple.mjs         quick
 scripts/without-health.mjs     shell quick
 scripts/ios-check.mjs          quick askpics health links selftest testers
 scripts/**                     quick
@@ -75,6 +77,10 @@ kit/games/**                   quick game laws
 tests/games/kit-*.html           quick play
 tests/looks-kit/**               quick sheet_cover
 kit/plan/**                    quick plan planflow
+public/designs/**              quick plan
+src/lib/{designs,designs-show}.ts  quick plan
+src/screens/Designs.tsx        quick plan
+src/designs.css                quick plan
 kit/samples/**                 quick links
 kit/builds/**                  quick askpics change feel fixwalks links reviewer sheet_cover sheets
 kit/wishes/**                  quick ready
@@ -93,6 +99,11 @@ src/pieces/AskPics.tsx         quick @build
 src/pieces/Travel.tsx          quick @build
 src/lib/travel-run.js          quick @build
 src/pieces/Making.tsx          quick @build testers
+src/lib/post.ts                quick sheets reviewer privacy2
+src/pieces/Plane.tsx           quick sheets
+src/moments/                  quick sheets
+src/plane.css                  quick sheets
+src/plane.css                  quick sheets
 src/making.css                 quick @build
 src/lib/ours.ts                quick askpics
 src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready

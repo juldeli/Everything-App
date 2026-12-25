@@ -250,7 +250,10 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .k-keys-out .unit { font-size: 18px; font-weight: 640; color: var(--ink2); }
 
 /* ---------- toast, switch, chips, momentum ---------- */
-.k-toast { position: absolute; z-index: 80; top: calc(10px + var(--st)); left: 16px; right: 16px; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--paper0); padding: 10px 16px; border-radius: 999px; font-size: 14.5px; font-weight: 640; text-align: center; animation: k-down 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); pointer-events: none; }
+.k-toast { position: absolute; z-index: 80; bottom: calc(16px + var(--sb)); left: 12px; right: 12px; margin: 0 auto; max-width: 460px; min-height: 52px; display: flex; align-items: center; background: var(--ink); color: var(--paper0); padding: 10px 18px; border-radius: 16px; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45); animation: k-note 0.32s cubic-bezier(0.22, 1, 0.36, 1), k-note-off 0.2s ease-in calc(var(--stays) - 200ms) forwards; }
+@keyframes k-note { from { transform: translateY(140%); opacity: 0; } }
+@keyframes k-note-off { to { transform: translateY(40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .k-toast { animation: none; } }
 .k-switch { appearance: none; border: 0; flex: none; width: 52px; height: 32px; border-radius: 999px; background: var(--edge); position: relative; transition: background-color 0.15s; }
 .k-switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
 .k-switch[aria-checked='true'] { background: var(--good); }
@@ -1010,9 +1013,9 @@ html[data-dark='1'] .app[data-jn] {
 html[data-dark='1'] .app[data-jn] .k-sheet { --paper: #1c1c1e; --card: #2c2c2e; --card2: #3a3a3c; --sep: #48484a; --line: #38383a; --tint: #3a3a3c; }
 .app[data-jn] .k-sheet-head .k-slab.k-icon { width: 34px; height: 34px; }
 .app[data-jn] .k-sheet-head .k-slab.k-icon svg { width: 16px; height: 16px; }
-.app[data-jn] .k-toast { background: var(--ink); color: var(--paper); font-weight: 600; font-size: 15px; }
-/* Over an app the note sits under the bar: on it, it hid the app's name and Customise (23 December 2026). */
-.app:has(.ap-top) .k-toast { top: calc(var(--st) + 60px); }
+.app[data-jn] .k-toast { background: var(--ink); color: var(--paper); }
+/* Over an app the note sits above where the app's own bar would be: we cannot see into it. */
+.app:has(.ap-top) .k-toast { bottom: calc(82px + var(--sb)); }
 
 /* Switches: black when on (white in dark), the shape of an iPhone's. */
 .app[data-jn] .k-switch { width: 51px; height: 31px; background: var(--card2); }
@@ -1659,7 +1662,7 @@ html[data-dark='1'] .h-sglow { background: radial-gradient(closest-side at 50% 4
 /* The strip above an app (0.49): the app starts right under it. 0.45's room above Everything's own screens had pushed
    the app 18 points further down, leaving a band of empty strip under the buttons (Julian, 16 December, 13:50). */
 .app[data-jn] .scr.ap-hosted { padding-top: var(--st); }
-/* Everything's own notes at the top can be swiped away (0.49). */
+/* Everything's own notes can be swiped away (0.49). */
 .k-toast { pointer-events: auto; touch-action: none; cursor: grab; transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease; }
 
 /* ---------- You, cleaner (0.49, Julian, 16 December, 13:51) ----------

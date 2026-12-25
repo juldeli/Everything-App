@@ -38,7 +38,7 @@ const landing = /^export const LANDING = true;$/m.test(readFileSync(fileURLToPat
  *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And everything only the first screen with the twelve apps
  *  shows, until it is everybody's: its pictures (land), and the films on the cards behind its button (loops/s-). The other films there are a
  *  screen's he turned down, and never go in. */
-const WEB_ONLY = ['try.html', 'looks.html', 'testers.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
+const WEB_ONLY = ['designs', 'try.html', 'looks.html', 'testers.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
 
 const iphoneApp = (): Plugin => {
   let out = '';

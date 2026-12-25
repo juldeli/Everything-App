@@ -117,6 +117,9 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 .pg-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; width: 100%; text-align: left; color: var(--ink); background: var(--surface); }
 .pg-row + .pg-row, .pg-sw + .pg-sw .pg-row, .pg-sw + .pg-row, .pg-row + .pg-sw .pg-row { box-shadow: inset 0 .5px 0 var(--line); }
 .pg-row .ic { width: 36px; height: 36px; border-radius: 11px; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--dc, var(--accent)) 16%, transparent); color: var(--dc, var(--accent)); }
+a.pg-row { text-decoration: none; }
+/* No longer pregnant: what they saved stays to be read; nothing invites more of it. */
+.pg-ended :is(#mov-call, #mov .pg-big, #mov-live, #mov-acts, #mov .pg-sh, #bump .add, #bump .pg-more, #ask-ideas, #nm-ideas, #health .pg-call, #health .pg-sec:not(.pg-past)) { display: none; }
 .pg-row .ic svg { width: 20px; height: 20px; }
 .pg-row .m { flex: 1; min-width: 0; }
 .pg-row .m b { display: block; font: 600 16px/21px var(--ui-font); }
@@ -421,7 +424,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   </section>
 
   <!-- Settings -->
-  <section class="ui-screen" id="set" data-sub="Your pregnancy, on this phone" hidden>
+  <section class="ui-screen" id="set" data-sub="Kept on this phone" hidden>
     <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Settings</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="pg-in">
       <div class="ui-head"><h1 class="ui-largetitle">Settings</h1></div>
@@ -433,6 +436,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
       <div class="ui-section" style="margin-top:24px"><div class="ui-list">
         <button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the health facts here come from</span></span></button>
         <button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy everything</span><span class="ui-row-sub">Appointments, movements and notes, as text</span></span></button>
+        <button class="ui-row" type="button" id="s-over"><span class="ui-row-main"><span class="ui-row-title">I’m no longer pregnant</span><span class="ui-row-sub">Stops the weeks and the reminder, keeps what you saved</span></span></button>
         <button class="ui-row" type="button" id="s-wipe" data-confirm="Your due date, photos, appointments and everything you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
       </div></div>
       <p class="ui-footnote" style="padding:14px var(--side) 0">General information from the NHS’s pages on pregnancy, for the UK, and not medical advice. Every pregnancy is different, and your midwife knows you and your baby: ask them about anything that worries you. What you save stays on this phone.</p>
@@ -446,6 +450,17 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span></span><h2 id="wk-t"></h2><button class="ui-navbtn strong" type="button" id="wk-done">Done</button></div>
   <div class="ui-sheet-body"><div class="ui-pad" id="wk-body"></div></div>
+</div>
+
+<!-- no longer pregnant: said once, calmly, and nothing they saved goes -->
+<div class="ui-sheet" id="sh-over" hidden role="dialog" aria-label="No longer pregnant">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="ov-cancel">Cancel</button><h2>No longer pregnant</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad">
+    <p style="margin:4px 0 0;font:500 16px/23px var(--ui-font)">The weeks, the sizes and the daily reminder stop now. Your photos, notes and appointments stay here, and you can change this in Settings.</p>
+    <button class="ui-btn block" type="button" id="ov-go" style="margin-top:20px">Stop the weeks</button>
+    <div style="height:18px"></div>
+  </div></div>
 </div>
 
 <!-- the due date -->
@@ -689,6 +704,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   ['mov', 'con', 'bumps', 'appts', 'own', 'ask', 'names'].forEach(function (k) { if (!Array.isArray(S[k])) S[k] = []; });
   S.bag = S.bag && typeof S.bag === 'object' ? S.bag : {};
   S.feel = S.feel && typeof S.feel === 'object' ? S.feel : {}; S.bp = Array.isArray(S.bp) ? S.bp : []; S.vit = S.vit && typeof S.vit === 'object' ? S.vit : {}; S.plan = S.plan && typeof S.plan === 'object' ? S.plan : {}; S.tipN = S.tipN || 0;
+  S.over = typeof S.over === 'string' ? S.over : null; // the day they said they are no longer pregnant (our own page stops the daily reminder when it sees this: src/lib/alerts.ts)
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
@@ -710,7 +726,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 
   /* ---------- reading the dates ---------- */
   function info() {
-    if (!S.due) return null;
+    if (!S.due || S.over) return null;
     var due = parse(S.due).getTime(), start = due - 280 * DAY, days = Math.floor((midnight(Date.now()) - start) / DAY);
     var w = Math.floor(days / 7), d = days - w * 7, left = Math.round((due - midnight(Date.now())) / DAY);
     return { days: days, w: w, d: d, left: left, due: due, cw: Math.max(4, Math.min(42, w)), tri: w < 13 ? 1 : w < 27 ? 2 : 3 };
@@ -727,6 +743,8 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   function renderHome() {
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var I = info(), b = $('#home-body');
+    $$('.ui-tabbar').forEach(function (n) { n.hidden = !!S.over; }); $('#home').classList.toggle('has-tabbar', !S.over); $('#app').classList.toggle('pg-ended', !!S.over); $('#home .ui-largetitle').textContent = S.over ? 'Your diary' : 'Today';
+    if (S.over) { overHome(b); return; }
     if (!I) { b.innerHTML = firstHtml(); wireFirst(); return; }
     var sz = SIZE[I.cw], prog = Math.max(0, Math.min(1, I.days / 280));
     var h = '<div class="pg-hero"><span class="pg-tri">' + ['1st', '2nd', '3rd'][I.tri - 1] + ' trimester</span>' +
@@ -751,6 +769,15 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     var tn = $('#tip-next'); if (tn) tn.onclick = function () { S.tipN = (S.tipN || 0) + 1; save(); var t = tipFor(I); $('#tip-txt').textContent = t; };
     $$('#home-body [data-wk]').forEach(function (x) { x.onclick = function () { openWeek(+x.getAttribute('data-wk')); }; });
     $$('#home-body [data-appt]').forEach(function (x) { x.onclick = function () { openAppt(S.appts.filter(function (a) { return a.id === x.getAttribute('data-appt'); })[0]); }; });
+    $$('#home-body [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
+  }
+  /* No longer pregnant: no weeks, no sizes, nothing coming up. What they saved, somebody to talk to, and a way back in Settings. */
+  function overHome(b) {
+    var has = { bump: S.bumps.length, appt: S.appts.length, health: Object.keys(S.feel).some(function (k) { return k < ymd() && S.feel[k] && S.feel[k].s && S.feel[k].s.length; }), ask: S.ask.length, names: S.names.length, mov: S.mov.length }, kept = TOOLS.filter(function (t) { return has[t.id]; });
+    var call = function (link, no, who, when) { return '<a class="pg-row" ' + link + '><span class="m"><b>' + who + '</b><small>' + when + '</small></span><span class="v" style="color:var(--accent)">' + no + '</span></a>'; };
+    b.innerHTML = '<div class="pg-sec"><p style="margin:0;padding:0 var(--side);font:500 17px/25px var(--ui-font)">The weeks have stopped, and so has the daily reminder. If you have lost your baby, we are so sorry. Many people find it helps to talk to somebody, whenever that is right for them.</p></div>' +
+      '<div class="pg-sec"><div class="pg-sh"><h2>Someone to talk to</h2></div><div class="pg-list">' + call('href="tel:03030036464"', '0303 003 6464', 'Miscarriage Association', 'Weekdays from 9am') + call('href="tel:08000147800"', '0800 0147 800', 'Tommy’s midwives', 'Weekdays, 9am to 5pm') + '</div></div>' +
+      (kept.length ? '<div class="pg-sec"><div class="pg-sh"><h2>What you saved</h2></div><div class="pg-list">' + kept.map(function (t) { return '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b></span><span class="chev">' + icon('forward') + '</span></button>'; }).join('') + '</div></div>' : '');
     $$('#home-body [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
   }
   function inDays(t) { var n = Math.round((midnight(t) - midnight(Date.now())) / DAY); return n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'In ' + n + ' days'; }
@@ -932,7 +959,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
       grid += list.map(function (b) { return '<button class="pg-ph" type="button" data-b="' + b.id + '" style="background-image:url(' + esc(b.img) + ')"' + (b.note ? ' aria-label="' + esc(lab(b) + ': ' + b.note) + '"' : '') + '>' + (b.note ? '<i class="nt">' + icon('edit') + '</i>' : '') + '<span>' + esc(lab(b)) + '</span></button>'; }).join('');
       h += '<div class="pg-sec" style="margin-top:' + (list.length > 1 ? 30 : 14) + 'px"><div class="pg-sh"><h2>Week by week</h2><span>' + list.length + (list.length === 1 ? ' photo' : ' photos') + '</span></div><div class="pg-grid" id="bump-grid">' + grid + '</div></div>';
     }
-    h += '<div class="pg-sec"><div class="pg-sh"><h2>For photos you can compare</h2></div><div class="pg-btips">' + BTIPS.map(function (t) { return '<div class="pg-btip"><span class="ic">' + icon(t[0]) + '</span><span><b>' + t[1] + '</b><small>' + t[2] + '</small></span></div>'; }).join('') + '</div></div>';
+    h += '<div class="pg-sec pg-more"><div class="pg-sh"><h2>For photos you can compare</h2></div><div class="pg-btips">' + BTIPS.map(function (t) { return '<div class="pg-btip"><span class="ic">' + icon(t[0]) + '</span><span><b>' + t[1] + '</b><small>' + t[2] + '</small></span></div>'; }).join('') + '</div></div>';
     $('#bump-body').innerHTML = h;
     if ($('#bump-add')) $('#bump-add').onclick = async function () {
       var p = null; try { p = await host.photo(); } catch (e) { p = null; }
@@ -1077,7 +1104,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     if (past.length) {
       var cnt = {}; Object.keys(S.feel).forEach(function (k) { (S.feel[k].s || []).forEach(function (x) { cnt[x] = (cnt[x] || 0) + 1; }); });
       var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 3);
-      h += '<div class="pg-sec"><div class="pg-sh"><h2>Lately</h2><span>Most often: ' + esc(top.map(symName).join(', ').toLowerCase()) + '</span></div><div class="pg-list">' + past.map(function (k) { var x = S.feel[k]; return '<div class="pg-hist"><b>' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })) + '</b><span>' + esc(x.s.map(symName).join(', ') + (x.note ? '. ' + x.note : '')) + '</span></div>'; }).join('') + '</div></div>';
+      h += '<div class="pg-sec pg-past"><div class="pg-sh"><h2>Lately</h2><span>Most often: ' + esc(top.map(symName).join(', ').toLowerCase()) + '</span></div><div class="pg-list">' + past.map(function (k) { var x = S.feel[k]; return '<div class="pg-hist"><b>' + esc(parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })) + '</b><span>' + esc(x.s.map(symName).join(', ') + (x.note ? '. ' + x.note : '')) + '</span></div>'; }).join('') + '</div></div>';
     }
     h += '<div class="pg-call">' + CALL + ' <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button></div>';
     $('#health-body').innerHTML = h; $('#health-body [data-srcs]').onclick = openSources;
@@ -1138,12 +1165,16 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 
   /* ---------- settings ---------- */
   function renderSet() {
-    $('#s-due-v').textContent = S.due ? longDay(S.due) : 'Not set'; $('#s-nick-v').textContent = S.nick || 'None';
+    $('#s-over').hidden = !!S.over || !S.due; $('#s-nick').hidden = !!S.over;
+    $('#s-due .ui-row-title').textContent = S.over ? 'Set a due date' : 'Due date'; $('#s-due-v').textContent = S.over ? '' : S.due ? longDay(S.due) : 'Not set'; $('#s-nick-v').textContent = S.nick || 'None';
     $$('#s-unit [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.units); b.onclick = function () { S.units = b.getAttribute('data-v'); save(); renderSet(); renderHome(); }; });
   }
-  $('#s-due').onclick = function () { DU = { how: 'due', v: S.due || '' }; $('#du-body').innerHTML = dueForm('d') + '<div style="height:18px"></div>'; wireForm('d'); UI.sheet('sh-due'); };
+  $('#s-over').onclick = function () { UI.sheet('sh-over'); };
+  $('#ov-cancel').onclick = function () { UI.close('sh-over'); };
+  $('#ov-go').onclick = function () { S.over = ymd(); save(); UI.close('sh-over'); renderHome(); UI.show('home'); };
+  $('#s-due').onclick = function () { DU = { how: 'due', v: S.over ? '' : S.due || '' }; $('#du-body').innerHTML = dueForm('d') + '<div style="height:18px"></div>'; wireForm('d'); UI.sheet('sh-due'); };
   $('#du-cancel').onclick = function () { UI.close('sh-due'); };
-  $('#du-save').onclick = function () { var r = dueFrom(); if (!r) { UI.need('#d-date', 'Pick a date'); return; } if (r.bad) { UI.need('#d-date', r.bad); return; } S.due = r.due; save(); UI.close('sh-due'); renderSet(); renderHome(); UI.toast('Due ' + longDay(S.due)); };
+  $('#du-save').onclick = function () { var r = dueFrom(); if (!r) { UI.need('#d-date', 'Pick a date'); return; } if (r.bad) { UI.need('#d-date', r.bad); return; } S.due = r.due; S.over = null; save(); UI.close('sh-due'); renderSet(); renderHome(); UI.toast('Due ' + longDay(S.due)); };
   $('#s-nick').onclick = function () { $('#nk-in').value = S.nick; $('#nk-pre').innerHTML = ['Bean', 'Peanut', 'Bump', 'Little one', 'Sprout'].map(function (p) { return '<button class="ui-chip" type="button" data-n="' + p + '">' + p + '</button>'; }).join(''); $$('#nk-pre [data-n]').forEach(function (b) { b.onclick = function () { $('#nk-in').value = b.getAttribute('data-n'); }; }); UI.sheet('sh-nick'); };
   $('#nk-cancel').onclick = function () { UI.close('sh-nick'); };
   $('#nk-save').onclick = function () { S.nick = $('#nk-in').value.trim().slice(0, 20); save(); UI.close('sh-nick'); renderSet(); renderHome(); UI.toast(S.nick ? 'Hello, ' + S.nick : 'Saved'); };
@@ -1156,7 +1187,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
     var text = out.join('\n');
     try { navigator.clipboard.writeText(text).then(function () { UI.toast('Copied'); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
   };
-  $('#s-wipe').onclick = function () { var was = JSON.parse(JSON.stringify(S)); S = { due: null, nick: '', units: S.units, mov: [], con: [], bumps: [], appts: [], own: [], ask: [], names: [], bag: {} }; save(); renderSet(); renderHome(); UI.toast('Everything deleted', { undo: function () { S = was; save(); renderSet(); renderHome(); } }); };
+  $('#s-wipe').onclick = function () { var was = JSON.parse(JSON.stringify(S)); S = { due: null, nick: '', units: S.units, mov: [], con: [], bumps: [], appts: [], own: [], ask: [], names: [], bag: {}, feel: {}, bp: [], vit: {}, plan: {}, tipN: 0, over: null }; save(); renderSet(); renderHome(); UI.toast('Everything deleted', { undo: function () { S = was; save(); renderSet(); renderHome(); } }); };
 
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });

@@ -1,6 +1,6 @@
 ---
 name: apple-appstore-reviewer
-description: 'Serves as a reviewer of the codebase with instructions on looking for Apple App Store optimizations or rejection reasons.'
+description: 'Reads the code the way an Apple reviewer would and lists reasons for rejection. Use before any build goes to TestFlight or App Review, when a refusal from Apple comes in, and when somebody asks "will Apple accept this?" or changes buying, sign-in, age, privacy or the store page.'
 ---
 
 # Apple App Store Review Specialist

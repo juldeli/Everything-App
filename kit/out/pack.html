@@ -1,15 +1,14 @@
 <!doctype html>
-<!-- NAME: Hoop to hoop
-IDEA: Pull the ball back, let go and drop it into the next hoop up. Clean shots in a row are worth more, and the walls are yours to use.
-SHORT: Hoop after hoop, as high as you can
-PALETTE: #f3ead9, #e4572e, #23395b, #2a2320, #f2b134
-MODEL: Dunk Shot -->
-<html lang="en" data-seed="#e4572e" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1" data-game="1">
+<!-- NAME: Pack it
+IDEA: Pull back and let go to drop the parts of their own app into a phone that sways. What lands stays. How many go in before one falls off?
+SHORT: Fill the phone before one falls off
+PALETTE: #f4f3f1, #21201c, #ffffff
+The rules are ours (25 December 2026, claude/Build process answer 23 Dec.md): searched for on the App Store first, and none plays this way. -->
+<html lang="en" data-seed="#ff5a3c" data-mood="light" data-corners="round" data-density="regular" data-kit="1" data-game="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3ead9">
-<title>Hoop to hoop</title>
+<title>Pack it</title>
 <style data-kit>
 /* Everything kit, version 1. Ready-made parts for mini apps, written into each app's page by the phone.
    Every part looks right with these styles alone; kit.js adds the moves (screens, sheets, swipes, numbers).
@@ -116,6 +115,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-navbtn svg.ui-i { width: 24px; height: 24px; }
 .ui-navbtn.back { padding-left: 2px; }
 .ui-head { padding: 2px var(--side) 0; }
+/* a large title put straight into the scroller stood against the edge of the screen, in 5 of 8 apps the AI wrote (24 December 2026) */
+:where(.ui-scroll) > .ui-largetitle { padding-left: var(--side); padding-right: var(--side); }
 /* a top screen: the large title and its buttons share one row; a slim bar fades in once it scrolls away */
 .ui-nav.float { position: absolute; top: 0; left: 0; right: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity var(--t-tick) linear; }
 .ui-nav.float.is-scrolled { opacity: 1; pointer-events: auto; }
@@ -189,7 +190,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.block { display: flex; width: 100%; }
 .ui-btn.md { height: 44px; padding: 0 18px; font-size: 16px; }
 .ui-btn.sm { height: 34px; padding: 0 14px; font: 600 15px/20px var(--ui-font); border-radius: min(var(--r-btn), 999px); }
-.ui-btn.tinted { background: var(--accent-soft); color: var(--accent); }
+.ui-btn.tinted { background: var(--accent-soft); color: var(--accent-read, var(--accent)); }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
@@ -286,10 +287,14 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
 .ui-sheet .ui-list { background: var(--bg); }
+.ui-sheet .ui-plain, :root[data-dark] .ui-sheet .ui-plain { background: transparent; } /* a plain list has no box, on a sheet as well */
 .ui-sheet .ui-list .ui-row { background: transparent; }
 :root[data-dark] .ui-sheet { background: var(--surface); }
 :root[data-dark] .ui-sheet .ui-list { background: var(--fill); }
 .ui-pad { padding-left: var(--side); padding-right: var(--side); }
+.ui-list[data-in], .ui-search[data-in] { margin-left: 0; margin-right: 0; } /* kit.js, sides() */
+.ui-plain[data-in] .ui-row { padding-left: 0; padding-right: 0; }
+.ui-plain[data-in] .ui-row:not(.has-icon) + .ui-row:not(.has-icon)::before { left: 0; }
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
@@ -687,6 +692,37 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
 
+/* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
+   raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
+   names of their own, so no app there is changes. */
+.ui-band { position: relative; z-index: 0; padding: calc(var(--safe-top) + 12px) var(--side) 52px; color: var(--accent-ink); --ink: var(--accent-ink); --ink2: color-mix(in srgb, var(--accent-ink) 90%, var(--accent)); --ink3: var(--ink2); --line: color-mix(in srgb, var(--accent-ink) 24%, transparent); --fill: color-mix(in srgb, var(--accent-ink) 16%, transparent);
+  background: linear-gradient(176deg, color-mix(in oklab, var(--accent) 80%, var(--band-deep, #000)) 0, var(--accent) 88%); box-shadow: 0 -300px 0 color-mix(in oklab, var(--accent) 80%, var(--band-deep, #000)); }
+.ui-band.soft { color: inherit; --ink: initial; --ink2: initial; --ink3: initial; --line: initial; --fill: initial; background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 14%, var(--bg)) 0, var(--bg) 100%); box-shadow: 0 -300px 0 color-mix(in oklab, var(--accent) 14%, var(--bg)); }
+.ui-band svg:not(.ui-i) { display: block; max-width: 100%; }
+.ui-bigfig { display: block; font: 800 64px/1 var(--ui-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ui-bigfig small { font: 700 22px/1 var(--ui-display); letter-spacing: -.01em; margin-left: 4px; }
+.ui-bigfig.words { font-size: 34px; line-height: 38px; letter-spacing: -.025em; text-wrap: balance; }
+.ui-over { position: relative; z-index: 1; margin-top: -28px; padding: 20px 0 24px; border-radius: 28px 28px 0 0; background: var(--bg); }
+.ui-raised { margin: 0 var(--side); border-radius: 20px; background: var(--surface); box-shadow: 0 1px 2px rgba(22, 22, 34, .05), 0 12px 28px -12px rgba(22, 22, 34, .18); }
+:root[data-dark] .ui-raised { box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .1), 0 12px 28px -12px rgba(0, 0, 0, .7); }
+.ui-raised + .ui-raised { margin-top: 12px; }
+.ui-raised .ui-raised { margin: 0; box-shadow: none; }
+.ui-raised > .ui-list { margin: 0; border-radius: 20px; background: transparent; box-shadow: none; }
+.ui-over > h2, .ui-over > .ui-over-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px var(--side) 12px; font: 700 20px/26px var(--ui-display); letter-spacing: -.015em; }
+.ui-over > h2:first-child, .ui-over > .ui-over-head:first-child { margin-top: 0; }
+.ui-over > .ui-over-head > h2 { margin: 0; font: inherit; letter-spacing: inherit; }
+.ui-over > .ui-over-head > span { font: 500 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
+.ui-tile { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; --t: var(--accent); background: linear-gradient(150deg, color-mix(in oklab, var(--t) 84%, #fff), var(--t)); box-shadow: 0 1px 2px rgba(22, 22, 34, .16); }
+.ui-tile:not([class*=" "]) { color: var(--accent-ink); background: var(--accent); }
+.ui-tile svg.ui-i { width: 20px; height: 20px; }
+.ui-tile.blue { --t: #2560cf; } .ui-tile.violet { --t: #6a45cf; } .ui-tile.teal { --t: #0b7480; } .ui-tile.orange { --t: #b5520a; } .ui-tile.green { --t: #1a7a42; } .ui-tile.red { --t: #c22f33; } .ui-tile.pink { --t: #c02a72; }
+.ui-figs { display: flex; padding: 16px 0; }
+.ui-figs > * { flex: 1; min-width: 0; padding: 0 8px; text-align: center; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+.ui-figs > * + * { border-left: .5px solid var(--line); }
+.ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
+.ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+
 </style>
 <script data-kit>
 /* Everything kit, version 1: the moves that go with kit.css. A full palette from one seed colour, one family of
@@ -820,6 +856,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       if (x !== c) root.style.setProperty('--' + k, x);
     });
     if (least > 5) root.style.setProperty('--line', 'color-mix(in srgb, var(--ink) 40%, var(--bg))');
+    // the band's shade goes away from the words on it, so they read at its darkest and at its lightest ("raised" in kit.css)
+    root.style.setProperty('--band-deep', contrast(root.style.getPropertyValue('--accent-ink').trim() || '#ffffff', '#000000') > 10 ? '#000000' : '#ffffff');
     // and words on the accent (a chosen chip, the main button) read at 4.5 to 1: a pinned accent too pale for its words is
     // deepened (or, under dark words, lightened) just enough
     (function () {
@@ -828,6 +866,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var a = hexRgb(ac), to = contrast(ai, '#000000') > contrast(ai, '#ffffff') ? [0, 0, 0] : [1, 1, 1], x = ac, t = 0;
       while (contrast(x, ai) < 4.6 && t < 0.6) { t += 0.03; x = rgbHex([0, 1, 2].map(function (i) { return a[i] + (to[i] - a[i]) * t; })); }
       root.style.setProperty('--accent', x);
+    })();
+    // The accent as words on its own tint (a quiet button): as it is where it reads at 4.5 to 1, else moved towards the ink until it does
+    // (24 December 2026: a pale green one read at 4.2, a dark pink one at 3.4).
+    (function () {
+      var g = function (n, d) { return root.style.getPropertyValue(n).trim() || d; }, a = g('--accent', p.accent), s = g('--accent-soft', p.accentSoft), k = g('--ink', p.ink), t = 0, x = a;
+      if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(s) || !/^#[0-9a-f]{6}$/i.test(k)) return root.style.removeProperty('--accent-read');
+      var c = hexRgb(a), i = hexRgb(k);
+      while (contrast(x, s) < 4.6 && t < 1) { t += 0.05; x = rgbHex([0, 1, 2].map(function (n) { return c[n] + (i[n] - c[n]) * t; })); }
+      root.style.setProperty('--accent-read', x);
     })();
     var meta = doc.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.bg);
@@ -993,12 +1040,31 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     wrap._pane = i;
     return el;
   }
+  // A tap on a picker of two or three (ui-seg): the kit lights the choice and tells the app ("change", with e.detail.index); with data-panes its pane
+  // slides in too. Until 24 December 2026 it did so only with data-panes, though our rules read as if it always did: an app that waited to hear, or
+  // looked at which one was lit when it saved, kept the old choice, and 1,500 pounds taken out went in as put in. A picker whose taps the app hears
+  // itself is left to the app, which may turn a choice down; that is why it is noted who listens.
+  var listen = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type) {
+    try { if ((type === 'click' || type === 'pointerup' || type === 'touchend') && this.closest && this.closest('.ui-seg')) this._hears = true; } catch (x) { /* fine */ }
+    return listen.apply(this, arguments);
+  };
+  var segWas = null, hears = function (el) { return !!(el._hears || el.onclick || el.onpointerup || el.ontouchend); };
   doc.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.ui-seg[data-panes] > button') : null; if (!b) return;
-    var seg = b.parentElement, bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
-    bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
-    panes(seg.getAttribute('data-panes'), i);
-    try { seg.dispatchEvent(new CustomEvent('change', { detail: { index: i } })); } catch (x) { /* old browser */ }
+    var b = e.target && e.target.closest ? e.target.closest('.ui-seg > button') : null;
+    segWas = b ? { b: b, seg: b.parentElement, on: b.parentElement.querySelector(':scope > button.on') } : null;
+  }, true);
+  doc.addEventListener('click', function () {
+    var was = segWas; segWas = null; if (!was) return;
+    var b = was.b, seg = was.seg, box = seg.getAttribute('data-panes'), asked = false;
+    if (!seg.isConnected || b.parentElement !== seg || b.disabled) return; // the app has drawn it afresh by itself
+    if (!box && was.on === b) return;
+    var bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
+    var light = function () { bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); };
+    var old = function () { return seg.isConnected && seg.querySelector(':scope > button.on') === was.on; };
+    if (box) { light(); panes(box, i); } else if (old() && !hears(b) && !hears(seg)) light();
+    try { seg.dispatchEvent(new CustomEvent('change', { detail: { get index() { asked = true; return i; } } })); } catch (x) { /* old browser */ }
+    if (asked && old() && was.on !== b) light();
   });
   // push(id): slide a screen in from the right. push(id, {quiet: true}) puts it in place at once (to open a set and then a mode)
   function push(id, opts) {
@@ -1313,7 +1379,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var from = parseFloat(el.getAttribute('data-n')); if (isNaN(from)) from = parseFloat(el.textContent) || 0; to = Number(to) || 0; el.setAttribute('data-n', to);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = show(to); return; }
     var t0 = performance.now(), d = ms || 620;
-    var step = function (now) { var k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    var step = function (now) { var k = Math.max(0, Math.min(1, (now - t0) / d)) /* a frame may be stamped before t0: 0 to 40 showed -303 (24 December 2026) */, e = 1 - Math.pow(1 - k, 3); el.textContent = show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
@@ -1557,7 +1623,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; extra = 0; } }
         // It cannot be made to fit: then it scrolls by a real amount, never by a few points that only feel loose (22 December 2026: the
         // to-do app on an iPhone SE, once its + stood in the tab bar and the page no longer kept room for it).
-        if (extra > 1 && sc.classList.contains('ui-scroll')) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
+        if (extra > 1) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
       }
     }
   }
@@ -2055,10 +2121,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var sg = segs[i], on = sg.querySelector('button.on'); if (!sg.offsetParent) continue;
       var th = sg.querySelector(':scope > .ui-seg-thumb');
       if (!on) { if (th) th.style.opacity = '0'; continue; }
-      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.insertBefore(th, sg.firstChild); sg.classList.add('has-thumb'); th.style.transition = 'none'; }
+      if (!th) { th = doc.createElement('span'); th.className = 'ui-seg-thumb'; th.setAttribute('aria-hidden', 'true'); sg.appendChild(th); sg.classList.add('has-thumb'); /* last, so that the first child stays the first choice for an app that counts them */ th.style.transition = 'none'; }
       var x = on.offsetLeft, w = on.offsetWidth;
       if (th._x !== x || th._w !== w) { th.style.transform = 'translateX(' + x + 'px)'; th.style.width = w + 'px'; th.style.opacity = '1'; th._x = x; th._w = w; if (th.style.transition === 'none') { void th.offsetWidth; th.style.transition = ''; } }
     }
+  }
+  // One side margin in an app the AI wrote (24 December 2026, Sweet Stock on the live link: its search box stood at 32 points and its rows at 48, under a
+  // title at 16). A list or a search box brings the side margin with it; where the box round it has that margin already, it is not given twice.
+  function sides() {
+    if (root.getAttribute('data-ai') !== '1') return;
+    $$all('.ui-list, .ui-search').forEach(function (el) {
+      var p = el.parentElement, sc = el.closest('.ui-screen, .ui-sheet'); if (!p || !sc || !el.offsetParent || el.hasAttribute('data-in')) return;
+      var c = getComputedStyle(p), side = parseFloat(getComputedStyle(el).marginLeft) || 0, at = p.getBoundingClientRect().left - sc.getBoundingClientRect().left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft);
+      if (at >= 14 && at <= 26 && (side >= 14 || el.classList.contains('ui-plain')) && side <= 26) el.setAttribute('data-in', '');
+    });
   }
   var rollWas = typeof WeakMap === 'function' ? new WeakMap() : null;
   function rolls(muts) {
@@ -2078,9 +2154,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(segThumbs); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
-    window.addEventListener('resize', segThumbs); setTimeout(segThumbs, 50);
+    window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
   }
   function $$all(q) { return Array.prototype.slice.call(doc.querySelectorAll(q)); }
@@ -2215,6 +2291,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
      var ball = g.ball(x, y, r, { bounce: .6 });   g.wall(x1, y1, x2, y2);   g.peg(x, y, r)
      g.through(body, { x1, x2, y, dir: 'down' }, fn)      fn(speed) as the middle of a body goes through that line, that way, and no other time
      g.sling(body, { max: 150, power: .16, from: 90, on: fn(vx, vy) })   pull back and let go: the angle and the power are the finger's, dots show the way
+     tap: fn(m, g)    swipe: fn('left'|'right'|'up'|'down', g)    press: fn(down, m, g)      in the options: a finger on the game (a swipe is told as the
+                      finger goes, not when it lifts; with a swipe as well, a tap is one that did not move). Arrows and the space bar do the same
+     g.steer(thing, { axis: 'x'|'y'|'both', min, max })     {x, y} or a body goes as far as the finger goes, from wherever the finger is put down
+     g.every(seconds, fn)  .set(seconds)  .off()     by the game's own clock      g.to(thing, { x, y, any number }, ms, then)    a soft move
+     g.hits(a, b)     two things touch: a body, { x, y, r } or { x, y, w, h } (x and y are its middle)
      g.look(y)        the view follows, softly          g.burst(x, y, colour)   g.say(x, y, 'Swish')   g.shake(6)   g.buzz('light'|'heavy')
      g.score(n)  g.best()  g.stop()  g.go()  g.clear(body)
 
@@ -2224,6 +2305,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   var root = document.documentElement;
   if (!root.hasAttribute('data-game') || !window.Matter || !window.UI) return;
   var M = window.Matter, STEP = 1000 / 120, BASE = 1000 / 60, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  var held = false;
+  addEventListener('message', function (e) { var d = e.data; if (e.source === parent && d && d.__host === 1 && d.op === 'hold') held = d.v === true; });
   UI.game = function (sel, o) {
     o = o || {};
     var box = typeof sel === 'string' ? document.querySelector(sel) : sel, cv = document.createElement('canvas'), c = cv.getContext('2d');
@@ -2232,12 +2315,14 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     box.appendChild(cv);
     var eng = M.Engine.create({ positionIterations: 8, velocityIterations: 6 }), G = 0.001 * (o.gravity == null ? 1 : o.gravity);
     eng.gravity.y = 1; eng.gravity.scale = G;
-    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [];
+    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [], steers = [], beats = [], moves = [], sw = null;
+    g.down = false;
+    var drawn = 0;
     function fit() {
       var r = box.getBoundingClientRect(); if (!r.width || !r.height) return;
       dpr = Math.min(3, window.devicePixelRatio || 1); k = r.width / g.W; g.H = r.height / k;
       cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-      if (o.size) o.size(g);
+      drawn = 0; if (o.size) o.size(g);
     }
     new ResizeObserver(fit).observe(box); fit();
     var add = function (b) { M.Composite.add(eng.world, b); b.was = { x: b.position.x, y: b.position.y, a: b.angle }; bodies.push(b); return b; };
@@ -2264,30 +2349,83 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     g.sling = function (b, p) {
       p = Object.assign({ max: 150, power: 0.16, from: 1e9, min: 14, dots: 9, colour: 'rgba(255,255,255,.9)' }, p); var s = { b: b, p: p, id: null, vx: 0, vy: 0, pull: 0, on: true }; slings.push(s); return s;
     };
+    var spot = function (t) { return t.position || t; };
+    g.steer = function (t, p) { p = Object.assign({ axis: 'x' }, p); var s = { t: t, p: p, id: null, x: spot(t).x, y: spot(t).y }; steers.push(s); return { off: function () { steers = steers.filter(function (q) { return q !== s; }); } }; };
+    var aim = function (s, dx, dy) {
+      var p = s.p, fit1 = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }, wide = p.axis === 'x' || p.axis === 'both', high = p.axis === 'y' || p.axis === 'both';
+      if (wide) s.x = fit1(s.x + dx, p.min != null && p.axis === 'x' ? p.min : 0, p.max != null && p.axis === 'x' ? p.max : g.W);
+      if (high) s.y = fit1(s.y + dy, p.min != null && p.axis === 'y' ? p.min : g.cam, p.max != null && p.axis === 'y' ? p.max : g.cam + g.H);
+    };
+    g.every = function (sec, fn) { var b = { s: Math.max(0.02, sec), t: 0, fn: fn }; beats.push(b); return { set: function (n) { b.s = Math.max(0.02, n); }, off: function () { beats = beats.filter(function (x) { return x !== b; }); } }; };
+    g.to = function (o2, to, ms, then) {
+      moves = moves.filter(function (m) { if (m.o === o2) for (var n in to) delete m.to[n]; return m.o !== o2 || Object.keys(m.to).length; });
+      var from = {}; for (var n in to) from[n] = +o2[n] || 0; moves.push({ o: o2, to: Object.assign({}, to), from: from, t: 0, d: Math.max(1, calm.matches ? Math.min(60, ms || 160) : ms || 160) / 1000, then: then });
+    };
+    g.hits = function (a, b) {
+      var of = function (t) { var p = spot(t), q = t.position ? t.circleRadius : t.r; return q ? { x: p.x, y: p.y, r: q } : t.bounds ? { x: p.x, y: p.y, w: t.bounds.max.x - t.bounds.min.x, h: t.bounds.max.y - t.bounds.min.y } : { x: p.x, y: p.y, w: t.w || 0, h: t.h || 0 }; };
+      a = of(a); b = of(b); if (b.r && !a.r) { var z = a; a = b; b = z; }
+      if (a.r && b.r) return Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;
+      var dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      if (a.r) return Math.hypot(Math.max(0, dx - b.w / 2), Math.max(0, dy - b.h / 2)) < a.r;
+      return dx < (a.w + b.w) / 2 && dy < (a.h + b.h) / 2;
+    };
     var at = function (e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k + g.cam }; };
     cv.addEventListener('pointerdown', function (e) {
-      var m = at(e); if (o.tap) o.tap(m, g);
+      var m = at(e); g.down = true; g.finger = m; if (o.press) o.press(true, m, g);
+      if (o.swipe) sw = { id: e.pointerId, x: m.x, y: m.y - g.cam, went: '' }; else if (o.tap) o.tap(m, g);
+      steers.forEach(function (s) { if (s.id != null) return; s.id = e.pointerId; s.fx = m.x; s.fy = m.y - g.cam; s.x = spot(s.t).x; s.y = spot(s.t).y; });
+      if (o.swipe || steers.length) try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
       slings.forEach(function (s) { if (!s.on || !g.running || Math.hypot(m.x - s.b.position.x, m.y - s.b.position.y) > s.p.from) return; s.id = e.pointerId; s.x = m.x; s.y = m.y - g.cam; s.pull = 0; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } }); // a new finger takes the place of an old one
     });
     cv.addEventListener('pointermove', function (e) {
+      if (g.down) g.finger = at(e);
+      if (sw && sw.id === e.pointerId) {
+        var w = at(e), sx = w.x - sw.x, sy = w.y - g.cam - sw.y, big = Math.max(Math.abs(sx), Math.abs(sy));
+        if (big > 24 && big > 1.25 * Math.min(Math.abs(sx), Math.abs(sy))) { var way = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up'; sw.x = w.x; sw.y = w.y - g.cam; if (way !== sw.went) { sw.went = way; if (g.running) o.swipe(way, g); } }
+      }
+      steers.forEach(function (s) { if (s.id !== e.pointerId) return; var q = at(e), y = q.y - g.cam; if (g.running) aim(s, q.x - s.fx, y - s.fy); s.fx = q.x; s.fy = y; });
       slings.forEach(function (s) { if (s.id !== e.pointerId) return; var m = at(e), dx = s.x - m.x, dy = s.y - (m.y - g.cam), d = Math.hypot(dx, dy), t = Math.min(d, s.p.max), was = s.pull; s.pull = t; s.vx = d ? dx / d * t * s.p.power : 0; s.vy = d ? dy / d * t * s.p.power : 0; if (Math.floor(was / 30) !== Math.floor(t / 30)) g.buzz('light'); });
     });
-    var up = function (e) { slings.forEach(function (s) { if (s.id !== e.pointerId) return; s.id = null; var p = s.pull; s.pull = 0; if (e.type === 'pointercancel' || p < s.p.min) return; g.free(s.b, s.vx, s.vy); M.Body.setAngularVelocity(s.b, s.vx * 0.02); g.buzz('light'); if (s.p.on) s.p.on(s.vx, s.vy); }); };
+    var up = function (e) {
+      g.down = false; if (o.press) o.press(false, at(e), g);
+      if (sw && sw.id === e.pointerId) { if (!sw.went && e.type === 'pointerup' && o.tap) o.tap(at(e), g); sw = null; }
+      steers.forEach(function (s) { if (s.id === e.pointerId) s.id = null; });
+      slings.forEach(function (s) { if (s.id !== e.pointerId) return; s.id = null; var p = s.pull; s.pull = 0; if (e.type === 'pointercancel' || p < s.p.min) return; g.free(s.b, s.vx, s.vy); M.Body.setAngularVelocity(s.b, s.vx * 0.02); g.buzz('light'); if (s.p.on) s.p.on(s.vx, s.vy); }); };
+    addEventListener('keydown', function (e) {
+      if (!cv.isConnected || !g.running || document.querySelector('.ui-sheet.is-open') || /INPUT|TEXTAREA|SELECT|BUTTON/.test((document.activeElement || {}).tagName || '')) return;
+      var way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+      if (way && (o.swipe || steers.length)) { e.preventDefault(); if (o.swipe && !e.repeat) o.swipe(way, g); steers.forEach(function (s) { aim(s, way === 'left' ? -26 : way === 'right' ? 26 : 0, way === 'up' ? -26 : way === 'down' ? 26 : 0); }); }
+      if (e.key === ' ' && !e.repeat && (o.tap || o.press)) { e.preventDefault(); if (o.tap) o.tap({ x: g.W / 2, y: g.cam + g.H / 2 }, g); if (o.press) { g.down = true; o.press(true, { x: g.W / 2, y: g.cam + g.H / 2 }, g); } }
+    });
+    addEventListener('keyup', function (e) { if (e.key === ' ' && g.down && o.press) { g.down = false; o.press(false, { x: g.W / 2, y: g.cam + g.H / 2 }, g); } });
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     M.Events.on(eng, 'collisionStart', function (e) { e.pairs.forEach(function (q) { var v = q.collision.depth, a = q.bodyA, b = q.bodyB, s = Math.max(a.speed || 0, b.speed || 0); if (o.hit) o.hit(a.isStatic ? b : a, a.isStatic ? a : b, s, v); }); });
     function step() {
       bodies.forEach(function (b) { b.was.x = b.position.x; b.was.y = b.position.y; b.was.a = b.angle; });
       M.Engine.update(eng, STEP); g.time += STEP / 1000;
       lines.slice().forEach(function (t) { var b = t.b, l = t.l, y0 = b.was.y, y1 = b.position.y, down = y0 <= l.y && y1 > l.y, upw = y0 >= l.y && y1 < l.y; if (l.dir === 'up' ? !upw : l.dir === 'both' ? !(down || upw) : !down) return; var f = (l.y - y0) / ((y1 - y0) || 1), x = b.was.x + (b.position.x - b.was.x) * f; if (x > Math.min(l.x1, l.x2) && x < Math.max(l.x1, l.x2)) t.fn(b.speed); });
+      steers.forEach(function (s) {
+        var p = spot(s.t), f = 1 - Math.exp(-STEP / 1000 * 42), x = p.x + (s.x - p.x) * f, y = p.y + (s.y - p.y) * f;
+        if (!s.t.position) { if (s.p.axis !== 'y') s.t.x = x; if (s.p.axis !== 'x') s.t.y = y; } else { M.Body.setVelocity(s.t, { x: 0, y: s.p.axis === 'x' && !s.t.isStatic ? s.t.velocity.y : 0 }); M.Body.setPosition(s.t, { x: s.p.axis === 'y' ? p.x : x, y: s.p.axis === 'x' ? p.y : y }); }
+      });
+      beats.slice().forEach(function (b) { b.t += STEP / 1000; if (b.t >= b.s) { b.t -= b.s; b.fn(g); } });
       if (o.step) o.step(STEP / 1000, g);
     }
     var last = 0, left = 0;
     function frame(t) {
       requestAnimationFrame(frame);
       if (!cv.isConnected || document.hidden || document.querySelector('.ui-sheet.is-open')) { last = 0; return; }
-      var dt = last ? Math.min(50, t - last) : 16; last = t;
-      if (g.running) { left += dt; while (left >= STEP) { step(); left -= STEP; } }
+      // Something of Everything's lies over the game (Customise, the menu, the tips): it stands still, so nobody loses a go they cannot see. A page
+      // that has only just come still gets its first pictures.
+      var rest = held || !!document.querySelector('everything-tips');
+      if (rest) { last = 0; if (drawn > 2) return; }
+      drawn++;
+      var dt = rest ? 0 : last ? Math.min(50, t - last) : 16; if (!rest) last = t;
+      if (g.running && !rest) { left += dt; while (left >= STEP) { step(); left -= STEP; } }
       var f = left / STEP, s = dt / 1000;
+      var ended = [];
+      moves = moves.filter(function (m) { m.t = Math.min(m.d, m.t + s); var e = 1 - Math.pow(1 - m.t / m.d, 3); for (var n in m.to) m.o[n] = m.from[n] + (m.to[n] - m.from[n]) * e; if (m.t < m.d) return true; if (m.then) ended.push(m.then); return false; });
+      ended.forEach(function (fn) { fn(g); });
       g.cam += (camTo - g.cam) * (1 - Math.exp(-s * 7)); jolt *= Math.exp(-s * 11);
       c.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); c.clearRect(0, 0, g.W, g.H);
       c.save(); c.translate((Math.random() - 0.5) * (jolt > 0.4 ? jolt : 0), -g.cam + (Math.random() - 0.5) * (jolt > 0.4 ? jolt : 0));
@@ -2299,208 +2437,159 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       c.globalAlpha = 1; c.restore();
     }
     requestAnimationFrame(frame);
+    /* where a thumb can take hold of something, on the canvas: for the check that plays a new game once before it opens (src/lib/walk.ts) */
+    g.holds = function () { return slings.map(function (s) { return { x: s.b.position.x * k, y: (s.b.position.y - g.cam) * k }; }); };
+    UI.game.last = g;
     return g;
   };
 })();
 
 </script>
 <style>
-/* Paper cut-outs: warm card, a town far below, one orange ball. Everything that moves is drawn by the game kit. */
 html, body { height: 100%; overflow: hidden; }
-.hp { position: fixed; inset: 0; background: #f3ead9; color: #2a2320; overflow: hidden; }
-.hp-stage { position: absolute; inset: 0; }
-.hp-top { position: absolute; z-index: 2; left: 0; right: 0; top: 0; padding: calc(var(--safe-top) + 16px) 16px 0; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-.hp-top button { pointer-events: auto; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: #fffaf0; color: #2a2320; box-shadow: 0 2px 0 rgba(42, 35, 32, .14); transition: transform 160ms cubic-bezier(.34, 1.56, .64, 1); }
-.hp-top button:active { transform: scale(.9); }
-.hp-top svg { width: 22px; height: 22px; }
-.hp-best { font: 700 17px/44px var(--ui-display); color: #6d5f52; font-variant-numeric: tabular-nums; }
-.hp-best b { color: #2a2320; font-weight: 800; }
-.hp-end { position: absolute; z-index: 3; left: 20px; right: 20px; bottom: calc(var(--safe-bottom, 0px) + 28px); padding: 24px 20px 20px; border-radius: 28px; background: #fffaf0; box-shadow: 0 4px 0 rgba(42, 35, 32, .14); text-align: center; transform: translateY(130%); visibility: hidden; transition: transform 420ms cubic-bezier(.32, .72, 0, 1), visibility 0s 420ms; }
-.hp-end.on { transform: none; visibility: visible; transition: transform 420ms cubic-bezier(.32, .72, 0, 1); }
-.hp-end p { margin: 0; font: 600 17px/22px var(--ui-font); color: #6d5f52; }
-.hp-end strong { display: block; margin: 2px 0 2px; font: 800 76px/1 var(--ui-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.hp-end .ui-btn { margin-top: 18px; width: 100%; min-height: 54px; border-radius: 27px; background: #c9441f; color: #fff; font: 700 19px/1 var(--ui-display); }
-.hp-balls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 4px 16px 20px; }
-.hp-ball { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px 12px; border-radius: 22px; background: var(--surface); border: 2.5px solid transparent; font: 600 15px/18px var(--ui-font); color: var(--ink); }
-.hp-ball canvas { width: 60px; height: 60px; }
-.hp-ball.on { border-color: #c9441f; }
-.hp-ball.shut { color: var(--ink2); }
-.hp-ball.shut canvas { opacity: .32; }
-@media (prefers-reduced-motion: reduce) { .hp-end, .hp-end.on { transition: none; } }
+.pk { position: fixed; inset: 0; background: #f4f3f1; color: #21201c; overflow: hidden; }
+.pk-stage { position: absolute; inset: 0; }
+.pk-top { position: absolute; z-index: 2; left: 16px; right: 16px; top: calc(var(--safe-top) + 16px); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.pk-top button { pointer-events: auto; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: #fff; color: #21201c; }
+.pk-top svg { width: 22px; height: 22px; }
+.pk-best { font: 600 17px/44px var(--ui-font); color: #63635e; font-variant-numeric: tabular-nums; }
+.pk-end { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: calc(var(--safe-bottom, 0px) + 16px); padding: 20px; border-radius: 28px; background: #fff; text-align: center; transform: translateY(130%); visibility: hidden; transition: transform 380ms cubic-bezier(.32, .72, 0, 1), visibility 0s 380ms; }
+.pk-end.on { transform: none; visibility: visible; transition: transform 380ms cubic-bezier(.32, .72, 0, 1); }
+.pk-end p { margin: 0; font: 400 17px/22px var(--ui-font); color: #63635e; }
+.pk-end strong { display: block; font: 700 56px/64px var(--ui-font); font-variant-numeric: tabular-nums; }
+.pk-end .ui-btn { margin-top: 16px; width: 100%; min-height: 52px; background: #21201c; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pk-end, .pk-end.on { transition: none; } }
 </style>
 </head>
 <body>
-<section class="ui-screen hp" id="s-play">
-  <div class="hp-stage" id="stage"></div>
-  <div class="hp-top"><span class="hp-best" id="best" role="status"></span><button type="button" id="gear" aria-label="Settings"></button></div>
-  <div class="hp-end" id="end" aria-live="polite"><p id="e-say"></p><strong id="e-n">0</strong><p id="e-best"></p><button class="ui-btn" type="button" id="again">Play again</button></div>
+<section class="ui-screen pk" id="s-play">
+  <div class="pk-stage" id="stage"></div>
+  <div class="pk-top"><span class="pk-best" id="best" role="status"></span><button type="button" id="gear" aria-label="Settings"></button></div>
+  <div class="pk-end" id="end" aria-live="polite"><p id="e-say"></p><strong id="e-n">0</strong><p id="e-best"></p><button class="ui-btn" type="button" id="again">Play again</button></div>
 </section>
-<div class="ui-sheet" id="sh-set" hidden role="dialog" aria-label="Balls and settings">
+<div class="ui-sheet" id="sh-set" hidden role="dialog" aria-label="Settings">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-set">Close</button><h2>Your ball</h2><span style="width:60px"></span></div>
-  <div class="ui-sheet-body"><div class="hp-balls" id="balls"></div>
-    <div class="ui-pad"><div class="ui-list">
-      <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sounds</span></span><button class="ui-switch" type="button" role="switch" id="st-snd" aria-label="Sounds"></button></div>
-      <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Buzz</span></span><button class="ui-switch" type="button" role="switch" id="st-buzz" aria-label="Buzz"></button></div>
-    </div><div style="height:20px"></div></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-set">Close</button><h2>Settings</h2><span style="width:60px"></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><div class="ui-list">
+    <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sounds</span></span><button class="ui-switch" type="button" role="switch" id="st-snd" aria-label="Sounds"></button></div>
+    <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Buzz</span></span><button class="ui-switch" type="button" role="switch" id="st-buzz" aria-label="Buzz"></button></div>
+  </div><div style="height:20px"></div></div></div>
 </div>
 <script>
 (function () {
   'use strict';
-  var $ = function (i) { return document.getElementById(i); }, KEY = 'hoops:v1', INK = '#2a2320', R = 19, HW = 35;
-  var S = { ball: 'classic', snd: true, buzz: true, plays: 0 };
-  // ---- the balls: each opens at a best score, so there is always a next one ----
-  var BALLS = [
-    { id: 'classic', name: 'Classic', at: 0, a: '#ee7a33', b: '#c9531a' }, { id: 'beach', name: 'Beach', at: 10, a: '#ffffff', b: '#2f8fd0', cut: ['#e4572e', '#fff', '#f2b134', '#fff', '#2f8fd0', '#fff'] }, { id: 'melon', name: 'Melon', at: 20, a: '#4f9d5c', b: '#23633a', stripe: '#8fc77f' },
-    { id: 'tennis', name: 'Tennis', at: 35, a: '#d3e24c', b: '#a9b829', seam: '#fffef0' }, { id: 'moon', name: 'Moon', at: 50, a: '#d9d6cf', b: '#a8a49a', pit: '#bbb7ad' }, { id: 'eight', name: 'Eight', at: 75, a: '#2f2d33', b: '#141317', eight: 1 }];
-  function drawBall(c, x, y, a, r, id) {
-    var b = BALLS.filter(function (q) { return q.id === id; })[0] || BALLS[0], i;
-    c.save(); c.translate(x, y); c.save(); c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.clip(); c.fillStyle = b.a; c.fillRect(-r, -r, r * 2, r * 2); c.rotate(a);
-    c.lineWidth = r * 0.13; c.lineCap = 'round'; c.strokeStyle = INK;
-    if (b.cut) for (i = 0; i < 6; i++) { c.fillStyle = b.cut[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i * 1.0472, (i + 1) * 1.0472); c.fill(); }
-    else if (b.stripe) { c.strokeStyle = b.stripe; c.lineWidth = r * 0.24; for (i = -1; i < 2; i++) { c.beginPath(); c.moveTo(i * r * 0.62, -r); c.quadraticCurveTo(i * r * 0.62 + r * 0.24, -r * 0.4, i * r * 0.62, 0); c.quadraticCurveTo(i * r * 0.62 - r * 0.24, r * 0.4, i * r * 0.62, r); c.stroke(); } }
-    else if (b.seam) { c.strokeStyle = b.seam; c.beginPath(); c.arc(-r * 1.25, 0, r, 0, 6.3); c.stroke(); c.beginPath(); c.arc(r * 1.25, 0, r, 0, 6.3); c.stroke(); }
-    else if (b.pit) { c.fillStyle = b.pit; [[-.35, -.3, .26], [.4, .05, .2], [-.1, .5, .22], [.25, -.6, .13]].forEach(function (p) { c.beginPath(); c.arc(p[0] * r, p[1] * r, p[2] * r, 0, 6.3); c.fill(); }); }
-    else if (b.eight) { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r * 0.5, 0, 6.3); c.fill(); c.fillStyle = '#141317'; c.font = '800 ' + r * 0.8 + 'px ' + getComputedStyle(document.documentElement).getPropertyValue('--ui-display'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('8', 0, r * 0.05); }
-    else { c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.stroke(); c.beginPath(); c.arc(-r * 1.32, 0, r * 0.98, 0, 6.3); c.stroke(); c.beginPath(); c.arc(r * 1.32, 0, r * 0.98, 0, 6.3); c.stroke(); }
-    c.restore(); // the shade stays under the ball however it spins
-    c.save(); c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.clip(); c.globalAlpha = 0.24; c.fillStyle = b.b === '#141317' ? '#000' : b.b; c.beginPath(); c.rect(-r * 2, -r * 2, r * 4, r * 4); c.arc(-r * 0.22, -r * 0.26, r * 1.02, 0, 6.2832, true); c.fill(); c.restore();
-    c.lineWidth = r * 0.13; c.strokeStyle = INK; c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.stroke(); c.restore();
+  var $ = function (i) { return document.getElementById(i); }, KEY = 'pack:v1', INK = '#21201c', B = Matter.Body, POWER = 0.135;
+  var S = { snd: true, buzz: true, plays: 0 };
+  // The drawings are the ones on their own choices, sent in by the wait; by itself the page has six from the kit.
+  var GIVEN = (window.PACK && window.PACK.draw || []).slice(0, 12), ACC = window.PACK && window.PACK.acc || '#ff5a3c';
+  var DRAW = (GIVEN.length ? GIVEN : ['calendar', 'chart', 'bell', 'camera', 'pen', 'heart']).map(function () { return {}; });
+  function pictures() { // once the kit's own drawings are in the page
+    DRAW.forEach(function (d, i) {
+      var svg = GIVEN[i] || '<svg viewBox="0 0 24 24">' + document.getElementById('ui-' + ['calendar', 'chart', 'bell', 'camera', 'pen', 'heart'][i]).innerHTML + '</svg>';
+      var of = function (col) { var m = new Image(); m.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.replace(/^<svg[^>]*?(viewBox="[^"]*")[^>]*>/, function (_, v) { return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ' + v + ' fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'; }).replace(/currentColor/g, col)); return m; };
+      d.dark = of(INK); d.light = of('#ffffff');
+    });
   }
-  // ---- sounds made on the spot: a bounce, a net, a rim ----
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(pictures); }); else pictures();
+  // black or white on their colour, whichever is easier to see
+  var lum = (function (h) { var m = /^#?([0-9a-f]{6})/i.exec(h); if (!m) return 0; var f = [0, 2, 4].map(function (i) { var v = parseInt(m[1].substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return f[0] * 0.2126 + f[1] * 0.7152 + f[2] * 0.0722; })(ACC), ONACC = lum > 0.35 ? 'dark' : 'light';
   var ac = null;
   function wake() { if (!S.snd) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch (e) { ac = null; } }
-  function tone(f0, f1, d, v, type) { if (!ac || !S.snd) return; var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d); }
-  function net() { if (!ac || !S.snd) return; var n = ac.sampleRate * 0.2 | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), i; for (i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2); var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 3400; f.Q.value = 0.8; g.gain.value = 0.35; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(); }
+  function tone(f0, f1, d, v) { if (!ac || !S.snd) return; var t = ac.currentTime, o = ac.createOscillator(), a = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + d); }
   var buzz = function (h) { if (S.buzz) g.buzz(h); };
 
   // ---- the game ----
-  var g, ball, from, to, state = 'rest', score = 0, clean = 0, rim = 0, wall = 0, sling, trail = [], hint = 1, sprung = 0, reach = 0, old = [], numPop = 0;
-  // Each hoop: two rim ends, and a net that holds. Its parts turn and move together.
-  function hoop(x, y, tilt) {
-    var h = { x: x, y: y, tilt: tilt || 0, born: g.time, move: 0, kick: 0, vk: 0, solid: true, parts: [] };
-    h.parts = [g.peg(x, y, 4.5, { bounce: 0.45 }), g.peg(x, y, 4.5, { bounce: 0.45 }), g.wall(0, 0, 0.1, 44, { thick: 5, bounce: 0.1 }), g.wall(0, 0, 0.1, 44, { thick: 5, bounce: 0.1 })];
-    place(h); return h;
+  var SHAPES = [[50, 50, 14], [66, 44, 14], [48, 48, 24], [50, 50, 14], [44, 60, 14]], FULL = 10;
+  var g, ph, gone, now, sling, state = 'rest', score = 0, inside = [], round = 0, t0 = 0, bag = [], hint = 1, wait = 0;
+  // Their phone, open at the top, drawn the shape of an iPhone (402 by 874). Three walls that go where it goes, and carry what stands in it.
+  function phone(x) {
+    var h = Math.min(330, g.H * 0.5), w = h * 402 / 874 * 1.06, T = 12, y = Math.max(84, g.H * 0.17), p = { x: x, y: y, w: w, h: h, parts: [] };
+    p.parts = [g.wall(0, 0, 0.1, h, { thick: T, bounce: 0.05 }), g.wall(0, 0, 0.1, h, { thick: T, bounce: 0.05 }), g.wall(0, 0, w + T, 0, { thick: T, bounce: 0.05 })];
+    p.parts.forEach(function (b) { b.friction = 0.9; }); put(p, x, true); return p;
   }
-  function place(h) {
-    var c = Math.cos(h.tilt), s = Math.sin(h.tilt), B = Matter.Body, at = function (u, v) { return { x: h.x + u * c - v * s, y: h.y + u * s + v * c }; };
-    B.setPosition(h.parts[0], at(-HW, 0)); B.setPosition(h.parts[1], at(HW, 0)); B.setPosition(h.parts[2], at(-HW + 5, 24)); B.setPosition(h.parts[3], at(HW - 5, 24));
-    B.setAngle(h.parts[2], h.tilt + Math.PI / 2 - 0.24); B.setAngle(h.parts[3], h.tilt + Math.PI / 2 + 0.24);
+  function put(p, x, jump) {
+    [[x - p.w / 2 - 6, p.y + p.h / 2], [x + p.w / 2 + 6, p.y + p.h / 2], [x, p.y + p.h + 6]].forEach(function (q, i) { B.setPosition(p.parts[i], { x: q[0], y: q[1] }, !jump); }); p.x = x;
   }
-  function solid(h, on) { h.solid = on; h.parts.forEach(function (p) { p.collisionFilter.mask = on ? -1 : 0; }); }
-  function gone(h) { h.parts.forEach(g.clear); }
-  var rest = function (h) { return { x: h.x - Math.sin(h.tilt) * 17, y: h.y + Math.cos(h.tilt) * 17 }; };
-  function next() {
-    var n = score, side = from.x < 195 ? 1 : -1, x = side > 0 ? 235 + Math.random() * 90 : 155 - Math.random() * 90, y = from.y - (n < 2 ? 130 : 120 + Math.random() * Math.min(120, 40 + n * 5));
-    if (n > 7 && Math.random() < 0.25) x = from.x + (Math.random() - 0.5) * 50, x = Math.max(65, Math.min(325, x)), y = from.y - 210;
-    to = hoop(x, y, n > 3 && Math.random() < 0.6 ? (x > 195 ? -1 : 1) * (0.1 + Math.random() * 0.2) : 0);
-    if (n > 9 && Math.random() < 0.45) { to.move = 24 + Math.min(40, n); to.x0 = Math.max(65 + to.move, Math.min(325 - to.move, x)); to.t0 = g.time; }
-    to.gate = g.through(ball, { get x1() { return to.x - HW; }, get x2() { return to.x + HW; }, get y() { return to.y + 4; }, dir: 'down' }, function () { into(to); });
+  var home = function () { return { x: 195, y: g.H - 112 }; };
+  function piece() {
+    if (!bag.length) bag = DRAW.map(function (_, i) { return i; }).sort(function () { return Math.random() - 0.5; });
+    var s = SHAPES[Math.random() * SHAPES.length | 0], q = home(), b = g.ball(q.x, q.y, 24, { bounce: 0.05 });
+    B.setVertices(b, Matter.Bodies.rectangle(q.x, q.y, s[0], s[1], { chamfer: { radius: s[2] } }).vertices);
+    b.friction = 0.7; b.frictionStatic = 1; b.frictionAir = 0; b.s = s; b.d = bag.pop(); b.fill = (score + inside.length) % 3 === 0; b.born = g.time; b.collisionFilter.mask = 0; g.hold(b, q.x, q.y); return b;
   }
-  function into(h) {
-    if (state !== 'fly') return;
-    state = 'sink'; h.vk += 9; sprung = 0; solid(h, false); g.hold(ball); ball.go = { x: ball.position.x, y: ball.position.y, t: 0 }; from.gate && from.gate.off(); net(); buzz(h === to ? 'heavy' : 'light');
-    if (h !== to) return;
-    clean = rim ? 0 : clean + 1; var add = 1 + Math.min(4, clean) + (wall ? 1 : 0); if (rim && !wall) add = 1;
-    score += add; g.score(score); numPop = 1; tone(520 + Math.min(6, clean) * 70, 780 + Math.min(6, clean) * 90, 0.16, 0.12, 'triangle');
-    var x = Math.max(70, Math.min(320, h.x)); g.say(x, h.y - 44, '+' + add, '#c9441f'); if (clean) g.say(x, h.y - 74, clean > 1 ? 'Clean x' + clean : 'Clean', INK); else if (wall) g.say(x, h.y - 74, 'Off the wall', INK);
-    g.burst(h.x, h.y, ['#f2b134', '#e4572e', '#23395b', '#fffaf0'], clean ? 22 : 10); if (clean > 2) g.shake(5);
-    h.gate.off(); old.push(from); from.left = g.time; var was = from; from = h; setTimeout(function () { gone(was); old = old.filter(function (o) { return o !== was; }); }, 400);
-    next(); g.look(from.y - g.H * 0.66); paintBest(); sling.p.dots = Math.max(4, 9 - Math.floor(score / 8)); // less is shown the further they get
-  }
+  function next() { now = piece(); state = 'rest'; sling = g.sling(now, { max: 140, power: POWER, colour: INK, dots: score < 6 ? 9 : 6, on: function () { state = 'fly'; sling.on = false; hint = 0; now.top = false; tone(240, 420, 0.1, 0.08); } }); }
+  var sway = function () { return round === 0 && score < 2 ? 14 : Math.min(74, 26 + round * 14 + inside.length * 1.5); }, pace = function () { return Math.min(1.7, 0.95 + round * 0.12); };
   function begin() {
-    [from, to].concat(old).forEach(function (h) { if (h) { h.gate && h.gate.off(); gone(h); } }); old = [];
-    score = clean = rim = wall = 0; trail = []; state = 'rest'; g.score(0); from = hoop(110, 0, 0); solid(from, false);
-    var r = rest(from); g.hold(ball, r.x, r.y); next(); g.look(-g.H * 0.66, true); $('end').classList.remove('on'); sling.on = true; sling.p.dots = 9; paintBest();
+    inside.forEach(g.clear); if (now) g.clear(now); [ph, gone].forEach(function (p) { if (p) p.parts.forEach(g.clear); });
+    inside = []; gone = null; score = round = 0; wait = 0; g.score(0); amp = 0; t0 = 0; ph = phone(195); next(); $('end').classList.remove('on'); paintBest();
   }
-  function over() {
-    state = 'over'; sling.on = false; S.plays++; save(); buzz('heavy'); tone(220, 90, 0.35, 0.16, 'triangle');
-    var top = g.best(), got = BALLS.filter(function (b) { return b.at && b.at <= top && b.at > (S.seen || 0); })[0]; S.seen = Math.max(S.seen || 0, top); save();
-    $('e-say').textContent = got ? 'New ball: ' + got.name : score && score >= top ? 'Your best yet' : 'Points'; $('e-n').textContent = score;
-    var nx = BALLS.filter(function (b) { return b.at > top; })[0]; $('e-best').textContent = 'Best ' + top + (nx ? '. ' + nx.name + ' ball at ' + nx.at : ''); $('end').classList.add('on');
+  function landed() {
+    inside.push(now); now.y0 = now.position.y; score++; g.score(score); paintBest(); buzz('light'); tone(420 + inside.length * 34, 560 + inside.length * 44, 0.14, 0.12); g.say(ph.x, ph.y - 18, String(score), INK);
+    if (inside.length >= FULL) { state = 'full'; wait = 0.55; buzz('heavy'); g.burst(ph.x, ph.y, [ACC, INK, '#ffffff'], 26); g.say(195, ph.y - 52, 'Full', INK); } else next();
   }
-  function paintBest() { $('best').innerHTML = g.best() ? 'Best <b>' + g.best() + '</b>' : ''; }
+  function over(b) {
+    if (state === 'over') return; state = 'over'; sling.on = false; S.plays++; save(); buzz('heavy'); tone(220, 90, 0.35, 0.16);
+    $('e-say').textContent = score && score >= g.best() ? 'Your best yet' : 'Packed'; $('e-n').textContent = score; $('e-best').textContent = 'Best ' + g.best(); $('end').classList.add('on');
+  }
+  function paintBest() { $('best').innerHTML = g.best() ? 'Best ' + g.best() : ''; }
   function save() { UI.store.set(KEY, S); }
 
+  var amp = 0, still = 0;
+  function step(dt) {
+    if (state !== 'over' && state !== 'full') { amp += (sway() - amp) * Math.min(1, dt * 1.2); t0 += dt * pace(); put(ph, 195 + Math.sin(t0) * amp); }
+    if (state === 'full' && (wait -= dt) < 0) { // a full one goes off to the side with all that is in it, and the next comes in empty
+      var dx = Math.min(16, (0.1 - wait) * 26); put(ph, ph.x + dx); inside.forEach(function (b) { B.setVelocity(b, { x: 0, y: 0 }); B.setPosition(b, { x: b.position.x + dx, y: b.position.y }); });
+      if (ph.x > 390 + ph.w) { inside.forEach(g.clear); ph.parts.forEach(g.clear); inside = []; round++; ph = phone(195); ph.born = g.time; amp = 0; t0 = 0; next(); }
+      return;
+    }
+    if (state === 'fly') {
+      var p = now.position;
+      if (!now.top && p.y < ph.y - 6 && now.velocity.y > 0) { now.top = true; now.collisionFilter.mask = -1; still = 0; } // on its way up it is in front of the phone
+      if (now.top) {
+        var home2 = Math.abs(p.x - ph.x) < ph.w / 2 && p.y > ph.y - 8; // in, once it lies still between the sides
+        still = home2 && Math.abs(now.velocity.y) < 0.5 ? still + dt : 0; if (still > 0.16) landed();
+      }
+    }
+    var low = ph.y + ph.h + 40; if (state !== 'over') { if (state === 'fly' && now.position.y > g.H + 40) over(now); inside.forEach(function (b) { if (b.position.y > low) over(b); }); }
+  }
   // ---- drawing ----
-  function town(c) { // three layers of paper town, each slower than the one in front
-    var H = g.H, cam = g.cam, L = [['#eadbc2', 0.10, 250, [60, 38, 52, 74, 44, 58, 80, 40]], ['#dcc7a6', 0.2, 170, [48, 70, 36, 58, 42, 66, 52, 44]], ['#c9ae88', 0.34, 96, [66, 40, 58, 34, 62, 50, 44, 60]]];
-    var up = -(cam + H * 0.66);
-    c.fillStyle = '#f7cf86'; c.beginPath(); c.arc(300, cam + H - 330 + up * 0.07, 62, 0, 6.3); c.fill();
-    [[40, 210, 1], [250, 420, .8], [120, 640, 1.1], [300, 860, .9]].forEach(function (q, i) { var y = cam + ((q[1] * 0.62 + up * 0.28) % (H + 260)) - 120, x = q[0] + Math.sin(g.time * 0.15 + i) * 14, s = q[2]; c.fillStyle = '#fffaf0'; c.beginPath(); c.arc(x, y, 17 * s, 0, 6.3); c.arc(x + 22 * s, y - 9 * s, 23 * s, 0, 6.3); c.arc(x + 48 * s, y, 18 * s, 0, 6.3); c.fill(); c.fillRect(x, y, 48 * s, 17.5 * s); });
-    L.forEach(function (l, k) { var y = cam + H - l[2] + up * l[1], x = -10 - k * 14; if (y > cam + H) return; c.fillStyle = l[0]; for (var i = 0; x < 400; i++) { var w = l[3][i % 8], h = 30 + (i * 37 + k * 23) % 70; c.fillRect(x, y - h, w + 0.6, H + h); if ((i + k) % 3 === 0) { c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w / 2, y - h - 22); c.lineTo(x + w, y - h); c.fill(); } x += w; } });
+  function tile(c, b, x, y, a, s) {
+    var w = b.s[0], h = b.s[1], r = b.s[2]; c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, r); c.fillStyle = b.fill ? ACC : '#ffffff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+    var i = DRAW[b.d][b.fill ? ONACC : 'dark']; if (i && i.complete && i.naturalWidth) c.drawImage(i, -14, -14, 28, 28); c.restore();
   }
-  function netOf(h, pull) { // six strings, held at the rim and gathered at the foot; it swings and stretches
-    var d = 46 + h.kick * 1.5 + pull, foot = 0.56 - Math.min(0.1, pull / 400), P = [], i, j;
-    for (j = 0; j <= 3; j++) { P.push([]); for (i = 0; i <= 5; i++) { var v = j / 3, w = HW * (1 - (1 - foot) * Math.pow(v, 0.8)); P[j].push([(-1 + 2 * i / 5) * w * 0.96, d * v + 5 * (1 - v) * (1 - Math.pow(-1 + 2 * i / 5, 2))]); } } return P;
-  }
-  function strings(c, h, pull, front) {
-    var P = netOf(h, pull), i, j; c.lineWidth = 2.4; c.strokeStyle = front ? '#fffdf6' : 'rgba(255,253,246,.55)'; c.lineJoin = 'round'; c.beginPath();
-    for (j = 0; j < 3; j++) for (i = 0; i <= 5; i++) { if (i + 1 <= 5) { c.moveTo(P[j][i][0], P[j][i][1]); c.lineTo(P[j + 1][i + 1][0], P[j + 1][i + 1][1]); } if (i - 1 >= 0) { c.moveTo(P[j][i][0], P[j][i][1]); c.lineTo(P[j + 1][i - 1][0], P[j + 1][i - 1][1]); } }
-    c.stroke(); c.beginPath(); P[3].forEach(function (p, k) { k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke();
-  }
-  function drawHoop(c, h, front, pull) {
-    var t = Math.min(1, (g.time - h.born) / 0.32), s = h.left ? Math.max(0, 1 - (g.time - h.left) / 0.3) : t < 1 ? 1 - Math.pow(1 - t, 3) * Math.cos(t * 5) : 1; if (s <= 0) return;
-    c.save(); c.translate(h.x, h.y); c.rotate(h.tilt); c.scale(s, s); var col = h === from || h.left ? '#b8a68c' : '#e4572e';
-    if (!front) { c.fillStyle = 'rgba(35,57,91,.12)'; var P = netOf(h, pull); c.beginPath(); c.moveTo(-HW, 0); P.forEach(function (r) { c.lineTo(r[0][0], r[0][1]); }); P.slice().reverse().forEach(function (r) { c.lineTo(r[5][0], r[5][1]); }); c.fill(); }
-    if (front) strings(c, h, pull, true);
-    c.lineWidth = 11; c.lineCap = 'round'; c.strokeStyle = INK; c.beginPath(); c.ellipse(0, 0, HW, 9, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); c.stroke();
-    c.lineWidth = 6.5; c.strokeStyle = col; c.beginPath(); c.ellipse(0, 0, HW, 9, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); c.stroke(); c.restore();
+  function shell(c, p, front) {
+    var s = p.born ? Math.min(1, (g.time - p.born) / 0.3) : 1, x = g.at(p.parts[2]).x - p.w / 2, y = p.y - (1 - s) * (p.y + p.h) * (1 - s), R = p.w * 0.17;
+    if (!front) { c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(x - 6, y, p.w + 12, p.h + 6, [0, 0, R, R]); c.fill(); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(x + p.w * 0.33, y + p.h - 7); c.lineTo(x + p.w * 0.67, y + p.h - 7); c.stroke(); return; }
+    c.lineWidth = 9; c.lineCap = 'round'; c.strokeStyle = INK; c.beginPath(); c.moveTo(x - 4.5, y); c.lineTo(x - 4.5, y + p.h - R); c.quadraticCurveTo(x - 4.5, y + p.h + 4.5, x + R, y + p.h + 4.5); c.lineTo(x + p.w - R, y + p.h + 4.5); c.quadraticCurveTo(x + p.w + 4.5, y + p.h + 4.5, x + p.w + 4.5, y + p.h - R); c.lineTo(x + p.w + 4.5, y); c.stroke();
+    // what makes it a phone and not a cup: its buttons on both sides, and the line at the foot of its screen
+    c.lineWidth = 4; c.beginPath(); [[-11, 0.2, 0.25], [-11, 0.31, 0.39], [-11, 0.42, 0.5], [p.w + 11, 0.32, 0.46]].forEach(function (q) { c.moveTo(x + q[0], y + p.h * q[1]); c.lineTo(x + q[0], y + p.h * q[2]); }); c.stroke();
   }
   function draw(c) {
-    town(c);
-    if (state !== 'over') { c.fillStyle = 'rgba(42,35,32,.16)'; c.textAlign = 'center'; c.textBaseline = 'middle'; numPop *= 0.9; c.font = '800 ' + (120 * (1 + numPop * 0.14)) + 'px ' + getComputedStyle(document.documentElement).getPropertyValue('--ui-display'); c.fillText(score, 195, g.cam + Math.max(150, g.H * 0.24)); c.textBaseline = 'alphabetic'; }
-    var all = old.concat([from, to]), p = g.at(ball), pull = sling.id != null ? sling.pull * 0.16 : 0;
-    all.forEach(function (h) { drawHoop(c, h, false, h === from ? pull : 0); });
-    if (state === 'fly') { trail.push([p.x, p.y]); if (trail.length > 16) trail.shift(); } else trail.shift();
-    trail.forEach(function (t, i) { c.globalAlpha = 0.05 + i / trail.length * (clean > 1 ? 0.4 : 0.16); c.fillStyle = clean > 1 ? (i % 2 ? '#f2b134' : '#e4572e') : '#fffaf0'; c.beginPath(); c.arc(t[0], t[1], R * (0.3 + 0.62 * i / trail.length), 0, 6.3); c.fill(); }); c.globalAlpha = 1;
-    drawBall(c, p.x, p.y + pull * 0.7, p.a, R, S.ball);
-    all.forEach(function (h) { drawHoop(c, h, true, h === from ? pull : 0); });
-    if (hint > 0 && !score && state === 'rest' && !S.plays) { hint = sling.id != null ? Math.max(0, hint - 0.08) : hint; lesson(c); }
+    if (!ph) return; shell(c, ph, false);
+    inside.forEach(function (b) { var q = g.at(b); tile(c, b, q.x, q.y, q.a, 1); });
+    if (state === 'fly' && now.top) { var q = g.at(now); tile(c, now, q.x, q.y, q.a, 1); }
+    shell(c, ph, true);
+    if (state === 'rest' || (state === 'fly' && !now.top)) { var z = g.at(now), k = sling.id != null ? Math.min(1, sling.pull / 140) : 0, e = Math.min(1, (g.time - now.born) / 0.18); tile(c, now, z.x - sling.vx / POWER * 0.18 * k, z.y - sling.vy / POWER * 0.18 * k, z.a, 0.7 + 0.3 * (1 - Math.pow(1 - e, 3))); }
+    if (hint > 0 && !S.plays && state === 'rest') { if (sling.id != null) hint = Math.max(0, hint - 0.08); lesson(c); }
   }
-  // the first go shows itself: a finger pulls, the dots show the way, until they have done it once
-  function lesson(c) {
-    var t = (g.time % 2.2) / 2.2, k = t < 0.6 ? 1 - Math.pow(1 - t / 0.6, 3) : 1, a = (t > 0.85 ? (1 - t) / 0.15 : 1) * hint, x = from.x - 44 * k, y = from.y + 60 + 78 * k;
-    var w = aim(); c.globalAlpha = a * k; c.fillStyle = '#e4572e'; g.path(ball, w[0], w[1], 8).forEach(function (m, i) { c.beginPath(); c.arc(m[0], m[1], 5 - i * 0.3, 0, 6.3); c.fill(); });
-    c.globalAlpha = a; c.fillStyle = '#fffaf0'; c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.arc(x, y, 17, 0, 6.3); c.fill(); c.stroke(); c.globalAlpha = hint; c.fillStyle = INK; c.font = '700 19px ' + getComputedStyle(document.documentElement).getPropertyValue('--ui-display'); c.textAlign = 'center'; c.fillText('Pull back, then let go', 195, from.y + 190); c.globalAlpha = 1;
+  function lesson(c) { // the first go shows itself, until they have done it once
+    var t = (g.time % 2.2) / 2.2, k = t < 0.6 ? 1 - Math.pow(1 - t / 0.6, 3) : 1, a = (t > 0.85 ? (1 - t) / 0.15 : 1) * hint, q = home(); c.globalAlpha = a; c.fillStyle = '#ffffff'; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(q.x, q.y + 12 + 58 * k, 15, 0, 6.3); c.fill(); c.stroke();
+    c.globalAlpha = hint; c.fillStyle = INK; c.font = '600 17px ' + getComputedStyle(document.documentElement).getPropertyValue('--ui-font'); c.textAlign = 'center'; c.fillText('Pull back, then let go', 195, q.y - 52); c.globalAlpha = 1;
   }
-  // a throw that goes in: tried on the same sums the ball flies by (the lesson's dots, and the check that every hoop can be reached)
-  function aim(again) {
-    if (aim.k === to.born && !again) return aim.v; var bx = ball.position.x, by = ball.position.y, best = [6, -13], miss = 1e9, vy, n;
-    for (vy = -9; vy > -17; vy -= 0.5) { var P = g.path({ position: { x: 0, y: 0 } }, 0, vy, 40); for (n = 1; n < P.length; n++) if (P[n - 1][1] < to.y - by && P[n][1] >= to.y - by && P[n][1] > P[n - 1][1]) { var vx = (to.x - bx) / ((n + 1) * 7 / 2); var top = Math.min.apply(null, P.map(function (q) { return q[1]; })) + by, m = Math.abs(to.y - 70 - top); if (m < miss) { miss = m; best = [vx, vy]; } break; } }
-    aim.k = to.born; aim.v = best; return best;
+  g = UI.game('#stage', { gravity: 1.15, name: 'pack', says: 'A phone that sways, open at the top. Pull a piece back and let go to drop it in.', step: step, draw: draw, ready: paintBest, size: function () { if (ph && state !== 'over') begin(); } });
+  // a throw that goes in: the dots the player sees, over the rim and down where the phone will be
+  function aim() {
+    var best = null, miss = 1e9, vy, vx; for (vy = -14; vy >= -18.9; vy -= 0.35) for (vx = -4; vx <= 4; vx += 0.25) { if (Math.hypot(vx, vy) > 140 * POWER) continue; var P = g.path(now, vx, vy, 24), n; for (n = 1; n < P.length; n++) if (P[n][1] > P[n - 1][1] && P[n][1] > ph.y && P[n - 1][1] <= ph.y) { var at = 195 + Math.sin(t0 + pace() * (n + 1) * 7 / 120) * amp, m = Math.abs(P[n][0] - at) + (-18.9 - vy) * -0.4; if (m < miss) { miss = m; best = [vx, vy]; } break; } } return best;
   }
-  function step(dt) {
-    var all = old.concat([from, to]);
-    all.forEach(function (h) { h.vk += (-h.kick * 260 - h.vk * 9) * dt; h.kick += h.vk * dt * 9; if (h.move && h === to) { h.x = h.x0 + Math.sin((g.time - h.t0) * 1.5) * h.move; place(h); } });
-    if (state === 'sink') { var r = rest(from), q = ball.go; q.t += dt; var k = 1 - Math.pow(1 - Math.min(1, q.t / 0.2), 3); g.hold(ball, q.x + (r.x - q.x) * k, q.y + (r.y - q.y) * k); if (k >= 1) { state = 'rest'; rim = wall = 0; from.tilt0 = from.tilt; } }
-    if (state === 'rest') { var a = sling.id != null && sling.pull > 14 ? Math.max(-0.5, Math.min(0.5, Math.atan2(sling.vx, -sling.vy) * 0.6)) : 0; from.tilt += (a - from.tilt) * Math.min(1, dt * 14); place(from); var z = rest(from); g.hold(ball, z.x, z.y); }
-    if (state === 'fly') {
-      if (!from.solid && (ball.position.y < from.y - 40 || Math.abs(ball.position.x - from.x) > HW + R + 6)) { solid(from, true); var h0 = from; from.gate = g.through(ball, { x1: from.x - HW, x2: from.x + HW, y: from.y + 4, dir: 'down' }, function () { if (h0 === from) into(from); }); }
-      if (ball.position.y > from.y + g.H * 0.42) over();
-    }
-  }
-  function hit(a, b, v) {
-    if (state !== 'fly') return; if (b.isSide) { if (v > 2) { wall = 1; tone(150, 80, 0.09, 0.2); buzz('light'); g.burst(ball.position.x < 195 ? 2 : 388, ball.position.y, '#fffaf0', 6); } } else if (to.parts.indexOf(b) >= 0 || from.parts.indexOf(b) >= 0) { if (to.parts.indexOf(b) >= 0 && ball.position.y < to.y + 6) rim = 1; if (v > 1.5) { tone(330, 210, 0.12, 0.13, 'triangle'); buzz('light'); } }
-  }
-  g = UI.game('#stage', { gravity: 1.15, name: 'hoops', says: 'A ball in a hoop. Pull back and let go to throw it into the next one up.', step: step, draw: draw, hit: hit, ready: paintBest, size: function (q) { if (from) q.look(from.y - q.H * 0.66, true); } });
-  ball = g.ball(110, 0, R, { bounce: 0.62 });
-  [-3, 393].forEach(function (x) { g.wall(x, -1e5, x, 3000, { thick: 6, bounce: 0.75 }).isSide = true; });
-  sling = g.sling(ball, { max: 140, power: 0.122, colour: '#e4572e', on: function () { state = 'fly'; hint = 0; trail = []; tone(240, 420, 0.1, 0.08); } });
   begin();
   $('stage').addEventListener('pointerdown', wake);
   $('again').onclick = function () { wake(); begin(); };
-  $('gear').innerHTML = UI.icon('settings'); $('gear').onclick = function () { paintBalls(); UI.sheet('sh-set'); };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
-  function paintBalls() {
-    var top = g.best(); $('balls').innerHTML = BALLS.map(function (b) { var ok = top >= b.at; return '<button type="button" class="hp-ball' + (S.ball === b.id ? ' on' : '') + (ok ? '' : ' shut') + '" data-b="' + b.id + '" aria-pressed="' + (S.ball === b.id) + '"><canvas width="180" height="180"></canvas>' + (ok ? b.name : 'At ' + b.at) + '</button>'; }).join('');
-    Array.prototype.forEach.call($('balls').children, function (el) { var c = el.querySelector('canvas').getContext('2d'); c.scale(3, 3); drawBall(c, 30, 30, 0.3, 26, el.dataset.b); el.onclick = function () { var b = BALLS.filter(function (q) { return q.id === el.dataset.b; })[0]; if (g.best() < b.at) { UI.toast(b.name + ' opens when your best is ' + b.at); return; } S.ball = b.id; save(); paintBalls(); }; });
-    UI.sw($('st-snd'), S.snd); UI.sw($('st-buzz'), S.buzz);
-  }
-  $('st-snd').onclick = function () { S.snd = !S.snd; UI.sw(this, S.snd); save(); if (S.snd) { wake(); tone(520, 780, 0.16, 0.12, 'triangle'); } };
+  $('gear').innerHTML = UI.icon('settings'); $('gear').onclick = function () { UI.sw($('st-snd'), S.snd); UI.sw($('st-buzz'), S.buzz); UI.sheet('sh-set'); };
+  document.querySelector('[data-close]').onclick = function () { UI.close('sh-set'); };
+  $('st-snd').onclick = function () { S.snd = !S.snd; UI.sw(this, S.snd); save(); if (S.snd) { wake(); tone(520, 780, 0.16, 0.12); } };
   $('st-buzz').onclick = function () { S.buzz = !S.buzz; UI.sw(this, S.buzz); save(); if (S.buzz) buzz('heavy'); };
   UI.store.get(KEY).then(function (v) { if (v) S = Object.assign(S, v); }, function () {});
-  window.__hoops = { g: g, aim: function () { return aim(true); }, at: function () { return { state: state, score: score, clean: clean, rim: rim, ball: { x: ball.position.x, y: ball.position.y }, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y, tilt: to.tilt, move: to.move } }; } };
+  window.__pack = { g: g, power: POWER, aim: aim, at: function () { return { state: state, score: score, round: round, inside: inside.length, piece: { x: now.position.x, y: now.position.y }, phone: { x: ph.x, y: ph.y, w: ph.w, h: ph.h, amp: amp } }; } };
 })();
 </script>
 </body>

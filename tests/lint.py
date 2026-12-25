@@ -14,7 +14,7 @@ import glob, os, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NEW = ['gradient_text', 'glow', 'pulse_dot', 'loop_text', 'gradient_hero', 'no_picture', 'bare_empty', 'shouty', 'greeting', 'hype', 'caps_labels', 'edge_text', 'text_on_drawing']
+NEW = ['gradient_text', 'glow', 'pulse_dot', 'loop_text', 'gradient_hero', 'no_picture', 'bare_empty', 'shouty', 'greeting', 'hype', 'caps_labels', 'edge_text', 'text_on_drawing', 'lost_drawing']
 GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'budget', 'meals', 'periods', 'todo']
 # The small faults real apps never have (18 December 2026, Julian on the journal's tab bar): each must be found on a page made
 # of them (tests/lint/fussy.html), and none of them on the hand-made apps.
@@ -88,7 +88,8 @@ with sync_playwright() as p:
         elif name == 'noughts.html':
             if 'on an empty shelf' not in nil or nil.count('"') != 2: problems.append('a big 0 before the first entry should be reported once, and never a counter, a clock or a score: ' + (nil[:160] or 'nothing said'))
         else:
-            if nil: problems.append(f'{name}: opens on a nought, or is wrongly said to: ' + nil[:120])
+            # nor a nought: just after midnight a day in the examples holds nothing yet (25 December 2026, the baby app at 00:40)
+            if nil and not name.endswith('-demo.html'): problems.append(f'{name}: opens on a nought, or is wrongly said to: ' + nil[:120])
             # a page with example content is past its first open, so the first open's own rules (a picture on the first
             # screen, a drawing with an empty part) are left to the empty page
             wrong = [i for i in NEW + FUSSY if i in got and not (name.endswith('-demo.html') and i in ('no_picture', 'bare_empty'))]

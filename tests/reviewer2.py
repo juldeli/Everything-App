@@ -65,8 +65,8 @@ LOOK = r"""(words) => { const out = { words: '', controls: [], small: [], unname
   const W = innerWidth, H = innerHeight, vis = (e) => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 1 || r.right < 1 || r.top > H - 1 || r.left > W - 1) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
   const hit = (e, x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return null; const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t) || (t.closest && t.closest('label') && t.closest('label').contains(e))); };
   const seen = (e) => { const r = e.getBoundingClientRect(); for (const [a, b] of [[.5, .5], [.25, .5], [.75, .5], [.5, .25], [.5, .75]]) if (hit(e, r.left + r.width * a, r.top + r.height * b)) return true; return false; };
-  // Where a finger lands on it, walked outwards from its middle: what makes a button bigger than it is drawn is counted.
-  const room = (e) => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; const go = (dx, dy) => { let n = 0; while (n < 60 && hit(e, x + dx * (n + 1), y + dy * (n + 1))) n++; return n; }; return [go(-1, 0) + go(1, 0) + 1, go(0, -1) + go(0, 1) + 1]; };
+  // Where a finger lands on it, walked outwards from its middle (or, where a sheet lies over that, from a part that can be seen): what makes a button bigger than it is drawn is counted.
+  const room = (e) => { const r = e.getBoundingClientRect(), at = [[.5, .5], [.5, .25], [.25, .5], [.75, .5], [.5, .75]].find(([a, b]) => hit(e, r.left + r.width * a, r.top + r.height * b)) || [.5, .5], x = r.left + r.width * at[0], y = r.top + r.height * at[1]; const go = (dx, dy) => { let n = 0; while (n < 60 && hit(e, x + dx * (n + 1), y + dy * (n + 1))) n++; return n; }; return [go(-1, 0) + go(1, 0) + 1, go(0, -1) + go(0, 1) + 1]; };
   const nameOf = (e) => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map((i) => (document.getElementById(i) || {}).textContent || '').join(' ').trim() || (e.labels && [...e.labels].map((l) => l.textContent).join(' ').trim()) || (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' ? e.placeholder : '') || e.innerText || e.title || (e.querySelector && [...e.querySelectorAll('img[alt],[aria-label]')].map((i) => i.alt || i.getAttribute('aria-label')).join(' ')) || '').replace(/\s+/g, ' ').trim();
   for (const e of document.querySelectorAll('button, a[href], input, textarea, select, [role=button], [role=switch], [role=tab], [role=radio], [role=slider]')) {
     if (e.type === 'hidden' || e.type === 'file' || e.closest('[aria-hidden=true], [inert]') || !vis(e) || !seen(e)) continue;
@@ -407,7 +407,8 @@ def w5_nosignal(k):
     w.tap('Home')
     k.stop('library')
     k.must(not w.has('Make me a'), 'the library offers to make an app with no signal, and does not say that it cannot', 'library')
-    w.tap('Add an app')
+    if w.has('.p2-share', 1500): w.tap('No thanks')  # the question about sharing comes over the library once
+    w.tap('Add an app', '#app')
     k.stop('add-an-app')
     # The signal comes back while they look: the way to make one is there without closing anything.
     w.page.evaluate("location.hash = '#/start'")
@@ -657,9 +658,9 @@ def w5_change(k):
     w.app()
     w.signal(False)
     w.tap('Customise')
-    w.page.fill('.k-sheet textarea', 'make the words green')
+    w.page.fill('.cu-sheet textarea', 'make the words green')
     k.stop('change-typed')
-    w.tap('Change it')
+    w.tap(None, '.cu-go.is-on')
     w.wait(4000)
     k.stop('change')
     until(lambda: w.where() == 'lost', 60000)
@@ -667,6 +668,7 @@ def w5_change(k):
     print('    it says: ' + w.text('.k-empty')[:300], flush=True)
     w.page.evaluate("location.hash = '#/t/oldapp1'")
     w.app()
+    w.tap('Close')  # Customise is still open, with what they asked for in its box
     w.tap('Settings')
     w.tap('Report this app')
     w.tap('It does not work properly', wait=1500)
@@ -1040,12 +1042,14 @@ def w8_switches(k):
     w = k.phone()
     w.grow()
     w.tap('You and settings')
-    for name in ('Share how I use it', 'Sounds'): w.tap(name)
+    on = lambda n: w.page.get_by_role('switch', name=n).get_attribute('aria-checked')
+    for name in ('Share how I use it', 'Sounds'):
+        if on(name) == 'false': w.tap(name)  # sharing starts off since 0.92: on first, so that turning it off is what is tested
+        w.tap(name)
     w.reopen()
     w.wait(600)
     w.tap('You and settings')
     k.stop('off-and-reopened')
-    on = lambda n: w.page.get_by_role('switch', name=n).get_attribute('aria-checked')
     k.must(on('Share how I use it') == 'false' and on('Sounds') == 'false', 'a switch that was turned off is on again after the app was closed')
     w.tap('AI permission')
     k.stop('ai-question')

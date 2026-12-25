@@ -537,6 +537,174 @@
   };
   async function shoot(c, f) { let p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p || typeof p.thumb !== 'string') return; add(c, blank(c, { [f]: p.thumb }), 'Photo added'); }
 
+  /* ================================================================== the finished designs (25 December 2026; src/lib/designs.ts) */
+  // Each part is the same for everybody who has that design; only the words, the photos and what is kept are theirs. Its sizes are measured
+  // from one published app (designs.css). Nothing here is drawn or placed by an AI.
+  const G = P.design, D = {};
+  const ph = (n, fill) => { const p = G && G.icons[n]; return p ? '<svg class="dg-i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + p[fill ? 1 : 0] + '"/></svg>' : ''; };
+  const pic = (x) => { const v = x && x.r.photo; return typeof v === 'string' && /^data:image\//.test(v) ? v : ''; };
+  // With no photo there is the app's own icon on its own pale colour: never a letter, never something drawn for it.
+  const img = (x, c) => (pic(x) ? '<img class="' + c + '" alt="" src="' + esc(pic(x)) + '">' : '<span class="' + c + ' dg-nopic">' + ph(G.icon, true) + '</span>');
+  const things = () => (P.keep.things ? cx.all('things') : []), nameOf = (x) => esc(C.titleOf(x, cx));
+  const by = (x) => { const s = x.r.t && C.ymd(new Date(x.r.t)); return C.isDay(s) ? s : S.born; };
+  // One job of one thing: when it was done last, when it is next, and how far along that it is.
+  function jobOf(x, i) {
+    const j = G.jobs[i], every = Math.max(1, Math.round(+x.r['every' + (i + 1)] || j.every)); let last = 0, ago = 0;
+    for (const r of S.e.done || []) if (r.thing === x.id && r.job === j.do && r.on > last) last = r.on;
+    const day = last ? C.ymd(new Date(last)) : null, due = day ? C.addDays(day, every) : by(x), left = C.dayNum(due) - C.dayNum(cx.today); if (day) ago = C.dayNum(cx.today) - C.dayNum(day);
+    return { x: x, i: i, j: j, every: every, day: day, due: due, left: left, ago: ago, share: day ? Math.max(0, Math.min(1, ago / every)) : 1 };
+  }
+  const jobsOf = (x) => (G.jobs || []).map((j, i) => jobOf(x, i)), allJobs = (l) => l.flatMap(jobsOf).sort((a, b) => a.left - b.left);
+  const days = (n) => n + (n === 1 ? ' day' : ' days');
+  const when = (n) => (n < 0 ? days(-n) + ' late' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + days(n));
+  const whenDay = (q) => (q.left < 2 ? when(q.left) : q.left < 7 ? C.dayDate(q.due).toLocaleDateString('en-GB', { weekday: 'long' }) : C.dayDate(q.due).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }));
+  const doneNow = (q) => (S.e.done || []).filter((r) => r.thing === q.x.id && r.job === q.j.do && C.ymd(new Date(r.on)) === cx.today);
+  function doJob(q) {
+    const had = doneNow(q); buzz();
+    if (had.length) return change('Not done', () => { S.e.done = S.e.done.filter((r) => !had.includes(r)); });
+    change(C.titleOf(q.x, cx) + ': ' + q.j.done.toLowerCase(), () => { S.e.done.push({ id: uid(), t: Date.now(), thing: q.x.id, job: q.j.do, on: Date.now() }); });
+  }
+  const none1 = (k) => '<div class="dg-none">' + ph(G.icon) + '<b>' + esc(G.words.empty) + '</b><p>' + esc(G.words.hint) + '</p><button type="button" class="dg-go"' + on(k + '.first', () => (G.id === 'shelf' ? add('loans', blank('loans', {})) : form('things', null, blank('things', {})))) + '>' + esc(G.id === 'shelf' ? G.words.lend : 'Add ' + aAn(G.words.one)) + '</button></div>';
+  const dateOf = (x) => (C.isDay(x.r.on) ? x.r.on : null), dateWords = (d) => { const n = C.dayNum(d) - C.dayNum(cx.today); return G.words.ahead ? when(n) : n === 0 ? 'Today' : n === -1 ? 'Yesterday' : C.dayDate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
+  const next = (x) => { const q = allJobs([x])[0]; return q ? q : null; };
+  const lineOf = (x) => { const q = next(x), p = x.r.place, d = dateOf(x); return [p ? esc(p) : '', q ? esc(q.left > 1 ? whenDay(q) : 'every ' + (q.every === 1 ? 'day' : days(q.every))) : d ? esc(dateWords(d)) : ''].filter(Boolean).join(', '); };
+
+  // Another view of the same screen comes in from the side it is on, as the kit's own panes do.
+  const slide = (id, to) => { const b = $('s-' + id).querySelector('[data-part="body"]'); if (b && b.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{ transform: 'translateX(' + 28 * to + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+  D.gallery = (k) => {
+    const l = things(); if (!l.length) return none1(k);
+    const vs = G.views.map((n, i) => [n, i]).filter((v) => v[0]), v = vs.some((q) => q[1] === U.gview) ? U.gview : vs[0][1], go = (n) => { const to = n > v ? 1 : -1; U.gview = n; U.gplace = null; paint(); slide('all', to); };
+    let h = '<div class="dg-seg" role="tablist">' + vs.map((q) => '<button type="button" role="tab" class="' + (q[1] === v ? 'on' : '') + '" aria-selected="' + (q[1] === v) + '"' + on(k + '.v' + q[1], () => go(q[1])) + '>' + esc(q[0]) + '</button>').join('') + '</div>';
+    const m = new Map(); l.forEach((x) => { const p = x.r.place || ''; if (!m.has(p)) m.set(p, []); m.get(p).push(x); });
+    const opts = P.keep.things.map.place ? P.keep.things.map.place.opts || [] : [], at = (p) => (p === '' ? 1e3 : opts.includes(p) ? opts.indexOf(p) : 500), ps = Array.from(m.keys()).sort((a, b) => at(a) - at(b));
+    const count = (n) => n + ' ' + (n === 1 ? G.words.one : G.words.many);
+    h += '<span class="dg-tot">' + esc(count(l.length)) + '</span>';
+    if (v === 0) return h + ps.map((p) => {
+      const xs = m.get(p), shots = xs.slice().sort((a, b) => !!pic(b) - !!pic(a)).slice(0, 4), due = allJobs(xs).filter((q) => q.left <= 0), one = due.length && due.every((q) => q.i === due[0].i), dd = xs.map(dateOf).filter(Boolean).sort(), d = dd[dd.length - 1];
+      return '<button type="button" class="dg-r" data-k="' + esc(p || '-') + '"' + on(k + '.p.' + p, () => { U.gview = 1; U.gplace = p; paint(); const s = $('s-all').querySelector('.ui-scroll'); if (s) s.scrollTop = 0; }) + '><span class="dg-m n' + shots.length + '">' + shots.map((x) => img(x, 'dg-ph')).join('') + '</span><span class="dg-t"><span><b>' + esc(p || 'Somewhere else') + '</b><small>' + esc(count(xs.length) + (d ? ', ' + (G.words.ahead ? '' : 'last ') + dateWords(d).toLowerCase().replace(/ (january|february|march|april|may|june|july|august|september|october|november|december)$/, (w) => ' ' + C.capital(w.trim())) : '')) + '</small></span>' + (due.length ? '<span class="dg-due">' + due.length + (one ? ' to ' + esc(due[0].j.do.toLowerCase()) : ' to do') + '</span>' : '') + '</span></button>';
+    }).join('');
+    if (v === 1) {
+      const f = U.gplace, xs = f === null || f === undefined || !m.has(f) ? l : m.get(f);
+      return h + (ps.length > 1 ? '<div class="ui-chips scroll dg-chips">' + [null].concat(ps).map((p, i) => '<button type="button" class="ui-chip' + ((p === null ? xs === l : f === p && xs !== l) ? ' on' : '') + '"' + on(k + '.f' + i, () => { U.gplace = p; paint(); }) + '>' + esc(p === null ? 'All' : p || 'Somewhere else') + '</button>').join('') + '</div>' : '') +
+        '<div class="dg-list">' + xs.slice().sort((a, b) => C.titleOf(a, cx).localeCompare(C.titleOf(b, cx))).map((x) => { const q = next(x); return '<button type="button" class="dg-li" data-k="' + esc(x.id) + '"' + on(k + '.x.' + x.id, () => page(x)) + '>' + img(x, 'dg-th') + '<span><b>' + nameOf(x) + '</b><small>' + lineOf(x) + '</small></span>' + (q && q.left <= 0 ? '<span class="dg-due">' + esc(when(q.left)) + '</span>' : ph('caret-right')) + '</button>'; }).join('') + '</div>';
+    }
+    const with1 = l.filter(pic); return h + (with1.length ? '<div class="dg-pics">' + with1.map((x) => '<button type="button" data-k="' + esc(x.id) + '" aria-label="' + nameOf(x) + '"' + on(k + '.g.' + x.id, () => page(x)) + '>' + img(x, 'dg-ph') + '</button>').join('') + '</div>' : '<p class="dg-quiet">Photos you add show here.</p>');
+  };
+  // The one thing this screen is about: on its own page that thing, and on the first screen the one that has waited longest.
+  const about1 = (it) => it || (allJobs(things())[0] || {}).x || things()[0];
+  D.hero = (k, it) => {
+    const x = about1(it); if (!x) return none1(k); const q = next(x), n = allJobs(things()).filter((z) => z.left <= 0).length;
+    const h = '<div class="dg-hero">' + img(x, 'dg-ph') + '<div class="dg-pills">' + (x.r.place ? '<span>' + ph('map-pin') + '<q>' + esc(x.r.place) + '</q></span>' : '') + (q ? '<span>' + ph(q.j.icon, true) + '<q>' + esc(when(q.left)) + '</q></span>' : dateOf(x) ? '<span>' + ph('calendar-blank') + '<q>' + esc(dateWords(dateOf(x))) + '</q></span>' : '') + '</div></div><h1 class="dg-h1">' + nameOf(x) + '</h1>';
+    return h + '<p class="dg-s">' + (it ? lineOf(x) || esc(C.capital(G.words.one)) : n ? (q && q.left <= 0 && n > 1 ? 'One of ' + n + ' things to do today' : 'One thing to do today') : 'Nothing to do today') + '</p>';
+  };
+  D.rings = (k, it) => {
+    const x = about1(it); if (!x) return '';
+    return '<div class="dg-rings">' + jobsOf(x).map((q) => { const d = doneNow(q).length > 0; return '<button type="button" class="dg-c' + (q.i + 1) + '"' + on(k + '.' + q.i, () => doJob(q)) + ' aria-label="' + esc(q.j.do + ', ' + when(q.left) + (d ? '. Take it back' : '. Mark as done')) + '"><span class="dg-rg"><svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="30"/><circle class="b" cx="33" cy="33" r="30" pathLength="100" stroke-dasharray="' + Math.round(q.share * 100) + ' 100"' + (q.share < 0.01 ? ' style="opacity:0"' : '') + '/></svg>' + ph(q.j.icon, true) + '</span>' + esc(q.j.do) + '<b>' + esc(when(q.left)) + '</b><small>' + (q.day ? (q.ago ? 'Last: ' + days(q.ago) + ' ago' : 'Done today') : 'Not done yet') + '</small></button>'; }).join('') + '</div>';
+  };
+  const taskRow = (q, k) => { const d = doneNow(q).length > 0; return '<div class="dg-k dg-c' + (q.i + 1) + (d ? ' is-done' : '') + '" data-k="' + esc(q.x.id) + q.i + '"><button type="button" class="dg-kb"' + on(k + '.o.' + q.x.id + q.i, () => { if (!U.stack.some((s) => s.id === q.x.id)) page(q.x); else doJob(q); }) + '><span class="dg-d">' + ph(q.j.icon, true) + '</span><span class="dg-kt">' + esc(q.j.do) + ' ' + nameOf(q.x) + (q.left < 0 && !d ? '<small>' + esc(when(q.left)) + '</small>' : '') + '</span></button><button type="button" class="dg-o" aria-pressed="' + d + '" aria-label="' + (d ? 'Done: ' : 'Mark as done: ') + esc(q.j.do) + ' ' + nameOf(q.x) + '"' + on(k + '.t.' + q.x.id + q.i, () => doJob(q)) + '><span>' + ph('check') + '</span></button></div>'; };
+  D.jobs = (k, it) => {
+    const l = allJobs(it ? [it] : things()), due = l.filter((q) => q.left <= 0), did = l.filter((q) => q.left > 0 && doneNow(q).length); if (!l.length) return it ? '' : k.indexOf('today.') === 0 && G.id === 'today' ? '' : none1(k);
+    const n = due[0] ? null : l[0];
+    return '<div class="dg-card"><h2>Today</h2>' + due.concat(did).map((q) => taskRow(q, k)).join('') + (due.length || did.length ? '' : '<p class="dg-quiet">Nothing today. Next: ' + esc(n.j.do.toLowerCase()) + ' ' + nameOf(n.x) + ', ' + esc(n.left < 2 ? 'tomorrow' : when(n.left)) + '.</p>') +
+      (due.length > 1 ? '<button type="button" class="dg-all"' + on(k + '.all', () => { buzz(); change(due.length + ' done', () => { due.forEach((q) => S.e.done.push({ id: uid(), t: Date.now(), thing: q.x.id, job: q.j.do, on: Date.now() })); }); }) + '>Do them all</button>' : '') + '</div>';
+  };
+  D.soon = (k) => {
+    const l = allJobs(things()).filter((q) => q.left > 0 && q.left <= 14).slice(0, 12); if (!l.length) return ''; const g = []; l.forEach((q) => { const w = whenDay(q); if (!g.length || g[g.length - 1][0] !== w) g.push([w, []]); g[g.length - 1][1].push(q); });
+    return '<div class="dg-soon"><h2>Coming up</h2>' + g.map((q) => '<h3>' + esc(q[0]) + '</h3><div>' + q[1].map((z) => '<button type="button" class="dg-li" data-k="' + esc(z.x.id) + z.i + '"' + on(k + '.' + z.x.id + z.i, () => page(z.x)) + '>' + img(z.x, 'dg-th') + '<span><b>' + nameOf(z.x) + '</b><small>' + esc(z.j.do) + '</small></span>' + ph('caret-right') + '</button>').join('') + '</div>').join('') + '</div>';
+  };
+  D.facts = (k, it) => { // whatever else is kept about it
+    const l = P.keep.things.fields.filter((f) => !/^(name|place|photo|on|every\d)$/.test(f.id)).map((f) => [f.label, plain(C.show(C.get(it, f.id, cx), f.fmt || '', cx, f))]).filter((f) => f[1] && f[1] !== '\u2013');
+    return l.length ? '<div class="dg-card dg-facts">' + l.map((f) => '<p><span>' + esc(f[0]) + '</span><b>' + esc(f[1]) + '</b></p>').join('') + '</div>' : '';
+  };
+  D.cards = (k) => {
+    const l = things(); if (!l.length) return none1(k); const key = (x) => { const q = next(x), d = dateOf(x); if (q) return q.left; if (!d) return 1e6; const n = C.dayNum(d) - C.dayNum(cx.today); return G.words.ahead ? (n < 0 ? 1e5 - n : n) : -n; };
+    return l.slice().sort((a, b) => key(a) - key(b)).map((x) => { const q = next(x), d = dateOf(x), n = d ? C.dayNum(d) - C.dayNum(cx.today) : null, tag = q ? (q.left <= 0 ? when(q.left) : '') : G.words.ahead && n !== null && n >= 0 ? when(n) : ''; return '<button type="button" class="dg-cd' + (pic(x) ? '' : ' is-bare') + '" data-k="' + esc(x.id) + '"' + on(k + '.' + x.id, () => page(x)) + '>' + img(x, 'dg-ph') + (tag ? '<em>' + esc(tag) + '</em>' : '') + '<span class="dg-cw"><b>' + nameOf(x) + '</b><small>' + lineOf(x) + '</small></span></button>'; }).join('');
+  };
+  const outNow = () => cx.all('loans').filter((x) => !C.truthy(x.r.back)), lateBy = (x) => (C.isDay(x.r.due) ? C.dayNum(cx.today) - C.dayNum(x.r.due) : null);
+  D.counts = (k) => {
+    const o = outNow(), late = o.filter((x) => lateBy(x) > 0).length, back = cx.all('loans').length - o.length;
+    return '<button type="button" class="dg-act"' + on(k + '.lend', () => form('loans', null, blank('loans', {}), null, G.words.lend)) + '>' + esc(G.words.lend) + '</button><h1 class="dg-h1">' + esc(G.words.title) + '</h1>' +
+      [['bookmark-simple', G.words.out, o.length, () => { const e = $('s-out').querySelector('.dg-h2'); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }], ['clock', G.words.late, late, () => open('late')], ['users', G.words.people, cx.all('people').length, () => open('people')], ['clock-counter-clockwise', G.words.returned, back, () => open('home')]].filter((r, i) => i !== 0 || r[2]).map((r) => '<button type="button" class="dg-row"' + on(k + '.' + r[0], r[3]) + '>' + ph(r[0]) + '<span>' + esc(r[1]) + '<em>' + r[2] + '</em>' + ph('caret-right') + '</span></button>').join('');
+  };
+  // A cover for something with no photo of its own: its name in the app's type on two flat colours of the app's own set, always the same for a name.
+  const cover = (x) => { if (pic(x)) return '<span class="dg-cv"><img alt="" src="' + esc(pic(x)) + '"></span>'; const n = C.titleOf(x, cx); let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return '<span class="dg-cv v' + (h % 4) + '"><b>' + esc(n) + '</b><i>' + ph(G.icon, true) + '</i></span>'; };
+  D.out = (k) => {
+    const l = outNow().sort((a, b) => String(a.r.on || '').localeCompare(String(b.r.on || ''))); if (!l.length) return none1(k);
+    return '<h2 class="dg-h2">' + esc(G.words.longest) + '</h2>' + l.map((x) => {
+      const t = cx.find('things', x.r.thing), w = cx.find('people', x.r.who), n = C.isDay(x.r.on) ? C.dayNum(cx.today) - C.dayNum(x.r.on) : null, late = lateBy(x), nm = t ? C.titleOf(t, cx) : C.capital(G.words.one); if (!t) return '';
+      return '<section class="dg-b" data-k="' + esc(x.id) + '"><p>' + (w ? nameOf(w) + ' has' : 'Out') + '</p><h3>' + esc(nm) + '</h3><div>' + '<button type="button" class="dg-cvb" aria-label="' + esc('Change ' + nm) + '"' + on(k + '.e.' + x.id, () => form('loans', x.id)) + '>' + cover(t) + '</button><div class="dg-f"><button type="button"' + on(k + '.a.' + x.id, () => UI.copy(G.words.ask.replace(/\{thing\}|\bthing\b/, () => nm), 'Message copied')) + '>Copy a reminder</button><button type="button"' + on(k + '.h.' + x.id, () => { buzz(); patch('loans', x.id, { back: true }, nm + ' is back'); }) + '>' + esc(G.words.home) + '</button>' + (n !== null ? '<span>' + (n > 0 ? days(n) : 'Since today') + '</span>' : '') + (late === null ? '' : '<span class="' + (late > 0 ? 'late' : '') + '">' + (late > 0 ? days(late) + ' late' : late === 0 ? 'Due today' : 'Due in ' + days(-late)) + '</span>') + '</div></div></section>';
+    }).join('');
+  };
+  D.covers = (k) => { // everything they have, three across, each with where it is
+    const l = things(); if (!l.length) return '<div class="dg-none">' + ph(G.icon) + '<b>' + esc('No ' + G.words.many + ' yet') + '</b><p>' + esc('Add the ones you lend.') + '</p><button type="button" class="dg-go"' + on(k + '.first', () => form('things', null, blank('things', {}))) + '>' + esc('Add ' + aAn(G.words.one)) + '</button></div>';
+    const f = (U.find[k] || '').trim().toLowerCase(), o = new Map(outNow().map((x) => [x.r.thing, cx.find('people', x.r.who)])), s = l.filter((x) => !f || C.titleOf(x, cx).toLowerCase().includes(f)).sort((a, b) => C.titleOf(a, cx).localeCompare(C.titleOf(b, cx)));
+    return (l.length > 5 || f ? '<label class="pl-find">' + icon('search') + '<input type="search" placeholder="' + esc('Search ' + G.words.many) + '" data-find="' + esc(k) + '" value="' + esc(U.find[k] || '') + '" autocomplete="off"></label>' : '') + (s.length ? '<div class="dg-lib">' + s.map((x) => '<button type="button" data-k="' + esc(x.id) + '"' + on(k + '.' + x.id, () => form('things', x.id)) + '>' + cover(x) + '<small>' + (o.has(x.id) ? esc('With ' + (o.get(x.id) ? C.titleOf(o.get(x.id), cx) : 'someone')) : 'At home') + '</small></button>').join('') + '</div>' : '<p class="dg-quiet">Nothing matches</p>');
+  };
+
+  /* ---------- one number, kept each day ---------- */
+  const N = G && G.number, RANGES = [['1W', 7], ['1M', 30], ['6M', 6], ['1Y', 12], ['All', 0]];
+  // 7h 12m, 3.4 km, £120: as the kit's own lists say it, so the big number and its row agree.
+  const sayN = (v) => {
+    if (v === null || !isFinite(v)) return '\u2013'; const s = v < 0 ? '\u2212' : '', a = Math.abs(v);
+    if (N.k === 'mins') { const m = Math.round(a), h = Math.floor(m / 60), r = m % 60; return s + (h ? h + 'h' + (r ? ' ' + r + 'm' : '') : r + 'm'); }
+    const d = N.step < 1 || (a < 10 && a % 1) ? 1 : 0, w = (Math.round(a * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('en-GB', { minimumFractionDigits: N.step < 1 ? 1 : 0, maximumFractionDigits: d });
+    return s + (N.k === 'money' ? '\u00a3' + w : w + (N.unit ? ' ' + N.unit : ''));
+  };
+  const vals = () => cx.all('entries').filter((x) => C.num(x.r.amount) !== null && C.isDay(x.r.on)).map((x) => ({ d: x.r.on, v: +x.r.amount })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  const perDay = (l) => { const m = new Map(); l.forEach((q) => { const w = m.get(q.d) || []; w.push(q.v); m.set(q.d, w); }); return Array.from(m, ([d, w]) => ({ d: d, v: N.how === 'total' ? w.reduce((a, b) => a + b, 0) : N.how === 'last' ? w[w.length - 1] : w.reduce((a, b) => a + b, 0) / w.length })); };
+  const sum1 = (l) => (l.length ? (N.how === 'total' ? l.reduce((a, q) => a + q.v, 0) : N.how === 'last' ? l[l.length - 1].v : l.reduce((a, q) => a + q.v, 0) / l.length) : null);
+  const within = (l, a, b) => l.filter((q) => q.d >= a && q.d <= b);
+  const back = (n) => C.addDays(cx.today, -n), monthBack = (n) => { const d = C.dayDate(cx.today); return C.ymd(new Date(d.getFullYear(), d.getMonth() - n, 1)); };
+  // Better, worse or only different: green and amber are used only where it is known which way is good.
+  const way = (d) => (!d ? 'same' : !N.good ? 'plain' : (d > 0) === (N.good === 'up') ? 'good' : 'worse');
+  const goDay = () => form('entries', null, blank('entries', {}));
+  D.band = (k) => {
+    const id = k.split('.')[0]; return '<div class="dg-hd"><button type="button" class="dg-set" aria-label="Settings"' + on('go.set', () => openSet()) + '>' + ph('gear-six') + '</button><h1>' + esc(G.words.title) + '</h1><button type="button" class="dg-plus" aria-label="' + esc('Add ' + aAn(G.words.one)) + '"' + on(k + '.add', goDay) + '>' + ph('plus') + '</button><div class="dg-tb" role="tablist" data-bleed>' + main.map((o) => '<button type="button" role="tab" class="' + (o.id === id ? 'on' : '') + '" aria-selected="' + (o.id === id) + '"' + on('go.' + o.id, () => open(o.id)) + '><span>' + W(o.title) + '</span></button>').join('') + '</div></div>';
+  };
+  function points(l, r) { // where the line goes: a day each for a week or a month, a month each for longer
+    if (r[1] === 7 || r[1] === 30) return within(l, back(r[1] - 1), cx.today).map((q) => ({ at: r[1] - 1 - (C.dayNum(cx.today) - C.dayNum(q.d)), of: r[1] - 1, v: q.v }));
+    const f = l[0].d, far = r[1] || Math.max(2, Math.min(36, (C.dayDate(cx.today).getFullYear() - C.dayDate(f).getFullYear()) * 12 + C.dayDate(cx.today).getMonth() - C.dayDate(f).getMonth() + 1)), out = [];
+    for (let i = far - 1; i >= 0; i--) { const a = monthBack(i), b = i ? C.addDays(monthBack(i - 1), -1) : cx.today, w = within(l, a, b); if (w.length) out.push({ at: far - 1 - i, of: far - 1, v: sum1(w) }); }
+    return out;
+  }
+  function scale(lo, hi) { // three lines that read well: 6 h, 7 h, 8 h
+    const span = Math.max(hi - lo, N.k === 'mins' ? 10 : N.step), steps = N.k === 'mins' ? [5, 10, 15, 30, 60, 120, 180, 240, 300, 600, 1200, 1800, 3000, 6000] : []; let s = steps.find((x) => x * 2 >= span);
+    if (!s) { const p = Math.pow(10, Math.floor(Math.log10(span / 2))); s = [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x * 2 >= span - 1e-9) || p * 10; if (N.step >= 1) s = Math.max(1, Math.ceil(s)); }
+    let a = Math.floor(lo / s + 1e-9) * s; for (let i = 0; a + 2 * s < hi - 1e-9 && i < 20; i++) { s = N.k === 'mins' ? steps.find((x) => x > s) || s * 2 : s * 2; a = Math.floor(lo / s + 1e-9) * s; } return [a, a + s, a + 2 * s];
+  }
+  D.worth = (k) => {
+    const l = perDay(vals());
+    if (!l.length) return '<div class="dg-big is-empty"><div class="dg-n"><div><p>' + esc(G.words.title) + '</p><strong>' + esc('No ' + G.words.many + ' yet') + '</strong></div>' + ph(G.icon) + '</div><div class="dg-ch"><svg viewBox="0 0 284 91" preserveAspectRatio="none" aria-hidden="true"><path class="g d" d="M0 0H284"/><path class="g d" d="M0 45.5H284"/><path class="g" d="M0 91H284"/></svg></div><p class="dg-quiet">' + esc('Two or three, and your line starts here.') + '</p><button type="button" class="dg-rg none1"' + on(k + '.first', goDay) + '>' + esc('Add ' + aAn(G.words.one)) + '</button></div>';
+    const r = RANGES.find((q) => q[0] === U.range) || (l[0].d < monthBack(1) ? RANGES[2] : RANGES[1]), n = r[1], days1 = n === 7 || n === 30, a = !n ? l[0].d : days1 ? back(n - 1) : monthBack(n - 1), now1 = within(l, a, cx.today);
+    const was = !n ? [] : days1 ? within(l, back(2 * n - 1), back(n)) : within(l, monthBack(2 * n - 1), C.addDays(a, -1)), name = { '1W': 'last 7 days', '1M': 'last 30 days', '6M': 'last 6 months', '1Y': 'last 12 months', All: 'since you began' }[r[0]];
+    const v = sum1(now1), then = N.how === 'last' ? (now1.length > 1 ? now1[0].v : null) : sum1(was), diff = v !== null && then !== null ? v - then : null, small = diff !== null && Math.abs(diff) < (N.k === 'mins' ? 1 : N.step / 2);
+    const words = diff === null ? '' : small ? 'The same as before' : sayN(Math.abs(diff)) + (diff > 0 ? ' more ' : ' less ') + (N.how === 'last' ? 'than at the start' : 'than the ' + name.replace('last', '').trim() + ' before');
+    const pts = points(l, r); let g = '';
+    if (pts.length) {
+      const vs = pts.map((q) => q.v), sc = scale(Math.min(...vs), Math.max(...vs)), y = (q) => 91 - ((q - sc[0]) / (sc[2] - sc[0])) * 91, x = (q) => 10 + (q.of ? q.at / q.of : 0.5) * 264, line = pts.map((q) => x(q).toFixed(1) + ',' + y(q.v).toFixed(1)).join(' ');
+      g = '<div class="dg-ch">' + sc.map((q) => '<span style="top:' + y(q).toFixed(1) + 'px">' + esc(sayN(q)) + '</span>').join('') + '<svg viewBox="0 0 284 91" preserveAspectRatio="none" role="img" aria-label="' + esc(G.words.title + ', ' + name) + '">' + sc.map((q, i) => '<path class="g' + (i ? ' d' : '') + '" d="M0 ' + y(q).toFixed(1) + 'H284"/>').join('') + (pts.length > 1 ? '<polygon points="' + x(pts[0]).toFixed(1) + ',91 ' + line + ' ' + x(pts[pts.length - 1]).toFixed(1) + ',91"/><polyline points="' + line + '"/>' : '') + '</svg>' + (pts.length === 1 ? '<i style="left:calc(48px + (100% - 48px) * ' + (x(pts[0]) / 284).toFixed(3) + ');top:' + y(pts[0].v).toFixed(1) + 'px"></i>' : '') + '</div>';
+    } else g = '<div class="dg-ch is-none"><p class="dg-quiet">Nothing in the ' + esc(name) + '.</p></div>';
+    const lab1 = N.how === 'last' ? 'Latest, ' + C.dayWords(l[l.length - 1].d, cx.today).replace(/^(Today|Yesterday)$/, (m) => m.toLowerCase()) : (N.how === 'total' ? 'In all, ' : C.capital(aAn(G.words.one)) + ', ') + name;
+    return '<div class="dg-big"><div class="dg-n"><div><p>' + esc(lab1) + '</p><strong data-roll>' + esc(sayN(N.how === 'last' ? l[l.length - 1].v : v)) + '</strong></div>' + (words ? '<div class="dg-tr w-' + (small ? 'same' : way(diff)) + '">' + ph(small ? 'equals' : diff > 0 ? 'arrow-circle-up' : 'arrow-circle-down') + '<span>' + esc(words) + '</span></div>' : '') + '</div>' + g + '<div class="dg-rg" role="tablist">' + RANGES.map((q) => '<button type="button" role="tab" class="' + (q === r ? 'on' : '') + '" aria-selected="' + (q === r) + '" aria-label="' + ({ '1W': 'One week', '1M': 'One month', '6M': 'Six months', '1Y': 'One year', All: 'All of it' }[q[0]]) + '"' + on(k + '.' + q[0], () => { U.range = q[0]; paint(); }) + '>' + q[0] + '</button>').join('') + '</div></div>';
+  };
+  const pct1 = (a, b) => { if (a === null || b === null || !b) return ''; const p = Math.round(((a - b) / Math.abs(b)) * 100); return p ? '<em class="w-' + way(p) + '">' + ph(p > 0 ? 'arrow-up' : 'arrow-down') + Math.min(999, Math.abs(p)) + '%</em>' : ''; };
+  D.sums = (k) => {
+    const l = perDay(vals());
+    if (!l.length) return '<h2 class="dg-sh">Summary</h2><div class="dg-wc">' + [[G.icon, 'Latest'], ['calendar-blank', 'This week'], ['trend-up', 'Highest']].map((q) => '<div class="dg-w"><span class="dg-wd">' + ph(q[0]) + '</span><span class="dg-nm">' + q[1] + '</span><b>\u2013</b></div>').join('') + '</div>';
+    const z = l[l.length - 1], w = within(l, back(6), cx.today), w0 = within(l, back(13), back(7)), hi = l.reduce((m, q) => (q.v > m.v ? q : m)), lo = l.reduce((m, q) => (q.v < m.v ? q : m)), day1 = (q) => C.dayWords(q.d, cx.today);
+    const row1 = (i, n, s, p, v, d) => '<button type="button" class="dg-w"' + on(k + '.' + n, () => { U.day = null; if (d) { const r = S.e.entries.slice().reverse().find((q) => q.on === d); if (r) return form('entries', r.id); } open('list'); }) + '><span class="dg-wd">' + ph(i) + '</span><span class="dg-nm">' + esc(n) + (s ? '<small>' + esc(s) + '</small>' : '') + '</span>' + p + '<b>' + esc(sayN(v)) + '</b></button>';
+    return '<h2 class="dg-sh">Summary</h2><div class="dg-wc">' + row1(G.icon, 'Latest', day1(z), l.length > 1 ? pct1(z.v, l[l.length - 2].v) : '', z.v, z.d) + (w.length ? row1('calendar-blank', 'This week', '', N.how === 'last' ? '' : pct1(sum1(w), sum1(w0)), sum1(w), null) : '') + (l.length > 2 ? row1('trend-up', 'Highest', day1(hi), '', hi.v, hi.d) + row1('trend-down', 'Lowest', day1(lo), '', lo.v, lo.d) : '') + '</div>';
+  };
+  D.goal = (k) => {
+    const g = C.num(S.set.goal === undefined ? P.setMap.goal.usual : S.set.goal), l = perDay(vals()), z = l[l.length - 1], put1 = (v) => { S.set.goal = v; buzz(); newCx(); save(); paint(); }, base = g || (z ? Math.round(z.v / N.step) * N.step : N.step * 10), ok = (v) => (N.good === 'down' ? v <= g : v >= g), st = N.k === 'mins' ? 15 : N.step >= 1 ? N.step : N.step * 5;
+    const seven = [6, 5, 4, 3, 2, 1, 0].map(back), of = new Map(l.map((q) => [q.d, q.v])), hit = seven.filter((d) => of.has(d) && ok(of.get(d))).length;
+    return '<div class="dg-big dg-goal"><p>' + esc(N.how === 'last' ? 'Where you want to be' : 'Each ' + (G.words.one === 'day' ? 'day' : G.words.one)) + '</p><div class="dg-step"><button type="button" class="dg-sb" aria-label="Less"' + on(k + '.-', () => put1(Math.max(N.step, Math.round((base - st) * 100) / 100))) + '>\u2212</button><strong>' + (g ? esc(sayN(g)) : 'No goal') + '</strong><button type="button" class="dg-sb" aria-label="More"' + on(k + '.+', () => put1(Math.round((base + st) * 100) / 100)) + '>+</button></div>' +
+      (!g || !z ? '<p class="dg-quiet">' + (g ? esc('Add ' + aAn(G.words.one) + ' to see how close you are.') : 'Tap + to set one.') + '</p>' : N.how === 'last' ? '<p class="dg-quiet">' + esc(Math.abs(z.v - g) < N.step / 2 ? 'You are there.' : sayN(Math.abs(z.v - g)) + ' from your latest.') + '</p>'
+        : '<div class="dg-seven">' + seven.map((d) => { const has = of.has(d), y = has && ok(of.get(d)); return '<span class="' + (y ? 'on' : has ? 'no' : '') + '" role="img" aria-label="' + esc(C.dayWords(d, cx.today, true) + (y ? ', reached' : has ? ', not reached' : ', nothing added')) + '"><i>' + (y ? ph('check') : '') + '</i>' + C.dayDate(d).toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</span>'; }).join('') + '</div><p class="dg-quiet">Reached on ' + hit + ' of the last 7 days.</p>') + (g ? '<button type="button" class="dg-off"' + on(k + '.x', () => put1(0)) + '>Remove the goal</button>' : '') + '</div>';
+  };
+  B.design = (b, k, it) => (G && D[b.design] ? D[b.design](k, it) : '');
+  const dueNow = () => (G && G.jobs.length ? allJobs(things()).filter((q) => q.left <= 0).length : 0);
+
   /* ================================================================== screens */
   let plus = ''; // what the + button of the screen being drawn adds
   // What the first screen is for, as a button as well, for as long as there is nothing there yet: under the words that say so, or at the
@@ -570,7 +738,7 @@
       const first = i === 0, tab = isTab(s) || first, push = !tab;
       h += '<section class="ui-screen pl-scr' + (tabbed && isTab(s) ? ' has-tabbar' : '') + (s.dock ? ' has-dock' : '') + '" id="s-' + s.id + '" data-frame="' + (first || s.frame || s.lead.length || (isTab(s) && (L.frame === 'band' || L.frame === 'sheet')) ? s.frame || L.frame : 'page') + '"' + (first ? '' : ' hidden') + '>' + (push ? navBar(s.id) : '') + '<div class="ui-scroll"><div class="pl-in"><div data-part="corner" class="pl-corner"></div><div data-part="ask"></div><div data-part="lead"></div><div data-part="body" class="pl-body"></div></div></div>' + (s.dock ? '<div class="pl-dock" data-part="dock"></div>' : '') +
         (s.add && !s.dock ? (L.nav === 'float' && isTab(s) ? '<button type="button" class="ui-tabadd fill"' : '<button type="button" class="ui-fab"') + ' aria-label="' + esc(s.add.label || 'Add') + '"' + on('fab.' + s.id, () => run(s.add)) + '>' + icon(s.add.icon || 'add') + '</button>' : '') +
-        (tabbed && isTab(s) ? '<nav class="ui-tabbar' + (L.nav === 'float' ? ' float' + (s.add ? ' with-add' : '') : '') + '" role="tablist">' + main.map((o) => '<button type="button" class="ui-tab' + (o === s ? ' on' : '') + '" role="tab" aria-selected="' + (o === s) + '"' + on('go.' + o.id, () => open(o.id)) + '>' + icon(o.icon) + '<span>' + esc(C.words(o.tab || o.title, cx)) + '</span></button>').join('') + '</nav>' : '') + '</section>';
+        (tabbed && isTab(s) ? '<nav class="ui-tabbar' + (L.nav === 'float' ? ' float' + (s.add ? ' with-add' : '') : '') + '" role="tablist">' + (G ? G.tabs.map((t) => main.find((o) => o.id === t[0])).filter(Boolean) : main).map((o) => '<button type="button" class="ui-tab' + (o === s ? ' on' : '') + '" role="tab" aria-selected="' + (o === s) + '"' + (G ? ' aria-label="' + esc(C.words(o.tab || o.title, cx)) + '"' : '') + on('go.' + o.id, () => open(o.id)) + '>' + (G ? '<u>' + ph(G.tabs.find((t) => t[0] === o.id)[1], o === s) + '</u>' + (o.id === 'today' ? '<em data-due></em>' : '') : icon(o.icon)) + (G ? '' : '<span>' + esc(C.words(o.tab || o.title, cx)) + '</span>') + '</button>').join('') + '</nav>' : '') + '</section>';
     });
     ['pg1', 'pg2', 'pg3'].forEach((id) => { h += '<section class="ui-screen pl-scr" id="' + id + '" data-frame="page" hidden>' + navBar(id, true) + '<div class="ui-scroll"><div class="pl-in"><div data-part="lead"></div><div data-part="body" class="pl-body"></div></div></div></section>'; });
     h += '<section class="ui-screen pl-scr" id="play" data-frame="page" hidden>' + navBar('play') + '<div class="ui-scroll"><div class="pl-in" data-part="body"></div></div><div class="pl-dock" data-part="dock"></div></section>';
@@ -594,7 +762,7 @@
   function draw(id) {
     const s = P.screens.find((x) => x.id === id), el = $('s-' + id), home = s === P.screens[0], top = isTab(s) || home; if (!el) return;
     plus = (s.add && (s.add.add || s.add.log)) || ''; const none = home && !Object.keys(P.keep).some((c) => S.e[c].length);
-    first = home && s.add && !(S.e[plus] || []).length && !asked([...s.lead, ...s.blocks, ...(s.dock || [])]) ? s.add : null;
+    first = !G && home && s.add && !(S.e[plus] || []).length && !asked([...s.lead, ...s.blocks, ...(s.dock || [])]) ? s.add : null;
     const A = s.art && P.art[s.art], lead = blocks(s.lead, id + '.L'), a = A ? art(s.art, null) : ''; let head1 = top ? topRow(s, home) : '';
     // where the lead hangs in the middle of the screen, the buttons still belong in the screen's own corners
     const corner = el.getAttribute('data-frame') === 'dock' && /class="pl-top no-title"/.test(head1); put(part(el, 'corner'), corner ? head1 : ''); if (corner) head1 = '';
@@ -637,10 +805,11 @@
     put(part(el, 'lead'), '<div class="pl-lead is-page"><div class="pl-leadin"><header class="pl-top gear-only"><div class="pl-tt"><h1 class="ui-largetitle">' + esc(C.titleOf(x, cx)) + '</h1>' + (u ? '<p class="pl-date">' + u + '</p>' : '') + '</div></header></div></div>');
     onPage = esc(C.titleOf(x, cx)); put(part(el, 'body'), blocks(K.page, 'pg' + i + '.' + at.id, x)); onPage = null;
   }
+  const badge = () => { const n = dueNow(); app.querySelectorAll('[data-due]').forEach((e) => { e.textContent = n ? String(n) : ''; e.hidden = !n; }); };
   function paint() { // everything on the stack of screens, so the one behind is right when they come back to it
     if (!C.isDay(U.day) || U.day > C.addDays(C.ymd(new Date()), 800)) U.day = null; newCx(); pages();
     UI.stack().forEach((id) => { if (id.slice(0, 2) === 's-') draw(id.slice(2)); else if (id === 'set') drawSet(); }); U.stack.forEach((q, i) => drawPage(i));
-    if (F) drawForm(); const sd = $('sh-day'); if (sd && sd.classList.contains('is-open') && U.sheetDay) drawDay();
+    if (G) badge(); if (F) drawForm(); const sd = $('sh-day'); if (sd && sd.classList.contains('is-open') && U.sheetDay) drawDay();
     fit();
   }
 
@@ -887,7 +1056,7 @@
   if (Array.isArray(host.imported)) { const c = Object.keys(P.keep).find((q) => P.keep[q].import) || Object.keys(P.keep)[0]; if (fresh) host.imported.forEach((r) => { if (r && Array.isArray(r.rows)) take(typeof r.to === 'string' && C.own(P.keep, r.to) ? r.to : c, r.rows, false); }); }
   // Its settings are drawn at the start too: the kit puts the app's own card before the first group it finds there, and with none yet that
   // was Report and Remove, at the foot (22 December 2026).
-  P.screens.forEach((s) => draw(s.id)); drawSet(); UI.show('s-' + P.screens[0].id); fit();
+  P.screens.forEach((s) => draw(s.id)); drawSet(); if (G) badge(); UI.show('s-' + P.screens[0].id); fit();
   addEventListener('resize', fit); if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit); // its own type can arrive a moment after the first drawing
   // Clocks: every second while something is being timed, else three times a minute; and a new day starts by itself.
   let beat = 0; setInterval(() => { if (doc.hidden) return; if (PL) return pages(); beat++; const live = Object.keys(P.keep).some((c) => P.keep[c].fields.some((f) => f.k === 'stop') && running(c)); if (live || beat % 20 === 0) paint(); }, 1000);

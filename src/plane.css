@@ -1,0 +1,20 @@
+/* The paper plane (pieces/Plane.tsx): over the whole app, on plain paper. The places and sizes are the ones it was drawn with. */
+.pn { position: absolute; inset: 0; z-index: 90; overflow: hidden; background: var(--paper, #fff); color: var(--ink, #000); opacity: 0; }
+.pn-st { position: absolute; left: 50%; top: calc(50% - 20px); width: min(390px, 100%); aspect-ratio: 1; translate: -50% -50%; opacity: 0; }
+.pn-st > svg { overflow: visible; }
+.pn-seal { position: absolute; z-index: 1; left: 50%; top: 53%; width: 46px; height: 46px; margin: -23px 0 0 -23px; color: #000; }
+.pn-seal svg { display: block; fill: #000; }
+.pn-w { position: absolute; left: 24px; right: 24px; top: 50%; margin-top: -32px; text-align: center; opacity: 0; }
+.pn-w b { display: inline-flex; align-items: flex-end; font: 700 44px/1 'ea-schibsted', -apple-system, system-ui, sans-serif; letter-spacing: -.025em; }
+.pn-w i { width: 13px; height: 13px; margin: 0 0 7px 4px; border-radius: 50%; background: var(--h-coral, #ff5a3c); }
+.app .pn-w p { margin: 12px 0 0; font-size: 17px; line-height: 1.45; color: var(--ink2); }
+
+/* The other pictures of the family (pieces/Moment.tsx). In the dark the black lines are white, and the orange stays. */
+.mo-pic { flex: none; margin: 0 auto; }
+.mo-pic svg, .mo-stage svg { display: block; }
+:is(.mo-pic, .mo-stage) [stroke='rgb(0,0,0)'] { stroke: var(--ink, #000); }
+.mo-pic [fill='rgb(0,0,0)'] { fill: var(--ink, #000); }
+.mo-stage { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; translate: -50% -50%; opacity: 0; }
+html[data-dark='1'] .mo-shredder [fill='rgb(44,44,46)'] { fill: #48484a; }
+.app[data-jn] .sh-mid:has(.mo-pic) { align-items: center; text-align: center; }
+.app[data-jn] .k-empty.jn-lost { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; font-size: 17px; line-height: 1.45; }

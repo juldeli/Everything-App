@@ -380,7 +380,9 @@ def part_over(b, o):
     s.seen()
     p = s.p
     # An app asked to go back while it opens: it turns round where it is, in one go, and the browser moves nothing.
-    for ms in (30, 120, 260, 480):
+    tries = [30, 120, 260, 480]
+    while tries:
+        ms, again = abs(tries[0]), tries.pop(0) < 0
         r = p.evaluate("""(ms) => new Promise((ok) => { const n = window.__vts.length, seen = []; document.querySelector('.h-ban').click();
           const t0 = performance.now(); let gone = false;
           (function f() { const t = performance.now() - t0; const o = document.querySelector('.lb-over'); const b = o && !o.hasAttribute('data-wait') && o.getBoundingClientRect(); seen.push([t, gone, b ? b.height : 0]);
@@ -391,7 +393,9 @@ def part_over(b, o):
         top = max(range(len(v)), key=lambda i: v[i][2]) if v else 0
         yes(all(b[2] >= a[2] - 1 for a, b in zip(v[:top], v[1:top + 1])) and all(b[2] <= a[2] + 1 for a, b in zip(v[top:], v[top + 1:])), f'over {ms}: it does not turn round once: {[round(x[2]) for x in v][:40]}')
         jump = max((abs(b[2] - a[2]) / max(16.7, b[0] - a[0]) for a, b in zip(v, v[1:])), default=0)
-        yes(jump < 9, f'over {ms}: it jumps by {jump:.1f} points in a thousandth of a second')
+        # A machine that leaves a frame out shows two frames' way in the time of one: a real jump is there twice (25 December 2026: 10.1 once, on a slow night in the cloud).
+        if jump >= 9 and not again: tries.insert(0, -ms)
+        else: yes(jump < 9, f'over {ms}: it jumps by {jump:.1f} points in a thousandth of a second, twice')
         p.wait_for_timeout(600)
     # A page of ours, left before it has come: the first move is finished quickly, and the next starts from there.
     tries = [30, 120, 260]
