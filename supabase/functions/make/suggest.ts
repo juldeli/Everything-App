@@ -5,7 +5,7 @@
 
 /** Every ready-made app the phone has, with what it does: a suggestion that starts from one opens in seconds. */
 const READY = `calories: a calorie counter: photo of a plate, barcodes, say what you ate, protein, carbs and fat
-budget: a budget: every pound given a job, bills, what is left to spend, bring in a bank statement
+budget: a budget: a plan for all your money, bills, what is left to spend, bring in a bank statement
 workouts: a gym log: last time's numbers in every set, rest timer, routines, records
 flashcards: flashcards for anything learnt by heart: flip, test, spaced review, read aloud, cards from notes
 meals: a meal planner: the week's dinners, recipes, a shopping list by aisle, cooking mode

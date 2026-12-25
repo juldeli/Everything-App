@@ -32,7 +32,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   workouts: ['Routines and empty workouts', "Last time's numbers in every set", 'Records found as you lift', '90 exercises, with how to do the main ones', 'Every workout by month'],
   journal: ['How are you? in one tap', 'Feelings and what you did', 'A note and photos for each day', 'Every entry by day', 'Search and on this day', 'A weekly review'],
   sleep: ['Log a night in seconds', 'Each night next to your own goal', 'The week as rings, and naps', 'What your own nights say', 'Sounds to fall asleep to, mixed', 'A body scan read to you'],
-  budget: ['Every pound given a job', "What's left to spend this month", 'Spending logged in a tap', 'A target for each category', 'Spending as a list or a calendar', 'Money in and out, month by month', 'Bring in a bank statement'],
+  budget: ['A plan for all your money', "What's left to spend this month", 'Spending logged in a tap', 'A target for each category', 'Spending as a list or a calendar', 'Money in and out, month by month', 'Bring in a bank statement'],
   weight: ['Weigh in with one big number', 'A trend line through the ups and downs', 'Your goal and milestones, celebrated', 'A goal by a date, and what it means in a week', 'Every day or once a week', 'A logbook by month', 'Kilos, stones or pounds'],
   planner: ['Your day as a timeline', 'Tasks as coloured blocks with times', 'The free time between them', 'What is on now, with the time left', 'A week strip to plan ahead', 'Tick tasks off as you go'],
   todo: ['Today by morning, afternoon and evening', 'Quick add that reads dates as you type', 'Your own lists, with sections', 'Plan today from what is waiting', 'Templates to start a list', 'Search every task'],

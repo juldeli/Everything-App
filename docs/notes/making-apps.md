@@ -418,3 +418,13 @@ Julian, on his iPhone: "all the handmade apps don't let you customize the app." 
 - **Tests:** `node tests/owncopy.mjs` (`--table`: what each of the 32 asks of the phone), `python3 tests/change.py --only=own --part=1/4`, `--only=care`, `--only=older` with `OLDWEB=`.
 
 **Undo and a page made again whole** (`src/lib/remake.ts`, the review of 0.89.0, the same day): Undo touches what is saved only when the version coming back could not read it (`amiss`: another sort of thing, hardly any of it left, or fields gone after a page made again whole), and then joins the old to the new (`joined`); nothing there now goes. A fuller copy is kept in `app-past:<id>` as `safe` until all of it is back. Before a new page takes over it is opened unseen beside the old one and held only to what that one does (`opensWith`), numbers included. `node tests/remake.mjs`.
+
+## The finished designs (25 December 2026, step 1 of the human-made screens)
+
+Julian, 25 December: no screen should come from the AI alone; each is taken from something published that works, or follows rules to the letter. So the description way (`kit/plan`) has five finished designs. The AI (step 2, not built) will pick one by name and fill in content: names, words, jobs, a colour, one icon. It can set no layout: `fill` in `src/lib/designs.ts` refuses `look`, `art`, `screens`, `nums` and `keep`.
+
+- **Which follows which:** Rooms and Today: Planta. Big photos: Hotels.com. Shelf: Libby. One number: Rocket Money, Net worth. Layout, sizes and movement only, never a name, picture or word. The measured sizes are in the project file `human-made-screens/sizes.md`; the ones held by a test are `SIZES` in `tests/designs.py`.
+- **Files:** content and example data `kit/plan/designs/`, parts `D.*` in `kit/plan/engine.js`, looks `kit/plan/designs.css`, icons (Phosphor, MIT) and colours (Radix, MIT) `kit/plan/design-art.json`, photographs (CC0, `CREDITS.txt`) `public/designs/`, web link only.
+- **To see them:** `?designs=1` (`SHOW_DESIGNS`): "Pick its look", each card the app itself; the one picked opens as a working app. Nothing is kept on the phone.
+- **Colour of a change** in One number is green or amber only when the content says which way is good; otherwise grey.
+- **Tests:** `python3 tests/plan.py --set=designs` (every screen empty and full, two phone sizes, every button) and `python3 tests/designs.py` (sizes, and the link). Laws left on purpose are `MEANT` in `tests/plan.py`, with the reason.

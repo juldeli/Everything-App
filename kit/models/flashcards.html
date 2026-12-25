@@ -1640,7 +1640,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $$('#ed-cards [data-img]').forEach(function (b) { b.onclick = function () { openPic(E.cards.find(function (x) { return x.id === b.getAttribute('data-img'); })); }; });
   }
   $('#ed-add').onclick = function () { E.cards.push({ id: uid(), t: '', d: '' }); renderEditCards(); var all = $$('#ed-cards [data-f="t"]'); var last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { last.focus({ preventScroll: true }); }, 260); } };
-  $('#ed-cancel').onclick = function () { E = null; UI.pop(); };
+  $('#ed-cancel').onclick = function () { UI.pop(); };
   $('#ed-done').onclick = function () {
     var cards = E.cards.filter(function (c) { return c.t.trim() && c.d.trim(); }).map(function (c) { return { id: c.id, t: c.t.trim(), d: c.d.trim(), star: !!c.star, img: c.img || undefined, cr: c.img && c.cr ? c.cr : undefined }; });
     if (!cards.length) { UI.toast('Add at least one card with a term and a definition.'); return; }

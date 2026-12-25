@@ -115,7 +115,7 @@ case "$name" in
   pay) built; phone; PORT=8911 python3 tests/pay.py ;;
   # Apps made from descriptions (DESIGN in src/config.ts): the code that draws them by itself, then from the wish to the open app and
   # everything after, in the web build and in the iPhone app built to make apps that way.
-  plan) python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad ;;
+  plan) built; python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad && python3 tests/plan.py --set=designs && python3 tests/designs.py ;;
   planflow)
     known whole 1-2 2-2; built
     [ -f "$IOS-plan/index.html" ] || VITE_NATIVE=1 VITE_DESIGN=plan npx vite build --logLevel warn --outDir "$IOS-plan" --emptyOutDir

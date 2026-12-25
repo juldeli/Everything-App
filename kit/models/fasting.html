@@ -507,6 +507,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     if (!isFinite(t)) { UI.need('#tm-in', 'Pick when you started'); return; }
     if (t > Date.now()) { UI.need('#tm-in', 'That is in the future'); return; }
     if (Date.now() - t > 48 * HR) { UI.need('#tm-in', 'That is over two days ago'); return; }
+    if (!S.run) { UI.close('sh-time'); return; } // the start was undone while this sheet was open
     S.run.s = t; chimed = Date.now() - t >= S.run.goal * HR; save(); UI.close('sh-time'); renderHome(); UI.toast('Started at ' + when(t));
   };
 

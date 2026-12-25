@@ -29,7 +29,8 @@ async function ask(path, body) {
     body: body && JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) stop(`Apple said no (${r.status}): ${(j.errors || []).map((e) => `${e.code}, ${e.title}`).join('; ')}`);
+  // What was asked is said without the ids in it.
+  if (!r.ok) stop(`Apple said no (${r.status}) to ${body ? 'making' : 'reading'} ${path.split('?')[0].replace(/\/[^/]+(?=\/)/, '')}: ${(j.errors || []).map((e) => `${e.code}, ${e.title}`).join('; ')}`);
   return j.data;
 }
 /** The filter finds what starts with it as well, so the whole of it is held against what comes back. */
@@ -48,14 +49,16 @@ if (job === 'id') {
   const [seal, main] = [await appOf(ID), await appOf(MAIN)];
   if (!seal || !main) stop('One of the two apps is not there');
   // Whoever is in a group inside the team for Everything, and nobody else. Somebody from outside can never be in one.
-  const people = new Set();
-  for (const g of await inside(main)) for (const t of await ask(`betaGroups/${g.id}/betaTesters?limit=100`)) people.add(t.id);
+  // A tester belongs to one app, so for this one they are made anew from their address (25 December 2026: handing over the tester of Everything
+  // was turned down). The address goes to Apple, where it came from, and nowhere else.
+  const people = new Map();
+  for (const g of await inside(main)) for (const t of await ask(`betaGroups/${g.id}/betaTesters?limit=100`)) if (t.attributes.email) people.set(t.attributes.email.toLowerCase(), t.attributes);
   if (!people.size) stop('Nobody tests Everything inside the team');
-  const data = [...people].map((id) => ({ type: 'betaTesters', id }));
   const [had] = await inside(seal);
   const group = had || (await ask('betaGroups', { data: { type: 'betaGroups', attributes: { name: 'Seal test', isInternalGroup: true, hasAccessToAllBuilds: true }, relationships: { app: { data: { type: 'apps', id: seal.id } } } } }));
-  const already = new Set((await ask(`betaGroups/${group.id}/betaTesters?limit=100`)).map((t) => t.id));
-  const missing = data.filter((t) => !already.has(t.id));
-  if (missing.length) await ask(`betaGroups/${group.id}/relationships/betaTesters`, { data: missing });
-  console.log(`In the group: ${data.length}, ${missing.length} of them new.`);
+  const already = new Set((await ask(`betaGroups/${group.id}/betaTesters?limit=100`)).map((t) => (t.attributes.email || '').toLowerCase()));
+  const missing = [...people.values()].filter((t) => !already.has(t.email.toLowerCase()));
+  for (const { email, firstName, lastName } of missing)
+    await ask('betaTesters', { data: { type: 'betaTesters', attributes: { email, firstName, lastName }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: group.id }] } } } });
+  console.log(`In the group: ${people.size}, ${missing.length} of them new.`);
 } else stop('Say which: id, there or group');

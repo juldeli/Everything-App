@@ -23,6 +23,7 @@ reports/**                     none
 .claude/**                     quick
 .github/**                     quick
 tests/faults.md                none
+tests/wander.*                 none
 tests/launch.md                none
 tests/apps-pass.json           apps
 tests/speed-map.txt            quick
@@ -76,6 +77,10 @@ kit/games/**                   quick game laws
 tests/games/kit-*.html           quick play
 tests/looks-kit/**               quick sheet_cover
 kit/plan/**                    quick plan planflow
+public/designs/**              quick plan
+src/lib/{designs,designs-show}.ts  quick plan
+src/screens/Designs.tsx        quick plan
+src/designs.css                quick plan
 kit/samples/**                 quick links
 kit/builds/**                  quick askpics change feel fixwalks links reviewer sheet_cover sheets
 kit/wishes/**                  quick ready

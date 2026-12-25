@@ -2,6 +2,7 @@
 name: limora-unslop
 description: limora-unslop (not the code-polish skill named "unslop" by heydamir) unslops an AI-built app or site with real visuals drawn in Limora and gives it its own visual world. Finds the one true detail about how the product is used, agrees a direction with the user, draws every picture the screen needs with Limora (icons, hero, card images, step illustrations, empty states), then rebuilds the screen around those assets so it looks drawn for this product and nobody else. Trigger it when someone wants a design unslopped, says their app looks AI-generated, generic, vibecoded or like every other template, asks for custom icons, illustrations or a hero image, or wants a dashboard, app or landing page to feel designed. Handles React, Tailwind and plain HTML/CSS projects, and can start from a codebase, a website address or an image of the screen. If another skill called unslop is installed and the user names limora-unslop, Limora, or wants icons and a banner drawn, use this one.
 license: MIT
+disable-model-invocation: true
 metadata:
   author: Adrien Ninet
   site: https://limora.ai

@@ -733,6 +733,9 @@ try {
       const usesStar = '<body class="app"><svg><use href="#star"/></svg><svg><use xlink:href="#own"/></svg><svg style="display:none"><symbol id="own"><rect/></symbol></svg>' + '<p>x</p>'.repeat(60) + '<script>window.x=1</script></body></html>';
       const carried = joinApp(spriteDesign, usesStar);
       same('drawings the written body uses but left in the design are carried across, once, and nothing else', [carried.ok, (carried.ok ? carried.html.match(/<symbol id="star"/g) || [] : []).length, carried.ok && carried.html.includes('<symbol id="face"'), carried.ok && carried.html.indexOf('<symbol id="star"') > carried.html.indexOf('<body class="app">')], [true, 1, false, true]);
+      const parts = design.replace('<body><h1>Draft home</h1>', '<body><svg width="0"><defs><g id="pot"><g><path d="M1 1"/></g></g><path id="leaf" d="M2 2"/></defs><symbol id="pc-fern"><use href="#leaf"/><use href="#pot"/></symbol><symbol id="pc-ivy"><use href="#pot"/></symbol><symbol id="zz"/><symbol id="rose"/></svg>');
+      const picks = joinApp(parts, code.replace('window.x=1', 'window.x=(k)=>`<svg><use href="#pc-${k}"/></svg><use href="#${["rose"][0]}"/>`'));
+      same('what a carried drawing uses comes too, and those a script picks by the start of their name (25 December: plants without pots)', [picks.ok, ...['id="pc-fern"', 'id="pc-ivy"', '<g id="pot"><g><path d="M1 1"/></g></g>', '<path id="leaf" d="M2 2"/>', 'id="rose"', 'id="zz"'].map((x) => picks.ok ? picks.html.split(x).length - 1 : -1)], [true, 1, 1, 1, 1, 1, 0]);
       same('a written body that defines its own drawings is left as it is', joinApp(spriteDesign, code).ok && !joinApp(spriteDesign, code).html.includes('<symbol'), true);
       const ed = (f, t) => `<<<<<<< SEARCH\n${f}\n=======\n${t}\n>>>>>>> REPLACE`;
       const pg = '<h1>A</h1>\n<p>one</p>\n<p>two</p>\n<p>two</p>';

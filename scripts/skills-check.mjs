@@ -19,6 +19,8 @@ const rules = readFileSync('CLAUDE.md', 'utf8');
 for (const l of LINES) if (!rules.includes(l)) problems.push(`CLAUDE.md no longer says: ${l}`);
 // No hooks: nothing here may run by itself (Impeccable offers one).
 for (const f of ['.claude/settings.json', '.claude/settings.local.json', '.impeccable/config.json']) if (existsSync(f) && /impeccable/i.test(readFileSync(f, 'utf8')) && /"(?:hooks|enabled"\s*:\s*true)/.test(readFileSync(f, 'utf8'))) problems.push(`${f} runs Impeccable by itself: its hooks stay off`);
+// Limora is a paid drawing service: its skill may only be started by hand, never picked by itself (25 December 2026).
+if (existsSync(`${at}limora-unslop/SKILL.md`) && !/^disable-model-invocation: true$/m.test(readFileSync(`${at}limora-unslop/SKILL.md`, 'utf8').split('\n---')[0])) problems.push('limora-unslop may start by itself, and it leads to a paid service');
 // Nor may qa-only: as it came from gstack it ran two commands of its own while it loaded.
 if (existsSync(`${at}qa-only/SKILL.md`) && /^!`/m.test(readFileSync(`${at}qa-only/SKILL.md`, 'utf8'))) problems.push('qa-only runs commands by itself as it loads');
 // The four stress test tools (23 December 2026): three on a Mac in the cloud, a step for each, and gstack's qa-only here with its browser.

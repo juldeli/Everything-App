@@ -135,11 +135,18 @@ const now = await writer(root);
 const was = await writer(older);
 const [Trim, Out, Store, Phone, Raised] = await Promise.all(['supabase/functions/make/trim.ts', 'supabase/functions/make/outline.ts', 'supabase/functions/make/store.ts', 'src/lib/make.ts', 'supabase/functions/make/raised.ts'].map((f) => load(join(root, f))));
 
+// Words changed on purpose since then: what was, said in today's words, so that nothing else can slip through.
+const SINCE = [
+  ['giving every pound a job', 'planning what all their money is for'], // 25 December 2026: YNAB's own line
+  ['ready to assign, giving money', 'what is left to plan, giving money'],
+];
+const today = (calls) => JSON.parse(SINCE.reduce((t, [old, new_]) => t.replaceAll(old, new_), JSON.stringify(calls)));
 const ask = async (h, body) => {
   S.calls = [];
   S.rows = [];
   const r = await h(new Request('http://fn.test/make', { method: 'POST', headers: { origin: 'capacitor://localhost' }, body: JSON.stringify({ code: 'web-tester', device: 'phone123456', ...body }) }));
-  return { status: r.status, text: await r.text(), calls: S.calls, rows: S.rows };
+  const text = await r.text();
+  return { status: r.status, text, calls: h === was ? today(S.calls) : S.calls, rows: S.rows };
 };
 const big = (r) => r.calls.filter((b) => b.stream);
 /** What an App Store request carries: its version, its age and the pass its wish was given. */

@@ -4,6 +4,7 @@
 //   node kit/plan/build.mjs OUT [key ...]        the descriptions in kit/plan/plans, empty and with their example content
 //   PLAN_SET=unseen node kit/plan/build.mjs OUT  the six drawn at random after the format was made (kit/plan/unseen)
 //   PLAN_SET=closed node kit/plan/build.mjs OUT  the thirteen the AI is shown, read as the App Store version reads them (kit/plan/closed)
+//   PLAN_SET=designs node kit/plan/build.mjs OUT  the finished designs (kit/plan/designs, src/lib/designs.ts)
 //   node kit/plan/build.mjs OUT --bad FILE.json  a list of [name, description] pairs: what became of each, and a page of each
 //                                                one that was let in
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,7 +22,9 @@ const { frameDoc } = await server.ssrLoadModule('/src/lib/make.ts');
 const { walkDoc } = await server.ssrLoadModule('/src/lib/walk.ts');
 const { lintDoc } = await server.ssrLoadModule('/src/lib/lint.ts');
 
-const [plans, demos] = process.env.PLAN_SET === 'unseen' ? ['kit/plan/unseen', 'kit/plan/unseen/demo'] : process.env.PLAN_SET === 'closed' ? ['kit/plan/closed', 'kit/plan/demo'] : ['kit/plan/plans', 'kit/plan/demo'];
+const [plans, demos] = process.env.PLAN_SET === 'unseen' ? ['kit/plan/unseen', 'kit/plan/unseen/demo'] : process.env.PLAN_SET === 'closed' ? ['kit/plan/closed', 'kit/plan/demo'] : process.env.PLAN_SET === 'designs' ? ['kit/plan/designs', 'kit/plan/designs'] : ['kit/plan/plans', 'kit/plan/demo'];
+const finished = process.env.PLAN_SET === 'designs'; // the finished designs, with their photographs (public/designs)
+const photos = (s) => s.replace(/"photo:([\w-]+)"/g, (_m, n) => JSON.stringify('data:image/jpeg;base64,' + readFileSync(at(`public/designs/${n}.jpg`)).toString('base64')));
 const how = { strict: process.env.PLAN_SET === 'closed' };
 const [out, ...rest] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
@@ -42,17 +45,19 @@ if (rest[0] === '--bad') {
     }
   });
 } else {
-  const keys = rest.length ? rest : readdirSync(at(plans)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+  const keys = rest.length ? rest : readdirSync(at(plans)).filter((f) => f.endsWith('.json') && !f.endsWith('.demo.json')).map((f) => f.slice(0, -5));
   for (const k of keys) {
     const src = readFileSync(at(`${plans}/${k}.json`), 'utf8');
-    const demo = JSON.parse(readFileSync(at(`${demos}/${k}.json`), 'utf8'));
+    const demo = JSON.parse(photos(readFileSync(at(`${demos}/${k}${finished ? '.demo' : ''}.json`), 'utf8')));
     const r = planApp(src, how);
     report[k] = { chars: src.length, ok: r.ok, why: r.ok ? '' : r.why, notes: r.notes };
     if (!r.ok) continue;
     const d = planApp(src, { ...how, demo });
     report[k].font = r.font ? r.font.id : '';
     report[k].screens = r.plan.screens.map((s) => s.id);
-    for (const [end, page] of [['', r], ['-demo', d]]) {
+    // The same with names nobody plans for, and photos that are missing (25 December 2026: they ran over the tag and out of the covers).
+    const long = (o) => ({ ...o, e: Object.fromEntries(Object.entries(o.e).map(([c, l]) => [c, l.map((x, i) => ({ ...x, ...(x.name && i < 2 ? { name: i ? 'Donaudampfschifffahrtsgesellschaftskapitän' : "Grandmother Wilhelmina's variegated string of hearts" } : {}), ...(x.place && !i ? { place: 'The upstairs bathroom by the window' } : {}), ...(x.photo && i === 1 ? { photo: '' } : {}) }))])) });
+    for (const [end, page] of [['', r], ['-demo', d], ...(finished && demo.e ? [['-long', planApp(src, { ...how, demo: long(demo) })]] : [])]) {
       writeFileSync(join(out, k + end + '.page.html'), page.html);
       writeFileSync(join(out, k + end + '.html'), frameDoc(page.html, true, {}, null, page.font, null, null));
       writeFileSync(join(out, k + end + '.walk.html'), walkDoc(page.html, {}, null, page.font, null));

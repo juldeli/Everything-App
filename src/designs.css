@@ -1,0 +1,18 @@
+/* "Pick its look" with finished pages (?designs=1; screens/Designs.tsx) */
+.ds { display: flex; flex-direction: column; background: #fff; color: #000; overflow-y: auto; }
+.ds-h { margin: 26px 16px 6px; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.015em; }
+.ds-p { margin: 0 16px; font-size: 15px; line-height: 20px; color: #5b5b63; }
+.ds-row { flex: none; display: flex; gap: 10px; overflow-x: auto; padding: 14px 16px 8px; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
+.ds-row::-webkit-scrollbar { display: none; }
+.ds-card, .ds-go { border: 0; padding: 0; margin: 0; background: none; font: inherit; }
+.ds-card { flex: none; width: 204px; scroll-snap-align: start; text-align: center; color: inherit; }
+.ds-pic { position: relative; display: block; width: 204px; aspect-ratio: var(--phone-ar); border-radius: 28px; overflow: hidden; background: #eee; }
+.ds-pic::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
+.ds-pic iframe { position: absolute; left: 0; top: 0; width: 390px; height: 846px; border: 0; transform-origin: 0 0; transform: scale(calc(204 / 390)); pointer-events: none; }
+.ds-card.is-on .ds-pic { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ff5a3c; }
+.ds-name { display: block; margin-top: 14px; font-size: 16px; line-height: 22px; }
+.ds-card.is-on .ds-name { font-weight: 600; }
+.ds-foot { flex: none; margin-top: auto; padding: 16px 16px calc(16px + var(--sb)); }
+.ds-go { width: 100%; height: 50px; border-radius: 25px; background: #1c1c1e; color: #fff; font-size: 17px; line-height: 50px; font-weight: 600; text-align: center; transition: transform .12s ease-out; }
+.ds-go:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .ds-go { transition: none; } }
