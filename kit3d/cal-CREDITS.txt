@@ -1,0 +1,2 @@
+cal-*.webp: the tablecloth, the plate, the rings and the fruit are photographs we took, with three.js (MIT), of surfaces and models published by Poly Haven under CC0:
+rough_linen, clay_plaster, food_pomegranate_01, food_kiwi_01, lemon, brown_photostudio_02. The plate and the rings are shapes of our own. https://polyhaven.com/license

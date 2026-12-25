@@ -1,0 +1,2 @@
+bud-*.webp: the wool, the wallet, the cards and the coin are photographs we took, with three.js (MIT), of surfaces published by Poly Haven under CC0:
+brown_leather, poly_wool_herringbone, brown_photostudio_02. The wallet, the cards and the coin are shapes of our own. https://polyhaven.com/license
