@@ -324,6 +324,7 @@ PING = {
     'on': '{"ok":true,"key":true,"ai":true}',
     'full': '{"ok":true,"key":true,"ai":false}',
     'off': '{"ok":false,"why":"off"}',
+    'wrong': '{"ok":false,"why":"no_code"}',  # a link whose code nobody knows
     'blocked': '{"ok":false,"why":"blocked"}',
 }
 
@@ -884,6 +885,10 @@ def part_off(browser):
     p.page.evaluate("() => { location.hash = '#/ready'; }")
     p.page.wait_for_timeout(400)
     if p.page.locator('.rd').count(): fault('off', 'the shelf opens at its address')
+    p.done('off')
+    p = Phone(browser, ping='wrong', address='?i=nobody-1234')  # a mistyped link says so, and promises no app it cannot make (25 December 2026)
+    p.page.wait_for_selector('text=Make my first tool', timeout=9000)
+    if 'This link isn’t right' not in p.page.inner_text('.h-hero') or 'anything' in p.page.inner_text('.h-hero'): fault('off', 'a link with an unknown code does not say so')
     p.done('off')
     p = Phone(browser, ping='down', address='?i=test-link')  # nothing back is not a no (22 December 2026, ai.ts): the box stays
     p.page.wait_for_selector('.h-start .h-box', timeout=9000)

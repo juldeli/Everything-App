@@ -69,7 +69,7 @@ html[data-dark='1'] .y2-app::after, html[data-dark='1'] .y2-row[data-tap]::after
 
 /* ---------- covers ---------- */
 .y2-cover { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: inherit; }
-.y2-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; }
+.y2-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%; }
 .y2-cover b { font: 700 40px/1 var(--display); color: #fff; }
 .y2-covers { display: block; position: absolute; width: calc(var(--cw) + var(--cs) * 2); height: calc(var(--cw) * 1.333); }
 .y2-covers > .y2-cover { inset: auto; right: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 1.333); border-radius: 14px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2); }

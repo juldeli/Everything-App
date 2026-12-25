@@ -704,17 +704,15 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     return '<button type="button" class="sv-t' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + jar(f == null ? 0.35 : f, g.col, 'jar', 't' + g.id, g.photo) + '<b>' + esc(g.name) + '</b><strong>' + money(fresh(g) ? g.target : saved(g)) + '</strong><small>' + (g.target ? (done(g) ? 'Reached' : fresh(g) ? 'to save' : 'of ' + money(g.target)) : 'No limit') + '</small></button>';
   }
   function helloHtml() {
-    var art = '<svg class="art" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect y="8" width="320" height="142" rx="20" fill="var(--accent-soft)"/>' +
-      '<g transform="translate(56 30) scale(.86)">' + bare(jar(0.25, COLS[1], '', 'a')) + '</g><g transform="translate(116 14) scale(1.06)">' + bare(jar(0.6, COLS[0], '', 'b', null, true)) + '</g><g transform="translate(206 34) scale(.82)">' + bare(jar(0.9, COLS[4], '', 'c')) + '</g>' +
-      '<g class="sv-drop"><circle cx="169" cy="20" r="8" fill="#f6cf62" stroke="#c99520" stroke-width="1.4"/><text x="169" y="24.5" text-anchor="middle" font-size="11" font-weight="800" fill="#b8860b" font-family="-apple-system,system-ui">' + esc(cur()) + '</text></g></svg>';
+    var art = '<svg class="art" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('pig', 320, 150, .8) + '</svg>';
     return '<div class="sv-hello">' + art + '<h3>What are you saving for?</h3><p>Each goal is a jar that fills up as you put money in. Give it a date, and you’ll see what to put aside each week.</p><div class="sv-ideas">' +
       [['plane', 'A holiday', 1], ['umbrella', 'Rainy day fund', 0], ['car', 'A car', 2], ['home', 'A first home', 3], ['gift', 'Christmas', 5], ['laptop', 'Something new', 6]].map(function (x) { return '<button type="button" class="sv-idea" data-idea="' + x[0] + '|' + esc(x[1]) + '|' + x[2] + '"><span class="ic" style="background:' + COLS[x[2]] + '">' + pic(x[0]) + '</span><span class="l">' + esc(x[1]) + '</span></button>'; }).join('') + '</div></div>';
   }
   // small drawings of each challenge
   function chalArt(k) {
     if (k === 'w52') { var sq = ''; for (var i = 0; i < 18; i++) { var r = Math.floor(i / 6), c = i % 6; sq += '<rect x="' + (2 + c * 8.3) + '" y="' + (6 + r * 11.5) + '" width="6.8" height="9.5" rx="1.8" fill="' + (i < 8 ? '#e0a11b' : i === 8 ? '#fff' : '#e3e9e5') + '"' + (i === 8 ? ' stroke="#e0a11b" stroke-width="1.4"' : '') + '/>'; } return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + sq + '</svg>'; }
-    if (k === 'env') return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true"><g transform="rotate(-8 18 26)"><rect x="4" y="14" width="28" height="20" rx="2.5" fill="#f4d6e2" stroke="#d6457a" stroke-width="1.2"/><path d="M4.5 15l13.5 10 13.5-10" fill="none" stroke="#d6457a" stroke-width="1.2"/></g><rect x="20" y="10" width="28" height="20" rx="2.5" fill="#d6457a"/><path d="M20.5 11l13.5 10 13.5-10" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/><text x="34" y="40.5" text-anchor="middle" font-size="9" font-weight="800" fill="#d6457a" font-family="-apple-system,system-ui">37</text></svg>';
-    return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true"><ellipse cx="18" cy="36" rx="11" ry="4" fill="#a7591f"/><ellipse cx="18" cy="34" rx="11" ry="4" fill="#d07a35"/><ellipse cx="18" cy="30" rx="11" ry="4" fill="#a7591f"/><ellipse cx="18" cy="28" rx="11" ry="4" fill="#d9874a"/><ellipse cx="18" cy="24" rx="11" ry="4" fill="#a7591f"/><ellipse cx="18" cy="22" rx="11" ry="4" fill="#e3955a"/><circle cx="38" cy="16" r="9.5" fill="#e3955a" stroke="#a7591f" stroke-width="1.4"/><text x="38" y="20" text-anchor="middle" font-size="10" font-weight="800" fill="#7a3f12" font-family="-apple-system,system-ui">1p</text></svg>';
+    if (k === 'env') return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('envelope', 52, 44, 1) + '</svg>';
+    return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('coin', 52, 44, 1) + '</svg>';
   }
   var CHAL = { w52: ['52-week challenge', function () { return 'Week 1 put in ' + money(1) + ', week 2 ' + money(2) + ', up to ' + money(52) + '. ' + money(1378) + ' in a year.'; }], env: ['100 envelopes', function () { return 'Open one numbered envelope at a time and put that much in. ' + money(5050) + ' when they’re all open.'; }], p365: ['A penny a day', function () { return 'Day 1 a penny, day 2 two pence, up to ' + money(3.65, 2) + '. ' + money(667.95, 2) + ' in a year.'; }] };
   function chalHtml() {
@@ -916,7 +914,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function openEnv(gid, k) {
     var g = gById(gid); if (!g) return; EV = { gid: gid, k: k };
     $('#ev-t').textContent = 'Envelope ' + k;
-    $('#ev-body').innerHTML = '<div class="sv-open"><svg viewBox="0 0 180 150" aria-hidden="true"><path class="flap" d="M22 66L90 16l68 50z" fill="' + g.col + '" opacity=".6"/><rect x="22" y="62" width="136" height="78" rx="10" fill="' + g.col + '" opacity=".85"/><g class="slip"><rect x="38" y="24" width="104" height="80" rx="6" fill="#fff" stroke="' + g.col + '" stroke-opacity=".35" stroke-width="2"/><text x="90" y="58" text-anchor="middle" font-size="28" font-weight="800" fill="' + g.col + '" font-family="-apple-system,system-ui">' + esc(m2(k * (g.step || 1))) + '</text></g><path d="M22 72l68 40 68-40v58a10 10 0 0 1-10 10H32a10 10 0 0 1-10-10z" fill="' + g.col + '"/><path d="M22 72l68 40 68-40" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2"/></svg>' +
+    $('#ev-body').innerHTML = '<div class="sv-open"><svg viewBox="0 0 180 150" aria-hidden="true">' + UI.obj3('envelope', 180, 150, .8) + '</svg>' +
       '<div class="big">' + esc(m2(k * (g.step || 1))) + '</div><p>Put ' + esc(m2(k * (g.step || 1))) + ' in, then tap Put it in.</p></div>';
     UI.sheet('sh-env');
   }

@@ -27,6 +27,8 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | An app is removed: a sheet goes through a shredder, then "Removed" with our orange full stop | 0.94 (`src/pieces/Moment.tsx`) | "Delete Files Loop" by El, https://lottiefiles.com/free-animation/delete-files-loop-smOtlKTRMZ ; player and springs as for the plane | Lottie Simple License; ours: the speed, the words |
 | We can't make that one, or a build that did not finish: a pencil draws one line and stands still | 0.94 (`src/pieces/Moment.tsx`) | "pencil write" by Corbin Scott, https://lottiefiles.com/free-animation/pencil-write-2uiJisiCCo | the same; ours: the colours, the line |
 | A build cut off with no connection | 0.94 (`src/pieces/Moment.tsx`) | "No internet connection" by s. feldner, https://lottiefiles.com/free-animation/no-internet-connection-jWCR3yXdDT | the same; ours: the colours, the line |
+| An app asks where you are (running, golf): a map pin hops once and stands still | next (`src/pieces/PlaceSheet.tsx`) | "Map marker" by Aravinth, https://lottiefiles.com/free-animation/map-marker-WZMYfLjqOd | the same; ours: the colours |
+| Focus: a plant grows as the session goes on, and stops where it is if you give up | `?designs=3` (`kit/next/plant.json`, seventeen moments of it) | "Growing plant" by Mari-Marina, LottieFiles | Lottie Simple License; ours: which moment shows when, the hill, the sky |
 
 ## The phone's plain moves, live
 | Move | What it is |

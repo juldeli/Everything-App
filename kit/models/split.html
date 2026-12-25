@@ -627,19 +627,11 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     return '<svg class="pat" viewBox="0 0 390 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + out + '</svg>';
   }
   // three friends around a shared bill, for the first open
-  var ART_FIRST = '<svg viewBox="0 0 210 140" aria-hidden="true">' +
-    '<ellipse cx="105" cy="128" rx="78" ry="8" fill="var(--fill)"/>' +
-    '<g class="ui-bob" style="animation-delay:-.6s"><path d="M78 20h54v86l-6.75 6-6.75-6-6.75 6-6.75-6-6.75 6-6.75-6-6.75 6L78 106z" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/><path d="M88 36h34M88 48h24M88 60h30M88 72h20" stroke="var(--ink3)" stroke-width="3.5" stroke-linecap="round"/><path d="M88 90h34" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="round"/></g>' +
-    '<circle cx="34" cy="62" r="20" fill="#3b6fd8"/><circle cx="34" cy="56" r="7" fill="#fff" fill-opacity=".9"/><path d="M22 74c3-7 8-10 12-10s9 3 12 10" fill="#fff" fill-opacity=".9"/>' +
-    '<circle cx="176" cy="62" r="20" fill="#e8590c"/><circle cx="176" cy="56" r="7" fill="#fff" fill-opacity=".9"/><path d="M164 74c3-7 8-10 12-10s9 3 12 10" fill="#fff" fill-opacity=".9"/>' +
-    '<circle cx="105" cy="118" r="0" fill="none"/>' +
-    '<path d="M56 62h14M64 56l6 6-6 6" stroke="var(--ink3)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M154 62h-14M146 56l-6 6 6 6" stroke="var(--ink3)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-    '<g class="ui-bob" style="animation-delay:-1.4s"><circle cx="152" cy="22" r="11" fill="#f5c542"/><circle cx="152" cy="22" r="7" fill="none" stroke="#d99a06" stroke-width="2"/></g><g class="ui-bob" style="animation-delay:-.2s"><circle cx="58" cy="26" r="8" fill="#f5c542"/><circle cx="58" cy="26" r="4.5" fill="none" stroke="#d99a06" stroke-width="1.8"/></g>' +
-    '</svg>';
+  var ART_FIRST = '<svg viewBox="0 0 210 140" aria-hidden="true">' + UI.obj3('receipt', 210, 140, .85) + '</svg>';
   // everyone square: a tick with coins
-  var ART_EVEN = '<svg viewBox="0 0 110 84" aria-hidden="true"><circle cx="55" cy="44" r="30" fill="var(--accent)"/><path d="M42 45l9 9 18-19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g class="ui-bob" style="animation-delay:-.8s"><circle cx="18" cy="24" r="9" fill="#f5c542"/><circle cx="18" cy="24" r="5.5" fill="none" stroke="#d99a06" stroke-width="1.6"/></g><g class="ui-bob"><circle cx="94" cy="18" r="7" fill="#f5c542"/><circle cx="94" cy="18" r="4" fill="none" stroke="#d99a06" stroke-width="1.4"/></g><circle cx="96" cy="62" r="4" fill="var(--accent)" fill-opacity=".4"/><circle cx="12" cy="60" r="3" fill="var(--accent)" fill-opacity=".4"/></svg>';
+  var ART_EVEN = '<svg viewBox="0 0 110 84" aria-hidden="true">' + UI.obj3('tick', 110, 84, .95) + '</svg>';
   // coins for the overall card
-  var ART_COINS = '<svg viewBox="0 0 96 96" aria-hidden="true"><g opacity=".95"><ellipse cx="58" cy="78" rx="24" ry="7" fill="#fff" fill-opacity=".22"/><rect x="34" y="58" width="48" height="12" rx="6" fill="#f5c542"/><rect x="34" y="48" width="48" height="12" rx="6" fill="#ffd866"/><rect x="34" y="38" width="48" height="12" rx="6" fill="#f5c542"/><g class="ui-bob"><circle cx="30" cy="22" r="13" fill="#ffd866"/><circle cx="30" cy="22" r="8.5" fill="none" stroke="#d99a06" stroke-width="2"/></g></g></svg>';
+  var ART_COINS = '<svg viewBox="0 0 96 96" aria-hidden="true">' + UI.obj3('coin', 96, 96, 1) + '</svg>';
 
   /* ---------- what is kept ---------- */
   var S;

@@ -751,26 +751,17 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var setRing = function (svg, f) { var b = svg && svg.querySelector('.b'); if (!b) return; var c = parseFloat(b.getAttribute('stroke-dasharray')); b.setAttribute('stroke-dashoffset', (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2)); };
   // a sprout that has more leaves the more of today is done
   var sprout = function (f) {
-    var leaves = f >= 1 ? 4 : f >= .66 ? 3 : f >= .33 ? 2 : 1;
-    var L = [
-      '<path d="M66 70c-14-2-22-11-24-24 13 1 22 9 24 24z" fill="#9be3c2"/>',
-      '<path d="M66 62c12-4 21-13 22-27-13 2-21 12-22 27z" fill="#c9f2dd"/>',
-      '<path d="M66 50c-10-3-16-11-16-22 11 2 16 10 16 22z" fill="#9be3c2"/>',
-      '<path d="M66 42c8-5 12-13 11-23-10 3-13 12-11 23z" fill="#fff"/>'
-    ].slice(0, leaves).join('');
-    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><circle cx="100" cy="24" r="16" fill="#ffd56b" opacity=".9"/><g class="ui-sway"><path d="M66 92V' + (leaves >= 4 ? 30 : leaves >= 3 ? 42 : leaves >= 2 ? 54 : 64) + '" stroke="#c9f2dd" stroke-width="4" stroke-linecap="round"/>' + L + '</g>' +
-      '<path d="M44 84h44l-6 28H50z" fill="#f27a2b"/><rect x="40" y="78" width="52" height="11" rx="4" fill="#ff9a52"/></svg>';
+    var stage = f >= 1 ? ['sunflower', .95] : f >= .66 ? ['potted-plant', .9] : f >= .33 ? ['herb', .75] : ['seedling', .7];
+    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><g class="ui-sway">' + UI.obj3(stage[0], 132, 112, stage[1]) + '</g></svg>';
   };
   var potArt = function () {
-    return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true"><circle cx="110" cy="92" r="72" style="fill:var(--accent-soft)"/><circle cx="160" cy="44" r="20" fill="#ffd56b"/>' +
-      '<g class="ui-sway"><path d="M110 132V64" stroke="#1f9d6b" stroke-width="5" stroke-linecap="round"/><path d="M110 104c-20-3-31-16-33-34 18 1 31 13 33 34z" fill="#1f9d6b"/><path d="M110 92c17-5 29-18 31-38-18 3-29 17-31 38z" fill="#4fc28e"/><path d="M110 74c-13-4-20-14-20-28 14 3 20 13 20 28z" fill="#8fdcb6"/></g>' +
-      '<path d="M80 128h60l-8 34H88z" fill="#f27a2b"/><rect x="74" y="120" width="72" height="14" rx="6" fill="#ff9a52"/><path d="M52 150h116" style="stroke:var(--line)" stroke-width="3" stroke-linecap="round"/></svg>';
+    return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true">' + UI.obj3('potted-plant', 220, 170, .75) + '</svg>';
   };
   var restArt = function () { // a day with nothing due: a hammock between two trees
-    return '<svg class="art" viewBox="0 0 120 92" aria-hidden="true"><circle cx="92" cy="22" r="11" fill="#ffd56b"/><path d="M22 84V38M98 84V44" stroke="#8a6a52" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="32" r="14" fill="#4fc28e"/><circle cx="98" cy="38" r="13" fill="#1f9d6b"/><path d="M24 54c14 22 58 24 72 2" fill="none" stroke="#f27a2b" stroke-width="5" stroke-linecap="round"/><path d="M12 86h96" style="stroke:var(--line)" stroke-width="3" stroke-linecap="round"/></svg>';
+    return '<svg class="art" viewBox="0 0 120 92" aria-hidden="true">' + UI.obj3('beach', 120, 92, 1) + '</svg>';
   };
   var medal = function (color, inner, got) {
-    return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 4h10l4 16-10 4z" fill="' + (got ? hexA(color, .55) : '#d7dcd9') + '"/><path d="M44 4H34l-4 16 10 4z" fill="' + (got ? hexA(color, .8) : '#c9cfcb') + '"/><circle cx="32" cy="38" r="22" fill="' + (got ? color : '#e3e7e4') + '"/><circle cx="32" cy="38" r="16" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>' + inner + '</svg>';
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('medal', 64, 64, 1, !got) + '</svg>';
   };
   var medalText = function (t, got) { return '<text x="32" y="' + (t.length > 2 ? 42.5 : 43.5) + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 2 ? 12 : 15) + '" font-weight="800" fill="' + (got ? '#fff' : '#9aa39e') + '">' + t + '</text>'; };
   var AWARDS = [

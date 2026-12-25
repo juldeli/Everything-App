@@ -264,7 +264,7 @@
     '.dim svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;fill:rgba(0,0,0,.5)}' +
     ':host([data-dark]) .dim svg{fill:rgba(0,0,0,.62)}' +
     '.ring{position:fixed;left:0;top:0;box-sizing:border-box;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.06)}' +
-    '.tip{position:fixed;left:0;top:0;box-sizing:border-box;padding:15px 12px 12px 16px;border-radius:20px;background:#fff;color:#000;box-shadow:0 12px 40px rgba(0,0,0,.24),0 1px 3px rgba(0,0,0,.1);pointer-events:none}' +
+    '.tip{position:fixed;left:0;top:0;box-sizing:border-box;padding:15px 12px 12px 16px;border-radius:12px;background:#111113;color:#fff;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);pointer-events:none}' +
     '.on .tip{pointer-events:auto}' +
     ':host([data-dark]) .tip{background:#2c2c2e;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.55)}' +
     '.tip:focus{outline:none}' +
@@ -274,13 +274,12 @@
     '.dots b{display:block;width:6px;height:6px;border-radius:3px;background:currentColor;opacity:.22}' +
     '.dots b.on{width:16px;opacity:.8}' +
     'button{-webkit-appearance:none;appearance:none;border:0;margin:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-    '.next{height:36px;min-width:84px;padding:0 18px;border-radius:18px;background:#000;color:#fff;font-size:15px;font-weight:600;letter-spacing:-0.01em}' +
-    ':host([data-dark]) .next{background:#fff;color:#000}' +
+    '.next{height:36px;min-width:84px;padding:0 18px;border-radius:18px;background:#fff;color:#111113;font-size:15px;font-weight:600;letter-spacing:-0.01em}' +
     '.next:active{opacity:.7}' +
     '.x{position:absolute;top:7px;right:7px;width:32px;height:32px;border-radius:16px;background:transparent;display:grid;place-items:center;opacity:.5}' +
     '.x:active{background:rgba(128,128,128,.2)}' +
     '.next:focus-visible,.x:focus-visible{outline:2px solid #0a84ff;outline-offset:2px}' +
-    '.arr{position:absolute;left:0;width:20px;height:10px;display:none;color:#fff}' +
+    '.arr{position:absolute;left:0;width:20px;height:10px;display:none;color:#111113}' +
     ':host([data-dark]) .arr{color:#2c2c2e}' +
     '.arr.up{display:block;top:-9px}' +
     '.arr.down{display:block;bottom:-9px;transform:rotate(180deg)}' +

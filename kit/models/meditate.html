@@ -619,10 +619,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
       S.list.push(x); save(); var st = inRow().n; close(); UI.toast(cdone || (st > 1 ? st + ' days in a row' : 'Saved'), { undo: function () { S.list = S.list.filter(function (y) { return y !== x; }); save(); renderAll(); } });
     };
   }
-  function face(v) {
-    var mouth = ['M10 25q7-6 14 0', 'M11 24q6-3 12 0', 'M11 23h12', 'M11 22q6 4 12 0', 'M10 21q7 7 14 0'][v - 1], col = ['#8a9bb8', '#9fb4ff', '#c9cfe0', '#8fe0d2', '#ffcf8a'][v - 1];
-    return '<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="' + col + '"/><circle cx="12" cy="14" r="1.8" fill="#1b2033"/><circle cx="22" cy="14" r="1.8" fill="#1b2033"/><path d="' + mouth + '" stroke="#1b2033" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
-  }
+  function face(v) { return UI.face(v, ['#8a9bb8', '#9fb4ff', '#c9cfe0', '#8fe0d2', '#ffcf8a'][v - 1]); }
 
   /* ---------- progress ---------- */
   var CM = new Date(); CM.setDate(1);
@@ -653,7 +650,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   var MILES = [['first', 'First session', 1, 'n'], ['n10', '10 sessions', 10, 'n'], ['n50', '50 sessions', 50, 'n'], ['s3', '3 days in a row', 3, 's'], ['s7', 'A week in a row', 7, 's'], ['s30', 'A month in a row', 30, 's'], ['m60', 'An hour in all', 60, 'm'], ['m600', '10 hours in all', 600, 'm']];
   function mileArt(m, on) {
     var col = { n: '#3d6fe0', s: '#ff8a5c', m: '#2fa38f' }[m[3]], lbl = m[3] === 'm' ? (m[2] >= 60 ? m[2] / 60 + 'h' : m[2] + 'm') : m[3] === 's' ? m[2] + 'd' : String(m[2]);
-    return '<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="' + col + '" opacity=".16"/><circle cx="23" cy="23" r="16" fill="' + col + '"/><path d="M23 33c-6-2.5-9-6.5-9-11 4 0 7 2 9 5 2-3 5-5 9-5 0 4.5-3 8.5-9 11z" fill="#fff" opacity=".28"/><text x="23" y="' + (lbl.length > 2 ? 27 : 28) + '" text-anchor="middle" fill="#fff" style="font:800 ' + (lbl.length > 2 ? 11 : 13) + 'px var(--ui-font)">' + lbl + '</text></svg>';
+    return '<svg viewBox="0 0 46 46" aria-hidden="true">' + UI.obj3('lotus', 46, 46, 1, !on) + '</svg>';
   }
   function renderMiles() {
     var n = S.list.length, b = inRow().best, mins = S.list.reduce(function (s, x) { return s + x.secs; }, 0) / 60, got = 0;

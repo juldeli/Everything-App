@@ -615,10 +615,7 @@ html[data-depth] #pl-body .ml-row .ml-ph.is-pic .ui-pic { width: 108px; height: 
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
   function plate(r) {
     var h = hash(r.t), a = HUE[h % 7], b = HUE2[h % 7], c = HUE2[(h + 3) % 7];
-    return '<div class="ml-ph" style="--g1:' + a + '"><svg class="plate" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<circle cx="50" cy="52" r="34" fill="#fff" opacity=".96"/><circle cx="50" cy="52" r="26" fill="none" stroke="' + b + '" stroke-opacity=".18" stroke-width="2"/>' +
-      '<ellipse cx="44" cy="49" rx="11" ry="8" fill="' + b + '" opacity=".85"/><ellipse cx="58" cy="57" rx="9" ry="7" fill="' + c + '" opacity=".75"/><circle cx="55" cy="44" r="4.5" fill="#51cf66" opacity=".9"/><circle cx="43" cy="60" r="3.5" fill="#fcc419"/>' +
-      '<path d="M14 26v12a3 3 0 0 0 6 0V26M17 38v36" stroke="' + b + '" stroke-opacity=".45" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M86 74V26c-4 3-6 8-6 14v8h6" stroke="' + b + '" stroke-opacity=".45" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+    return '<div class="ml-ph" style="--g1:' + a + '"><svg class="plate" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + UI.obj3('fork-knife', 100, 100, .62) + '</svg></div>';
   }
   function picOf(r) { return r.img || (r.lib && IMG[r.lib] && IMG[r.lib].src) || ''; }
   function pic(r) { var s = picOf(r); if (s) return '<div class="ml-ph"><img alt="" src="' + s + '"></div>'; var d = window.UI && UI.pic ? UI.pic(r.t) : ''; return d ? '<div class="ml-ph is-pic" style="--g1:' + HUE[hash(r.t) % 7] + '">' + d + '</div>' : plate(r); }
@@ -684,9 +681,9 @@ html[data-depth] #pl-body .ml-row .ml-ph.is-pic .ui-pic { width: 108px; height: 
   function dayName(d) { var t = today(); if (d === t) return 'Today'; if (d === addDays(t, 1)) return 'Tomorrow'; if (d === addDays(t, -1)) return 'Yesterday'; return parse(d).toLocaleDateString('en-GB', { weekday: 'long' }); }
   var dateTxt = function (d) { return parse(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
   function rangeTxt(a) { var b = addDays(a, 6), A = parse(a), B = parse(b); return A.getMonth() === B.getMonth() ? A.getDate() + '–' + B.getDate() + ' ' + B.toLocaleDateString('en-GB', { month: 'short' }) : dateTxt(a) + ' – ' + dateTxt(b); }
-  var ART_PLAN = '<svg class="art" viewBox="0 0 190 150" aria-hidden="true"><rect x="22" y="22" width="146" height="112" rx="18" style="fill:var(--surface)" stroke="var(--fill2)" stroke-width="3"/><rect x="22" y="22" width="146" height="26" rx="13" style="fill:var(--accent-soft)"/><g style="fill:var(--accent)"><circle cx="48" cy="35" r="4"/><circle cx="142" cy="35" r="4"/></g><circle cx="62" cy="86" r="22" fill="#fff" stroke="var(--fill2)" stroke-width="2"/><ellipse cx="57" cy="84" rx="9" ry="7" style="fill:var(--b)"/><circle cx="68" cy="91" r="6" style="fill:var(--d)"/><circle cx="128" cy="86" r="22" fill="#fff" stroke="var(--fill2)" stroke-width="2"/><ellipse cx="124" cy="88" rx="10" ry="7" style="fill:var(--accent)" opacity=".8"/><circle cx="133" cy="80" r="5" fill="#fcc419"/><path d="M95 66v40" stroke="var(--fill2)" stroke-width="2" stroke-dasharray="3 4"/></svg>';
-  var ART_BOOK = '<svg class="art" viewBox="0 0 190 150" aria-hidden="true"><rect x="44" y="18" width="104" height="118" rx="10" style="fill:var(--accent)"/><rect x="52" y="18" width="96" height="118" rx="8" style="fill:var(--surface)" stroke="var(--fill2)" stroke-width="2"/><circle cx="100" cy="62" r="22" fill="#fff" stroke="var(--fill2)" stroke-width="2"/><ellipse cx="95" cy="60" rx="9" ry="7" style="fill:var(--b)"/><circle cx="106" cy="66" r="6" style="fill:var(--d)"/><rect x="70" y="96" width="60" height="6" rx="3" style="fill:var(--fill2)"/><rect x="78" y="108" width="44" height="6" rx="3" style="fill:var(--fill2)"/><path d="M134 10l6 10 11 2-8 8 2 11-11-5-10 5 2-11-8-8 11-2z" fill="#fcc419"/></svg>';
-  var ART_CART = '<svg class="art" viewBox="0 0 190 150" aria-hidden="true"><path d="M30 34h18l16 66h72l14-48H58" fill="none" stroke="var(--ink3)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="72" cy="118" r="8" style="fill:var(--ink3)"/><circle cx="126" cy="118" r="8" style="fill:var(--ink3)"/><circle cx="86" cy="56" r="14" style="fill:var(--d)"/><path d="M86 42c4-8 10-10 14-8-3 4-7 6-14 8z" fill="#51cf66"/><ellipse cx="114" cy="62" rx="12" ry="17" style="fill:var(--b)" transform="rotate(30 114 62)"/><rect x="128" y="42" width="14" height="30" rx="4" style="fill:var(--l)"/><rect x="131" y="36" width="8" height="8" rx="2" style="fill:var(--l)"/></svg>';
+  var ART_PLAN = '<svg class="art" viewBox="0 0 190 150" aria-hidden="true">' + UI.obj3('bento', 190, 150, .75) + '</svg>';
+  var ART_BOOK = '<svg class="art" viewBox="0 0 190 150" aria-hidden="true">' + UI.obj3('open-book', 190, 150, .75) + '</svg>';
+  var ART_CART = '<svg class="art" viewBox="0 0 190 150" aria-hidden="true">' + UI.obj3('trolley', 190, 150, .75) + '</svg>';
 
   /* ---------- Meal plan ---------- */
   var PL = { from: null, sel: null };
@@ -1015,7 +1012,7 @@ html[data-depth] #pl-body .ml-row .ml-ph.is-pic .ui-pic { width: 108px; height: 
 
   /* ---------- you made it: how it went, kept with the recipe ---------- */
   var starTxt = function (n) { var w = Math.floor(n + .25), half = n - w >= .25; return '★★★★★'.slice(0, w) + (half ? '½' : '') + '☆☆☆☆☆'.slice(0, 5 - w - (half ? 1 : 0)); }; // to the nearest half: 4.5 was drawn as five
-  var STARP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z" fill="currentColor"/></svg>';
+  var STARP = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z"/></svg>';
   function madeSheet(r) {
     var M = { st: 0, d: today() };
     $('#md-t').textContent = r.t.length > 14 ? 'You made it' : 'You made ' + r.t.charAt(0).toLowerCase() + r.t.slice(1);

@@ -3,6 +3,7 @@
 import { SHOW_DESIGNS } from '../config';
 import { checkTool, type Tool } from '../recipe/types';
 import { nearestHue } from './make';
+import { withDemo } from './look';
 import { needPlans, planMade, savePlan } from './plans';
 import { write } from './store';
 
@@ -17,6 +18,11 @@ const OURS: readonly (readonly [string, string])[] = [
   ['cards', 'Big photos'],
   ['shelf', 'Shelf'],
   ['number', 'One number'],
+  ['habits', 'Every day'],
+  ['list', 'Tick list'],
+  ['entries', 'How it was'],
+  ['results', 'Results'],
+  ['bigring', 'Big ring'],
   ['birds', 'Rooms, for birds'],
   ['practice', 'One number, for piano'],
 ];
@@ -33,7 +39,15 @@ const FILLED: typeof OURS = [
   ['car', 'Car Savings'],
   ['runs', 'Run Log'],
 ];
-export const SHOWN = SHOW_DESIGNS === 2 ? FILLED : OURS;
+/** Four of our own apps with a new first screen (kit/next): each opens with its example content, as a look link's ready-made app does. */
+const NEXT: typeof OURS = [
+  ['countdown', 'Countdown'],
+  ['shopping', 'Shopping'],
+  ['savings', 'Savings'],
+  ['focus', 'Focus'],
+];
+const PAGES = import.meta.glob<string>('../../kit/next/*.html', { query: '?raw', import: 'default' });
+export const SHOWN = SHOW_DESIGNS === 3 ? NEXT : SHOW_DESIGNS === 2 ? FILLED : OURS;
 export const idOf = (name: string): string => 'lk' + name;
 
 async function photo(name: string): Promise<string> {
@@ -65,7 +79,26 @@ async function real(v: unknown, pics: Map<string, Promise<string>>): Promise<unk
   return m[2] ? d.getTime() : `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
+async function bootNext(): Promise<void> {
+  const got = await Promise.all(
+    NEXT.map(async ([name, say], i): Promise<Tool | null> => {
+      try {
+        const html = withDemo(await PAGES[`../../kit/next/${name}.html`]());
+        const id = idOf(name);
+        const t = checkTool({ v: 1, id, def: 'app', name: say, look: { hue: nearestHue([/data-seed="([^"]*)"/.exec(html)?.[1] || '']), mode: 'auto', emoji: '✨', shape: i }, made: Date.now() - i * 1000, a: {}, o: {}, cfg: { kind: 'app', wish: say } });
+        if (!t.ok) return null;
+        write('app:' + id, html);
+        return t.tool;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  write('tools', got.filter((t): t is Tool => !!t));
+}
+
 export async function bootDesigns(): Promise<void> {
+  if (SHOW_DESIGNS === 3) return bootNext();
   await needPlans();
   const pics = new Map<string, Promise<string>>();
   const got = await Promise.all(

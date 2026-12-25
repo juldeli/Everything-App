@@ -474,8 +474,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 
 /* ---------- empty screen ---------- */
 .ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 32px 24px; gap: 10px; }
-.ui-empty .mark { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 8px; }
-.ui-empty .mark svg.ui-i { width: 34px; height: 34px; stroke-width: 1.6; }
+.ui-empty .mark { width: 96px; height: 96px; display: grid; place-items: center; color: var(--accent); } /* a drawing on the page itself, one title, one line (after Calculator+'s empty page; it was a small sign in a tinted box) */
+.ui-empty .mark svg { width: 100%; height: 100%; }
+.ui-empty .mark svg.ui-i { width: 64px; height: 64px; stroke-width: 1.4; }
 .ui-empty .ui-subhead { max-width: 280px; }
 .ui-empty .acts { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; margin-top: 18px; }
 
@@ -2296,7 +2297,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     openSheet(formEl);
   }
 
-  window.UI = { rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A picture of a thing, drawn by Microsoft (Fluent Emoji 3D, MIT, public/kit3d; the names are in its index.json), inside an svg of any size:
+  // A face for how somebody feels, from bad to great (Tabler Icons, filled, MIT). 1 to 5, or a name; the colour is the mood's own.
+  var FACE = { awful: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m11.786 4.75a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -6.428 0a1 1 0 0 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0zm-5.993 -5.957a1 1 0 0 0 1.414 1.414l1.5 -1.5a1 1 0 0 0 0 -1.414l-1.5 -1.5a1 1 0 0 0 -1.414 1.414l.793 .793l-.793 .793zm7 1.414a1 1 0 0 0 1.414 -1.414l-.793 -.793l.793 -.793a1 1 0 0 0 -1.414 -1.414l-1.5 1.5a1 1 0 0 0 0 1.414l1.5 1.5z', sad: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-5 9.86a4.5 4.5 0 0 0 -3.214 1.35a1 1 0 1 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -3.214 -1.35zm-2.99 -4.2l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm6 0l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007z', flat: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-2 10.66h-6l-.117 .007a1 1 0 0 0 0 1.986l.117 .007h6l.117 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm-5.99 -5l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm6 0l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007z', good: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-1.8 10.946a1 1 0 0 0 -1.414 .014a2.5 2.5 0 0 1 -3.572 0a1 1 0 0 0 -1.428 1.4a4.5 4.5 0 0 0 6.428 0a1 1 0 0 0 -.014 -1.414zm-6.19 -5.286l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993zm6 0l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993z', great: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-2 9.66h-6a1 1 0 0 0 -1 1v.05a3.975 3.975 0 0 0 3.777 3.97l.227 .005a4.026 4.026 0 0 0 3.99 -3.79l.006 -.206a1 1 0 0 0 -1 -1.029zm-5.99 -5l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993zm6 0l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993z', calm: 'M12 22a10 10 0 1 1 0 -20a10 10 0 1 1 0 20m-2.894 -11.553a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.923 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm7 0a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.924 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm-.892 5.253a1 1 0 0 0 -1.428 -1.4a2.5 2.5 0 0 1 -3.572 0a1 1 0 0 0 -1.428 1.4a4.5 4.5 0 0 0 6.428 0z', cross: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10 -10 10a10 10 0 1 1 0 -20m0 12a4.5 4.5 0 0 0 -3.214 1.35a1 1 0 1 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -3.214 -1.35m-3.553 -5.895a1 1 0 0 0 -.894 1.788l2 1a1 1 0 0 0 .894 -1.788zm8.447 .447a1 1 0 0 0 -1.341 -.447l-2 1a1 1 0 0 0 .894 1.788l2 -1a1 1 0 0 0 .447 -1.341', worried: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m6 -2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m-6.707 5.293a1 1 0 0 0 1.414 1.414l1.293 -1.293l1.293 1.293a1 1 0 0 0 1.414 0l1.293 -1.293l1.293 1.293a1 1 0 0 0 1.414 -1.414l-2 -2a1 1 0 0 0 -1.414 0l-1.293 1.293l-1.293 -1.293a1 1 0 0 0 -1.414 0l-2 2z', low: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m8.649 3.064a1 1 0 0 0 .702 1.872l4 -1.5a1 1 0 0 0 -.702 -1.872l-4 1.5zm-1.543 -4.617a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.923 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm7 0a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.924 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105z', sick: 'M12 22a10 10 0 1 1 0 -20a10 10 0 1 1 0 20m-4 -12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m-6.707 5.293a1 1 0 0 0 1.414 1.414l.42 -.42l.818 .545a1 1 0 0 0 1.11 0l.945 -.63l.945 .63a1 1 0 0 0 1.11 0l.818 -.545l.42 .42a1 1 0 0 0 1.414 -1.414l-1 -1a1 1 0 0 0 -1.262 -.125l-.945 .63l-.945 -.63a1 1 0 0 0 -1.11 0l-.945 .63l-.945 -.63a1 1 0 0 0 -1.262 .125l-1 1z' };
+  function face(n, col, cls) {
+    var d = FACE[n] || FACE[[0, 'awful', 'sad', 'flat', 'good', 'great'][n]] || FACE.flat;
+    return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="1.5 1.5 21 21" aria-hidden="true"><path style="fill:' + (col || 'currentColor') + '" d="' + d + '"/></svg>';
+  }
+  // its name, the svg's width and height, how much of the shorter side it takes, and whether it has yet to be earned (grey).
+  function obj3(name, w, h, share, off) {
+    var s = Math.min(w, h) * (share || 1), base = doc.documentElement.getAttribute('data-kit3d') || 'kit3d/';
+    return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
+  }
+
+  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -3218,7 +3232,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var lc = $('#h-last'); if (lc) lc.onclick = function () { openRound(done[0]); };
   }
   function helloArt() {
-    return '<svg class="art" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="150" fill="#e4f1e8"/><path d="M0 112C60 96 110 104 170 92s110-30 150-24v82H0z" fill="#cfe7d6"/><path d="M58 150C80 120 120 96 190 70" stroke="#a7d6b5" stroke-width="40" stroke-linecap="round" fill="none"/><path d="M58 150C80 120 120 96 190 70" stroke="#b9e0c4" stroke-width="22" stroke-linecap="round" fill="none"/><ellipse cx="206" cy="62" rx="40" ry="17" fill="#86c99b"/><ellipse cx="252" cy="78" rx="16" ry="7" fill="#efdcab"/><path d="M210 62V20" stroke="#14201a" stroke-width="2.4" stroke-linecap="round"/><path class="ui-wave" d="M211 21l22 7-22 7.6z" fill="#e0a400"/><circle cx="58" cy="132" r="5" fill="#fff"/><circle cx="42" cy="46" r="20" fill="#9bcfaa"/><circle cx="66" cy="54" r="15" fill="#8cc59d"/><circle cx="286" cy="34" r="17" fill="#9bcfaa"/></svg>';
+    return '<svg class="art" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="ui-sway">' + UI.obj3('golf', 320, 150, .85) + '</g></svg>';
   }
   function stripHtml(r) {
     var me = r.players[0], s = r.sc[me.id] || [];
@@ -3246,7 +3260,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var done = doneRounds().sort(byDateDesc), best = null;
     done.forEach(function (r) { var t = tally(r, r.players[0]); if (r.holes.length === 18 && t.all && (!best || t.gross < best)) best = t.gross; });
     $('#rds-s').textContent = done.length ? done.length + ' round' + (done.length === 1 ? '' : 's') + (best ? ' · best ' + best : '') : '';
-    if (!done.length) { $('#rds-list').innerHTML = '<div class="ui-empty"><div class="mark">' + gi('card') + '</div><h2 class="ui-title3">No rounds yet</h2><p class="ui-subhead">Every round you finish is kept here with its scorecard.</p><div class="acts"><button class="ui-btn block" type="button" id="rds-play">Play a round</button></div></div>'; $('#rds-play').onclick = function () { openStart(); }; return; }
+    if (!done.length) { $('#rds-list').innerHTML = '<div class="ui-empty"><div class="mark"><svg viewBox="0 0 96 96" aria-hidden="true">' + UI.obj3('golf', 96, 96, 1) + '</svg></div><h2 class="ui-title3">No rounds yet</h2><p class="ui-subhead">Every round you finish is kept here with its scorecard.</p><div class="acts"><button class="ui-btn block" type="button" id="rds-play">Play a round</button></div></div>'; $('#rds-play').onclick = function () { openStart(); }; return; }
     var html = '', m = '';
     done.forEach(function (r) {
       var mm = new Date(r.date + 'T12:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
@@ -3492,7 +3506,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var figs = [];
     if (r.fmt === 'stab') figs.push([t.pts, 'Points']);
     if (UI.on('detail')) { if (S.set.putts && o.pn) figs.push([o.putts, 'Putts']); if (S.set.fw && o.fw.n) figs.push([o.fw.hit + '/' + o.fw.n, 'Fairways']); if (o.girN) figs.push([o.gir + '/' + o.girN, 'Greens']); }
-    var html = '<div class="gf-sum" style="padding-top:calc(var(--safe-top) + 24px)"><svg class="gf-sum-art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#e0eee6"/><ellipse cx="60" cy="86" rx="38" ry="12" fill="#86c99b"/><ellipse cx="66" cy="87" rx="4.6" ry="2" fill="#14201a" fill-opacity=".55"/><path d="M66 87V26" stroke="#14201a" stroke-width="2.6" stroke-linecap="round"/><path d="M67 27l28 9-28 9.6z" fill="#e0a400"/><circle cx="46" cy="84" r="4.4" fill="#fff" stroke="#c8d3cc"/></svg>' +
+    var html = '<div class="gf-sum" style="padding-top:calc(var(--safe-top) + 24px)"><svg class="gf-sum-art" viewBox="0 0 120 120" aria-hidden="true">' + UI.obj3('golf', 120, 120, 1) + '</svg>' +
       '<h1 class="ui-largetitle">Round done</h1><p>' + esc(r.cname) + ' · ' + esc(dateText(r.date)) + '</p></div>' +
       '<div class="gf-rhero" style="justify-content:center"><strong>' + t.gross + '</strong><div><b>' + toPar(t.gross - t.par) + '</b><span>' + (me.ch != null ? 'Nett ' + t.net : r.holes.length + ' holes') + '</span></div></div>' + idxLine +
       (matchState(r) ? '<div class="gf-res">' + resArt('match') + '<span><b>' + esc(matchLine(r)) + '</b><small>Match play against ' + esc(mName(r.players[1])) + '</small></span></div>' : '') +
@@ -3615,7 +3629,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   /* ---------- stats ---------- */
   function medalSvg(on, k) {
     var c1 = on ? '#e0a400' : '#b8c2bb', c2 = on ? '#f5c84a' : '#d4dbd6';
-    return '<svg viewBox="0 0 62 70" aria-hidden="true"><path d="M20 2h9l-5 22h-9zM33 2h9l2 22h-9z" fill="' + (on ? '#1c6b45' : '#c3ccc6') + '"/><circle cx="31" cy="42" r="21" fill="' + c1 + '"/><circle cx="31" cy="42" r="15.5" fill="' + c2 + '"/>' + (k === 'b' ? '<path d="M31 32l3 6.2 6.8 1-5 4.8 1.2 6.8-6-3.2-6 3.2 1.2-6.8-5-4.8 6.8-1z" fill="#fff"/>' : '<text x="31" y="47.5" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="' + (String(k).length > 2 ? 11 : 14) + '" fill="#fff">' + esc(k) + '</text>') + '</svg>';
+    return '<svg viewBox="0 0 62 70" aria-hidden="true">' + UI.obj3('medal', 62, 70, 1, !on) + '</svg>';
   }
   // first putt lengths, in feet or metres
   function FPB() { return S.set.units === 'm' ? ['Under 1 m', '1 to 2 m', '2 to 3 m', '3 to 6 m', 'Over 6 m'] : ['Under 3 ft', '3 to 6 ft', '6 to 10 ft', '10 to 20 ft', 'Over 20 ft']; }
@@ -3739,7 +3753,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var per = +S.set.per || 0;
     $$('#st-per [data-v]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === per); });
     var all = doneRounds().sort(byDateDesc), R = per ? all.slice(0, per) : all, el = $('#st-body');
-    if (!R.length) { el.innerHTML = '<div class="ui-empty"><div class="mark">' + icon('chart') + '</div><h2 class="ui-title3">Your stats start with a round</h2><p class="ui-subhead">Score a round and see your average, putts, fairways and greens.</p></div>'; return; }
+    if (!R.length) { el.innerHTML = '<div class="ui-empty"><div class="mark"><svg viewBox="0 0 96 96" aria-hidden="true">' + UI.obj3('bar-chart', 96, 96, 1) + '</svg></div><h2 class="ui-title3">Your stats start with a round</h2><p class="ui-subhead">Score a round and see your average, putts, fairways and greens.</p></div>'; return; }
     var o = statsOf(R), g = o.g18.length ? o.g18 : o.g9, html = '';
     var avg = g.length ? g.reduce(function (a, x) { return a + x.g; }, 0) / g.length : null, best = g.reduce(function (a, x) { return !a || x.g < a.g ? x : a; }, null);
     html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-hero2"><small>Scoring average' + (o.g18.length ? '' : ', 9 holes') + '</small><b>' + f1(avg) + '</b><span>' + (best ? 'Best ' + best.g + ' at ' + esc(best.r.cname) + ', ' + esc(dateText(best.r.date)) : 'From rounds where every hole was scored') + '</span></div>' + (g.length > 1 ? '<div class="gf-chart" id="st-line"></div>' : '') + '</div>';

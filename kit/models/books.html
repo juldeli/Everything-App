@@ -635,11 +635,11 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   var STARP = 'M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z';
   function stars(n) {
     if (!n) return ''; var h = '<span class="bk-stars" role="img" aria-label="' + rStr(n) + ' stars">';
-    for (var i = 1; i <= 5; i++) h += '<svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px" aria-hidden="true"><path d="' + STARP + '" fill="' + (n >= i ? '#e0a526' : n >= i - .5 ? 'url(#bk-half)' : 'var(--fill2)') + '"/></svg>';
+    for (var i = 1; i <= 5; i++) h += '<svg viewBox="0 0 256 256" width="13" height="13" style="vertical-align:-2px" aria-hidden="true"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z" fill="' + (n >= i ? '#e0a526' : n >= i - .5 ? 'url(#bk-half)' : 'var(--fill2)') + '"/></svg>';
     return h + '</span>';
   }
   var rStr = function (n) { return n % 1 ? n.toFixed(1) : String(n); };
-  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z" fill="currentColor"/></svg>';
+  var STAR = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z"/></svg>';
 
   /* ---------- the library ---------- */
   var yearOf = function (b) { return b.done ? +b.done.slice(0, 4) : 0; };
@@ -798,7 +798,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       return '<div class="bk-row">' + r.map(function (x, i) {
         var b = x[0], h2 = hash(b.title + '|' + b.author), p = PAL[h2 % PAL.length], ht = 92 + (h2 >> 5) % 26, lean = ri === 0 && i === r.length - 1 && r.length > 4;
         return '<span class="bk-spine' + (lean ? ' bk-lean' : '') + '" style="width:' + x[1] + 'px;height:' + ht + 'px;background:' + p[0] + ';color:' + p[1] + '"><i style="top:8px"></i><i style="bottom:8px"></i><span>' + esc(b.title) + '</span></span>';
-      }).join('') + (ri === rows.length - 1 ? '<svg class="bk-plant" viewBox="0 0 34 60" aria-hidden="true"><path d="M17 40c-2-10-10-14-14-12 2 6 8 10 14 12zM17 40c1-12 8-18 13-17-1 7-7 13-13 17zM17 42c0-10-3-18-1-26 3 8 3 16 1 26z" fill="#4f8f5a"/><path d="M8 40h18l-2 18H10z" fill="#d9e2e6"/><path d="M8 40h18v3H8z" fill="#bfcbd1"/></svg>' : '') + '</div>';
+      }).join('') + (ri === rows.length - 1 ? '<svg class="bk-plant" viewBox="0 0 34 60" aria-hidden="true">' + UI.obj3('potted-plant', 34, 60, 1) + '</svg>' : '') + '</div>';
     }).join('') + '<div class="bk-shelfpad"></div>';
     // the shelf is a drawing of the books read; a tap opens the Read shelf, where each book is a full-size cell
     el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'Books you\'ve read'); el.setAttribute('data-art', '');
@@ -1115,7 +1115,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     ['p1', '1K', '1,000 pages', '#c76b3a', function (x) { return x.pages >= 1000; }], ['p10', '10K', '10,000 pages', '#8a6d3b', function (x) { return x.pages >= 10000; }], ['s7', '7', 'A week in a row', '#e2661a', function (x) { return x.best >= 7; }], ['s30', '30', 'A month in a row', '#d1497b', function (x) { return x.best >= 30; }]];
   function medal(txt, col, got) {
     var c = got ? col : '#c9c4bd';
-    return '<svg viewBox="0 0 58 66" aria-hidden="true"><path d="M16 1h11l5 20H21z" fill="' + c + '" opacity=".75"/><path d="M42 1H31l-5 20h11z" fill="' + c + '"/><circle cx="29" cy="40" r="23" fill="' + c + '"/><circle cx="29" cy="40" r="18" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 2.5"/><text x="29" y="46" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="' + (txt.length > 2 ? 13 : 16) + '" fill="#fff">' + txt + '</text></svg>';
+    return '<svg viewBox="0 0 58 66" aria-hidden="true">' + UI.obj3('medal', 58, 66, .98, !got) + '</svg>';
   }
   function renderMeds(rd) {
     var x = { books: on('read').length, pages: on('read').reduce(function (a, b) { return a + (b.pages || 0); }, 0) + on('reading').reduce(function (a, b) { return a + (b.page || 0); }, 0), best: UI.streak(rd).best }, got = 0, changed = false;

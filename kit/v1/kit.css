@@ -450,8 +450,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 
 /* ---------- empty screen ---------- */
 .ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 32px 24px; gap: 10px; }
-.ui-empty .mark { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 8px; }
-.ui-empty .mark svg.ui-i { width: 34px; height: 34px; stroke-width: 1.6; }
+.ui-empty .mark { width: 96px; height: 96px; display: grid; place-items: center; color: var(--accent); } /* a drawing on the page itself, one title, one line (after Calculator+'s empty page; it was a small sign in a tinted box) */
+.ui-empty .mark svg { width: 100%; height: 100%; }
+.ui-empty .mark svg.ui-i { width: 64px; height: 64px; stroke-width: 1.4; }
 .ui-empty .ui-subhead { max-width: 280px; }
 .ui-empty .acts { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; margin-top: 18px; }
 

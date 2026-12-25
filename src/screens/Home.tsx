@@ -4,7 +4,7 @@ import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, 
 import { APP_NAME, LIB, MAKER, NATIVE, PLAN_WAY, PREVIEW, STORE } from '../config';
 import { cutsFor } from '../lib/cuts';
 import { modelIdOf } from '../lib/tour';
-import { needsCare, useAi } from '../lib/ai';
+import { needsCare, useAi, useAiWhy } from '../lib/ai';
 import { PAYS, counted, firstSeen, getPlan, payOn, readyNeedsPlan } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent, takeWish } from '../lib/make';
 import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
@@ -303,6 +303,8 @@ function Empty({ ai }: { ai: boolean }) {
   const installFirst = !PREVIEW && isIOS() && !isStandalone();
   // An icon added without the link's code has no AI (Julian's own phone, 13 December): say how to get it back.
   const lost = !NATIVE && !PREVIEW && !ai && isStandalone() && !settings.invite;
+  // A link whose code our server does not know, mistyped or cut short: say that, and promise nothing it cannot do (25 December 2026).
+  const wrong = useAiWhy() === 'no_code' && !NATIVE && !PREVIEW && !ai && !!settings.invite;
   useCalmFrame();
   return (
     <div className="scr h-v2 h-empty">
@@ -313,10 +315,12 @@ function Empty({ ai }: { ai: boolean }) {
           </span>
         </div>
         <div className="h-hero">
-          <h1 className="h-make">Make your own tools</h1>
+          <h1 className="h-make">{wrong ? 'This link isn’t right' : 'Make your own tools'}</h1>
           <p className="h-lede">
             {lost
               ? 'This icon was added without your link, so it can’t make apps. Open the link you were sent, then add it to your Home Screen again.'
+              : wrong
+              ? 'Part of it may be missing. Open the whole link you were sent. Without it you can still make a simple tool by tapping.'
               : ai
                 ? 'A revision app, a gym log, a morning routine, anything. Say what you want in your own words and watch it being written for you.'
                 : 'A calorie tracker, flashcards, a morning brief, anything. You tap what you want and it builds itself.'}

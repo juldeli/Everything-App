@@ -505,13 +505,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     grow: { name: 'Growth', c: 'var(--grow)', ic: 'grow' }
   };
   function nurseryArt() {
-    return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true"><defs><linearGradient id="bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe1cf"/><stop offset="1" stop-color="#ffd2bb"/></linearGradient></defs>' +
-      '<circle cx="110" cy="86" r="78" fill="url(#bn)"/><circle cx="168" cy="40" r="13" fill="#fff6dc"/><circle cx="174" cy="36" r="11" fill="url(#bn)"/>' +
-      '<path d="M44 120c10-26 30-38 66-38s56 12 66 38" fill="#5b6cd8"/><path d="M40 122h140a8 8 0 0 1 0 16H40a8 8 0 0 1 0-16z" fill="#3f4fb8"/>' +
-      '<circle cx="110" cy="72" r="22" fill="#ffd6bf"/><path d="M89 70c2-14 12-21 21-21s19 7 21 21c-6-6-13-8-21-8s-15 2-21 8z" fill="#8a4a2a"/>' +
-      '<path d="M101 76q3 3 6 0M113 76q3 3 6 0" stroke="#5a3418" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="99" cy="82" r="3" fill="#ffb48f" opacity=".7"/><circle cx="121" cy="82" r="3" fill="#ffb48f" opacity=".7"/>' +
-      '<path class="ui-heave" d="M70 104c12-10 26-14 40-14s28 4 40 14c-12 6-26 9-40 9s-28-3-40-9z" fill="#f4f1ff"/>' +
-      '<g fill="#fff" opacity=".9"><circle cx="58" cy="34" r="2"/><circle cx="76" cy="20" r="1.5"/><circle cx="140" cy="18" r="1.6"/><circle cx="196" cy="70" r="1.4"/></g></svg>';
+    return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true"><g class="ui-sway">' + UI.obj3('baby-bottle', 220, 170, .66) + '</g></svg>';
   }
   function sky(night) {
     return '<svg class="sky" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="bs" x1="0" y1="0" x2="1" y2="1">' +

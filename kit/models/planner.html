@@ -439,7 +439,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     UI.sheet('sh-menu');
   }
   var shake = function (el) { if (!el) return; el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); };
-  var ART = '<svg class="art" viewBox="0 0 150 120" aria-hidden="true"><path d="M40 16v92" stroke-dasharray="2 6" style="stroke:var(--fill2)" stroke-width="3" stroke-linecap="round"/><rect x="26" y="10" width="28" height="28" rx="14" style="fill:var(--c5)"/><rect x="26" y="46" width="28" height="44" rx="14" style="fill:var(--c1)"/><rect x="26" y="98" width="28" height="18" rx="9" style="fill:var(--c3)"/><rect x="64" y="16" width="56" height="8" rx="4" style="fill:var(--fill2)"/><rect x="64" y="56" width="70" height="8" rx="4" style="fill:var(--fill2)"/><rect x="64" y="68" width="40" height="6" rx="3" style="fill:var(--fill)"/><rect x="64" y="102" width="48" height="8" rx="4" style="fill:var(--fill2)"/><circle cx="134" cy="20" r="7" fill="none" style="stroke:var(--c5)" stroke-width="2.5"/><circle cx="134" cy="60" r="7" fill="none" style="stroke:var(--c1)" stroke-width="2.5"/></svg>';
+  var ART = '<svg class="art" viewBox="0 0 150 120" aria-hidden="true">' + UI.obj3('memo', 150, 120, .95) + '</svg>';
 
   /* ---------- the Timeline ---------- */
   var V = { day: today() };
@@ -499,7 +499,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
         '<span class="tm" style="' + (inNow ? 'color:var(--accent);font-weight:700' : '') + '">' + (inNow ? clock(nm) : clock(s)) + '</span>' +
         '<button type="button" class="cap" data-open="' + t.id + '" style="height:' + Math.round(h) + 'px;padding-top:' + (h <= 76 ? Math.max(0, Math.round((h - 24) / 2)) : 12) + 'px;background:' + col(t.col) + '" aria-label="Open ' + esc(t.title) + '">' + icon(t.ic || 'check') + '</button>' +
         '<button type="button" class="bd" data-open="' + t.id + '" style="min-height:' + Math.round(h) + 'px;color:var(--ink)"><small>' + clock(s) + (m > 1 ? '–' + clock(e) + ' (' + dur(m) + ')' : '') + (inNow ? ', now' : '') + '</small><b>' + esc(t.title) + '</b>' + (inNow ? '<span class="pl-nb" style="color:' + col(t.col) + '"><i style="width:' + Math.round((nm - s) / m * 100) + '%"></i></span><em class="left">' + esc(dur(e - nm)) + ' left</em>' : '') + (subs || t.rep && t.rep.kind !== 'once' ? '<em>' + esc([subs, repTxt(t.rep)].filter(Boolean).join(', ')) + '</em>' : '') + '</button>' +
-        '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>';
+        '<button type="button" class="ck" data-done="' + t.id + '" aria-label="' + (done ? 'Mark not done' : 'Mark done') + '">' + '<svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg></button></div>';
       prevEnd = Math.max(prevEnd || 0, e);
     });
     if (list.length && isToday && !nowShown && nm >= prevEnd) html += gapRow(prevEnd, 1440, null);

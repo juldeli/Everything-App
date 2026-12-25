@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.94.0';
+export const VERSION = '0.95.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -109,7 +109,8 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan';
 // The finished designs (25 December 2026; lib/designs.ts, screens/Designs.tsx): ?designs=1 opens on "Pick its look", where each is a whole working app
 // with example content, for Julian to judge by eye. A look link as well, so nothing on it is kept. Web link only.
 // ?designs=2 shows ten that the AI filled in from what somebody might ask for (kit/plan/filled), the same way.
-export const SHOW_DESIGNS: 0 | 1 | 2 = NATIVE ? 0 : LINK?.says('designs') === '1' ? 1 : LINK?.says('designs') === '2' ? 2 : 0;
+// ?designs=3 shows four of our own apps with a first screen after a published one (kit/next).
+export const SHOW_DESIGNS: 0 | 1 | 2 | 3 = NATIVE ? 0 : LINK?.says('designs') === '1' ? 1 : LINK?.says('designs') === '2' ? 2 : LINK?.says('designs') === '3' ? 3 : 0;
 export const LOOK = !NATIVE && (SHOW_DESIGNS > 0 || LINK?.says('look') != null);
 // For filming (23 December 2026, Next round item 46): with ?film=1 the first-time tips wait until a new app has been left once, so nothing of
 // ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
@@ -163,3 +164,6 @@ export const APPLE_AGE = NATIVE && import.meta.env.VITE_APPLE_AGE === '1';
 /** The iPhone app without its four apps for periods, pregnancy, sleep and quitting (scripts/without-health.mjs, 22 December 2026): only
  *  for the day Apple asks, and only by building it so (VITE_NO_HEALTH=1). */
 export const NO_HEALTH = NATIVE && import.meta.env.VITE_NO_HEALTH === '1';
+
+// The sounds a sound designer made (SND, public/snd) in place of our own seven tones: ?snd=1, 2 or 3 on the web link, until Julian has heard them.
+export const SND = (NATIVE ? '' : LINK?.kept('snd', 'snd', ['1', '2', '3'], '0') || '') as '' | '0' | '1' | '2' | '3';

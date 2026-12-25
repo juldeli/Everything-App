@@ -10,6 +10,7 @@ import { haptic } from '../lib/native';
 const FILES = {
   /** A page with nothing on it, or that asks for other words. */ pencil: { load: () => import('../moments/pencil.json'), from: 0, to: 13, fps: 24, wait: 300 },
   /** No connection. */ offline: { load: () => import('../moments/offline.json'), from: 0, to: 180, fps: 60, wait: 200 },
+  /** Where you are, for a run. */ pin: { load: () => import('../moments/pin.json'), from: 0, to: 60, fps: 60, wait: 350 },
   /** An app is removed. */ shredder: { load: () => import('../moments/shredder.json'), from: 0, to: 88.9, fps: 40.5, wait: 300 },
 };
 export type Picture = keyof typeof FILES;

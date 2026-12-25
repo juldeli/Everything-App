@@ -1,0 +1,3 @@
+SND, https://snd.dev, by the sound designer Yasuhiro Tsuchiya with Dentsu. From the npm package snd-lib 1.2.4, kits 01, 02 and 03, single
+sounds cut from the kit's file and not changed. Free to use in products that are sold. Not allowed: giving the sounds away by themselves, or
+using one as a sound logo.

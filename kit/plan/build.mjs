@@ -68,8 +68,8 @@ if (rest[0] === '--bad') {
   }
   report._icons = PLAN_ICONS;
   if (finished) {
-    const barred = { rooms: ['green', 'grass', 'jade', 'teal'], today: ['green', 'grass', 'jade', 'teal'], shelf: ['teal', 'cyan', 'jade', 'crimson'], cards: ['crimson'], number: ['crimson', 'tomato'] };
-    const said = { rooms: 'My plants', today: 'My plants', shelf: 'Shelf', cards: 'Trips', number: 'Net worth' };
+    const barred = { rooms: ['green', 'grass', 'jade', 'teal'], today: ['green', 'grass', 'jade', 'teal'], shelf: ['teal', 'cyan', 'jade', 'crimson'], cards: ['crimson'], number: ['crimson', 'tomato'], habits: ['crimson'], list: ['blue', 'indigo', 'jade', 'green'], entries: ['teal', 'jade', 'green', 'grass'], results: ['blue', 'cyan', 'indigo'], bigring: ['cyan', 'blue'] };
+    const said = { rooms: 'My plants', today: 'My plants', shelf: 'Shelf', cards: 'Trips', number: 'Net worth', habits: 'Habit Tracker', list: 'My Day', entries: 'Entries', results: 'Schedule', bigring: 'Steps' };
     report._apart = [];
     for (const id of Object.keys(barred))
       for (const colour of barred[id]) {

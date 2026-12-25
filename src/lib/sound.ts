@@ -1,5 +1,5 @@
 // Small synthesised sounds and (on Android) a short buzz. No audio files.
-import { NATIVE } from '../config';
+import { NATIVE, SND } from '../config';
 import { haptic } from './native';
 import { getSettings } from './track';
 
@@ -36,6 +36,35 @@ function tone(freq: number, dur: number, at = 0, type: OscillatorType = 'sine', 
   o.stop(t0 + dur + 0.02);
 }
 
+// ?snd=1|2|3 (SND in config.ts): the same seven moments from a sound designer's kit. One that has not come yet, or that this browser cannot
+// read, is our own tone as before, so nothing is ever late or missing.
+const KITS = !NATIVE && +SND > 0;
+const cut = new Map<string, AudioBuffer | null>();
+function fromKit(kind: string): boolean {
+  const c = KITS ? ac() : null;
+  if (!c) return false;
+  if (!cut.size)
+    for (const k of ['tap', 'pick', 'back', 'good', 'bad', 'done', 'win', 'send']) {
+      cut.set(k, null);
+      fetch(`${import.meta.env.BASE_URL}snd/0${k === 'send' ? 1 : SND}-${k}.m4a`)
+        .then((r) => r.arrayBuffer())
+        .then((b) => c.decodeAudioData(b))
+        .then((b) => cut.set(k, b))
+        .catch(() => undefined);
+    }
+  const b = cut.get(kind);
+  if (!b) return false;
+  const from = c.createBufferSource();
+  const g = c.createGain();
+  g.gain.value = 0.35;
+  from.buffer = b;
+  from.connect(g).connect(c.destination);
+  from.start();
+  return true;
+}
+/** The paper plane leaves: SND's swipe, and only with their kits on. */
+export const sendOff = (): void => void (getSettings().sound && fromKit('send'));
+
 const buzz = (ms: number | number[]) => {
   // The iPhone app has a real buzz (a web page on an iPhone has none): light for a tap, firmer for a step done.
   if (NATIVE) return void haptic(Array.isArray(ms) ? (ms[0] === 10 ? 'error' : 'success') : ms >= 12 ? 'medium' : 'light');
@@ -53,8 +82,9 @@ export function sfx(kind: Sfx): void {
   // as many have it, the app went numb); on the web link both go together, as they always have.
   const loud = getSettings().sound;
   if (!loud && !NATIVE) return;
+  const theirs = loud && fromKit(kind);
   const play: typeof tone = (...a) => {
-    if (loud) tone(...a);
+    if (loud && !theirs) tone(...a);
   };
   switch (kind) {
     case 'tap':

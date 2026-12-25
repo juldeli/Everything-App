@@ -487,6 +487,19 @@ def part_halts(b):
     p.ctx.close(); say('halts: stopped, switched off, turned down')
 
 
+def part_quickstop(b):
+    """the change ends in the very moment the picture comes up over the app: it goes all the same, or it lies there unseen and the app takes no tap"""
+    p = opened(b, hold=('edit',)); custom(p)
+    # Both words reach the page in one breath, as they did once in about a hundred times: "it stands", and the address is the app's again.
+    p.page.evaluate("""() => { const see = new MutationObserver(() => { if (!document.querySelector('.cu-cover iframe')) return; see.disconnect(); setTimeout(() => window.addEventListener('message', (e) => {
+      if (!e.data || e.data.aq !== 1 || window.__off) return; window.__off = 1; const end = () => { history.replaceState(null, '', '#/t/w'); window.dispatchEvent(new HashChangeEvent('hashchange')); }; setTimeout(end, 0); }), 30); }); see.observe(document.body, { childList: true, subtree: true }); }""")
+    p.page.locator('.cu textarea').fill('Say a big glass'); p.page.locator('.cu-go').click()
+    p.page.wait_for_function('() => window.__off && !document.querySelector(".cu.is-making")')
+    try: p.page.wait_for_function("() => !document.querySelector('.cu-cover')", timeout=8000)
+    except Exception: fault('quickstop', 'the picture still lies over the app eight seconds after the change was stopped')
+    p.ctx.close(); say('quickstop: stopped as the picture comes up, it goes')
+
+
 def part_keys(b):
     """the keyboard: the box is over it, the app is still seen, and a note says where the words go (the phone's own keyboard cannot be shown here: its size is told to the page)"""
     for size, kb in ((PRO, 336), (SE, 260)):
@@ -577,6 +590,17 @@ def part_iphone(b):
     if p.read('app:w') == was or p.read('d:w').get('mine') != {'n': 7}: fault('iphone', 'a part did not go out, or what was saved is gone')
     p.ctx.close()
     say('iphone: Customise as everybody has it, and none of the questions with pictures')
+
+
+def part_game(b):
+    """a game keeps its size while Customise is open, and goes under the sheet: made smaller, its lanes lay over each other"""
+    p = phone(b, query='?i=t-secret&cust=1', tools=[S.tool('w', 'Pack It', days=3, wish='a game about packing boxes')], pages={'w': (ROOT / 'kit/games/pack.html').read_text()})
+    p.enter('w'); high = "() => { const f = document.querySelector('.ap-frame').getBoundingClientRect(), w = document.querySelector('.ap-wrap').getBoundingClientRect(); return [f.top, f.height, w.bottom]; }"
+    was = p.page.evaluate(high); custom(p, 1500); now = p.page.evaluate(high); sheet = p.page.locator('.cu-sheet').bounding_box()['y']
+    if abs(was[0] - now[0]) > 1 or abs(was[1] - now[1]) > 1: fault('game', f'the game went from {was[1]:.0f} to {now[1]:.0f} high as Customise opened')
+    if now[2] > sheet + 1: fault('game', f'its picture ends at {now[2]:.0f}, under the sheet that starts at {sheet:.0f}')
+    if OPT.get('shots'): p.page.screenshot(path=OPT['shots'] + '/game.png')
+    p.ctx.close(); say('game: it keeps its size under Customise')
 
 
 def film(b, to):

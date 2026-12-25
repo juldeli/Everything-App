@@ -204,12 +204,19 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   useEffect(() => {
     if (!cover || cover.before || sent) return;
     const t0 = Date.now();
+    let gone = 0;
     const t = window.setInterval(() => {
       if (due.current) return;
       const f = live();
-      if ((f && f !== old.current && f.classList.contains('is-loaded') && Date.now() - t0 > 1400) || Date.now() - t0 > 6000) (window.clearInterval(t), setUp(false));
+      if ((f && f !== old.current && f.classList.contains('is-loaded') && Date.now() - t0 > 1400) || Date.now() - t0 > 6000) {
+        window.clearInterval(t);
+        setUp(false);
+        // It goes even when it was never up: stopped in the very moment it stood, "up" and "down" came in one breath, and it lay there unseen and
+        // took every tap (once in about a hundred times; the full test of 0.94 found it).
+        gone = window.setTimeout(() => due.current || setCover((c) => (c === cover ? null : c)), TURN + 40);
+      }
     }, 120);
-    return () => window.clearInterval(t);
+    return () => (window.clearInterval(t), window.clearTimeout(gone));
   }, [cover, sent]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (up || !cover || due.current) return;

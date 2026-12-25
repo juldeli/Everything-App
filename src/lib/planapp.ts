@@ -764,7 +764,7 @@ const common = (R: Reader, b: Json, o: Block, sc: Scope, w: string): void => {
   o.empty = R.words(b.empty, 140) || undefined;
   o.tone = R.maybe(w, b.tone, () => R.fx(b.tone, sc));
 };
-const PARTS = ['gallery', 'hero', 'rings', 'jobs', 'soon', 'facts', 'cards', 'counts', 'out', 'covers', 'band', 'worth', 'sums', 'goal'];
+const PARTS = ['gallery', 'hero', 'rings', 'jobs', 'soon', 'facts', 'cards', 'counts', 'out', 'covers', 'band', 'worth', 'sums', 'goal', 'week', 'habits', 'habit', 'ticks', 'adder', 'diary', 'moods', 'team', 'games', 'totals', 'ring'];
 const BLOCK: Record<string, Make> = {
   // A part of a finished design (designs.ts). Only designs.ts writes one: in a description of the older kind it is left out.
   design: (R, b, o) => {
@@ -1068,7 +1068,7 @@ function pageFor(P: PlanData, demo: unknown): string {
   const t = tones(page, L.ink || (dark ? '#f4f4f2' : '#16161a'), seed, L.card);
   t.second = L.second ? readable(L.second, page, 3) : t.accent;
   const band = L.band || (L.frame === 'band' || L.frame === 'sheet' ? t.accent : page);
-  if (P.design) Object.assign(t, rampsOf((P.design as Design).colour));
+  if (P.design) Object.assign(t, rampsOf((P.design as Design).colour, (P.design as Design).id));
   const on = L.bandink || (contrast(band, '#ffffff') >= 4.5 ? '#ffffff' : mix(band, '#000000', 0.88));
   const b = tones(band, on, L.band ? L.second || seed : on, '', 5); // big words on a block of colour read at less than small ones on a page
   t.band = band;

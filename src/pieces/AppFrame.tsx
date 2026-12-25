@@ -722,7 +722,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   if (!fontReady || (FEEL && !first)) return <div className="ap-wrap ap-launch" aria-hidden="true" />;
   const page = withoutReminder(frameDoc(forWhom(html), true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset), html);
   return (
-    <div className="ap-wrap">
+    <div className={cx('ap-wrap', !!game && 'is-game')}>
       <iframe ref={frame} key={planned ? pageHash(stored) : html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={first ? first.page(page) : page} />
       <ImportSheet
         spec={imp?.spec || null}

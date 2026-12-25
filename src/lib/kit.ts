@@ -44,7 +44,9 @@ export function withKit(html: string, scripts = true, depth = depthOn(html)): st
   const extra = depth ? `\n<style data-kit-depth>\n${depthCss}\n</style>` + (scripts ? `\n<script data-kit-depth>\n${depthJs}\n</script>` : '') : '';
   if (depth) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(setAttr(tag, 'data-depth', '1'), 'data-kit3d', kit3dBase()));
   // A finished design shows a 3D picture where a thing has no photo (25 December 2026), so it is told where they are, without the rest of depth.
-  else if (/<html\b[^>]*\sdata-design\b/i.test(html.slice(0, 4000))) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-kit3d', kit3dBase()));
+  // So do our own apps with a new first screen (kit/next, data-next).
+  // And every ready-made app that shows an object (UI.obj3 in kit.js: Microsoft's drawings in place of the ones the AI drew, 25 December 2026).
+  else if (/<html\b[^>]*\sdata-(?:design|next)\b/i.test(html.slice(0, 4000)) || /\bUI\.obj3\s*\(/.test(html)) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-kit3d', kit3dBase()));
   // The game kit, for a page that says it is a game (24 December 2026: until then only our own basketball page had it, from kit/build.py).
   const isGame = scripts && gameOf(html);
   if (isGame) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-game', '1'));

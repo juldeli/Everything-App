@@ -673,7 +673,7 @@ def w5_change(k):
     w.tap('Report this app')
     w.tap('It does not work properly', wait=1500)
     k.stop('report')
-    w.tap('Not now')
+    w.tap('Done' if w.has('Done') else 'Not now')
     w.page.evaluate("location.hash = '#/you'")
     w.wait(900)
     w.tap('Delete my data')

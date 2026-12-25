@@ -52,10 +52,11 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
     <>
       <Sheet open={open && step !== 'words'} onClose={onClose} title={step === 'sent' ? 'Reported' : step === 'kept' ? 'It will go by itself' : 'What is wrong with it?'}>
         {(step === 'why' || step === 'going') && (
-          <div className="t-menu sh-body">
+          <div className="t-menu sh-body rp-why">
             {REASONS.map(([id, label]) => (
               <Slab key={id} size="lg" disabled={step === 'going'} onClick={() => (id === 'other' && !young ? setStep('words') : void send(id))}>
-                {label}
+                <span>{label}</span>
+                <I.next />
               </Slab>
             ))}
             <p className="sh-small" role="status">

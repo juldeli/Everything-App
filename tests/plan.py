@@ -537,6 +537,7 @@ LAWS = 'window.__check=(function(){' + js_of('src/lib/laws.ts', 'LAWS_JS') + ';r
 STYLES = 14
 # Where a finished design leaves a law on purpose, because the app it follows does (docs/notes/making-apps.md, "The finished designs").
 MEANT = {('today', 'title_top'), ('today', 'title_size'),  # its first page is one thing under its photo (Planta), the others a list under a title
+         ('results', 'title_left'), ('results', 'title_size'), ('results', 'title_top'),  # the team under its picture in the middle (GameChanger)
          ('shelf', 'title_top')}  # the button stands above the title on the first page (Libby)
 
 

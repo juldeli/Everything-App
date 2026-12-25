@@ -25,7 +25,7 @@ class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         f = {'/': ('stage.html', 'text/html'), '/scenes.js': ('scenes.js', 'text/javascript')}.get(self.path)
         if self.path == '/motion.js': body, kind = open(os.path.join(ROOT, 'node_modules/motion/dist/motion.js'), 'rb').read(), 'text/javascript'
-        elif self.path == '/art.js': body, kind = b'const ART = ' + open(os.path.join(HERE, 'art.json'), 'rb').read() + b';', 'text/javascript'
+        elif re.fullmatch(r'/objects/[\w-]+\.webp', self.path): body, kind = open(os.path.join(HERE, self.path[1:]), 'rb').read(), 'image/webp'
         elif f: body, kind = open(os.path.join(HERE, f[0]), 'rb').read(), f[1]
         else: return self.send_error(404)
         self.send_response(200)
@@ -48,7 +48,7 @@ def main():
         if OPT.get('look'):
             ims = []
             for k in keys:
-                try: p.evaluate('([k, t]) => { show(k); at(t); }', [k, float(OPT.get('at', 0))])
+                try: p.evaluate('([k, t]) => { show(k); at(t); }', [k, float(OPT.get('at', 0))]); p.wait_for_load_state('networkidle')
                 except Exception as e: print(k, str(e)[:200])
                 if OPT.get('card'): p.evaluate('([c, w]) => { let e = document.querySelector("#card"); if (!e) { e = document.createElement("div"); e.id = "card"; document.body.append(e); const s = document.createElement("style"); s.textContent = c; document.head.append(s); } e.innerHTML = `<div class="lb-dusk"></div><div class="lb-title">${w}</div><div class="lb-plus"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>`; }', [CARD, NAMES.get(k, k)])
                 ims.append(Image.open(io.BytesIO(p.screenshot())).convert('RGB'))
@@ -61,6 +61,8 @@ def main():
         total = 0
         for k in keys:
             p.evaluate('(k) => show(k)', k)
+            p.wait_for_function("() => performance.getEntriesByType('resource').length && document.querySelectorAll('image').length")
+            p.wait_for_load_state('networkidle')
             if OPT.get('stills'):
                 Image.open(io.BytesIO(p.screenshot())).convert('RGB').save(os.path.join(OUT, k + '.webp'), 'WEBP', quality=85, method=6)
                 continue

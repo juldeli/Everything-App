@@ -509,8 +509,9 @@ html.ui-still .ui-dots .new i { animation: none; }
 
 /* ---------- empty screen ---------- */
 .ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 32px 24px; gap: 10px; }
-.ui-empty .mark { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 8px; }
-.ui-empty .mark svg.ui-i { width: 34px; height: 34px; stroke-width: 1.6; }
+.ui-empty .mark { width: 96px; height: 96px; display: grid; place-items: center; color: var(--accent); } /* a drawing on the page itself, one title, one line (after Calculator+'s empty page; it was a small sign in a tinted box) */
+.ui-empty .mark svg { width: 100%; height: 100%; }
+.ui-empty .mark svg.ui-i { width: 64px; height: 64px; stroke-width: 1.4; }
 .ui-empty .ui-subhead { max-width: 280px; }
 .ui-empty .acts { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; margin-top: 18px; }
 
@@ -2331,7 +2332,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     openSheet(formEl);
   }
 
-  window.UI = { rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A picture of a thing, drawn by Microsoft (Fluent Emoji 3D, MIT, public/kit3d; the names are in its index.json), inside an svg of any size:
+  // A face for how somebody feels, from bad to great (Tabler Icons, filled, MIT). 1 to 5, or a name; the colour is the mood's own.
+  var FACE = { awful: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m11.786 4.75a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -6.428 0a1 1 0 0 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0zm-5.993 -5.957a1 1 0 0 0 1.414 1.414l1.5 -1.5a1 1 0 0 0 0 -1.414l-1.5 -1.5a1 1 0 0 0 -1.414 1.414l.793 .793l-.793 .793zm7 1.414a1 1 0 0 0 1.414 -1.414l-.793 -.793l.793 -.793a1 1 0 0 0 -1.414 -1.414l-1.5 1.5a1 1 0 0 0 0 1.414l1.5 1.5z', sad: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-5 9.86a4.5 4.5 0 0 0 -3.214 1.35a1 1 0 1 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -3.214 -1.35zm-2.99 -4.2l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm6 0l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007z', flat: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-2 10.66h-6l-.117 .007a1 1 0 0 0 0 1.986l.117 .007h6l.117 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm-5.99 -5l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm6 0l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007z', good: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-1.8 10.946a1 1 0 0 0 -1.414 .014a2.5 2.5 0 0 1 -3.572 0a1 1 0 0 0 -1.428 1.4a4.5 4.5 0 0 0 6.428 0a1 1 0 0 0 -.014 -1.414zm-6.19 -5.286l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993zm6 0l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993z', great: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-2 9.66h-6a1 1 0 0 0 -1 1v.05a3.975 3.975 0 0 0 3.777 3.97l.227 .005a4.026 4.026 0 0 0 3.99 -3.79l.006 -.206a1 1 0 0 0 -1 -1.029zm-5.99 -5l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993zm6 0l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993z', calm: 'M12 22a10 10 0 1 1 0 -20a10 10 0 1 1 0 20m-2.894 -11.553a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.923 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm7 0a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.924 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm-.892 5.253a1 1 0 0 0 -1.428 -1.4a2.5 2.5 0 0 1 -3.572 0a1 1 0 0 0 -1.428 1.4a4.5 4.5 0 0 0 6.428 0z', cross: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10 -10 10a10 10 0 1 1 0 -20m0 12a4.5 4.5 0 0 0 -3.214 1.35a1 1 0 1 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -3.214 -1.35m-3.553 -5.895a1 1 0 0 0 -.894 1.788l2 1a1 1 0 0 0 .894 -1.788zm8.447 .447a1 1 0 0 0 -1.341 -.447l-2 1a1 1 0 0 0 .894 1.788l2 -1a1 1 0 0 0 .447 -1.341', worried: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m6 -2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m-6.707 5.293a1 1 0 0 0 1.414 1.414l1.293 -1.293l1.293 1.293a1 1 0 0 0 1.414 0l1.293 -1.293l1.293 1.293a1 1 0 0 0 1.414 -1.414l-2 -2a1 1 0 0 0 -1.414 0l-1.293 1.293l-1.293 -1.293a1 1 0 0 0 -1.414 0l-2 2z', low: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m8.649 3.064a1 1 0 0 0 .702 1.872l4 -1.5a1 1 0 0 0 -.702 -1.872l-4 1.5zm-1.543 -4.617a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.923 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm7 0a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.924 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105z', sick: 'M12 22a10 10 0 1 1 0 -20a10 10 0 1 1 0 20m-4 -12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m-6.707 5.293a1 1 0 0 0 1.414 1.414l.42 -.42l.818 .545a1 1 0 0 0 1.11 0l.945 -.63l.945 .63a1 1 0 0 0 1.11 0l.818 -.545l.42 .42a1 1 0 0 0 1.414 -1.414l-1 -1a1 1 0 0 0 -1.262 -.125l-.945 .63l-.945 -.63a1 1 0 0 0 -1.11 0l-.945 .63l-.945 -.63a1 1 0 0 0 -1.262 .125l-1 1z' };
+  function face(n, col, cls) {
+    var d = FACE[n] || FACE[[0, 'awful', 'sad', 'flat', 'good', 'great'][n]] || FACE.flat;
+    return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="1.5 1.5 21 21" aria-hidden="true"><path style="fill:' + (col || 'currentColor') + '" d="' + d + '"/></svg>';
+  }
+  // its name, the svg's width and height, how much of the shorter side it takes, and whether it has yet to be earned (grey).
+  function obj3(name, w, h, share, off) {
+    var s = Math.min(w, h) * (share || 1), base = doc.documentElement.getAttribute('data-kit3d') || 'kit3d/';
+    return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
+  }
+
+  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2916,11 +2930,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   var STARP = 'M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z';
   function stars(n) {
     if (!n) return ''; var h = '<span class="bk-stars" role="img" aria-label="' + rStr(n) + ' stars">';
-    for (var i = 1; i <= 5; i++) h += '<svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px" aria-hidden="true"><path d="' + STARP + '" fill="' + (n >= i ? '#e0a526' : n >= i - .5 ? 'url(#bk-half)' : 'var(--fill2)') + '"/></svg>';
+    for (var i = 1; i <= 5; i++) h += '<svg viewBox="0 0 256 256" width="13" height="13" style="vertical-align:-2px" aria-hidden="true"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z" fill="' + (n >= i ? '#e0a526' : n >= i - .5 ? 'url(#bk-half)' : 'var(--fill2)') + '"/></svg>';
     return h + '</span>';
   }
   var rStr = function (n) { return n % 1 ? n.toFixed(1) : String(n); };
-  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z" fill="currentColor"/></svg>';
+  var STAR = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z"/></svg>';
 
   /* ---------- the library ---------- */
   var yearOf = function (b) { return b.done ? +b.done.slice(0, 4) : 0; };
@@ -3079,7 +3093,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       return '<div class="bk-row">' + r.map(function (x, i) {
         var b = x[0], h2 = hash(b.title + '|' + b.author), p = PAL[h2 % PAL.length], ht = 92 + (h2 >> 5) % 26, lean = ri === 0 && i === r.length - 1 && r.length > 4;
         return '<span class="bk-spine' + (lean ? ' bk-lean' : '') + '" style="width:' + x[1] + 'px;height:' + ht + 'px;background:' + p[0] + ';color:' + p[1] + '"><i style="top:8px"></i><i style="bottom:8px"></i><span>' + esc(b.title) + '</span></span>';
-      }).join('') + (ri === rows.length - 1 ? '<svg class="bk-plant" viewBox="0 0 34 60" aria-hidden="true"><path d="M17 40c-2-10-10-14-14-12 2 6 8 10 14 12zM17 40c1-12 8-18 13-17-1 7-7 13-13 17zM17 42c0-10-3-18-1-26 3 8 3 16 1 26z" fill="#4f8f5a"/><path d="M8 40h18l-2 18H10z" fill="#d9e2e6"/><path d="M8 40h18v3H8z" fill="#bfcbd1"/></svg>' : '') + '</div>';
+      }).join('') + (ri === rows.length - 1 ? '<svg class="bk-plant" viewBox="0 0 34 60" aria-hidden="true">' + UI.obj3('potted-plant', 34, 60, 1) + '</svg>' : '') + '</div>';
     }).join('') + '<div class="bk-shelfpad"></div>';
     // the shelf is a drawing of the books read; a tap opens the Read shelf, where each book is a full-size cell
     el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'Books you\'ve read'); el.setAttribute('data-art', '');
@@ -3396,7 +3410,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     ['p1', '1K', '1,000 pages', '#c76b3a', function (x) { return x.pages >= 1000; }], ['p10', '10K', '10,000 pages', '#8a6d3b', function (x) { return x.pages >= 10000; }], ['s7', '7', 'A week in a row', '#e2661a', function (x) { return x.best >= 7; }], ['s30', '30', 'A month in a row', '#d1497b', function (x) { return x.best >= 30; }]];
   function medal(txt, col, got) {
     var c = got ? col : '#c9c4bd';
-    return '<svg viewBox="0 0 58 66" aria-hidden="true"><path d="M16 1h11l5 20H21z" fill="' + c + '" opacity=".75"/><path d="M42 1H31l-5 20h11z" fill="' + c + '"/><circle cx="29" cy="40" r="23" fill="' + c + '"/><circle cx="29" cy="40" r="18" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 2.5"/><text x="29" y="46" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="800" font-size="' + (txt.length > 2 ? 13 : 16) + '" fill="#fff">' + txt + '</text></svg>';
+    return '<svg viewBox="0 0 58 66" aria-hidden="true">' + UI.obj3('medal', 58, 66, .98, !got) + '</svg>';
   }
   function renderMeds(rd) {
     var x = { books: on('read').length, pages: on('read').reduce(function (a, b) { return a + (b.pages || 0); }, 0) + on('reading').reduce(function (a, b) { return a + (b.page || 0); }, 0), best: UI.streak(rd).best }, got = 0, changed = false;

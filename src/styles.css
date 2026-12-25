@@ -1770,7 +1770,7 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .h-next .h-next-item { appearance: none; border: 0; margin: 0; padding: 0; background: none; color: var(--h-ink); display: block; width: 100%; text-align: left; scroll-snap-align: start; -webkit-tap-highlight-color: transparent; transition: transform 0.2s cubic-bezier(.22, 1, .36, 1); }
 .h-next .h-next-item:active { transform: scale(.97); }
 .h-next .h-next-pic { display: block; height: var(--ih, 150px); border-radius: 20px; overflow: hidden; background: color-mix(in srgb, var(--h-ink) 10%, transparent); }
-.h-next .h-next-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.h-next .h-next-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%; }
 .h-next .h-next-words { display: block; height: 20px; margin-top: 8px; font: 600 14px/20px -apple-system, system-ui, sans-serif; white-space: nowrap; }
 
 /* ---------- The paywall and the plan page (0.76, Julian's picks of 19 December: claude/Pay flow plan.md) ---------- */

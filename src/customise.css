@@ -3,6 +3,9 @@
 .cu { position: absolute; z-index: 12; left: 0; right: 0; bottom: 0; top: calc(var(--st) + 60px); pointer-events: none; color: var(--ink); -webkit-user-select: none; user-select: none; }
 .cu button, .cu textarea { font: inherit; -webkit-tap-highlight-color: transparent; }
 .app .ap-hosted.has-cu .ap-wrap { margin-bottom: calc(var(--cu-h) + 26px); } /* air between what is at the app's foot and the sheet */
+/* A game keeps its size and goes under the sheet at its foot (25 December 2026): made smaller, it laid itself out again and its lanes lay over each other. */
+.app .ap-hosted.has-cu .ap-wrap.is-game { overflow: clip; }
+.app .ap-hosted.has-cu .ap-wrap.is-game .ap-frame { flex: none; height: calc(100% + var(--cu-h) + 26px); }
 .app .ap-hosted.has-cu .ap-wrap, .cu-cover { -webkit-mask-image: linear-gradient(#000 calc(100% - 10px), transparent); mask-image: linear-gradient(#000 calc(100% - 10px), transparent); } /* what scrolls under the app's tab bar ends softly, not on a line */
 .ap-hb .hb-cap { transition: opacity .2s; }
 .app .ap-hosted.is-cu, .cu-make { overflow-x: visible; overflow-y: clip; } /* nothing here may ever be scrolled to: a box that takes the cursor would push the whole screen up */

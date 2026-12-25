@@ -77,6 +77,7 @@ kit/games/**                   quick game laws
 tests/games/kit-*.html           quick play
 tests/looks-kit/**               quick sheet_cover
 public/kit3d/**                 quick plan sealed
+kit/next/**                    quick plan
 kit/plan/**                    quick plan planflow
 public/designs/**              quick plan
 src/lib/{designs,designs-show}.ts  quick plan
@@ -141,6 +142,8 @@ src/lib/{tour.ts,tour-run.js}  quick tips @host
 src/lib/{feel}.ts              quick feel feelb feelc @build
 src/{feel,feelb,feelc}.css     quick feel feelb feelc
 src/{moves,fixwalks,sheets}.css  all
+public/licences.txt            quick
+public/snd/**                  quick
 public/testers.html            quick testers
 public/{privacy,support,looks,try}.html  quick privacy2 sheets links
 public/land/**                 quick landing first

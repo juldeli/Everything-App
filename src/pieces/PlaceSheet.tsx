@@ -4,12 +4,14 @@
 import '../sheets.css';
 import { Sheet, Slab } from '../ui/kit';
 import { NATIVE } from '../config';
+import { Drawing } from './Moment';
 
 export function PlaceSheet({ open, name, onDone }: { open: boolean; name: string; onDone: (ok: boolean) => void }) {
   return (
     <Sheet open={open} onClose={() => onDone(false)} title={NATIVE ? `${name} measures how far you go` : `Let ${name} use where you are?`}>
       {/* sh-wrap: the sentence that asks is the one that says why, so it is never cut (22 December 2026). */}
-      <div className="ad-body sh-wrap">
+      <div className="ad-body sh-wrap pl-place">
+        <Drawing name="pin" size={112} />
         <p className="small muted">{NATIVE ? 'It uses where you are, only while it is open and measuring. It stays on your phone.' : 'Only while it is open and tracking. It stays on your phone.'}</p>
         <Slab size="lg" wide onClick={() => onDone(true)}>
           {NATIVE ? 'Continue' : 'Yes, for this app'}

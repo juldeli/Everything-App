@@ -1062,7 +1062,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     var m = o.done ? o.miles : o.mdone;
     if (m > (S.seenMile || 0)) { S.seenMile = m; save(); setTimeout(function () { celebrate(o, m); }, 560); }
   }
-  var MEDAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><path d="M40 8h18l11 38H51z" style="fill:var(--accent)"/><path d="M80 8H62L51 46h18z" style="fill:var(--accent)" opacity=".7"/><circle cx="60" cy="76" r="33" style="fill:var(--mid)"/><circle cx="60" cy="76" r="25" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/><path d="M60 61l4.6 9.3 10.3 1.5-7.4 7.2 1.7 10.2-9.2-4.8-9.2 4.8 1.7-10.2-7.4-7.2 10.3-1.5z" fill="#fff"/></svg>';
+  var MEDAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true">' + UI.obj3('medal', 120, 120, 1) + '</svg>';
   function celebrate(o, m) {
     var left = o.miles - m, head = o.done ? 'You reached your goal' : 'Milestone ' + m + ' reached';
     var p = o.done ? 'Your trend is at ' + show(o.t) + '. Keep weighing in now and then to stay there.' : 'Your trend is ' + delta(Math.abs(o.t - o.start.kg), { sign: false }) + (o.dir < 0 ? ' down' : ' up') + ' from where you started. ' + (left === 1 ? 'One more to your goal.' : left + ' more to your goal.');
@@ -1079,7 +1079,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   var pctTxt = function (v) { return (Math.round(v * 10) / 10) + '%'; };
   function bodyLine(d) { var e = bodyOn(d); if (!e) return 'Optional, every couple of weeks'; return [e.waist ? 'Waist ' + waistTxt(e.waist) : '', e.fat ? 'body fat ' + pctTxt(e.fat) : ''].filter(Boolean).join(', ').replace(/^b/, 'B'); }
   function bodyBit(d) { if (!UI.on('body')) return ''; var e = bodyOn(d); return e && e.waist ? ', waist ' + waistTxt(e.waist) : ''; }
-  var TAPE = '<svg class="art" viewBox="0 0 170 104" aria-hidden="true"><path d="M58 44h100v24H58z" style="fill:var(--mid)"/><path d="M70 44v9M80 44v6M90 44v9M100 44v6M110 44v9M120 44v6M130 44v9M140 44v6M150 44v9" style="stroke:var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".55"/><circle cx="52" cy="56" r="36" style="fill:var(--accent)"/><circle cx="52" cy="56" r="15" style="fill:var(--surface)"/><circle cx="52" cy="56" r="25" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/></svg>';
+  var TAPE = '<svg class="art" viewBox="0 0 170 104" aria-hidden="true">' + UI.obj3('ruler', 170, 104, 1) + '</svg>';
   function bodyHtml() {
     var L = S.body.slice().sort(byD), w = L.filter(function (e) { return e.waist > 0; }), f = L.filter(function (e) { return e.fat > 0; });
     var h = '<div class="wt-card" id="bd-card"><div class="wt-ch"><h2>Waist and body fat</h2>' + (L.length ? '<button type="button" id="bd-add">Add</button>' : '') + '</div>';
@@ -1172,7 +1172,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   function bestPose() { var c = { front: 0, side: 0, back: 0 }; S.photos.forEach(function (x) { c[x.pose] = (c[x.pose] || 0) + 1; }); return c.front >= c.side && c.front >= c.back ? 'front' : c.side >= c.back ? 'side' : 'back'; }
   function phLine(d) { var n = S.photos.filter(function (x) { return x.d === d; }).length; return n ? plural(n, 'photo') + ' from this day' : 'Front, side or back'; }
   function phTile(x) { var w = wOn(x.d); return '<button type="button" class="wt-ph" data-ph="' + x.id + '"><img src="' + esc(x.img) + '" alt="' + esc(poseName(x.pose) + ' photo, ' + nice(x.d)) + '"><span class="cap">' + esc(nice(x.d)) + (w != null ? '<small>' + esc(show(w)) + '</small>' : '') + '</span></button>'; }
-  var PHART = '<svg class="art" viewBox="0 0 170 120" aria-hidden="true"><rect x="47" y="8" width="76" height="102" rx="14" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="3"/><circle cx="85" cy="44" r="13" style="fill:var(--accent-soft)"/><path d="M61 98c2-17 11-27 24-27s22 10 24 27z" style="fill:var(--accent-soft)"/><path d="M58 24v-6h6M112 24v-6h-6M58 94v6h6M112 94v6h-6" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="126" cy="96" r="16" style="fill:var(--accent)"/><path d="M117.5 93.5h3.2l1.7-2.6h7.2l1.7 2.6h3.2v8.4h-17z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="126" cy="97.6" r="2.7" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+  var PHART = '<svg class="art" viewBox="0 0 170 120" aria-hidden="true">' + UI.obj3('camera', 170, 120, .95) + '</svg>';
   function photoCard() {
     var h = '<div class="wt-card" id="ph-card"><div class="wt-ch"><h2>Progress photos</h2>' + (S.photos.length ? '<button type="button" id="ph-all">See all</button>' : '') + '</div>';
     if (!S.photos.length) return h + '<div class="wt-phe">' + PHART + '<p>Photos show changes the scale can miss. Take one now, then again every few weeks, in the same spot and light.</p>' + (hasPhoto() ? '<button class="ui-btn gray" type="button" id="ph-add1">' + icon('camera') + ' Add a photo</button>' : '') + '</div></div>';

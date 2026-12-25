@@ -9,7 +9,7 @@ import art from '../../kit/plan/design-art.json';
 import { PlanCore as C } from '../../kit/plan/core.js';
 
 type Json = Record<string, unknown>;
-export type DesignId = 'rooms' | 'shelf' | 'today' | 'cards' | 'number';
+export type DesignId = 'rooms' | 'shelf' | 'today' | 'cards' | 'number' | 'habits' | 'list' | 'entries' | 'results' | 'bigring';
 export type Job = { do: string; done: string; every: number; icon: string };
 export type Design = {
   id: DesignId;
@@ -23,22 +23,35 @@ export type Design = {
   words: Record<string, string>;
   /** The design `number`: what kind of number, how a stretch of days is said (its average, its total or the latest), and which way is good. */
   number?: { k: 'mins' | 'num' | 'money'; unit: string; how: 'average' | 'total' | 'last'; good: '' | 'up' | 'down'; goal: number | null; step: number };
+  /** The design `entries`: the five words for how it was, best first. */
+  scale?: string[];
+  /** The design `results`: the lower score wins, as in golf. */
+  low?: boolean;
   /** The drawings this app uses, and no others: [outline, filled]. */
   icons: Record<string, string[]>;
 };
 
-export const DESIGNS: { id: DesignId; name: string; after: string }[] = [
-  { id: 'rooms', name: 'Rooms', after: 'Planta, My plants' },
-  { id: 'today', name: 'Today', after: 'Planta, one plant' },
-  { id: 'cards', name: 'Big photos', after: 'Hotels.com, saved places' },
-  { id: 'shelf', name: 'Shelf', after: 'Libby, Shelf' },
-  { id: 'number', name: 'One number', after: 'Rocket Money, Net worth' },
+/** The app each one follows is only a note here: no other company's name may be in the iPhone app (scripts/ios-check.mjs). */
+export const DESIGNS: { id: DesignId; name: string }[] = [
+  { id: 'rooms', name: 'Rooms' }, // Planta, My plants
+  { id: 'today', name: 'Today' }, // Planta, one plant
+  { id: 'cards', name: 'Big photos' }, // Hotels.com, saved places
+  { id: 'shelf', name: 'Shelf' }, // Libby, Shelf
+  { id: 'number', name: 'One number' }, // Rocket Money, Net worth
+  { id: 'habits', name: 'Every day' }, // Habit Tracker, Today
+  { id: 'list', name: 'Tick list' }, // Microsoft To Do, a list
+  { id: 'entries', name: 'How it was' }, // Daylio, Entries
+  { id: 'results', name: 'Results' }, // GameChanger, Schedule
+  { id: 'bigring', name: 'Big ring' }, // StepsApp, Today
 ];
 const COLOURS = art.colours as Record<string, string[][]>;
+const DARKS = art.dark as Record<string, string[][]>;
 const ICONS = art.icons as Record<string, string[]>;
 export const DESIGN_ICONS = Object.keys(ICONS);
 export const DESIGN_COLOURS = Object.keys(COLOURS);
-const FONT: Record<DesignId, string> = { rooms: 'system', today: 'system', cards: 'familjen', shelf: 'system', number: 'system' };
+const FONT: Record<DesignId, string> = { rooms: 'system', today: 'system', cards: 'familjen', shelf: 'system', number: 'system', habits: 'system', list: 'system', entries: 'system', results: 'system', bigring: 'system' };
+/** Dark on purpose, as its model is. */
+const DARK = new Set<DesignId>(['bigring']);
 
 /**
  * Nobody may mistake one of these for the app it follows (25 December 2026, Apple 4.1 and 5.2.1): the order of work and the sizes are followed, never the
@@ -51,6 +64,11 @@ const APART: Record<DesignId, { barred: string[]; words: RegExp; instead: string
   shelf: { barred: ['teal', 'cyan', 'jade', 'crimson'], words: /^(shelf|loans|holds|recent loans)$/i, instead: 'plum' },
   cards: { barred: ['crimson'], words: /^(my )?trips$/i, instead: 'orange' },
   number: { barred: ['crimson', 'tomato'], words: /^(net worth|summary)$/i, instead: 'indigo' },
+  habits: { barred: ['crimson'], words: /^habit tracker$/i, instead: 'teal' },
+  list: { barred: ['blue', 'indigo', 'jade', 'green'], words: /^(my day|groceries)$/i, instead: 'plum' },
+  entries: { barred: ['teal', 'jade', 'green', 'grass'], words: /^(entries|rad|meh|awful)$/i, instead: 'indigo' },
+  results: { barred: ['blue', 'cyan', 'indigo'], words: /^schedule$/i, instead: 'jade' },
+  bigring: { barred: ['cyan', 'blue'], words: /^steps$/i, instead: 'amber' },
 };
 
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -111,8 +129,9 @@ export function fill(d: Json): { d: Json; design: Design } {
   let tabs: [string, string][];
 
   let number: Design['number'];
-  if (id === 'number') {
-    const n = isObj(d.number) ? d.number : C.bad('the design "number" needs "number": what is kept each day');
+  let scale: string[] | undefined;
+  if (id === 'number' || id === 'bigring') {
+    const n = isObj(d.number) ? d.number : C.bad(`the design "${id}" needs "number": what is kept each day`);
     const k = n.kind === 'mins' || n.kind === 'money' ? n.kind : 'num';
     const unit = k === 'num' ? plain(n.unit, 10) : k === 'money' ? '£' : '';
     const good = n.good === 'up' || n.good === 'down' ? n.good : '';
@@ -124,6 +143,14 @@ export function fill(d: Json): { d: Json; design: Design } {
     keep = { entries: { one, many, name: 'on', has: { amount: `${C.capital(plain(n.label, 24) || one)}: ${field}`, on: 'Day: date', ...more }, day: 'on' } };
     const fmt = k === 'mins' ? 'hm' : k === 'money' ? '£' : `0${step < 1 ? '.0' : ''}${unit ? ' ' + unit : ''}`;
     const note = Object.keys(more).find((x) => /^(note|text|pick)\b/.test(String(more[x]).replace(/^[^:]*:\s*/, '')));
+    if (id === 'bigring') {
+      screens = [
+        { id: 'sum', title: 'Today', blocks: [part('ring')] },
+        { id: 'list', title: C.capital(many), off: true, add: { add: 'entries', label: C.capital(`add ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`) }, blocks: [{ list: 'entries', group: 'month', add: false, row: ['{on|day}', note ? `{${note}}` : '', `{amount|${fmt}}`], empty: `Each ${one} you add shows here.` }] },
+      ];
+      tabs = [];
+      used.push('calendar-blank', 'fire', 'trophy', 'chart-bar');
+    } else {
     screens = [
       { id: 'sum', title: 'Summary', blocks: [part('band'), part('worth'), part('sums')] },
       { id: 'list', title: C.capital(many), blocks: [part('band'), { list: 'entries', group: 'month', add: false, row: ['{on|day}', note ? `{${note}}` : '', `{amount|${fmt}}`], empty: `Each ${one} you add shows here.` }] },
@@ -131,6 +158,44 @@ export function fill(d: Json): { d: Json; design: Design } {
     ];
     tabs = [['sum', main], ['list', main], ['goal', main]];
     used.push('arrow-up', 'arrow-down', 'arrow-circle-up', 'arrow-circle-down', 'equals', 'calendar-blank', 'trend-up', 'trend-down', 'target');
+    }
+  } else if (id === 'habits') {
+    // Things done every day, some of them a few times or by an amount: each a row that fills as the day goes.
+    keep = {
+      things: { one, many, name: 'name', has: { name, amount: 'How many a day: num 1..5000 is 1', unit: `Of what: text? 'glasses, pages, minutes'`, ...more }, page: [part('habit'), { list: 'mine(done)', title: 'What was done', add: false, first: 5, row: ['{on|day}', '{on|clock}', '{much}'], empty: 'Nothing yet.' }] },
+      done: { one: 'time', many: 'times', has: { thing: 'Which: of things', much: 'How many: num 1..5000 is 1', on: 'When: at' }, day: 'on' },
+    };
+    screens = [
+      { id: 'today', title: 'Today', add, blocks: [part('week'), part('habits')] },
+      { id: 'month', title: 'Calendar', blocks: [{ month: 'count(done[day])', as: 'dots', of: 'done' }, { list: 'done[day]', title: 'That day', add: false, row: ['{thing}', '{on|clock}', '{much}'], empty: 'Nothing was done that day.' }] },
+    ];
+    tabs = [['today', 'house'], ['month', 'calendar-blank']];
+    used.push('house', 'calendar-blank', 'fire');
+  } else if (id === 'list') {
+    keep = { things: { one, many, name: 'name', has: { name, note: 'Note: text?', flag: 'Comes first: yes', done: `${C.capital(plain(d.tick, 14) || 'Done')}: yes`, ...more } } };
+    screens = [{ id: 'all', title, blocks: [part('ticks')], dock: [part('adder')] }];
+    tabs = [];
+    used.push('flag');
+  } else if (id === 'entries') {
+    const words5 = list(d.scale).map((x) => C.capital(plain(x, 18))).filter((x) => x && !APART.entries.words.test(x));
+    scale = new Set(words5).size === 5 ? words5 : ['Really good', 'Good', 'So so', 'A bit low', 'Low'];
+    const tags = [...new Set(list(d.tags).map((x) => C.capital(plain(x, 20))).filter(Boolean))].slice(0, 12);
+    keep = { things: { one, many, name: 'mood', has: { mood: `${C.capital(plain(d.ask, 28) || 'How was it')}: pick ${scale.join(' | ')}`, did: `${C.capital(plain(d.what, 24) || 'What was in it')}: picks? ${[...tags, '+'].join(' | ')}`, note: 'A line or two: note?', at: 'When: at', ...more }, day: 'at' } };
+    screens = [
+      { id: 'all', title, add, blocks: [part('diary')] },
+      { id: 'month', title: 'Calendar', blocks: [{ month: 'count(things[day])', as: 'dots', of: 'things' }, part('moods'), { list: 'things[day]', title: 'That day', add: false, row: ['{mood}', '{note}', '{at|clock}'], empty: 'Nothing that day.' }] },
+    ];
+    tabs = [['all', main], ['month', 'calendar-blank']];
+    used.push('calendar-blank', 'smiley-sticker', 'smiley', 'smiley-meh', 'smiley-sad', 'smiley-x-eyes');
+  } else if (id === 'results') {
+    // Games of one team or one person against others: the score once there is one, the time and the place until then.
+    keep = { things: { one, many, name: 'name', has: { name: `${C.capital(plain(d.nameof, 20) || 'Who against')}: text '${hint}'`, on: 'Day: date', time: 'Time: time?', us: `${C.capital(plain(d.us, 14) || 'Our score')}: num? 0..999`, them: `${C.capital(plain(d.them, 14) || 'Their score')}: num? 0..999`, place: 'Where: text?', ...more }, day: 'on', ahead: true } };
+    screens = [
+      { id: 'all', title, add, blocks: [part('team'), part('games')] },
+      { id: 'totals', title: 'Totals', blocks: [part('totals')] },
+    ];
+    tabs = [['all', main], ['totals', 'chart-bar']];
+    used.push('chart-bar', 'map-pin');
   } else if (id === 'shelf') {
     // Something of theirs that somebody else has, or that is out of its place: who has it, since when, and by when it should be back.
     keep = {
@@ -178,18 +243,21 @@ export function fill(d: Json): { d: Json; design: Design } {
     views: [place ? C.capital(isObj(d.place) ? plain(d.place.many, 14) || C.manyOf(place.toLowerCase()) : '') : '', C.capital(many), 'Pictures'],
     place,
     ...(number ? { number } : {}),
-    words: { one, many, title, lend: word('lend', `Lend ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`), out: word('out', `With ${word('people', 'friends').toLowerCase()}`), late: word('late', 'Late'), people: C.capital(word('people', 'friends')), returned: word('returned', 'Returned'), longest: word('longest', 'Out longest'), home: word('home', 'It is home again'), ask: word('ask', `Can I have {thing} back?`, 60), empty: word('empty', id === 'shelf' ? 'Nothing is out' : `No ${many} yet`), hint: word('first', id === 'shelf' ? `Every ${one} is at home.` : `Add the first one, with a photo if you like.`, 60), on: seen, ahead: ahead ? '1' : '' },
+    ...(scale ? { scale } : {}),
+    ...(id === 'results' && d.low === true ? { low: true } : {}),
+    words: { one, many, title, lend: word('lend', `Lend ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`), out: word('out', `With ${word('people', 'friends').toLowerCase()}`), late: word('late', 'Late'), people: C.capital(word('people', 'friends')), returned: word('returned', 'Returned'), longest: word('longest', 'Out longest'), home: word('home', 'It is home again'), ask: word('ask', `Can I have {thing} back?`, 60), empty: word('empty', id === 'shelf' ? 'Nothing is out' : `No ${many} yet`), hint: word('first', id === 'shelf' ? `Every ${one} is at home.` : /^(habits|list|entries|results)$/.test(id) ? 'Add the first one.' : `Add the first one, with a photo if you like.`, 60), on: seen, ahead: ahead ? '1' : '' },
     icons: Object.fromEntries([...new Set(used)].map((n) => [n, ICONS[n]])),
   };
-  const [a, g] = COLOURS[colour];
-  const strong = id === 'shelf' || id === 'number' ? a[10] : a[11];
+  const dark = DARK.has(id);
+  const [a, g] = (dark ? DARKS : COLOURS)[colour];
+  const strong = dark ? a[8] : id === 'rooms' || id === 'today' || id === 'cards' ? a[11] : a[10];
   return {
     design,
     d: {
       name: d.name,
       short: d.short,
       idea: d.idea,
-      look: { frame: 'page', nav: id === 'number' ? 'top' : tabs.length ? 'tabs' : 'none', rows: 'lines', heads: 'big', charts: 'soft', corners: 'soft', font: FONT[id], mood: 'light', seed: strong, page: id === 'rooms' || id === 'today' || id === 'number' ? g[1] : g[0], card: '#ffffff', ink: g[11] },
+      look: { frame: 'page', nav: id === 'number' ? 'top' : tabs.length ? 'tabs' : 'none', rows: 'lines', heads: 'big', charts: 'soft', corners: 'soft', font: FONT[id], mood: dark ? 'dark' : 'light', seed: strong, page: id === 'list' ? a[10] : id === 'cards' || id === 'shelf' || id === 'habits' || id === 'results' || dark ? g[0] : g[1], card: dark ? g[2] : '#ffffff', ink: id === 'list' ? '#ffffff' : g[11] },
       ...(number ? { set: { goal: `Goal: ${number.k}${number.unit ? ' ' + number.unit : ''} step ${number.step}${number.goal ? ' is ' + number.goal : ''}` } } : {}),
       keep,
       screens,
@@ -198,4 +266,4 @@ export function fill(d: Json): { d: Json; design: Design } {
   };
 }
 /** The two sets of twelve colours, as the page's own names: --a1 to --a12, and the greys --g1 to --g12. */
-export const rampsOf = (colour: string): Record<string, string> => Object.fromEntries(COLOURS[colour].flatMap((r, i) => r.map((c, n) => [(i ? 'g' : 'a') + (n + 1), c])));
+export const rampsOf = (colour: string, id?: DesignId): Record<string, string> => Object.fromEntries((id && DARK.has(id) ? DARKS : COLOURS)[colour].flatMap((r, i) => r.map((c, n) => [(i ? 'g' : 'a') + (n + 1), c])));

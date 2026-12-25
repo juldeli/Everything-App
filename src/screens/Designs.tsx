@@ -14,6 +14,12 @@ import { useTools } from '../lib/tools';
 import { cx } from '../lib/util';
 import { useCalmFrame } from './Journey';
 
+const SAYS = {
+  1: ['Pick its look', 'Each one is a finished app. Open it and try it.', 'Use this look'],
+  2: ['Ten the AI filled in', 'Each from one line, in five seconds, for 2 cents.', 'Open it'],
+  3: ['New first screens', 'Four of our own apps, redrawn. Open one and try it.', 'Open it'],
+}[SHOW_DESIGNS || 1];
+
 let last = ''; // the one picked, for when they come back from it
 
 function Card({ id, say, on, pick }: { id: string; say: string; on: boolean; pick: () => void }) {
@@ -40,8 +46,8 @@ export default function Designs() {
   };
   return (
     <div className="scr ds">
-      <h1 className="ds-h">{SHOW_DESIGNS === 2 ? 'Ten the AI filled in' : 'Pick its look'}</h1>
-      <p className="ds-p">{SHOW_DESIGNS === 2 ? 'Each from one line, in five seconds, for 2 cents.' : 'Each one is a finished app. Open it and try it.'}</p>
+      <h1 className="ds-h">{SAYS[0]}</h1>
+      <p className="ds-p">{SAYS[1]}</p>
       {list.length ? (
         <div className="ds-row" role="radiogroup" aria-label="Looks">
           {list.map(([n, say]) => (
@@ -53,7 +59,7 @@ export default function Designs() {
       )}
       <div className="ds-foot">
         <button type="button" className="ds-go" disabled={!on} onClick={() => ((last = on), go('t/' + idOf(on)))}>
-          {SHOW_DESIGNS === 2 ? 'Open it' : 'Use this look'}
+          {SAYS[2]}
         </button>
       </div>
     </div>

@@ -626,7 +626,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 
   /* ---------- drawings (our own) ---------- */
   var ART = {
-    jar: '<svg class="art" viewBox="0 0 140 110" aria-hidden="true"><rect x="42" y="14" width="56" height="12" rx="5" style="fill:var(--fill2)"/><path d="M46 26h48c6 0 10 6 10 12v52c0 8-6 14-14 14H50c-8 0-14-6-14-14V38c0-6 4-12 10-12z" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="3"/><g style="fill:var(--money)"><ellipse cx="70" cy="92" rx="24" ry="5"/><rect x="46" y="80" width="48" height="12"/><ellipse cx="70" cy="80" rx="24" ry="5" opacity=".7"/><ellipse cx="70" cy="74" rx="20" ry="4.5"/><rect x="50" y="64" width="40" height="10"/><ellipse cx="70" cy="64" rx="20" ry="4.5" opacity=".7"/></g><g class="ui-bob"><circle cx="104" cy="34" r="14" style="fill:var(--under)"/><path d="M106 28.5a3.5 3.5 0 0 0-6.2 2.2V39M97.5 34h5.5M97.5 39h9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g></svg>'
+    jar: '<svg class="art" viewBox="0 0 140 110" aria-hidden="true"><g class="ui-bob">' + UI.obj3('pig', 140, 110, .95) + '</g></svg>'
   };
   var colourOf = function (s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return ['#3d4fd6', '#d6453d', '#1f9d57', '#d48a12', '#8b5cf6', '#0f9fb5', '#db2777', '#4b5563'][h % 8]; };
 
@@ -1038,7 +1038,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     var soon = 0, month = 0, end = ymd(new Date(Date.now() + 30 * DAY));
     list.forEach(function (b) { month += perMonth(b); var x = b.next, g = 0; while (x <= end && g++ < 60) { soon += b.amt; x = step(x, b.every, b.dom); } });
     if (!list.length) {
-      $('#bills').innerHTML = '<div class="bg-empty"><svg class="art" viewBox="0 0 140 110" aria-hidden="true"><rect x="28" y="18" width="84" height="80" rx="12" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="3"/><rect x="28" y="18" width="84" height="20" rx="10" style="fill:var(--accent)"/><rect x="28" y="30" width="84" height="8" style="fill:var(--accent)"/><g style="fill:var(--fill2)"><rect x="40" y="48" width="12" height="10" rx="3"/><rect x="58" y="48" width="12" height="10" rx="3"/><rect x="76" y="48" width="12" height="10" rx="3"/><rect x="40" y="64" width="12" height="10" rx="3"/><rect x="76" y="64" width="12" height="10" rx="3"/><rect x="40" y="80" width="12" height="10" rx="3"/><rect x="58" y="80" width="12" height="10" rx="3"/></g><rect x="58" y="64" width="12" height="10" rx="3" style="fill:var(--under)"/><circle cx="106" cy="88" r="15" style="fill:var(--money)"/><path d="m99.5 88 4.5 4.5 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      $('#bills').innerHTML = '<div class="bg-empty"><svg class="art" viewBox="0 0 140 110" aria-hidden="true">' + UI.obj3('calendar', 140, 110, .95) + '</svg>' +
         '<h3>Never miss a bill</h3><p>Add rent, phone, streaming and the rest. You see what is due, and the plan knows what to set aside.</p></div>' +
         '<div class="ui-chips" style="justify-content:center;padding:14px var(--side) 0">' + ['Rent', 'Council tax', 'Energy', 'Phone', 'Streaming', 'Gym', 'Insurance', 'Something else'].map(function (n) { return '<button type="button" class="ui-chip" data-qb="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
       $$('#bills [data-qb]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-qb'); openBill(null, n === 'Something else' ? '' : n); }; });

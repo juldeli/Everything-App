@@ -755,6 +755,7 @@ ICON = r"""
     const r = svg.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
     let o = 1, gone = false; for (let a = svg; a && a.nodeType === 1; a = a.parentElement) { const st = getComputedStyle(a); if (st.display === 'none' || st.visibility === 'hidden') { gone = true; break; } o *= +st.opacity; }
     if (gone || o < 0.1) continue;
+    if (svg.querySelector('image')) continue; // a picture (UI.obj3): it has no paint to measure, and the page's black was read for it
     const shp = svg.querySelector('path, circle, rect, line, polyline, polygon, ellipse, use') || svg, cs = getComputedStyle(shp);
     { const sh = svg.querySelectorAll('path, circle, rect, polygon, ellipse'), fills = new Set(); sh.forEach((q) => fills.add(getComputedStyle(q).fill)); if (sh.length > 6 && fills.size >= 3) continue; } // a drawing (an animal's face), not an icon
     let ic = cs.stroke && cs.stroke !== 'none' ? toColor(cs.stroke) : null; if (!ic || !ic.a) ic = cs.fill && cs.fill !== 'none' ? toColor(cs.fill) : null; if (!ic || !ic.a) continue;

@@ -365,7 +365,8 @@ def island(pw):
     except Exception:
         pass
     p.wait_for_selector('.h-peek-frame.is-shown', timeout=15000)
-    p.wait_for_timeout(600)
+    try: p.wait_for_function("() => !document.querySelector('.h-peek-last')", timeout=8000)  # the picture under it goes once the app has faded in, however slow the machine
+    except Exception: pass
     m = p.evaluate("""() => { const e = document.querySelector('.h-peek-screen'), f = e.querySelector('iframe'); const s = new DOMMatrix(getComputedStyle(f).transform);
       return { kids: [...e.children].map((x) => x.tagName + '.' + x.className), down: s.f, round: parseFloat(getComputedStyle(e).borderTopLeftRadius) } }""")
     yes(0 <= m['down'] <= m['round'] / 2 and len(m['kids']) == 1, f'the library: the app starts {m["down"]:.1f} points down, near the top (since 23 December; tests/moves.py tops looks at the letters): {m}')

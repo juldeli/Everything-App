@@ -43,7 +43,7 @@ const waits = []; // what is on, and cannot work on a real iPhone yet
 
 // Every file the built app may hold. A file that is new in public/ comes into the iPhone app by itself, so it is added
 // here on purpose, or to WEB_ONLY in vite.config.ts if the iPhone app should not have it.
-const KNOWN = [/^index\.html$/, /^(assets|fonts|gallery|kit3d)\/[^/]+$/, /^posters\/[a-z0-9-]+\.webp$/, /^choices\/(?:i-[a-z-]+\.webp|LICENSE\.txt)$/, /^icon(-\d+)?\.(png|svg)$/, /^(privacy|support)\.html$/];
+const KNOWN = [/^index\.html$/, /^(assets|fonts|gallery|kit3d)\/[^/]+$/, /^posters\/[a-z0-9-]+\.webp$/, /^choices\/(?:i-[a-z-]+\.webp|LICENSE\.txt)$/, /^icon(-\d+)?\.(png|svg)$/, /^(privacy|support)\.html$/, /^licences\.txt$/];
 // The first screen with the twelve apps, and the question behind its button. While LANDING is off (src/config.ts) the app holds none of it: not
 // its pictures, not a word of it. On, all of it is there, because then it is everybody's first screen.
 const LANDING_ON = /^export const LANDING = true;$/m.test(readFileSync(join(root, 'src/config.ts'), 'utf8'));
