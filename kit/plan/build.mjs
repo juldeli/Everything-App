@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
+const HERE = process.env.PLAN_AT; // a folder of finished designs of its own, to look at some the AI has just filled in
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const at = (p) => join(root, p);
 // The fonts come from the test's own server, the one address the frame's rules then allow them from.
@@ -47,8 +48,8 @@ if (rest[0] === '--bad') {
 } else {
   const keys = rest.length ? rest : readdirSync(at(plans)).filter((f) => f.endsWith('.json') && !f.endsWith('.demo.json')).map((f) => f.slice(0, -5));
   for (const k of keys) {
-    const src = readFileSync(at(`${plans}/${k}.json`), 'utf8');
-    const demo = JSON.parse(photos(readFileSync(at(`${demos}/${k}${finished ? '.demo' : ''}.json`), 'utf8')));
+    const src = readFileSync(HERE ? join(HERE, k + '.json') : at(`${plans}/${k}.json`), 'utf8');
+    const demo = JSON.parse(photos(readFileSync(HERE ? join(HERE, k + '.demo.json') : at(`${demos}/${k}${finished ? '.demo' : ''}.json`), 'utf8')));
     const r = planApp(src, how);
     report[k] = { chars: src.length, ok: r.ok, why: r.ok ? '' : r.why, notes: r.notes };
     if (!r.ok) continue;

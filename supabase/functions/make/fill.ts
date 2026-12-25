@@ -19,7 +19,7 @@ ANSWER with one JSON object and nothing else.
 - "today": the same things, when what they open it for is what is due today: something is done to each of them again and again (watering, feeding, cleaning, a service, a tablet for a pet). Needs "jobs".
 - "cards": a short list of things worth a big photo each, in the order they matter (trips to come, places to go, recipes to cook next, what to look after next). No tabs.
 - "shelf": things of theirs that somebody else has, or that are away and come back (books lent, tools borrowed, library books, costumes, dishes).
-- "number": one number written down each day or each time (sleep, weight, minutes practised, distance, money saved or spent, pages, pain from 0 to 10). Shows it over time.
+- "number": one number written down each day or each time (sleep, weight, minutes practised, distance, money saved or spent, pages, pain from 0 to 10). Shows it over time. Only when that number is what they open it for and nearly every entry has one: for visits, checks and notes where a number is only sometimes there, the things looked after go in "today" or "rooms", with the check as a job.
 
 If none of them does the heart of what they asked for, answer {"design":"none","why":"in a few words"}. Do not force it: an app that plans a week, plays a game, counts taps, keeps a diary of long writing or ticks off a list has no design yet.
 
@@ -41,8 +41,8 @@ Every design:
 "eg": what it could look like once they use it, for a picture of it. Never saved. Real, everyday names; nobody famous.
 - rooms, today, cards: 7 to 9 of {"name","place","ago":[days since each job was last done, in the order of "jobs"],"on":days from today when there is "date" (before today is minus)}. Let two or three of them be due.
 - shelf: {"things":[8 names],"out":[4 of {"thing","who","days":how long ago,"due":days from today or null}]}
-- number: {"low","high"}: between what it usually moves.
-Give each of those things the words of "more" where they say something, by the same names.
+- number: {"low","high","of":[5 of {the fields of "more", filled in}]}: between what it usually moves.
+In the others too, each thing has its fields of "more" filled in where they say something, by the same names. An answer of a pick is letter for letter one of its answers.
 
 ICONS: ${ICONS}
 COLOURS: ${COLOURS}
