@@ -1,0 +1,1 @@
+import{Rt as e}from"./index-CkNdij63.js";var t=(e,t)=>({type:`spring`,stiffness:(2*Math.PI/e)**2,damping:4*Math.PI*t/e,mass:1}),n=t(.55,1),r=t(.5,.85),i=`cubic-bezier(.42,0,.58,1)`,a={duration:.2,ease:`easeInOut`},o=String(e({keyframes:[0,1],...r}));export{o as a,r as i,a as n,n as r,i as t};

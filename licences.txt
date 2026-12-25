@@ -85,6 +85,11 @@ https://lottiefiles.com/free-animation/letter-turns-into-paper-plane-and-flies-a
 pencil.json follows "pencil write" by Corbin Scott: https://lottiefiles.com/free-animation/pencil-write-2uiJisiCCo
 shredder.json follows "Delete Files Loop" by El: https://lottiefiles.com/free-animation/delete-files-loop-smOtlKTRMZ
 offline.json follows "No internet connection" by s. feldner: https://lottiefiles.com/free-animation/no-internet-connection-jWCR3yXdDT
+box.json follows "Empty Box by ClxZero" by Clx: https://lottiefiles.com/free-animation/empty-box-by-clxzero-td5klDsdvk
+notes.json follows "Notes" by Petr Slobodzian: https://lottiefiles.com/free-animation/notes-uefbTxpIFg
+marker.json follows "Red Marker Circle" by David Demarco: https://lottiefiles.com/free-animation/red-marker-circle-2tVNpk6jEe
+hourglass.json follows "Hourglass 2" by Tsync: https://lottiefiles.com/free-animation/hourglass-2-P0OXuZEU5x
+lock.json follows "Unlocked" by Alex Martov: https://lottiefiles.com/free-animation/unlocked-NnIDd2iwdb
 Changed by us: the colours, the thickness of the line, the speed. They and our changed copies stay under this licence:
 
 Lottie Simple License (FL 9.13.21)
