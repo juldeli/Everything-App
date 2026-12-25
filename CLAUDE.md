@@ -45,19 +45,20 @@ python3 tests/lint.py                 # the look check finds planted faults, and
 python3 tests/escape.py               # 116 hostile apps against the seal, two browser engines (about 12 minutes)
 python3 tests/sealed.py               # what a sealed app may still do
 npm run build:ios      # the iPhone app's pages into dist-ios and into ios/
-npm run old:keep       # before a deploy that changed the recipe files; commit the file it writes
-npm run deploy         # build and publish. Refuses code that has no full pass (tests/speed.py gate)
+npm run old:keep       # before a release that changed the recipe files; commit the file it writes
 ```
 
 Never ship without `npm run build` and `npm run test:release` passing. **How the test stays quick (Julian, 24 December) is done by `tests/speed.py`, not by remembering:** longest part first, only what changed, no part over 15 minutes, no new pause without a reason (`# timing: why` on its line), nothing out without a full pass. `tests/speed-map.txt` says which file touches which parts: a new file with no rule there runs everything, so give it one. A part that failed is run again by itself; what a mend touches runs again too. While a run goes on, do the next job.
 
-## The live link
+## Where a release goes: TestFlight only
 
-https://juldeli.github.io/Everything-App/ (GitHub Pages, served from the `gh-pages` branch). `npm run deploy` is the only way it changes: commit to `main` first, then deploy. If the recipe files changed since the last deploy it stops and asks for `npm run old:keep` first: run it, commit the file, deploy again. Real people use this link, so treat every deploy as a release. Tester links add `?i=CODE`.
+**Nothing new goes to the web link** (Julian, 25 December 2026: "stop publishing anything to the weblink cus i only use testflight now"). `npm run deploy` refuses. https://juldeli.github.io/Everything-App/ stays as it is, at 0.97.0: the iPhone app opens its privacy and help pages, the testers' page is there, and people still use it, so the server must keep answering that version.
+
+A release: `main` has the tested commit, then `gh api -X POST repos/juldeli/Everything-App/actions/workflows/testflight.yml/dispatches -f ref=main`. If the recipe files changed it stops and asks for `npm run old:keep`. **What he has to try goes under You, "New designs"**, in the TestFlight build alone (`TESTER`, `TRY_KEY`; `docs/notes/app-store.md`). The switches on a link below are now for our own tests here.
 
 **Every version push also rewrites the project doc `claude/Handoff.md`'s "State" and list** (Sunday review, 20 Dec; it fell behind three times), `claude/Picks for Julian.md`, and the brain's "Where we are".
 
-**Julian's standing yes, 24 December 2026: go live without asking.** When the full test has passed on the exact code, put it live: our server functions, the web app, and TestFlight builds for his own phone. Write down the way back first. Afterwards one real app and one real change, inside the money already allowed; if either fails, put the old version back at once, mend, test, try again. Then tell him in one line what changed. **Still his yes each time:** money, anything sent to Apple, anything that reaches other people (the public link, inviting, posting, link codes), anything that cannot be undone, and turning a safety rule off. If auto mode blocks a deploy, do not work around it: put it on `claude/Picks for Julian.md` and go on. After every publish: open the app as a **new tab in the Claude browser pane** (`preview_start` with his own link, `https://juldeli.github.io/Everything-App/?owner=1&i=<his own code: the project doc Company brain, "His link">`), and **give him that URL in the reply** so he can open it in Chrome or anywhere else. This is about publishing the app. It does not cover giving anyone else a link, adding a link code, or anything that spends money: those still wait for his say.
+**Julian's standing yes, 24 December 2026: go live without asking.** When the full test has passed on the exact code, put it live: our server functions and TestFlight builds for his own phone. Write down the way back first. Afterwards one real app and one real change, inside the money already allowed; if either fails, put the old version back at once, mend, test, try again. Then tell him in one line what changed. **Still his yes each time:** money, anything sent to Apple, anything that reaches other people (the public link, inviting, posting, link codes), anything that cannot be undone, and turning a safety rule off. If auto mode blocks a deploy, do not work around it: put it on `claude/Picks for Julian.md` and go on. After every release say what to look at and where in the app. This is about publishing the app. It does not cover giving anyone else a link, adding a link code, or anything that spends money: those still wait for his say.
 
 ## How it works, in short
 

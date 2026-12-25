@@ -17,7 +17,7 @@ import css from '../../kit/plan/plan.css?raw';
 import dcss from '../../kit/plan/designs.css?raw';
 import sceneJs from '../../kit/plan/scene/scene.js?raw';
 import sceneCss from '../../kit/plan/scene/scene.css?raw';
-import { NATIVE, STORE } from '../config';
+import { NATIVE, TESTER, STORE } from '../config';
 import { type Design, fill, isDesign, rampsOf } from './designs';
 import { fontById, type AppFont } from './fonts';
 import { contrast, readable } from './make';
@@ -1079,7 +1079,7 @@ function pageFor(P: PlanData, demo: unknown): string {
   const pins = Object.entries(t).map(([k, v]) => k + ':' + v).join(';');
   const mono = L.font === 'plexmono' || L.font === 'commit';
   const on1 = (k: string, v: string, usual: string) => (v && v !== usual ? ` data-${k}="${attr(v)}"` : '');
-  const scene = !NATIVE && !!(P.design as Design | undefined)?.scene; // web only until Julian has seen it: the iPhone app holds nothing that is not on
+  const scene = (TESTER || !NATIVE) && !!(P.design as Design | undefined)?.scene; // web only until Julian has seen it: the iPhone app holds nothing that is not on
   const open =
     `<html lang="en-GB" data-kit="1" data-plan="1" data-seed="${attr(t.accent)}" data-mood="${dark ? 'dark' : 'light'}" data-corners="${L.corners === 'cut' ? 'sharp' : attr(L.corners)}" data-density="${attr(L.density)}" data-setlook="mono" ` +
     `${dark ? 'data-pin-dark' : 'data-pin'}="${pins}" data-heads="${attr(L.heads)}" data-charts="${attr(L.charts)}" data-frame-is="${attr(L.frame)}" data-nav="${attr(L.nav)}"` +

@@ -34,11 +34,14 @@ const native = process.env.VITE_NATIVE === '1';
 const design = process.env.VITE_DESIGN === 'plan' ? 'plan' : 'code';
 // Whether the first screen with the twelve apps is everybody's (LANDING in src/config.ts): only then are its code and pictures in the iPhone app.
 const landing = /^export const LANDING = true;$/m.test(readFileSync(fileURLToPath(new URL('./src/config.ts', import.meta.url)), 'utf8'));
+// The TestFlight build (TESTER in src/config.ts) is for Julian's phone and can never go to the App Store (testFlightInternalTestingOnly in
+// .github/workflows/testflight.yml). It alone also holds the new designs he tries, and what draws them.
+const tester = native && !!process.env.VITE_LINK_CODE;
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
  *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And everything only the first screen with the twelve apps
  *  shows, until it is everybody's: its pictures (land), and the films on the cards behind its button (loops/s-). The other films there are a
  *  screen's he turned down, and never go in. */
-const WEB_ONLY = ['designs', 'kit3d/plants', 'try.html', 'looks.html', 'testers.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
+const WEB_ONLY = [...(tester ? [] : ['designs', 'kit3d/plants']), 'try.html', 'looks.html', 'testers.html', 'sw.js', 'manifest.webmanifest', 'manifest-ios.webmanifest', ...(landing ? ['budget', 'calories', 'flashcards', 'focus', 'meals', 'workouts', ...(process.env.VITE_NO_HEALTH === '1' ? ['s-periods', 's-pregnancy', 's-sleep', 's-quit'] : [])].flatMap((k) => [`loops/${k}.mp4`, `loops/${k}.webp`]) : ['loops', 'land'])];
 
 const iphoneApp = (): Plugin => {
   let out = '';
@@ -54,7 +57,7 @@ const iphoneApp = (): Plugin => {
     transform: (code, id) => (/\/src\/(?:recipe|pieces)\/[\w-]+\.tsx?$/.test(id.split('?')[0]) ? { code, map: null, moduleSideEffects: false } : undefined),
     // An app that makes no apps from descriptions has nothing in it that draws one (DESIGN in src/config.ts, 22 December 2026): not the
     // checker, and not the engine it brings (kit/plan). In its place is this, which nothing there calls.
-    load: (id) => (design === 'code' && /\/src\/lib\/planapp\.ts$/.test(id) ? "export const PLAN_FONTS = [];\nexport const planApp = () => ({ ok: false, why: '', notes: [] });\n" : undefined),
+    load: (id) => (design === 'code' && !tester && /\/src\/lib\/planapp\.ts$/.test(id) ? "export const PLAN_FONTS = [];\nexport const planApp = () => ({ ok: false, why: '', notes: [] });\n" : undefined),
     transformIndexHtml: (html) => html.replace(/\s*<link rel="manifest"[^>]*>/, ''),
     // Vite copies public/ before it writes the app, so by now they are there to take out. Only ever in a build.
     writeBundle() {
@@ -128,8 +131,8 @@ const posthog = preview ? fileURLToPath(new URL('./src/lib/ph-stub.ts', import.m
 
 export default defineConfig({
   base: './',
-  // VITE_LANDING: written into the code in full, or the iPhone build would go looking for a screen it does not have.
-  define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(design), 'import.meta.env.VITE_LANDING': JSON.stringify(landing ? '1' : '') },
+  // VITE_LANDING and VITE_TRY (the TestFlight build): written into the code in full, or the iPhone build would go looking for a screen it does not have.
+  define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(design), 'import.meta.env.VITE_LANDING': JSON.stringify(landing ? '1' : ''), 'import.meta.env.VITE_TRY': JSON.stringify(tester ? '1' : '') },
   // VITE_NO_HEALTH=1: the iPhone app without periods, pregnancy, sleep and quitting, for the day Apple asks (22 December 2026). Off.
   plugins: [...(native && process.env.VITE_NO_HEALTH === '1' ? [withoutHealth()] : []), react(), ...(process.env.SINGLE ? [viteSingleFile()] : []), ...(preview ? [previewHtml()] : []), ...(native ? [nameless(), iphoneApp()] : []), ...(selftest ? [selfTest()] : [])],
   // The self-test needs none of the pictures, films and pages in public/.

@@ -2,7 +2,7 @@
 // and still, never a drawing of one. The one picked opens as it will be used. The row is measured in the plan's draft: cards 204 by 442, corner 28, 10 apart.
 import '../designs.css';
 import { useMemo, useState } from 'react';
-import { SHOW_DESIGNS } from '../config';
+import { SHOW_DESIGNS, TESTER, TRY_KEY } from '../config';
 import { fontById } from '../lib/fonts';
 import { peekDoc } from '../lib/make';
 import { SHOWN, idOf } from '../lib/designs-show';
@@ -17,6 +17,7 @@ import { useCalmFrame } from './Journey';
 const SAYS = {
   1: ['Pick its look', 'Each one is a finished app. Open it and try it.', 'Use this look'],
   2: ['Ten the AI filled in', 'Each from one line, in five seconds, for 2 cents.', 'Open it'],
+  4: ['New designs', 'Only you have these. Nothing you change is kept.', 'Open it'],
   3: ['New first screens', 'Four of our own apps, redrawn. Open one and try it.', 'Open it'],
 }[SHOW_DESIGNS || 1];
 
@@ -61,6 +62,11 @@ export default function Designs() {
         <button type="button" className="ds-go" disabled={!on} onClick={() => ((last = on), go('t/' + idOf(on)))}>
           {SAYS[2]}
         </button>
+        {TESTER && (
+          <button type="button" className="ds-back" onClick={() => (sessionStorage.removeItem(TRY_KEY), location.reload())}>
+            Back to my apps
+          </button>
+        )}
       </div>
     </div>
   );

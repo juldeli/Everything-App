@@ -3,7 +3,7 @@
 // opens with a tap on its row. Two stay in view, because they say what is happening now: what a switched-off AI permission means, and that
 // helping test it records the screen. If You2 is picked, You.tsx and YouStore.tsx go, and nothing of them is lost: tests/you2.py compares.
 import { type ReactNode, useState } from 'react';
-import { MAKER, PREVIEW, PRIVACY_URL, PUBLIC_CODE, STORE, SUPPORT_URL } from '../config';
+import { MAKER, PREVIEW, PRIVACY_URL, PUBLIC_CODE, STORE, SUPPORT_URL, TESTER, TRY_KEY } from '../config';
 import { aiOn } from '../lib/ai';
 import { setAiPermission, setLookPermission, useAiPermission, useLookPermission } from '../lib/consent';
 import { EMAIL } from '../lib/contact';
@@ -53,6 +53,8 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
       ...(STORE && payOn() ? [{ id: 'restore', title: 'Restore purchases', icon: 'repeat', tint: '#34c759', press: () => void sayRestore() }] : []),
     ]);
   const buzzes: RowOf[] = canBuzz() ? [{ id: 'buzzes', title: 'Buzzes', icon: 'phone', tint: '#ff2d55', on: buzzOn(s), flip: (on) => patchSettings({ buzz: on }) }] : [];
+  // Only in the TestFlight build, which is on Julian's phone and can never go to the App Store: the designs he tries before anybody else has them.
+  if (TESTER) groups.push([{ id: 'try', title: 'New designs', icon: 'star', tint: '#ff5a3c', say: 'Try them before they go in', press: () => (sessionStorage.setItem(TRY_KEY, '1'), location.replace(location.pathname)) }]);
   if (STORE) {
     if (!noAi)
       groups.push([

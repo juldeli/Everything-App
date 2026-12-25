@@ -31,7 +31,7 @@ import { hearLinks } from './lib/links';
 import { Private } from './screens/Private';
 
 // Asked in full, so the iPhone build never goes looking for the file.
-const Designs = import.meta.env.VITE_NATIVE !== '1' && SHOW_DESIGNS ? lazy(() => import('./screens/Designs')) : null;
+const Designs = (import.meta.env.VITE_NATIVE !== '1' || import.meta.env.VITE_TRY === '1') && SHOW_DESIGNS ? lazy(() => import('./screens/Designs')) : null;
 
 export function App() {
   const route = useRoute();

@@ -61,7 +61,7 @@ async function start(): Promise<void> {
   // An app that stopped everything last time (lib/guard.ts): start at home, so it does not open itself again.
   if (bootGuard()) history.replaceState(null, '', location.pathname + location.search);
   if (await madeElsewhere()) history.replaceState(null, '', location.pathname + location.search); // the tab beside this one is making it
-  if (import.meta.env.VITE_NATIVE !== '1' && SHOW_DESIGNS) await (await import('./lib/designs-show')).bootDesigns(); // the finished designs, in this visit's library only
+  if ((import.meta.env.VITE_NATIVE !== '1' || import.meta.env.VITE_TRY === '1') && SHOW_DESIGNS) await (await import('./lib/designs-show')).bootDesigns(); // the finished designs, in this visit's library only
   else if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
   if (NATIVE && getSettings().invite !== PUBLIC_CODE) patchSettings({ invite: PUBLIC_CODE });

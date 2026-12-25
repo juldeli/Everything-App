@@ -105,13 +105,49 @@ def part_sheets(b):
     say('sheets: the name once, the message once, and our server is told of both')
 
 
+def part_designs(b):
+    """New designs, under You in the TestFlight build alone (25 December 2026: Julian uses TestFlight only). A visit: his own library is as it was."""
+    said = {'ok': True, 'key': True, 'ai': True, 'tester': {'ask': False, 'paused': False}}
+    p = S.Phone(b, at='ios/', query='', tools=[S.tool('waterap1', 'Water')], pages={'waterap1': S.page_of('water')}, ping=said)
+    g = p.page
+    g.wait_for_selector('#app .scr')
+    g.evaluate("location.hash = '#/you'")
+    g.locator('text=New designs').first.click()
+    g.wait_for_selector('.ds-card', timeout=20000)
+    names = g.locator('.ds-card').evaluate_all("l => l.map(x => x.getAttribute('aria-label'))")
+    if SHOTS:
+        g.wait_for_timeout(2500)  # timing: only for the picture
+        g.screenshot(path=SHOTS + '/designs.png')
+    for n in names:
+        g.locator(f'.ds-card[aria-label="{n}"]').click(); g.locator('.ds-go').click()
+        g.locator('.ds').wait_for(state='detached', timeout=10000)
+        fr = None
+        for _ in range(50):
+            fr = next((f for f in g.frames[1:] if f.url == 'about:srcdoc' and f.evaluate("() => document.body.innerText.trim().length > 40 && [...document.images].some(i => i.naturalWidth && i.offsetWidth > 60)")), None)
+            if fr: break
+            g.wait_for_timeout(200)  # timing: the app starts in its own frame, looked at five times a second
+        if not fr: fault('designs', f'{n} did not open with its pictures'); break
+        g.wait_for_timeout(800)  # timing: the last of its pictures
+        lost = fr.evaluate("() => [...document.images].filter(i => i.offsetWidth && i.complete && !i.naturalWidth).map(i => i.src.slice(-40))")
+        if lost: fault('designs', f'{n}: pictures that are not in the build: {lost[:3]}')
+        if SHOTS: g.screenshot(path=f'{SHOTS}/design-{n}.png')
+        g.go_back(); g.wait_for_selector('.ds-card', timeout=10000)
+    g.locator('text=Back to my apps').click()
+    g.wait_for_function("() => !document.querySelector('.ds') && document.body.innerText.includes('Water')", timeout=15000)
+    if 'Plant Care' in g.inner_text('body'): fault('designs', 'the example library stands where his own should')
+    kept = g.evaluate('''async () => JSON.stringify(localStorage) + (await Promise.all((await indexedDB.databases()).map(d => new Promise(done => { const r = indexedDB.open(d.name); r.onsuccess = () => { const o = [...r.result.objectStoreNames]; if (!o.length) return done(''); let out = '', n = o.length; const t = r.result.transaction(o); o.forEach(x => { const k = t.objectStore(x).getAllKeys(); k.onsuccess = () => { out += d.name + x + JSON.stringify(k.result); if (!--n) done(out) } }) }; r.onerror = () => done('') })))).join('')''')
+    if ':lk' in kept or '%3Alk' in kept: fault('designs', 'a design he tried stayed on the phone')
+    p.done('designs')
+    say(f'designs: {", ".join(names)}: the row under You, each opens with its pictures, and his own apps are there after')
+
+
 if __name__ == '__main__':
     from playwright.sync_api import sync_playwright
     S.serve()
     with sync_playwright() as pw:
         for engine in ('webkit', 'chromium'):
             b = getattr(pw, engine).launch()
-            for part in (part_page, part_sheets): part(b)
+            for part in (part_page, part_sheets, part_designs): part(b)
             b.close()
     print(f'{len(S.bad)} faults')
     sys.stdout.flush()

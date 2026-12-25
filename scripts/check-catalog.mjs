@@ -1292,10 +1292,13 @@ try {
   {
     const read = (f) => readFileSync(join(root, f), 'utf8');
     const flat = (s) => s.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
-    const { STORE_VERSION } = await server.ssrLoadModule('/src/config.ts');
+    const { STORE_VERSION, VERSION } = await server.ssrLoadModule('/src/config.ts');
     const { EMAIL } = await server.ssrLoadModule('/src/lib/contact.ts');
     const shop = [...new Set([...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map((m) => m[1]))];
     if (shop.join() !== STORE_VERSION) problems.add(`You shows version ${STORE_VERSION} (STORE_VERSION in src/config.ts) and the App Store will show ${shop.join(' and ')} (MARKETING_VERSION in the iPhone project)`);
+    // It stood still at 0.95.0 for two versions (25 December 2026), and with it lib/renew.ts: our own apps on a phone kept their old pages.
+    const ver = JSON.parse(read('package.json')).version;
+    if (ver !== VERSION) problems.add(`package.json says ${ver} and VERSION in src/config.ts ${VERSION}: our own apps on people's phones are only brought up to date when it changes`);
     // The terms and the rules are read inside the app, and by Julian and a lawyer in docs/pages: the same words in both.
     for (const [md, file, name] of [['terms', 'terms', 'TERMS'], ['content-rules', 'rules', 'RULES']]) {
       const page = (await server.ssrLoadModule(`/src/pages/${file}.ts`))[name];

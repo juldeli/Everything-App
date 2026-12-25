@@ -138,3 +138,13 @@ Julian, by voice, 23 December, 02:53: "We need to add a dictation button in the 
 ## The list of mini apps (4.7.4), since 23 December 2026
 
 Apple asks for an index of the mini apps with what they are. Ours is the library, where every app on the phone is a card; there is no page for it and no row in You. **For the review notes, the path in taps:** open Everything, and the first screen with an app in it is the library (from an open app: the E. at the top right). Touch and hold any card: what it is, the day it was added, what it can use, and Open, Rename, Report and Remove. With VoiceOver: "Options for" and the app's name, just after each card. Report is also in every open app: the gear at the top right, Report this app. What any app can use at all: You, How your apps are kept safe. **What the library does not have:** a web address for each app (4.7.4 speaks of links to all of them): written and off (`APP_LINKS`, row 3.6 of `tests/launch.md`), and with it on the list page and its row in You come back.
+
+## New designs: what Julian tries in TestFlight (25 December 2026)
+
+He uses TestFlight only, and nothing goes to the web link any more. Under You, the TestFlight build has a row "New designs" (`TESTER` in `src/config.ts`: the build made with the TestFlight code). It opens the app again as a visit: `SHOW_DESIGNS` is 4, `LOOK` is on, the library is the designs in `DEPTH` (`src/lib/designs-show.ts`), and "Back to my apps" ends it, as closing the app does.
+
+- **A visit writes nothing.** `src/lib/files.ts` and the reminders in `src/lib/native.ts` stand still while `LOOK` is on. The first try of it put the example library in place of his own: `tests/testers.py`, part `designs`, holds it.
+- **The App Store build has none of it:** `scripts/ios-check.mjs` always looks at the build without the TestFlight code, also inside the TestFlight run, and fails on its words, its key or its files. A TestFlight build is marked so that it can never go to the App Store (`testFlightInternalTestingOnly`).
+- Anybody else invited to the internal group would see the row too. Today he is the only one.
+- You shows the real version there ("Version 0.97.1"); the App Store build says 1.0.
+- `VERSION` in `src/config.ts` has to be the version in `package.json` (`npm run check`). It stood still at 0.95.0 for two versions, and our own apps already on a phone kept their old pages, as `src/lib/renew.ts` goes by it.

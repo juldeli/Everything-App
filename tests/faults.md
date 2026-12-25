@@ -395,3 +395,5 @@ Every fault reported becomes a check that fails the build, never only a written 
 - 25 Dec (the full test found it): the budget opened on "£0.00" three times over and the calorie app on "0 calories eaten". Words stand there until there is something to say (`python3 tests/streaks.py`)
 - 25 Dec (the full test found it, on the iPhone's engine only): adding a meal further down moved the calorie app's page up, as the list is a moment shorter while it is written (`python3 tests/plate.py`)
 - 25 Dec (the full test found it): in the library the budget app stood 22 points down in its picture, as its top row sat in the round corners. The row is lower and further in now (`python3 tests/landing.py island`)
+- 25 Dec: our own apps already on a phone kept their old pages in 0.96 and 0.97, as `VERSION` had not moved with the version (`npm run check`, check-catalog)
+- 25 Dec: trying a new design put the example library in place of the person's own, in the iPhone app's files; found before it went out (`python3 tests/testers.py`, designs)

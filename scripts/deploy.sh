@@ -5,6 +5,13 @@
 #
 #   npm run deploy
 set -euo pipefail
+
+# Julian, 25 December 2026: "stop publishing anything to the weblink cus i only use testflight now". What is there stays there: the iPhone app opens its
+# privacy and help pages, and the testers' page is there too. A release goes to TestFlight (.github/workflows/testflight.yml).
+if [ "${JULIAN_ASKED_FOR_THE_WEB:-}" != 1 ]; then
+  echo "Nothing goes to the web link any more (Julian, 25 December 2026). Releases go to TestFlight: docs/notes/app-store.md." >&2
+  exit 1
+fi
 cd "$(dirname "$0")/.."
 
 if [ -n "$(git status --porcelain)" ]; then

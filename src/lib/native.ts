@@ -4,7 +4,7 @@
 // Reminders come from this app, never from an app the AI wrote: those stay sealed off from everything on the phone
 // (App Review Guidelines 4.7.2), and the AI is told they have no notifications of their own.
 import { useEffect } from 'react';
-import { NATIVE } from '../config';
+import { LOOK, NATIVE } from '../config';
 import { PAYS } from './plan'; // PAY
 import { go } from './router';
 import { read, write } from './store';
@@ -328,7 +328,7 @@ const idOf = (toolId: string): number => {
 
 /** Sets a daily reminder for one tool, or with null takes it away. False if the phone does not allow notifications. */
 export async function setReminder(tool: { id: string; name: string }, at: Reminder | null): Promise<boolean> {
-  if (!NATIVE) return false;
+  if (!NATIVE || LOOK) return false;
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     const id = idOf(tool.id);
@@ -365,7 +365,7 @@ export async function setReminder(tool: { id: string; name: string }, at: Remind
  *  takes away the last lot first. False when notes are not allowed. `ask`: the phone may ask the person now, which it does only once. */
 let turn: Promise<unknown> = Promise.resolve();
 export function alertsSet(tool: { id: string; name: string }, list: { key: string; at: number; body: string }[], ask = false): Promise<boolean> {
-  if (!NATIVE) return Promise.resolve(false);
+  if (!NATIVE || LOOK) return Promise.resolve(false);
   const go1 = async (): Promise<boolean> => {
     try {
       const all = { ...read<Record<string, number[]>>('alerts', {}) };
@@ -394,7 +394,7 @@ export function alertsSet(tool: { id: string; name: string }, list: { key: strin
 
 /** For "Reset the app": every reminder goes with the tools. */
 export async function clearReminders(): Promise<void> {
-  if (!NATIVE) return;
+  if (!NATIVE || LOOK) return;
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     const { notifications } = await LocalNotifications.getPending();
@@ -410,7 +410,7 @@ const PLAN_NOTE = 2_100_000_001;
 /** Leaves the note with the phone, or with null takes it away. `ask`: the phone may ask the person now, which it does only once.
  *  False when notes are not allowed. */
 export async function planNote(n: { at: number; title: string; body: string } | null, ask = false): Promise<boolean> {
-  if (!NATIVE) return false;
+  if (!NATIVE || LOOK) return false;
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     await LocalNotifications.cancel({ notifications: [{ id: PLAN_NOTE }] }).catch(() => undefined);

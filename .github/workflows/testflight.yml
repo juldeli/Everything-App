@@ -47,6 +47,11 @@ jobs:
 
       - run: npm ci
 
+      # A sample of the tools this version makes is saved first, so that every later version can be tried on it (from scripts/deploy.sh, which no
+      # longer runs: nothing goes to the web link since 25 December 2026).
+      - name: The sample of old tools is there
+        run: RELEASE=1 node scripts/check-catalog.mjs
+
       - name: The app's pages, and nothing in them that should not be
         env:
           # The code our server knows this build's phones by: no spending limits for testers (23 December 2026). Never in this repository, never

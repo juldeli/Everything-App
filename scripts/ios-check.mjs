@@ -61,12 +61,12 @@ const NEVER = {
 // What exists only for testing: words on screen, and the names things are kept under. None of it may be anywhere in the app.
 // A switch that goes through LINK can still leave the screen it opens in the app, shut (src/config.ts says why), and this
 // check cannot see that by itself: when a new switch has words or a key of its own, add them here.
-const TEST_WORDS = ['Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
+const TEST_WORDS = ['Only you have these', 'New designs', 'Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
 // The first game (?look=pack, ?bored=1), which is only on the web link. What games run on is in it since 0.91.0: every game somebody asks for has it.
 const NOT_YET = /\b(?:pack|Bored|bored|[Dd]esigns|designs-show|rooms|birds)(?:\.demo)?-[\w.-]*\.js/;
-const TEST_KEYS = ['plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
+const TEST_KEYS = ['try-designs', 'plan-demo', 'plan-demo-edits:', 'plan-demo-changes', 'plan-demo-full', 'plan-demo-note', 'plan-demo-keep', 'pay-demo', 'pay-demo-first', 'pay-v', 'pay-keep', 'runup', 'ask-each', 'feel-first', 'last-here'];
 
 // What our own code (not a library's) must not do in this app. `names` picks out what is being read, for the message.
 const near = /\.(?:get|has|says|kept)\(["'`]([\w-]{1,20})["'`]|\[\?&\]([\w-]{1,20})=/g;
@@ -255,6 +255,7 @@ async function theApp(design) {
   process.env.VITE_DESIGN = design;
   delete process.env.VITE_PREVIEW;
   delete process.env.SINGLE;
+  delete process.env.VITE_LINK_CODE; // the App Store's build is what is looked at, also when TestFlight's is being made: only that one has the designs he tries
   const out = mkdtempSync(join(tmpdir(), 'ios-check-'));
   try {
     const made = await build({ root, logLevel: 'error', build: { outDir: out, emptyOutDir: true, sourcemap: 'hidden' } });

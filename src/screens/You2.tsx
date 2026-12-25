@@ -7,7 +7,7 @@
 // same: tests/you2.py reads both and compares. Our measures beside theirs are in the same test.
 import '../you2.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { STORE, STORE_VERSION, SUPPORT_URL, VERSION, YOU } from '../config';
+import { STORE, STORE_VERSION, SUPPORT_URL, TESTER, VERSION, YOU } from '../config';
 import { CALM, paint } from '../lib/deep';
 import { calm, usePull, usePushed, useTouched } from '../lib/glide';
 import { factOf } from '../lib/fact';
@@ -222,7 +222,7 @@ function Count({ n }: { n: number }) {
 function Foot() {
   return (
     <p className="y2-foot">
-      <span>Version {STORE ? STORE_VERSION : VERSION}</span>
+      <span>Version {TESTER ? VERSION : STORE ? STORE_VERSION : VERSION}</span>
     </p>
   );
 }

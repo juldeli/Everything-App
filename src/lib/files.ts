@@ -4,7 +4,7 @@
 //
 // One file per key, named after the key. Writes are gathered for a moment and then done together, and done at once when
 // the app goes into the background, so a burst of changes is one write each and nothing waits on the disk.
-import { NATIVE } from '../config';
+import { LOOK, NATIVE } from '../config';
 
 type Fs = typeof import('@capacitor/filesystem');
 let fs: Fs | null = null;
@@ -70,15 +70,17 @@ export async function loadFiles(): Promise<Map<string, unknown> | null> {
   }
 }
 
+// A visit (LOOK: the TestFlight build's "New designs") reads the files and touches none of them. 25 December 2026: without this, trying one design put
+// the example library in place of the person's own.
 export function saveFile(key: string, value: unknown): void {
-  if (!fs) return;
+  if (!fs || LOOK) return;
   pending.set(key, value === undefined ? GONE : value);
   noteLate();
   soon();
 }
 
 export function removeFile(key: string): void {
-  if (!fs) return;
+  if (!fs || LOOK) return;
   pending.set(key, GONE);
   noteLate();
   soon();
@@ -111,7 +113,7 @@ export async function flushFiles(): Promise<void> {
 
 /** For "Reset the app": every file goes but the ones named. */
 export async function removeFilesExcept(keep: string[]): Promise<void> {
-  if (!fs) return;
+  if (!fs || LOOK) return;
   pending.clear();
   noteLate();
   const { Filesystem, Directory } = fs;

@@ -47,7 +47,9 @@ const NEXT: typeof OURS = [
   ['focus', 'Focus'],
 ];
 const PAGES = import.meta.glob<string>('../../kit/next/*.html', { query: '?raw', import: 'default' });
-export const SHOWN = SHOW_DESIGNS === 3 ? NEXT : SHOW_DESIGNS === 2 ? FILLED : OURS;
+/** Ours with depth, for Julian to try on his phone before anybody else gets them (kit/depth; `today` is the plant app at its lit table). */
+const DEPTH: typeof OURS = [['today', 'Plants']];
+export const SHOWN = SHOW_DESIGNS === 4 ? DEPTH : SHOW_DESIGNS === 3 ? NEXT : SHOW_DESIGNS === 2 ? FILLED : OURS;
 export const idOf = (name: string): string => 'lk' + name;
 
 async function photo(name: string): Promise<string> {
