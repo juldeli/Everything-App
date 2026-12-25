@@ -485,7 +485,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
         <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my routine</span><span class="ui-row-sub">As a list, morning and evening</span></span></button>
         <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Your routine, your products and your diary. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
-      <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP. What you save stays on this phone. Only<!--lines>--> <span id="st-ask">a question you type, or</span><!--<lines--> a photo of a pack<!--lines>--><span id="st-ask2">,</span><!--<lines--> is sent to Claude.</p>
+      <p class="sk-explain" style="margin-top:16px">The heads-ups about actives are general guidance, not medical advice. For a skin condition, ask a pharmacist or your GP. What you save stays on this phone.<span id="st-sent"> Only<!--lines>--> <span id="st-ask">a question you type, or</span><!--<lines--> a photo of a pack<!--lines>--><span id="st-ask2">,</span><!--<lines--> is sent to Claude.</span></p>
     </div></div>
   </section>
 
@@ -1631,7 +1631,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   $('#sh-add').innerHTML = icon('add'); $('#sh-add').onclick = function () { openProduct(null, false, null, SEG === 'new' ? 'new' : 'use'); };
   $('#dy-add').innerHTML = icon('add');
   /*lines>*/
-  $('#t-ask').innerHTML = icon('chat'); $('#t-ask').onclick = openAsk; $('#st-ask').hidden = $('#st-ask2').hidden = !canAsk();
+  $('#t-ask').innerHTML = icon('chat'); $('#t-ask').onclick = openAsk; $('#st-ask').hidden = $('#st-ask2').hidden = !canAsk(); $('#st-sent').hidden = !canSnap() && !canAsk();
   $('#ak-clear').onclick = function () { var keep = S.chat.slice(); S.chat = []; save(); renderAsk(); UI.toast('Cleared', { undo: function () { S.chat = keep; save(); renderAsk(); } }); };
   /*<lines*/
   $('#gp-body').innerHTML = '<p class="sk-explain" style="margin:4px 0 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
