@@ -912,7 +912,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-write'); renderAll();
-    var r = run(); UI.toast(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (r.n > 1 ? '. ' + r.n + ' days in a row.' : '.'));
+    var r = run(); (at >= 0 ? UI.toast : UI.saved)(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (r.n > 1 ? '. ' + r.n + ' days in a row.' : '.'));
     if (at < 0) UI.milestone(was, r, { icon: 'flame' });
   };
 

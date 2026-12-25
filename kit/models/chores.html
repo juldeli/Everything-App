@@ -951,6 +951,7 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
     var o = dayOf(kid, k);
     if (e.st === 'wait') { UI.toast('Done. A grown-up will check it'); return; }
     var nb = badges(kid);
+    if (o.due && o.done === o.due && k === today()) UI.reached('.ch-hero .tx b');
     UI.toast(o.due && o.done === o.due && k === today() ? 'All done today, ' + kd.name : '+' + j.stars + (j.stars === 1 ? ' star' : ' stars') + ' for ' + kd.name + (nb ? ' · new badge: ' + nb : ''));
   }
   async function grab(jid, k, el, own) {

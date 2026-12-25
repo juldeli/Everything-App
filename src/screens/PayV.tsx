@@ -17,6 +17,7 @@
 // And from the rounds before (tests/run.py, pay_versions): 40 words at most, not counting the line by the button and the links;
 // coral only on Continue and the saving; no scrolling on the smallest iPhone; pictures never stretched.
 import '../pay2.css';
+import { moment } from '../pieces/Moment';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { LINK, NATIVE, PRIVACY_URL } from '../config';
@@ -84,7 +85,8 @@ const NO_APPLE = 'We could not reach Apple. Check your connection and try again'
 export async function sayRestore(): Promise<boolean> {
   sfx('tap');
   const how = await restorePlan();
-  toast(how === 'back' ? 'Your plan is back' : how === 'on' ? 'Your plan is on' : how === 'none' ? 'There is no plan to restore on this Apple Account' : NO_APPLE);
+  if (how === 'back') moment('unlocked', 'Your plan is back');
+  else toast(how === 'on' ? 'Your plan is on' : how === 'none' ? 'There is no plan to restore on this Apple Account' : NO_APPLE);
   const ok = how === 'back' || how === 'on';
   if (ok) void tellServer();
   return ok;

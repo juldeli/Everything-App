@@ -24,7 +24,7 @@ import { Safe } from './screens/Safe';
 import Stage from './screens/Lib2';
 import { You } from './screens/YouSwitch';
 import { AiConsentHost } from './ui/consent';
-import { ShredHost } from './pieces/Moment';
+import { MomentHost } from './pieces/Moment';
 import { PlaneHost } from './pieces/Plane';
 import { ConfettiHost, Slab, ToastHost } from './ui/kit';
 import { hearLinks } from './lib/links';
@@ -136,7 +136,7 @@ export function App() {
       <ToastHost />
       <ConfettiHost />
       <PlaneHost />
-      <ShredHost />
+      <MomentHost />
     </div>
   );
 }

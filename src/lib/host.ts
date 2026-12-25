@@ -80,6 +80,7 @@ export const HOST: readonly HostRow[] = [
   { op: 'remove', part: 'small', who: 'any', ask: '', name: 'A tap on Remove in it', say: 'It opens our own menu, which asks you twice.' },
   // A journal somebody has changed keeps its cover (23 December 2026), or their pages would lie open among the open apps from then on.
   { op: 'cover', part: 'small', who: 'ours', still: ['journal'], ask: '', name: 'That it has a PIN', say: 'So a plain page covers it among your open apps.' },
+  { op: 'moment', part: 'small', who: 'any', ask: '', name: 'That you saved something, or met a goal', say: 'So a small drawing of ours can mark it, once a day at most.' },
   { op: 'nofile', part: 'small', who: 'any', ask: '', name: 'That it wanted a file', say: 'So we can say how to bring one in.' },
   { op: 'err', part: 'small', who: 'any', ask: '', name: 'That something in it went wrong', say: 'So we can offer to fix it.' },
   { op: 'use', part: 'small', who: 'any', ask: '', name: 'Which of its buttons you tap', say: NATIVE ? 'It is not kept and not sent.' : 'Kept only if you said yes to helping us, and never what you put in the app.' },

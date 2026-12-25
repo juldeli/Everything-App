@@ -340,7 +340,8 @@ def part_shop(browser):
         p = Phone(browser, size=PRO, shop=word, at='pay?w=more')
         p.wait(500)
         p.press('Restore purchases')
-        got = p.toast()
+        if word == 'had': p.page.wait_for_selector('.pn-w', timeout=6000); SHOTS and (p.wait(1300), p.page.screenshot(path=f'{SHOTS}/lock.png'))  # a padlock opens (0.96), and says it
+        got = p.text('.pn') if word == 'had' else p.toast()
         if want not in got: fault('shop', f'Restore says "{got}", not "{want}"')
         p.wait(500)
         if (p.store('plan-demo') is not None) != (word == 'had') or ('pay' not in p.hash()) != (word == 'had'): fault('shop', f'Restore, "{word}": the plan is {p.store("plan-demo")} and the screen {p.hash()}')

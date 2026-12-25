@@ -15,7 +15,7 @@ iPhone: "I'm tapping, and it's not going. It's just straight up not working").
       person    100 honest taps by somebody watching the ball: how many were ignored, and why. OLD= a build from before to set beside it
 
 The way to the wait, and our server stood in for, are those of tests/feel.py. Nothing here can reach the live app."""
-import os, pathlib, sys, time
+import os, pathlib, re, sys, time
 
 os.environ.setdefault('PORT', '9411')
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -128,7 +128,9 @@ def all_over(b, where, sizes, query=PLAIN, calm=False):
             hit(x, y); pg.wait_for_timeout(110); m += 1
         t = results(p); good += told(where, 'in play', size, m, t); late += t
         asked += 12 + n + m
-        if pg.evaluate(still) != was: fault(where, f'{size[0]} wide: the page moved, grew or was selected: {was} became {pg.evaluate(still)}')
+        # Whole points: the sheet comes to rest over its last hundredths of a point (25 December 2026: 76.058 became 76, and nothing had moved).
+        whole = lambda seen: [round(float(x)) if re.fullmatch(r'-?[\d.]+', x) else x for x in str(seen).split(',')]
+        if whole(pg.evaluate(still)) != whole(was): fault(where, f'{size[0]} wide: the page moved, grew or was selected: {was} became {pg.evaluate(still)}')
         # The app comes in, is checked, and opens: taps all the way to the last moment.
         p.f.push(F.code_of('xmas')[9000:]); p.f.end()
         pg.wait_for_function("() => /Opening/.test((document.querySelector('.jn-ask') || {}).textContent || '')")

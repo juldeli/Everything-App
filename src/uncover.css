@@ -99,3 +99,16 @@ html[data-un]::view-transition-group(root), html[data-un]::view-transition-old(r
   .app .un2 .un-ans { margin-top: calc(12px + var(--more) / 4); }
   .jn:has(> .scr-foot) .un2 .un-ans { display: none; } /* there is a button under it */
 }
+
+/* The box an app comes out of (openIt in pieces/Uncover.tsx): paper over everything, the back of the box, the app, the front of the box. */
+.bx-behind, .bx-before { position: absolute; inset: 0; opacity: 0; color: var(--ink, #000); }
+.bx-behind { background: var(--paper, #fff); }
+.bx-half { position: absolute; left: 50%; top: 47%; width: 300px; height: 300px; translate: -50% -50%; }
+.bx-half svg { display: block; overflow: visible; }
+.bx-w { position: absolute; left: 24px; right: 24px; top: calc(47% + 136px); text-align: center; text-wrap: balance; font: 700 34px/1.1 'ea-schibsted', -apple-system, system-ui, sans-serif; letter-spacing: -.025em; opacity: 0; }
+.bx-w i { display: inline-block; width: 10px; height: 10px; margin-left: 4px; border-radius: 50%; background: var(--h-coral, #ff5a3c); }
+.un-grow.is-card::after { content: ''; position: absolute; inset: 0; border: var(--edge, 15px) solid var(--ink, #000); border-radius: 14vw; border-radius: calc(var(--rw, 402px) * .14); transition: opacity .25s; }
+.un-grow.is-off::after { opacity: 0; }
+.un-over.is-box .un-grow { z-index: 2; }
+.un-over.is-box .bx-behind { z-index: 1; }
+.un-over.is-box .bx-before { z-index: 3; }

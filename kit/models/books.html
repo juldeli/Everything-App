@@ -939,7 +939,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#b-upd').onclick = function () { openUpd(cur); };
   $('#b-qadd').onclick = function () { openQuote(cur, null); };
   function celebrate(b) {
-    var n = readThisYear().length; UI.toast('Finished. That\'s ' + plural(n, 'book') + ' this year.' + (n === S.goal ? ' Goal reached.' : ''), { ms: 5000 });
+    var n = readThisYear().length; UI.toast('Finished. That\'s ' + plural(n, 'book') + ' this year.' + (n === S.goal ? ' Goal reached.' : ''), { ms: 5000 }); if (n === S.goal) UI.reached('#goal .txt b');
     if (!b.rating && UI.top() === 'book') setTimeout(function () { var r = $('#b-rate'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
   }
 

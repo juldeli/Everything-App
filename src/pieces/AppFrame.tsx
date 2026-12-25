@@ -26,6 +26,7 @@ import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
 import { PhotoSheet } from './PhotoSheet';
 import { AdultSheet } from './AdultSheet';
+import { Marker, moment, type Ring, ringRound } from './Moment';
 import { PlaceSheet } from './PlaceSheet';
 import { AskAiSheet } from './AskAiSheet';
 import { BlockedSheet } from './No';
@@ -145,6 +146,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const lastCall = useRef(0);
   const buzzed = useRef(0);
   const tappedAt = useRef(Date.now()); // the last time the person really tapped, in the app or in a sheet of ours; opening it counts
+  const openedAt = useRef(tappedAt.current); // still the same as the line above: nothing inside has been tapped yet
   const lastFix = useRef<LatLon | null>(null); // where the phone was last said to be: never sent on (tellsWhere)
   // An import the app asked for: the sheet is open until the person brings rows in or closes it.
   const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
@@ -175,6 +177,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     return m.all > PER_SEC.all || ((op === 'look' || op === 'menu') && m.drawn > PER_SEC.drawn);
   };
   // Whether this app may know where the phone is (lib/ask.ts), until it is closed: the sheet is open until the person answers.
+  const [ring, setRing] = useState<Ring | null>(null); // a goal is met: the marker goes round its number
   const [place, setPlace] = useState(false);
   const placeOk = useRef(false);
   const locate = useRef<() => void>(() => undefined);
@@ -633,6 +636,25 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         // A box for a file that is not a picture (lib/seal.ts keeps it shut): said, rather than nothing happening.
         if (Date.now() - lastCall.current > 1500) toast('Apps here can only take photos. To bring in a file, use Import.');
         lastCall.current = Date.now();
+      } else if (d.op === 'moment') {
+        // Two of the family's moments (pieces/Moment.tsx), drawn by our page, in our words: each once a day for each app, soon after a tap, and
+        // never beside a sheet of ours. The answer says whether it was shown, so the app can say it in its own way when it was not.
+        const v = d.v === 'saved' || d.v === 'reached' ? d.v : '';
+        const key = 'app-moment:' + tool.id;
+        const seen = read<Record<string, string>>(key, {});
+        const today = new Date().toDateString();
+        const at = d as { r?: unknown; c?: unknown };
+        const box = Array.isArray(at.r) ? at.r.slice(0, 4).map(Number) : [];
+        const f = frame.current;
+        const spot = v === 'reached' && f && box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0 ? ringRound({ x: box[0] + f.offsetLeft, y: box[1] + f.offsetTop, w: box[2], h: box[3] }, f.clientWidth) : null;
+        const busy = !!document.querySelector('.k-sheet, .cu, .pn, .un-over') || document.hidden;
+        const ok = !!v && seen[v] !== today && !busy && tappedAt.current !== openedAt.current && Date.now() - tappedAt.current < 4000 && (v === 'saved' || !!spot);
+        if (ok) {
+          write(key, { ...seen, [v]: today });
+          if (spot) setRing({ ...spot, n: Date.now(), colour: typeof at.c === 'string' && /^(rgb\([\d.,\s%]+\)|#[0-9a-f]{6})$/i.test(at.c) ? at.c : '#ff5a3c' });
+          else moment('saved', new Date().toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
+        }
+        win.postMessage({ __host: 1, id: d.id, v: ok }, '*');
       } else if (d.op === 'awake') {
         keepAwake(d.v === true);
       } else if (NATIVE && d.op === 'cover') {
@@ -664,7 +686,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const was = read<TourSeen | null>(key, null);
         if (d.v === 'ask' && typeof d.id === 'number') {
           // Never under the reveal (?feel=reveal, Reveal in screens/ToolHost.tsx): a new app gets its tips once that has gone. Nor while Customise is open.
-          const tell = (): void => void ((!NATIVE && document.documentElement.hasAttribute('data-rv')) || document.documentElement.hasAttribute('data-under') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() && !filming(tool.id) ? unseenTips(html, was) : null }, '*'));
+          const tell = (): void => void ((!NATIVE && document.documentElement.hasAttribute('data-rv')) || document.documentElement.matches('[data-under], [data-un]') ? window.setTimeout(tell, 300) : win.postMessage({ __host: 1, id: d.id, v: toursOn() && !filming(tool.id) ? unseenTips(html, was) : null }, '*'));
           tell();
         } else if (d.v === 'seen' && typeof d.k === 'string' && was !== 'off') {
           const had = Array.isArray(was) ? was : [];
@@ -724,6 +746,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   return (
     <div className={cx('ap-wrap', !!game && 'is-game')}>
       <iframe ref={frame} key={planned ? pageHash(stored) : html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={first ? first.page(page) : page} />
+      {ring && <Marker key={ring.n} ring={ring} onEnd={() => setRing(null)} />}
       <ImportSheet
         spec={imp?.spec || null}
         onDone={(r: Imported) => {

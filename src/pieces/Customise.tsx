@@ -5,6 +5,7 @@
 // What it does is what it did. A part is switched as before (lib/features.ts), Undo is the same Undo, and a change is made by Make.tsx: it
 // runs here, unseen, over the app it is for, so its checks, its counting, its reasons to turn something down and its going on after a phone
 // was switched off are all its own. Whatever it has to say (the numbers to call, a no, "It did not finish") it says on its own page.
+import { Hourglass } from './Moment';
 import { animate, AnimatePresence, motion, MotionConfig, useIsPresent, useMotionValue, useTransform } from 'motion/react';
 import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../askpics.css';
@@ -373,7 +374,12 @@ function Making(): ReactElement {
     const t = window.setInterval(() => setDown(lineDown()), 1000);
     return () => window.clearInterval(t);
   }, []);
-  return <span role="status">{down ? 'Waiting for your connection' : 'Making the change'}</span>;
+  return (
+    <span className="cu-making" role="status">
+      <Hourglass size={36} />
+      {down ? 'Waiting for your connection' : 'Making the change'}
+    </span>
+  );
 }
 
 /** "Say a change": one line until there is more to say, with the microphone while it is empty and the arrow once it is not. */

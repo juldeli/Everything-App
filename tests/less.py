@@ -221,7 +221,9 @@ def shelf(b):
     w.press('Make it', 1200)
     w.see('send-to-claude', q=True)
     w.press('Not now', 1000)
-    w.page.wait_for_selector('.rd-row')
+    # Until the sheet has risen and stands still: on a busy machine it was counted while it was still coming up, 48 words short (25 December 2026).
+    w.page.wait_for_function("""() => { const r = document.querySelector('.rd-row'); if (!r) return false; const at = r.getBoundingClientRect(); let o = 1; for (let e = r; e; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+      const key = at.top + ',' + o; const same = window.__rest && window.__rest.key === key; if (!same) window.__rest = { key, t: Date.now() }; return o > .99 && at.top < innerHeight - 100 && same && Date.now() - window.__rest.t > 300; }""", timeout=15000)
     w.see('our-own-apps')
     w.finger(w.page.locator('.rd-row[data-model="todo"]').first, 300)
     w.frame()

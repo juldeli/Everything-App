@@ -1251,7 +1251,43 @@ def part_moments(browser):
         p.page.locator('.pn').click()
         if p.page.locator('.pn').count(): fault(at, 'a tap does not end the shredder')
         p.done(at)
-    say('moments: the refusal and the shredder, light and dark, two sizes')
+    # A goal met and a page written, from inside an app: our page draws them, once a day for each, only after a tap, and in our words.
+    MINE = """<h1>Water</h1><p style="text-align:center;margin-top:120px"><b id="n" style="font-size:64px">2,000</b></p>
+      <button id="g" onclick="UI.reached('#n')">Goal</button> <button id="s" onclick="UI.saved('Saved, 40 words')">Save</button>
+      <script>addEventListener('load', function () { setTimeout(function () { window.asked = 1; UI.reached('#n'); }, 6500); });</script>"""
+    for size, dark in ((SE, False), (PRO, True)):
+        at = f'moments in an app, {size[0]} wide'
+        pic = lambda p, name: shots and p.page.screenshot(path=f'{shots}/{name}-{size[0]}.png')
+        p = Phone(browser, tools=[tool('aiapp001', 'Water')], pages={'aiapp001': app(MINE).replace('<html ', '<html data-kit="1" data-ai="1" data-seed="#1e8fd6" ').replace('<head>', '<head><!--KIT-->')}, size=size, dark=dark, reduce=False)
+        p.page.goto(p.page.url.split('#')[0] + '#/t/aiapp001')
+        # The driver's own look at a page counts as a tap for five seconds, so nothing is looked at until the app has asked by itself.
+        p.page.wait_for_timeout(7900)  # timing: why: it asks 6.5 seconds after it opened, with no tap, and nothing may come
+        if p.page.locator('.mo-ring').count(): fault(at, 'a goal nobody tapped for was ringed')
+        fr = p.page.query_selector('.ap-frame').content_frame()
+        if not fr.evaluate('window.asked'): fault(at, 'the app never asked by itself, so nothing was tried')
+        fr.click('#g')
+        p.page.wait_for_selector('.mo-ring svg', timeout=4000)
+        p.page.wait_for_timeout(1150)  # timing: why: the marker draws for 0.94 seconds
+        pic(p, 'reached')
+        got = p.page.evaluate("""() => { const f = document.querySelector('.ap-frame').getBoundingClientRect(), r = document.querySelector('.mo-ring path').getBoundingClientRect(); return { l: r.left - f.left, t: r.top - f.top, r: r.right - f.left, b: r.bottom - f.top, w: f.width, tap: getComputedStyle(document.querySelector('.mo-ring')).pointerEvents }; }""")
+        n = fr.evaluate("(() => { const r = document.querySelector('#n').getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })()")
+        if not (got['l'] < n['l'] and got['r'] > n['r'] and got['t'] < n['t'] + 8 and got['b'] > n['b'] - 8 and got['l'] >= 0 and got['r'] <= got['w'] + 1): fault(at, f'the ring is not round the number: {got} {n}')
+        if got['tap'] != 'none': fault(at, 'the ring takes the taps')
+        p.page.wait_for_selector('.mo-ring', state='detached', timeout=4000)
+        fr.click('#g')
+        p.page.wait_for_timeout(1500)  # timing: why: it would come after 0.75 seconds
+        if p.page.locator('.mo-ring').count(): fault(at, 'the same goal was ringed twice in a day')
+        fr.click('#s')
+        p.page.wait_for_function("document.querySelector('.pn-w') && +getComputedStyle(document.querySelector('.pn-w')).opacity > .95", timeout=6000)
+        pic(p, 'saved')
+        if not p.words('.pn').startswith('Saved'): fault(at, f'after a page: "{p.words(".pn")}"')
+        if 'words' in p.words('.pn'): fault(at, 'our page says the words of the app')
+        p.page.wait_for_selector('.pn', state='detached', timeout=5000)
+        fr.click('#s')
+        fr.wait_for_function("[...document.querySelectorAll('.ui-toast')].some((t) => /40 words/.test(t.textContent))", timeout=3000)
+        if p.page.locator('.pn').count(): fault(at, 'a second page in a day took the screen again')
+        p.done(at)
+    say('moments: the refusal, the shredder, a goal ringed and a page saved, light and dark, two sizes')
 
 
 def part_web(browser):

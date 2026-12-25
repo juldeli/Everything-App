@@ -1610,6 +1610,12 @@ async function lookAt(given: string, wish: string, left: string, age: string, ke
   return { ...(code || {}), safe: false, passed: false, why: v.care ? 'care' : young ? 'adult' : 'harm', row: said.row, say: said.say, ...(said.safe ? { instead: said.safe, tap: said.tap } : {}), fix: [code?.fix, wordsFix(v)].filter(Boolean).join('\n\n'), ...(lead ? { words: v.words } : {}) } as Looked;
 }
 
+/** The family's two moments (src/pieces/Moment.tsx): the phone draws them, in its own words, once a day for each app at the most. */
+const MOMENTS = `Two moments are drawn for you by the phone, so never draw, animate or write a celebration of your own for them:
+- UI.saved('Saved') in place of UI.toast, only when the person has just finished writing something longer than a line (a page, a note, a recipe). Never for a tick, a number or a setting.
+- UI.reached('#id') once, straight after the tap that brings today's goal to its full amount: '#id' is the one number or line that shows it. Never when the app opens, never for weight, food, calories, spending, a period or anything about a body or an illness, and only if the app has a goal for the day.
+Most apps need one of them or neither.`;
+
 Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { // HOLD: a step goes on when the phone cannot listen (hold.ts)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return no(req, 'post_only', 405);
@@ -1885,6 +1891,8 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   const play = !pl && ['ask', 'design', 'code', 'whole'].includes(kind) && (isGame(wish, app) || ready?.read?.sort === 'game' || /^games$/i.test(named0?.app.genre || ''));
   const picks = play && (kind === 'code' || kind === 'whole') ? picksOf(answers) : [];
   if (play) plan[kind].user += kind === 'ask' ? askGame : kind === 'design' ? drawGame : '\n\n' + codeGame(picks) + (b.gamekit === true ? '\n\n' + gameKit : '');
+  // MOMENTS: two short drawings our own page does for an app, for a phone that has them (0.96, `moments`; an older phone's kit has neither).
+  if (!pl && !play && b.moments === true && (kind === 'code' || kind === 'whole')) plan[kind].user += '\n\n' + MOMENTS;
   const user = [plan[kind].user, close?.more, ready?.leave, does].filter(Boolean).join('\n\n');
 
   // One long build at a time per phone (orders D5, 21 Dec: nobody runs up the bill by firing many at once). The lead's own

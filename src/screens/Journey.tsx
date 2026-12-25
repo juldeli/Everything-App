@@ -49,6 +49,7 @@ import {
   extrasPicked,
   extrasText,
   peekDoc,
+  readable,
   scriptsParse,
   MOST_QS,
   checkApp,
@@ -61,7 +62,7 @@ import { passIn } from '../lib/pass';
 import { ended as checked, starting } from '../lib/guard';
 import { type HeldBuild, type HeldStep, holdBuild, leaveBuild, lineDown, makingHere } from '../lib/hold';
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
-import { shortName } from '../pieces/choice';
+import { Glyph, shortName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
 import { Drawing } from '../pieces/Moment';
 import { Care } from '../pieces/No';
@@ -641,6 +642,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   useEffect(() => () => window.clearTimeout(overT.current), []);
 
   const lookObj = look && typeof look !== 'string' ? look : null;
+  // The drawings on the choices are in the colour of the look they picked, as far towards the ink as it takes to be seen (Julian's pick, 23 December 2026).
+  const drawnIn = lookObj ? readable(accent || lookObj.acc, document.documentElement.dataset.dark === '1' ? '#000000' : '#ffffff', 3) : undefined;
   const askIn = ask.current.state === 'done'; // as this redraw has it, and `brief` with it
   const brief = readBrief(ask.current.text, askIn);
   // After the parts question, at most two of the AI's own questions (16 December: a golf scorecard got the parts question,
@@ -1742,7 +1745,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
             {mine?.own || q.hint || 'Tap to type'}
           </button>
         ) : (
-          <div className={cx('jn-opts', q.opts.length > 4 && 'tight')} style={{ ['--r' as string]: Math.ceil(q.opts.length / 2) } as React.CSSProperties}>
+          <div className={cx('jn-opts', q.opts.length > 4 && 'tight')} style={{ ['--r' as string]: Math.ceil(q.opts.length / 2), ...(drawnIn ? { ['--dr' as string]: drawnIn } : {}) } as React.CSSProperties}>
             {q.opts.map((o) => {
               const subs = subOf(o);
               const on = picked.includes(o.l) || subs.length > 0;
@@ -1757,7 +1760,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
                   {/* A drawing on each or on none: one without it beside three with it looked broken (the pancake game, 24 December 2026). */}
                   {q.opts.some((x) => x.i) && (
                     <span className="jn-i">
-                      <LineIcon name={o.i || 'sparkle'} />
+                      <Glyph word={o.i || 'sparkle'} />
                     </span>
                   )}
                   <b>{o.l}</b>

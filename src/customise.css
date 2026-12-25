@@ -78,3 +78,5 @@ html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --car
   .cu .aq-tiles { --th: 66px; }
 }
 @media (prefers-reduced-motion: reduce) { .cu-sparks svg { opacity: 1; } }
+.cu-making { display: inline-flex; align-items: center; gap: 6px; }
+.cu-making .mo-hourglass { margin: -6px 0; }

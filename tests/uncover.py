@@ -261,7 +261,10 @@ def part_end(b):
         p = phone(b, way, hold=('code', 'check')); to_wait(p); p.page.wait_for_selector('.un'); f = feed(p); f.push(code); f.end()
         c = feed(p, 'check'); p.page.wait_for_timeout(1500)
         p.page.evaluate("() => { window.__log = []; window.__watch(); }")
-        finish(p, c)
+        c.push(F.CHECKED); c.end()
+        settle(p, "() => { const w = document.querySelector('.un-over .bx-w'); return w && +getComputedStyle(w).opacity > .9; }", 60000)
+        boxed = p.page.evaluate("() => (document.querySelector('.un-over .bx-w') || {}).textContent || ''")
+        finish(p)
         all = log(p)
         gone = next((x for x in all if x['at'] == 't/'), None)
         if not gone or gone['over'] < .99: fault(name, f'the screens changed in the open: {gone}')
@@ -271,15 +274,17 @@ def part_end(b):
         place = p.page.evaluate("() => { const r = document.querySelector('.ap-frame').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }")
         last = grow[-1]['grow'] if grow else [0] * 4
         if any(abs(a - z) > 1 for a, z in zip(place, last)): fault(name, f'the page ends at {last}, and the app is at {place}')
-        if way == 1:
+        # A box opens and the app rises out of it (25 December 2026): from there it only grows.
+        if any(x['at'] == 't/' for x in all) and not boxed: fault(name, 'the box did not open')
+        if boxed and 'Christmas' not in boxed: fault(name, f'the box says "{boxed}"')
+        if grow:
+            low = min(range(len(grow)), key=lambda i: grow[i]['grow'][2], default=0)
+            grow = [x for x in grow[low:] if x['grow'][2] > place[2] * .36]
             wide = [x['grow'][2] for x in grow]
             if any(z < a - .05 for a, z in zip(wide, wide[1:])) or max(wide) > place[2] + .1: fault(name, 'the page does not only grow: it went past its place, or back')
             on = [x for x in grow if wide[0] + .2 < x['grow'][2] < place[2] - .4]
             took = (on[-1]['t'] - on[0]['t']) if len(on) > 1 else 0
             if not 200 < took < 1100: fault(name, f'it grew for {took:.0f} ms')
-        else:
-            tops = [x['sheet'] for x in all if x['sheet'] is not None and x['over'] > .5]
-            if tops != sorted(tops) or len(set(tops)) < 4: fault(name, f'the sheet does not slide down: {sorted(set(tops))}')
         # What they had their eye on is in the same place, and the name is said once.
         p.page.wait_for_timeout(400)
         names = p.inner().evaluate("() => [...document.querySelectorAll('h1, .ui-largetitle')].filter((e) => e.getClientRects().length && e.textContent.trim() === document.title.trim()).length") + p.page.locator('.hb-name').count()

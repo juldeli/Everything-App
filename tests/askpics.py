@@ -449,6 +449,8 @@ def part_change(b):
     if p.page.locator('.cu-head h2').inner_text() != 'Making the change' or p.page.locator('.cu textarea').input_value() != 'Say a big glass': fault('change', 'the screen does not say what is going on')
     if p.page.locator('.cu-sheet').bounding_box()['y'] < 300 or p.page.evaluate("() => [...document.querySelectorAll('.ap-hosted, .cu, #app')].some((x) => x.scrollTop)"): fault('change', 'the whole screen was pushed up')
     if not p.page.evaluate("() => location.hash").startswith('#/make?edit=w'): fault('change', 'a phone switched off now would not go on with it')
+    if not p.page.locator('.cu .mo-hourglass svg').count(): fault('change', 'no hourglass while it waits')
+    if 'shots' in OPT: p.page.screenshot(path=OPT['shots'] + '/change-hourglass.png')
     f = F.feed(p, 'edit'); f.push(EDITS); f.end()
     p.page.locator('.cu-line').wait_for(timeout=60000); p.page.wait_for_timeout(1100)
     if 'Tap a big glass' not in p.read('app:w'): fault('change', 'it was not kept')

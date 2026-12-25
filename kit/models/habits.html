@@ -875,6 +875,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var was = raw(h, k), before = streak(h);
     if (h.type === 'check') setAmt(h, k, done(h, k) ? 0 : 1); else setAmt(h, k, amt(h, k) + stepOf(h));
     save(); renderHome(); if (UI.top() === 'habit') renderHabit();
+    if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#sum h2'); }
     var r = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (r && done(h, k)) { r.classList.add('pop'); try { if (host && host.haptic) host.haptic('light'); } catch (e) { /* fine */ } }
     var undo = function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[k]; else d[k] = was; save(); renderHome(); };
     if (h.type === 'count') UI.toast(done(h, k) ? h.name + ': goal reached. ' + num(amt(h, k)) + ' ' + unitOf(h) + '.' : num(amt(h, k)) + ' of ' + num(goalOf(h)) + ' ' + unitOf(h), { undo: undo });

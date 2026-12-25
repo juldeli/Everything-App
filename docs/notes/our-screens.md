@@ -284,3 +284,13 @@ Everything a person can send us goes through `src/lib/post.ts`: a report on an a
 ## Sounds (25 December 2026)
 
 `?snd=1`, `2` or `3` plays the seven moments of `sfx()` from a kit by the sound designer Yasuhiro Tsuchiya (SND, `public/snd`, licence beside it) in place of our own tones, and a swipe as the paper plane leaves. A sound that has not arrived is our own tone. Web link only until Julian has heard them: they were chosen by the names their maker gave them.
+
+## The family's moments (0.96, 25 December 2026)
+
+Julian on the paper plane: "stuff like that ... is just the beginning, i want shit like that all over the place." One family, in `src/pieces/Moment.tsx`: black line, our orange full stop, one published drawing each (`design/motion-sources.md`, `public/licences.txt`; the spec with its films is `human-made-screens/moments.md` in the project files).
+
+- **App ready** (`Uncover.tsx`, both waits): at 100% a box opens, their real app rises out of it as a phone drawn in lines, "NAME is ready", then it grows until it is the app. The frame is never moved in the page, or it would load again; only its layer changes. A tap goes straight on. Reduce Motion: the old way.
+- **In an app** (`moment` in `lib/host.ts`): `UI.saved(text)` after something written, `UI.reached(el)` when a day's goal is met. Our page draws them, in our words, only after a real tap inside the app, each once a day for each app; otherwise the kit shows the text as a toast. Water, habits, books, chores and the journal use them. Apps the AI writes are told of them only by a phone that says it has them (`moments`). Never for weight, food, money or the body.
+- **Waiting:** an hourglass beside "Making the change" in Customise. **A plan is back:** a padlock opens.
+- **The choices while an app is made** are drawings with a name under them, in the colour of their look, for everybody and in the iPhone app: the tiles of `?qs=1` without its large preview, which waits for its showcase.
+- **Tests:** `tests/sheets.py --only=moments`, `tests/uncover.py --only=end`.

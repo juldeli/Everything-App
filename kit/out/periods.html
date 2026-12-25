@@ -1262,6 +1262,29 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     } catch (e) { /* not here */ }
   }
 
+  /* ---------------- a goal met, something long written: Everything's own small drawings, once a day at most ---------------- */
+  var quiet = 0, asks = 0;
+  function moment(m, no) {
+    var id = 'mo' + (++asks), t = setTimeout(end, 400), done = false;
+    function end(e) {
+      if (e && (e.source !== window.parent || !e.data || e.data.__host !== 1 || e.data.id !== id)) return;
+      if (done) return; done = true; clearTimeout(t); removeEventListener('message', end);
+      if (e && e.data.v === true) quiet = Date.now() + (m.v === 'saved' ? 2700 : 2500); else if (no) no();
+    }
+    if (!window.host || window.parent === window) { clearTimeout(t); if (no) no(); return; }
+    addEventListener('message', end); m.__host = 1; m.op = 'moment'; m.id = id; window.parent.postMessage(m, '*');
+  }
+  // UI.saved(text): a page or a note they wrote. The drawing says it, or the text does, as a toast.
+  function saved(text) { moment({ v: 'saved' }, function () { if (text) toast(text); }); }
+  // UI.reached(el): their goal for today is met just now. A marker rings that number, once it stands still. Not for a weight, food or a period.
+  function reached(el) {
+    setTimeout(function () {
+      el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
+      var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+    }, 750);
+  }
+
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
@@ -1538,7 +1561,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       if (seen[hit[0]] && ymd(new Date(seen[hit[0]])) >= was.first) return; // seen before everything was deleted and begun again: it counts afresh
       MILES.forEach(function (m) { if (m[0] <= hit[0]) seen[m[0]] = Date.now(); }); store.set('miles:v1', seen);
       var tries = 0, open = function () {
-        if (openSheets.length && tries++ < 40) { setTimeout(open, 300); return; } // the sheet the entry was made in closes first
+        if ((openSheets.length || Date.now() < quiet) && tries++ < 40) { setTimeout(open, 300); return; } // the sheet the entry was made in closes first
         if (!mileEl) {
           mileEl = doc.createElement('div'); mileEl.className = 'ui-sheet ui-mile'; mileEl.id = 'ui-mile'; mileEl.hidden = true; mileEl.setAttribute('role', 'dialog'); mileEl.setAttribute('aria-labelledby', 'ui-mile-n');
           mileEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-body"><div class="ui-pad"><div class="ui-mile-ic"></div><h2 class="ui-mile-n" id="ui-mile-n"></h2><p class="ui-mile-t"></p><p class="ui-mile-p"></p><button class="ui-btn block" type="button">Keep going</button></div></div>';
@@ -2339,7 +2362,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });

@@ -14,10 +14,20 @@
 .mo-pic svg, .mo-stage svg { display: block; }
 .mo-pin { overflow: hidden; }
 .mo-pin svg { transform: scale(1.42) !important; transform-origin: 50% 53% !important; }
-:is(.mo-pic, .mo-stage) [stroke='rgb(0,0,0)'] { stroke: var(--ink, #000); }
-.mo-pic [fill='rgb(0,0,0)'] { fill: var(--ink, #000); }
+:is(.mo-pic, .mo-stage, .bx-half) [stroke='rgb(0,0,0)'] { stroke: var(--ink, #000); }
+:is(.mo-pic, .mo-notes, .bx-half) [fill='rgb(0,0,0)'] { fill: var(--ink, #000); }
 .mo-stage { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; translate: -50% -50%; opacity: 0; }
 html[data-dark='1'] .mo-shredder [fill='rgb(44,44,46)'] { fill: #48484a; }
 .app[data-jn] .sh-mid:has(.mo-pic) { align-items: center; text-align: center; }
 .app[data-jn] .k-empty.jn-lost { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; font-size: 17px; line-height: 1.45; }
 .app[data-jn] .pl-place .mo-pin { margin: 0 0 0 -18px; }
+/* Saved and Unlocked: the picture stays, and its word comes under it. */
+.mo-stage.mo-notes { width: 370px; height: 262px; translate: -50% -78%; }
+.mo-stage.mo-lock { width: 200px; height: 200px; translate: -50% -86%; }
+:is(.mo-is-saved, .mo-is-unlocked) .pn-w { margin-top: 28px; }
+.mo-hourglass { display: inline-block; overflow: hidden; }
+.mo-hourglass svg { transform: scale(1.7) !important; } /* its drawing stands in the middle of a much larger square */
+/* A goal is met: over the app, and nothing under it stops working. */
+.mo-ring { position: absolute; z-index: 6; translate: -50% -50%; pointer-events: none; }
+.mo-ring svg { display: block; overflow: visible; }
+.mo-ring [stroke] { stroke: var(--ring, #ff5a3c); }

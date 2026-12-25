@@ -103,9 +103,9 @@ src/lib/travel-run.js          quick @build
 src/pieces/Making.tsx          quick @build testers
 src/lib/post.ts                quick sheets reviewer privacy2
 src/pieces/Plane.tsx           quick sheets
-src/moments/                  quick sheets
-src/plane.css                  quick sheets
-src/plane.css                  quick sheets
+src/moments/**                 quick @host
+src/plane.css                  quick @host
+src/pieces/Moment.tsx          quick @host
 src/making.css                 quick @build
 src/lib/ours.ts                quick askpics
 src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready

@@ -610,6 +610,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); dropFrom(btn, kind(k).c); }
     renderHome();
     var after = dayTotal(day), caf = caffeineOn(day);
+    if (before < goalFor(day) && after >= goalFor(day)) UI.reached('#num b');
     UI.toast(before < goalFor(day) && after >= goalFor(day) ? 'Goal reached. Well done.' : nutOn() && S.caff && kind(k).caf && caf > S.caff ? 'That\'s ' + caf + ' mg of caffeine today, over ' + S.caff + ' mg' : '+' + amt(ml) + ' ' + kind(k).name.toLowerCase(), { undo: function () { S.drinks = S.drinks.filter(function (x) { return x !== d; }); save(); renderHome(); } });
   }
   // the small sheet at 3, 7, 30 and 100 days in a row, once each

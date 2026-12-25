@@ -37,8 +37,11 @@ import { STRIP, appBrought, appSetup, contrast, peekDoc } from '../lib/make';
 import { sfx } from '../lib/sound';
 import { read } from '../lib/store';
 import { cx } from '../lib/util';
+import { haptic } from '../lib/native';
+import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
 import { appEl } from '../ui/kit';
+import { type Film, film } from './Moment';
 
 /** One step that really runs, for the bars of ?wait=2. `say` is what stands there while it does. */
 export type Step = { say: string; done: boolean };
@@ -601,6 +604,23 @@ const nap = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(
 // Read off Paint.ly's own film, where a finished picture does the same: 0.47 s. The movement is Motion's spring, with no bounce.
 const GROW = 0.47;
 
+/* ---------- a box opens, and their app is in it (25 December 2026) ----------
+   The big one of the family the paper plane belongs to (pieces/Moment.tsx; Julian: "i want shit like that all over the place"). The box is Clx's,
+   "Empty Box by ClxZero" (src/moments/box.json, Lottie Simple License). What rises out of it is no picture: it is their own app, at work, and it
+   grows from there until it is the app. The spring is Motion's, with a bounce of a quarter. */
+const BOX = { fold: 350, rise: 1000, word: 1650, dot: 1870, hold: 2750 };
+/** The front of the drawing, from its back: the two walls near us and their flaps. What rises stands between the halves. */
+const FRONT = [2, 3, 6, 7];
+const half = (front: boolean): HTMLElement => Object.assign(document.createElement('div'), { className: 'bx-half ' + (front ? 'is-front' : 'is-back') });
+async function boxHalf(el: HTMLElement, front: boolean): Promise<Film | null> {
+  const f = await film('box', el, () => false);
+  if (!f) return null;
+  f.goToAndStop(22, true);
+  el.querySelectorAll('[clip-path]').forEach((x) => x.removeAttribute('clip-path'));
+  [...(el.querySelector('svg > g')?.children || [])].forEach((x, i) => FRONT.includes(i) !== front && ((x as SVGElement).style.visibility = 'hidden'));
+  return f;
+}
+
 /**
  * The app is ready: the page they have been looking at grows until it is the app. The finished app's own first screen takes the place of the
  * designed one behind the line, the app is opened underneath, and only when it is there does the number say 100 and the page grow. So
@@ -621,6 +641,14 @@ export function openIt(id: string, html: string, open: () => void): void {
   const two = !!from.querySelector('.un2');
   const make = (cls: string): HTMLElement => Object.assign(document.createElement('div'), { className: cls });
   const a = app.getBoundingClientRect();
+  // Both halves of the box, drawn unseen while the app loads. Without them the page grows from where it stands, as before 0.96.
+  const behind = make('bx-behind');
+  const before = make('bx-before');
+  const halves = [half(false), half(true)];
+  behind.append(halves[0]);
+  before.append(halves[1]);
+  let films: Film[] = [];
+  if (!calm) void Promise.all([boxHalf(halves[0], false), boxHalf(halves[1], true)]).then((x) => (gone ? x.forEach((f) => f?.destroy()) : x[0] && x[1] && (films = x as Film[])));
   const inApp = (e: Element) => {
     const r = e.getBoundingClientRect();
     return { x: r.left - a.left - app.clientLeft, y: r.top - a.top - app.clientTop, w: r.width, h: r.height };
@@ -700,6 +728,7 @@ export function openIt(id: string, html: string, open: () => void): void {
     document.removeEventListener('visibilitychange', away);
     delete document.documentElement.dataset.un;
     over.remove();
+    films.forEach((f) => f.destroy());
   };
   const show = () => {
     if (opened) return;
@@ -711,6 +740,55 @@ export function openIt(id: string, html: string, open: () => void): void {
   const away = () => document.hidden && (show(), end()); // the phone was put away: the app is there when it comes back
   window.addEventListener('hashchange', left);
   document.addEventListener('visibilitychange', away);
+  /** The box, and the app out of it. Gives where the app stands then, for it to grow from. A tap goes straight on. */
+  const unbox = async (was: HTMLElement[]) => {
+    const name = read<Tool[]>('tools', []).find((t) => t.id === id)?.name || 'Your app';
+    const said = make('bx-w');
+    said.append(name + ' is ready', document.createElement('i'));
+    before.append(said);
+    over.append(behind, before);
+    over.classList.add('is-box'); // the page stands between the two: it is never moved in the document, or it would load again
+    over.removeAttribute('aria-hidden');
+    said.setAttribute('role', 'status');
+    let next = (): void => undefined;
+    const tapped = new Promise<void>((ok) => (next = ok));
+    over.addEventListener('click', next, { once: true });
+    const b = inApp(halves[0]);
+    /** Its picture this wide, its foot this far down the square of the drawing. */
+    const card = (w: number, foot: number) => ({ transform: `translate(${b.x + b.w / 2 - w / 2 - g.x}px, ${b.y + (foot * b.h) / 300 - (g.h * w) / g.w - g.y}px) scale(${w / g.w})`, clipPath: `inset(0px 0px 0px 0px round ${(0.14 * g.w).toFixed(1)}px)` });
+    const [low, high] = [card((72 * g.w) / g.h, 214), card((205 * g.w) / g.h, 200)];
+    await Promise.all([animate(grow, { opacity: 0 }, { duration: 0.18 }), animate([behind, before], { opacity: [0, 1] }, { duration: 0.24 })]);
+    if (gone) return null;
+    Object.assign(grow.style, low);
+    grow.classList.add('is-card');
+    grow.style.setProperty('--edge', ((4 * g.h) / 205).toFixed(1) + 'px'); // as thick as the box's own lines
+    let up = false;
+    const run = animate(0, BOX.hold, {
+      duration: BOX.hold / 1000,
+      ease: 'linear',
+      onUpdate: (t) => {
+        films.forEach((f) => f.goToAndStop(22 + Math.max(0, Math.min(45.9, ((t - BOX.fold) / 1000) * 25)), true));
+        said.style.opacity = String(Math.max(0, Math.min(1, (t - BOX.word) / 200)));
+        if (up || t < BOX.rise) return;
+        up = true;
+        sfx('win');
+        void haptic('light');
+        grow.style.opacity = '1';
+        void animate(grow, { transform: [low.transform, high.transform] }, { type: 'spring', bounce: 0.25, visualDuration: 0.6 });
+        void animate(said, { translate: ['0px 10px', '0px 0px'] }, { ...spring(0.3), delay: (BOX.word - BOX.rise) / 1000 });
+        void animate(said.lastElementChild!, { scale: [0, 1] }, { type: 'spring', bounce: 0.4, visualDuration: 0.3, delay: (BOX.dot - BOX.rise) / 1000 });
+      },
+    });
+    await Promise.race([run, tapped]);
+    run.stop();
+    if (gone) return null;
+    grow.style.opacity = '1';
+    was.forEach((e) => e.remove());
+    ground.style.opacity = '1';
+    void animate([behind, before], { opacity: 0 }, { duration: 0.22, delay: 0.08 });
+    grow.classList.add('is-off');
+    return high;
+  };
   void (async () => {
     // Meanwhile the wait itself goes to 97: the checks have passed.
     await Promise.all([Promise.race([new Promise((r) => page.addEventListener('load', r, { once: true })), nap(2500)]).then(() => nap(330)), nap(620)]);
@@ -732,7 +810,7 @@ export function openIt(id: string, html: string, open: () => void): void {
     // 100: the line leaves the foot of the page, and the page is whole.
     c.n.animated = false; // three figures in place of two do not roll: on the way it read 143 (seen on film, 23 December 2026)
     c.n.update(100);
-    sfx('win');
+    if (!films.length) sfx('win');
     // Its name and the way out go first, so that the name the strip has is never there beside this one.
     void animate(c.top, { opacity: 0 }, { duration: 0.2 });
     if (c.rail) void animate(c.rail, { opacity: 0 }, { duration: 0.2, delay: 0.3 }); // it has arrived: it does not lie over the page as that grows
@@ -742,13 +820,14 @@ export function openIt(id: string, html: string, open: () => void): void {
     void animate(fade, { opacity: 0 }, { duration: 0.2 });
     if (!calm) {
       const how = spring(GROW);
-      const at = small();
+      const at = films.length ? await unbox([c.back, c.front]) : small();
+      if (gone || !at) return;
       const page = animate(grow, { transform: [at.transform, 'translate(0px, 0px) scale(1)'], clipPath: [at.clipPath, 'inset(0px 0px 0px 0px round 0px)'] }, how);
-      await Promise.race([Promise.all([page, c.sheet && animate(c.sheet, { transform: ['translateY(0%)', 'translateY(104%)'] }, how)]), nap(1200)]);
+      await Promise.race([Promise.all([page, c.sheet?.isConnected && animate(c.sheet, { transform: ['translateY(0%)', 'translateY(104%)'] }, how)]), nap(1200)]);
     }
     if (!gone) await Promise.race([animate(over, { opacity: 0 }, { duration: calm ? 0.2 : 0.12 }), nap(400)]);
   })()
     .catch(() => show())
     .finally(() => (show(), end()));
-  window.setTimeout(() => (show(), end()), 11000); // whatever happens, the app is there
+  window.setTimeout(() => (show(), end()), 16000); // whatever happens, the app is there
 }

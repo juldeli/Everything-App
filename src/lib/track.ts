@@ -90,11 +90,12 @@ const canTrack = (): boolean => !PREVIEW && !LOOK && !!POSTHOG_KEY && sharing(ge
     - BLOCK: never copied, only the size of its box. The inside of every frame; the name of a file somebody chooses (the
       recorder hides what is typed into a box, but not that); the body of a tool made by tapping, and
       its sheets; the number pad, whose digits are drawn as text; the two answers to "Are you 18 or over?" (AdultSheet.tsx),
-      so that which one is tapped is not in it; and anything marked data-private.
+      so that which one is tapped is not in it; anything marked data-private; and the family's moving drawings (pieces/Moment.tsx), which say
+      nothing about anybody and are thousands of changes a second (the recorder writes a warning of its own into the recording about them).
     - shown(): every other piece of text, through one function. Words marked data-own are starred out, and so is an app's
       name wherever it stands, when it is one the person typed. What the AI wrote, and our own words, stay readable.
     - label(): what a screen reader is told, a picture handed over whole, and what follows the ? in a link all go. */
-const BLOCK = ['iframe', '[data-private]', 'input[type="file"]', '[data-tap] > :not(.scr-top):not(.t-fit)', '[data-tap-sheets] > .k-sheet-wrap', '.k-keys', '.k-keys-out', '.ad-body'].join(', ');
+const BLOCK = ['iframe', '[data-private]', 'input[type="file"]', '[data-tap] > :not(.scr-top):not(.t-fit)', '[data-tap-sheets] > .k-sheet-wrap', '.k-keys', '.k-keys-out', '.ad-body', '.pn-st', '.mo-stage', '.mo-pic', '.mo-ring', '.bx-half'].join(', ');
 // data-own is the mark. The others are places in files with no mark: a name writing itself in letter by letter after it is
 // changed (Home.tsx), and the wish repeated by the plans page (Pay.tsx).
 const OWN = '[data-own], .h-rename, .pw-wish-text b';
