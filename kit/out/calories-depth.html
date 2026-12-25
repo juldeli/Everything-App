@@ -1,22 +1,22 @@
 <!doctype html>
 <!-- NAME: Calories
-IDEA: Your day as a loaf of bread. Snap, say or search what you eat, and see what's left on the board.
+IDEA: Your day as a ring on a plate. Snap, say or search what you eat, and watch the ring fill.
 SHORT: See what's left to eat today
-PALETTE: #f6f2f5, #8a2250, #ffffff, #2b1620, #d0893c
+PALETTE: #a9c3e7, #b8351c, #fffdfb, #16243f, #f5a30f
 MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
-<html lang="en" data-seed="#8a2250" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
-  data-pin="bg:#f6f2f5;surface:#ffffff;surface2:#ffffff;ink:#2b1620" data-depth="1" data-kit3d="kit3d/">
+<html lang="en" data-seed="#b8351c" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#a9c3e7;surface:#fffdfb;surface2:#fffdfb;ink:#16243f" data-depth="1" data-kit3d="kit3d/">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f2f5">
+<meta name="theme-color" content="#a9c3e7">
 <title>Calories</title>
 <script type="application/json" id="ui-features">
 [
 {
 "id": "macros",
 "label": "Protein, carbs and fat",
-"say": "What is left of each, in ten crumbs under your calories",
+"say": "What is left of each, in a small ring under your calories",
 "icon": "chart",
 "hide": "#trio, #p-mac"
 },
@@ -2642,8 +2642,6 @@ html[data-depth] .ml-ph.is-pic .ui-pic { width: 100%; height: 100%; }
 .cl-trio .ui-mini { transition: transform var(--t-tick) var(--ease); }
 .cl-trio .ui-mini:active { transform: scale(.96); transition-duration: 60ms; }
 .cl-trio .ui-mini > span.over { color: var(--warn); }
-.cl-mring { align-self: center; }
-.cl-mring svg.cl-mi { width: 22px; height: 22px; }
 
 /* water */
 .cl-water { margin: 10px var(--side) 0; padding: 14px 14px 14px 16px; display: flex; align-items: center; gap: 12px; }
@@ -2888,10 +2886,10 @@ html[data-depth] .ml-ph.is-pic .ui-pic { width: 100%; height: 100%; }
 .cl-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
 
 /* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
-:root { --pro: #b3324a; --carb: #c98a1b; --fat: #4c7a5d; --lift: none; --flame: #c2661c; --bd: #cfab84; }
-:root[data-dark] { --pro: #e56a80; --carb: #e0a63e; --fat: #7fb294; --bd: #6d4d31; }
+:root { --pro: #e0356b; --carb: #f5a30f; --fat: #6a5be8; --lift: 0 1px 2px rgba(17,17,17,.1), 4px 8px 18px rgba(17,17,17,.1); --flame: #c2661c; }
+:root[data-dark] { --pro: #ff7aa2; --carb: #f5b642; --fat: #a79dff; --lift: none; }
 .cl-top { padding: calc(var(--safe-top) + 14px) var(--side) 0; }
-.cl-name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } /* the bar above the app says its name; here the day is the title */
+.cl-name { position: absolute; width: 1px; height: 1px; margin: 0; font: 600 17px/22px var(--ui-font); overflow: hidden; clip-path: inset(50%); } /* the bar above the app says its name; here the day is the title */
 .cl-dayrow { padding: 0; min-width: 0; }
 .cl-dayrow h2 { font: 800 34px/41px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; }
 .cl-top:has(#to-today:not([hidden])) h2 { font-size: 24px; letter-spacing: -0.025em; }
@@ -2901,39 +2899,81 @@ html[data-depth] .ml-ph.is-pic .ui-pic { width: 100%; height: 100%; }
 .cl-topacts > button { min-width: 44px; height: 44px; justify-content: center; } /* 44 points each, side by side (24 December 2026) */
 .cl-streak { background: none; padding: 0 6px; font: 600 15px/1 var(--ui-font); color: var(--ink2); }
 .cl-gear { background: none; }
-/* the number, and the loaf on its board across the page */
-#hero .ui-hero { display: block; background: none; box-shadow: none; padding: 14px 0 0; border-radius: 0; }
-.cl-heromain { display: block; }
-.cl-heromain .ui-hero-num { display: inline; font: 800 60px/1 var(--ui-display); letter-spacing: -0.045em; color: var(--accent); }
-.cl-heromain .ui-hero-lab { display: inline; margin: 0 0 0 9px; font: 600 17px/22px var(--ui-font); color: var(--ink); }
-.cl-herosub { gap: 18px; margin-top: 8px; font: 500 15px/20px var(--ui-font); }
-.cl-herosub > span { flex-direction: row; gap: 5px; }
-.cl-herosub b { font: 600 15px/20px var(--ui-font); }
-.cl-board { display: block; margin-top: 10px; }
-.cl-loaf { display: block; width: 100%; height: auto; overflow: visible; }
-.cl-loaf .bd { fill: var(--bd); }
-.cl-goalset { max-width: 330px; }
-/* protein, carbs and fat, on the page itself */
-.cl-trio { margin-top: 18px; gap: 18px; }
-.cl-trio .ui-mini, :root[data-dark] .cl-trio .ui-mini { background: none; box-shadow: none; padding: 0; gap: 2px; border-radius: 0; }
-.cl-crumbs { display: grid; grid-template-columns: repeat(5, 9px); gap: 5px 6px; margin-top: 8px; }
-.cl-crumbs i { width: 9px; height: 9px; border-radius: 50%; background: var(--fill2); }
-.cl-crumbs i:nth-child(3n) { border-radius: 46% 54% 58% 42%; }
-.cl-crumbs i.on { background: var(--k); }
-/* the last seven days, each a small slice with as much of it as was eaten */
-#week { margin: 26px var(--side) 0; padding: 10px 6px 8px; background: var(--surface); border-radius: var(--r-card); }
-.ui-wring { width: 34px; height: 40px; place-items: start center; }
-.ui-wring i { height: 32px; display: grid; place-items: center; }
-.ui-wday .ui-wring::before { inset: 0 1px auto; height: 32px; }
-.ui-wday.sel .ui-wring::before { content: none; }
-.ui-wday.sel .ui-wring i { width: 32px; border-radius: 50%; background: var(--accent); }
-.ui-wring::after { content: ""; position: absolute; left: 5px; right: 5px; bottom: 0; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--line-c, var(--accent)) var(--part, 0%), var(--fill2) var(--part, 0%)); }
+/* A plate on a tablecloth in window light (his yes, 25 December 2026; docs/notes/kit-and-ready-made-apps.md, "Calories: a ring
+   on a plate"). --u is one point of the drawing, which is 402 wide. Each layer is moved by how far the page has gone (scene(), below). */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+html[data-kit] { --d-wash: var(--bg); }
+html[data-kit] #home > .ui-scroll { position: relative; background: none; }
+.cl-in { position: relative; --u: calc(min(100cqw, 440px) / 402); }
+#home-scroll { container-type: inline-size; }
+.cl-cloth { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: var(--bg); }
+.cl-cloth img { position: absolute; left: 0; top: 0; width: 100%; min-height: 128%; object-fit: cover; will-change: transform; filter: var(--cloth, none); }
+:root[data-dark] .cl-cloth::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: .72; }
+.cl-top { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 4px; padding: calc(var(--safe-top) + 12px) 16px 0; height: calc(var(--safe-top) + 60px); }
+.cl-top .cl-dayrow { grid-column: 2; }
+.cl-dayrow h2 { font: 650 17px/22px var(--ui-font); letter-spacing: 0; }
+.cl-dayrow h2 button { min-height: 44px; padding: 0 8px; }
+.cl-dayrow h2 svg.ui-i { color: var(--ink); width: 16px; height: 16px; }
+.cl-topl, .cl-topacts { display: flex; } .cl-topacts { justify-content: flex-end; margin: 0; }
+.cl-topl > button { min-width: 44px; min-height: 44px; }
+.cl-top:has(#to-today:not([hidden])) .cl-streak { display: none; }
+.cl-topl .ui-navbtn { font-size: 16px; font-weight: 600; padding: 0 8px; }
+.cl-streak { color: var(--ink); font-weight: 600; }
+html[data-kit] .cl-top .cl-gear, html[data-kit] .cl-top .cl-streak { color: var(--ink); background: none; box-shadow: none; }
+#hero { position: relative; height: calc(var(--u) * 266); }
+.cl-lay { position: absolute; left: 50%; top: calc(var(--u) * -52); width: calc(var(--u) * 402); margin-left: calc(var(--u) * -201); height: 0; will-change: transform; }
+.cl-lay img { position: absolute; }
+.cl-fruit img { filter: drop-shadow(0 0 0 transparent); }
+:root[data-dark] .cl-fruit img { filter: brightness(.6); }
+:root[data-dark] .cl-disc > img { filter: brightness(.86); }
+.cl-disc { position: absolute; left: calc(var(--u) * 51); top: calc(var(--u) * 37); width: calc(var(--u) * 300); height: calc(var(--u) * 300); cursor: pointer; }
+.cl-disc > img { inset: 0; width: 100%; height: 100%; }
+/* A ring: one picture of a whole tube, shown as far as --p has got, and a round end laid on where it starts and where it stops. The end is
+   turned back as far as it was carried round, so the light on it stays where it is on the rest. The move is a spring of Motion's. */
+.cl-round { position: absolute; pointer-events: none; --p: 0; transition: --p var(--m-bouncy); filter: var(--tube, none); }
+.cl-round img { position: absolute; }
+.cl-round .tube { inset: 0; width: 100%; height: 100%; -webkit-mask: conic-gradient(#000 calc(var(--p) * 360deg), transparent calc(var(--p) * 360deg + .1deg)); mask: conic-gradient(#000 calc(var(--p) * 360deg), transparent calc(var(--p) * 360deg + .1deg)); }
+.cl-round .arm { position: absolute; inset: 0; }
+.cl-round .arm img { left: 50%; top: var(--at); width: var(--w); height: var(--w); margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); }
+.cl-round .arm.to { transform: rotate(calc(var(--p) * 360deg)); }
+.cl-round .arm.to img { transform: rotate(calc(var(--p) * -360deg)); filter: drop-shadow(1px 1px 2px rgba(60, 15, 0, .4)); }
+.cl-round.none, .cl-round.full .arm { visibility: hidden; }
+.cl-disc .cl-round { inset: calc(var(--u) * 20); --w: calc(var(--u) * 40); --at: calc(var(--u) * 29); }
+:root.ui-still .cl-round { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cl-round { transition: none; } }
+.cl-mid { position: absolute; left: 0; right: 0; top: calc(var(--u) * 112); text-align: center; pointer-events: none; color: #16243f; }
+.cl-mid .ui-hero-num { display: block; font: 700 calc(var(--u) * 46)/calc(var(--u) * 50) var(--ui-display); letter-spacing: -0.035em; color: inherit; font-variant-numeric: tabular-nums; }
+.cl-mid .long { font-size: calc(var(--u) * 38); }
+.cl-mid .ui-hero-lab { display: block; margin: 0; font: 500 calc(var(--u) * 15)/calc(var(--u) * 20) var(--ui-font); color: #45536f; }
+.cl-mid .ui-hero-lab.over { color: #a82a12; font-weight: 600; }
+.cl-side { position: absolute; top: calc(var(--u) * 166); width: calc(var(--u) * 78); text-align: center; pointer-events: none; font: 500 13px/17px var(--ui-font); color: var(--ink); }
+.cl-side b { display: block; font: 650 20px/24px var(--ui-font); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.cl-side b.long { font-size: 17px; }
+.cl-goalset { position: relative; z-index: 1; max-width: none; margin: 0 var(--side); padding: 16px 18px 18px; }
+/* protein, carbs and fat, a small ring each */
+.cl-trio { position: relative; z-index: 1; margin-top: 0; gap: 9px; }
+.cl-trio .ui-mini, :root[data-dark] .cl-trio .ui-mini { position: relative; display: block; height: 120px; padding: 9px 4px 0; text-align: center; background: var(--surface); box-shadow: var(--lift); border-radius: var(--r-card); }
+.cl-trio .ui-mini > span { font: 400 13px/17px var(--ui-font); color: var(--ink2); }
+.cl-trio .ui-mini > b { position: absolute; left: 0; right: 0; top: 40px; font: 650 16px/20px var(--ui-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cl-dial { display: block; position: relative; width: 82px; height: 82px; margin: 0 auto 2px; }
+.cl-dial::before, .cl-day::before { content: ""; position: absolute; inset: 13.8%; border-radius: 50%; border: calc(var(--d) * .141) solid color-mix(in srgb, #9db4d8 32%, var(--surface)); box-shadow: inset 0 0 0 .5px rgba(30, 50, 95, .14), 0 0 0 .5px rgba(30, 50, 95, .12); }
+.cl-dial { --d: 82px; } .cl-dial .cl-round { inset: 0; --w: calc(var(--d) * .206); --at: 16.2%; filter: none; }
+/* the last seven days, each a small ring as full as the day was; a day the freeze kept shows its snowflake */
+#week { margin: 9px var(--side) 0; padding: 10px 6px 8px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--lift); }
+.ui-wday .ui-wring { width: 40px; height: 40px; } @media (max-width: 374px) { .ui-wday .ui-wring { zoom: .88; } }
 .ui-wday .ui-wring svg:not(.ui-i) { display: none; }
-.ui-wday.none .ui-wring::after { opacity: .5; }
+.ui-wday .ui-wring::before, .ui-wday.sel .ui-wring::before { content: none; }
+.ui-wday .ui-wring i { position: relative; z-index: 1; font-weight: 600; }
+.ui-wday.sel .ui-wring i { width: 26px; height: 26px; font-size: 12px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--surface); }
+.cl-day { position: absolute; inset: 0; --d: 40px; } .cl-day::before { border-width: 4px; inset: 1px; }
+.cl-day .cl-round { inset: -5px; --w: 7px; --at: 7.900px; }
 .cl-ob { gap: 12px; }
-.cl-ob-art { width: min(360px, 90vw); aspect-ratio: auto; margin-bottom: 26px; }
+.cl-ob-art { position: relative; width: min(280px, 72vw); aspect-ratio: 1; margin-bottom: 14px; container-type: inline-size; --u: calc(100cqw / 300); }
+.cl-ob-art .cl-disc { left: 0; top: 0; cursor: default; }
+@media (max-height: 760px) { .cl-ob-art { width: min(220px, 56vw); } }
 .cl-ob-how { gap: 20px; margin-top: 30px; }
-@media (max-height: 700px) { .cl-ob-art { width: min(270px, 70vw); margin-bottom: 14px; } .cl-ob-how { gap: 14px; margin-top: 16px; } }
+@media (max-height: 700px) { .cl-ob-art { width: min(200px, 52vw); margin-bottom: 6px; } .cl-ob-how { gap: 14px; margin-top: 16px; } }
+@media (max-height: 600px) { .cl-ob-art { width: 124px; margin-bottom: 0; } }
 /* the button at the foot is a word, not a round plus */
 .ui-screen .ui-fab.in-bar { width: auto; height: 44px; padding: 0 17px 0 12px; display: flex; align-items: center; gap: 5px; border-radius: 22px; font: 600 16px/1 var(--ui-font); bottom: calc(9px + var(--safe-bottom)); }
 html .ui-screen .ui-fab.in-bar { box-shadow: none; }
@@ -2971,17 +3011,19 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
       <div class="ui-nav-title" id="home-navt">Today</div>
       <div class="ui-nav-r"></div>
     </header>
+    <div class="cl-cloth" id="cloth"></div>
     <div class="ui-scroll" id="home-scroll">
       <div class="cl-in">
         <div class="cl-top">
-          <div class="cl-dayrow"><h1 class="cl-name"><span data-appname>Calories</span></h1><h2 class="ui-largetitle"><button type="button" id="day-pick"><span id="day-name">Today</span><span data-i="down"></span></button></h2></div>
-          <div class="cl-topacts">
+          <div class="cl-topl">
             <button class="ui-navbtn" type="button" id="to-today" hidden>Today</button>
             <button class="cl-streak" type="button" id="streak" aria-label="Your streak"></button>
-            <button class="ui-roundbtn cl-gear" type="button" id="open-set" aria-label="Settings"></button>
           </div>
+          <div class="cl-dayrow"><h1 class="cl-name"><span data-appname>Calories</span></h1><h2><button type="button" id="day-pick"><span id="day-name">Today</span><span data-i="down"></span></button></h2></div>
+          <div class="cl-topacts"><button class="ui-roundbtn cl-gear" type="button" id="open-set" aria-label="Settings"></button></div>
         </div>
         <div id="hero"></div>
+        <div class="cl-goalset cl-card" id="goalset" hidden><h3>Set your daily goal</h3><p>A few taps and it works out how much to eat in a day.</p><div class="acts"><button class="ui-btn" type="button" data-goal="work">Work it out</button><button class="ui-btn gray" type="button" data-goal="mine">I know mine</button></div></div>
         <div class="cl-trio ui-trio" id="trio"></div>
         <div id="week"></div>
         <div class="cl-secthead"><h2>Meals</h2><span id="meals-sum"></span></div>
@@ -3260,9 +3302,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
     s: '<svg viewBox="0 0 32 32" aria-hidden="true">' + UI.obj3('apple', 32, 32, 1) + '</svg>',
     flame: '<svg viewBox="0 0 256 256" fill="#f26b1d" aria-hidden="true"><path d="M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z"/></svg>',
     flameDim: '<svg viewBox="0 0 256 256" style="fill:var(--fill2)" aria-hidden="true"><path d="M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z"/></svg>',
-    pro: '<svg class="cl-mi" viewBox="0 0 256 256" style="fill:var(--pro)" aria-hidden="true"><path d="M168,76a12,12,0,1,1-12-12A12,12,0,0,1,168,76Zm48.72,67.64c-19.37,34.9-55.44,53.76-107.24,56.1l-22,51.41A8,8,0,0,1,80.1,256l-.51,0a8,8,0,0,1-7.19-5.78L57.6,198.39,5.8,183.56a8,8,0,0,1-1-15.05l51.41-22c2.35-51.78,21.21-87.84,56.09-107.22,24.75-13.74,52.74-15.84,71.88-15.18,18.64.64,36,4.27,38.86,6a8,8,0,0,1,2.83,2.83c1.69,2.85,5.33,20.21,6,38.85C232.55,90.89,230.46,118.89,216.72,143.64Zm-4.3-100.07c-14.15-3-64.1-11-100.3,14.75a81.21,81.21,0,0,0-16,15.07,36,36,0,0,0,39.35,38.44,8,8,0,0,1,8.73,8.73,36,36,0,0,0,38.47,39.34,80.81,80.81,0,0,0,15-16C223.42,107.73,215.42,57.74,212.42,43.57Z"/></svg>',
-    carb: '<svg class="cl-mi" viewBox="0 0 256 256" style="fill:var(--carb)" aria-hidden="true"><path d="M208,56a87.52,87.52,0,0,0-31.84,6c-14.32-29.7-43.25-44.46-44.57-45.13a8,8,0,0,0-7.16,0C123.1,17.51,94.17,32.27,79.85,62A87.52,87.52,0,0,0,48,56a8,8,0,0,0-8,8v80a88.12,88.12,0,0,0,75.48,87.1,4,4,0,0,0,4.52-4V176.27a8.18,8.18,0,0,1,7.47-8.25,8,8,0,0,1,8.53,8v51.14a4,4,0,0,0,4.52,4A88.12,88.12,0,0,0,216,144V64A8,8,0,0,0,208,56Zm-88,93.46a88,88,0,0,0-64-37.09V72.44A72.1,72.1,0,0,1,120,144Zm8-42.1A88.61,88.61,0,0,0,94.16,69.11c9.21-19.21,26.4-31.33,33.84-35.9,7.45,4.58,24.63,16.7,33.84,35.9A88.61,88.61,0,0,0,128,107.36Zm72,5a88,88,0,0,0-64,37.09V144a72.1,72.1,0,0,1,64-71.56Z"/></svg>',
-    fat: '<svg class="cl-mi" viewBox="0 0 256 256" style="fill:var(--fat)" aria-hidden="true"><path d="M211,130.66,181.2,46.47a56,56,0,0,0-106-1.14h0l-29.51,83.5A88,88,0,1,0,211,130.66ZM128,200a40,40,0,1,1,40-40A40,40,0,0,1,128,200Z"/></svg>',
     plate: '<svg class="art" viewBox="0 0 96 84" aria-hidden="true">' + UI.obj3('meal', 96, 84, 1) + '</svg>',
     scale: '<svg class="art" viewBox="0 0 70 70" aria-hidden="true"><rect x="8" y="10" width="54" height="52" rx="15" style="fill:var(--bg);stroke:var(--line)" stroke-width="1.5"/><path d="M20 30a15 15 0 0 1 30 0z" style="fill:var(--surface);stroke:var(--line)" stroke-width="1.5"/><path d="M25 30a10 10 0 0 1 20 0" stroke="#3fae5a" stroke-width="3" fill="none" stroke-dasharray="2 3"/><path d="M35 30l5.5-7" style="stroke:var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="35" cy="30" r="2.4" style="fill:var(--ink)"/><rect x="18" y="40" width="13" height="15" rx="5" style="fill:var(--fill2)"/><rect x="39" y="40" width="13" height="15" rx="5" style="fill:var(--fill2)"/></svg>',
     pantry: '<svg class="art" viewBox="0 0 120 100" aria-hidden="true">' + UI.obj3('tin', 120, 100, .95) + '</svg>',
@@ -3433,7 +3472,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
     var names = list.length === 1 ? list[0].name : list.length + ' foods';
     var undo = function () { var dd = dayMake(k); dd.items = dd.items.filter(function (x) { return ids.indexOf(x.id) < 0; }); save(); renderAll(); };
     if (k !== V.day) V.day = k;
-    renderAll(); bump(ids); UI.milestone(was, run(), { icon: 'flame' }); // the small sheet at 3, 7, 30 and 100 days, once each
+    holding = UI.top() === 'home'; renderAll(); holding = false; bump(ids); if (UI.top() === 'home') serve(names, function () { renderPlate(sums(V.day)); }); UI.milestone(was, run(), { icon: 'flame' }); // the small sheet at 3, 7, 30 and 100 days, once each
     UI.toast(names + ' added to ' + mealOf(meal).name.toLowerCase(), { undo: undo });
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* fine */ }
   }
@@ -3444,43 +3483,48 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
   /* ---------- Today ---------- */
   var heroShown = null;
 
-  // The day as a loaf (22 December 2026): the whole loaf is what they may eat, what they eat is cut off the end, and what still stands on
-  // the board is what is left. left 0 to 1. Drawn by hand: the crust swells and dips a little, and no two cuts in it are alike.
-  function loaf(left) {
-    var X0 = 8, X1 = 350, Y = 112, H = 84, f = function (v) { return v.toFixed(1); }, at = function (x) {
-      var d = Math.max(0, Math.min(1, Math.min(x - X0, X1 - x) / 50)), k = Math.pow(1 - Math.pow(1 - d, 2.5), 1 / 2.5);
-      return Y - k * (H + 2.2 * Math.sin(x / 23) + 1.4 * Math.sin(x / 9.7 + 1)); };
-    left = Math.max(0, Math.min(1, left)); var whole = left > .995, end = whole ? X1 : X0 + 12 + (X1 - X0 - 74) * left, o = '', x, i;
-    if (left > .004) {
-      var line = 'M' + (X0 + 5) + ' ' + Y; for (x = X0 + .6; x <= end; x += x < X0 + 16 || x > X1 - 20 ? 1.5 : 5) line += 'L' + f(x) + ' ' + f(at(x)); line += 'L' + f(end) + ' ' + f(at(end)) + 'L' + f(whole ? end - 5 : end) + ' ' + Y + 'z';
-      var low = 'M' + (X0 + 5) + ' ' + Y; for (x = X0 + .6; x <= end; x += x < X0 + 16 || x > X1 - 20 ? 1.5 : 5) low += 'L' + f(x) + ' ' + f(Y - (Y - at(x)) * (.3 + .035 * Math.sin(x / 31))); low += 'L' + f(whole ? end - 5 : end) + ' ' + Y + 'z';
-      o += '<path d="' + line + '" fill="#d0893c"/><path d="' + low + '" fill="#b46d28"/>';
-      [[34, 25, 1], [79, 31, .92], [121, 27, 1.05], [167, 32, .95], [209, 26, 1], [252, 30, 1.04], [296, 24, .85]].forEach(function (c) {
-        var a = c[0], w = c[1] * .62, t = at(a) + 7, b = at(a + w) + 47 * c[2]; if (a + w + 7 > end) return;
-        o += '<path d="M' + f(a) + ' ' + f(t) + 'Q' + f(a + w + 5) + ' ' + f(t + 12) + ' ' + f(a + w) + ' ' + f(b) + 'Q' + f(a + w * .28) + ' ' + f(b - 15) + ' ' + f(a) + ' ' + f(t) + 'z" fill="#f1cf92"/><path d="M' + f(a) + ' ' + f(t) + 'Q' + f(a + w * .28) + ' ' + f(b - 15) + ' ' + f(a + w) + ' ' + f(b) + '" fill="none" stroke="#a5611f" stroke-width="1.7" stroke-linecap="round"/>'; });
-      if (!whole) { var hh = (Y - at(end)) / H; o += slice(end, hh, .34, 0); if (left < .9) o += slice(end + 49, .96, .54, -11); }
-    }
-    if (!whole) for (i = 0; i < 5; i++) { x = Math.max(end + 80, 96) + [0, 13, 21, 38, 47][i] * 1.1; if (x < X1 + 4) o += '<circle cx="' + f(x) + '" cy="' + f(Y - 1.4) + '" r="' + [1.5, 2.1, 1.1, 1.8, 1.2][i] + '" fill="#d9a35c"/>'; }
-    return '<svg class="cl-loaf" viewBox="0 0 370 132" aria-hidden="true">' + o + '<path d="M4 113.4c60-1.4 120 .8 182 0s124-1.2 178-.2a4.6 4.6 0 0 1 4 5l-.6 6a5.4 5.4 0 0 1-5.4 4.6c-118 1.4-236 .4-354 .8a5.4 5.4 0 0 1-5.6-4.8l-.6-6.400a4.600 4.600 0 0 1 2.200-5z" class="bd"/></svg>';
+  // The day as a ring on a plate. What is eaten fills it; any amount works, and the same two pictures make every ring here.
+  var P3 = (root.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + 'cal-', calm = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('ui-still'); };
+  var pic3 = function (n, how) { return '<img src="' + esc(P3 + n) + '.webp" alt="" draggable="false"' + (how || '') + '>'; };
+  function round(id, set) { var e = pic3('end' + set); return '<span class="cl-round none"' + (id ? ' id="' + id + '"' : '') + ' aria-hidden="true">' + pic3('ring' + set, ' class="tube"') + '<span class="arm">' + e + '</span><span class="arm to">' + e + '</span></span>'; }
+  function fill(el, part) { if (!el) return; part = Math.max(0, Math.min(1, part || 0)); el.classList.toggle('none', part < .004); el.classList.toggle('full', part > .995); el.style.setProperty('--p', part); }
+  // The cloth and the ring take the colours of the look they picked: the pictures are turned from their own blue and red to its page and its accent.
+  function dye() {
+    var of = function (name) { var i = document.createElement('i'); i.style.cssText = 'display:none;color:var(' + name + ')'; root.appendChild(i); var m = getComputedStyle(i).color.match(/[\d.]+/g).map(Number); i.remove(); var a = Math.max(m[0], m[1], m[2]) / 255, b = Math.min(m[0], m[1], m[2]) / 255, d = a - b, h = !d ? 0 : a === m[0] / 255 ? ((m[1] - m[2]) / 255 / d + 6) % 6 : a === m[1] / 255 ? (m[2] - m[0]) / 255 / d + 2 : (m[0] - m[1]) / 255 / d + 4; return { h: h * 60, s: a ? d / a : 0 }; };
+    var bg = of('--bg'), ac = of('--accent'), turn = function (c, h, s) { return Math.abs(c.h - h) < 12 && Math.abs(c.s - s) < .25 ? 'none' : 'saturate(' + Math.min(1.1, Math.max(.05, c.s / s)).toFixed(2) + ') hue-rotate(' + Math.round(c.h - h) + 'deg)'; };
+    root.style.setProperty('--cloth', turn(bg, 215, .27)); root.style.setProperty('--tube', turn(ac, 10, .85));
   }
-  // one slice, its cut side to us: w squashes it as it turns away, tip leans it
-  function slice(x, h, w, tip) {
-    return '<g transform="translate(' + x.toFixed(1) + ' 112) rotate(' + tip + ') scale(' + (w * h).toFixed(3) + ' ' + h.toFixed(3) + ')"><path d="M-37 0c-5-1-6.500-5-6-10 .7-11-.6-22 .4-33-7-5-9.500-13-7-21C-45-79-24-86-1-85.600 23-85 45-79 49.600-64c2.400 8-.6 16-7 21 1 11-.6 23 .2 33.500.4 5-1.600 8.600-6 9.500C12 1.400-13 1.200-37 0z" fill="#b9732c"/><path d="M-32-5c-3.600-.6-4.600-3-4.200-7 .6-11-.4-22 .4-33.600-6-4-9-10.400-7.200-16.600C-39-74-20-79.600-1-79.400c19.400.4 38 5.600 42 17 2 6.200-1 12.600-7 16.600.8 11.600-.4 23 0 33.600.2 4-1 6.600-4.600 7.200C9-3.800-12-3.800-32-5z" fill="#f7e2b5"/><g fill="#e6c68c"><ellipse cx="-14" cy="-55" rx="5" ry="3.200"/><ellipse cx="13" cy="-62" rx="3.600" ry="2.400"/><ellipse cx="17" cy="-35" rx="5.200" ry="3"/><ellipse cx="-9" cy="-25" rx="4" ry="2.600"/></g></g>';
+  function scene() {
+    $('#cloth').innerHTML = pic3('ground');
+    $('#hero').innerHTML = '<div class="cl-lay cl-fruit" data-k=".44">' + [['pom', -104, 206, 220], ['lemon', 256, 216, 214], ['kiwi', 312, 10, 200]].map(function (f) { return pic3(f[0], ' style="left:calc(var(--u)*' + f[1] + ');top:calc(var(--u)*' + f[2] + ');width:calc(var(--u)*' + f[3] + ')"'); }).join('') + '</div>' +
+      '<div class="cl-lay" data-k=".36"><div class="cl-disc" id="hero-btn" role="button" tabindex="0">' + pic3('plate') + round('ring', '') + '<span class="cl-mid" data-rd-off><b class="ui-hero-num" id="hero-n"></b><span class="ui-hero-lab" id="hero-l"></span></span></div>' +
+      '<span class="cl-side" style="left:calc(var(--u)*4)" id="side-l"></span><span class="cl-side" style="right:calc(var(--u)*4)" id="side-r"></span></div>';
+    $('#hero-btn').onclick = flipShow;
+    $('#hero-btn').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipShow(); } };
+    var sc = $('#home-scroll'), cloth = $('#cloth img'), lays = $$('#hero .cl-lay'), go = function () {
+      var y = calm() ? 0 : Math.max(0, sc.scrollTop); cloth.style.transform = 'translateY(' + -Math.min(y * .4, Math.max(0, cloth.offsetHeight - sc.clientHeight)) + 'px)';
+      lays.forEach(function (l) { l.style.transform = 'translateY(' + Math.min(y, 680) * (l.getAttribute('data-k') - 0) + 'px)'; });
+    };
+    sc.addEventListener('scroll', go, { passive: true }); addEventListener('resize', go); go(); dye();
+    if (!calm()) $$('#hero .cl-fruit img').forEach(function (im, n) { var x = n ? 90 : -90; im.animate([{ transform: 'translateX(' + x + 'px) rotate(' + x / 3 + 'deg)' }, { transform: 'none' }], { duration: 850, delay: 50 * n, fill: 'backwards', easing: getComputedStyle(root).getPropertyValue('--m-bouncy').replace(/^\s*\S+\s+/, '') || 'ease-out' }); });
   }
-  var stood = null, cutting = 0; // how much of the loaf stands on the screen now
-  function cutTo(left) {
-    left = Math.max(0, Math.min(1, left)); cancelAnimationFrame(cutting);
-    var from = stood, t0 = 0, put = function (v) { stood = v; var el = $('#hero-loaf'); if (el) el.innerHTML = loaf(v); };
-    if (from == null || Math.abs(from - left) < .004 || matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('ui-still')) { put(left); return; }
-    put(from);
-    cutting = requestAnimationFrame(function step(now) { t0 = t0 || now; var k = Math.min(1, (now - t0) / 620); put(from + (left - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) cutting = requestAnimationFrame(step); });
+  // What was just added flies from the button to the plate and lands, and only then does the ring take it in.
+  function serve(name, then) {
+    var d = $('#hero-btn'), src = window.UI && UI.pic ? /src="([^"]+)"/.exec(UI.pic(name) || '') : null;
+    var sc = $('#home-scroll');
+    if (calm() || !d || !src || UI.top() !== 'home' || document.hidden || sc.scrollTop > 260) { then(); return; } // further down the page nobody is pulled away from the meal they are at
+    var a = $('#fab').getBoundingClientRect(), z = d.getBoundingClientRect(), up = Math.min(sc.scrollTop, 680), e = new Image(), done = false, land = function () { if (done) return; done = true; then(); };
+    e.src = src[1].replace(/&amp;/g, '&'); e.alt = ''; e.style.cssText = 'position:fixed;left:0;top:0;width:62px;height:62px;z-index:60;pointer-events:none;filter:drop-shadow(8px 14px 10px rgba(30,50,95,.35))'; document.body.appendChild(e);
+    if (sc.scrollTop) sc.scrollTo({ top: 0, behavior: 'smooth' });
+    var x0 = a.left + a.width / 2 - 31, y0 = a.top - 31, x1 = z.left + z.width / 2 - 31, y1 = z.top + up * .64 + z.height * .3 - 31, at = function (x, y, s) { return 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; };
+    e.animate([{ transform: at(x0, y0, .3), easing: 'ease-out' }, { transform: at((x0 + x1) / 2, Math.min(y0, y1) - 40, 2.1), easing: 'ease-in' }, { transform: at(x1, y1, 1.15) }], { duration: 720, fill: 'both' }).finished.then(function () {
+      land(); d.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'scale(.965)', easing: 'cubic-bezier(.22,1,.36,1)' }, { transform: 'none' }], { duration: 420 });
+      return e.animate([{ transform: at(x1, y1, 1.15), opacity: 1 }, { transform: at(x1, y1, 0), opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished;
+    }).catch(function () { land(); }).then(function () { e.remove(); });
+    setTimeout(land, 1200); // a phone that has stopped its pictures still gets its number
   }
+  var holding = false; // while food is in the air the plate still says what it said
   function flipShow() { S.opt.show = S.opt.show === 'eaten' ? 'left' : 'eaten'; save(); renderHome(); }
-  function crumbs(part, key) {
-    var n = Math.max(0, Math.min(10, part > 0 ? Math.max(1, Math.round(part * 10)) : 0)), o = '';
-    for (var i = 0; i < 10; i++) o += '<i' + (i < n ? ' class="on"' : '') + '></i>';
-    return '<span class="cl-crumbs" style="--k:var(--' + key + ')" aria-hidden="true">' + o + '</span>';
-  }
   function macroChips(v) { return '<span class="cl-mchip" style="--k:var(--pro)">' + Math.round(v.p) + ' g protein</span><span class="cl-mchip" style="--k:var(--carb)">' + Math.round(v.c) + ' g carbs</span><span class="cl-mchip" style="--k:var(--fat)">' + Math.round(v.f) + ' g fat</span>'; }
   function itemRow(x) {
     var m = mealOf(x.meal);
@@ -3494,7 +3538,37 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
     return '<div class="ui-swipe" data-bswipe="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><div class="cl-item"><span class="cl-thumb" style="background:color-mix(in srgb,#f26b1d 13%,var(--surface));color:#e0611a">' + icon(x.icon || 'walk') + '</span>' +
       '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.min ? x.min + ' min' : 'Exercise') + '</span></span><span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></div></div></div>';
   }
-  function renderHome() {
+  function renderPlate(t) {
+    var g = S.goal, b = budget(t), left = b - t.k, over = left < 0, eat = !g || S.opt.show === 'eaten', big = eat ? t.k : Math.abs(left), lab = eWord().toLowerCase() + (eat ? ' eaten' : over ? ' over' : ' left');
+    if (!$('#hero-btn')) scene();
+    $('#goalset').hidden = !!g;
+    var hn = $('#hero-n'), from = heroShown == null ? eN(big) : heroShown, side = function (el, v, w) { el.innerHTML = v == null ? '' : '<b' + (eN(v) > 999 ? ' class="long"' : '') + '>' + eS(v) + '</b>' + w; };
+    hn.setAttribute('data-n', from); hn.textContent = comma(from);
+    var none = !g && !big; hn.classList.toggle('long', none || eN(big) > 9999);
+    if (none) { hn.textContent = 'Nothing'; lab = 'eaten yet'; } else UI.count(hn, eN(big), 620, comma);
+    heroShown = eN(big);
+    $('#hero-l').textContent = lab; $('#hero-l').classList.toggle('over', over && !eat);
+    $('#hero-btn').setAttribute('aria-label', (none ? 'Nothing' : comma(eN(big))) + ' ' + lab + (g ? '. Tap to switch between left and eaten' : ''));
+    side($('#side-l'), !g ? null : eat ? Math.abs(left) : t.k, eat ? (over ? 'Over' : 'Left') : 'Eaten');
+    if (t.burn) side($('#side-r'), t.burn, 'Burned'); else side($('#side-r'), g ? b : null, 'Goal');
+    var part = b ? t.k / b : 0; if ($('#ring').classList.contains('none')) { fill($('#ring'), .005); $('#ring').offsetWidth; } fill($('#ring'), part);
+
+    // protein, carbs, fat: the rings stay in the page, so that each one moves on from where it was
+    var trio = $('#trio'), M = [['p', 'Protein', 'pro'], ['c', 'Carbs', 'car'], ['f', 'Fat', 'fat']];
+    trio.hidden = !g && !(t.p || t.c || t.f); // no goal and nothing eaten yet: three noughts say nothing (22 December 2026)
+    if (!trio.firstChild) {
+      trio.innerHTML = M.map(function (m) { return '<div class="ui-mini" role="button" tabindex="0" data-flip="' + m[0] + '"><span class="cl-dial">' + round('', '-' + m[2]) + '</span><b></b><span></span></div>'; }).join('');
+      $$('#trio [data-flip]').forEach(function (el) { el.onclick = function () { if (S.goal) flipShow(); }; });
+    }
+    M.forEach(function (m) {
+      var el = $('#trio [data-flip=' + m[0] + ']'), goal = g ? num(g[m[0]]) : 0, e = t[m[0]], v = eat ? e : goal - e, ov = !eat && Math.round(v) < 0, w = eat ? ' eaten' : ov ? ' over' : ' left', n = Math.round(Math.abs(v)), sp = el.lastChild, r = el.querySelector('.cl-round');
+      el.children[1].textContent = n + 'g'; sp.textContent = m[1] + w; sp.className = ov ? 'over' : ''; el.setAttribute('aria-label', n + ' grams of ' + m[1].toLowerCase() + w);
+      if (r.classList.contains('none')) { fill(r, .005); r.offsetWidth; } fill(r, goal ? e / goal : 0);
+    });
+  }
+  // The list is written afresh each time; for a moment the page is shorter, and an iPhone then moves it up. It stays where it was.
+  function renderHome() { var sc = $('#home-scroll'), y = sc.scrollTop; drawHome(); if (y && Math.abs(sc.scrollTop - y) > 1) sc.scrollTop = y; }
+  function drawHome() {
     var k = V.day, t = sums(k), isT = k === today();
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Calories'; });
     var r = run(); $('#streak').hidden = !r.n; // never a nought to greet anyone with
@@ -3510,40 +3584,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
       onTap: function (d) { V.day = d; renderHome(); },
       onWeek: function (dir) { var e = add(V.end, 7 * dir); if (e > today()) e = today(); if (e === V.end) return; var n = add(V.day, 7 * dir); if (n > e) n = e; V.end = e; V.day = n; renderHome(); }
     });
-    $$('#week [data-d]').forEach(function (d) { var s = sums(d.getAttribute('data-d')), part = !s.n ? 0 : S.goal ? s.k / Math.max(1, budget(s)) : 1; d.style.setProperty('--part', Math.round(Math.min(1, part) * 100) + '%'); if (part > 1) d.style.setProperty('--line-c', 'var(--warn)'); });
+    $$('#week [data-d]').forEach(function (d) { var s = sums(d.getAttribute('data-d')), w = d.querySelector('.ui-wring'); w.insertAdjacentHTML('afterbegin', '<span class="cl-day">' + round('', '-s') + '</span>'); fill(w.querySelector('.cl-round'), !s.n ? 0 : S.goal ? s.k / Math.max(1, budget(s)) : 1); });
     var name = isT ? 'Today' : k === add(today(), -1) ? 'Yesterday' : nice(k, { weekday: 'long', day: 'numeric', month: 'long' });
     $('#day-name').textContent = isT || name === 'Yesterday' ? name : nice(k, { weekday: 'short', day: 'numeric', month: 'long' }); $('#home-navt').textContent = name; $('#to-today').hidden = isT;
 
-    // the big number
-    var hero = $('#hero');
-    if (!S.goal) {
-      heroShown = null;
-      hero.innerHTML = '<div class="ui-hero cl-heroa"><div class="cl-goalset"><h3>Set your daily goal</h3><p>A few taps and it works out how much to eat in a day.</p><div class="acts"><button class="ui-btn" type="button" data-goal="work">Work it out</button><button class="ui-btn gray" type="button" data-goal="mine">I know mine</button></div></div><span class="cl-board">' + loaf(1) + '</span></div>';
-      $$('#hero [data-goal]').forEach(function (b) { b.onclick = function () { openGoal(b.getAttribute('data-goal')); }; });
-    } else {
-      var b = budget(t), left = b - t.k, over = left < 0, eat = S.opt.show === 'eaten', big = eat ? t.k : Math.abs(left);
-      var lab = eWord() + (eat ? ' eaten' : over ? ' over' : ' left');
-      hero.innerHTML = '<div class="ui-hero cl-heroa" role="button" tabindex="0" id="hero-btn" aria-label="' + esc(comma(eN(big)) + ' ' + lab.toLowerCase()) + '. Tap to switch between left and eaten">' +
-        '<span class="cl-heromain"><b class="ui-hero-num" id="hero-n"></b><span class="ui-hero-lab' + (over && !eat ? ' over' : '') + '">' + lab + '</span>' +
-        '<span class="cl-herosub"><span>Goal<b>' + eS(S.opt.burn && t.burn ? b - t.burn : b) + '</b></span><span>Eaten<b>' + eS(t.k) + '</b></span>' + (t.burn ? '<span>Burned<b>' + eS(t.burn) + '</b></span>' : '') + '</span></span>' +
-        '<span class="cl-board" id="hero-loaf"></span></div>';
-      var hn = $('#hero-n'), from = heroShown == null ? eN(big) : heroShown;
-      hn.setAttribute('data-n', from); hn.textContent = comma(from);
-      UI.count(hn, eN(big), 620, comma); heroShown = eN(big);
-      cutTo(b ? left / b : 0);
-      $('#hero-btn').onclick = flipShow;
-      $('#hero-btn').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipShow(); } };
-    }
-
-    // protein, carbs, fat
-    var eaten = !S.goal || S.opt.show === 'eaten';
-    var M = [['p', 'Protein', 'pro', ART.pro], ['c', 'Carbs', 'carb', ART.carb], ['f', 'Fat', 'fat', ART.fat]];
-    $('#trio').hidden = !S.goal && !(t.p || t.c || t.f); // no goal and nothing eaten yet: three noughts say nothing (22 December 2026)
-    $('#trio').innerHTML = M.map(function (m) {
-      var g = S.goal ? num(S.goal[m[0]]) : 0, e = t[m[0]], v = eaten ? e : g - e, over = !eaten && v < 0;
-      return '<div class="ui-mini" role="button" tabindex="0" data-flip aria-label="' + Math.round(Math.abs(v)) + ' grams of ' + m[1].toLowerCase() + (eaten ? ' eaten' : over ? ' over' : ' left') + '"><b>' + Math.round(Math.abs(v)) + 'g</b><span' + (over ? ' class="over"' : '') + '>' + m[1] + (eaten ? ' eaten' : over ? ' over' : ' left') + '</span>' + crumbs(g ? (eaten ? e / g : (g - e) / g) : 0, m[2]) + '</div>';
-    }).join('');
-    $$('#trio [data-flip]').forEach(function (el) { el.onclick = function () { if (S.goal) flipShow(); }; });
+    if (!holding) renderPlate(t);
 
     // water
     var cups = Math.max(1, Math.round(S.water.goal / S.water.glass)), had = Math.floor(t.water / S.water.glass + 1e-6), shown = Math.min(12, Math.max(cups, had)), gl = '';
@@ -4280,6 +4325,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
   $('#open-set').onclick = function () { renderSet(); UI.push('set'); };
   $('#streak').onclick = function () { renderProg(); UI.show('prog'); };
   $('#day-pick').onclick = openDays;
+  $$('#goalset [data-goal]').forEach(function (b) { b.onclick = function () { openGoal(b.getAttribute('data-goal')); }; });
   $('#to-today').onclick = function () { V.day = today(); renderHome(); };
   $$('[data-tab]').forEach(function (b) {
     b.onclick = function () {
@@ -4301,16 +4347,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: none; }
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; var t = today(); if (t !== lastT) { if (V.day === lastT) V.day = t; lastT = t; heroShown = null; renderAll(); } });
   // First open, with nothing logged and no goal: build the plan first (16 December).
   // Whichever way they leave it, it is not shown again: the goal card on Today asks after that.
-  function obArt() {
-    var plate = '<circle cx="100" cy="100" r="58" fill="var(--surface)" style="filter:drop-shadow(0 6px 14px rgba(17,17,17,.10))"/><circle cx="100" cy="100" r="44" fill="none" stroke="var(--fill2)" stroke-width="1.5"/>';
-    var food = '<path d="M74 104c2-14 14-22 26-20 6-8 20-8 26 1 8 1 12 9 10 17-4 10-14 14-30 14s-30-3-32-12z" fill="#f2c46b"/><circle cx="86" cy="96" r="9" fill="var(--pro)"/><circle cx="104" cy="90" r="7" fill="#48b04f"/><circle cx="118" cy="100" r="8" fill="var(--fat)" opacity=".85"/><path d="M84 112c8 4 24 5 34 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>';
-    var ring = '<circle cx="100" cy="100" r="86" fill="none" stroke="var(--fill2)" stroke-width="12"/><circle class="arc" cx="100" cy="100" r="86" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="34" transform="rotate(-90 100 100)"/>';
-    var dots = '<circle cx="176" cy="60" r="7" fill="var(--carb)"/><circle cx="28" cy="132" r="6" fill="var(--pro)"/><circle cx="160" cy="168" r="5" fill="var(--fat)"/>';
-    return '<svg viewBox="0 0 200 200" aria-hidden="true">' + ring + plate + food + '<g class="ui-orbit">' + dots + '</g></svg>';
-  }
   function startOb() {
     if (S.goal || S.ob || Object.keys(S.days).length) return false;
-    $('#ob-art').innerHTML = loaf(1); UI.show('home'); UI.show('ob'); return true;
+    $('#ob-art').innerHTML = '<div class="cl-disc">' + pic3('plate') + round('ob-ring', '') + '</div>'; fill($('#ob-ring'), .01); setTimeout(function () { fill($('#ob-ring'), .66); }, 60); UI.show('home'); UI.show('ob'); return true;
   }
   var leaveOb = function (then) { return function () { S.ob = 1; save(); UI.show('home'); if (then) openGoal(then); }; };
   $('#ob-go').onclick = leaveOb('work');

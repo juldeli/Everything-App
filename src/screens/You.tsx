@@ -9,7 +9,7 @@ import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { read, useStore } from '../lib/store';
 import { forgetKept, settleHeld } from '../lib/keep';
-import { SETTINGS0, type Settings, patchSettings, setHelp, setTracking, track, tooYoung } from '../lib/track';
+import { SETTINGS0, type Settings, buzzOn, canBuzz, patchSettings, setHelp, setTracking, track, tooYoung } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, IconBtn, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { useCalmFrame } from './Journey';
@@ -161,13 +161,15 @@ function WebRows() {
           </div>
         )}
         <div className="y-group">
-          <div className="y-row">
-            <span className="y-ico" style={{ ['--t' as string]: '#ff2d55' }}><LineIcon name="speaker" size={18} /></span>
-            <div className="r-main">
-              <span className="r-title">Sounds</span>
+          {canBuzz() && (
+            <div className="y-row">
+              <span className="y-ico" style={{ ['--t' as string]: '#ff2d55' }}><LineIcon name="phone" size={18} /></span>
+              <div className="r-main">
+                <span className="r-title">Buzzes</span>
+              </div>
+              <Switch label="Buzzes" on={buzzOn(s)} onChange={(on) => patchSettings({ buzz: on })} />
             </div>
-            <Switch label="Sounds" on={s.sound} onChange={(on) => patchSettings({ sound: on })} />
-          </div>
+          )}
           {!standalone && (
             <button type="button" className="y-row y-link" onClick={() => setSheet('install')}>
               <span className="y-ico" style={{ ['--t' as string]: '#5856d6' }}><LineIcon name="home" size={18} /></span>

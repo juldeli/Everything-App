@@ -1,6 +1,6 @@
 // The finished designs as working apps, for ?designs=1 (screens/Designs.tsx; 25 December 2026). Each is one of kit/plan/designs: the content somebody's
 // app would have, and example things in it, saved as if they had put them in. The photographs are ours to show (public/designs/CREDITS.txt, all CC0).
-import { SHOW_DESIGNS } from '../config';
+import { SCENES, SHOW_DESIGNS } from '../config';
 import { checkTool, type Tool } from '../recipe/types';
 import { nearestHue } from './make';
 import { withDemo } from './look';
@@ -105,7 +105,7 @@ export async function bootDesigns(): Promise<void> {
     SHOWN.map(async ([name], i): Promise<Tool | null> => {
       try {
         const text = JSON.stringify(await file(name));
-        const demo = (await real(await file(name + '.demo'), pics)) as { e?: Record<string, Json[]>; set?: Json; born?: string };
+        const demo = (await real(await file((SCENES && name === 'today' ? 'plants' : name) + '.demo'), pics)) as { e?: Record<string, Json[]>; set?: Json; born?: string };
         const made = planMade(text);
         if (!made.ok) return null;
         const id = idOf(name);

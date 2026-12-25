@@ -8,7 +8,6 @@ import { animate, spring } from 'motion';
 import { useEffect, useRef, useState } from 'react';
 import { haptic } from '../lib/native';
 import { useFlight } from '../lib/post';
-import { sendOff } from '../lib/sound';
 
 type Play = { player: typeof import('lottie-web').default; data: unknown };
 let got: Promise<Play | null> | null = null;
@@ -56,7 +55,7 @@ function Flight({ say, onEnd }: { say: string; onEnd: () => void }) {
         film.goToAndStop(6 + Math.max(0, Math.min(53.9, ((t - T.fold) / 1000) * 30 * T.speed)), true);
         words.current.style.translate = `0 ${10 * (1 - sp(settle, t - sent))}px`;
         dot.current.style.scale = String(sp(pop, t - T.dot));
-        if (!folded && t >= T.fold) (folded = true), sendOff(), void haptic('light');
+        if (!folded && t >= T.fold) (folded = true), void haptic('light');
         if (!landed && t >= T.dot) (landed = true), void haptic('tick');
       }
     };

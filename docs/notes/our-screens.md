@@ -281,9 +281,9 @@ Look A (matched to Cash App's account screen, `src/screens/You2.tsx`) is what ev
 ## Telling us something, and the paper plane (25 December 2026)
 Everything a person can send us goes through `src/lib/post.ts`: a report on an app, "Tell us" after a refusal, "Ask us to look again" on a phone that is turned off. It goes to the live `report` function; the daily check reads the table. With no connection it waits in the store under `to-send` and goes by itself. The plane (`src/pieces/Plane.tsx`) flies only once it has really arrived, so sometimes later, wherever the person then is; a tap ends it. The address Apple wants stays on Help and Privacy.
 
-## Sounds (25 December 2026)
+## Buzzes, and no sounds (25 December 2026)
 
-`?snd=1`, `2` or `3` plays the seven moments of `sfx()` from a kit by the sound designer Yasuhiro Tsuchiya (SND, `public/snd`, licence beside it) in place of our own tones, and a swipe as the paper plane leaves. A sound that has not arrived is our own tone. Web link only until Julian has heard them: they were chosen by the names their maker gave them.
+Julian heard three kits by a sound designer: "these are all shit ... do some research and see whether thats actually necessary". Apple's page on audio calls sound effects nonessential, so the seven moments of `sfx()` only buzz now (`src/lib/sound.ts` says how to have the tones back). The switch in You is called Buzzes and holds for every buzz of ours, and on the iPhone for a mini app's too; it is kept as `buzz`, and the old `sound` is only read, on the web link. Sound stays where it is the point: a timer that ends, games, sounds to sleep to.
 
 ## The family's moments (0.96, 25 December 2026)
 

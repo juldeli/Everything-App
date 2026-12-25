@@ -51,7 +51,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
     tips: [
       { sel: '#fab', say: 'Tap + Food to log a meal: snap a photo, say it, or search.' },
       { sel: '#week', say: 'Tap a day to look back at what you ate.' },
-      { sel: '#hero-btn', say: 'Tap the loaf to switch between left and eaten.' },
+      { sel: '#hero-btn', say: 'Tap the plate to switch between left and eaten.' },
       { sel: '[data-tab=prog]', say: 'Your weight and trends are in Progress.', need: '[data-item]' },
     ],
   },
@@ -92,7 +92,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#start-in', say: 'Type the money you have now, then tap Start my budget.' },
       { sel: '.ui-fab[data-add]', say: 'Tap + to add something you spent or were paid.' },
       { sel: '.bg-cat', say: 'Tap a category to give it money or see what you spent.' },
-      { sel: '#auto', say: 'Tap Assign to fill your bills and targets first.' },
+      { sel: '#auto', say: 'Tap Share it out to fill your bills and targets first.' },
     ],
   },
   weight: {

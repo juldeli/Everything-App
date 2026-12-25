@@ -562,8 +562,8 @@
   function jobOf(x, i) {
     const j = G.jobs[i], every = Math.max(1, Math.round(+x.r['every' + (i + 1)] || j.every)); let last = 0, ago = 0;
     for (const r of S.e.done || []) if (r.thing === x.id && r.job === j.do && r.on > last) last = r.on;
-    const day = last ? C.ymd(new Date(last)) : null, due = day ? C.addDays(day, every) : by(x), left = C.dayNum(due) - C.dayNum(cx.today); if (day) ago = C.dayNum(cx.today) - C.dayNum(day);
-    return { x: x, i: i, j: j, every: every, day: day, due: due, left: left, ago: ago, share: day ? Math.max(0, Math.min(1, ago / every)) : 1 };
+    const day = last ? C.ymd(new Date(last)) : null, due = day ? C.addDays(day, every) : G.scene && i ? C.addDays(by(x), every) : by(x), left = C.dayNum(due) - C.dayNum(cx.today); if (day || (G.scene && i)) ago = C.dayNum(cx.today) - C.dayNum(day || by(x)); // a second job of something new (feeding) counts from the day it came
+    return { x: x, i: i, j: j, every: every, day: day, due: due, left: left, ago: ago, share: day || (G.scene && i) ? Math.max(0, Math.min(1, ago / every)) : 1 };
   }
   const jobsOf = (x) => (G.jobs || []).map((j, i) => jobOf(x, i)), allJobs = (l) => l.flatMap(jobsOf).sort((a, b) => a.left - b.left);
   const days = (n) => n + (n === 1 ? ' day' : ' days');
@@ -715,6 +715,75 @@
         : '<div class="dg-seven">' + seven.map((d) => { const has = of.has(d), y = has && ok(of.get(d)); return '<span class="' + (y ? 'on' : has ? 'no' : '') + '" role="img" aria-label="' + esc(C.dayWords(d, cx.today, true) + (y ? ', reached' : has ? ', not reached' : ', nothing added')) + '"><i>' + (y ? ph('check') : '') + '</i>' + C.dayDate(d).toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</span>'; }).join('') + '</div><p class="dg-quiet">Reached on ' + hit + ' of the last 7 days.</p>') + (g ? '<button type="button" class="dg-off"' + on(k + '.x', () => put1(0)) + '>Remove the goal</button>' : '') + '</div>';
   };
   B.design = (b, k, it) => (G && D[b.design] ? D[b.design](k, it) : '');
+
+  /* ---------- the same, in front of a lit table (25 December 2026; kit/plan/scene; design.scene in src/lib/designs.ts) */
+  // The table is drawn behind the page by scene.js. What stands on it, what is due and what was done are what is saved here, as in every design.
+  const SC = G && G.scene && B3 && window.PlanScene, POTS = ['broad', 'bushy', 'trailing', 'spiky'], SAYS4 = ['Broad leaves', 'Bushy', 'Trailing', 'Spiky'];
+  const POT = [
+    ['spiky', /aloe|zebra|haworth|cact|succulent|snake|sansev|agave|yucca|drac|echeveria|jade|spider|crassula|pineapple/i],
+    ['trailing', /arrowhead|pothos|ivy|philodend|syngon|money|string of|hoya|devil|tradescant|cheese/i],
+    ['broad', /calathea|prayer|marant|monstera|fig|rubber|lily|paradise|alocasia|banana|palm|anthurium|aspidistra|zz/i],
+    ['bushy', /geranium|fern|herb|basil|mint|rosemary|thyme|parsley|rose|lavender|begonia|violet|orchid|tomato|chilli|pepper/i],
+  ];
+  const ST = new Map(), HOLD = new Map(); let frontId = null; // the tables that are up; jobs just done whose water has not landed yet
+  const potOf = (x) => (POTS.includes(x.r.pot) ? x.r.pot : 'broad'), dueJob = (x) => jobsOf(x).filter((q) => q.left <= 0 || HOLD.has(x.id + q.i)).sort((a, b) => a.left - b.left)[0];
+  // Each stands there as the kind its name says, or else as the kind there is least of, and stays that until they pick another.
+  function pots() {
+    let put1 = false; const l = S.e.things || [], n = {}; POTS.forEach((q) => (n[q] = l.filter((r) => r.pot === q).length));
+    l.forEach((r) => { if (POTS.includes(r.pot)) return; const w = POT.find((q) => q[1].test(String(r.name || ''))); r.pot = w ? w[0] : POTS.slice().sort((a, b) => n[a] - n[b])[0]; n[r.pot]++; put1 = true; });
+    if (put1) { newCx(); save(); }
+  }
+  // Where a job stood this morning, so a row stays where it is when it is done.
+  const was1 = (q) => { if (!doneNow(q).length) return q.left; let last = 0; const day0 = C.dayDate(cx.today).getTime(); for (const r of S.e.done || []) if (r.thing === q.x.id && r.job === q.j.do && r.on < day0 && r.on > last) last = r.on; return C.dayNum(last ? C.addDays(C.ymd(new Date(last)), q.every) : q.i ? C.addDays(by(q.x), q.every) : by(q.x)) - C.dayNum(cx.today); };
+  const signOf = (x) => { const q = dueJob(x); return q ? (q.j.icon === 'drop' ? 'droplet' : I3[q.j.icon] || 'droplet') : ''; };
+  const upNow = () => { const t = UI.top(); return ST.get(/^pg/.test(t) ? t : 's-' + P.screens[0].id); };
+  function doIt(q, many) {
+    const key = q.x.id + q.i, had = doneNow(q).length, st = upNow(), one = UI.top().slice(0, 2) !== 'pg' || (U.stack[U.stack.length - 1] || {}).id === q.x.id;
+    if (had) { HOLD.delete(key); ST.forEach((t) => t.stop(q.x.id, q.i)); return doJob(q); }
+    if (st && one) HOLD.set(key, { left: q.left, share: q.share }); if (!many) doJob(q); if (st && one) st.pour(q.x.id, q.i, many);
+  }
+  const poured = (id, i) => { if (HOLD.delete(id + i)) paint(); };
+  const toFront = (id) => { if (frontId === id) return; frontId = id; paintSoon(); }; let soon1 = 0; const paintSoon = () => { if (!soon1) soon1 = requestAnimationFrame(() => { soon1 = 0; draw(P.screens[0].id); }); };
+  function stages() { // after every drawing: what stands on each table is what is saved
+    if (!SC) return; HOLD.forEach((v, key) => { const x = things().find((t) => key.indexOf(t.id) === 0); if (!x || !jobsOf(x).some((q) => key === x.id + q.i && doneNow(q).length)) { HOLD.delete(key); ST.forEach((t) => (S.e.things || []).forEach((r) => G.jobs.forEach((j, i) => { if (r.id + i === key) t.stop(r.id, i); }))); } });
+    const say = { front: () => {}, poured: poured, open: () => {} }, l = things().map((x) => ({ x: x, at: Math.min(...jobsOf(x).map((q) => q.left)) })).sort((a, b) => a.at - b.at).map((q) => q.x), row = (x) => ({ id: x.id, pot: potOf(x), due: signOf(x) });
+    const up = (id, list, solo, say1) => { const el = $(id); if (!el) return; let t = ST.get(id); if (!t) { const h = doc.createElement('div'); h.className = 'sc'; h.setAttribute('aria-hidden', 'true'); el.prepend(h); el.classList.add('has-sc'); t = SC(h, el.querySelector('.ui-scroll'), B3, say1, solo); ST.set(id, t); } t.sync(list); };
+    up('s-' + P.screens[0].id, l.map(row), false, { front: toFront, poured: poured, open: (id) => { const x = cx.find('things', id); if (x) page(x); } });
+    ['pg1', 'pg2', 'pg3'].forEach((id, i) => { const at = U.stack[i], x = at && at.c === 'things' && cx.find('things', at.id); if (x) up(id, [row(x)], true, say); else if (ST.has(id)) { const t = ST.get(id); ST.delete(id); $(id).classList.remove('has-sc'); setTimeout(() => t.end(), 0); } });
+  }
+  if (SC) {
+    const pot1 = (n, c) => '<img class="' + (c || '') + '" alt="" draggable="false" src="' + esc(B3 + 'plants/' + n + '-small.webp') + '">', tile = (x) => '<span class="sc-t' + (pic(x) ? ' is-pic' : '') + '">' + (pic(x) ? '<img alt="" src="' + esc(pic(x)) + '">' : pot1(potOf(x))) + '</span>';
+    const late = (n) => (n < 0 ? '<u>' + esc(when(n)) + '</u>' : esc(n < 2 ? when(n).toLowerCase() : when(n)));
+    const bars = (x) => '<div class="sc-bars">' + jobsOf(x).map((q) => { const h = HOLD.get(x.id + q.i) || q, full = Math.max(0, 1 - h.share); return '<div class="sc-bar j' + (q.i + 1) + '" role="img" aria-label="' + esc(q.j.do + ', ' + when(h.left)) + '">' + ph(q.j.icon, true) + '<span><i style="width:' + Math.round(full * 100) + '%"></i></span><small>' + (h.left === q.left && doneNow(q).length ? esc(q.j.done + ' today') : h.left < 0 ? '<u>' + esc(when(h.left)) + '</u>' : esc(when(h.left).replace(/^in/, 'In'))) + '</small></div>'; }).join('') + '</div>';
+    const go = (q, k) => { const d = doneNow(q).length > 0; return '<button type="button" class="sc-go j' + (q.i + 1) + (d ? ' on' : '') + '" aria-pressed="' + d + '" aria-label="' + esc((d ? 'Take back: ' : '') + q.j.do + ' ' + C.titleOf(q.x, cx)) + '"' + on(k + '.d.' + q.x.id + q.i, () => doIt(q)) + '>' + (d ? ph('check') : ph(q.j.icon, true)) + '</button>'; };
+    const today = (l) => l.filter((q) => q.left <= 0 || doneNow(q).length).sort((a, b) => was1(a) - was1(b) || (C.titleOf(a.x, cx) < C.titleOf(b.x, cx) ? -1 : 1) || a.i - b.i);
+    D.hero = (k, it) => {
+      const x = it || cx.find('things', frontId) || about1(); if (!x) return '<div class="sc-touch"></div><div class="sc-card sc-none"><b>Room for your first ' + esc(G.words.one) + '</b><p>Add it and it stands here on the table, and says when it needs you.</p><button type="button" class="sc-big"' + on(k + '.first', () => form('things', null, blank('things', {}))) + '>' + esc('Add ' + aAn(G.words.one)) + '</button></div>';
+      const inn = '<span class="sc-nm"><b>' + nameOf(x) + '</b>' + (x.r.place ? '<small>' + esc(x.r.place) + '</small>' : '') + '</span>' + bars(x);
+      return '<div class="sc-touch" role="img" aria-label="' + esc((it ? 'Your ' + G.words.one : 'Your ' + G.words.many) + ' on a table. Drag to turn ' + (it ? 'it' : 'the one in front') + '.') + '"></div>' + (it ? '<div class="sc-card sc-now">' + inn + '</div>' : '<button type="button" class="sc-card sc-now"' + on(k + '.now', () => page(x)) + '>' + inn + '</button>');
+    };
+    D.rings = () => '';
+    D.jobs = (k, it) => {
+      if (it) {
+        const p = potOf(it); return '<div class="sc-rows">' + jobsOf(it).map((q) => '<div class="sc-card sc-row" data-k="' + q.i + '"><div class="sc-x"><b>' + esc(q.j.do) + ' every ' + esc(q.every === 1 ? 'day' : days(q.every)) + '</b><small>' + (doneNow(q).length ? 'Done today' : q.day ? 'Last: ' + esc(C.dayWords(q.day, cx.today).replace(/^(Today|Yesterday)$/, (m) => m.toLowerCase())) : 'Not done yet') + '</small></div>' + go(q, k) + '</div>').join('') + '</div>' +
+          (pic(it) ? '<img class="sc-photo" alt="" src="' + esc(pic(it)) + '">' : '') +
+          '<h2 class="sc-h"><span>Looks most like</span></h2><div class="sc-pots">' + POTS.map((n, i) => '<button type="button" class="' + (n === p ? 'on' : '') + '" aria-pressed="' + (n === p) + '" aria-label="' + SAYS4[i] + '"' + on(k + '.p' + i, () => { buzz(); change('', () => { S.e.things.find((r) => r.id === it.id).pot = n; }, true); }) + '>' + pot1(n) + '</button>').join('') + '</div>';
+      }
+      const l = today(allJobs(things())), due = l.filter((q) => q.left <= 0), one = due.length && due.every((q) => q.i === due[0].i) ? due[0].j.do : ''; if (!things().length) return '';
+      return '<h2 class="sc-h"><span>' + (due.length ? due.length + ' to ' + (one ? esc(one.toLowerCase()) : 'do') + ' today' : l.length ? 'All done today' : 'Nothing to do today') + '</span>' + (due.length > 1 ? '<button type="button"' + on(k + '.all', () => { buzz(); due.forEach((q) => HOLD.set(q.x.id + q.i, { left: q.left, share: q.share })); change(due.length + ' done', () => { due.forEach((q) => S.e.done.push({ id: uid(), t: Date.now(), thing: q.x.id, job: q.j.do, on: Date.now() })); }); const st = upNow(); due.forEach((q) => (st ? st.pour(q.x.id, q.i, true) : poured(q.x.id, q.i))); }) + '>' + esc(one ? one + ' all' : 'Do them all') + '</button>' : '') + '</h2><div class="sc-rows">' +
+        l.map((q) => { const d = doneNow(q).length > 0; return '<div class="sc-card sc-row' + (d ? ' is-done' : '') + '" data-k="' + esc(q.x.id) + q.i + '"><button type="button" class="sc-o"' + on(k + '.o.' + q.x.id + q.i, () => page(q.x)) + '>' + tile(q.x) + '<span class="sc-x"><b>' + nameOf(q.x) + '</b><small>' + (d ? esc(q.j.done) + ' today' : esc(q.j.do) + (q.left < 0 ? ', ' : ' ') + late(q.left)) + '</small></span></button>' + go(q, k) + '</div>'; }).join('') + '</div>';
+    };
+    const flat = (x, k, small, day, red) => '<button type="button" class="sc-card sc-row sc-flat" data-k="' + esc(x.id) + small.length + '"' + on(k, () => page(x)) + '>' + tile(x) + '<span class="sc-x"><b>' + nameOf(x) + '</b><small>' + small + '</small></span><span class="sc-day">' + (red ? '<u>' + esc(day) + '</u>' : esc(day)) + '</span></button>';
+    D.soon = (k) => {
+      const l = allJobs(things()).filter((q) => q.left > 0 && q.left <= 14 && !doneNow(q).length).slice(0, 8); if (!l.length) return '';
+      return '<h2 class="sc-h"><span>Coming up</span></h2><div class="sc-rows">' + l.map((q) => flat(q.x, k + '.' + q.x.id + q.i, [q.j.do, q.x.r.place].filter(Boolean).map(esc).join(', '), when(q.left).replace(/^in/, 'In')).replace(/data-k="[^"]*"/, 'data-k="' + esc(q.x.id) + q.i + '"')).join('') + '</div>';
+    };
+    D.gallery = (k) => { // every one of them, by the room it stands in
+      const l = things(); if (!l.length) return none1(k); const m = new Map(); l.forEach((x) => { const p = x.r.place || ''; if (!m.has(p)) m.set(p, []); m.get(p).push(x); });
+      const opts = P.keep.things.map.place ? P.keep.things.map.place.opts || [] : [], at = (p) => (p === '' ? 1e3 : opts.includes(p) ? opts.indexOf(p) : 500);
+      return Array.from(m.keys()).sort((a, b) => at(a) - at(b)).map((p) => '<h2 class="sc-h"><span>' + esc(p || (m.size > 1 ? 'Somewhere else' : 'All of them')) + '</span></h2><div class="sc-rows">' + m.get(p).slice().sort((a, b) => C.titleOf(a, cx).localeCompare(C.titleOf(b, cx))).map((x) => { const q = next(x); return flat(x, k + '.x.' + x.id, q ? esc(q.j.do) + ' next' : '', q ? when(q.left).replace(/^in/, 'In') : '', q && q.left < 0).replace(/data-k="[^"]*"/, 'data-k="' + esc(x.id) + '"'); }).join('') + '</div>').join('');
+    };
+  }
 
   /* ---------- things done every day (after Habit Tracker) ---------- */
   const target = (x) => Math.max(1, +x.r.amount || 1), onDay = (x, d) => (S.e.done || []).filter((r) => r.thing === x.id && r.on && C.ymd(new Date(r.on)) === d), didOn = (x, d) => onDay(x, d).reduce((a, r) => a + (+r.much || 1), 0), fullOn = (x, d) => didOn(x, d) >= target(x);
@@ -873,7 +942,7 @@
   // A swipe from the left edge goes back by itself (the kit does it), so what is open is read from the kit, never remembered.
   const pages = () => { U.stack.length = Math.min(U.stack.length, UI.stack().filter((id) => /^pg/.test(id)).length); if (PL && !UI.stack().includes('play')) stopPlay(); };
   function page(x) { // a thing's own page: a child with their presents, a bird with its sightings
-    pages(); const n = U.stack.length + 1; if (n > 3) return; U.stack.push({ c: x.c, id: x.id }); drawPage(n - 1); rise('pg' + n); fit();
+    pages(); const n = U.stack.length + 1; if (n > 3) return; U.stack.push({ c: x.c, id: x.id }); drawPage(n - 1); stages(); rise('pg' + n); fit();
   }
   function drawPage(i) {
     const at = U.stack[i], el = $('pg' + (i + 1)), x = cx.find(at.c, at.id), K = P.keep[at.c] || P.lists[at.c]; if (!x) { if (UI.top() === 'pg' + (i + 1)) { U.stack.length = i; UI.pop(); } return; }
@@ -885,9 +954,9 @@
   }
   const badge = () => { const n = dueNow(); app.querySelectorAll('[data-due]').forEach((e) => { e.textContent = n ? String(n) : ''; e.hidden = !n; }); };
   function paint() { // everything on the stack of screens, so the one behind is right when they come back to it
-    if (!C.isDay(U.day) || U.day > C.addDays(C.ymd(new Date()), 800)) U.day = null; newCx(); pages();
+    if (!C.isDay(U.day) || U.day > C.addDays(C.ymd(new Date()), 800)) U.day = null; newCx(); if (SC) pots(); pages();
     UI.stack().forEach((id) => { if (id.slice(0, 2) === 's-') draw(id.slice(2)); else if (id === 'set') drawSet(); }); U.stack.forEach((q, i) => drawPage(i));
-    if (G) badge(); if (F) drawForm(); const sd = $('sh-day'); if (sd && sd.classList.contains('is-open') && U.sheetDay) drawDay();
+    if (G) badge(); stages(); if (F) drawForm(); const sd = $('sh-day'); if (sd && sd.classList.contains('is-open') && U.sheetDay) drawDay();
     fit();
   }
 
@@ -1134,7 +1203,7 @@
   if (Array.isArray(host.imported)) { const c = Object.keys(P.keep).find((q) => P.keep[q].import) || Object.keys(P.keep)[0]; if (fresh) host.imported.forEach((r) => { if (r && Array.isArray(r.rows)) take(typeof r.to === 'string' && C.own(P.keep, r.to) ? r.to : c, r.rows, false); }); }
   // Its settings are drawn at the start too: the kit puts the app's own card before the first group it finds there, and with none yet that
   // was Report and Remove, at the foot (22 December 2026).
-  P.screens.forEach((s) => draw(s.id)); drawSet(); if (G) badge(); UI.show('s-' + P.screens[0].id); fit();
+  if (SC) pots(); P.screens.forEach((s) => draw(s.id)); drawSet(); if (G) badge(); UI.show('s-' + P.screens[0].id); stages(); fit();
   addEventListener('resize', fit); if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit); // its own type can arrive a moment after the first drawing
   // Clocks: every second while something is being timed, else three times a minute; and a new day starts by itself.
   let beat = 0; setInterval(() => { if (doc.hidden) return; if (PL) return pages(); beat++; const live = Object.keys(P.keep).some((c) => P.keep[c].fields.some((f) => f.k === 'stop') && running(c)); if (live || beat % 20 === 0) paint(); }, 1000);

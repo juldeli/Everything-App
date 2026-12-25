@@ -144,7 +144,7 @@ def sweep(only=None):
 H = r"""
 function lay(){const m=document.elementFromPoint(innerWidth/2,innerHeight/2);return (m&&m.closest('.ui-screen'))||document.body}
 function host(){const l=lay();return [...l.querySelectorAll('*')].find(e=>/auto|scroll/.test(getComputedStyle(e).overflowY)&&e.offsetHeight>200)||l}
-function F(html,css){let h=host();while(h.children.length===1&&h.firstElementChild.children.length)h=h.firstElementChild;if(h.children.length<=2&&h.firstElementChild&&h.firstElementChild.children.length>2)h=h.firstElementChild;const t=[...lay().querySelectorAll('h1,h2,.ui-largetitle')].find(e=>e.offsetWidth&&e.getBoundingClientRect().left>0);const side=t?Math.round(t.getBoundingClientRect().left):20;const d=document.createElement('div');d.id='brk';d.setAttribute('data-rd-off','');d.style.cssText='margin:16px '+side+'px;position:relative;'+(css||'');d.innerHTML=html;h.insertBefore(d,h.firstElementChild?h.firstElementChild.nextSibling:null);host().scrollTop=0;const r=d.getBoundingClientRect();if(r.top>innerHeight-200){d.remove();h.insertBefore(d,h.firstElementChild)}return d}
+function F(html,css){let h=host();while(h.children.length===1&&h.firstElementChild.children.length)h=h.firstElementChild;if(h.children.length<=2&&h.firstElementChild&&h.firstElementChild.children.length>2)h=h.firstElementChild;const t=[...lay().querySelectorAll('h1,h2,.ui-largetitle')].find(e=>e.offsetWidth>2&&e.getBoundingClientRect().left>0&&e.getBoundingClientRect().left<80);const side=t?Math.round(t.getBoundingClientRect().left):20;const d=document.createElement('div');d.id='brk';d.setAttribute('data-rd-off','');d.style.cssText='margin:16px '+side+'px;position:relative;'+(css||'');d.innerHTML=html;h.insertBefore(d,h.firstElementChild?h.firstElementChild.nextSibling:null);host().scrollTop=0;const r=d.getBoundingClientRect();if(r.top>innerHeight-200){d.remove();h.insertBefore(d,h.firstElementChild)}return d}
 """
 CARD = 'background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);color:#1d1d1f;font:500 16px/1.3 system-ui'
 BTN = 'height:44px;padding:0 18px;border-radius:22px;border:0;background:#1d6b4f;color:#fff;font:600 16px/1 system-ui'
@@ -204,7 +204,9 @@ BREAKS = [
 ]
 
 
-def breaker(bases=('habits-demo.html', 'calories-demo.html', 'journal-demo.html')):
+# A screen to break needs a plain page behind the piece: the calorie app's top is a photograph since 25 December, with fruit that lies over
+# whatever is put there, so the books app stands in for it. The calorie app itself is measured by the sweep.
+def breaker(bases=('habits-demo.html', 'books-demo.html', 'journal-demo.html')):
     total = caught = 0
     missed, alarms = [], []
     seen_by = {}

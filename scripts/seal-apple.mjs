@@ -5,6 +5,7 @@
 //   node scripts/seal-apple.mjs id       the identifier com.juldeli.sealtest, made if it is not there (needed before the app can be)
 //   node scripts/seal-apple.mjs there    whether the app has been made in App Store Connect: only a person can make one
 //   node scripts/seal-apple.mjs group    a group of the seal test's own, with the people who test Everything inside the team
+//   node scripts/seal-apple.mjs look     what Apple shows now: each build's state, whether the group has it, how far each tester got. Only reads
 import { sign } from 'node:crypto';
 
 const ID = 'com.juldeli.sealtest';
@@ -61,4 +62,20 @@ if (job === 'id') {
   for (const { email, firstName, lastName } of missing)
     await ask('betaTesters', { data: { type: 'betaTesters', attributes: { email, firstName, lastName }, relationships: { betaGroups: { data: [{ type: 'betaGroups', id: group.id }] } } } });
   console.log(`In the group: ${people.size}, ${missing.length} of them new.`);
-} else stop('Say which: id, there or group');
+} else if (job === 'look') {
+  // 25 December 2026: Julian had nothing in TestFlight although the upload and the group had both gone well.
+  for (const [name, app] of [['Seal test', await appOf(ID)], ['Everything', await appOf(MAIN)]]) {
+    if (!app) stop(`${name} is not there`);
+    console.log(name);
+    for (const b of (await ask(`builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`)) || []) {
+      const { version, processingState, expired, usesNonExemptEncryption, uploadedDate, buildAudienceType } = b.attributes;
+      const beta = (await ask(`builds/${b.id}/buildBetaDetail`)).attributes;
+      console.log(`  build ${version}, sent ${uploadedDate}: ${processingState}, inside the team ${beta.internalBuildState}, expired ${expired}, encryption ${usesNonExemptEncryption}, for ${buildAudienceType}`);
+    }
+    for (const g of await inside(app)) {
+      const has = await ask(`betaGroups/${g.id}/builds?limit=5`);
+      const who = await ask(`betaGroups/${g.id}/betaTesters?limit=100`);
+      console.log(`  a group inside the team: every build ${g.attributes.hasAccessToAllBuilds}, builds ${has.map((b) => b.attributes.version).join(', ') || 'none'}, testers ${who.map((t) => `${t.attributes.state} by ${t.attributes.inviteType}`).join(', ') || 'none'}`);
+    }
+  }
+} else stop('Say which: id, there, group or look');

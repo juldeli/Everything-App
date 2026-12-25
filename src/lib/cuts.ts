@@ -25,6 +25,8 @@ const W = 'width:370px!important;';
 /** A card without its card: it stands on the picture's own colour. */
 const BARE = 'background:none!important;box-shadow:none!important;border:0!important;';
 
+/** The budget's wallet with its cards and one number: what is written small on it is left out. */
+const WL = '#wallet{width:calc(var(--u)*402)!important;height:calc(var(--u)*345)!important}#wallet .wl-lay{top:calc(var(--u)*-37)!important;transform:none!important}#wallet .wl-face p,#wallet .wl-slit,#wallet .wl-card span{display:none!important}#wallet .wl-face>b{margin-top:calc(var(--u)*24);font-size:calc(var(--u)*64);line-height:calc(var(--u)*70)}#wallet .wl-face>b.long{font-size:calc(var(--u)*48)}';
 /** A drawing on a rounded plate of its own, which here goes to the picture's edges. */
 const SQ = 'svg[data-lb-on]>rect:first-of-type{rx:0;ry:0}';
 /** Their day in the meditation app: its words on the left and all of its landscape. */
@@ -45,12 +47,11 @@ export const cuts = (): Record<ModelId, readonly Cut[]> => ({
     { on: ['.mb-where svg'], ...zoom('.mb-where svg', 1.9, 1.8) },
   ],
   budget: [
-    { on: ['.bg-hero'], css: `.bg-hero{${BARE}width:auto!important;padding:0!important;gap:22px;zoom:1.12}.bg-hero .ui-ring{zoom:1.32}.bg-hero .t b{font-size:32px}`, small: '.bg-hero .t{display:none}.bg-hero .ui-ring{zoom:1.55}' },
-    { on: ['.bg-start svg'], css: '.bg-start svg{width:198px!important;height:156px!important;margin:0!important}', small: '.bg-start svg{width:190px!important;height:150px!important}' },
+    { on: ['#wallet'], css: `${WL}#wallet{--u:.53px!important}`, small: `${WL}#wallet{--u:.5px!important}` },
   ],
   calories: [
-    { on: ['#hero-btn'], css: `#hero-btn{${BARE}width:344px!important;padding:0!important;gap:12px;overflow:visible!important}.cl-herosub{display:none!important}.cl-heromain .ui-hero-num{font-size:62px;line-height:62px}#hero-ring{zoom:1.42}`, small: '.cl-heromain{display:none!important}#hero-btn{width:auto!important}#hero-ring{zoom:1.42}' },
-    { on: ['#ob-art'], css: '#ob-art{margin:0!important;zoom:.78}', small: '#ob-art{zoom:1.2}' },
+    { on: ['#hero-btn'], css: '#hero-btn{position:relative!important;left:0!important;top:0!important;--u:.6px}', small: '#hero-btn{position:relative!important;left:0!important;top:0!important;--u:.56px}' },
+    { on: ['#ob-art'], css: '#ob-art{margin:0!important;width:178px!important}', small: '#ob-art{margin:0!important;width:168px!important}' },
   ],
   chores: [
     { on: ['.ch-hero'], full: 1, css: '.ch-hero{padding:0 24px!important;display:flex!important;flex-direction:column;justify-content:center}.ch-hrow{zoom:1.06}.ch-hrow .st b{font-size:27px!important}.ch-hrow .st small{display:none!important}.ch-hero>div:not(.ch-hrow):last-child:has(button){display:none!important}', small: '.ch-hero>:not(.ch-hrow),.ch-hrow .tx,.ch-hrow .st{display:none!important}.ch-hrow{justify-content:center}.ch-hrow .av{zoom:1.9}' },

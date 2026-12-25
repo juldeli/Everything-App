@@ -8,12 +8,13 @@ import { NATIVE } from '../config';
 import { PAYS } from './plan'; // PAY
 import { go } from './router';
 import { read, write } from './store';
+import { buzzOn } from './track';
 
 /** A buzz, by what it is for (order H, 22 December 2026; section 4 of the research called refs): tick, an ordinary thing falling into its
  *  place; light, a choice or something of theirs; medium, a step taken; knock, three in a row at the end of the reveal, from the published
- *  chart of (Not Boring) Habits. They follow the phone's own setting for buzzes and never Sounds, so there is no switch of ours. */
+ *  chart of (Not Boring) Habits. They follow the phone's own setting for buzzes, and the switch Buzzes in You (25 December 2026, when the sounds went). */
 export async function haptic(kind: 'tick' | 'light' | 'medium' | 'heavy' | 'knock' | 'success' | 'error'): Promise<void> {
-  if (!NATIVE) return;
+  if (!NATIVE || !buzzOn()) return;
   try {
     const { Haptics, ImpactStyle, NotificationType } = await import('@capacitor/haptics');
     const hit = (style: 'Light' | 'Medium' | 'Heavy') => Haptics.impact({ style: ImpactStyle[style] }).catch(() => undefined);

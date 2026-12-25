@@ -7,6 +7,7 @@
 // saving are the ones every app made from a description has. The screens are ours and always the same for a design.
 import art from '../../kit/plan/design-art.json';
 import { PlanCore as C } from '../../kit/plan/core.js';
+import { SCENES } from '../config';
 
 type Json = Record<string, unknown>;
 export type DesignId = 'rooms' | 'shelf' | 'today' | 'cards' | 'number' | 'habits' | 'list' | 'entries' | 'results' | 'bigring';
@@ -27,6 +28,8 @@ export type Design = {
   scale?: string[];
   /** The design `results`: the lower score wins, as in golf. */
   low?: boolean;
+  /** What stands behind its first screen, lit and in layers (kit/plan/scene). Only plants have one so far. */
+  scene?: 'plants';
   /** The drawings this app uses, and no others: [outline, filled]. */
   icons: Record<string, string[]>;
 };
@@ -245,12 +248,14 @@ export function fill(d: Json): { d: Json; design: Design } {
     ...(number ? { number } : {}),
     ...(scale ? { scale } : {}),
     ...(id === 'results' && d.low === true ? { low: true } : {}),
+    ...(SCENES && id === 'today' && /plant/.test(one + ' ' + main) ? { scene: 'plants' as const } : {}),
     words: { one, many, title, lend: word('lend', `Lend ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`), out: word('out', `With ${word('people', 'friends').toLowerCase()}`), late: word('late', 'Late'), people: C.capital(word('people', 'friends')), returned: word('returned', 'Returned'), longest: word('longest', 'Out longest'), home: word('home', 'It is home again'), ask: word('ask', `Can I have {thing} back?`, 60), empty: word('empty', id === 'shelf' ? 'Nothing is out' : `No ${many} yet`), hint: word('first', id === 'shelf' ? `Every ${one} is at home.` : /^(habits|list|entries|results)$/.test(id) ? 'Add the first one.' : `Add the first one, with a photo if you like.`, 60), on: seen, ahead: ahead ? '1' : '' },
     icons: Object.fromEntries([...new Set(used)].map((n) => [n, ICONS[n]])),
   };
   const dark = DARK.has(id);
-  const [a, g] = (dark ? DARKS : COLOURS)[colour];
+  const [a, g] = (dark ? DARKS : COLOURS)[colour].map((r) => [...r]);
   const strong = dark ? a[8] : id === 'rooms' || id === 'today' || id === 'cards' ? a[11] : a[10];
+  if (design.scene) g[1] = '#e2cbb5'; // the top of the plaster wall, so the bar over the app and the wall are one
   return {
     design,
     d: {

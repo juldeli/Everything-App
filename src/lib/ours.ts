@@ -66,7 +66,7 @@ const LOOKS: Partial<Record<ModelId, [string[], Row[]]>> = {
     ['Plum Orchard', 'Soft lilac with ripe fruit', '#f6f2f9', '#ffffff', '#231a2e', '#7b3f98', '#e58a3c', 'round', 'pill'],
   ]],
   calories: [['Food Diary', 'Calorie Log', 'Daily Food'], [
-    ['Beetroot', 'Rich colour on a clean plate', '#f6f2f5', '#ffffff', '#2b1620', '#8a2250', '#d0893c', 'grotesk', 'pill'],
+    ['Blue Linen', 'A plate in morning light', '#a9c3e7', '#fffdfb', '#16243f', '#b8351c', '#f5a30f', 'grotesk', 'pill'],
     ['Market Greens', 'Leafy, bright, easy to read', '#f2f7ee', '#ffffff', '#18230f', '#3f7d20', '#f29f05', 'grotesk', 'soft'],
     ['Steel Kitchen', 'Cool grey, sharp and exact', '#eef0f2', '#ffffff', '#15191e', '#c2410c', '#2f7f86', 'grotesk', 'sharp'],
     ['Late Supper', 'Dark table, warm apricot', '#1a1518', '#282126', '#f6eef1', '#f3a26b', '#c77dae', 'grotesk', 'soft'],
@@ -96,7 +96,7 @@ const LOOKS: Partial<Record<ModelId, [string[], Row[]]>> = {
     ['First Light', 'Pale lilac before the alarm', '#f4f1f8', '#ffffff', '#231c30', '#71509e', '#e8845c', 'grotesk', 'pill'],
   ]],
   budget: [['Money Plan', 'Monthly Budget', 'My Budget'], [
-    ['Bank Blue', 'Clear, steady and exact', '#ffffff', '#ffffff', '#121826', '#3d4fd6', '#21a35a', 'grotesk', 'soft'],
+    ['Blue Leather', 'A wallet on warm wool', '#f1dec5', '#fffdfb', '#1b1f3a', '#2738cc', '#0a7d4b', 'grotesk', 'soft'],
     ['Ledger', 'Green rules, neat columns', '#f1f5f0', '#ffffff', '#142019', '#1f6b45', '#b3862b', 'grotesk', 'sharp'],
     ['Slate Desk', 'Dark, calm, numbers first', '#15191f', '#212730', '#eef1f5', '#79b8e8', '#6fcf97', 'grotesk', 'soft'],
     ['Copper Coin', 'Cool grey with a warm metal', '#f1f2f4', '#ffffff', '#1a1c20', '#a4501c', '#2f7a78', 'grotesk', 'soft'],

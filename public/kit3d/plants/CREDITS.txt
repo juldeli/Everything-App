@@ -1,0 +1,4 @@
+The plants, the pots, the watering can, the table and the wall are photographs we took, with three.js (MIT), of models and surfaces published by Poly Haven under CC0:
+potted_plant_01 and potted_plant_02 by Rico Cilliers, potted_plant_04 by James Ray Cock, calathea_orbifolia_01 by Rob Tuytel and Rico Cilliers, planter_pot_clay,
+watering_can_metal_01 by Charles Nderitu, european_walnut_veneer_04, painted_plaster_wall, brown_photostudio_02. https://polyhaven.com/license
+broad, bushy, trailing, spiky: each plant standing still, forty pictures of its turn (-00 to -39), and a small one for a row.

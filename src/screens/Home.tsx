@@ -44,7 +44,7 @@ import { sfx } from '../lib/sound';
 import { haptic } from '../lib/native';
 import { useStore, write } from '../lib/store';
 import { getTools, removeTool, saveTool, useTools } from '../lib/tools';
-import { SETTINGS0, type Settings, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
+import { SETTINGS0, type Settings, buzzOn, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
 import { I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
@@ -461,7 +461,7 @@ export function useHold(tool: Tool, kind: Held['kind']) {
     stop();
     sfx('pick');
     if (NATIVE) void haptic('medium');
-    else if (navigator.vibrate) navigator.vibrate(12);
+    else if (buzzOn()) navigator.vibrate?.(12);
     holdOpen?.({ tool, rect: el.getBoundingClientRect(), kind });
   };
   return {

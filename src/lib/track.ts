@@ -18,7 +18,8 @@ import { isStandalone } from './util';
 export type Settings = {
   track: boolean; // share how I use it
   rec: boolean; // record my visits (opt-in)
-  sound: boolean;
+  sound: boolean; // the old Sounds switch: nothing sounds any more, and on the web link an old "off" still means no buzz
+  buzz?: boolean; // the Buzzes switch, once it has been touched
   invite: string; // code from the link (?i=CODE), tells the maker whose visits these are
   owner: boolean; // the maker's own device (?owner=1), so his testing can be filtered out
   seen: boolean; // has seen the notice
@@ -30,6 +31,11 @@ export type Settings = {
 export const SETTINGS0: Settings = { track: true, rec: false, sound: true, invite: '', owner: false, seen: false, age: '', help: '', share: '' };
 
 export const getSettings = (): Settings => ({ ...SETTINGS0, ...read<Partial<Settings>>('settings', SETTINGS0) });
+
+/** Whether a tap may buzz. Before the switch was touched: always in the iPhone app, and on the web link as Sounds was. */
+export const buzzOn = (s: Settings = getSettings()): boolean => s.buzz ?? (NATIVE || s.sound);
+/** Whether there is anything to switch: a web page on an iPhone can't buzz. */
+export const canBuzz = (): boolean => NATIVE || STORE || 'vibrate' in navigator;
 
 export function patchSettings(p: Partial<Settings>): void {
   write('settings', { ...getSettings(), ...p });

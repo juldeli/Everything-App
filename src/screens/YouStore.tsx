@@ -11,7 +11,7 @@ import { PAYS, payOn, usePlan } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { useStore } from '../lib/store';
-import { SETTINGS0, type Settings, getSettings, patchSettings, setTracking, sharing, tooYoung } from '../lib/track';
+import { SETTINGS0, type Settings, buzzOn, getSettings, patchSettings, setTracking, sharing, tooYoung } from '../lib/track';
 import { LineIcon } from '../ui/icons';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { sayRestore } from './PayV';
@@ -89,7 +89,7 @@ export function StoreRows() {
         {/* A yes to Claude covers look-ups, so this one is there only while that is off (lib/consent.ts). */}
         {!young && (noAi || !ai) && <SwitchRow icon="search" tile="#30b0c7" title="Look-ups" sub="What an app searches for goes to our own server." on={looks} onChange={setLookPermission} />}
         {!young && <SwitchRow icon="chart" tile="#007aff" title="Share how I use it" sub="Screens and buttons, never your words." on={sharing(s)} onChange={setTracking} />}
-        <SwitchRow icon="speaker" tile="#ff2d55" title="Sounds" on={s.sound} onChange={(on) => patchSettings({ sound: on })} />
+        <SwitchRow icon="phone" tile="#ff2d55" title="Buzzes" on={buzzOn(s)} onChange={(on) => patchSettings({ buzz: on })} />
       </div>
       <div className="y-group">
         <Row icon="shield" tile="#34c759" title="How your apps are kept safe" onClick={() => go('safe')} />

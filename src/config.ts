@@ -111,6 +111,8 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan';
 // ?designs=2 shows ten that the AI filled in from what somebody might ask for (kit/plan/filled), the same way.
 // ?designs=3 shows four of our own apps with a first screen after a published one (kit/next).
 export const SHOW_DESIGNS: 0 | 1 | 2 | 3 = NATIVE ? 0 : LINK?.says('designs') === '1' ? 1 : LINK?.says('designs') === '2' ? 2 : LINK?.says('designs') === '3' ? 3 : 0;
+// The lit table behind the plant app (kit/plan/scene, 25 December 2026): on that link only, until Julian has seen it.
+export const SCENES = SHOW_DESIGNS === 1;
 export const LOOK = !NATIVE && (SHOW_DESIGNS > 0 || LINK?.says('look') != null);
 // For filming (23 December 2026, Next round item 46): with ?film=1 the first-time tips wait until a new app has been left once, so nothing of
 // ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
@@ -165,5 +167,3 @@ export const APPLE_AGE = NATIVE && import.meta.env.VITE_APPLE_AGE === '1';
  *  for the day Apple asks, and only by building it so (VITE_NO_HEALTH=1). */
 export const NO_HEALTH = NATIVE && import.meta.env.VITE_NO_HEALTH === '1';
 
-// The sounds a sound designer made (SND, public/snd) in place of our own seven tones: ?snd=1, 2 or 3 on the web link, until Julian has heard them.
-export const SND = (NATIVE ? '' : LINK?.kept('snd', 'snd', ['1', '2', '3'], '0') || '') as '' | '0' | '1' | '2' | '3';

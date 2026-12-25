@@ -11,7 +11,6 @@ import { useRoom } from '../lib/room';
 import { feels } from '../lib/feel';
 import { filmed } from '../lib/film';
 import { fontById } from '../lib/fonts';
-import { landNote } from '../lib/sound';
 import { drawn, isPlan, keptAs, planRemind, useKept } from '../lib/plans';
 import { sortOf } from '../lib/kinds';
 import { match } from '../lib/match';
@@ -521,15 +520,15 @@ function Reveal({ o, name, doc, bg, ink, onOpen, onGone }: { o: Handed; name: st
       e.animate([{ transform: 'none' }, { transform: `translateY(${down}px) rotate(${turn}deg)`, offset: 0.4 }, { transform: 'none' }], { duration: 180, delay: Math.max(0, at - at0), easing: 'ease-out' });
       moved.current.push([e, {}]);
     };
-    const hit = (at: number, note: number, how: 'light' | 'medium') => later(at + 120, () => (landNote(note), void haptic(how)));
+    const hit = (at: number, how: 'light' | 'medium') => later(at + 120, () => void haptic(how));
     t.lands.forEach((at, i) => {
       play(r.querySelectorAll<HTMLElement>('.fl-rv-list li')[i], [{ opacity: 0, transform: 'translateY(28px) scale(1.08)' }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: 'none' }], 200, at, LAND);
       dip(at + 120, 3, i % 2 ? 0.8 : -0.8);
-      hit(at, i, i > 1 ? 'medium' : 'light');
+      hit(at, i > 1 ? 'medium' : 'light');
     });
     play(h, [{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: 'none' }], 240, t.name, ARRIVE);
     dip(t.name + 120, 5, 0);
-    hit(t.name, 3, 'medium');
+    hit(t.name, 'medium');
     const b = o.from?.ball || null;
     const cv = el<HTMLCanvasElement>('fl-rv-ball');
     if (b) {

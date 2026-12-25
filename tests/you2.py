@@ -289,7 +289,7 @@ def part_rows(b):
         yes(p.store('ai-ok-3') is True, f'?you={v}: the yes is not kept')
         tap(p, flip)
         yes(p.store('ai-ok-3') is False and p.page.get_attribute(flip, 'aria-checked') == 'false', f'?you={v}: switching it off does not take the yes back')
-        for name, key in (('Sounds', 'sound'), ('Share how I use it', 'track')):
+        for name, key in (('Buzzes', 'buzz'), ('Share how I use it', 'track')):
             tap(p, f'[role=switch][aria-label="{name}"]')
             yes((p.store('settings') or {}).get(key) is True, f'?you={v}: "{name}" switched on is not kept')
         yes(not [u for u in p.ours() if '/ai' not in u], f'?you={v}: something was sent: {p.ours()}')

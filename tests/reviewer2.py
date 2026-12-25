@@ -1043,14 +1043,14 @@ def w8_switches(k):
     w.grow()
     w.tap('You and settings')
     on = lambda n: w.page.get_by_role('switch', name=n).get_attribute('aria-checked')
-    for name in ('Share how I use it', 'Sounds'):
+    for name in ('Share how I use it', 'Buzzes'):
         if on(name) == 'false': w.tap(name)  # sharing starts off since 0.92: on first, so that turning it off is what is tested
         w.tap(name)
     w.reopen()
     w.wait(600)
     w.tap('You and settings')
     k.stop('off-and-reopened')
-    k.must(on('Share how I use it') == 'false' and on('Sounds') == 'false', 'a switch that was turned off is on again after the app was closed')
+    k.must(on('Share how I use it') == 'false' and on('Buzzes') == 'false', 'a switch that was turned off is on again after the app was closed')
     w.tap('AI permission')
     k.stop('ai-question')
     w.tap('Close')

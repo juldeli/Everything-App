@@ -760,7 +760,7 @@ def t_focus(b, e, s):
 
 
 def t_buzz(b, e, s):
-    """12: with Sounds off the phone still buzzes, silently; a switch buzzes; the web link is as it was."""
+    """12: a choice buzzes and nothing sounds, whatever the old Sounds said; with Buzzes off nothing buzzes; the web link is as it was."""
     w = Phone(b, e, s).plant([('water1', 'Water', model('water'))], hash='you')
     n = len(w.calls('Haptics'))
     w.page.locator('.y-row:has-text("Share how I use it") .k-switch').tap()
@@ -773,7 +773,15 @@ def t_buzz(b, e, s):
     w.wait(300)
     got = [c[1].get('style') for c in w.calls('Haptics')[n:]]
     ok('LIGHT' in got, f'with Sounds off a button no longer buzzes: {got}')
-    ok(w.page.evaluate('__tones') == 0, 'with Sounds off something still sounds')
+    ok(w.page.evaluate('__tones') == 0, 'something still sounds')
+    w.ctx.close()
+    w = Phone(b, e, s).plant([('water1', 'Water', model('water'))], settings={'sound': True, 'buzz': False}, hash='you')
+    w.go('ready')
+    n = len(w.calls('Haptics'))
+    w.page.locator('.scr-foot .k-slab').tap()
+    w.wait(300)
+    ok(len(w.calls('Haptics')) == n, 'with Buzzes off a button still buzzes')
+    ok(w.page.evaluate('__tones') == 0, 'a sound is back')
     w.ctx.close()
     if not WEB.exists():
         return None

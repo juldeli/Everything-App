@@ -15,7 +15,9 @@ import core from '../../kit/plan/core.js?raw';
 import engine from '../../kit/plan/engine.js?raw';
 import css from '../../kit/plan/plan.css?raw';
 import dcss from '../../kit/plan/designs.css?raw';
-import { STORE } from '../config';
+import sceneJs from '../../kit/plan/scene/scene.js?raw';
+import sceneCss from '../../kit/plan/scene/scene.css?raw';
+import { NATIVE, STORE } from '../config';
 import { type Design, fill, isDesign, rampsOf } from './designs';
 import { fontById, type AppFont } from './fonts';
 import { contrast, readable } from './make';
@@ -1077,10 +1079,11 @@ function pageFor(P: PlanData, demo: unknown): string {
   const pins = Object.entries(t).map(([k, v]) => k + ':' + v).join(';');
   const mono = L.font === 'plexmono' || L.font === 'commit';
   const on1 = (k: string, v: string, usual: string) => (v && v !== usual ? ` data-${k}="${attr(v)}"` : '');
+  const scene = !NATIVE && !!(P.design as Design | undefined)?.scene; // web only until Julian has seen it: the iPhone app holds nothing that is not on
   const open =
     `<html lang="en-GB" data-kit="1" data-plan="1" data-seed="${attr(t.accent)}" data-mood="${dark ? 'dark' : 'light'}" data-corners="${L.corners === 'cut' ? 'sharp' : attr(L.corners)}" data-density="${attr(L.density)}" data-setlook="mono" ` +
     `${dark ? 'data-pin-dark' : 'data-pin'}="${pins}" data-heads="${attr(L.heads)}" data-charts="${attr(L.charts)}" data-frame-is="${attr(L.frame)}" data-nav="${attr(L.nav)}"` +
-    (P.design ? ` data-design="${(P.design as Design).id}"` : '') +
+    (P.design ? ` data-design="${(P.design as Design).id}"${scene ? ' data-scene' : ''}` : '') +
     on1('edge', L.edge, 'flat') + on1('pattern', L.pattern, 'none') + on1('align', L.align, 'left') + on1('weight', L.weight, 'bold') + (L.corners === 'cut' ? ' data-cut' : '') + (mono ? ' data-mono' : '') + '>';
   const note = [`NAME: ${plainNote(P.name)}`, `IDEA: ${plainNote(P.idea)}`, P.short ? `SHORT: ${plainNote(P.short)}` : '', `PALETTE: ${[t.bg, t.accent, t.surface, t.ink, t.second].join(' ')}`].filter(Boolean).join('\n');
   const { setMap: _s, ...rest } = P;
@@ -1088,9 +1091,10 @@ function pageFor(P: PlanData, demo: unknown): string {
   const data = { ...rest, keep: Object.fromEntries(Object.entries(P.keep).map(([k, v]) => { const { map: _m, ...x } = v; void _m; return [k, x]; })) };
   const plain = core.replace(/\nexport \{[^}]*\};\s*$/, '\n');
   return (
-    `<!doctype html>\n<!--\n${note}\n-->\n${open}\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>${attr(P.name)}</title>\n<!--KIT-->\n<style>\n${css}${P.design ? '\n' + dcss : ''}\n</style>\n</head>\n<body>\n<div class="ui-app" id="app"></div>\n` +
+    `<!doctype html>\n<!--\n${note}\n-->\n${open}\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<title>${attr(P.name)}</title>\n<!--KIT-->\n<style>\n${css}${P.design ? '\n' + dcss : ''}${scene ? '\n' + sceneCss : ''}\n</style>\n</head>\n<body>\n<div class="ui-app" id="app"></div>\n` +
     `<script type="application/json" id="plan">${asText(data)}</script>\n` +
     (demo ? `<script type="application/json" id="demo">${asText(demo)}</script>\n` : '') +
+    (scene ? `<script>\n${sceneJs}</script>\n` : '') +
     `<script>\n${plain}\n${engine}\n</script>\n</body>\n</html>\n`
   );
 }

@@ -519,7 +519,7 @@ try {
         // given a small living movement keep it, and no ready-made app's words end in an exclamation mark.
         // (Focus since its new look of 24 December: the potter's wheel turns while the clock runs.)
         for (const id of ['habits', 'focus', 'quit', 'sleep', 'running', 'baby', 'flashcards', 'golf', 'countdown', 'calories', 'budget', 'periods', 'pregnancy', 'chores'])
-          same(`the ready-made ${id} app keeps a drawing that moves`, /class="ui-(sway|wave|bob|twinkle|breathe|heave|blink|orbit)\b|animation: fo-turn/.test(readFileSync(root + `kit/models/${id}.html`, 'utf8')), true);
+          same(`the ready-made ${id} app keeps a drawing that moves`, /class="ui-(sway|wave|bob|twinkle|breathe|heave|blink|orbit)\b|animation: fo-turn|transition: (--p|transform) var\(--m-bouncy/.test(readFileSync(root + `kit/models/${id}.html`, 'utf8')), true);
         same('the living movements are in the kit, and still under Reduce Motion and in tests', [/@media \(prefers-reduced-motion: no-preference\) \{\s*\.ui-sway/.test(kitCss), /html\.ui-still \.ui-sway/.test(kitCss)], [true, true]);
         for (const id of MODEL_IDS) {
           const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');

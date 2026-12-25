@@ -13,7 +13,7 @@ import { PAYS, payOn, plansHere, usePlan } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
 import { read, useStore } from '../lib/store';
-import { SETTINGS0, type Settings, getSettings, patchSettings, setHelp, setTracking, sharing, track, tooYoung } from '../lib/track';
+import { SETTINGS0, type Settings, buzzOn, canBuzz, getSettings, patchSettings, setHelp, setTracking, sharing, track, tooYoung } from '../lib/track';
 import { isIOS, isStandalone } from '../lib/util';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
 import { sayRestore } from './PayV';
@@ -52,7 +52,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
       { id: 'plan', title: 'Your plan', icon: 'star', tint: '#ff9500', value: payOn() ? planName : 'None needed', press: () => go('pay', { w: 'plan' }) },
       ...(STORE && payOn() ? [{ id: 'restore', title: 'Restore purchases', icon: 'repeat', tint: '#34c759', press: () => void sayRestore() }] : []),
     ]);
-  const sounds: RowOf = { id: 'sounds', title: 'Sounds', icon: 'speaker', tint: '#ff2d55', on: s.sound, flip: (on) => patchSettings({ sound: on }) };
+  const buzzes: RowOf[] = canBuzz() ? [{ id: 'buzzes', title: 'Buzzes', icon: 'phone', tint: '#ff2d55', on: buzzOn(s), flip: (on) => patchSettings({ buzz: on }) }] : [];
   if (STORE) {
     if (!noAi)
       groups.push([
@@ -70,7 +70,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
       // A yes to Claude covers look-ups, so this one is there only while that is off (lib/consent.ts).
       ...(!young && (noAi || !ai) ? [{ id: 'looks', title: 'Look-ups', icon: 'search', tint: '#30b0c7', why: 'What an app searches for goes to our own server.', on: looks, flip: setLookPermission }] : []),
       ...(!young ? [{ id: 'share', title: 'Share how I use it', icon: 'chart', tint: '#007aff', why: 'Screens and buttons, never your words.', on: sharing(s), flip: setTracking }] : []),
-      sounds,
+      ...buzzes,
     ]);
     groups.push([
       { id: 'safe', title: 'How your apps are kept safe', icon: 'shield', tint: '#34c759', press: () => open('safe') },
@@ -102,7 +102,7 @@ export function useGroups(open: (id: 'safe' | 'terms' | 'rules') => void): Group
     ]);
   }
   groups.push([
-    sounds,
+    ...buzzes,
     ...(!isStandalone() ? [{ id: 'install', title: 'Put it on my home screen', icon: 'home', tint: '#5856d6', sheet: 'install' as const }] : []),
     { id: 'real', title: 'What is real so far', icon: 'shield', tint: '#34c759', sheet: 'real' },
   ]);

@@ -377,7 +377,7 @@ def part_you(browser):
     p = Phone(browser, ios=True, address='#/you', ping='on', seed={**APPS, **GROWN})
     p.page.wait_for_selector('.y2')
     rows = p.page.evaluate(ROWS)
-    want = ['AI permission', 'Share how I use it', 'Sounds', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
+    want = ['AI permission', 'Share how I use it', 'Buzzes', 'How your apps are kept safe', 'Privacy Policy', 'Terms of Use', 'Content rules', 'Help and contact', 'Delete my data']
     # "Look-ups" is there only while the AI is off (22 December 2026): a yes to Claude covers them.
     if not p.page.locator('.y-row:has-text("AI permission") [aria-checked="true"]').count(): want.insert(1, 'Look-ups')
     if [r['t'] for r in rows] != want: fault('you', f'the rows are {[r["t"] for r in rows]}')
@@ -528,8 +528,8 @@ def part_web(browser):
     p.done('web')
     p = Phone(browser, address='?i=test-link#/you', ping='on', size=PRO, seed={**APPS, 'settings': {'help': 'no'}})
     p.page.wait_for_selector('.y2')
-    got = [r['t'] for r in p.page.evaluate(ROWS)]
-    if got != ['Help test it', 'Share how I use it', 'Delete what I sent', 'Sounds', 'Put it on my home screen', 'What is real so far', 'Privacy', 'Help and contact', 'Reset the app']: fault('web', f'the rows are {got}')
+    got = [r['t'] for r in p.page.evaluate(ROWS) if r['t'] != 'Buzzes']  # there only where a page can buzz: not on an iPhone
+    if got != ['Help test it', 'Share how I use it', 'Delete what I sent', 'Put it on my home screen', 'What is real so far', 'Privacy', 'Help and contact', 'Reset the app']: fault('web', f'the rows are {got}')
     said = p.text('.y2')
     if 'Everything you make stays on this phone' in said: fault('web', 'still says that everything stays on this phone')
     if 'Records your screen' not in said: fault('web', '"Help test it" does not say that the screen is recorded')

@@ -77,7 +77,7 @@ case "$name" in
     esac
     ;;
   # What a fresh look found in calories, habits and meals (22 December), the apps opened as people have them: photos, long names, empty.
-  crit) built; kit; PORT=8811 python3 tests/crit.py $engine ;;
+  crit) built; kit; PORT=8811 python3 tests/crit.py $engine && python3 tests/plate.py $engine && python3 tests/wallet.py $engine ;;
   # What brings people back (22 December): real taps from day to day in the eight apps that count days in a row, no app that opens on a
   # nought, every tab on day one, look-ups that bring nothing, and what the version before saved.
   streaks) kit; python3 tests/streaks.py ;;
@@ -118,7 +118,7 @@ case "$name" in
   plan)
     known whole 1-2 2-2; built
     { [ "$share" = 2-2 ] || python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad; } &&
-      { [ "$share" = 1-2 ] || { python3 tests/plan.py --set=designs && python3 tests/plan.py --set=filled --part=open,laws,taps && python3 tests/designs.py; }; }
+      { [ "$share" = 1-2 ] || { python3 tests/plan.py --set=designs && python3 tests/plan.py --set=filled --part=open,laws,taps && python3 tests/designs.py && python3 tests/scene.py; }; }
     ;;
   planflow)
     known whole 1-2 2-2; built

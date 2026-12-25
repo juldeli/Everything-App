@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: identifier (once), upload, or only the group again
+        description: identifier (once), upload, only the group again, or look (reads what Apple shows)
         type: choice
-        options: [identifier, upload, group]
+        options: [identifier, upload, group, look]
         default: upload
 
 permissions:
@@ -23,7 +23,8 @@ concurrency:
 
 jobs:
   identifier:
-    if: github.ref == 'refs/heads/main' && inputs.what != 'upload'
+    # Looking changes nothing at Apple, so it may run from the branch the work is on; everything else from main only.
+    if: (github.ref == 'refs/heads/main' && inputs.what != 'upload') || inputs.what == 'look'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,7 +40,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           WHAT: ${{ inputs.what }}
         run: |
-          if [ "$WHAT" = group ]; then node scripts/seal-apple.mjs group; else node scripts/seal-apple.mjs id; fi
+          case "$WHAT" in group|look) node scripts/seal-apple.mjs "$WHAT" ;; *) node scripts/seal-apple.mjs id ;; esac
 
   upload:
     if: github.ref == 'refs/heads/main' && inputs.what == 'upload'

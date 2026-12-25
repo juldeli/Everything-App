@@ -553,7 +553,7 @@ const CHANGES = [
   ['models/water', 'Show litres in the history, not ml', ['renderHist(', 'amt(ml)'], ['function renderHist', 'var amt = ']],
   ['models/habits', 'Let me put a habit on hold for a week without losing my run', ['run(h)', 'skipped(h,k)', 'actHTML('], ['function run(h)', 'var skipped = ', 'function actHTML']],
   ['models/habits', 'When the timer ends, ring twice and a bit louder', ['chime()', 'finishTimer('], ['function chime()', 'function finishTimer()']],
-  ['models/budget', 'Put the bills that are due this week at the top of the first screen', ['screen #pl', 'renderPlan() (1', 'dueText(', 'billsIn('], ['id="rta"', 'function renderPlan()', 'function dueText']],
+  ['models/budget', 'Put the bills that are due this week at the top of the first screen', ['screen #pl', 'renderPlan(', 'dueText(', 'billsIn('], ['id="rta"', 'function renderPlan()', 'function dueText']],
   ['models/budget', 'Let me mark a bill as shared, so that only my half counts', ['sheet #sh-bill', 'openBill(', 'bi-save: click', 'billsIn(', 'renderBills('], ['id="bi-body"', 'function openBill', "$('#bi-save').onclick", 'function billsIn', 'function renderBills']],
   ['models/workouts', 'Let me write how hard each set felt, from 1 to 10', ['exBlock(', 'numIn(', 'setText(', 'wireLive('], ['function exBlock', 'function numIn', 'var setText = ', 'function wireLive']],
   ['models/workouts', 'Start the rest timer at 90 seconds for every exercise', ['startRest(', 'renderSet()', 'restMenu('], ['function startRest', "$('#s-rest').onclick", 'function restMenu']],

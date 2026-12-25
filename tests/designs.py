@@ -19,7 +19,8 @@ problems = []
 # Rooms and Today: Planta. Big photos: Hotels.com. Shelf: Libby. One number: Rocket Money. The five after them say theirs (sizes: docs/notes/making-apps.md, "The finished designs").
 SIZES = {
     'rooms': [('.dg-m', 336, None, None, None), ('.dg-seg', 336, 44, 22, None), ('.ui-fab', 44, 44, 22, None)],
-    'today': [('.dg-hero', 390, 160, None, None), ('.dg-card', 358, None, 24, None), ('.dg-h1', None, None, None, 28)],
+    # its flat first screen is measured by tests/plan.py; on this link it stands in front of the lit table, after another app's third picture (scene 370, rows 79)
+    'today': [('.sc-touch', 390, 359, None, None), ('.sc-now', 356, None, 21, None), ('.sc-row', 356, 79, 21, None), ('.sc-h', None, None, None, 21)],
     'cards': [('.dg-cd', 346, None, None, None)],
     'shelf': [('.dg-act', None, 36, 18, 15), ('.dg-h1', None, None, None, 33)],
     'number': [('.dg-big', 356, None, 24, None), ('.dg-n strong', None, None, None, 34), ('.dg-ch', None, 91, None, None), ('.dg-rg', 324, 44, None, None), ('.dg-wd', 38, 38, 19, None)],
