@@ -2,6 +2,7 @@
 // and still, never a drawing of one. The one picked opens as it will be used. The row is measured in the plan's draft: cards 204 by 442, corner 28, 10 apart.
 import '../designs.css';
 import { useMemo, useState } from 'react';
+import { SHOW_DESIGNS } from '../config';
 import { fontById } from '../lib/fonts';
 import { peekDoc } from '../lib/make';
 import { SHOWN, idOf } from '../lib/designs-show';
@@ -39,8 +40,8 @@ export default function Designs() {
   };
   return (
     <div className="scr ds">
-      <h1 className="ds-h">Pick its look</h1>
-      <p className="ds-p">Each one is a finished app. Open it and try it.</p>
+      <h1 className="ds-h">{SHOW_DESIGNS === 2 ? 'Ten the AI filled in' : 'Pick its look'}</h1>
+      <p className="ds-p">{SHOW_DESIGNS === 2 ? 'Each from one line, in five seconds, for 2 cents.' : 'Each one is a finished app. Open it and try it.'}</p>
       {list.length ? (
         <div className="ds-row" role="radiogroup" aria-label="Looks">
           {list.map(([n, say]) => (
@@ -52,7 +53,7 @@ export default function Designs() {
       )}
       <div className="ds-foot">
         <button type="button" className="ds-go" disabled={!on} onClick={() => ((last = on), go('t/' + idOf(on)))}>
-          Use this look
+          {SHOW_DESIGNS === 2 ? 'Open it' : 'Use this look'}
         </button>
       </div>
     </div>

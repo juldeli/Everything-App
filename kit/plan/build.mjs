@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
+// No PLAN_AT: also asks each design for a colour its model has, and a heading it says (25 December 2026: "nobody may mistake it for the app it follows").
+const HERE = process.env.PLAN_AT; // a folder of finished designs of its own, to look at some the AI has just filled in
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const at = (p) => join(root, p);
 // The fonts come from the test's own server, the one address the frame's rules then allow them from.
@@ -45,10 +47,10 @@ if (rest[0] === '--bad') {
     }
   });
 } else {
-  const keys = rest.length ? rest : readdirSync(at(plans)).filter((f) => f.endsWith('.json') && !f.endsWith('.demo.json')).map((f) => f.slice(0, -5));
+  const keys = rest.length ? rest : readdirSync(HERE || at(plans)).filter((f) => f.endsWith('.json') && !f.endsWith('.demo.json')).map((f) => f.slice(0, -5));
   for (const k of keys) {
-    const src = readFileSync(at(`${plans}/${k}.json`), 'utf8');
-    const demo = JSON.parse(photos(readFileSync(at(`${demos}/${k}${finished ? '.demo' : ''}.json`), 'utf8')));
+    const src = readFileSync(HERE ? join(HERE, k + '.json') : at(`${plans}/${k}.json`), 'utf8');
+    const demo = JSON.parse(photos(readFileSync(HERE ? join(HERE, k + '.demo.json') : at(`${demos}/${k}${finished ? '.demo' : ''}.json`), 'utf8')));
     const r = planApp(src, how);
     report[k] = { chars: src.length, ok: r.ok, why: r.ok ? '' : r.why, notes: r.notes };
     if (!r.ok) continue;
@@ -65,6 +67,16 @@ if (rest[0] === '--bad') {
     }
   }
   report._icons = PLAN_ICONS;
+  if (finished) {
+    const barred = { rooms: ['green', 'grass', 'jade', 'teal'], today: ['green', 'grass', 'jade', 'teal'], shelf: ['teal', 'cyan', 'jade', 'crimson'], cards: ['crimson'], number: ['crimson', 'tomato'] };
+    const said = { rooms: 'My plants', today: 'My plants', shelf: 'Shelf', cards: 'Trips', number: 'Net worth' };
+    report._apart = [];
+    for (const id of Object.keys(barred))
+      for (const colour of barred[id]) {
+        const r = planApp(JSON.stringify({ ...JSON.parse(readFileSync(at(`kit/plan/designs/${id}.json`), 'utf8')), colour, title: said[id] }), how);
+        if (!r.ok || r.plan.design.colour === colour || r.plan.design.words.title === said[id]) report._apart.push(`${id} came out ${colour} or saying ${said[id]}, as the app it follows`);
+      }
+  }
 }
 writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 1));
 await server.close();

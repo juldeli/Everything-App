@@ -267,8 +267,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-pin .keys button:active { background: var(--fill2); transform: scale(.94); transition-duration: 60ms; }
 .jn-pin .keys button[data-k="del"] { background: none; color: var(--ink2); }
 .jn-pin .keys button svg.ui-i { width: 24px; height: 24px; }
-.jn-pin.shake .dots { animation: jn-shake 360ms cubic-bezier(.36, .07, .19, .97); }
-@keyframes jn-shake { 15%, 55% { transform: translateX(-9px); } 35%, 75% { transform: translateX(9px); } 90% { transform: translateX(-3px); } }
+.jn-pin.shake .dots { animation: jn-shake 1s ease-in-out; }
+@keyframes jn-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 .jn-lock { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; background: var(--bg); transition: opacity 240ms ease; }
 .jn-lock.out { opacity: 0; pointer-events: none; }
 .jn-lock .in { width: 100%; max-width: 420px; }

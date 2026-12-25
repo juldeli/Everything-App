@@ -63,6 +63,7 @@ import { type HeldBuild, type HeldStep, holdBuild, leaveBuild, lineDown, makingH
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
 import { shortName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
+import { Drawing } from '../pieces/Moment';
 import { Care } from '../pieces/No';
 import { type ModelId, MODEL_HAS, aiKitPage, loadModel, retitle, themeModel, withIdeas } from '../lib/models';
 import { kitOf } from '../lib/kit';
@@ -1609,7 +1610,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         had={had}
         of={board.rows.filter((x) => !x.off).length}
         answers={picked}
-        extra={!!bo && <bo.Bored pct={pct} name={appName} over={at === 'passed'} />}
+        extra={!!bo && <bo.Bored pct={pct} name={appName} acc={appAcc || '#ff5a3c'} draw={qs.filter((x) => x.id !== 'found-us').flatMap((x) => { const mine = x.opts.filter((y) => ans[x.id]?.picks?.includes(y.l)); return (mine.length ? mine : x.pick === 'many' ? x.opts : []).map((y) => y.i); }).filter(Boolean)} over={at === 'passed'} />}
         say={cut ? NO_SIGNAL : again ? 'Putting one thing right' : d.state !== 'done' ? 'Drawing its look' : at === 'check' ? 'Checking every button' : at === 'passed' ? 'Opening it' : ''}
         facts={[...(long ? ['Usually 2 to 3 minutes'] : []), ...(holding && (long || c.text.length < 30000) ? ['You can leave. We keep making it.'] : [])]}
         steps={
@@ -1628,7 +1629,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   let foot: ReactElement | null = null;
   if (c.state === 'fail' && !d.model) {
     body = (
-      <div className="k-empty">
+      <div className="k-empty jn-lost">
+        <Drawing name={c.why === 'network' ? 'offline' : 'pencil'} />
         <p>{passes(c.why) ? whyNow(c.why, 'answers', spent) : WHY[c.why] || WHY.ai}</p>
       </div>
     );
@@ -2033,7 +2035,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           <span style={{ width: 44 }} />
         </div>
         <div className="scr-body">
-          <div className="k-empty">
+          <div className="k-empty jn-lost">
+            <Drawing name={lost === 'network' ? 'offline' : 'pencil'} />
             <p>{passes(lost) ? whyNow(lost, 'wish', spent) : LOST[lost]}</p>
           </div>
         </div>

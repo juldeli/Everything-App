@@ -1,6 +1,6 @@
 // "Bored? Play a game", a choice in the wait and never started by itself (?bored=1, 24 December 2026; Julian: "maybe we should have a button that says,
-// like, if you're bored, play a game... on the side, and otherwise they can just see all the check marks"). The game is our own basketball page on the
-// game kit (kit/games/hoops.html), sealed like every app, over the whole wait. How far the app is stays in sight, one tap goes back, and an app that is
+// like, if you're bored, play a game... on the side, and otherwise they can just see all the check marks"). The game is our own, Pack it, on the
+// game kit (kit/games/pack.html): the drawings on what they picked, thrown into a phone that sways, sealed like every app, over the whole wait. How far the app is stays in sight, one tap goes back, and an app that is
 // ready while they play waits for them to say so. Only on the web link, until he has seen the films. tests/bored.py.
 import '../bored.css';
 import { AnimatePresence, motion } from 'motion/react';
@@ -12,9 +12,10 @@ import { sfx } from '../lib/sound';
 import { PUSH } from '../lib/spring';
 import { read, write } from '../lib/store';
 import { track } from '../lib/track';
+import { glyphText } from './choice';
 import { I, appEl } from '../ui/kit';
 
-const SAVED = 'wait-game'; // its best round and its ball, kept like any app's
+const SAVED = 'wait-pack'; // its best round and its switches, kept like any app's
 let playing = false;
 let ready: (() => void) | null = null;
 let tell: (() => void) | null = null;
@@ -25,13 +26,15 @@ export function whenDone(open: () => void): void {
   tell?.();
 }
 
-const page = async (): Promise<string> => {
-  const html = (await import('../../kit/games/hoops.html?raw')).default;
+const page = async (acc: string, words: string[]): Promise<string> => {
+  const html = (await import('../../kit/games/pack.html?raw')).default;
+  const draw = [...new Set(words)].slice(0, 12);
+  const theirs = '<script>window.PACK=' + JSON.stringify({ acc, draw: draw.length > 2 ? draw.map(glyphText) : [] }).replace(/</g, '\\u003c') + '</' + 'script>';
   const keep = "<script>if(window.host)window.host.set=function(k,v){parent.postMessage({__bored:1,k:String(k),v:v},'*');return Promise.resolve(true)}</script>";
-  return peekDoc(html, read<Record<string, unknown>>(SAVED, {}) || {}, undefined, null, null, null, { moving: true }).replace('</head>', () => keep + '</head>');
+  return peekDoc(html, read<Record<string, unknown>>(SAVED, {}) || {}, undefined, null, null, null, { moving: true }).replace('</head>', () => theirs + keep + '</head>');
 };
 
-export function Bored({ pct, name, over }: { pct: number; name: string; /** It is about to open: nothing to be bored by any more. */ over?: boolean }) {
+export function Bored({ pct, name, acc, draw, over }: { pct: number; name: string; /** Their colour, and the words of the drawings on what they picked. */ acc: string; draw: string[]; /** It is about to open: nothing to be bored by any more. */ over?: boolean }) {
   const [doc, setDoc] = useState('');
   const [open, setOpen] = useState(false);
   const [made, setMade] = useState(false);
@@ -43,7 +46,7 @@ export function Bored({ pct, name, over }: { pct: number; name: string; /** It i
     tell = () => setMade(true);
     setOpen(true);
     track('wait_game', { at: Math.round(pct) });
-    void page().then(setDoc, () => close());
+    void page(acc, draw).then(setDoc, () => close());
   };
   const close = () => {
     playing = false;
@@ -99,7 +102,7 @@ export function Bored({ pct, name, over }: { pct: number; name: string; /** It i
               )}
               <i className="bo-line" style={{ transform: `scaleX(${made ? 1 : pct / 100})` }} aria-hidden="true" />
             </div>
-            {doc && <iframe ref={frame} className="bo-frame" title="Hoop to hoop" sandbox="allow-scripts" srcDoc={doc} />}
+            {doc && <iframe ref={frame} className="bo-frame" title="Pack it" sandbox="allow-scripts" srcDoc={doc} />}
           </motion.div>
         )}
       </AnimatePresence>,

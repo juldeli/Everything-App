@@ -2,7 +2,7 @@
 export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
-export const VERSION = '0.93.1';
+export const VERSION = '0.94.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -108,8 +108,9 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan';
 // Julian to try apps the way they will really sit in his library.
 // The finished designs (25 December 2026; lib/designs.ts, screens/Designs.tsx): ?designs=1 opens on "Pick its look", where each is a whole working app
 // with example content, for Julian to judge by eye. A look link as well, so nothing on it is kept. Web link only.
-export const SHOW_DESIGNS = !NATIVE && LINK?.says('designs') === '1';
-export const LOOK = !NATIVE && (SHOW_DESIGNS || LINK?.says('look') != null);
+// ?designs=2 shows ten that the AI filled in from what somebody might ask for (kit/plan/filled), the same way.
+export const SHOW_DESIGNS: 0 | 1 | 2 = NATIVE ? 0 : LINK?.says('designs') === '1' ? 1 : LINK?.says('designs') === '2' ? 2 : 0;
+export const LOOK = !NATIVE && (SHOW_DESIGNS > 0 || LINK?.says('look') != null);
 // For filming (23 December 2026, Next round item 46): with ?film=1 the first-time tips wait until a new app has been left once, so nothing of
 // ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
 // until ?film=0; src/lib/film.ts.

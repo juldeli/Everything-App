@@ -7,6 +7,7 @@ import css1 from '../../kit/v1/kit.css?raw';
 import js1 from '../../kit/v1/kit.js?raw';
 import depthCss from '../../kit/v1/depth.css?raw';
 import depthJs from '../../kit/v1/depth.js?raw';
+import bodyJs from '../../kit/v1/body.js?raw';
 import gameJs from '../../kit/v1/game.js?raw';
 import matterJs from '../../kit/v1/vendor/matter-0.20.0.min.js?raw';
 import { depthOn, kit3dBase } from './depth';
@@ -42,12 +43,16 @@ export function withKit(html: string, scripts = true, depth = depthOn(html)): st
   // Depth (a test switch, 20 December 2026): its layer goes in after the kit, and the page is told where the pictures are.
   const extra = depth ? `\n<style data-kit-depth>\n${depthCss}\n</style>` + (scripts ? `\n<script data-kit-depth>\n${depthJs}\n</script>` : '') : '';
   if (depth) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(setAttr(tag, 'data-depth', '1'), 'data-kit3d', kit3dBase()));
+  // A finished design shows a 3D picture where a thing has no photo (25 December 2026), so it is told where they are, without the rest of depth.
+  else if (/<html\b[^>]*\sdata-design\b/i.test(html.slice(0, 4000))) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-kit3d', kit3dBase()));
   // The game kit, for a page that says it is a game (24 December 2026: until then only our own basketball page had it, from kit/build.py).
   const isGame = scripts && gameOf(html);
   if (isGame) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(tag, 'data-game', '1'));
   const game = isGame ? `\n<script data-kit-game>\n${matterJs}\n${gameJs}\n</script>` : '';
+  // The body map's shapes, 41,000 letters of them, for a page that lights up muscles.
+  const body = scripts && /\bUI\.body\b/.test(html) ? `\n<script data-kit-body>\n${bodyJs}\n</script>` : '';
   // A function, so nothing in the kit is read as a replacement pattern ($& and the like).
-  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : '') + extra + game);
+  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : '') + extra + game + body);
 }
 
 const attr = (tag: string, name: string): string => {

@@ -1,5 +1,5 @@
 // The shared kit. Every screen is built from these few parts.
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { NATIVE } from '../config';
 import { useDictate } from '../lib/dictate';
@@ -11,23 +11,23 @@ import { sfx } from '../lib/sound';
 import type { Hue } from '../recipe/types';
 
 /* ---------- icons ---------- */
-const svg = (d: string, extra?: ReactNode) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+// Phosphor Icons 2.1.1, bold (https://phosphoricons.com, MIT).
+const svg = (d: string) => (
+  <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
     <path d={d} />
-    {extra}
   </svg>
 );
 export const I = {
-  back: () => svg('M15 5l-7 7 7 7'),
-  next: () => svg('M9 5l7 7-7 7'),
-  close: () => svg('M6 6l12 12M18 6L6 18'),
-  plus: () => svg('M12 5v14M5 12h14'),
-  check: () => svg('M5 12.5l4.5 4.5L19 7.5'),
-  home: () => svg('M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'),
-  dots: () => svg('M5 12h.01M12 12h.01M19 12h.01'),
-  user: () => svg('M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5', <circle cx="12" cy="8" r="3.6" />),
-  undo: () => svg('M8 8l-4 4 4 4M4 12h10a5 5 0 0 1 5 5v1'),
-  trash: () => svg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'),
+  back: () => svg('M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z'),
+  next: () => svg('M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z'),
+  close: () => svg('M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z'),
+  plus: () => svg('M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z'),
+  check: () => svg('M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z'),
+  home: () => svg('M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z'),
+  dots: () => svg('M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z'),
+  user: () => svg('M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z'),
+  undo: () => svg('M236,144a68.07,68.07,0,0,1-68,68H80a12,12,0,0,1,0-24h88a44,44,0,0,0,0-88H61l27.52,27.51a12,12,0,0,1-17,17l-48-48a12,12,0,0,1,0-17l48-48a12,12,0,1,1,17,17L61,76H168A68.08,68.08,0,0,1,236,144Z'),
+  trash: () => svg('M216,48H180V36A28,28,0,0,0,152,8H104A28,28,0,0,0,76,36V48H40a12,12,0,0,0,0,24h4V208a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V72h4a12,12,0,0,0,0-24ZM100,36a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4V48H100Zm88,168H68V72H188ZM116,104v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Zm48,0v64a12,12,0,0,1-24,0V104a12,12,0,0,1,24,0Z'),
 };
 
 /* ---------- slab ---------- */
@@ -504,7 +504,41 @@ export function toast(text: string): void {
   toastTimer = window.setTimeout(() => {
     toastMsg = null;
     toastSubs.forEach((f) => f());
-  }, Math.max(2200, text.length * 45)); // a longer one stays long enough to be read
+  }, stays(text));
+}
+const stays = (text: string): number => Math.max(2600, text.length * 45); // a longer one stays long enough to be read
+/** Where the note sits: at the bottom, by the thumb, above whatever stands still there (a button at the foot, a bar), and over a list, which
+ *  can be moved. An app of theirs may have its own bar down there, and we cannot see into it: above that. */
+function placeNote(el: HTMLElement): void {
+  const app = el.closest('.app');
+  if (!app) return;
+  const box = app.getBoundingClientRect();
+  const first = parseFloat(getComputedStyle(el).bottom) || 16;
+  const tall = el.offsetHeight;
+  const moves = (e: Element | null): boolean => {
+    for (let a = e; a && a !== app; a = a.parentElement) if (a.scrollHeight > a.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(a).overflowY)) return true;
+    return false;
+  };
+  let up = first;
+  for (let n = 0; n < 8; n++) {
+    const low = box.bottom - up;
+    let top = Infinity;
+    for (const fx of [0.08, 0.3, 0.5, 0.7, 0.92])
+      for (const y of [low - 2, low - tall / 2, low - tall + 2])
+        for (const hit of document.elementsFromPoint(box.left + box.width * fx, y)) {
+          if (el.contains(hit)) continue;
+          const it = hit.closest('button, a, input, textarea, [role="button"], [role="switch"], label');
+          if (it && app.contains(it) && !moves(it) && it.getBoundingClientRect().height < 160) top = Math.min(top, it.getBoundingClientRect().top);
+          break; // only what can be seen there
+        }
+    if (top === Infinity) break;
+    up = box.bottom - top + 12;
+    if (up + tall > box.height * 0.6) {
+      up = first; // buttons all the way up: it has to lie over something
+      break;
+    }
+  }
+  el.style.bottom = `${up}px`;
 }
 export function ToastHost() {
   const m = useSyncExternalStore(
@@ -517,7 +551,8 @@ export function ToastHost() {
   if (!m) return null;
   return <ToastNote key={m.n} text={m.text} />;
 }
-/** One note at the top. It goes by itself, or can be swiped away, up or to either side (Julian, 16 December). */
+/** One note at the bottom, by the thumb, as Redfin and the kit's own have it (25 December 2026; it was a pill at the top). It goes by itself, or can
+ *  be swiped away, down or to either side (Julian, 16 December). */
 function ToastNote({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const d = useRef<{ x: number; y: number; ax: '' | 'x' | 'y'; dx: number; dy: number; id: number } | null>(null);
@@ -526,10 +561,14 @@ function ToastNote({ text }: { text: string }) {
     window.clearTimeout(toastTimer);
     toastSubs.forEach((f) => f());
   };
+  useLayoutEffect(() => {
+    if (ref.current) placeNote(ref.current);
+  }, []);
   return (
     <div
       ref={ref}
       className="k-toast"
+      style={{ '--stays': `${stays(text)}ms` } as CSSProperties}
       role="status"
       onPointerDown={(e) => {
         d.current = { x: e.clientX, y: e.clientY, ax: '', dx: 0, dy: 0, id: e.pointerId };
@@ -551,10 +590,11 @@ function ToastNote({ text }: { text: string }) {
           }
         }
         g.dx = g.ax === 'x' ? mx : 0;
-        g.dy = g.ax === 'y' ? (my < 0 ? my : my / 4) : 0;
+        g.dy = g.ax === 'y' ? (my > 0 ? my : my / 4) : 0;
         el.style.transition = 'none';
+        el.style.animation = 'none';
         el.style.translate = `${g.dx}px ${g.dy}px`;
-        el.style.opacity = String(Math.max(0.2, 1 - Math.abs(g.dx) / 220 - Math.max(0, -g.dy) / 80));
+        el.style.opacity = String(Math.max(0.2, 1 - Math.abs(g.dx) / 220 - Math.max(0, g.dy) / 80));
       }}
       onPointerUp={() => {
         const g = d.current;
@@ -562,8 +602,8 @@ function ToastNote({ text }: { text: string }) {
         d.current = null;
         if (!g || !el) return;
         el.style.transition = '';
-        if (g.ax && (Math.abs(g.dx) > 70 || g.dy < -18)) {
-          el.style.translate = g.ax === 'x' ? `${g.dx > 0 ? 120 : -120}% 0` : '0 -160%';
+        if (g.ax && (Math.abs(g.dx) > 70 || g.dy > 18)) {
+          el.style.translate = g.ax === 'x' ? `${g.dx > 0 ? 120 : -120}% 0` : '0 160%';
           el.style.opacity = '0';
           window.setTimeout(gone, 220);
           return;

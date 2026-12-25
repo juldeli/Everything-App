@@ -955,7 +955,13 @@ def main():
                     pg.screenshot(path=os.path.join(SHOTS, f'{app}-{(mode.strip(" ()").replace(" ", "") or "main")}-{shot[0]:03d}-{slug}.jpg'), type='jpeg', quality=72)
 
             ctx, page = open_page(W, H)
-            def settle(): page.clock.run_for(700); page.wait_for_timeout(380)
+            # and a screen still sliding in or out is let finish: a busy machine measured one halfway (Subscriptions, 25 December 2026: ten faults that were none)
+            def settle():
+                page.clock.run_for(700); page.wait_for_timeout(380)
+                f = page.frames[-1] if len(page.frames) > 1 else page
+                try: f.evaluate("() => Promise.all(document.getAnimations().filter((a) => a.transitionProperty && a.effect.target.classList.contains('ui-screen')).map((a) => a.finished.catch(() => 0)))")
+                except Exception: pass
+                page.clock.run_for(100)
             fresh(page); looks(page, 'first screen')
             page.evaluate(LOOP_ON)
             for _ in range(15): page.clock.run_for(100)

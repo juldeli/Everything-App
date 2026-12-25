@@ -58,7 +58,7 @@ export const RULES: PageWords = {
         'We can stop a phone making apps when these rules are broken on purpose, or again and again. The apps already on it stay, with what is saved in them.',
       ],
     },
-    { p: `If you think we got it wrong, write to ${EMAIL} and a person looks again.` },
+    { p: `If you think we got it wrong, tap Tell us on the screen that says no, and a person looks again. Or write to ${EMAIL}.` },
     { h: 'If things are hard' },
     { p: 'Talking to someone can help. In the UK you can call Samaritans free on 116 123, any time, day or night. If you are under 19, Childline is free on 0800 1111.' },
   ],

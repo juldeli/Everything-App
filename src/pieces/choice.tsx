@@ -3,7 +3,7 @@
 import { type ReactNode } from 'react';
 import { LINK, NATIVE } from '../config';
 import { cx } from '../lib/util';
-import { iconPath, isIcon } from '../ui/icons';
+import { drawnWith, iconFill, iconPath, isIcon, isLined } from '../ui/icons';
 import { I } from '../ui/kit';
 import { partShort } from './part-names';
 
@@ -12,15 +12,16 @@ import { partShort } from './part-names';
 const OPEN = new Set(['trend', 'list', 'check', 'repeat', 'shuffle', 'link', 'sliders', 'plus', 'dumbbell', 'upload', 'download', 'food', 'target']); // nothing in them to fill
 /** The drawing as text, for the picture of an app that is not there yet. */
 export const glyphText = (word: string): string => {
-  const d = iconPath(isIcon(word) ? word : 'sparkle');
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${OPEN.has(word) ? '' : `<path d="${d}" fill="currentColor" fill-opacity=".18" stroke="none"/>`}<path d="${d}"/></svg>`;
+  const n = isIcon(word) ? word : 'sparkle';
+  if (isLined(n)) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPath(n)}"/></svg>`;
+  return `<svg viewBox="0 0 256 256" fill="currentColor">${OPEN.has(n) ? '' : `<path d="${iconFill(n)}" fill-opacity=".18"/>`}<path d="${iconPath(n)}"/></svg>`;
 };
 export function Glyph({ word }: { word: string }) {
-  const d = iconPath(isIcon(word) ? word : 'sparkle');
+  const n = isIcon(word) ? word : 'sparkle';
   return (
-    <svg className="aq-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {!OPEN.has(word) && <path d={d} fill="currentColor" fillOpacity={0.18} stroke="none" />}
-      <path d={d} />
+    <svg className="aq-glyph" {...drawnWith(n)} aria-hidden="true">
+      {!OPEN.has(n) && !isLined(n) && <path d={iconFill(n)} fillOpacity={0.18} />}
+      <path d={iconPath(n)} />
     </svg>
   );
 }

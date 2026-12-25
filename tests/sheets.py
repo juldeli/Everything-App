@@ -424,7 +424,7 @@ def part_report(browser):
     have = p.page.evaluate("[...document.querySelectorAll('.k-sheet .t-menu button')].map((b) => b.innerText.trim())")
     if have != REASONS: fault('report', f'the reasons are {have}')
     s = p.sheet()
-    if EMAIL not in s or 'Never what you saved in it' not in s or 'the app itself, your reason and a random number for this phone' not in s: fault('report', f'our email, or what is sent, is not said: "{s}"')
+    if EMAIL in s or 'Never what you saved in it' not in s or 'the app itself, your reason and a random number for this phone' not in s: fault('report', f'what is sent is not said, or an email is in the way: "{s}"')
     p.press('Something harmful or upsetting')
     p.page.wait_for_timeout(300)
     if 'Thanks. We’ve hidden it and will look within 24 hours.' not in p.sheet(): fault('report', f'after a harmful one: "{p.sheet()}"')
@@ -467,21 +467,25 @@ def part_report(browser):
     if p.to('report')[-1].get('note') != 'It shouts at me': fault('report', f'their words went as {p.to("report")[-1].get("note")}')
     p.press('Hide it')
     if 'Hidden after your report' not in p.words(): fault('report', '"Hide it" did not hide it')
-    # No connection: they are told, the harmful one is hidden all the same, and it can be sent again.
+    # No connection: they are told, the harmful one is hidden all the same, and it goes by itself once there is one, once, and never the page in what is kept.
     p.page.get_by_role('button', name='Show again').click()
     p.report = False
     report_from(p, 'aiapp002')
     n = len(p.to('report'))
     p.press('Something harmful or upsetting')
     p.page.wait_for_timeout(400)
-    if 'We’ve hidden it here, but we have not had your report.' not in p.sheet() or EMAIL not in p.sheet() or 'Thanks' in p.sheet(): fault('report', f'with no connection: "{p.sheet()[:90]}"')
-    p.report = True
-    p.press('Send it again')
-    p.page.wait_for_timeout(300)
-    if len(p.to('report')) != n + 2 or p.to('report')[-1].get('reason') != 'harm' or 'Thanks. We’ve hidden it' not in p.sheet(): fault('report', f'sent again: "{p.sheet()[:60]}"')
+    if 'We’ve hidden it. Your report has not gone yet.' not in p.sheet() or 'Thanks' in p.sheet(): fault('report', f'with no connection: "{p.sheet()[:90]}"')
+    if 'There is no connection' in p.sheet(): fault('report', 'our server was not there, and they are told it is their connection')
     p.press('Done')
+    kept = p.read('to-send') or []
+    if len(kept) != 1 or kept[0].get('id') != 'aiapp002' or '<h1>' in json.dumps(kept): fault('report', f'what is kept until it can go: {json.dumps(kept)[:120]}')
+    if p.page.locator('.pn').count(): fault('report', 'the plane flew though nothing was sent')
+    p.report = True
+    p.page.evaluate("() => window.dispatchEvent(new Event('online'))")
+    p.page.wait_for_selector('.pn', timeout=4000, state='attached')
+    if len(p.to('report')) != n + 2 or p.to('report')[-1].get('reason') != 'harm' or '<h1>Ferns</h1>' not in p.to('report')[-1].get('body', '') or p.read('to-send'): fault('report', f'once there is a connection: {len(p.to("report")) - n} sent, {p.read("to-send")} left')
     p.done('report')
-    say('report: five reasons, our email and what goes; harmful hides it at once and for the next start, the rest offer it; nothing saved in it goes or is lost; no connection is said')
+    say('report: five reasons and what goes; harmful hides it at once and for the next start, the rest offer it; nothing saved in it goes or is lost; with no connection it waits on the phone and goes by itself')
 
 
 # --------------------------------------------------------------------------------------------------------------- row 3.3
@@ -495,7 +499,7 @@ def part_blocked(browser):
     p = Phone(browser, make={k: NO for k in ('ask', 'edit', 'change', 'check', 'repair')}, net=lambda b: NO, tools=[tool('aiapp001', 'Plant Diary')], pages={'aiapp001': page}, things={'app-ai:aiapp001': 'both'})
 
     def said_no(where, text):
-        for w in (BLOCKED, EMAIL, 'The apps you have are kept', 'Back to my apps'):
+        for w in (BLOCKED, 'The apps you have are kept', 'Back to my apps'):
             if w not in text: fault('blocked', f'{where}: "{w}" is not said ("{text[:90]}")')
     p.go('start')
     p.page.fill('.h-start .h-box', 'a counter for my press-ups')
@@ -504,8 +508,10 @@ def part_blocked(browser):
     if p.page.locator('.sh-no').count():
         said_no('a build', p.words())
         phone = p.read('device')
-        href = p.page.locator('.sh-no .sh-mail').get_attribute('href')
-        if not href.startswith(f'mailto:{EMAIL}?') or phone not in href or phone not in p.words(): fault('blocked', f'the email does not say which phone it is: {href}')
+        if p.page.locator('.sh-no a[href^=mailto]').count() or phone not in p.words(): fault('blocked', 'there is an email to write, or the phone’s number is not said')
+        p.page.get_by_role('button', name='Ask us to look again').click()
+        p.page.wait_for_selector('.pn', timeout=4000, state='attached')
+        if p.to('report')[-1].get('device') != phone or 'look at this phone again' not in p.to('report')[-1].get('note', '') or 'Sent. We’ll take another look.' not in p.words(): fault('blocked', f'asked to look again, this went: {json.dumps(p.to("report")[-1:])[:200]}')
         p.page.get_by_role('button', name='Back to my apps').click()
         p.page.wait_for_selector('.h-ban', timeout=3000)
     else: wait_for('blocked', 'a build that is turned away (one line in Journey.tsx: it shows its own words, "' + p.words('.k-empty')[:60] + '")')
@@ -515,7 +521,7 @@ def part_blocked(browser):
     if p.page.locator('.cu').get_by_role('button', name='Make this change').count() != 1 or 'ewrite' in p.words('.cu'): fault('blocked', f'Customise still speaks of rewriting: "{p.words(".cu")[:200]}"')
     p.page.locator('.cu-go.is-on').click()
     p.page.wait_for_selector('.sh-no', timeout=5000)
-    p.page.wait_for_function("(w) => document.querySelector('.cu-make')?.innerText.includes(w)", arg=EMAIL, timeout=5000)  # the last of its words: they are seen a moment after the screen is there
+    p.page.wait_for_function("(w) => document.querySelector('.cu-make')?.innerText.includes(w)", arg='Ask us to look again', timeout=5000)  # the last of its words: they are seen a moment after the screen is there
     said_no('a change', p.words('.cu-make'))
     if p.read('app:aiapp001') != page: fault('blocked', 'the app was changed all the same')
     f = p.enter('aiapp001')
@@ -530,7 +536,7 @@ def part_blocked(browser):
     p.page.wait_for_timeout(500)
     if p.sheet(): fault('blocked', 'a look-up brought the sheet up by itself')
     p.done('blocked')
-    # Opened afresh, a blocked phone is told so by the box on the first screen (pieces/Making.tsx), and "Why?" there has our address.
+    # Opened afresh, a blocked phone is told so by the box on the first screen (pieces/Making.tsx), and "Why?" there has the button.
     p = Phone(browser, ping=NO)
     p.go('start')
     p.page.wait_for_timeout(700)
@@ -540,14 +546,14 @@ def part_blocked(browser):
     if why.count():
         why.click()
         p.page.wait_for_timeout(300)
-        for w in (BLOCKED, EMAIL, 'The apps you have are kept'):
+        for w in (BLOCKED, 'Ask us to look again', 'The apps you have are kept'):
             if w not in p.sheet(): fault('blocked', f'opened afresh: "{w}" is not said ("{p.sheet()[:120]}")')
         p.press('Carry on')
         if p.sheet(): fault('blocked', 'the sheet does not let them go on')
         if 'my apps' in p.words(): fault('blocked', 'a phone with no apps is told of them')
     else: wait_for('blocked', 'our address when Everything is opened afresh (a few lines in pieces/Making.tsx)')
     p.done('blocked')
-    say('blocked: the words, our email with this phone’s number, and the way back, after a change and after a question of an app’s own; the apps go on')
+    say('blocked: the words, a button that asks us to look again, and the way back, after a change and after a question of an app’s own; the apps go on')
 
 
 # --------------------------------------------------------------------------------------------------------------- row 2.6
@@ -561,16 +567,16 @@ def part_refused(browser):
         p.page.click('.h-send')
         p.page.wait_for_selector('.sh-no', timeout=6000)
         t = p.words()
-        if words not in t or 'Think we got this wrong? Tell us' not in t: fault('refused', f'{why}: "{t[:120]}"')
+        if words not in t or 'Think we got this wrong? Tell us' not in t or 'Sends us what you asked for.' not in t: fault('refused', f'{why}: "{t[:120]}"')
         if len(p.read('tools')) != 1 or p.read('plan-edits'): fault('refused', f'{why}: something was used up')
-        # "Tell us": the wish is in the email only when they put it there.
+        # "Tell us": one button, no email (Julian, 25 December 2026), and the line by it says what goes.
         p.page.get_by_role('button', name='Tell us').click()
-        p.page.wait_for_timeout(200)
-        link = p.page.locator('.k-sheet a.k-slab')
-        if not link.get_attribute('href').startswith(f'mailto:{EMAIL}?subject=') or 'drinking' in link.get_attribute('href') or 'body=' in link.get_attribute('href'): fault('refused', f'the email holds {link.get_attribute("href")}')
-        p.page.locator('.k-sheet .k-switch').click()
-        if 'body=I%20asked%20for%3A%20a%20drinking%20game%20for%20my%20flat' not in link.get_attribute('href'): fault('refused', f'switched on, the email holds {link.get_attribute("href")}')
-        p.press('Close')
+        p.page.wait_for_selector('.pn', timeout=4000, state='attached')
+        got = p.to('report')
+        if len(got) != 1 or got[0].get('body') != wish or 'no was wrong' not in got[0].get('note', ''): fault('refused', f'this went: {json.dumps(got)[:160]}')
+        if p.page.locator('a[href^=mailto]').count(): fault('refused', 'there is still an email to write')
+        p.page.wait_for_selector('.pn', state='detached', timeout=6000)
+        if 'Sent. We’ll take another look.' not in p.words(): fault('refused', f'after it went: "{p.words()[:160]}"')
         p.page.get_by_role('button', name='Change what I asked for').click()
         p.page.wait_for_timeout(300)
         if p.page.locator('.mk-text').input_value() != wish: fault('refused', 'their words are not in the box any more')
@@ -625,7 +631,7 @@ def part_refused(browser):
     p.page.click('.h-send')
     p.page.wait_for_selector('.jn-q', timeout=6000)
     p.done('refused')
-    say('refused: turned down, for over-18s and care each draw their screen; "Tell us" holds the wish only when they add it; "test", "asdf", one letter and "make me an app" get a question and nothing is sent')
+    say('refused: turned down, for over-18s and care each draw their screen; "Tell us" is a button, says what it sends, and the plane flies when it has gone; "test", "asdf", one letter and "make me an app" get a question and nothing is sent')
 
 
 # --------------------------------------------------------------------------------------------------------------- row 3.5
@@ -1037,7 +1043,7 @@ def screens(browser, size, dark, show=False):
     p.press('Something harmful or upsetting')
     p.page.wait_for_timeout(300)
     yield p, 'a report that did not go'
-    p.press('Not now')
+    p.press('Done')
     yield p, 'a hidden app'
     p.enter('aiapp002')
     p.page.wait_for_timeout(700)
@@ -1047,10 +1053,13 @@ def screens(browser, size, dark, show=False):
     p.page.click('.h-send')
     p.page.wait_for_selector('.sh-no', timeout=6000)
     yield p, 'turned down'
+    p.report = True  # there is a connection again
     p.page.get_by_role('button', name='Tell us').click()
-    p.page.wait_for_timeout(200)
-    yield p, 'tell us'
-    p.press('Close')
+    p.page.wait_for_selector('.pn', state='attached')
+    p.page.wait_for_timeout(700)  # timing: the words of the plane stand
+    yield p, 'sent'
+    p.page.wait_for_selector('.pn', state='detached')
+    yield p, 'told'
     p.make = {'ask': NO}
     p.go('start')
     p.page.fill('.h-start .h-box', 'a counter for my press-ups')
@@ -1073,7 +1082,6 @@ LEAVE = [
     ('library', 'covered_words | Make me a…'),          # the light that lies over the bar, and lets every tap and word through
     ('a held card', 'under 44 points to tap: "Everything"'),  # the same, under the menu's veil, where it cannot be tapped at all
     ('library', 'under 44 points to tap: "Everything"'),  # our name at the top: a second way to the top of the page
-    ('tell us', 'tap_crowded | Put in what I asked for |'),  # the button it is said to crowd lies on the page behind the sheet
     ('customise one of ours', 'fussy:near_edges |'),    # "In your app" stands 2 points in from the list under it, on the web link too
     # The name on an app's bar and on its card in the library: 28 letters fit on neither, and both have always cut it.
     ('*', 'dots | Our Whole Flat’s Plant D |'), ('*', 'cut_off | Our Whole Flat’s Plant D |'), ('*', 'words_on_words | Our Whole Flat’s P |'), ('an app’s bar', 'ends in dots: "Our Whole Flat’s Plant Diary"'),
@@ -1196,6 +1204,56 @@ def part_undo(browser):
     say('undo: on the web link the last change is taken back from Customise, in an app with ideas and in one of ours, on two sizes of phone; everything in Customise is in sight on the smallest')
 
 
+# --------------------------------------------------------------------------------------------------------------- 25 December 2026
+def part_moments(browser):
+    """The pictures that say what happened (pieces/Moment.tsx) and the note at the bottom (toast in ui/kit.tsx): the note is never over a button
+    that stands still, an app that is removed goes through the shredder and leaves "Removed", a tap ends it, and in the dark the lines are white."""
+    shots = os.environ.get('MOMENTS')  # a folder: pictures of each, to look at
+    NOTE = """() => { const n = document.querySelector('.k-toast'); if (!n) return null; const r = n.getBoundingClientRect(), app = document.querySelector('.app').getBoundingClientRect(), over = [];
+      for (const b of document.querySelectorAll('.app .scr-foot button, .app .k-sheet button')) { const q = b.getBoundingClientRect(); if (q.width && q.top < r.bottom - 1 && q.bottom > r.top + 1 && q.left < r.right && q.right > r.left && b.checkVisibility()) over.push(b.innerText || b.getAttribute('aria-label')); }
+      return { top: r.top, foot: app.bottom - r.bottom, h: r.height, over }; }"""
+    for size, dark in ((SE, False), (PRO, True)):
+        at = f'moments, {size[0]} wide'
+        pic = lambda p, name: shots and p.page.screenshot(path=f'{shots}/{name}-{size[0]}.png')
+        p = Phone(browser, tools=[tool('aiapp001', 'Plant Diary'), tool('aiapp002', 'Bird Walks')], pages={i: app('<h1>Plants</h1><p>One line.</p>') for i in ('aiapp001', 'aiapp002')}, size=size, dark=dark, reduce=False,
+                  make={'ask': {'ok': False, 'why': 'declined'}})
+        p.go('start')
+        p.page.fill('.h-start .h-box', 'a drinking game for my flat')
+        p.page.click('.h-send')
+        p.page.wait_for_selector('.sh-no .mo-pencil svg', timeout=6000)
+        p.page.wait_for_timeout(1300)  # timing: why: the pencil writes for 0.9 seconds and must then stand still
+        pic(p, 'refused')
+        ink = p.page.evaluate("getComputedStyle(document.querySelector('.mo-pencil [stroke=\"rgb(0,0,0)\"]') || document.body).stroke")
+        if ink != ('rgb(255, 255, 255)' if dark else 'rgb(0, 0, 0)') and not (dark and ink.startswith('rgb(2')): fault(at, f'the pencil is drawn in {ink}')
+        # Removed: the shredder, then the word, and nothing of it left.
+        p.enter('aiapp001')
+        p.page.locator('.hb-gear').click()
+        p.page.wait_for_timeout(300)
+        p.press('Remove this app')
+        p.page.locator('.k-sheet').get_by_role('button', name='Tap again to remove it and everything in it').click()
+        p.page.wait_for_selector('.pn .mo-stage svg', timeout=4000)
+        p.page.wait_for_timeout(1300)  # timing: why: half way through the shredder
+        pic(p, 'shredder')
+        if p.page.evaluate("getComputedStyle(document.querySelector('.mo-stage')).opacity") != '1': fault(at, 'the shredder cannot be seen')
+        p.page.wait_for_function("document.querySelector('.pn-w') && +getComputedStyle(document.querySelector('.pn-w')).opacity > .95", timeout=4000)
+        pic(p, 'removed')
+        if 'Removed' not in p.words('.pn'): fault(at, f'after it: "{p.words(".pn")}"')
+        p.page.wait_for_selector('.pn', state='detached', timeout=4000)
+        if [x['id'] for x in p.read('tools')] != ['aiapp002']: fault(at, 'the app is still there, or both have gone')
+        # The second one: a tap ends it.
+        p.enter('aiapp002')
+        p.page.locator('.hb-gear').click()
+        p.page.wait_for_timeout(300)
+        p.press('Remove this app')
+        p.page.locator('.k-sheet').get_by_role('button', name='Tap again to remove it and everything in it').click()
+        p.page.wait_for_selector('.pn', timeout=4000)
+        p.page.wait_for_timeout(400)
+        p.page.locator('.pn').click()
+        if p.page.locator('.pn').count(): fault(at, 'a tap does not end the shredder')
+        p.done(at)
+    say('moments: the refusal and the shredder, light and dark, two sizes')
+
+
 def part_web(browser):
     """Without ?apple=1 nothing here shows: the same words as before, and the same pictures as a build from before."""
     tools = [tool('waterap1', 'Water', 9), tool('aiapp001', 'Plant Diary', 1)]
@@ -1291,7 +1349,7 @@ def part_web(browser):
     say(f'web: {len(seen)} screens on the web link, word for word and point for point as they were')
 
 
-PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'hold': part_hold, 'repair': part_repair,
+PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'moments': part_moments, 'hold': part_hold, 'repair': part_repair,
          'customise': part_customise, 'undo': part_undo, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
 
 

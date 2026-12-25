@@ -508,11 +508,13 @@ def part_bored(b):
         p.page.locator('.bo-btn').click()
         g = p.page.frame_locator('.bo-frame'); g.locator('#stage canvas').wait_for(); p.page.wait_for_timeout(900)  # timing: it has slid up
         if '%' not in p.page.locator('.bo-say').inner_text(): fault('bored', 'how far the app is cannot be seen from the game')
-        # a round: pull the ball back and let go
+        # a round: pull the piece back and let go
         w = p.page.locator('.bo-frame').bounding_box(); fr = next(x for x in p.page.frames if x != p.page.main_frame and x.evaluate("() => !!document.querySelector('#stage')"))
         before = fr.evaluate("() => { const c = document.querySelector('#stage canvas'); return c.toDataURL().length; }")
-        p.page.mouse.move(w['x'] + 100, w['y'] + w['height'] * .7); p.page.mouse.down(); p.page.mouse.move(w['x'] + 70, w['y'] + w['height'] * .7 + 110, steps=6); p.page.mouse.up(); p.page.wait_for_timeout(400)  # timing: the ball is in the air
-        if fr.evaluate("() => document.querySelector('#stage canvas').toDataURL().length") == before: fault('bored', 'nothing moves when the ball is let go')
+        p.page.mouse.move(w['x'] + w['width'] / 2, w['y'] + w['height'] - 115); p.page.mouse.down(); p.page.mouse.move(w['x'] + w['width'] / 2, w['y'] + w['height'] - 10, steps=6); p.page.mouse.up(); p.page.wait_for_timeout(400)  # timing: the piece is in the air
+        if 'shots' in OPT: p.page.screenshot(path=os.path.join(OPT['shots'], 'bored-game.png'))
+        if not fr.evaluate('() => window.PACK && PACK.draw.length > 2 && PACK.draw.every((x) => x.includes("<path"))'): fault('bored', 'the pieces are not the drawings on their own choices')
+        if fr.evaluate("() => document.querySelector('#stage canvas').toDataURL().length") == before: fault('bored', 'nothing moves when the piece is let go')
         if mid:
             f.push(code[9000:]); f.end(); c = feed(p, 'check'); c.push(F.CHECKED); c.end()
             p.page.get_by_role('button', name='Open it').wait_for(timeout=60000)

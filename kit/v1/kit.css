@@ -29,6 +29,14 @@
 :root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
+/* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
+   a tap its .bouncy one (0.5 s, bounce 0 and 0.3; written out by motion 15.0.3, MIT), "that didn't work" is headShake (Animate.css 3.7.2, MIT),
+   working is Tailwind's animate-spin and loading is react-loading-skeleton's (both MIT). design/motion-sources.md. */
+:root { --m-smooth: 420ms cubic-bezier(.2, .8, .2, 1); --m-bouncy: 420ms cubic-bezier(.34, 1.4, .64, 1); }
+@supports (animation-timing-function: linear(0, 1)) { :root {
+  --m-smooth: 900ms linear(0, .0426, .1386, .255, .3732, .4831, .5803, .6633, .7326, .7894, .8352, .8718, .9008, .9236, .9413, .9551, .9658, .974, .9803, .9851, .9887, .9915, .9936, .9952, .9964, .9973, .998, .9985, .9989, 1);
+  --m-bouncy: 850ms linear(0, .0465, .158, .3009, .4514, .5935, .7182, .821, .9013, .9605, 1.0011, 1.0267, 1.0405, 1.0457, 1.045, 1.0407, 1.0345, 1.0276, 1.0209, 1.0148, 1.0097, 1.0057, 1.0027, 1.0005, .9991, .9983, 1, 1);
+} }
 @media (prefers-reduced-motion: reduce) { :root { --t-tick: 1ms; --t-row: 120ms; --t-screen: 160ms; } }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -51,6 +59,7 @@ input, textarea, select { font: inherit; color: inherit; font-size: 17px; }
 /* typing never makes words jump between lines (the body's pretty wrapping re-balanced a text box as each word was typed) */
 textarea, [contenteditable] { text-wrap: wrap; }
 svg.ui-i { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tab.on svg.ui-i { fill: currentColor; --ui-line: 0; }
 svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28px; }
 .ui-num { font-variant-numeric: tabular-nums; }
 
@@ -374,7 +383,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-dots .missed i { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink3) 55%, transparent); }
 .ui-dots .today i { box-shadow: inset 0 0 0 2px var(--dots, var(--accent)); }
 .ui-dots .next i::before, .ui-dots .before i::before, .ui-dots .off i::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--ink3) 45%, transparent); }
-.ui-dots .new i { animation: ui-pop 320ms cubic-bezier(.3, 1.5, .5, 1); }
+.ui-dots .new i { animation: ui-pop var(--m-bouncy); }
 html.ui-still .ui-dots .new i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ui-dots .new i { animation: none; } }
 .ui-mile .ui-pad { text-align: center; }
@@ -495,20 +504,20 @@ html.ui-still .ui-dots .new i { animation: none; }
 .ui-tile.long { font: 400 13px/17px var(--ui-font); }
 .ui-tile.on { box-shadow: inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
 .ui-tile.gone { opacity: 0; transform: scale(.8); pointer-events: none; }
-.ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 360ms var(--ease); }
-.ui-shake { animation: ui-shake 360ms var(--ease); }
-@keyframes ui-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 1s ease-in-out; }
+.ui-shake { animation: ui-shake 1s ease-in-out; }
+@keyframes ui-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.ui-rise { animation: ui-rise var(--t-row) var(--ease) both; }
+.ui-rise { animation: ui-rise var(--m-smooth) both; }
 @media (prefers-reduced-motion: reduce) { .ui-rise, .ui-tile.miss { animation: none; } }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 200ms var(--ease) both; }
-.ui-pane.from-r { animation: ui-pane-r var(--t-row) var(--ease) both; }
-.ui-pane.from-l { animation: ui-pane-l var(--t-row) var(--ease) both; }
+.ui-screen.ui-enter { animation: ui-fade var(--m-smooth) both; }
+.ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
+.ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
@@ -588,11 +597,11 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on { animation: ui-pop 280ms cubic-bezier(.3, 1.5, .5, 1); }
+.ui-chip.on { animation: ui-pop var(--m-bouncy); }
 html.ui-still .ui-chip.on { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
-@keyframes ui-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
-.ui-rolled-up { animation: ui-roll-up 300ms cubic-bezier(.2, .9, .25, 1); }
-.ui-rolled-down { animation: ui-roll-down 300ms cubic-bezier(.2, .9, .25, 1); }
+@keyframes ui-pop { from { transform: scale(.9); } }
+.ui-rolled-up { animation: ui-roll-up var(--m-smooth); }
+.ui-rolled-down { animation: ui-roll-down var(--m-smooth); }
 @keyframes ui-roll-up { from { transform: translateY(35%); opacity: .15; filter: blur(2px); } }
 @keyframes ui-roll-down { from { transform: translateY(-35%); opacity: .15; filter: blur(2px); } }
 .ui-switch { transition: background-color 220ms ease; }

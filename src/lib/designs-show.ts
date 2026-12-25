@@ -1,16 +1,17 @@
 // The finished designs as working apps, for ?designs=1 (screens/Designs.tsx; 25 December 2026). Each is one of kit/plan/designs: the content somebody's
 // app would have, and example things in it, saved as if they had put them in. The photographs are ours to show (public/designs/CREDITS.txt, all CC0).
+import { SHOW_DESIGNS } from '../config';
 import { checkTool, type Tool } from '../recipe/types';
 import { nearestHue } from './make';
 import { needPlans, planMade, savePlan } from './plans';
 import { write } from './store';
 
 type Json = Record<string, unknown>;
-const FILES = import.meta.glob<string>('../../kit/plan/designs/*.json', { query: '?raw', import: 'default' });
-const file = async (name: string): Promise<Json> => JSON.parse(await FILES[`../../kit/plan/designs/${name}.json`]()) as Json;
+const FILES = import.meta.glob<string>(['../../kit/plan/designs/*.json', '../../kit/plan/filled/*.json'], { query: '?raw', import: 'default' });
+const file = async (name: string): Promise<Json> => JSON.parse(await FILES[`../../kit/plan/${SHOW_DESIGNS === 2 ? 'filled' : 'designs'}/${name}.json`]()) as Json;
 
 /** In the order they stand on the screen: the file, and what the look is called there. The last two are looks again with other content. */
-export const SHOWN: readonly (readonly [string, string])[] = [
+const OURS: readonly (readonly [string, string])[] = [
   ['rooms', 'Rooms'],
   ['today', 'Today'],
   ['cards', 'Big photos'],
@@ -19,6 +20,20 @@ export const SHOWN: readonly (readonly [string, string])[] = [
   ['birds', 'Rooms, for birds'],
   ['practice', 'One number, for piano'],
 ];
+/** Ten filled in by the AI on 25 December 2026, each from one line ("my neighbours keep borrowing my tools"): 2 cents and five seconds an app. */
+const FILLED: typeof OURS = [
+  ['tools', 'Borrowed Tools'],
+  ['hives', 'Hive Notes'],
+  ['cleaning', 'Cleaning Rota'],
+  ['eating', 'Places to Eat'],
+  ['allotment', 'Allotment Beds'],
+  ['migraine', 'Migraine Log'],
+  ['dog', 'Dog Care'],
+  ['records', 'Record Shelves'],
+  ['car', 'Car Savings'],
+  ['runs', 'Run Log'],
+];
+export const SHOWN = SHOW_DESIGNS === 2 ? FILLED : OURS;
 export const idOf = (name: string): string => 'lk' + name;
 
 async function photo(name: string): Promise<string> {

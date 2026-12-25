@@ -23,6 +23,10 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The wait begins: the picture, or the sheet, settles to where the page can be cut. It ends: the page grows into the app; the page moves to its place as the sheet goes down | `?wait=1`; `2` | Motion, link above: a spring | `motion` 15.0.3, MIT, bounce 0; 0.47 seconds, read off Paint.ly's film |
 | One of our twelve apps turning into the next on the first screen: cards and buttons lift off, turn over and land | `?land=1`, `3` (`LANDING` off) | Motion's shared layout move (`layoutId`), https://motion.dev/docs/react-layout-animations, code https://github.com/motiondivision/motion | `motion` 15.0.3, MIT. Its boxes, transform, mixing, easing, stagger and player (`calcBoxDelta`, `buildProjectionTransform`, `mixNumber`, `cubicBezier`, `stagger`, `animate`). Ours on top: half a turn in place of its cross-fade, a swing round the middle, the colour, the times. GSAP Flip was not used: its licence bans tools that let people build animations without code, and whether Everything is one is not clear |
 | The line under it, the finger that presses, the soft fade with Reduce Motion | the same | plain fades and moves in CSS; the sleeping cat breathes once (place and size only) | none needed |
+| Something they sent us has arrived: an envelope with our seal folds itself into a paper plane, flies off, and "Sent" lands with our orange full stop | live (`src/pieces/Plane.tsx`) | "Letter turns into paper plane and flies away" by Farfique, https://lottiefiles.com/free-animation/letter-turns-into-paper-plane-and-flies-away-NmNBTibGSk ; player lottie-web, https://github.com/airbnb/lottie-web ; springs from Motion, link above | Lottie Simple License (FL 9.13.21, its text is beside the file in `src/moments/`); lottie-web 5.13.0, light build, MIT; `motion` 15.0.3, MIT. Ours: the colours, the line, the speed, the words |
+| An app is removed: a sheet goes through a shredder, then "Removed" with our orange full stop | 0.94 (`src/pieces/Moment.tsx`) | "Delete Files Loop" by El, https://lottiefiles.com/free-animation/delete-files-loop-smOtlKTRMZ ; player and springs as for the plane | Lottie Simple License; ours: the speed, the words |
+| We can't make that one, or a build that did not finish: a pencil draws one line and stands still | 0.94 (`src/pieces/Moment.tsx`) | "pencil write" by Corbin Scott, https://lottiefiles.com/free-animation/pencil-write-2uiJisiCCo | the same; ours: the colours, the line |
+| A build cut off with no connection | 0.94 (`src/pieces/Moment.tsx`) | "No internet connection" by s. feldner, https://lottiefiles.com/free-animation/no-internet-connection-jWCR3yXdDT | the same; ours: the colours, the line |
 
 ## The phone's plain moves, live
 | Move | What it is |
@@ -44,3 +48,16 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The paywall's phone, and its pages | `PayV.tsx`, `pv-`, `pw-` | Motion, before the paywall is switched on |
 | Six moments with a feel of their own (`?feel=1`) | `feel.css`, `feelb.css`, `feelc.css`, `Back.tsx` | nobody sees them; dropped or redone with Motion |
 | Inside our mini apps: a wave, a flame that sways, stars that twinkle, a number that rolls | `kit/v1/kit.css`, `ui-` | loops of plain place and turn. Looked at once Everything's own screens are done |
+
+## Inside the mini apps: the kit's small movements (25 December 2026)
+
+| What happens | Movement | From |
+|---|---|---|
+| Something arrives, a pane slides, a tab opens, a number changes | Apple's `.smooth` spring, `--m-smooth` | motion 15.0.3 (MIT), https://motion.dev |
+| A tap answers, a thing is ticked | Apple's `.bouncy` spring, `--m-bouncy` | the same |
+| That did not work | headShake | Animate.css 3.7.2 (MIT), https://animate.style |
+| Working | animate-spin | Tailwind CSS 4.3.5 (MIT), https://tailwindcss.com |
+| Loading | its sweep | react-loading-skeleton 3.5.0 (MIT) |
+| The body and its muscles (Workouts) | none | react-native-body-highlighter 3.2.0 (MIT) |
+
+Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`. An iPhone before iOS 17.2 cannot read a written-out spring and gets a plain curve. Still our own, for Julian to judge: the parts of drawings that sway (`ui-sway` and seven more), confetti in four apps, the breathing circle, the wave and two scan lines.

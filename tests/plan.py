@@ -5,6 +5,7 @@
   python3 tests/plan.py --only=sleep,birds  some of the twelve
   python3 tests/plan.py --part=open,laws    some of the parts: sums, open, use, laws, taps, look, bad
   python3 tests/plan.py --set=unseen        the six wishes drawn at random after the format was made (kit/plan/unseen): no "use"
+  python3 tests/plan.py --set=filled        ten that the AI filled in, the same
   python3 tests/plan.py --set=designs       the finished designs, the same four parts (kit/plan/designs)
   python3 tests/plan.py --part=bad --cases=inject   only the hostile ones with this in their name
   python3 tests/plan.py --engine=webkit     in the iPhone's own browser engine instead of Chromium
@@ -31,8 +32,9 @@ SIZES = [(390, 784), (375, 667)]
 PORT = int(os.environ.get('PLAN_PORT', '8814'))
 arg = {a.split('=')[0]: a.split('=', 1)[1] if '=' in a else '1' for a in sys.argv[1:]}
 UNSEEN = arg.get('--set') == 'unseen'
-DESIGNS = arg.get('--set') == 'designs'  # the finished designs (kit/plan/designs, src/lib/designs.ts)
-PLANS = os.path.join(ROOT, 'kit/plan/unseen' if UNSEEN else 'kit/plan/designs' if DESIGNS else 'kit/plan/plans')
+FILLED = arg.get('--set') == 'filled'  # the same designs, with what the AI wrote in them (kit/plan/filled)
+DESIGNS = FILLED or arg.get('--set') == 'designs'  # the finished designs (kit/plan/designs, src/lib/designs.ts)
+PLANS = os.path.join(ROOT, 'kit/plan/unseen' if UNSEEN else 'kit/plan/filled' if FILLED else 'kit/plan/designs' if DESIGNS else 'kit/plan/plans')
 PARTS = arg.get('--part', 'open,laws,taps,look' if UNSEEN or DESIGNS else 'sums,open,use,laws,taps,look,bad').split(',')
 KEYS = arg['--only'].split(',') if '--only' in arg else sorted(f[:-5] for f in os.listdir(PLANS) if f.endswith('.json') and not f.endswith('.demo.json'))
 PICS = arg.get('--pictures')
@@ -68,11 +70,11 @@ def serve(docs):
             p = self.path.split('?')[0]
             if p == '/':
                 body, kind = HOST.encode(), 'text/html; charset=utf-8'
-            elif p.startswith('/doc/') or p.startswith('/fonts/'):
-                f = os.path.join(docs if p.startswith('/doc/') else os.path.join(ROOT, 'public/fonts'), *[x for x in p.split('/')[2:] if x and x != '..'])
+            elif p.startswith(('/doc/', '/fonts/', '/kit3d/')):
+                f = os.path.join(docs if p.startswith('/doc/') else os.path.join(ROOT, 'public', p.split('/')[1]), *[x for x in p.split('/')[2:] if x and x != '..'])
                 if not os.path.isfile(f):
                     return self.send_error(404)
-                body, kind = open(f, 'rb').read(), 'font/woff2' if f.endswith('.woff2') else 'text/plain; charset=utf-8'
+                body, kind = open(f, 'rb').read(), 'font/woff2' if f.endswith('.woff2') else 'image/webp' if f.endswith('.webp') else 'text/plain; charset=utf-8'
             else:
                 return self.send_error(404)
             self.send_response(200)
@@ -91,9 +93,12 @@ def serve(docs):
 
 
 def build(out, *more):
-    env = dict(os.environ, PLAN_ORIGIN=f'http://127.0.0.1:{PORT}', PLAN_SET='unseen' if UNSEEN else 'designs' if DESIGNS else 'plans')
+    env = dict(os.environ, PLAN_ORIGIN=f'http://127.0.0.1:{PORT}', PLAN_SET='unseen' if UNSEEN else 'designs' if DESIGNS else 'plans', **({'PLAN_AT': PLANS} if FILLED else {}))
     subprocess.run(['node', os.path.join(ROOT, 'kit/plan/build.mjs'), out, *more], check=True, cwd=ROOT, env=env)
-    return json.load(open(os.path.join(out, 'report.json')))
+    rep = json.load(open(os.path.join(out, 'report.json')))
+    for w in rep.get('_apart', []):
+        bad('apart', w)
+    return rep
 
 
 class App:
@@ -535,6 +540,9 @@ MEANT = {('today', 'title_top'), ('today', 'title_size'),  # its first page is o
          ('shelf', 'title_top')}  # the button stands above the title on the first page (Libby)
 
 
+OF = {k: json.load(open(os.path.join(PLANS, k + '.json')))['design'] for k in KEYS} if DESIGNS else {}  # which design each one is
+
+
 def part_laws(b, rep):
     found = {}
     looked = 0
@@ -569,12 +577,13 @@ def part_laws(b, rep):
                         for w in a.js("()=>[...document.querySelectorAll('.ui-screen:not([hidden]) .dg-cd')].filter(c=>{const t=c.querySelector('em'),n=c.querySelector('.dg-cw b');return t&&n&&t.offsetWidth&&n.getBoundingClientRect().top<t.getBoundingClientRect().bottom}).map(c=>c.innerText.slice(0,40))") if DESIGNS else []:
                             found.setdefault((k, 'name_over_tag', w), ('A long name runs over the tag above it', f'{end or "empty"} {size[0]}x{size[1]} {s} {where}'))
                         for f in a.js('()=>window.__check(null)'):
-                            if not f['law'].startswith('fussy:'):
+                            two = f['law'] == 'lone_word' and len(f['at'].split()) == 2  # a name of two words on two lines: there is no other way to set it
+                            if not f['law'].startswith('fussy:') and not two:
                                 found.setdefault((k, f['law'], f['at']), (f['say'], f'{end or "empty"} {size[0]}x{size[1]} {s} {where}'))
                 if len(tabs) > 1:
                     r = a.js('([t,n])=>sameJudge(t,n)', [tabs, STYLES])
                     for f in r['faults']:
-                        if DESIGNS and (k, f['law']) in MEANT:
+                        if DESIGNS and (OF.get(k, k), f['law']) in MEANT:
                             continue
                         found.setdefault((k, f['law'], f['at']), (f['say'] + (' ' + json.dumps(r['list']) if f['law'] == 'text_styles' else ''), f'{end or "empty"} {size[0]}x{size[1]}'))
                 a.close()

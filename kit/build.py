@@ -40,6 +40,8 @@ def build(src: str, demo: bool = False, version: str = 'v1', plain: bool = False
         mjs = open(os.path.join(here, version, 'vendor', 'matter-0.20.0.min.js'), encoding='utf-8').read()
         gjs = open(os.path.join(here, version, 'game.js'), encoding='utf-8').read()
         extra += '\n<script data-kit-game>\n' + mjs + '\n' + gjs + '\n</script>'
+    if re.search(r'\bUI\.body\b', src):  # the body map's shapes, as src/lib/kit.ts writes them in
+        extra += '\n<script data-kit-body>\n' + open(os.path.join(here, version, 'body.js'), encoding='utf-8').read() + '\n</script>'
     out = src.replace('<!--KIT-->', '<style data-kit>\n' + css + '\n</style>\n<script data-kit>\n' + js + '\n</script>' + extra, 1)
     if demo:
         out = re.sub(r'<html([^>]*)>', lambda m: '<html' + m.group(1) + ' data-demo="1">', out, count=1)

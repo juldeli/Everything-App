@@ -108,6 +108,7 @@ jobs:
           timeout --kill-after=20 1500 bash tests/part.sh "$PART" > "said/$PART.txt" 2>&1 && echo passed > "said/$PART.how" || echo "did NOT pass" > "said/$PART.how"
           echo "$((SECONDS - t)) seconds" >> "said/$PART.how"
           cp tests/apps-pass.json "said/$PART.pass.json"
+          grep -hE "FAULT|did not|stopped:" "said/$PART.txt" | head -20 || true
           tail -c 6000 "said/$PART.txt"
           grep -q '^passed' "said/$PART.how"
       - uses: actions/upload-artifact@v5

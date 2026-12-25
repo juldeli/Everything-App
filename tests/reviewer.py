@@ -732,9 +732,9 @@ def walk3(w):
     w.stop('refused')
     w.must('licence' in w.text(), 'a refusal does not say why')
 
-    w.tap('Tell us', 900)
+    w.tap('Tell us', 2700)
     w.stop('tell-us')
-    w.tap('Close', 600)
+    w.page.wait_for_selector('.pn', state='detached', timeout=8000)
     w.tap(row('R1')['tap'], 2600)
     w.stop('the-safe-version')
     w.must(w.page.locator('.jn-look').count() > 0, 'the safe version does not start')

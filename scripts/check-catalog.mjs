@@ -1405,6 +1405,23 @@ try {
     if (planSteps(T).length < 5) bad(`the wait has only ${planSteps(T).length} things to say`);
   }
 
+  /* ---- the review before 0.94 (25 December 2026) ---- */
+  {
+    const { factOf } = await server.ssrLoadModule('/src/lib/fact.ts');
+    const { isOver } = await server.ssrLoadModule('/src/lib/alerts.ts');
+    const at = new Date(2026, 11, 25, 12).getTime();
+    const says = (over) => factOf('pregnancy', { 'pregnancy:v1': { due: '2027-04-13', over } }, at);
+    if (!/days to go/.test(says(null))) problems.add(`pregnancy: its card should count the days, and says "${says(null)}"`);
+    if (says('2026-12-20')) problems.add(`pregnancy: no longer pregnant, and its card still says "${says('2026-12-20')}"`);
+    const ends = { 'x:v1': { over: '2026-12-31' } };
+    const page = (id) => readFileSync(join(root, `kit/models/${id}.html`), 'utf8');
+    if (isOver(page('todo'), ends)) problems.add('another app that keeps a day called "over" would lose its daily reminder');
+    if (!isOver(page('pregnancy'), ends)) problems.add('"no longer pregnant" would keep its daily reminder');
+    // Two muscles that share a shape on the map: the one trained last colours it.
+    const w = page('workouts');
+    if (!w.includes('heat[m] = 1 - rec[m] / 1e4')) problems.add('workouts: the map of how long ago can show a rested muscle over one trained today (upper back and lats share a shape)');
+  }
+
   /* ---- buying (22 December 2026; rows 6.1 to 6.6 of tests/launch.md). The screens themselves are in tests/pay.py. ---- */
   {
     const read = (f) => readFileSync(join(root, f), 'utf8');

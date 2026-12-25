@@ -76,6 +76,7 @@ ios/**                         quick selftest native links escape consent
 kit/games/**                   quick game laws
 tests/games/kit-*.html           quick play
 tests/looks-kit/**               quick sheet_cover
+public/kit3d/**                 quick plan sealed
 kit/plan/**                    quick plan planflow
 public/designs/**              quick plan
 src/lib/{designs,designs-show}.ts  quick plan
@@ -99,6 +100,11 @@ src/pieces/AskPics.tsx         quick @build
 src/pieces/Travel.tsx          quick @build
 src/lib/travel-run.js          quick @build
 src/pieces/Making.tsx          quick @build testers
+src/lib/post.ts                quick sheets reviewer privacy2
+src/pieces/Plane.tsx           quick sheets
+src/moments/                  quick sheets
+src/plane.css                  quick sheets
+src/plane.css                  quick sheets
 src/making.css                 quick @build
 src/lib/ours.ts                quick askpics
 src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready

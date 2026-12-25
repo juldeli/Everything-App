@@ -2,11 +2,11 @@
  "design": "rooms",
  "name": "Plants at Home",
  "short": "Every plant, room by room",
- "title": "My plants",
+ "title": "Plants at home",
  "one": "plant",
  "many": "plants",
  "icon": "potted-plant",
- "colour": "grass",
+ "colour": "orange",
  "hint": "Monstera, for one",
  "place": {
   "label": "Room",

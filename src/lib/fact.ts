@@ -111,6 +111,7 @@ const FACTS: Record<ModelId, (s: Obj, t: number, d: string) => string> = {
     return n ? n + ' done today' : '';
   },
   pregnancy: (s, _t, d) => {
+    if (str(s.over)) return ''; // "I'm no longer pregnant" keeps the due date, and nothing may count down to it
     const due = str(s.due);
     const left = /^\d{4}-\d\d-\d\d$/.test(due) ? daysTo(d, due) : 0;
     return left > 0 && left < 281 ? some(left, 'day') + ' to go' : '';

@@ -177,7 +177,7 @@ def p_wide(b):
         is_(where + ', the open app', side('.ap-frame')[0::2], [0, W])
         w.page.locator('.ap-hb button').nth(-2).click()
         w.page.wait_for_selector('.k-sheet')
-        w.wait(450)
+        w.page.wait_for_function("() => { const r = document.querySelector('.k-sheet').getBoundingClientRect(), at = r.top + ',' + r.height; window.__same = window.__at === at ? (window.__same || 0) + 1 : 0; window.__at = at; return window.__same > 5 && !document.querySelector('.k-sheet').getAnimations().some((a) => a.playState === 'running' || a.pending); }", polling=50, timeout=9000)  # it stands still: a fixed 450 ms once measured it on its way in a slow cloud, and on 25 December WebKit held the first frame of the move, 40 px low, for 300 ms
         s = side('.k-sheet')
         if W >= 600:
             if s[2] != 540 or abs(s[0] * 2 + s[2] - W) > 2 or abs(s[1] * 2 + s[3] - H) > 3: fault(where, f'the sheet is at {s}, not 540 wide in the middle')

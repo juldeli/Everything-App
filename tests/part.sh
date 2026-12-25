@@ -20,7 +20,7 @@ export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
 ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen game play menus askpics ends testers uncover)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics ends testers uncover-{1..2}-2)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan-{1..2}-2 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics ends testers uncover-{1..2}-2)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -115,7 +115,11 @@ case "$name" in
   pay) built; phone; PORT=8911 python3 tests/pay.py ;;
   # Apps made from descriptions (DESIGN in src/config.ts): the code that draws them by itself, then from the wish to the open app and
   # everything after, in the web build and in the iPhone app built to make apps that way.
-  plan) built; python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad && python3 tests/plan.py --set=designs && python3 tests/designs.py ;;
+  plan)
+    known whole 1-2 2-2; built
+    { [ "$share" = 2-2 ] || python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad; } &&
+      { [ "$share" = 1-2 ] || { python3 tests/plan.py --set=designs && python3 tests/plan.py --set=filled --part=open,laws,taps && python3 tests/designs.py; }; }
+    ;;
   planflow)
     known whole 1-2 2-2; built
     [ -f "$IOS-plan/index.html" ] || VITE_NATIVE=1 VITE_DESIGN=plan npx vite build --logLevel warn --outDir "$IOS-plan" --emptyOutDir

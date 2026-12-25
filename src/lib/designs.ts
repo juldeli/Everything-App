@@ -38,12 +38,31 @@ const COLOURS = art.colours as Record<string, string[][]>;
 const ICONS = art.icons as Record<string, string[]>;
 export const DESIGN_ICONS = Object.keys(ICONS);
 export const DESIGN_COLOURS = Object.keys(COLOURS);
-const FONT: Record<DesignId, string> = { rooms: 'system', today: 'system', cards: 'familjen', shelf: 'sourceserif', number: 'system' };
+const FONT: Record<DesignId, string> = { rooms: 'system', today: 'system', cards: 'familjen', shelf: 'system', number: 'system' };
+
+/**
+ * Nobody may mistake one of these for the app it follows (25 December 2026, Apple 4.1 and 5.2.1): the order of work and the sizes are followed, never the
+ * look. Each design has colours it may never have and headings it may never say, because its model has them. One of them asked for: the
+ * first of `instead`, and the plain name of what is kept.
+ */
+const APART: Record<DesignId, { barred: string[]; words: RegExp; instead: string }> = {
+  rooms: { barred: ['green', 'grass', 'jade', 'teal'], words: /^(my plants|sites)$/i, instead: 'orange' },
+  today: { barred: ['green', 'grass', 'jade', 'teal'], words: /^(my plants|sites)$/i, instead: 'orange' },
+  shelf: { barred: ['teal', 'cyan', 'jade', 'crimson'], words: /^(shelf|loans|holds|recent loans)$/i, instead: 'plum' },
+  cards: { barred: ['crimson'], words: /^(my )?trips$/i, instead: 'orange' },
+  number: { barred: ['crimson', 'tomato'], words: /^(net worth|summary)$/i, instead: 'indigo' },
+};
 
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 /** Words that go into a field's own line, where | : { } and quotes mean something. */
-const plain = (v: unknown, max: number): string => C.tidy(typeof v === 'string' ? v.replace(/[|:{}'"=]/g, ' ') : '', max);
+const plain = (v: unknown, max: number): string => {
+  const s: string = C.tidy(typeof v === 'string' ? v.replace(/[|:{}'"=]/g, ' ') : '', 200);
+  if (s.length <= max) return s;
+  // Too long is cut after a whole word, never inside one ("Nails and groo", 25 December 2026).
+  const cut = s.slice(0, max + 1).replace(/\s+\S*$/, '').replace(/\s+(?:and|or|the|a|an|of|to|for|with|in|on)$/i, '');
+  return cut.length <= max ? cut : s.slice(0, max);
+};
 
 export const isDesign = (d: Json): boolean => d.design !== undefined;
 
@@ -83,7 +102,8 @@ export function fill(d: Json): { d: Json; design: Design } {
   if (id !== 'shelf') jobs.forEach((j, i) => (has[`every${i + 1}`] = `${j.do} every: num days 1..365 is ${j.every}`));
   Object.assign(has, more);
 
-  const title = plain(d.title, 26) || C.capital(many);
+  const said = plain(d.title, 26);
+  const title = said && !APART[id].words.test(said) ? said : `All ${many}`;
   const part = (x: string): Json => ({ design: x });
   const add = { add: 'things', label: C.capital(`add ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`) };
   let keep: Json;
@@ -147,7 +167,8 @@ export function fill(d: Json): { d: Json; design: Design } {
     tabs = id === 'cards' ? [] : [...(jobs.length ? [['today', 'house'] as [string, string]] : []), ['all', main], ...(jobs.length || seen ? [['month', jobs.length ? 'calendar-blank' : 'chart-bar'] as [string, string]] : [])];
     used.push('house', 'calendar-blank', 'chart-bar', 'map-pin', ...jobs.map((j) => j.icon));
   }
-  const colour = typeof d.colour === 'string' && C.own(COLOURS, d.colour) ? d.colour : 'blue';
+  const asked = typeof d.colour === 'string' && C.own(COLOURS, d.colour) ? d.colour : 'blue';
+  const colour = APART[id].barred.includes(asked) ? APART[id].instead : asked;
   const design: Design = {
     id,
     colour,
@@ -157,7 +178,7 @@ export function fill(d: Json): { d: Json; design: Design } {
     views: [place ? C.capital(isObj(d.place) ? plain(d.place.many, 14) || C.manyOf(place.toLowerCase()) : '') : '', C.capital(many), 'Pictures'],
     place,
     ...(number ? { number } : {}),
-    words: { one, many, title, lend: word('lend', `Lend ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`), out: word('out', 'With friends'), late: word('late', 'Late'), people: C.capital(word('people', 'friends')), returned: word('returned', 'Returned'), longest: word('longest', 'Out longest'), home: word('home', 'It is home again'), ask: word('ask', `Can I have {thing} back?`, 60), empty: word('empty', id === 'shelf' ? 'Nothing is out' : `No ${many} yet`), hint: word('first', id === 'shelf' ? `Every ${one} is at home.` : `Add the first one, with a photo if you like.`, 60), on: seen, ahead: ahead ? '1' : '' },
+    words: { one, many, title, lend: word('lend', `Lend ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one}`), out: word('out', `With ${word('people', 'friends').toLowerCase()}`), late: word('late', 'Late'), people: C.capital(word('people', 'friends')), returned: word('returned', 'Returned'), longest: word('longest', 'Out longest'), home: word('home', 'It is home again'), ask: word('ask', `Can I have {thing} back?`, 60), empty: word('empty', id === 'shelf' ? 'Nothing is out' : `No ${many} yet`), hint: word('first', id === 'shelf' ? `Every ${one} is at home.` : `Add the first one, with a photo if you like.`, 60), on: seen, ahead: ahead ? '1' : '' },
     icons: Object.fromEntries([...new Set(used)].map((n) => [n, ICONS[n]])),
   };
   const [a, g] = COLOURS[colour];

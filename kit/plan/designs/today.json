@@ -2,11 +2,11 @@
  "design": "today",
  "name": "Plant Care",
  "short": "What needs you today",
- "title": "My plants",
+ "title": "Plants at home",
  "one": "plant",
  "many": "plants",
  "icon": "potted-plant",
- "colour": "grass",
+ "colour": "orange",
  "hint": "Monstera, for one",
  "place": {
   "label": "Room",

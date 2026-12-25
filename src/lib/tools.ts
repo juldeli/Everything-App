@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { read, remove, useStore, write } from './store';
 import { type Hue, type Tool, checkTool } from '../recipe/types';
-import { reminderOf, setReminder } from './native';
+import { alertsSet, reminderOf, setReminder } from './native';
 import { APP_LINKS } from '../config';
 
 const NONE: Tool[] = [];
@@ -62,6 +62,7 @@ const BESIDE = ['app', 'app-prev', 'app-past', 'app-plan', 'app-plan-prev', 'app
 
 export function removeTool(id: string): void {
   if (reminderOf(id)) void setReminder({ id, name: '' }, null); // however it is removed, its daily reminder stops
+  void alertsSet({ id, name: '' }, []);
   write('tools', getTools().filter((t) => t.id !== id));
   remove('d:' + id);
   for (const k of BESIDE) remove(k + ':' + id);

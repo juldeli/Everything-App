@@ -18,11 +18,11 @@ problems = []
 # What is measured, on a phone 390 wide: the part, then its width, height, corner and the size of its words; None is not held.
 # Rooms and Today: Planta. Big photos: Hotels.com. Shelf: Libby. One number: Rocket Money (sizes: docs/notes/making-apps.md, "The finished designs").
 SIZES = {
-    'rooms': [('.dg-m', 336, None, None, None), ('.dg-seg', None, None, None, None), ('.ui-fab', 54, 54, 27, None)],
+    'rooms': [('.dg-m', 336, None, None, None), ('.dg-seg', 336, 44, 22, None), ('.ui-fab', 44, 44, 22, None)],
     'today': [('.dg-hero', 390, 160, None, None), ('.dg-card', 358, None, 24, None), ('.dg-h1', None, None, None, 28)],
     'cards': [('.dg-cd', 346, None, None, None)],
-    'shelf': [('.dg-act', None, 36, 18, 15), ('.dg-h1', None, None, None, 34)],
-    'number': [('.dg-big', 356, None, 24, None), ('.dg-n strong', None, None, None, 34), ('.dg-ch', None, 91, None, None), ('.dg-rg', 324, 50, 25, None), ('.dg-wd', 38, 38, 19, None)],
+    'shelf': [('.dg-act', None, 36, 18, 15), ('.dg-h1', None, None, None, 33)],
+    'number': [('.dg-big', 356, None, 24, None), ('.dg-n strong', None, None, None, 34), ('.dg-ch', None, 91, None, None), ('.dg-rg', 324, 44, None, None), ('.dg-wd', 38, 38, 19, None)],
 }
 
 

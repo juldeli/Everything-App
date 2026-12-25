@@ -298,8 +298,8 @@ html.ui-still .sv-conf i { animation: none !important; top: var(--y, 20%); }
 .sv-open .big { font: 800 52px/1.1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .sv-open p { margin: 2px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 @media (prefers-reduced-motion: no-preference) {
-  .sv-open .flap { transform-box: fill-box; transform-origin: 50% 100%; animation: sv-flap .5s var(--ease) both .15s; }
-  .sv-open .slip { animation: sv-slip .5s var(--ease) both .45s; }
+  .sv-open .flap { transform-box: fill-box; transform-origin: 50% 100%; animation: sv-flap var(--m-smooth) both .15s; }
+  .sv-open .slip { animation: sv-slip var(--m-smooth) both .45s; }
   @keyframes sv-flap { from { transform: scaleY(-1); } }
   @keyframes sv-slip { from { transform: translateY(26px); opacity: 0; } }
 }

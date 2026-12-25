@@ -95,7 +95,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-wtop p { margin: 5px 0 0; font: 400 14px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .wo-bar { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
 .wo-bar .pl { transform-box: fill-box; transform-origin: center; }
-.wo-bar .pl.new { animation: wo-plate 520ms cubic-bezier(.2, .9, .3, 1.2) both; }
+.wo-bar .pl.new { animation: wo-plate var(--m-bouncy) both; }
 @keyframes wo-plate { from { transform: scaleY(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 .wo-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 12px; }
 .wo-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -191,15 +191,15 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-num::placeholder { color: var(--ink3); font-weight: 500; }
 .wo-num:focus { background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
 .wo-sr.done .wo-num { background: transparent; }
-.wo-num.shake { animation: wo-shake 320ms ease-out; box-shadow: 0 0 0 2px var(--bad); }
-@keyframes wo-shake { 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+.wo-num.shake { animation: wo-shake 1s ease-in-out; box-shadow: 0 0 0 2px var(--bad); }
+@keyframes wo-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 .wo-chkc { position: relative; justify-self: center; }
 .wo-chk { width: 38px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); color: var(--ink3); transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .wo-chk svg.ui-i { width: 20px; height: 20px; stroke-width: 2.6; }
 .wo-chk:active { transform: scale(.88); transition-duration: 60ms; }
 .wo-sr.done .wo-chk { background: var(--done); color: #fff; }
-.wo-sr.pop .wo-chk { animation: wo-pop 360ms cubic-bezier(.2, .9, .3, 1.3); }
-@keyframes wo-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.1); } 100% { transform: none; } }
+.wo-sr.pop .wo-chk { animation: wo-pop var(--m-bouncy); }
+@keyframes wo-pop { from { transform: scale(.9); } }
 .wo-prb { position: absolute; top: -6px; right: -7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #fff; box-shadow: 0 0 0 2px var(--done-soft); pointer-events: none; }
 .wo-prb svg.ui-i { width: 12px; height: 12px; stroke-width: 2.6; }
 .wo-addset { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% - 2 * var(--side)); height: 36px; margin: 8px var(--side) 0; border-radius: 9px; background: var(--fill); font: 600 15px/20px var(--ui-font); color: var(--ink); }
@@ -216,11 +216,11 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-rest .adj { height: 38px; min-width: 46px; padding: 0 8px; border-radius: 11px; background: color-mix(in srgb, var(--bg) 14%, transparent); color: inherit; font: 600 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
 .wo-rest .adj.skip { background: var(--accent); color: var(--accent-ink); padding: 0 12px; }
 .wo-rest .adj:active { opacity: .7; }
-.wo-rest.ding { animation: wo-ding 700ms ease-out; }
-@keyframes wo-ding { 25% { transform: scale(1.03); } 50% { transform: none; } 75% { transform: scale(1.02); } }
+.wo-rest.ding { animation: wo-ding var(--m-bouncy); }
+@keyframes wo-ding { from { transform: scale(.9); } }
 
 /* the bar that brings a workout back */
-.wo-mini { position: absolute; left: 10px; right: 10px; bottom: calc(64px + var(--safe-bottom)); z-index: 7; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; border-radius: 16px; background: var(--surface); text-align: left; box-shadow: 0 8px 26px rgba(0, 0, 0, .14), 0 0 0 .5px var(--line); animation: wo-up var(--t-screen) var(--ease-sheet) both; }
+.wo-mini { position: absolute; left: 10px; right: 10px; bottom: calc(64px + var(--safe-bottom)); z-index: 7; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; border-radius: 16px; background: var(--surface); text-align: left; box-shadow: 0 8px 26px rgba(0, 0, 0, .14), 0 0 0 .5px var(--line); animation: wo-up var(--m-smooth) both; }
 .wo-mini[hidden] { display: none; }
 @keyframes wo-up { from { transform: translateY(30px); opacity: 0; } }
 .wo-mini .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--done); box-shadow: 0 0 0 4px var(--done-soft); }
@@ -353,7 +353,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-mlist { display: grid; gap: 12px; padding: 18px var(--side) 0; }
 .wo-mrow { display: grid; grid-template-columns: 96px 1fr 76px; align-items: center; gap: 12px; font: 500 15px/20px var(--ui-font); }
 .wo-mrow i { display: block; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
-.wo-mrow i span { display: block; height: 100%; border-radius: 4px; background: var(--wo-lit); transform-origin: left; animation: wo-grow 520ms var(--ease) both; }
+.wo-mrow i span { display: block; height: 100%; border-radius: 4px; background: var(--wo-lit); transform-origin: left; animation: wo-grow var(--m-smooth) both; }
 @keyframes wo-grow { from { transform: scaleX(0); } }
 .wo-mrow em { font-style: normal; text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wo-lifts { display: grid; gap: 10px; padding: 0 var(--side); }
@@ -948,55 +948,19 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? d + ' days ago' : d < 14 ? 'Last week' : d < 60 ? Math.floor(d / 7) + ' weeks ago' : nice(t, { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
-  /* ---------- the body map (our own drawing): front and back, each muscle a shape that can be lit ---------- */
-  // Shapes are drawn on the left half of the picture (x < 60) and mirrored. viewBox 0 0 120 252.
-  var HEAD = '<ellipse cx="60" cy="19" rx="10.5" ry="13"/>', HAND = 'M18.6 136.5c-2.4 1.6-3.5 4.6-3 7.6.5 3.1 2.2 6 4.6 7.4 1.8 1 3.4.1 3.6-2 .3-3.2.1-6.6-.4-9.6-.4-2.1-2.1-4.6-4.8-3.4z', FOOT = 'M46.4 239h7.4c.9 2.6 1.3 5.4.9 8.2-.2 1.3-1.2 2.3-2.5 2.3h-6.6c-1.7 0-2.6-1.6-1.9-3.1 1.1-2.4 2-4.9 2.7-7.4z';
-  var FOREARM = 'M24.2 98.4c-3.3 9.7-5.1 20.1-5.1 30.4 1.9 1 4.1 1.1 6 .4 2.9-9.6 5.2-19.4 7-29.3-2.6-1.6-5.3-2.1-7.9-1.5z';
-  var BODY = {
-    front: {
-      base: [HEAD, '<path d="M53.5 30.5h13l1 9.5h-15z"/>', 'M54.6 41.4h10.8l-.5 5.2h-9.8z', HAND, FOOT, 'M44.9 186.6c2.6-1.1 6.3-1.2 8.9 0 .6 1.5.6 3.2-.2 4.6-2.7 1-5.8 1-8.5 0-.7-1.4-.8-3.1-.2-4.6z', 'M52.2 122.5c2.8 1.6 5.4 2.8 7.8 3.6v12.3c-2.7-.4-5.4-1.9-7.4-4-1.3-3.7-1.4-7.9-.4-11.9z'],
-      m: {
-        traps: ['M53.4 40.6c-3.2 2.9-7.5 4.6-12.9 5.6 4.1 1.4 8.6 1.6 13 .9z'],
-        shoulders: ['M39.4 47.6c-6.7-.4-11.8 3.3-13.3 9.6-.8 3.6-.6 7.7.6 11.4 3.4-4.4 7.4-8.2 12.1-11.2 1.2-3.2 1.4-6.6.6-9.8z'],
-        chest: ['M43.1 48.9c5-1.3 10.3-1.6 15.5-1.1.6 7.5.6 15.2-.1 22.6-5.6 3-11.8 3.6-17 .8-1.7-7.4-1.1-15.4 1.6-22.3z'],
-        biceps: ['M27.7 72.8c-2.5 6.6-3.6 14-3 21.1 2.8 1.5 6.1 1.3 8.7-.7 2.4-7.3 3.5-15 3.1-22.7-3.1-.4-6.2.4-8.8 2.3z'],
-        forearms: [FOREARM],
-        abs: ['M51.4 77.3h7.4v11.1h-7.4c-.6-3.7-.6-7.4 0-11.1z', 'M51.2 90.6h7.6v11.4h-7.6c-.5-3.8-.5-7.6 0-11.4z', 'M51.4 104.2h7.4v15.2c-2.7-.6-5.2-1.7-7.1-3.3-.7-3.9-.8-7.9-.3-11.9z'],
-        obliques: ['M42.4 75.1c2.6 2 5.1 4.3 7.3 6.8.4 11.4.4 22.8-.2 34.2-3.6-2.3-6.3-5.9-7.3-10.1-1.4-10.2-1.4-20.6.2-30.9z'],
-        quads: ['M40 126.4c6.3.6 12.5 3.7 17.9 9.4.5 15.8-1.1 31.7-4.8 47.1-3 .9-6.2.9-9.2 0-4.3-18.7-5.7-38-3.9-56.5z'],
-        calves: ['M44.4 194.2c2.9 1 6 1.1 8.9.3 1.5 13.6 1.2 27.4-.9 40.9-1.7.6-3.6.6-5.3 0-3-13.6-3.9-27.5-2.7-41.2z']
-      }
-    },
-    back: {
-      base: [HEAD, '<path d="M53.5 30.5h13l1 7h-15z"/>', HAND, FOOT, 'M44.6 186.4c2.8-.6 6.4-.6 9.2 0 .4 1.3.4 2.7-.1 4-3 .6-6.1.6-9 0-.5-1.3-.5-2.7-.1-4z'],
-      m: {
-        traps: ['M60 37.8v44.6c-2.2-8.5-5.8-16.4-10.8-23.1-3-3.9-6.5-7.3-10.4-10.2 7.8-2.4 15-6.3 21.2-11.3z'],
-        shoulders: ['M38.9 47.4c-6.6-.3-11.5 3.4-12.9 9.6-.8 3.6-.6 7.6.5 11.3 3.3-4.3 7.2-8 11.8-11 1.3-3.2 1.5-6.7.6-9.9z'],
-        upper_back: ['M41.8 52.3c3.5 2.5 6.6 5.6 9 9.2-2.2 4.4-5.8 7.6-10.1 9.3-1.6-6.1-1.3-12.6 1.1-18.5z'],
-        lats: ['M40.6 74.2c4.5-.8 8.9-3.4 12.1-7.2 2.4 6.3 4.5 12.8 5.9 19.5v15.1c-5.1 2.4-9.7 5.9-13.4 10.2-3.6-12.1-5.2-24.8-4.6-37.6z'],
-        lower_back: ['M51.9 106.1c2.2-1.4 4.4-2.4 6.7-3.1v20.8c-2.9-.5-5.6-1.6-7.8-3.3-.6-4.8-.2-9.6 1.1-14.4z'],
-        triceps: ['M27.9 72.6c-2.6 6.6-3.7 14.1-3.1 21.2 2.8 1.6 6.1 1.4 8.8-.6 2.4-7.4 3.5-15.1 3.1-22.9-3.1-.4-6.2.4-8.8 2.3z'],
-        forearms: [FOREARM],
-        glutes: ['M41.1 123.8c5.8-1.9 12-1.4 17.5 1.3v21.3c-5.6 3.1-12.4 3.4-18.2.9-2.8-7.4-2.6-16 .7-23.5z'],
-        hamstrings: ['M40.3 151.6c5.6 2.1 11.6 2.3 17.3.6.5 10.4-.8 20.8-4 30.7-3 .9-6.2.9-9.2 0-3.4-10.2-4.8-20.8-4.1-31.3z'],
-        calves: ['M44.2 193.6c3-.5 6.2-.5 9.2 0 3 8 3.6 16.6 1.6 24.9-.8 3.3-2.7 6.3-5.2 8.6-1.9-1.7-3.3-3.8-4.2-6.1-3-8.8-3.5-18.4-1.4-27.4z']
-      }
-    }
-  };
+  /* ---------- the body map: front and back, each muscle a shape that can be lit ---------- */
+  // The body and its muscles: react-native-body-highlighter 3.2.0, MIT, (c) 2022 ELABBASSI Hicham (its whole licence: kit/models/LICENSE-body.txt), instead of
+  // the one we drew ourselves (25 December 2026). It has one shape for the upper back, so the upper back and the lats light up the same one.
+  var BODY = UI.body; // the shapes themselves: kit/v1/body.js
+  var ZONES = {"shoulders": ["deltoids"], "chest": ["chest"], "biceps": ["biceps"], "forearms": ["forearm"], "abs": ["abs"], "obliques": ["obliques"], "quads": ["quadriceps"], "calves": ["calves", "tibialis"], "traps": ["trapezius"], "upper_back": ["upper-back"], "lats": ["upper-back"], "lower_back": ["lower-back"], "triceps": ["triceps"], "glutes": ["gluteal"], "hamstrings": ["hamstring"]};
   // heat: { muscle: 0..1 }; a muscle with no heat stays in the quiet fill
   function bodySvg(side, heat, lbl, tint) {
     heat = heat || {};
-    var B = BODY[side], parts = '', lit = '';
-    var shape = function (d) { return d.charAt(0) === '<' ? d : '<path d="' + d + '"/>'; };
-    B.base.forEach(function (d) { parts += shape(d); });
-    Object.keys(B.m).forEach(function (k) { B.m[k].forEach(function (d) { parts += shape(d); }); });
-    Object.keys(B.m).forEach(function (k) {
-      var h = +heat[k] || 0; if (h <= 0) return;
-      var a = Math.round((0.3 + 0.7 * Math.min(1, h)) * 100) / 100;
-      B.m[k].forEach(function (d) { lit += shape(d).replace(/^<(\w+)/, '<$1 style="fill:' + (tint ? tint(k) : 'var(--wo-lit)') + ';opacity:' + a + '"'); });
-    });
-    var half = '<g class="wo-body-base">' + parts + '</g>' + lit;
-    return '<svg class="wo-body" viewBox="0 0 120 252" role="img" aria-label="' + esc(lbl || (side === 'front' ? 'Front' : 'Back')) + '">' + half + '<g transform="translate(120 0) scale(-1 1)">' + half + '</g></svg>';
+    var B = BODY[side === 'front' ? 'bodyFront' : 'bodyBack'], M = ZONES, by = {};
+    Object.keys(M).forEach(function (k) { M[k].forEach(function (z) { if ((+heat[k] || 0) >= ((by[z] || [0])[0])) by[z] = [+heat[k] || 0, k]; }); });
+    return '<svg class="wo-body" viewBox="' + (side === 'front' ? '30 85 664 1265' : '754 85 664 1265') + '" role="img" aria-label="' + esc(lbl || (side === 'front' ? 'Front' : 'Back')) + '"><g class="wo-body-base">' + B.map(function (p) {
+      var h = by[p[0]] || [0], a = Math.round((0.3 + 0.7 * Math.min(1, h[0])) * 100) / 100;
+      return p[1].map(function (q) { return '<path d="' + q + '"/>' + (h[0] > 0 ? '<path d="' + q + '" style="fill:' + (tint ? tint(h[1]) : 'var(--wo-lit)') + ';opacity:' + a + '"/>' : ''); }).join(''); }).join('') + '</g></svg>';
   }
   var sideOf = { traps: 'b', shoulders: 'fb', chest: 'f', biceps: 'f', forearms: 'fb', abs: 'f', obliques: 'f', quads: 'f', calves: 'fb', upper_back: 'b', lats: 'b', lower_back: 'b', triceps: 'b', glutes: 'b', hamstrings: 'b' };
   function mapsFor(heat, cls) {
@@ -1428,7 +1392,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       if ((s[f] == null || s[f] === '') && inp.getAttribute('data-ph')) { inp.value = inp.getAttribute('data-ph'); s[f] = readField(f, inp.value); }
     });
     var miss = needs[x.k].filter(function (f) { return f === 'kg' ? s.kg == null : !(s[f] > 0); });
-    if (miss.length) { var inp = row && row.querySelector('[data-f="' + miss[0] + '"]'); if (inp) { inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); setTimeout(function () { inp.classList.remove('shake'); }, 400); } return; }
+    if (miss.length) { var inp = row && row.querySelector('[data-f="' + miss[0] + '"]'); if (inp) { inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); setTimeout(function () { inp.classList.remove('shake'); }, 520); } return; }
     s.done = true;
     // a record? only once there's history to beat
     delete s.pr;
@@ -1450,7 +1414,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     row.querySelector('.wo-chk').setAttribute('aria-pressed', s.done ? 'true' : 'false');
     var c = row.querySelector('.wo-chkc'), pb = c.querySelector('.wo-prb'); if (pb) pb.remove();
     if (s.done && s.pr && s.pr.length) c.insertAdjacentHTML('beforeend', '<i class="wo-prb">' + icon('medal') + '</i>');
-    if (pop && s.done) { row.classList.remove('pop'); void row.offsetWidth; row.classList.add('pop'); setTimeout(function () { row.classList.remove('pop'); }, 420); }
+    if (pop && s.done) { row.classList.remove('pop'); void row.offsetWidth; row.classList.add('pop'); setTimeout(function () { row.classList.remove('pop'); }, 900); }
   }
   function liveStats() {
     var A = S.active; if (!A) return;
@@ -1674,7 +1638,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
   $('#nx-save').onclick = function () {
     var name = (NX.name || '').trim().slice(0, 40);
-    if (!name) { var n = $('#nx-name'); n.focus(); n.classList.add('shake'); setTimeout(function () { n.classList.remove('shake'); }, 400); return; }
+    if (!name) { var n = $('#nx-name'); n.focus(); n.classList.add('shake'); setTimeout(function () { n.classList.remove('shake'); }, 520); return; }
     var clash = allEx().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase() && x.id !== NX.id; })[0];
     if (clash) { UI.toast('There\'s already one called that'); return; }
     var done = NX._done, x = { id: NX.id, name: name, eq: NX.eq, k: NX.k, p: NX.p.slice(), s: NX.s.slice(), mine: 1 };
@@ -2091,7 +2055,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function renderReady() {
     var sec = $('#build-sec'); sec.hidden = !UI.on('build'); if (sec.hidden) return;
     var rec = recovery(), last = sorted()[0], heat = {};
-    BIG.forEach(function (m) { heat[m] = 1; });
+    BIG.forEach(function (m) { heat[m] = 1 - rec[m] / 1e4; }); // two muscles that share a shape: the one trained last colours it
     var fresh = BIG.filter(function (m) { return rec[m] >= 1; }), tired = BIG.filter(function (m) { return rec[m] < 1; }).sort(function (a, b) { return rec[a] - rec[b]; });
     var since = last ? Math.round((parse(today()) - parse(ymd(new Date(last.start)))) / DAY) : null;
     var head = since == null ? 'Nothing logged yet' : since === 0 ? 'You trained today' : since === 1 ? 'You trained yesterday' : since + ' days since your last workout';

@@ -125,8 +125,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-check svg.ui-i { width: 24px; height: 24px; stroke-width: 2.4; }
 .hb-check b { font: 800 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
 .hb-card.done .hb-check { background: var(--hd, var(--hc)); color: var(--hk, #fff); }
-.hb-card.pop .hb-check { animation: hb-pop 440ms var(--ease); }
-@keyframes hb-pop { 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.hb-card.pop .hb-check { animation: hb-pop var(--m-bouncy); }
+@keyframes hb-pop { from { transform: scale(.9); } }
 .hb-heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 3px; margin-top: 14px; }
 .hb-heat i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--hc-faint); }
 .hb-heat i.d { background: var(--hc); }
@@ -282,7 +282,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-act:active { transform: scale(.86); transition-duration: 70ms; }
 .hb-act svg.ui-i { width: 24px; height: 24px; stroke-width: 2.4; }
 .hb-it.done .hb-act { background: #fff; color: var(--hd, var(--hc)); }
-.hb-it.pop .hb-act { animation: hb-pop 440ms var(--ease); }
+.hb-it.pop .hb-act { animation: hb-pop var(--m-bouncy); }
 .hb-it.skip .hb-act { background: var(--surface); color: var(--ink3); }
 .hb-donefold { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px var(--side) 0; width: calc(100% - var(--side) * 2); height: 40px; border-radius: 20px; color: var(--ink2); font: 600 15px/20px var(--ui-font); background: var(--fill); }
 .hb-donefold svg.ui-i { width: 16px; height: 16px; transition: transform var(--t-row) var(--ease); }
