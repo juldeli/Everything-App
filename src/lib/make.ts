@@ -94,6 +94,14 @@ export async function send(body: Record<string, unknown>, tell: (soFar: string) 
   if (body.kind !== 'check' && body.kind !== 'suggest') heardWhy(r.why); // the day's limit, no signal: the first screen says so too
   return r;
 }
+/** A step with everything that goes beside it: the pass, what this phone can draw, and who is asking. */
+export const wholeOf = (body: Record<string, unknown>): Record<string, unknown> => ({
+  ...body,
+  ...passOf(body),
+  ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true, carry: true, moments: true } : {}), // this phone can write the game kit into a page (lib/kit.ts), and draws a page saved and a goal met (pieces/Moment.tsx)
+  ...(/plan/.test(String(body.kind)) ? {} : { raised: true, calm: true, gameart: true }), // (`gameart`: the game kit draws our objects and tiles, kit/v1/game.js) (a description is drawn by our own code: nothing to say there) and its kit has the parts for depth: the band, the raised groups, the tiles (kit/v1/kit.css, "raised"); it puts the objects an app names in place too (lib/things.ts, "calm")
+  ...who(),
+});
 /** The call itself. why 'network': the line broke, before the answer or in the middle of it. */
 async function once(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
   let renewed = false;
@@ -106,13 +114,7 @@ async function once(body: Record<string, unknown>, onText: (soFar: string) => vo
       r = await fetch(long ? `${MAKE_URL}-${COPIES[(turn += 1) % COPIES.length]}` : MAKE_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({
-          ...body,
-          ...passOf(body),
-          ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true, carry: true, moments: true } : {}), // this phone can write the game kit into a page (lib/kit.ts), and draws a page saved and a goal met (pieces/Moment.tsx)
-          ...(/plan/.test(String(body.kind)) ? {} : { raised: true, calm: true, gameart: true }), // (`gameart`: the game kit draws our objects and tiles, kit/v1/game.js) (a description is drawn by our own code: nothing to say there) and its kit has the parts for depth: the band, the raised groups, the tiles (kit/v1/kit.css, "raised"); it puts the objects an app names in place too (lib/things.ts, "calm")
-          ...who(),
-        }),
+        body: JSON.stringify(wholeOf(body)),
         signal,
       });
       if (r.ok) break;

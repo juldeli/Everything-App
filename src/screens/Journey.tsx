@@ -33,6 +33,7 @@ import {
   saveAppHtml,
   saveAppSetup,
   send,
+  wholeOf,
   setupText,
   setupValues,
   fixLook,
@@ -60,7 +61,7 @@ import {
 import { lastNo } from '../lib/no';
 import { passIn } from '../lib/pass';
 import { ended as checked, starting } from '../lib/guard';
-import { type HeldBuild, type HeldStep, holdBuild, leaveBuild, lineDown, makingHere } from '../lib/hold';
+import { type HandedOn, type HeldBuild, type HeldStep, handOn, holdBuild, leaveBuild, lineDown, makingHere, takeBack } from '../lib/hold';
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
 import { Glyph, shortName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
@@ -582,6 +583,9 @@ const oursFor = (wish: string): ModelId | null => {
 };
 /** The ready-made apps nearest to a wish, for the questions: our server then tells the AI what those already do, and not all thirty-two (make/trim.ts, nearAsk). */
 const nearTo = (wish: string): string[] => match(wish.split('\n')[0]).ids.slice(0, 2);
+/** A question nobody else may answer for them, whoever is waiting: about their age, their body or their safety. */
+const THEIRS = /\b(age|old are|born|birth|weigh|weight|height|bmi|calorie|calories|kcal|diet|fasting|allerg\w*|intoleran\w*|medic\w*|pills?|doses?|dosage|tablets?|insulin|glucose|blood|pressure|pregnan\w*|period|cycle|symptoms?|pain|injur\w*|condition|disease|illness|diabet\w*|asthma|epilep\w*|heart|doctor|emergency|safety|safe|alcohol|drink|drinks|units)\b/i;
+const theirsToSay = (q: Q): boolean => THEIRS.test([q.ask, ...q.opts.map((o) => o.l)].join(' '));
 /** What the design is told beside that: how their last apps open, so that this one opens another way (make/calm.ts). */
 const LOOKED = (wish: string): Record<string, unknown> => ({ near: nearTo(wish), lately: shapesOf(getTools().map((t) => t.id)) });
 export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFail }: { wish: string; quiet?: boolean; k?: string; from?: HeldBuild | null; onBack: () => void; onFail: (why: string) => void }) {
@@ -665,6 +669,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const allDone = ask.current.state === 'done' && look !== null && qs.every((x) => ans[x.id]);
   where.current = brief.which && ask.current.state === 'done' ? 'which' : look === null ? (brief.looks.length ? 'look' : 'reading') : at <= qs.length ? `question ${at} of ${qs.length}` : font === undefined && brief.looks.length ? 'font' : accent === undefined && lookObj ? 'colour' : named === undefined ? 'name' : (brief.imp || brief.first) && !impDone ? (brief.first ? 'first things' : 'bring in') : 'waiting';
 
+  /** The code step as it is asked for, but for the design: the same words from here and from our server (handOn). */
+  const codeBody = (a: Record<string, Answer>) => ({ app: appLine(brief), look: lookLine(look), answers: answersText(brief, a), setup: setupText(brief), must: mustText(brief), imp: impText(brief), named: brief.named || undefined });
   const cols = (brief.imp || brief.first)?.fields || []; // what they may bring in, for the app that has to have room for it
   const run = (which: 'ask' | 'design' | 'code' | 'edit' | 'plan', r: Run, body: Record<string, unknown>) => {
     // One of our own kinds and nothing else in their words: what the first step would say is on the phone (lib/ours.ts). Nothing is sent.
@@ -780,15 +786,57 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   // Everything they have answered and everything that has come back, kept on this phone as it happens: a phone that is switched off
   // in the middle opens on it again (lib/hold.ts). It goes when the app is saved or this screen is left.
   const steps = [ask.current, design.current, code.current];
+  const gaveOn = useRef<HandedOn | null>(from?.handed || null);
+  const backing = useRef(false); // asking whether our server went on without us: nothing new begins until it has said
   const holdNow = () => {
     const [a, d, c] = steps.map((r): HeldStep => ({ ...r, text: r.state === 'done' || r.why === 'unopened' ? r.text : '', sent: r.state === 'run' ? r.sent : undefined }));
     // Stopped for a reason that passes: whatever had not come is simply still to do, and nothing of it is under way.
     if (ended.current) for (const s of [a, d, c]) if (s.state !== 'done') Object.assign(s, { text: '', state: 'idle', why: '', tries: 0, sent: undefined });
-    holdBuild({ id: tid.current, k, wish, quiet, secs: Math.round((Date.now() - t0.current) / 1000), told: keptWish.current, ask: a, design: d, code: c, look, ans, n: at, brought, impDone, font: font ? font.id : font, accent, named, feat: featQ.current });
+    holdBuild({ id: tid.current, k, wish, quiet, secs: Math.round((Date.now() - t0.current) / 1000), told: keptWish.current, ask: a, design: d, code: c, look, ans, n: at, brought, impDone, font: font ? font.id : font, accent, named, feat: featQ.current, handed: gaveOn.current });
   };
   useEffect(() => {
     if (!ended.current) holdNow();
   }, [...steps.flatMap((r) => [r, r.state, r.tries]), look, ans, at, brought, impDone, font, accent, named, featQ.current, keptWish.current]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Put away in the middle: our server goes on with the steps that are left (26 December 2026, handOn in lib/hold.ts). A question they had
+  // not come to is answered "You choose" after a minute; one about their body or their safety never is, and the app waits for them there.
+  const away = () => {
+    const [d, c] = [design.current, code.current];
+    if (ended.current || gaveOn.current || backing.current || DESIGN === 'plan' || ask.current.state !== 'done' || look === null || !d.sent || d.model || brief.model || brief.no || brief.which || !aiAgreed()) return;
+    if (!['run', 'done'].includes(d.state) || !['idle', 'run'].includes(c.state) || (brief.adult && getSettings().age !== 'adult')) return;
+    const open = qs.filter((x) => x.when === 'design' && !ans[x.id]);
+    const filled = { ...ans, ...Object.fromEntries(open.map((x): [string, Answer] => [x.id, { picks: [], own: '', auto: true, none: true }])) };
+    const asked: Record<string, unknown>[] = [{ kind: 'design', wish, ...LOOKED(wish), ...d.sent.body }];
+    if (c.state === 'run' || !open.some(theirsToSay)) asked.push({ kind: 'code', wish, ...codeBody(filled) });
+    const id = handOn(asked, wholeOf, c.state === 'idle' && (open.length || at < firstBuild) ? 60 : 0);
+    if (!id) return;
+    gaveOn.current = asked.length > 1 ? { id, ans: filled, at: Math.max(at, firstBuild) } : { id, ans, at };
+    holdNow();
+  };
+  const back = () => {
+    const was = gaveOn.current;
+    if (!was || backing.current || ended.current) return;
+    backing.current = true;
+    void takeBack(was.id, stop.current.signal).then((begun) => {
+      backing.current = false;
+      if (ended.current) return;
+      gaveOn.current = null;
+      if (begun) {
+        // Its code is being written from these answers, so these they are.
+        setAns(was.ans);
+        setAt((n) => Math.max(n, was.at));
+      }
+      tick();
+    });
+  };
+  const turns = useRef({ away, back });
+  turns.current = { away, back };
+  useEffect(() => {
+    const turned = () => (document.hidden ? turns.current.away() : turns.current.back());
+    if (!document.hidden) turns.current.back(); // opened on it again
+    document.addEventListener('visibilitychange', turned);
+    return () => document.removeEventListener('visibilitychange', turned);
+  }, []);
 
   // Each redraw: start whatever can now start, and finish when everything is in.
   useEffect(() => {
@@ -898,8 +946,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       else return fail(d.why, 'design');
     }
     // The code starts once they have moved past the questions that shape it (not while they are back changing one).
-    if (d.state === 'done' && allDesign && at >= firstBuild && c.state === 'idle') {
-      const plan = { app: appLine(brief), look: lookLine(look), answers: answersText(brief, ans), setup: setupText(brief), must: mustText(brief), imp: impText(brief) };
+    if (d.state === 'done' && allDesign && at >= firstBuild && c.state === 'idle' && !backing.current) {
+      const { named: _, ...plan } = codeBody(ans);
       if (d.model) {
         // A ready-made app needs only what they asked for on the way, added as a few quick edits; nothing, if they asked for nothing.
         // Their own words on the parts question go in as an extra; the parts they tapped are switched on, not written.
@@ -911,7 +959,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           c.text = '';
           c.t0 = Date.now();
         }
-      } else run('code', c, { ...plan, html: designOf(d.text).html, named: brief.named || undefined });
+      } else run('code', c, { ...codeBody(ans), html: designOf(d.text).html });
       keep('journey', { words: said, data: { ...plan, model: d.model || null, secs: Math.round((Date.now() - t0.current) / 1000) } });
     }
     // A picture of the designed screen for the corner of the strip, refreshed now and then while it is being drawn.

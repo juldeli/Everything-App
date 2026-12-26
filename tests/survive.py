@@ -406,6 +406,105 @@ def t_frozen(b, e):
     return w
 
 
+# ---------- the next step begins without the phone (26 December 2026) ----------
+
+KINDS = lambda: [k for k, *_ in server()['ai'] if k != 'edit']  # (an edit: what the look check puts right on the phone, as ever)
+ASKED = lambda: next(m for k, _, m in reversed(server()['ai']) if k == 'code')  # the very words the code was asked for with
+
+
+def gone(w, at, takes):
+    """Everything is switched off at `at`, which hands over what is left, and it is waited for with no page there at all."""
+    w.drive(at)
+    server({'takes': takes})
+    w.wait(300)  # timing: why: what they are looking at has settled, as when somebody leaves
+    w.page.evaluate('__put(true)')
+    ok(until(lambda: server()['chains'], 4000), f'at "{at}" nothing was handed over: {w.read("build-now")}')
+    w.wait(300)  # timing: why: the phone gives a page a moment as it is put away
+    w.page.goto('about:blank')
+
+
+def left(ios=False):
+    def t(b, e):
+        """Closed on the first question, while it is being drawn. After a minute our server goes on alone, and the app is there: each step written once."""
+        fresh(takes=1500)
+        w = Phone(b, e, ios=ios)
+        w.start()
+        gone(w, 'opt', 1500)
+        ok(until(lambda: server()['builds'] and all(x[1] == 'done' for x in server()['builds']), 9000), 'the drawing did not end')
+        time.sleep(1)  # timing: why: long enough for something that must not begin
+        ok(KINDS() == ['ask', 'design'], f'it did not wait for their answers: {KINDS()}')
+        server({'minute': True})
+        ok(until(lambda: ['code', 'done'] in [x[:2] for x in server()['builds']], 9000), f'the app was not written: {server()["builds"]} {server()["chains"]}')
+        ok('you choose' in ASKED().lower() or 'left to you' in ASKED().lower() or 'sensible defaults' in ASKED().lower(), 'the open questions were not left to the AI')
+        w.open()
+        w.drive()
+        ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+        w.made()
+        w.clean('an app that was finished alone')
+        return w
+    return t
+
+
+t_left = left()
+t_leftios = left(ios=True)
+
+
+def t_answered(b, e):
+    """Everything answered and closed during the drawing: the code begins the moment it is drawn, without waiting for a minute or a phone."""
+    fresh(takes=1500)
+    w = Phone(b, e)
+    w.start()
+    w.drive('opt')
+    server({'takes': 6000})
+    gone(w, 'keep', 1500)
+    ok(until(lambda: ['code', 'done'] in [x[:2] for x in server()['builds']], 15000), f'the app was not written: {server()["builds"]} {server()["chains"]}')
+    w.open()
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+    w.clean('an app that was finished alone')
+    return w
+
+
+def t_glance(b, e):
+    """Another app for a moment, on the first question: nothing is decided for them, and their own answers count."""
+    fresh(takes=1500)
+    w = Phone(b, e)
+    w.start()
+    w.drive('opt')
+    w.wait(300)  # timing: why: what they are looking at has settled, as when somebody leaves
+    w.page.evaluate('__put(true)')
+    ok(until(lambda: server()['chains'], 4000), 'nothing was handed over')
+    w.page.evaluate('__put(false)')
+    ok(until(lambda: server()['chains'][0][0] == 'off', 4000), f'it was not taken back: {server()["chains"]}')
+    server({'minute': True})
+    time.sleep(1)  # timing: why: long enough for something that must not begin
+    ok('code' not in KINDS(), 'it was written while they were answering')
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'] and 'Two' in ASKED(), f'their answers are not in it: {KINDS()}')
+    w.clean('after another app for a moment')
+    return w
+
+
+def t_theirs(b, e):
+    """A question about their body is never answered for them: the drawing is finished, and the app waits."""
+    fresh(takes=1200)
+    server({'texts': {'ask': LOOKS.replace('Question a', 'How much do you weigh')}})
+    w = Phone(b, e)
+    w.start()
+    gone(w, 'opt', 1200)
+    server({'minute': True})
+    time.sleep(2.5)  # timing: why: long enough for something that must not begin
+    server({'minute': True})
+    time.sleep(1)  # timing: why: long enough for something that must not begin
+    ok(KINDS() == ['ask', 'design'], f'it was decided for them: {KINDS()}')
+    w.open()
+    ok(until(lambda: w.where() == 'opt', 8000), f'it does not open on the question: {w.where()}')
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+    w.clean('after a question that waited')
+    return w
+
+
 # ---------- a real Stop, an older server, and a change to an app ----------
 
 def t_stop(b, e):

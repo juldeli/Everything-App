@@ -30,8 +30,12 @@ type Sent = { ok: true; text: string } | { ok: false; why: string };
 
 /* ---------- one step ---------- */
 
+/** Steps that another comes after without the phone: what they gave stays with our server until the build is over. */
+const STAYS = ['design', 'code'];
+
 /** The steps worth it: each writes something the person waits for. (plan and replan: an app made from a description.) */
 const HELD = ['ask', 'design', 'code', 'build', 'change', 'edit', 'repair', 'plan', 'replan'];
+const DAY = 86_400_000;
 const HOUR = 3_600_000; // how long our server keeps what nobody came back for
 const JOBS = 'jobs-now';
 const HOLDS = 'server-holds';
@@ -46,10 +50,11 @@ const isNew = (): void => {
 };
 
 /** `of`: the app it is a step of. `had`: our server has said that it has it. `gone`: finished with, and it is still to be told so. */
-type Job = { job: string; at: number; of: string; had?: true; gone?: true };
-const jobs = (): Record<string, Job> => Object.fromEntries(Object.entries(read<Record<string, Job>>(JOBS, {}) || {}).filter(([, x]) => x && typeof x.job === 'string' && Date.now() - x.at < HOUR));
+/** `stay`: our server may need it for the step after it (handOn), so its copy is not thrown away while the build goes on, and its name is kept as long. */
+type Job = { job: string; at: number; of: string; had?: true; gone?: true; stay?: true };
+const jobs = (): Record<string, Job> => Object.fromEntries(Object.entries(read<Record<string, Job>>(JOBS, {}) || {}).filter(([, x]) => x && typeof x.job === 'string' && Date.now() - x.at < (x.stay ? DAY : HOUR)));
 const keepJobs = (all: Record<string, Job>): void => (Object.keys(all).length ? write(JOBS, all) : remove(JOBS));
-const remember = (mark: string, job: string): void => keepJobs({ ...jobs(), [mark]: { job, at: Date.now(), of: makingNow() } });
+const remember = (mark: string, job: string, stay = false): void => keepJobs({ ...jobs(), [mark]: { job, at: Date.now(), of: makingNow(), ...(stay ? { stay: true as const } : {}) } });
 const forget = (mark: string, job: string): void => {
   const all = jobs();
   if (all[mark]?.job !== job) return; // the same thing has been asked for again since, under another name
@@ -67,7 +72,8 @@ const putAway = (): Promise<unknown> => Promise.race([Promise.all([(async () => 
 
 /** What was asked for, as a mark: the same request always gives the same one, and nothing can be read back out of it. */
 function markOf(body: Json): string {
-  const t = JSON.stringify(body);
+  // The code is known by everything but its design: our server may begin it when the design is not on this phone yet (handOn).
+  const t = JSON.stringify(body.kind === 'code' ? { ...body, html: '' } : body);
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;
   for (let i = 0; i < t.length; i += 1) {
@@ -265,7 +271,7 @@ async function sweep(): Promise<void> {
   sweeping = false;
 }
 /** What the steps gave that are over has been put away by whoever asked for them. */
-const letGo = (only?: string): void => finished((mark, x) => over.get(mark) === x.job && (!only || only === mark));
+const letGo = (only?: string): void => finished((mark, x) => over.get(mark) === x.job && (only ? only === mark : !x.stay));
 
 /**
  * One step, seen through. `ask` sends it, with what is to be added to it, and reads the answer as it comes; its why is 'network'
@@ -286,7 +292,7 @@ export async function seeThrough(body: Json, onText: (soFar: string) => void, si
   const before = jobs()[mark];
   const job = before?.job || newName();
   if (!before) {
-    remember(mark, job);
+    remember(mark, job, STAYS.includes(String(body.kind)));
     await putAway(); // before our server hears of it, so that a page closed right after knows its name
   }
   let text = '';
@@ -341,8 +347,44 @@ export async function seeThrough(body: Json, onText: (soFar: string) => void, si
 }
 function finish(mark: string, job: string, r: Sent): Sent {
   over.set(mark, job);
-  setTimeout(() => over.get(mark) === job && letGo(mark), 60000); // for a step that nobody says anything more about
+  if (!jobs()[mark]?.stay) setTimeout(() => over.get(mark) === job && letGo(mark), 60000); // for a step that nobody says anything more about
   return r;
+}
+
+/* ---------- what comes after it, while nobody is looking (26 December 2026) ---------- */
+
+/** What was handed over: the name of the last step, and what stands for the questions that were left open. */
+export type HandedOn = { id: string; ans: Record<string, Answer>; at: number };
+
+/**
+ * The phone is being put away. The steps still to come go to our server, which begins each as the one before it ends
+ * (supabase/functions/make/chain.ts). `asked` are the steps as `send` has them, and `whole` adds what goes with every request. The code
+ * goes without its design: our server has that. A step has the name it would have had from here, so whoever begins it, it is written, and
+ * paid for, once. Gives the name to ask with later, or '' when nothing was handed over. Called as the page is hidden: nothing here waits.
+ */
+export function handOn(asked: Json[], whole: (body: Json) => Json, wait: number): string {
+  if (!known() || !online() || !asked.length) return '';
+  const steps = asked.map((body) => {
+    const mark = markOf(body);
+    const job = jobs()[mark]?.job || newName();
+    if (!jobs()[mark]) remember(mark, job, true);
+    const { html: _, ...rest } = whole(body);
+    return { job, body: rest };
+  });
+  const id = steps[steps.length - 1].job;
+  void fetch(MAKE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ kind: 'next', id, steps, wait, ...who() }), keepalive: true }).catch(() => undefined);
+  return id;
+}
+/** Somebody is looking again. Whether the last step has begun without them: then what was handed over stands. Asked until our server has
+ *  said it, because a phone that went on by itself without knowing could have the same app written, and paid for, twice. */
+export async function takeBack(id: string, signal?: AbortSignal): Promise<boolean> {
+  for (let ms = 500; !signal?.aborted; ms = Math.min(5000, ms * 1.6)) {
+    const j = await tell({ kind: 'back', id }, signal);
+    if (j) return j.ok === true && j.started === true;
+    await pause(ms, signal);
+    await until(online, signal);
+  }
+  return false;
 }
 
 /* ---------- a whole build ---------- */
@@ -371,6 +413,8 @@ export type HeldBuild = {
   accent: string | null | undefined;
   named: string | undefined;
   feat: Q | null;
+  /** What our server was told to go on with when the phone was put away (handOn). */
+  handed?: HandedOn | null;
   /** Its unseen check stopped our whole page last time (lib/guard.ts), so it is not run again. Worked out as it is read. */
   stuck?: boolean;
 };
@@ -378,7 +422,6 @@ export type HeldBuild = {
 type HeldChange = { v: 1; at: number; change: { id: string; ask: string } };
 
 const BUILD = 'build-now';
-const DAY = 86_400_000;
 const isStep = (x: unknown): x is HeldStep => !!x && typeof x === 'object' && typeof (x as HeldStep).text === 'string' && ['idle', 'run', 'done', 'fail'].includes((x as HeldStep).state);
 function kept(): HeldBuild | HeldChange | null {
   if (LOOK) return null; // a look link is a visit of its own (config.ts)
