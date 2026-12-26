@@ -903,6 +903,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (root.getAttribute('data-ai') === '1' && /^#[0-9a-f]{6}$/i.test(p.bg) && /^#[0-9a-f]{6}$/i.test(p.surface) && /^#[0-9a-f]{6}$/i.test(p.ink) && /surface/.test(root.getAttribute(dark ? 'data-pin-dark' : 'data-pin') || '')) (function () {
       var had = root.getAttribute(dark ? 'data-pin-dark' : 'data-pin'), f = hexRgb(dark ? p.surface : lum(p.surface) < lum(p.bg) ? p.surface : p.bg), i = hexRgb(p.ink), mix = function (t) { return rgbHex([0, 1, 2].map(function (n) { return f[n] + (i[n] - f[n]) * t; })); };
       [['fill', 0.075], ['fill2', 0.14], ['line', dark ? 0.15 : 0.12]].forEach(function (q) { if (!new RegExp('(^|;)\\s*' + q[0] + '\\s*:').test(had)) { p[q[0]] = mix(q[1]); root.style.setProperty('--' + q[0], p[q[0]]); } });
+      // The quiet button too: a near-black one stood on a blue page, a pale blue one on a yellow page (26 December 2026).
+      if (!/(^|;)\s*accent-?soft\s*:/i.test(had) && /^#[0-9a-f]{6}$/i.test(p.accent)) { i = hexRgb(p.accent); f = hexRgb(p.surface); p.accentSoft = mix(dark ? 0.2 : 0.14); root.style.setProperty('--accent-soft', p.accentSoft); }
     })();
     // The law of contrast holds for pinned colours too: quiet text (ink2, ink3) is moved towards the ink until it reads at
     // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5), or 7 to 1 for someone who asked their phone for more.

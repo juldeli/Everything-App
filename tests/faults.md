@@ -415,3 +415,5 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 26 Dec | The tap check called a chip that writes its word into a box dead, and a puzzle whose parcels wait in a tray deaf; each paid for a repair nobody needed | `python3 tests/lint.py`, tests/lint/tray.html |
 | 26 Dec | A parcel puzzle had to write its own dragging | `g.carry` in the game kit; `python3 tests/play.py --only=carry` |
 | 26 Dec | Savings: the picture signs stood in one tiny column, as their box had no style. Books: a long title ran over Cancel | `node scripts/styled-check.mjs` (in `npm run check`); the head of every sheet cuts a long title short |
+| 26 Dec | A change made on a page two taps away left the person looking at a screen where nothing had moved | the AI ends a change with one line saying what and where (`saidOf`, src/lib/make.ts); `npm run check` |
+| 26 Dec | A choir app got a button to record singing, which a page in our frame can never do | rule in CRAFT and EDIT_SAID (supabase/functions/make/index.ts) |
