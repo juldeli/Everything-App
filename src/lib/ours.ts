@@ -265,7 +265,7 @@ export function oursAsBrief(id: ModelId): string {
   const { name, ask } = MODEL_CARD[id];
   const alt = row[0].filter((x) => x.toLowerCase() !== name.toLowerCase());
   const lines: unknown[] = [{ t: 'app', name, alt, kind: ask.replace(/^an? /, ''), sort: SORT[id] || 'tracker', copy: '', like: '', model: id }];
-  row[1].forEach(([n, line, bg, card, ink, acc, acc2, font, corner], i) => lines.push({ t: 'look', id: `l${i + 1}`, name: n, line, bg, card, ink, acc, acc2, font, corner }));
+  row[1].forEach(([n, line, bg, card, ink, acc, acc2, font, corner], i) => lines.push({ t: 'look', id: `l${i + 1}`, name: n, line, bg, card, ink, acc, acc2, font, corner, ours: true }));
   // The one of ours that is empty until it knows a few things of theirs, as its own first step asks (make/index.ts, With "habits").
   if (id === 'habits') lines.push({ t: 'first', what: 'your habits', fields: [{ id: 'name', label: 'Habit', type: 'text', need: true, eg: 'Read 20 pages' }] });
   return lines.map((l) => JSON.stringify(l)).join('\n') + '\n';

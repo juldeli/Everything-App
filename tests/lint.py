@@ -58,19 +58,19 @@ with sync_playwright() as p:
     spg.click('#back'); spg.wait_for_timeout(700)
     # White words on a thin white wash over a strong colour stay white: the wash is thinned, the words never turn black (26 December 2026).
     spg.evaluate("document.body.insertAdjacentHTML('beforeend', '<style>#washb{background:rgba(255,255,255,.17);color:#fff}</style><div id=washc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;background:#1a5fae\"><button id=washb style=\"font:600 15px sans-serif;border:0;padding:12px 20px\">Log fuel</button></div>')")
-    spg.wait_for_timeout(1200)
+    spg.wait_for_timeout(1200)  # timing: why: the kit's own look at colours runs 60ms after a change, and again once it has settled
     wash = spg.evaluate("(()=>{const c=getComputedStyle(document.getElementById('washb'));return c.color+' '+c.backgroundColor})()")
     if not wash.startswith('rgb(255, 255, 255) rgba(255, 255, 255, 0.1'): problems.append('white words on a white wash over blue should stay white, on a thinner wash: ' + wash)
     spg.evaluate("document.getElementById('washc').remove()")
     # And on a strong red they nearly read on, in an app the AI wrote: the red goes a little deeper ("Red's go", 26 December 2026).
     spg.evaluate("document.documentElement.setAttribute('data-ai','');document.body.insertAdjacentHTML('beforeend', '<style>#redc{background:#da412e;color:#fff}</style><div id=redc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;font:600 14px sans-serif\"><span id=redb style=\"color:inherit\">Next go</span></div>')")
-    spg.wait_for_timeout(1200)
+    spg.wait_for_timeout(1200)  # timing: why: the kit's own look at colours runs 60ms after a change, and again once it has settled
     red = spg.evaluate("(()=>getComputedStyle(document.getElementById('redb')).color+' '+getComputedStyle(document.getElementById('redc')).backgroundColor)()")
     if not red.startswith('rgb(255, 255, 255) rgb(2') or '218, 65, 46' in red: problems.append('white words on red should stay white, on a slightly deeper red: ' + red)
     spg.evaluate("document.getElementById('redc').remove();document.documentElement.removeAttribute('data-ai')")
     # A chosen chip on a band in the app's own colour can be seen (26 December 2026).
     spg.evaluate("document.documentElement.setAttribute('data-ai','');document.body.insertAdjacentHTML('beforeend', '<div id=bandc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;background:#1b47b0;--accent:#1b47b0;--accent-ink:#fff\"><div class=ui-chips><button class=ui-chip>10</button><button class=\"ui-chip on\">20</button></div></div>')")
-    spg.wait_for_timeout(1200)
+    spg.wait_for_timeout(1200)  # timing: why: the kit's own look at colours runs 60ms after a change, and again once it has settled
     band = spg.evaluate("getComputedStyle(document.querySelector('#bandc .on')).backgroundColor")
     if band != 'rgb(255, 255, 255)': problems.append('the chosen chip on a band of its own colour should be white: ' + band)
     spg.evaluate("document.getElementById('bandc').remove();document.documentElement.removeAttribute('data-ai')")

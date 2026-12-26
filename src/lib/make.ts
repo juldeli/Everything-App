@@ -661,8 +661,8 @@ export function readBrief(text: string, ended: boolean, most = MOST_QS): Brief {
       const bg = hex(o.bg, '#ffffff');
       // Never the navy page with an orange or gold accent that every generated app has: the look's second colour leads instead. It is put
       // right here, before anybody sees it. It used to be found in the finished page and repaired there, so a picked indigo came back
-      // green and pink (a knitting app, 26 December 2026).
-      if (navyGold(bg, hex(o.acc, '')) && !navyGold(bg, hex(o.acc2, '')) && hex(o.acc2, '')) [o.acc, o.acc2] = [o.acc2, o.acc];
+      // green and pink (a knitting app, 26 December 2026). Our own apps' looks are written by hand and stay as they are.
+      if (!o.ours && navyGold(bg, hex(o.acc, '')) && !navyGold(bg, hex(o.acc2, '')) && hex(o.acc2, '')) [o.acc, o.acc2] = [o.acc2, o.acc];
       // Every look reads, whatever the AI wrote (13 December, night): text at 7 to 1 on its page, the accent at 3 to 1
       // (a bright orange on cream was 2.4). The second accent is left alone: it is for fills and highlights.
       out.looks.push({
