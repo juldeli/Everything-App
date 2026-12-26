@@ -58,6 +58,9 @@ def part_pages(b):
             of = min(3, p.evaluate('() => __stands.of'))
             p.wait_for_timeout(120)  # timing: why — the page has drawn what it stands on
             got = p.evaluate(SEE)
+            for _ in range(10):  # an engine that turns a tab slowly has a moment with nothing on it: the row fades a picture in after that
+                if got['words'] >= 5: break
+                p.wait_for_timeout(200); got = p.evaluate(SEE)  # timing: why — looked at again, two seconds at the most
             if OPT.get('pictures'): pathlib.Path(OPT['pictures']).mkdir(parents=True, exist_ok=True); p.screenshot(path=f"{OPT['pictures']}/{id}-{k}.png")
             for x in got['out']: fault('pages', f'{id}, picture {k + 1}: {x}')
             if got['words'] < 5: fault('pages', f"{id}, picture {k + 1}: next to nothing on it ({got['words']} words)")
@@ -91,16 +94,17 @@ def part_walk(b):
         pg.wait_for_timeout(300); pg.evaluate('() => void (__row.length = 0)')  # timing: why — it stands
         shades = lambda: [f.evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() + getComputedStyle(document.body).backgroundColor") for f in pics(pg)]
         was = shades()
+        q = A.asked(p)  # read before the tap: on a slow machine the next one is there before this line is
         A.tap(p, A.tile(p, 1), 380)  # timing: why — before the next question, while the look they tapped is on
         now = shades()
         if len(was) != 3 or len(set(now)) != 1 or set(now) == set(was): fault('walk', f'{size[0]}: a look did not reach every picture: {was} then {now}')
         asked = 1
         for _ in range(3):
-            q = A.asked(p)
             pg.wait_for_function("(w) => { const h = document.querySelector('.aq-new .aq-ask'); return document.querySelector('.jn-waiting') || h && h.firstChild.nodeValue !== w && !document.querySelector('.aq-old'); }", arg=q)
             if pg.locator('.jn-waiting').count(): break
             pg.wait_for_timeout(1100)  # timing: why — a move that came by itself would be seen here
             asked += 1
+            q = A.asked(p)
             A.tap(p, A.tile(p, 0), 60)
             if pg.locator('.aq-go.is-acc').count(): A.tap(p, pg.locator('.aq-go.is-acc'))
         row = pg.evaluate('() => __row'); ends = [r[1] for r in row[1:]] + [row[-1][2] if row else 0]

@@ -30,6 +30,9 @@ esac
 python3 tests/speed.py guard || { echo "Put that right first."; exit 1; }
 ! git grep -lE "^(<<<<<<< (HEAD|w-|apple)|>>>>>>> (w-|apple|origin))" HEAD -- src kit supabase scripts tests || { echo "A join was not finished in the files above."; exit 1; }
 git diff --quiet HEAD || { echo "Commit first: only what is committed is tried."; exit 1; }
+# The quick checks first, here, before a full run: on 24 to 26 December one of every three full runs that failed had failed in the part "quick" too,
+# some within seconds, and the other parts ran for an hour all the same.
+[ -z "${RELEASE:-}" ] || { npx tsc --noEmit && npm run --silent check; } || { echo "The quick checks do not pass: mend that first, nothing was sent."; exit 1; }
 git fetch -q origin main
 c=$(git commit-tree "HEAD^{tree}" -p origin/main -m "To be tried: $(git log -1 --format=%s)" ${ONLY:+-m "ONLY: $ONLY"} ${RELEASE:+-m "RELEASE: $(node -p "require('./package.json').version")"})
 git push -q -f origin "$c:refs/heads/try"
