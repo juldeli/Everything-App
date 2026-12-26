@@ -133,10 +133,10 @@ export const IDEAS: readonly Idea[] = [
     near: ['workouts', 'sleep', 'stretch', 'calories'], not: ['pregnancy', 'baby'],
     ends: { coach: 'for running', tracker: 'for my runs' }, glow: '#d2a289', pic: 'first',
   },
-  // use 3: as the running coach; it is a run log, with company.
-  // pay 5: as the running coach. Judgement on the zombies themselves: no figure for them.
+  // use 2: judgement. A ride or two a week.
+  // pay 2: judgement. Bike logs are sold for small sums, and none of the names we know is among the earners.
   {
-    key: 'bike', kind: 'bike', words: 'bike log for when parts wear out', area: 'body', also: ['fun'], form: 'log', use: 2, pay: 2, wild: true,
+    key: 'bike', kind: 'bike', words: 'bike log for when parts wear out', area: 'home', also: ['body'], form: 'log', use: 2, pay: 2, wild: true,
     tags: ['bike parts', 'bike log', 'bike service', 'bike maintenance'], hint: ['bike', 'cycling', 'cyclist'],
     near: ['running', 'car', 'workouts'], glow: '#9fd9c0', pic: 'first',
   },
@@ -213,9 +213,10 @@ export const IDEAS: readonly Idea[] = [
     near: ['running', 'workouts', 'birds', 'water'],
     ends: { coach: 'for walking' }, glow: '#9fc4a0',
   },
-  // use 3, pay 2: judgement. Row counters are small one-off sales.
+  // use 3: judgement. Out for the whole evening while a jumper is on the needles.
+  // pay 2: judgement. Row counters are small one-off sales.
   {
-    key: 'knit', kind: 'knit', words: 'row counter for my knitting', area: 'fun', also: ['home'], form: 'tracker', use: 3, pay: 2, wild: true,
+    key: 'knit', kind: 'knit', words: 'row counter for my knitting', area: 'fun', also: ['home'], form: 'log', use: 3, pay: 2, wild: true,
     tags: ['row counter', 'knitting', 'crochet'], hint: ['knit', 'knitting', 'crochet', 'wool', 'yarn'],
     near: ['books', 'films'], glow: '#efa3b8', pic: 'first',
   },
@@ -230,8 +231,8 @@ export const IDEAS: readonly Idea[] = [
     near: ['journal', 'planner', 'meditate', 'stretch'],
     ends: { tracker: 'for my sleep', coach: 'for my sleep' }, glow: '#8990d2', pic: 'first',
   },
-  // use 3: as the sleep tracker; it is one, with company.
-  // pay 3: as the sleep tracker.
+  // use 3: judgement. A few minutes most days before a concert.
+  // pay 1: judgement. No leader for learning words by heart.
   {
     key: 'choir', kind: 'choir', words: 'choir songs to learn by heart', area: 'mind', also: ['fun'], form: 'cards', use: 3, pay: 1, wild: true,
     tags: ['choir', 'song words', 'learn a song', 'learn songs'], hint: ['choir', 'singing', 'singer'],
@@ -297,11 +298,11 @@ export const IDEAS: readonly Idea[] = [
     near: ['todo', 'planner', 'flashcards', 'sleep'],
     ends: { timer: 'for studying' }, glow: '#94d289', pic: 'first',
   },
-  // use 3: as the study timer.
-  // pay 3: as the study timer. A drawn creature that is not to be disturbed is exactly what Focus Friend is [A].
+  // use 2: judgement. Played hard for a few days, then forgotten, like most small games.
+  // pay 1: judgement. Adverts pay for this sort.
   {
     key: 'van', kind: 'van', words: 'puzzle about packing a van', area: 'fun', form: 'game', use: 2, pay: 1, wild: true,
-    tags: ['packing puzzle', 'packing game', 'block puzzle'], hint: ['puzzle', 'puzzles'],
+    tags: ['packing puzzle', 'packing game', 'block puzzle', 'packing a van', 'pack a van'], hint: ['puzzle', 'puzzles'],
     near: ['sudoku', 'wordsearch', 'patience'], glow: '#c9ab7c', pic: 'first',
   },
   // use 4: judgement. Every day in the weeks before exams, then not until the next ones.
@@ -451,8 +452,8 @@ export const IDEAS: readonly Idea[] = [
     near: ['planner', 'todo', 'journal'],
     glow: '#8fb0ea',
   },
-  // use 4: as the morning brief; judgement.
-  // pay 3: this very thing sells: CARROT, the weather from a rude robot, about $100,000 a month [A], 88,000 ratings [S].
+  // use 3: judgement. Two or three swims a week.
+  // pay 2: judgement. Swim logs are sold for small sums.
   {
     key: 'swim', kind: 'swim', words: 'swim log for the lido', area: 'body', also: ['fun'], form: 'log', use: 3, pay: 2, wild: true,
     tags: ['swimming log', 'swim log', 'swim tracker', 'swimming tracker'], hint: ['swim', 'swimming', 'swimmer', 'lido'],

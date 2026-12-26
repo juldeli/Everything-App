@@ -58,7 +58,7 @@ export const EXAMPLES: Example[] = [
   { key: 'kit-journal', words: 'mood journal', glow: '#dcc9a6', tags: ['mood', 'journal', 'diary', 'feelings', 'gratitude', 'grateful'], form: 'journal', area: 'mind' },
   { key: 'kit-workouts', words: 'gym workout log', glow: '#89a5d2', tags: ['gym', 'workout', 'workouts', 'lifting', 'weights'], form: 'log', area: 'fitness' },
   { key: 'kit-subs', words: 'subscription tracker', glow: '#a99bff', tags: ['subscription', 'subscriptions', 'bills', 'renewals', 'trial', 'trials'], form: 'tracker', area: 'money' },
-  { key: 'knit', words: 'row counter for my knitting', wild: true, glow: '#efa3b8', tags: ['knit', 'knitting', 'crochet', 'wool', 'yarn', 'rows'], form: 'tracker', area: 'day' },
+  { key: 'knit', words: 'row counter for my knitting', wild: true, glow: '#efa3b8', tags: ['knit', 'knitting', 'crochet', 'wool', 'yarn', 'rows'], form: 'log', area: 'home' },
   { key: 'kit-meditate', words: 'meditation app', glow: '#a9bdb2', tags: ['meditate', 'meditation', 'mindfulness', 'breathing', 'calm', ...(NATIVE ? [] : ['headspace'])], form: 'guide', area: 'mind' },
   { key: 'kit-pregnancy', words: 'pregnancy tracker', glow: '#a5cdb0', tags: ['pregnancy', 'pregnant', 'bump', 'due', 'kicks', 'contractions'], form: 'tracker', area: 'family' },
   { key: 'kit-habits', words: 'habit tracker', glow: '#86d3de', tags: ['habit', 'habits', 'streak', 'streaks'], form: 'tracker', area: 'habits' },
