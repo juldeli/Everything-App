@@ -19,7 +19,7 @@ GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'b
 # The small faults real apps never have (18 December 2026, Julian on the journal's tab bar): each must be found on a page made
 # of them (tests/lint/fussy.html), and none of them on the hand-made apps.
 FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges', 'line_through', 'dup_id']
-pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html'), os.path.join(ROOT, 'tests/lint/noughts.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html'), os.path.join(ROOT, 'tests/lint/noughts.html'), os.path.join(ROOT, 'tests/lint/drew.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 # Games on the game kit, as the AI writes them (24 December 2026): a false alarm on one costs a paid repair.
 pages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
 out = tempfile.mkdtemp()
@@ -56,6 +56,9 @@ with sync_playwright() as p:
     spg.wait_for_timeout(300)
     spg.click('#go'); spg.wait_for_timeout(600)
     spg.click('#back'); spg.wait_for_timeout(700)
+    # UI.panes given the picker and not its panes (26 December 2026): the picker's second button vanished.
+    if not spg.evaluate("(UI.panes(document.getElementById('who'), 1), [...document.querySelectorAll('#who > button')].every(b => !b.hidden) && document.querySelectorAll('#who > button')[1].classList.contains('on') && document.querySelector('#whop').children[0].hidden && !document.querySelector('#whop').children[1].hidden)"):
+        problems.append('kit: UI.panes given a picker put one of its buttons away instead of moving its panes')
     if spg.evaluate("document.getElementById('more').hidden !== true || UI.top() !== 'home'"):
         problems.append('kit: a screen pushed from a first screen the app never showed with UI.show did not go back')
     spg.click('#say'); spg.wait_for_timeout(450)
@@ -85,6 +88,8 @@ with sync_playwright() as p:
         elif name == 'fussy.html':
             missing = [i for i in FUSSY if i not in got]
             if missing: problems.append('the page of small faults should be caught for each of them; missed: ' + ', '.join(missing))
+        elif name == 'drew.html':  # apps the AI writes at the calm level hold no picture it drew (26 December 2026)
+            if 'drew_it' not in got: problems.append('a picture the AI drew on a calm page should be reported (drew_it): ' + ' '.join(got))
         elif name == 'noughts.html':
             if 'on an empty shelf' not in nil or nil.count('"') != 2: problems.append('a big 0 before the first entry should be reported once, and never a counter, a clock or a score: ' + (nil[:160] or 'nothing said'))
         else:

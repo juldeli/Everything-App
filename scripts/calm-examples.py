@@ -1,7 +1,7 @@
 """The first screens of our finished apps as the app writer's examples (supabase/functions/make/examples.ts; 26 December 2026): each page is opened with its
 sample data, and what stands on its first screen is taken down with the page's own styles for it, and nothing else. Run again after one of those apps changes.
 
-  bash scripts/kit-build.sh && python3 scripts/calm-examples.py          (scripts/calm-check.mjs says when an app is newer than its example)"""
+  bash scripts/kit-build.sh && python3 scripts/calm-examples.py          (scripts/cost-check.mjs says when an app is newer than its example)"""
 import hashlib, json, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 
@@ -43,6 +43,7 @@ def small(s):
     s = re.sub(r'(?:file://)?[^"\'( ]*kit3d/([a-z0-9-]+)\.webp', r'thing:\1', s)
     s = re.sub(r' (?:data-[a-z-]+|draggable|decoding|tabindex|aria-hidden)="[^"]*"', '', s)
     s = re.sub(r' (?:class|style|id|alt)=""', '', s)
+    s = re.sub(r'border-radius: ?0 0 \d+px \d+px;?', '', s)  # a band across the screen is square at both ends (Julian, 15 December)
     return s.replace('> <', '><').strip()
 
 found = {}
