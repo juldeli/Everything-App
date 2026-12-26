@@ -427,3 +427,4 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 26 Dec (cloud, the first full run) | The iPhone build without the four health apps threw on the first plain wish typed in "Ready to use" (`plainly` read a card it does not have) | `tests/shell.py`, "four" |
 | 26 Dec (cloud, the same) | "14 Sept" lay on "28 Sept" under Calories' 90 days: the first date starts at the side, half its width further on than the rest | `tests/laws.py sweep`; `UI.bars` leaves room for it |
 | 26 Dec (cloud, the same) | The six shares of the options test each walked every kind, so all six ran out of time and said nothing | `tests/part.sh`, "opts": the share is read where every other part reads it |
+| 26 Dec (seen in our own film) | The corners of the picture of their app went black for a fifth of a second at each change of look (Chromium) | the film, frame by frame (`tools/deck/slow_film.py`); the corners are drawn over the picture now (`.sr-pic::after`) |
