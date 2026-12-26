@@ -25,7 +25,7 @@ pages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)
 TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear', 'walk_band', 'walk_tbar']
-wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html'), os.path.join(ROOT, 'tests/lint/shut.html'), os.path.join(ROOT, 'tests/lint/tabs.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html'), os.path.join(ROOT, 'tests/lint/shut.html'), os.path.join(ROOT, 'tests/lint/tray.html'), os.path.join(ROOT, 'tests/lint/tabs.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 wpages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
 # The thumb that plays a new game before it opens (24 December 2026, walk_play): the same good games with one thing broken in each.
 gdir = tempfile.mkdtemp()
