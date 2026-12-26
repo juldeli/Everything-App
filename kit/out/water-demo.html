@@ -2870,9 +2870,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     checkChallenges();
     var k = today(), tot = dayTotal(k), goal = goalFor(k), f = tot / goal, left = goal - tot, b = S.boost[k] || {};
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    var r = run(); $('#streak').hidden = !r.total; UI.dots($('#run-dots'), r, { icon: 'flame' });
+    var r = run(); $('#streak').hidden = !r.total; UI.dots($('#run-dots'), r);
     $('.wa-sky').classList.toggle('bare', getComputedStyle($('#streak')).display === 'none');
-    $('#run-n').hidden = !r.n; $('#run-n').innerHTML = icon('flame') + r.n + (r.n === 1 ? ' day' : ' days');
+    $('#run-n').hidden = !r.n; $('#run-n').innerHTML = r.n + (r.n === 1 ? ' day' : ' days');
     // until the first drink of the day the big number is the goal, never a zero (pick A, 21 December 2026)
 var big = amtN(tot || goal);
     $('#num').innerHTML = !tot ? '<span>Today\'s goal</span><b>' + big + '</b><span>' + unitL() + ', tap a glass to start</span>' : '<b>' + big + '</b><span>' + unitL() + ', ' + (left > 0 ? amtN(left) + ' to go' : 'goal reached') + '</span>';
@@ -2928,7 +2928,7 @@ var big = amtN(tot || goal);
     UI.toast(before < goalFor(day) && after >= goalFor(day) ? 'You reached your goal: ' + amt(goalFor(day)) : nutOn() && S.caff && kind(k).caf && caf > S.caff ? 'Caffeine today: ' + caf + ' mg, over your ' + S.caff + ' mg limit' : amt(ml) + ' ' + kind(k).name.toLowerCase() + ' added', { undo: function () { S.drinks = S.drinks.filter(function (x) { return x !== d; }); save(); renderHome(); } });
   }
   // the small sheet at 3, 7, 30 and 100 days in a row, once each
-  function reached(was) { if (UI.on('streak')) UI.milestone(was, run(), { icon: 'flame' }); }
+  function reached(was) { if (UI.on('streak')) UI.milestone(was, run()); }
   // a drop falls from the cup into the glass
   function dropFrom(btn, col) {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

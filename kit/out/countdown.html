@@ -4129,7 +4129,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var b = this; b.disabled = true; b.textContent = 'Finding…';
     var r = null; try { r = await window.host.web('image', { q: w }); } catch (e) { r = null; }
     b.disabled = false; b.textContent = 'Find';
-    if (!r) { UI.toast('Search stopped. Tap Find to try again'); return; } // "Not now", or no signal: not the same as none found
+    if (!r) { UI.toast('Nothing was looked up. Tap Find to try again'); return; } // "Not now", or no signal: not the same as none found
     if (!r.found || !r.image) { UI.toast('No pictures found. Try other words'); return; }
     if (phBytes() + r.image.length > 2.4e6) { UI.toast('Can’t add more photos. Remove some first'); return; }
     E.ph = r.image; E.phc = r.credit || ''; $('#e-findw').hidden = true; paintPh(); preview();

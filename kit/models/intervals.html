@@ -1519,7 +1519,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
     var laps = S.sw.laps, n = laps.length, best = -1, worst = -1;
     if (n >= 2) { laps.forEach(function (x, i) { if (best < 0 || x < laps[best]) best = i; if (worst < 0 || x > laps[worst]) worst = i; }); }
     var rows = any ? '<div class="iv-lap"><span>Lap ' + (n + 1) + '</span><span id="sw-cur"></span></div>' : '';
-    for (var i = n - 1; i >= 0; i--) rows += '<div class="iv-lap' + (i === best ? ' best' : i === worst ? ' worst' : '') + '"><span>Lap ' + (i + 1) + (i === best ? '<small>FASTEST</small>' : i === worst ? '<small>SLOWEST</small>' : '') + '</span><span>' + fmtSwT(laps[i]) + '</span></div>';
+    for (var i = n - 1; i >= 0; i--) rows += '<div class="iv-lap' + (i === best ? ' best' : i === worst ? ' worst' : '') + '"><span>Lap ' + (i + 1) + (i === best ? '<small>Fastest</small>' : i === worst ? '<small>Slowest</small>' : '') + '</span><span>' + fmtSwT(laps[i]) + '</span></div>';
     $('#sw-laps').innerHTML = rows;
     $('#sw-mid').textContent = n ? n + (n === 1 ? ' lap' : ' laps') : '';
     paintSwTime(); swGo();

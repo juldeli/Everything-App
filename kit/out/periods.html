@@ -2516,7 +2516,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .pd-cal { padding: 12px 0 6px; }
 .pd-cal .ui-cal-d { height: 46px; }
 .pd-cal .ui-cal-d span { position: relative; width: 38px; height: 38px; }
-.pd-cal .ui-cal-d.per span { background: var(--per); color: #fff; font-weight: 600; }
+.pd-cal .ui-cal-d { position: relative; }
+.pd-cal .ui-cal-d.per::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: calc(50% - 19px); right: calc(50% - 19px); border-radius: 19px; background: color-mix(in srgb, var(--per) 24%, var(--surface)); }
+.pd-cal .ui-cal-d.per + .ui-cal-d.per::before { left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.pd-cal .ui-cal-d.per:has(+ .ui-cal-d.per)::before { right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.pd-cal .ui-cal-d.per span { color: color-mix(in oklab, var(--per) 62%, var(--ink)); font-weight: 700; }
 .pd-cal .ui-cal-d.pred span { border: 1.6px dashed var(--per); color: var(--per); font-weight: 600; }
 .pd-cal .ui-cal-d.fert span { background: var(--fert-soft); color: color-mix(in oklab, var(--fert) 72%, var(--ink)); font-weight: 600; }
 .pd-cal .ui-cal-d.ovu span { background: var(--ovu); color: #fff; font-weight: 700; }

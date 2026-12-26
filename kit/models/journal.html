@@ -743,8 +743,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Journal'; });
     $('#jn-day').textContent = nice(Date.now(), { weekday: 'long' }); $('#jn-date').textContent = nice(Date.now(), { day: 'numeric', month: 'long' });
     var t = today(), r = run(), todays = S.entries.filter(function (e) { return dayOf(e.at) === t && e.mood; });
-    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + icon('flame') + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
-    if (r.total) { UI.dots($('#run-dots'), r, { icon: 'flame' }); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
+    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
+    if (r.total) { UI.dots($('#run-dots'), r); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
     if (S.opt.guide) {
       var amDone = guidedOn(t, 'am'), pmDone = guidedOn(t, 'pm'), wd = weekDone(), wday = new Date().getDay(), showWk = !!wd || wday === 0 || wday === 6;
@@ -912,7 +912,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     save(); UI.close('sh-new'); renderAll();
     var r = run();
     UI.toast(at >= 0 ? 'Entry updated' : r.n > 1 ? 'Entry saved. ' + r.n + ' days in a row' : 'Entry saved');
-    if (at < 0) UI.milestone(was, r, { icon: 'flame' });
+    if (at < 0) UI.milestone(was, r);
   }
   var NA = null;
   function newActivity(done) { NA = done; $('#nm-in').value = ''; UI.sheet('sh-name'); setTimeout(function () { $('#nm-in').focus(); }, 380); }
@@ -968,7 +968,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-write'); renderAll();
     var r = run(); (at >= 0 ? UI.toast : UI.saved)(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (r.n > 1 ? '. ' + r.n + ' days in a row.' : '.'));
-    if (at < 0) UI.milestone(was, r, { icon: 'flame' });
+    if (at < 0) UI.milestone(was, r);
   };
 
   /* ---------- search every entry ---------- */
@@ -1131,7 +1131,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-guide'); renderAll();
     {}
-    if (at < 0) UI.milestone(was, run(), { icon: 'flame' });
+    if (at < 0) UI.milestone(was, run());
   };
 
   /* ---------- Calendar: a face on every day ---------- */
