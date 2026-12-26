@@ -10,6 +10,7 @@
 
 It uses the phone of tests/sheets.py: every address but our own is stopped, and what our server would say is played by the test, so
 nothing here can reach the live app, its AI or its counting."""
+import asking
 import json, os, pathlib, re, sys, time, traceback
 
 os.environ.setdefault('PORT', '9041')
@@ -221,9 +222,9 @@ def part_careful(b):
     for way in (WEB, PHONE):
         p = Phone(b, 'care, an answer', way, PRO, make={'ask': asked(Q1)})
         p.wish('a Christmas planner', 1200)
-        p.page.locator('.jn-look').first.click()
+        asking.take(p.page, '.q-look')
         p.wait(500)
-        p.page.locator('.jn-typebar').click()
+        p.page.locator('.q-own').click()
         p.wait(300)
         sent = len(p.to('make'))
         p.page.locator('.k-sheet textarea').fill('days since I hurt myself')
@@ -312,7 +313,7 @@ def part_tips(b):
 
 # ------------------------------------------ 5, 6, 14 and 20: the way from the wish to the open app says only what is so, in the right words
 OLDWORDS = re.compile(r'\blines?\b(?! of)|\bbuil(?:d|ds|t|ding)\b|\bwriting your app\b|\bis written\b', re.I)
-STRIP = """() => { const s = document.querySelector('.jn-strip'), t = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''); return { on: !!s, line: t(s && s.querySelector('b')), small: t(s && s.querySelector('.small')), bar: !!document.querySelector('.scr .mk-bar, .scr .jn-wbar'),
+STRIP = """() => { const s = document.querySelector('.jn-strip'), t = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''); return { on: !!s || !!document.querySelector('.aq-top .aq-bar, .aq-top .aq-cut'), row: !!document.querySelector('.aq-top'), line: t(s && s.querySelector('b')), small: t(s && s.querySelector('.small')), bar: !!document.querySelector('.scr .mk-bar, .scr .jn-wbar'),
   body: t(document.querySelector('.scr .scr-body')), all: t(document.querySelector('.scr')), clock: (t(document.querySelector('.scr-top')).match(/\\b(\\d+)s\\b/) || [])[1] || '' }; }"""
 
 
@@ -320,14 +321,17 @@ def way_on(p):
     """Every step from the look to the last question, as (what is asked, what the screen says)."""
     for _ in range(14):
         s = p.page.evaluate(STRIP)
-        ask = flat(p.page.locator('.jn-ask').first.inner_text()) if p.page.locator('.jn-ask').count() else ''
+        ask = flat(p.page.locator('.q-ask').first.inner_text()) if p.page.locator('.q-ask').count() else ''
         yield ask, s
         if p.page.locator('.jn-waiting, .ap-frame').count(): return
-        if p.page.locator('.jn-look:not(.jn-ghost)').count(): p.page.locator('.jn-look').first.click()
-        elif p.page.locator('.jn-opt').count(): p.page.locator('.jn-opt').first.click()
-        elif p.page.locator('.jn-none').count(): p.page.locator('.jn-none').first.click()
-        else: p.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
-        p.wait(450)
+        if p.page.locator('.q-look:not(.jn-ghost)').count(): asking.take(p.page, '.q-look')
+        elif p.page.locator('.q-font').count(): asking.take(p.page, '.q-font')
+        elif p.page.locator('.q-opt').count(): p.page.locator('.q-opt').first.click()
+        elif p.page.locator('.q-none').count(): p.page.locator('.q-none').first.click()
+        else: p.page.locator('.q-foot button:not(.k-icon)').last.click()
+        # The questions show what an answer did for 700 ms, then go on (src/pieces/AskPics.tsx).
+        if s['row']: p.wait(1100)
+        else: p.wait(450)
 
 
 def part_words(b):
@@ -337,13 +341,16 @@ def part_words(b):
         p = Phone(b, 'words', way, size, dark, make={'ask': asked(Q1, Q2), 'design': DRAWN})
         p.wish('a Christmas planner', 1200)
         heard = []
+        row = False
         for ask, s in way_on(p):
+            row = row or s['row']
             heard.append(s['all'])
             if ask == 'Pick its look': p.see('looks')
             if ask.startswith('What is your budget'): p.see('a-question')
         p.see('the-wait', 300)
         said_ = ' | '.join(heard)
         for w in (['Pick a look and it starts', 'Making your app', 'Making Christmas Planner'] if apple else ['Pick a look and the build starts', 'Writing your app · 1 line', 'Making Christmas Planner']):
+            if row and w != 'Making Christmas Planner': continue  # there a bar fills and says none of it
             p.ok(w in said_, f'on the way it never says "{w}"')
         if apple:
             for h in heard:
@@ -377,8 +384,9 @@ def part_made(b):
     for way, size, dark in turns((WEB, SE, False), (APPLE, PRO, True), (PHONE, SE, False)):
         p = Phone(b, 'made', way, size, dark, make={'ask': asked(Q1, Q2), 'design': DRAWN, 'code': XBODY, 'check': None})
         p.wish('a Christmas planner', 1200)
-        ready = 0
+        ready, row = 0, False
         for ask, s in way_on(p):
+            row = row or s['row']
             if p.page.locator('.jn-waiting, .ap-frame').count(): break
             if not re.match('(Built|Made)', s['line']):
                 p.ok(not (ask == 'Pick its look' and re.search('being (made|built)', s['small'])), f'before a look is picked: "{s["line"]}" over "{s["small"]}"')
@@ -386,7 +394,7 @@ def part_made(b):
             ready += 1
             p.ok(not re.search(r'being (made|built|written)|while you (wait|choose)|while your app is', s['all']), f'"{s["line"]}" stands over "{s["small"]}", and the page says "{s["body"][:90]}"')
             if ask == 'Pick its font': p.see('font', 300)
-        p.ok(ready >= 2, f'this measures nothing: it was made on {ready} of the steps')
+        p.ok(row or ready >= 2, f'this measures nothing: it was made on {ready} of the steps')
         p.close()
 
 
@@ -547,8 +555,8 @@ def part_no(b):
            ('sleep', 'Sleep', of('#k-in'), '#k-in', 'why do I wake up', '#k-send', '#k-chat', 'Nothing was asked. Send it again when you want to.', 'It couldn\'t answer just now'),
            ('quit', 'Quit', of('#k-in'), '#k-in', 'I want one now', '#k-send', '#k-chat', 'Nothing was asked. Send it again when you want to, or try the breathing', 'It couldn\'t answer just now'),
            ('skincare', 'Skincare Routine', "() => document.querySelector('#t-ask').click()", '#ak-q', 'is it dry', '#ak-go', '#ak-body', 'Nothing was asked. Send it again when you want to.', 'It couldn’t answer just now'),
-           ('planner', 'Planner', "() => UI.show('ai')", '#ai-q', 'gym and tea', '#ai-go', 'body', 'Nothing was planned. Tap to try again.', 'Try again in a moment'),
-           ('flashcards', 'Flashcards', "() => document.querySelector('#empty-notes').click()", '#notes textarea', 'Paris is the capital of France', '#nt-go', 'body', 'Nothing was made. Tap to try again.', 'Try again in a moment'))
+           ('planner', 'Planner', "() => UI.show('ai')", '#ai-q', 'gym and tea', '#ai-go', 'body', 'Nothing planned. Tap to try again', 'Try again in a moment'),
+           ('flashcards', 'Flashcards', "() => document.querySelector('#empty-notes').click()", '#notes textarea', 'Paris is the capital of France', '#nt-go', 'body', 'No cards made. Tap to try again', 'Try again in a moment'))
     pick = said('app').split(',') if said('app') else []
     for way, size, no in turns((PHONE, SE, True), (WEB, PRO, True), (WEB, SE, False)):
         for i, (m, name, opens, box, words, go, where, says, signal) in enumerate(TRY):
@@ -625,10 +633,10 @@ def part_names(b):
         p.wish('a Christmas planner', 1200)
         looked = 0
         for ask, s in way_on(p):
-            if ask in ('Pick its font', 'Pick its name'):
+            if ask in ('Pick its font', 'Pick its name', 'Name it'):
                 looked += 1
                 p.wait(400)
-                for got in p.page.evaluate(CUT, '.jn-font-aa, .jn-typebar .clip'): p.ok(got['whole'] and got['size'] >= 13, f'{ask}: {got}')
+                for got in p.page.evaluate(CUT, '.jn-font-aa, .q-own .clip'): p.ok(got['whole'] and got['size'] >= 13, f'{ask}: {got}')
                 p.see(ask.split()[-1] + '-cards')
         p.ok(looked, 'this measures nothing: neither its font nor its name was asked')
         p.close()

@@ -383,11 +383,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-dsplits .iv-split:last-child { border-bottom: 0; }
 .iv-dsplits .iv-split em.up { color: #ffe0de; }
 .iv-dsplits .iv-split em.down { color: #d8ffe9; }
-.iv-conf { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.iv-conf i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: iv-fall 2.6s cubic-bezier(.25, .6, .5, 1) forwards; }
-@keyframes iv-fall { 0% { transform: translate3d(0, -20px, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx, 0), 105vh, 0) rotate(var(--rot, 540deg)); opacity: .9; } }
-html.ui-still .iv-conf { display: none; }
-@media (prefers-reduced-motion: reduce) { .iv-big.pop, .iv-count.bump { animation: none; } .iv-run { transition: none; } .iv-conf { display: none; } }
+@media (prefers-reduced-motion: reduce) { .iv-big.pop, .iv-count.bump { animation: none; } .iv-run { transition: none; } }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): one colour from edge to edge, one enormous number, three rows under it ---------- */
 :root { --hot: color-mix(in srgb, var(--accent) 96%, #ff2a1a); } #home > .ui-scroll { background: linear-gradient(var(--hot) 0 50%, var(--bg) 50%); } #home .iv-sec, #home .iv-end { position: relative; background: var(--bg); margin: 0; padding-top: 26px; }
@@ -553,7 +549,7 @@ html.ui-still .iv-conf { display: none; }
     <div class="ui-list iv-inlist" id="e-opts"></div>
     <div class="iv-total"><span>All in</span><b id="e-total"></b></div>
     <button class="ui-btn block" type="button" id="e-start" style="margin-top:14px"></button>
-    <div id="e-delw"><button class="ui-btn gray block" type="button" id="e-del" style="margin-top:14px;color:var(--bad)">Delete this timer</button></div>
+    <div id="e-delw"><button class="ui-btn danger block" type="button" id="e-del" style="margin-top:14px">Delete this timer</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -614,7 +610,7 @@ html.ui-still .iv-conf { display: none; }
     <span class="iv-lab">Note</span>
     <textarea class="iv-note" id="s-note" maxlength="300" placeholder="How it went, what to change next time"></textarea>
     <button class="ui-btn gray block" type="button" id="s-again" style="margin-top:16px"></button>
-    <button class="ui-btn gray block" type="button" id="s-del" style="margin-top:10px;color:var(--bad)" data-confirm="This workout comes off your history. You can undo it straight after.">Delete this workout</button>
+    <button class="ui-btn danger block" type="button" id="s-del" style="margin-top:10px" data-confirm="This workout comes off your history. You can undo it straight after.">Delete this workout</button>
     <div style="height:14px"></div>
   </div></div>
 </div>
@@ -905,7 +901,7 @@ html.ui-still .iv-conf { display: none; }
   function renderMine() {
     $('#h-mine-n').textContent = S.timers.length > 1 ? S.timers.length + ' timers' : '';
     if (!S.timers.length) {
-      $('#h-mine').innerHTML = '<div class="iv-none"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="6" y="12" width="48" height="10" rx="5" fill="#ff5a36"/><rect x="6" y="26" width="34" height="10" rx="5" fill="#1fa67a"/><rect x="6" y="40" width="42" height="10" rx="5" fill="#8e4ec6"/><circle cx="50" cy="45" r="9" fill="var(--ink)"/><path d="M50 40.5v9M45.5 45h9" style="stroke:var(--surface)" stroke-width="2.6" stroke-linecap="round"/></svg><div><p><b>Your own timers</b>Name each step and give it any length: a circuit, a stretch or your morning routine.</p><button class="ui-btn sm" type="button" id="h-first">Make one</button></div></div>';
+      $('#h-mine').innerHTML = '<div class="iv-none"><svg viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M224,104v48H48V104Z" opacity="0.2"/><path d="M224,96H184V56a8,8,0,0,0-8-8H56V40a8,8,0,0,0-16,0V216a8,8,0,0,0,16,0v-8h88a8,8,0,0,0,8-8V160h72a8,8,0,0,0,8-8V104A8,8,0,0,0,224,96ZM168,64V96H56V64ZM136,192H56V160h80Zm80-48H56V112H216Z"/></svg><div><p><b>Your own timers</b>Name each step and give it any length: a circuit, a stretch or your morning routine.</p><button class="ui-btn sm" type="button" id="h-first">Make one</button></div></div>';
       $('#h-first').onclick = function () { openEdit(null, false); };
       return;
     }
@@ -968,7 +964,7 @@ html.ui-still .iv-conf { display: none; }
     var q = LIB[PV], n = Object.assign(copyT(q), { id: uid() }); n = norm(n); n.name = q.name;
     if (S.timers.some(function (t) { return t.name === n.name; })) n.name = (q.name + ' (2)').slice(0, 30);
     S.timers.unshift(n); save(); UI.close('sh-prev'); render();
-    UI.toast(n.name + ' is in your timers', { undo: function () { S.timers = S.timers.filter(function (t) { return t !== n; }); save(); render(); } });
+    UI.toast(n.name + ' added to your timers', { undo: function () { S.timers = S.timers.filter(function (t) { return t !== n; }); save(); render(); } });
   };
   $('#v-edit').onclick = function () { var q = LIB[PV]; UI.close('sh-prev'); var c = copyT(q); setTimeout(function () { openEdit(norm(Object.assign(c, { id: null })), false, true); }, 280); };
 
@@ -1104,7 +1100,7 @@ html.ui-still .iv-conf { display: none; }
         grip(row, s);
       });
       blk.querySelector('[data-addstep]').onclick = function () {
-        if (nSteps() >= 60) { UI.toast('Sixty steps at most'); return; }
+        if (nSteps() >= 60) { UI.toast('Can’t add more than 60 steps'); return; }
         var last = s.steps[s.steps.length - 1]; s.steps.push(st('', last ? last.secs : 30, s.steps.length % STEPCOL.length)); paintEdit();
         var l = $$('#e-secs .iv-blk[data-s="' + s.id + '"] [data-name]'); if (l.length) l[l.length - 1].focus();
       };
@@ -1143,7 +1139,7 @@ html.ui-still .iv-conf { display: none; }
     UI.toast((s.name || 'Section ' + (i + 1)) + ' removed', { undo: function () { EF.secs.splice(i, 0, s); paintEdit(); } });
   }
   $('#e-addsec').onclick = function () {
-    if (EF.secs.length >= 8) { UI.toast('Eight sections at most'); return; }
+    if (EF.secs.length >= 8) { UI.toast('Can’t add more than 8 sections'); return; }
     var n = sec([st('', 30, EF.secs.length % STEPCOL.length)], 1, 0); EF.secs.push(n); paintEdit();
     var blk = $('#e-secs .iv-blk[data-s="' + n.id + '"]'); if (blk) { try { blk.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); } catch (e) { /* fine */ } if (blk.animate && !still()) blk.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); var f = blk.querySelector('[data-sname]'); if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 300); }
   };
@@ -1174,7 +1170,7 @@ html.ui-still .iv-conf { display: none; }
     if (ED) { var id = ED.id; Object.keys(ED).forEach(function (k) { delete ED[k]; }); Object.assign(ED, o, { id: id }); save(); return ED; }
     o.id = uid(); S.timers.unshift(o); ED = o; save(); return o;
   }
-  $('#e-save').onclick = function () { var was = !!ED, t = keep(); UI.close('sh-edit'); render(); UI.toast(was ? 'Saved' : t.name + ' saved · ' + mmss(total(t))); };
+  $('#e-save').onclick = function () { var was = !!ED, t = keep(); UI.close('sh-edit'); render(); { if (!was) UI.toast(t.name + ' saved: ' + mmss(total(t))); } };
   $('#e-start').onclick = function () {
     var t, how;
     if (FROM_Q && !ED) { var o = norm(Object.assign({}, EF, { name: $('#e-name').value.trim() || EF.name || 'Ready-made' })); t = Object.assign(o, { id: 'lib' }); how = 'preset'; }
@@ -1376,10 +1372,10 @@ html.ui-still .iv-conf { display: none; }
     }
     if (!full) {
       R = null; closeRun(); render();
-      if (h) UI.toast('Saved · ' + mmss(secs) + ', stopped early', { undo: function () { S.hist = S.hist.filter(function (x) { return x !== h; }); save(); render(); } });
+      if (h) UI.toast('Workout saved: ' + mmss(secs) + ', stopped early', { undo: function () { S.hist = S.hist.filter(function (x) { return x !== h; }); save(); render(); } });
       return;
     }
-    play('end', false); buzz([80, 60, 80, 60, 200]); say(R.mode === 'amrap' ? R.splits.length + ' rounds. Well done.' : 'Done. Well done.');
+    play('end', false); buzz([80, 60, 80, 60, 200]); say(R.mode === 'amrap' ? R.splits.length + ' rounds. Workout complete.' : 'Workout complete.');
     showDone(h, secs, dp);
   }
   function closeRun() {
@@ -1390,9 +1386,7 @@ html.ui-still .iv-conf { display: none; }
   // the end: confetti, what was done, the week so far, and how it felt
   function showDone(h, secs, dp) {
     R.done = true; $('#run').style.setProperty('--pc', COL.rest);
-    var on = UI.on('hist'), wk = thisWeek().length, conf = '';
-    var CC = ['#ffd23f', '#ffffff', '#ff8fab', '#7bdff2', '#b8f2a6', '#ffb347'];
-    if (!still()) for (var i = 0; i < 26; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + ((Math.random() - .5) * 160).toFixed(0) + 'px;--rot:' + (360 + Math.random() * 540).toFixed(0) + 'deg;animation-delay:' + (Math.random() * .5).toFixed(2) + 's"></i>';
+    var on = UI.on('hist'), wk = thisWeek().length;
     var wodm = R.mode !== 'steps';
     var figs = wodm
       ? (R.mode === 'amrap' ? '<div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div><div><b>' + mmss(secs - R.prep) + '</b><small>time</small></div>' : '<div><b>' + mmss(Math.max(0, secs - R.prep)) + '</b><small>your time</small></div><div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div>')
@@ -1400,8 +1394,9 @@ html.ui-still .iv-conf { display: none; }
     figs += '<div><b>' + wk + (on && S.goal ? ' of ' + S.goal : '') + '</b><small>this week</small></div>';
     var splits = wodm && R.splits.length ? '<div class="iv-dsplits">' + splitRows(R.splits) + '</div>' : '';
     $('#r-up').innerHTML = ''; $('#r-bar').hidden = true; $('#r-left').textContent = '';
-    $('#r-mid').innerHTML = '<div class="iv-conf" aria-hidden="true">' + conf + '</div><div class="iv-done"><svg viewBox="0 0 120 120" style="width:min(30vw,16vh,120px);height:auto;margin:0 auto 12px;display:block" aria-hidden="true">' + UI.obj3('trophy', 120, 120, 1) + '</svg><h2>' + (wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div>' + splits +
+    $('#r-mid').innerHTML = '<div class="iv-done"><svg viewBox="0 0 120 120" style="width:min(30vw,16vh,120px);height:auto;margin:0 auto 12px;display:block" aria-hidden="true">' + UI.obj3('trophy', 120, 120, 1) + '</svg><h2>' + (wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div>' + splits +
       (on && h ? '<div class="iv-dfeel"><p>How did it feel?</p><div class="iv-feel" id="r-feel"></div><input enterkeyhint="done" type="text" id="r-note" maxlength="200" placeholder="Add a note" value="' + esc(h.note || '') + '"></div>' : '') + '</div>';
+    if (UI.confetti) UI.confetti();
     if (on && h) {
       feelRow('#r-feel', h.feel || 0, function (v) { if (v) h.feel = v; else delete h.feel; save(); });
       $('#r-note').oninput = function () { var v = this.value.trim(); if (v) h.note = v; else delete h.note; save(); };
@@ -1480,14 +1475,14 @@ html.ui-still .iv-conf { display: none; }
     $('#r-bot').innerHTML = '<button type="button" id="w-undo" aria-label="Take back the last round"' + (n ? '' : ' style="opacity:.4"') + '>' + icon('undo') + '</button><button type="button" class="iv-count" id="w-count" aria-label="Round done"' + (R.phase !== 1 ? ' style="opacity:.55"' : '') + '><b>' + n + '</b><small>' + (R.goal ? 'OF ' + R.goal : n === 1 ? 'ROUND' : 'ROUNDS') + '</small></button><button type="button" id="r-p" aria-label="' + (R.paused ? 'Carry on' : 'Pause') + '">' + icon(R.paused ? 'play' : 'pause') + '</button>';
     $('#r-p').onclick = togglePause;
     $('#w-count').onclick = function () {
-      if (R.phase !== 1) { UI.toast('Count rounds once it starts'); return; }
-      if (R.paused) { UI.toast('Carry on first'); return; }
+      if (R.phase !== 1) { UI.toast('Start the timer to count rounds'); return; }
+      if (R.paused) { UI.toast('Resume the timer to count rounds'); return; }
       var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.max(1, Math.round(wodWork() - done)); R.splits.push(lap); R.sure = false;
       buzz(40); play('tick', false); say(String(R.splits.length));
       paintWodCtl(); var c = $('#w-count'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); wodStep();
       if (R.goal && R.splits.length >= R.goal) finish(true);
     };
-    $('#w-undo').onclick = function () { if (!R.splits.length) { UI.toast('No rounds to take back yet'); return; } R.splits.pop(); paintWodCtl(); wodStep(); UI.toast('Took back a round'); };
+    $('#w-undo').onclick = function () { if (!R.splits.length) { UI.toast('No rounds to remove'); return; } R.splits.pop(); paintWodCtl(); wodStep(); UI.toast('Round removed'); };
     var f = $('#w-fin'); if (f) f.onclick = function () { if (!R.sure) { R.sure = true; paintWodCtl(); setTimeout(function () { if (R && R.sure && !R.done) { R.sure = false; paintWodCtl(); } }, 3000); return; } var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.round(wodWork() - done); if (lap >= 5) R.splits.push(lap); finish(true); };
   }
 
@@ -1524,7 +1519,7 @@ html.ui-still .iv-conf { display: none; }
     var laps = S.sw.laps, n = laps.length, best = -1, worst = -1;
     if (n >= 2) { laps.forEach(function (x, i) { if (best < 0 || x < laps[best]) best = i; if (worst < 0 || x > laps[worst]) worst = i; }); }
     var rows = any ? '<div class="iv-lap"><span>Lap ' + (n + 1) + '</span><span id="sw-cur"></span></div>' : '';
-    for (var i = n - 1; i >= 0; i--) rows += '<div class="iv-lap' + (i === best ? ' best' : i === worst ? ' worst' : '') + '"><span>Lap ' + (i + 1) + (i === best ? '<small>FASTEST</small>' : i === worst ? '<small>SLOWEST</small>' : '') + '</span><span>' + fmtSwT(laps[i]) + '</span></div>';
+    for (var i = n - 1; i >= 0; i--) rows += '<div class="iv-lap' + (i === best ? ' best' : i === worst ? ' worst' : '') + '"><span>Lap ' + (i + 1) + (i === best ? '<small>Fastest</small>' : i === worst ? '<small>Slowest</small>' : '') + '</span><span>' + fmtSwT(laps[i]) + '</span></div>';
     $('#sw-laps').innerHTML = rows;
     $('#sw-mid').textContent = n ? n + (n === 1 ? ' lap' : ' laps') : '';
     paintSwTime(); swGo();
@@ -1566,7 +1561,7 @@ html.ui-still .iv-conf { display: none; }
   function cdTick() {
     if (!S.cd.run) { clearInterval(cdT); return; }
     var left = cdLeft();
-    if (left <= 0) { clearInterval(cdT); S.cd.run = false; S.cd.left = 0; S.cd.done = true; save(); play('end'); buzz([200, 100, 200, 100, 400]); say('Time is up'); UI.toast('Countdown done · ' + mmss(S.cd.dur)); }
+    if (left <= 0) { clearInterval(cdT); S.cd.run = false; S.cd.left = 0; S.cd.done = true; save(); play('end'); buzz([200, 100, 200, 100, 400]); say('Time’s up'); UI.toast('Time’s up: ' + mmss(S.cd.dur)); }
     else { var sec2 = Math.ceil(left - 0.001); if (sec2 <= S.set.cd && sec2 !== cdTick.last) { cdTick.last = sec2; play('tick'); } }
     if (UI.top() === 'clock' && CP === 1) paintCd();
     paintClockSub();
@@ -1723,7 +1718,7 @@ html.ui-still .iv-conf { display: none; }
   $('#st-copy').onclick = function () {
     var q = function (s) { return '"' + String(s || '').replace(/"/g, '""') + '"'; };
     var rows = ['Date,Time,Timer,Minutes,Minutes working,Rounds or steps,Finished,Felt,Note'].concat(S.hist.slice().sort(function (a, b) { return a.at - b.at; }).map(function (h) { var d = new Date(h.at); return ymd(d) + ',' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ',' + q(h.name) + ',' + (Math.round(h.secs / 6) / 10) + ',' + (Math.round((h.work || 0) / 6) / 10) + ',' + (h.rounds != null ? h.rounds : h.n || '') + ',' + (h.full ? 'yes' : 'no') + ',' + (h.feel ? FEEL[h.feel] : '') + ',' + q(h.note); }));
-    try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast('Copied ' + S.hist.length + (S.hist.length === 1 ? ' workout' : ' workouts')); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
+    try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast(S.hist.length + (S.hist.length === 1 ? ' workout' : ' workouts') + ' copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#st-wipe').onclick = function () { var was = JSON.stringify({ t: S.timers, h: S.hist }); S.timers = []; S.hist = []; save(); render(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); S.timers = o.t; S.hist = o.h; save(); render(); } }); };
 

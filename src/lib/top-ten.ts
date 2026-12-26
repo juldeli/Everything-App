@@ -15,6 +15,6 @@ export const TOP_TEN: Example[] = [
   { key: 'kit-todo', words: 'to-do list', glow: '#f0a08a', tags: ['todo', 'to-do', 'tasks', 'task'], form: 'list', area: 'day' },
   { key: 'kit-meals', words: 'meal planner with a shopping list', glow: '#b7d289', tags: ['meal', 'meals', 'recipes', 'recipe', 'dinner', 'dinners'], form: 'planner', area: 'food' },
   { key: 'kit-periods', words: 'period tracker', glow: '#ec9fb0', tags: ['period', 'periods', 'cycle'], form: 'tracker', area: 'body' },
-  { key: 'game-hoop', words: 'basketball flap game', glow: '#f0a24a', tags: ['game', 'basketball', 'hoop', 'flap', 'dunk'], form: 'game', area: 'day' },
+  { key: 'van', words: 'puzzle about packing a van', glow: '#c9ab7c', tags: ['game', 'puzzle', 'packing', 'van'], form: 'game', area: 'day' },
   { key: 'kit-water', words: 'water tracker', glow: '#89cad2', tags: ['water', 'hydration'], form: 'tracker', area: 'body' },
 ];

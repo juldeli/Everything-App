@@ -10,6 +10,7 @@ What it cannot show, because nothing here is an iPhone: what a phone does with w
 the clock, the grey bar, the screen staying on), and how much room it says it keeps at its edges.
 
 Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
+import asking
 import datetime, functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
 import looks
@@ -53,8 +54,8 @@ PHONE = r"""(() => {
     'Filesystem.readFile': async (o) => { window.__together = Math.max(window.__together, ++reading); await wait(4); reading--; const n = o.path.split('/').pop(), a = all(); if (!(n in a)) throw new Error('no file'); return { data: a[n] }; },
     'Filesystem.writeFile': (o) => { const a = all(); a[o.path.split('/').pop()] = o.data; put(a); return { uri: o.path }; },
     'Filesystem.deleteFile': (o) => { const a = all(); delete a[o.path.split('/').pop()]; put(a); return {}; },
-    'LocalNotifications.checkPermissions': () => ({ display: window.__may === false ? 'denied' : 'granted' }),
-    'LocalNotifications.requestPermissions': () => ({ display: window.__may === false ? 'denied' : 'granted' }),
+    'LocalNotifications.checkPermissions': () => ({ display: window.__may === false ? 'denied' : localStorage.getItem('__unasked') ? 'prompt' : 'granted' }), // (__unasked: a phone that has never been asked)
+    'LocalNotifications.requestPermissions': () => (localStorage.removeItem('__unasked'), { display: window.__may === false ? 'denied' : 'granted' }),
     'LocalNotifications.getPending': () => ({ notifications: [] }),
     'EverythingAllows.camera': () => ({ off: window.__may === false }),
   };
@@ -62,7 +63,7 @@ PHONE = r"""(() => {
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
     PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
-      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover')],
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover'), P('EverythingBell', 'ring hush')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
       calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);
@@ -549,17 +550,19 @@ def t_build(b, e, s):
     w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
     held = lambda: [c[1].get('on') for c in w.calls('EverythingShell.awake')]
     start(w)
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     ok(serv.count('ask') == 2, f"the first step should have gone twice, not {serv.count('ask')} times")
     ok(held()[:1] == [True], f'the screen was not kept on: {held()}')
     # The signal goes for good as the look is drawn: it says so, waits, and lets the phone sleep.
     w.page.evaluate('window.__online = false')
-    w.page.locator('.jn-look').first.click()
+    asking.take(w.page, '.q-look')
+    try: w.page.wait_for_function("() => /Waiting for your connection/.test(document.querySelector('.q-where')?.innerText || '')", timeout=2500)  # the look is seen in the app for 700 ms first
+    except Exception: pass
     w.wait(900)
-    ok('Waiting for your connection' in w.page.inner_text('.jn-strip'), 'nothing says that it is waiting: ' + w.page.inner_text('.jn-strip'))
+    ok('Waiting for your connection' in w.page.inner_text('.q-where'), 'nothing says that it is waiting: ' + w.page.inner_text('.q-where'))
     ok(held()[-1] is False, f'the screen is still held on with nothing being written: {held()}')
     n = serv.count('design')
-    w.page.locator('.jn-opt').first.click()
+    w.page.locator('.q-opt').first.click()
     w.wait(2300)
     ok(serv.count('design') == n, 'it went on trying with no signal')
     # Back, but the phone is in a pocket: still nothing. Looked at again: it goes on, and the answer given meanwhile is kept.
@@ -570,12 +573,11 @@ def t_build(b, e, s):
     w.page.evaluate('__put(false)')
     w.wait(3500)
     ok(serv.count('design') == 3, f"the look should have been asked for three times by now, not {serv.count('design')}")
-    ok('Question b' in w.page.inner_text('.scr-body'), 'the answer given meanwhile was lost: ' + w.page.inner_text('.scr-body')[:80])
+    ok('Question b' in w.page.inner_text('.q-step'), 'the answer given meanwhile was lost: ' + w.page.inner_text('.q-step')[:80])
     ok(held().count(True) > ons and held()[-1] is False, f'the screen should be held on again while it is drawn, and let go while it waits for them: {held()}')
-    w.page.locator('.jn-opt').first.click()
-    for _ in range(2):  # the font, the name
-        w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
-        w.wait(500)
+    w.page.locator('.q-opt').first.click()
+    w.page.wait_for_selector('.q-font'); asking.take(w.page, '.q-font')
+    w.page.wait_for_selector('.q-name'); w.page.locator('.q-foot button').last.click()
     w.page.wait_for_selector('.ap-frame', timeout=30000)
     ok(serv.count('code') == 2, f"the writing should have gone twice, not {serv.count('code')} times")
     w.wait(500)
@@ -590,7 +592,7 @@ def t_build(b, e, s):
     w.wait(2500)
     ok(serv.count('ask') == 3, 'it went on trying after three')
     w.page.click('button:has-text("Try again")')
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     return w
 
 
@@ -600,11 +602,11 @@ def t_wish(b, e, s):
     serv = Writer()
     w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
     start(w, 'a counter for my press-ups')
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     w.wait(700)
     n = len(serv.asked)
     w.page.reload()
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     # Said only while something is really being made (22 December 2026): here it waits for their answers.
     ok('is still being made' not in w.page.inner_text('body'), 'it says that it is still being made, and nothing is')
     w.wait(700)
@@ -631,7 +633,7 @@ def t_counter(b, e, s):
     w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
     live = "[...document.querySelectorAll('[role=status],[aria-live]')].map((x) => x.innerText.trim()).filter(Boolean).join(' | ')"
     start(w)
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     ok('line' not in w.page.evaluate(live) and w.page.evaluate(live), 'the journey reads out its count: ' + w.page.evaluate(live))
     # A change being written, held part way so that there is a count to read.
     w.page.evaluate("""() => { const F = window.fetch; window.fetch = async (u, o) => { if (!String(u).includes('/v1/make')) return F(u, o);
@@ -657,6 +659,16 @@ def t_counter(b, e, s):
 DARKAPP = app('<h1>Night</h1>', '', 'Night', style='padding:20px;background:#10131c;color:#fff').replace('#ffffff, #0a7d4b, #111111', '#10131c, #7aa2ff, #ffffff')
 
 
+def answer(w, sel, last=False):
+    """One answer given, and the next question there (the new questions show what it did for 700 ms first, src/pieces/AskPics.tsx)."""
+    upto(w, sel)
+    ask = "() => document.querySelector('.q-ask')?.innerText || ''"
+    was = w.page.evaluate(ask)
+    at = w.page.locator(sel)
+    (at.last if last else at.first).click()
+    w.page.wait_for_function("(was) => document.querySelector('.jn-waiting, .ap-frame') || (document.querySelector('.q-ask')?.innerText || was) !== was", arg=was, timeout=6000)
+
+
 def t_clock(b, e, s):
     """4: the clock and battery can be read over every screen: white over something dark, black over something light."""
     for dark, home in ((False, 'LIGHT'), (True, 'DARK')):
@@ -673,16 +685,11 @@ def t_clock(b, e, s):
         # The wait, in the colours of the look they picked (a dark one first in the list).
         w.go('start')
         start(w)
-        upto(w, '.jn-look')
+        upto(w, '.q-look')
         serv.hang = ('code',)
-        w.page.locator('.jn-look').first.click()
-        for _ in range(2):
-            upto(w, '.jn-opt')
-            w.page.locator('.jn-opt').first.click()
-            w.wait(400)
-        for _ in range(2):
-            w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
-            w.wait(250)
+        asking.take(w.page, '.q-look')
+        for _ in range(2): answer(w, '.q-opt')
+        for _ in range(2): answer(w, '.q-foot button:not(.k-icon)', last=True)
         upto(w, '.jn-waiting', 4000)
         w.wait(200)
         ok(w.style() == 'DARK', f'{on} the wait over a dark look asks for {w.style()}')
@@ -954,16 +961,11 @@ def t_edges(b, e, s):
     ok(w.page.evaluate("document.querySelector('.y2 .y2-back').getBoundingClientRect().top") >= top, 'the top of You is under the clock')
     w.go('start')
     start(w)
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     serv.hang = ('code',)
-    w.page.locator('.jn-look').first.click()
-    for _ in range(2):
-        upto(w, '.jn-opt')
-        w.page.locator('.jn-opt').first.click()
-        w.wait(400)
-    for _ in range(2):
-        w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
-        w.wait(300)
+    asking.take(w.page, '.q-look')
+    for _ in range(2): answer(w, '.q-opt')
+    for _ in range(2): answer(w, '.q-foot button:not(.k-icon)', last=True)
     upto(w, '.jn-waiting .un-sheet')
     # The sheet goes on behind the home bar; the last thing on it does not (it was the game, until 23 December).
     last = "() => Math.round(innerHeight - Math.max(...[...document.querySelectorAll('.un-part, .un-ans li, .jn-waiting .scr-foot button')].map((e) => e.getBoundingClientRect().bottom)))"
@@ -1054,19 +1056,19 @@ def t_refused(b, e, s):
     remind()
     n = w.calls('LocalNotifications.schedule')[-1][1]['notifications'][0]
     ok(n['schedule']['on'] == {'hour': 8, 'minute': 0} and n['extra'] == {'tool': 'water1'}, f'the reminder is not set for this app at eight: {n}')
-    # The camera, turned off in the phone's Settings: our photo sheet says so and stays, with the other way to add one.
+    # The camera, turned off in the phone's Settings: our photo sheet comes and says so, with the other way to add one.
     f = w.inner()
     for may in (False, True):
-        w.page.evaluate('(x) => { window.__may = x; }', may)
-        f.evaluate("void window.host.photo()")
-        w.wait(700)
+        w.page.evaluate("(x) => { window.__may = x; window.dispatchEvent(new Event('focus')); }", may)  # back from the phone's Settings
+        w.wait(200)
         opened = []
         w.page.on('filechooser', lambda c: opened.append(1))
-        w.page.click('.k-sheet button:has-text("Take a photo")')
-        w.wait(500)
-        says = w.page.inner_text('.k-sheet')
-        ok(('The camera is off for this app' in says) is (not may) and bool(opened) is may and 'Choose a photo' in says, f'with the camera {"on" if may else "off"} the photo sheet says: {says[-140:]} ({len(opened)} opened)')
-        w.page.locator('.k-sheet .k-icon').click()
+        f.evaluate("void window.host.photo({ from: 'camera' })")
+        w.wait(900)
+        says = w.page.inner_text('.k-sheet') if w.page.locator('.k-sheet').count() else ''
+        # On, the phone's own camera comes straight up with no sheet of ours (26 December 2026)
+        ok(bool(opened) and not says if may else not opened and 'The camera is off for this app' in says and 'Choose a photo' in says, f'with the camera {"on" if may else "off"}: {says[-140:]!r} ({len(opened)} opened)')
+        if says: w.page.locator('.k-sheet .k-icon').click()
         w.wait(800)
     # Where they are, turned off in the phone's Settings: one plain line, and the app is told so that it can go on without.
     f = w.enter('run1')

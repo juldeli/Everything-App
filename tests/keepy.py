@@ -133,7 +133,7 @@ def all_over(b, where, sizes, query=PLAIN, calm=False):
         if whole(pg.evaluate(still)) != whole(was): fault(where, f'{size[0]} wide: the page moved, grew or was selected: {was} became {pg.evaluate(still)}')
         # The app comes in, is checked, and opens: taps all the way to the last moment.
         p.f.push(F.code_of('xmas')[9000:]); p.f.end()
-        pg.wait_for_function("() => /Opening/.test((document.querySelector('.jn-ask') || {}).textContent || '')")
+        pg.wait_for_function("() => /Opening/.test((document.querySelector('.q-ask') || {}).textContent || '')")
         results(p); t, k, end = [], 0, time.time() + 40
         while time.time() < end and pg.evaluate("() => !!document.querySelector('.kp-cv') && !location.hash.startsWith('#/t/')"):
             x, y = spots(g, 7, 5)[k * 11 % 35]; hit(x, y); k += 1; pg.wait_for_timeout(70)

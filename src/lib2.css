@@ -184,7 +184,7 @@ html[data-dark='1'] .lb-pic2 .lb-shot::after { content: none; }
 .lb-mk2 { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-shadow: none; }
 i.lb-coat.h-mk { display: block; box-shadow: none; border-radius: 0; }
 /* An app with no picture of it on its card (one that can be locked): its own plain page comes up over the card, and nothing is under it to be seen twice. */
-.lb-over[data-none] { animation: lb-in 0.09s linear; }
+.lb-over[data-none] { animation: lb-in var(--m-smooth) both; }
 @keyframes lb-in { from { opacity: 0; } }
 .lb-under[data-quiet] .h-bans > .h-ban, .lb-under[data-quiet] .h-next { animation: none; } /* it comes up behind an app: its cards do not rise into place */
 

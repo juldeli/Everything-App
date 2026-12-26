@@ -88,9 +88,9 @@ LOOK = r"""(words) => { const out = { words: '', controls: [], small: [], unname
     const r = { left: Math.min(...rs.map((q) => q.left)), right: Math.max(...rs.map((q) => q.right)), top: Math.min(...rs.map((q) => q.top)), bottom: Math.max(...rs.map((q) => q.bottom)) };
     if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
     all.push(t);
-    if (e.closest('[aria-hidden=true]')) continue;
+    if (e.closest('[aria-hidden=true], .aq-say')) continue;  // (.aq-say is for a screen reader alone)
     if (r.right > W + 1 || r.left < -1) { let s = e; while (s && !(s.scrollWidth > s.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(s).overflowX))) s = s.parentElement; if (!s) out.cut.push('past the side: ' + t.slice(0, 60)); }
-    for (let b = e, i = 0; b && i < 3; b = b.parentElement, i++) { const s = getComputedStyle(b); if (/hidden|clip/.test(s.overflowX) && b.scrollWidth > b.clientWidth + 1 && b.clientWidth > 0) { const q = b.getBoundingClientRect(); if (r.right > q.right + 1) { out.cut.push((s.textOverflow === 'ellipsis' ? 'ends in dots: ' : 'cut off: ') + t.slice(0, 60)); break; } } } }
+    for (let b = e, i = 0; b && i < 3; b = b.parentElement, i++) { const s = getComputedStyle(b); if (b.clientWidth <= 1 && b.clientHeight <= 1) break;  /* for a screen reader alone, as .sr-only is */ if (/hidden|clip/.test(s.overflowX) && b.scrollWidth > b.clientWidth + 1 && b.clientWidth > 0) { const q = b.getBoundingClientRect(); if (r.right > q.right + 1) { out.cut.push((s.textOverflow === 'ellipsis' ? 'ends in dots: ' : 'cut off: ') + t.slice(0, 60)); break; } } } }
   out.words = all.join(' ').replace(/\s+/g, ' ');
   for (const w of words) { const m = new RegExp('(^|[^a-z])(' + w + ')(?![a-z])', 'i').exec(out.words); if (m) out.bad.push(m[2] + ' in "' + out.words.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25) + '"'); }
   const s = document.scrollingElement; if (s.scrollWidth > W + 1) out.scroll = `the page is ${s.scrollWidth} wide on a screen of ${W}`;
@@ -690,8 +690,6 @@ def photo_sheet(k, w, where):
     """Our own photo sheet is up: what it says when the phone has said no to the camera, and that a photo can be chosen all the same."""
     k.must(until(lambda: w.has('Add a photo'), 6000), 'our photo sheet does not open', where)
     k.stop(where + '-sheet')
-    w.tap('Take a photo', wait=700)
-    k.stop(where + '-camera-off')
     k.must(w.has('The camera is off for this app.'), 'the camera is refused, and the sheet does not say so', where)
 
 
@@ -705,14 +703,14 @@ def w6_camera(k):
     w.tips(f)
     w.press(f, 'Log food')
     w.press(f, 'Snap a photo', exact=False)
+    until(lambda: w.has('I agree'), 6000)
+    k.stop('calories-claude')
+    w.tap('I agree', wait=900)
     photo_sheet(k, w, 'calories')
     with w.page.expect_file_chooser(timeout=15000) as pick: w.tap('Choose a photo', wait=100)
     pick.value.set_files(str(next(iter(sorted((ROOT / 'public/gallery').glob('*')))))) 
     w.wait(2500)
     k.stop('calories-chosen')
-    if w.has('Review'):
-        w.tap('Close', '.nk')
-        k.stop('calories-no-to-claude')
     f = w.ready('journal', tips=False)
     print('    journal tips', w.tips(f), flush=True)
     k.stop('journal')
@@ -728,8 +726,8 @@ def w6_cameralater(k):
     w.tips(f)
     w.press(f, 'Log food')
     w.press(f, 'Snap a photo', exact=False)
-    until(lambda: w.has('Add a photo'), 6000)
-    with w.page.expect_file_chooser(timeout=15000): w.tap('Take a photo', wait=100)
+    until(lambda: w.has('I agree'), 6000)
+    with w.page.expect_file_chooser(timeout=15000): w.tap('I agree', wait=100)
     w.page.evaluate('window.__may = false')  # "Don't Allow", on the phone's own question: its camera screen stays black, and they close it
     w.page.evaluate("document.querySelector('input[capture]').dispatchEvent(new Event('cancel', { bubbles: true }))")
     w.wait(900)
@@ -821,21 +819,15 @@ def w6_ai(k):
     w.press(f, 'Describe it', exact=False)
     f.locator('textarea:visible, input:visible').first.fill('two eggs on toast')
     w.press(f, 'Work it out', wait=1800)
-    k.stop('question')
-    w.tap('Review')
-    k.stop('question-review')
+    k.stop('question')  # the question itself: they have just tapped for it (26 December 2026)
     w.tap('Not now', wait=1800)
     k.stop('question-no')
     # The yes, and then a no to this one app.
     w.press(f, 'Try again', wait=1500)
     k.stop('again')
-    if w.has('Review'):
-        w.tap('Review')
-        w.tap('I agree', wait=1500)
+    if w.has('I agree'): w.tap('I agree', wait=1500)
+    k.must(not w.has('Let Calories ask Claude'), 'one of our own apps is asked about a second time, after the yes to Claude')
     k.stop('this-app')
-    if w.has('Let Calories ask Claude'):
-        w.tap('Not now', wait=1500)
-        k.stop('this-app-no')
 
 
 # --------------------------------------------------------------------------------------------------------------- 7: the pay screens

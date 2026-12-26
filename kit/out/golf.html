@@ -155,6 +155,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -176,6 +177,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 a.ui-row { color: inherit; text-decoration: none; }
 button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(--fill); transition-duration: 0ms; }
 .ui-row-icon { color: var(--ink2); display: grid; place-items: center; width: 24px; }
+html[data-ai] .ui-scroll > .ui-seg { margin-left: var(--side); margin-right: var(--side); } /* the search box and the list beside it bring their own margin; a picker did not, and ran to the edge (tree names, 26 December 2026) */
+html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: none; } /* a 40 point disc in it pushed over the words (a dog walk log, 26 December 2026) */
 .ui-row-main { flex: 1; min-width: 0; }
 .ui-row-title { display: block; font: 400 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; }
 .ui-row-title.strong { font-weight: 600; }
@@ -216,6 +219,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
+/* Taking something away has one shape everywhere: a row of its own with red words, as Framework7's list button and an iPhone's Settings have it. It
+   was drawn four ways (26 December 2026: sources/side-by-side-2.md). */
+.ui-btn.danger.block { background: var(--surface); border-radius: var(--r-list); font-weight: 400; }
+.ui-sheet .ui-btn.danger.block { background: var(--bg); }
+:root[data-dark] .ui-sheet .ui-btn.danger.block { background: var(--fill); }
 .ui-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; }
 .ui-iconbtn:active { transform: scale(.92); opacity: .7; transition-duration: 60ms; }
 .ui-iconbtn.on { color: var(--accent); background: var(--accent-soft); }
@@ -247,6 +255,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip { height: 34px; padding: 0 14px; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font: 500 15px/20px var(--ui-font); display: inline-flex; align-items: center; gap: 6px; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-chip:active { transform: scale(.96); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
+html[data-ai] [data-band] .ui-chip { background: rgba(255, 255, 255, .15) !important; color: #fff !important; }
+html[data-ai] [data-band] .ui-chip.on { background: #fff !important; color: var(--accent) !important; }
 
 /* stepper */
 .ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
@@ -303,8 +313,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -450,28 +460,27 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; min-height: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
 .ui-bars-col.dim > i { opacity: .45; }
-.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); z-index: 1; pointer-events: none; }
+.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink3); z-index: 1; pointer-events: none; }
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
-.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+.ui-bars-x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 /* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
 .ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
-.ui-line text { fill: var(--ink3); font: 500 11px var(--ui-font); font-variant-numeric: tabular-nums; }
-.ui-line .goal { stroke: var(--ink3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ui-line text { fill: var(--ink3); font: 500 12px var(--ui-font); font-variant-numeric: tabular-nums; }
+.ui-line .goal { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 4 4; }
 .ui-line text.goal { fill: var(--ink2); stroke: none; font-weight: 600; }
-.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ui-line .pt { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; }
-.ui-line .halo { fill: currentColor; opacity: .16; }
+.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-line .pt { fill: currentColor; }
 .ui-line .end { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
 
 /* ---------- empty screen ---------- */
@@ -679,25 +688,17 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
    Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
 @layer kit {
   @media (prefers-reduced-motion: no-preference) {
-    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
-    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
-    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
-    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
-    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
-    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
-    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
-    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; }
+    .ui-bob { transform-box: fill-box; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; }
   }
   html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
   html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
-  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
-  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
-  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
-  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
-  @keyframes ui-orbit { to { transform: rotate(360deg); } }
 }
 /* Parts drawn from data: UI.rows, UI.form (22 December 2026). Only names of their own, so no app there is changes. */
 .ui-rows .ui-swipe + .ui-swipe .ui-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--line); }
@@ -711,6 +712,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
@@ -744,6 +750,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
 /* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
 button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* More than eight choices: one row that says what is chosen and opens the list (kit.js, listsIn). */
+[data-list][data-walled] { display: none !important; }
+.ui-row.ui-choose { width: 100%; margin-top: 8px; border-radius: var(--r-field); background: var(--fill); text-align: left; }
+.ui-row.ui-choose .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.ui-choose.is-none .ui-row-title { color: var(--ink2); }
 
 </style>
 <script data-kit>
@@ -865,6 +877,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var m = kv.match(/^\s*([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,8})\s*$/i);
       if (m) { root.style.setProperty('--' + m[1], m[2]); if (m[1] === 'bg') p.bg = m[2]; else if (VARS[m[1]] === m[1] || m[1] === 'ink2' || m[1] === 'ink3' || m[1] === 'surface' || m[1] === 'ink') p[m[1]] = m[2]; }
     });
+    // An AI's app pins its page, its cards and its words: the quiet fills and lines between them are mixed from those, not from the accent, or an orange
+    // accent gives brown chips on a teal page (26 December 2026, a hospital shifts app).
+    if (root.getAttribute('data-ai') === '1' && /^#[0-9a-f]{6}$/i.test(p.bg) && /^#[0-9a-f]{6}$/i.test(p.surface) && /^#[0-9a-f]{6}$/i.test(p.ink) && /surface/.test(root.getAttribute(dark ? 'data-pin-dark' : 'data-pin') || '')) (function () {
+      var had = root.getAttribute(dark ? 'data-pin-dark' : 'data-pin'), f = hexRgb(dark ? p.surface : lum(p.surface) < lum(p.bg) ? p.surface : p.bg), i = hexRgb(p.ink), mix = function (t) { return rgbHex([0, 1, 2].map(function (n) { return f[n] + (i[n] - f[n]) * t; })); };
+      [['fill', 0.075], ['fill2', 0.14], ['line', dark ? 0.15 : 0.12]].forEach(function (q) { if (!new RegExp('(^|;)\\s*' + q[0] + '\\s*:').test(had)) { p[q[0]] = mix(q[1]); root.style.setProperty('--' + q[0], p[q[0]]); } });
+      // The quiet button too: a near-black one stood on a blue page, a pale blue one on a yellow page (26 December 2026).
+      if (!/(^|;)\s*accent-?soft\s*:/i.test(had) && /^#[0-9a-f]{6}$/i.test(p.accent)) { i = hexRgb(p.accent); f = hexRgb(p.surface); p.accentSoft = mix(dark ? 0.2 : 0.14); root.style.setProperty('--accent-soft', p.accentSoft); }
+    })();
     // The law of contrast holds for pinned colours too: quiet text (ink2, ink3) is moved towards the ink until it reads at
     // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5), or 7 to 1 for someone who asked their phone for more.
     var least = mc && mc.matches ? 7 : 4.6;
@@ -1027,6 +1047,59 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
   };
 
+  /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
+  // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
+  // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
+  // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
+  var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
+  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
+  // what a box holds, in their unit; and back to the metric one that is saved
+  function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
+  function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
+  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
+  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  function sos(t) {
+    if (!window.host || host.sos !== '911') return t;
+    return String(t).replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
+      .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '');
+  }
+  var units = {
+    // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
+    way: function () { return WAY; },
+    local: function (metric, us, uk) { return WAY === 'us' ? us : WAY === 'uk' && uk !== undefined ? uk : metric; },
+    name: function (kind) { return MEASURE[kind][other(kind) ? 1 : 0]; },
+    show: function (kind, v) {
+      if (v == null || v === '' || !isFinite(v)) return '';
+      if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      var n = shown(kind, v), m = MEASURE[kind];
+      return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
+    },
+    from: meant,
+    to: shown,
+    // a switch to put right where a measure is asked for. done: after the change, to draw the screen again
+    pick: function (el, kind, done) {
+      el = $(el); if (!el) return;
+      var m = MEASURE[kind], on = other(kind);
+      el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+    },
+    // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
+    choose: function (el, opts, cur, done) {
+      el = $(el); if (!el) return;
+      el.className = 'ui-seg ui-units ui-units-mid'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-v="' + esc(o[0]) + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o[1]) + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b) { b.onclick = function () {
+        var v = b.getAttribute('data-v'); if (v === cur) return;
+        store.set('ui:units', WAY = v === 'st' ? 'uk' : /^(lb|oz|ft|in|mi|f)$/.test(v) ? (WAY === 'uk' ? 'uk' : 'us') : 'metric');
+        units.choose(el, opts, v, done); done(v);
+      }; });
+    }
+  };
+
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
@@ -1057,6 +1130,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // chosen on. A segmented control with data-panes="id" does this by itself and then fires 'change' with {index}.
   function panes(wrap, i) {
     wrap = $(wrap); if (!wrap) return null;
+    // Given the picker itself (26 December 2026, a pub log: its second button was put away as if it were a pane): light that choice, move its panes.
+    if (wrap.classList.contains('ui-seg') && wrap.getAttribute('data-panes')) {
+      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      wrap = $(wrap.getAttribute('data-panes')); if (!wrap) return null;
+    }
     var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
     if (list.some(function (c) { return c.classList.contains('ui-pane'); })) list = list.filter(function (c) { return c.classList.contains('ui-pane'); });
     if (!list.length) return null;
@@ -1314,7 +1392,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -1554,20 +1632,24 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var top = Math.max(o.goal || 0, Math.max.apply(null, items.map(function (x) { return x.v || 0; }).concat([0]))) * 1.12 || 1;
     var every = o.every || (items.length > 14 ? Math.ceil(items.length / 7) : 1);
     // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
-    if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
+// the first one starts at the side, half of what is wider than its bar further on than the rest ("14 Sept" lay on "28 Sept", 26 December 2026)
+    if (!o.every && items.length > 1) { var bar = (el.clientWidth || 320) / items.length, wide = Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5; every = Math.max(every, Math.ceil((wide + Math.max(0, wide - bar) / 2) / bar)); }
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
-    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
+    // the numbers of shadcn's bar chart (MIT): corners of 8, a fifth of the room left between bars, no bar wider than 40
+    var gap = (20 / Math.max(1, items.length - .2)).toFixed(2) + '%';
+    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + gap + '">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
-    html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
+    html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars'); el.innerHTML = html;
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
   }
 
+  // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
   // round figures for the axis, in the units shown (per: how many of them one v is, 2.2 for kilos shown in pounds): steps of
   // 1, 2 or 5 and their tens, two to four of them, far enough apart to read and never the same twice (22 December 2026: a
@@ -1599,10 +1681,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
     var xy = pts.map(function (p) { return [X(p.t), Y(p.v)]; }), d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
-    for (var i = 1; i < xy.length; i++) {
-      var a = xy[i - 2] || xy[i - 1], b = xy[i - 1], c2 = xy[i], e = xy[i + 1] || c2;
-      d += ' C' + (b[0] + (c2[0] - a[0]) / 6).toFixed(1) + ' ' + (b[1] + (c2[1] - a[1]) / 6).toFixed(1) + ' ' + (c2[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + (c2[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1);
-    }
+    for (var i = 1; i < xy.length; i++) d += ' L' + xy[i][0].toFixed(1) + ' ' + xy[i][1].toFixed(1); // straight from point to point: a bent line showed a score nobody had
     var last = xy[xy.length - 1], gid = 'ui-lg' + Math.random().toString(36).slice(2, 7), grid = '';
     axis.forEach(function (v) { grid += (o.goal != null && Math.abs(Y(v) - Y(o.goal)) < 4 ? '' : '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>') + '<text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
     var goal = o.goal != null ? '<line class="goal" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '"/><text class="goal" x="6" y="' + (Y(o.goal) - 6).toFixed(1) + '">' + esc(o.goalLabel || ('Goal ' + fmt(o.goal))) + '</text>' : '';
@@ -1610,8 +1689,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     el.classList.add('ui-line');
     el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img"><defs><linearGradient id="' + gid + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
       grid + goal + (xy.length > 1 ? '<path class="area" fill="url(#' + gid + ')" d="' + d + ' L' + last[0].toFixed(1) + ' ' + (H - padB) + ' L' + xy[0][0].toFixed(1) + ' ' + (H - padB) + 'Z"/>' : '') +
-      '<path class="ln" d="' + d + '"/>' + (xy.length < 40 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6"/>'; }).join('') : '') +
-      '<circle class="halo" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="9"/><circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
+      '<path class="ln" d="' + d + '"/>' + (xy.length < 9 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3"/>'; }).join('') : '') +
+      '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
     if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1640,6 +1719,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // padding, down to what the tab bar needs, so it fits instead.
   function snug() {
     snugQ = 0;
+    // Large words in an app the AI wrote, whatever they are written in: two even lines, never one word left alone on the second (26 December 2026).
+    if (root.hasAttribute('data-ai')) Array.prototype.forEach.call(doc.querySelectorAll('.ui-screen:not([hidden]) p, .ui-screen:not([hidden]) div, .ui-screen:not([hidden]) span'), function (e) {
+      if (e._even || e.children.length || !e.textContent.trim()) return;
+      e._even = 1; if (parseFloat(getComputedStyle(e).fontSize) >= 20) e.style.textWrap = 'balance';
+    });
     var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
     for (var i = 0; i < all.length; i++) {
       var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
@@ -1788,6 +1872,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       r.style.paddingLeft = want + 'px'; r.style.paddingRight = want + 'px'; r.style.scrollPaddingLeft = want + 'px';
     });
   }
+  // Chips on a band in the app's own colour: the chosen one, in that same colour, was a bare word with no chip round it. There the
+  // chosen one is white and the others a wash (a swimming log's lengths, 26 December 2026). Only in apps the AI wrote.
+  function chipsShow() {
+    if (!document.documentElement.hasAttribute('data-ai')) return;
+    [].forEach.call(document.querySelectorAll('.ui-chip.on'), function (c) {
+      var g = c.parentElement, u = null; if (!g || !c.offsetWidth || g.hasAttribute('data-band')) return;
+      for (var b = g; b && !u; b = b.parentElement) { var s = getComputedStyle(b); if (s.backgroundImage !== 'none') return; var f = rdRgba(s.backgroundColor); if (f && f.a >= 0.95) u = f; }
+      var own = rdRgba(getComputedStyle(c).backgroundColor);
+      if (u && own && own.a >= 0.95 && rdLum(u) < 0.45 && rdCr(own, u) < 1.25) g.setAttribute('data-band', '');
+    });
+  }
   // Words always read (the law of contrast: 4.5 to 1, or 3 to 1 for large words). After each change of the page, any words
   // whose own colour is too close to what is behind them are given a deeper (or lighter) shade of a colour that reads:
   // their own colour pushed towards black or white, or, where light words sit on a light fill, a deep shade of the fill.
@@ -1829,7 +1924,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var held = [];
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
     var done = doc.querySelectorAll('[data-rd]');
-    for (var i = 0; i < done.length; i++) { hold(done[i]); done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); done[i].removeAttribute('data-rd'); }
+    for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-rd'); }
+    var deep = doc.querySelectorAll('[data-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
+    for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-rf'); }
     var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
     while ((n = w.nextNode())) {
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
@@ -1839,14 +1936,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       // the small title waits out of sight until the big one has gone under the bar: faded out, not badly written. Brought back
       // here, "Settings" stood on the screen twice (found by looking at a described app's settings, 22 December 2026)
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
-      var lay = [], pic = false, up = 1;
+      var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
         var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
         if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
         var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) break; }
+        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
@@ -1860,6 +1957,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
       }
       if (drawn) continue;
+      // white words on a thin white wash over a strong colour (the second button on a coloured card) turned black. The wash is
+      // what is wrong, not the words: it is thinned until they read ("Log fuel", 26 December 2026)
+      var wash = rdRgba(st.backgroundColor);
+      if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
+        var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
+        for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-rd', 'w'); continue; }
+      }
+      // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
+      // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
+      if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
+        var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-rf', ''); continue; }
+      }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
       var base = (rdLum(fg) > rdLum(bg)) === (to === light) ? fg : bg, pick = null;
@@ -1869,7 +1980,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       }
       if (!pick) pick = to;
       hold(el);
+      // a colour the page wrote on the element itself is put back on the next pass, not lost with ours (26 December 2026)
+      el._rdOwn = el.style.color;
       el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
+      el._rdSet = el.style.color;
       if (op < 1) el.style.setProperty('opacity', '1');
       el.setAttribute('data-rd', op < 1 ? 'o' : '');
     }
@@ -1958,19 +2072,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     });
   }
   function titleFit() {
-    var scs = doc.querySelectorAll('section.ui-screen');
+    // In an app the AI wrote, big bold words are the heading only when they say the title: "Paid up" stood there and nothing said whose page it was (26 December 2026).
+    var scs = doc.querySelectorAll('section.ui-screen'), ai = root.hasAttribute('data-ai');
     for (var i = 0; i < scs.length; i++) {
       var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
-      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector(ai ? '.ui-navbtn.back, [data-back], [aria-label="Back"]' : '.ui-navbtn.back, [data-back]')) continue;
       if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
       var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
       var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
-      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; if (ai && /^(B|STRONG)$/.test(h.tagName) && h.textContent.indexOf(nt.textContent.trim()) < 0) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
       if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { chipsShow(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
   // something with it (the box was emptied for the next thing, or another box has the cursor by now).
   doc.addEventListener('keydown', function (e) {
@@ -2161,6 +2276,46 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -2211,7 +2366,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2232,7 +2387,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -2297,6 +2452,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.measure) {
+        el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
+        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
+          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
+          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          m1.oninput = read; if (m2) m2.oninput = read;
+        };
+        draw();
       } else if (q.step) {
         if (v[key] == null) v[key] = q.step[0];
         el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
@@ -2341,7 +2506,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2560,7 +2725,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .gf-fwd b { display: block; font: 800 30px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .gf-fwd span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 4px; }
 .gf-fwd .mid b { color: var(--accent); font-size: 40px; }
-.gf-fwart { display: block; width: calc(100% - 2 * var(--side)); height: 70px; margin: 10px var(--side) 0; }
+.gf-cb { margin: 12px var(--side) 0; }
 .gf-rings { margin: 0 var(--side); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; }
 .gf-rings .ui-ring { margin: 0 auto; }
 .gf-rings .ui-ring > div { position: absolute; inset: 0; display: grid; place-items: center; font: 700 19px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
@@ -2677,13 +2842,6 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-ap button.hit.on { background: var(--accent); color: #fff; }
 .gf-fpm button { font: 600 13px/1.1 var(--ui-font); padding: 0 2px; }
 .gf-drw { flex-wrap: wrap; row-gap: 8px; } .gf-drw .gf-dl { width: 100%; }
-.gf-tgt { position: relative; margin: 0 var(--side); }
-.gf-tgt svg { display: block; width: 100%; height: auto; }
-.gf-tgt b { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 800 18px/1.1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.gf-tgt b small { display: block; font: 600 11px/14px var(--ui-font); color: var(--ink2); }
-.gf-tgt .t-long { left: 50%; top: 15%; } .gf-tgt .t-short { left: 50%; top: 85%; } .gf-tgt .t-left { left: 10%; top: 50%; } .gf-tgt .t-right { left: 90%; top: 50%; }
-.gf-tgt .t-hit { left: 50%; top: 66%; color: #0f4d2f; font-size: 22px; }
-.gf-tgt .t-hit small { color: #2d6a48; }
 .gf-fpr { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; font: 500 15px/20px var(--ui-font); }
 .gf-fpr + .gf-fpr { border-top: 1px solid var(--line); }
 .gf-fpr small { display: block; font: 400 12px/16px var(--ui-font); color: var(--ink2); }
@@ -3005,8 +3163,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 <!-- copying -->
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Copy my rounds">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your rounds</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your rounds</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 
 <script>
@@ -3042,7 +3200,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ name: '', idx: null, units: 'yd', putts: true, fw: true, sand: true, pen: true, ap: true, fp: false, fmt: 'stroke', per: 10, vs: null }, S.set || {});
+  S.set = Object.assign({ name: '', idx: null, units: UI.units.local('m', 'yd', 'yd'), putts: true, fw: true, sand: true, pen: true, ap: true, fp: false, fmt: 'stroke', per: 10, vs: null }, S.set || {});
   S.courses = Array.isArray(S.courses) ? S.courses : [];
   S.rounds = Array.isArray(S.rounds) ? S.rounds : [];
   S.shots = Array.isArray(S.shots) ? S.shots : [];
@@ -3419,7 +3577,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $('#rd-body').innerHTML = html;
     fitRound();
     $$('[data-eh]', $('#rd-body')).forEach(function (b) { b.onclick = function () { openPlay(r, +b.getAttribute('data-eh')); }; });
-    $('#rd-copy').onclick = function () { var text = roundText(r); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Could not copy here'); }); };
+    $('#rd-copy').onclick = function () { var text = roundText(r); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
     var go = $('#rd-go'); if (go) go.onclick = function () { if (P.rid === r.id && UI.top() === 'rd') { UI.pop(); renderPlay(); } else openPlay(r); };
     $('#rd-del').onclick = function () {
       var i = S.rounds.indexOf(r); if (i < 0) return;
@@ -3443,8 +3601,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     return L.join('\n');
   }
   function resArt(k) {
-    return k === 'match' ? '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="var(--accent-soft)"/><path d="M13 31l9-18 9 18" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22" cy="13" r="3" fill="var(--gold)"/><path d="M16 25h12" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/></svg>'
-      : '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="color-mix(in srgb, var(--gold) 20%, var(--surface))"/><ellipse cx="22" cy="29" rx="10" ry="3.6" fill="#c99200"/><ellipse cx="22" cy="25" rx="10" ry="3.6" fill="#e0a400"/><ellipse cx="22" cy="21" rx="10" ry="3.6" fill="#f5c84a"/><ellipse cx="22" cy="17" rx="10" ry="3.6" fill="#ffd970"/></svg>';
+    return k === 'match' ? '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="var(--accent-soft)"/><g transform="translate(10 10) scale(.09375)" fill="var(--accent)"><path d="M215.12,123.64a8,8,0,1,0-14.24-7.28,79.58,79.58,0,0,1-33.08,33.5l-18.24-41.05A36,36,0,0,0,136,44.91V24a8,8,0,0,0-16,0V44.91a36,36,0,0,0-13.56,63.9L56.69,220.75a8,8,0,1,0,14.62,6.5l25.14-56.56A95.48,95.48,0,0,0,128,176a99.13,99.13,0,0,0,31.6-5.21l25.09,56.46a8,8,0,0,0,14.62-6.5l-25-56.25A95.81,95.81,0,0,0,215.12,123.64ZM128,160a79.52,79.52,0,0,1-25-4l18.08-40.68a35.75,35.75,0,0,0,13.88,0l18.14,40.8A83.21,83.21,0,0,1,128,160Z"/></g></svg>'
+      : '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="color-mix(in srgb, var(--gold) 20%, var(--surface))"/><g transform="translate(10 10) scale(.09375)" fill="#b07c00"><path d="M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z"/></g></svg>';
   }
   $('#rd-edit').onclick = function () { var r = rById(RD); if (!r) return; if (!r.done && P.rid === r.id && UI.top() === 'rd' && $('#play').classList.contains('is-under')) { UI.pop(); return; } openPlay(r, 0); };
 
@@ -3696,7 +3854,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $('#meas-body').innerHTML = html;
     var mk = $('#m-mark'); if (mk) mk.onclick = function () { M.o = M.cur; renderMeas(); };
     $$('[data-mc]', $('#meas-body')).forEach(function (b) { b.onclick = function () { M.club = M.club === b.getAttribute('data-mc') ? null : b.getAttribute('data-mc'); renderMeas(); }; });
-    var sv = $('#m-save'); if (sv) sv.onclick = function () { var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); save(); UI.toast(dist(yd) + (M.club ? ' with your ' + clubOf(M.club)[1].toLowerCase() : '') + ' kept'); M.o = null; renderMeas(); };
+    var sv = $('#m-save'); if (sv) sv.onclick = function () { var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); save(); UI.toast('Shot saved: ' + dist(yd) + (M.club ? ', ' + clubOf(M.club)[1].toLowerCase() : '')); M.o = null; renderMeas(); };
     var ag = $('#m-again'); if (ag) ag.onclick = function () { M.o = null; renderMeas(); };
   }
   new MutationObserver(function () { if ($('#sh-meas').hidden && M) { M = null; try { host.location.stop(); } catch (e) { /* fine */ } } }).observe($('#sh-meas'), { attributes: true, attributeFilter: ['hidden'] });
@@ -3775,7 +3933,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       '<button class="ui-btn block" type="button" id="dr-save">Save this session</button>' +
       (mine.length ? '<div class="gf-lab">Your sessions' + (best >= 0 ? ', best ' + best + ' of ' + d.of : '') + '</div><div class="gf-dhist">' + mine.slice(0, 10).reverse().map(function (x) { return '<span title="' + x.n + '"><i style="height:' + Math.max(6, Math.round(x.n / d.of * 100)) + '%"></i><small>' + x.n + '</small></span>'; }).join('') + '</div>' : '') + '<div style="height:10px"></div>';
     $$('[data-dn]', $('#dr-body')).forEach(function (b) { b.onclick = function () { DR.n = Math.max(0, Math.min(d.of, DR.n + +b.getAttribute('data-dn'))); renderDrill(); }; });
-    $('#dr-save').onclick = function () { S.prac.unshift({ id: uid(), d: d.id, n: DR.n, of: d.of, at: Date.now() }); S.prac = S.prac.slice(0, 300); save(); UI.close('sh-drill'); renderStats(); UI.toast(DR.n + ' of ' + d.of + ' saved' + (best >= 0 && DR.n > best ? '. Your best yet' : '')); };
+    $('#dr-save').onclick = function () { S.prac.unshift({ id: uid(), d: d.id, n: DR.n, of: d.of, at: Date.now() }); S.prac = S.prac.slice(0, 300); save(); UI.close('sh-drill'); renderStats(); UI.toast((best >= 0 && DR.n > best ? 'You set a personal record: ' : 'Drill saved: ') + DR.n + ' of ' + d.of); };
   }
   function openDrills() {
     $('#dl-body').innerHTML = ['putt', 'short', 'app', 'tee'].map(function (a) { return '<div class="gf-lab">' + AREAS[a] + '</div><div class="gf-dlist" style="margin:0">' + DRILLS.filter(function (d) { return d.area === a; }).map(function (d) { var mine = S.prac.filter(function (x) { return x.d === d.id; }); return '<button type="button" class="gf-dr2" data-drill="' + d.id + '" style="width:100%;text-align:left;color:var(--ink)"><span>' + esc(d.name) + '<small>' + (mine.length ? mine.length + ' session' + (mine.length === 1 ? '' : 's') + ', last ' + mine[0].n + '/' + d.of : 'Out of ' + d.of) + '</small></span><span></span><b>' + icon('forward') + '</b></button>'; }).join('') + '</div>'; }).join('') + '<div style="height:14px"></div>';
@@ -3840,7 +3998,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (o.fw.n) {
         var L = pct(o.fw.left, o.fw.n), Hh = pct(o.fw.hit, o.fw.n), Rr = pct(o.fw.right, o.fw.n);
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Off the tee</h2><span>' + o.fw.n + ' tee shots</span></div><div class="gf-fwd"><div><b>' + L + '%</b><span>Missed left</span></div><div class="mid"><b>' + Hh + '%</b><span>Fairways hit</span></div><div><b>' + Rr + '%</b><span>Missed right</span></div></div>' +
-          '<svg class="gf-fwart" viewBox="0 0 340 70" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="70" rx="14" fill="#cfe7d6"/><path d="M110 70C120 40 118 20 128 0h84c10 20 8 40 18 70z" fill="#9fd3b0"/><rect x="0" y="0" width="' + Math.round(340 * L / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><rect x="' + (340 - Math.round(340 * Rr / 100 * 0.9)) + '" y="0" width="' + Math.round(340 * Rr / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><circle cx="170" cy="36" r="5" fill="#fff" stroke="#1c6b45" stroke-width="1.5"/></svg></div>';
+          '<div class="gf-cb" data-cb="Left,' + L + ',Fairway,' + Hh + ',Right,' + Rr + '"></div></div>';
       }
       if (o.girN) {
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Around the green</h2></div><div class="gf-rings">' +
@@ -3855,8 +4013,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     }
     if (UI.on('detail') && o.ap.n) {
       var A = o.ap, ap = function (k) { return pct(A[k], A.n); }, miss = ['short', 'long', 'left', 'right'].sort(function (x, y) { return A[y] - A[x]; })[0], mN = A.n - A.hit;
-      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-tgt"><svg viewBox="0 0 320 196" aria-hidden="true"><rect width="320" height="196" rx="20" fill="var(--fill)"/><ellipse cx="160" cy="98" rx="150" ry="88" fill="color-mix(in srgb, var(--accent) 9%, var(--surface))"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="#a9dbb8"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="none" stroke="#7fc596" stroke-width="2"/><path d="M160 98V60" stroke="#14201a" stroke-width="2" stroke-linecap="round"/><path d="M161 61l16 5-16 5.4z" fill="#e0a400"/><ellipse cx="160" cy="99" rx="3.4" ry="1.6" fill="#14201a"/></svg>' +
-        '<b class="t-long">' + ap('long') + '%<small>Long</small></b><b class="t-short">' + ap('short') + '%<small>Short</small></b><b class="t-left">' + ap('left') + '%<small>Left</small></b><b class="t-right">' + ap('right') + '%<small>Right</small></b><b class="t-hit">' + ap('hit') + '%<small>On the green</small></b></div>' +
+      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-cb" data-cb="' + ['Short', 'Left', 'Green', 'Right', 'Long'].map(function (w) { return w + ' ' + ap(w === 'Green' ? 'hit' : w.toLowerCase()) + '%,' + ap(w === 'Green' ? 'hit' : w.toLowerCase()); }).join(',') + '"></div>' +
         (mN >= 3 && A[miss] ? '<p class="gf-explain">' + (A[miss] / mN >= 0.45 ? 'Most of your misses are ' + miss + ': ' + (miss === 'short' ? 'take one more club when in doubt.' : miss === 'long' ? 'one less club, or a smoother swing.' : 'check your aim and the ball position.') : 'Your misses are spread around: no one side stands out.') + '</p>' : '') + '</div>';
     }
     if (UI.on('stats')) html += vsHtml(o) + pracHtml(o);
@@ -3880,6 +4037,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $$('[data-ring]', el).forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 92, 9, 'var(--accent)'); });
     var aw = $('#st-aw'); if (aw) aw.onclick = function () { AWO = !AWO; renderStats(); };
     wireVs(el); wirePrac(el); var sb = $('#st-bag'); if (sb) sb.onclick = openBag;
+    $$('.gf-cb').forEach(function (e) { var a = e.getAttribute('data-cb').split(','), it = []; for (var bi = 0; bi < a.length; bi += 2) it.push({ label: a[bi], v: +a[bi + 1], cls: /^(Fairway|Green)/.test(a[bi]) ? '' : 'dim' }); UI.bars(e, { items: it, height: 120, every: 1, fmt: function (v) { return v + '%'; } }); });
     var mo = $('#st-months'); if (mo) { var yr = new Date().getFullYear(), cnt = []; for (var mi = 0; mi < 12; mi++) cnt.push(0); all.forEach(function (r) { var d = new Date(r.date + 'T12:00'); if (d.getFullYear() === yr) cnt[d.getMonth()]++; }); UI.bars(mo, { items: cnt.map(function (v, i) { return { label: 'JFMAMJJASOND'[i], v: v }; }), height: 110, fmt: function (v) { return v + (v === 1 ? ' round' : ' rounds'); } }); }
     var ln = $('#st-line'); if (ln) UI.line(ln, { points: g.slice().reverse().map(function (x) { return { t: new Date(x.r.date + 'T12:00').getTime(), v: x.g }; }), height: 150, fmt: function (v) { return Math.round(v); } });
   }
@@ -3914,7 +4072,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     UI.sw($('#cl-on'), CL.on);
     $('#cl-on').onclick = function () { CL.on = !CL.on; UI.sw($('#cl-on'), CL.on); };
     $('#cl-yd').oninput = function () { var v = num(this.value); CL.yd = v == null || v <= 0 ? null : Math.round(S.set.units === 'm' ? v / 0.9144 : v); };
-    $$('[data-shot]', $('#cl-body')).forEach(function (x) { x.onclick = function () { var at = +x.getAttribute('data-shot'), i = S.shots.findIndex(function (q) { return q.at === at && q.club === b.id; }); if (i < 0) return; var was = S.shots.splice(i, 1)[0]; save(); renderClub(); UI.toast('Shot removed', { undo: function () { S.shots.splice(i, 0, was); save(); renderClub(); renderBag(); } }); }; });
+    $$('[data-shot]', $('#cl-body')).forEach(function (x) { x.onclick = function () { var at = +x.getAttribute('data-shot'), i = S.shots.findIndex(function (q) { return q.at === at && q.club === b.id; }); if (i < 0) return; var was = S.shots.splice(i, 1)[0]; save(); renderClub(); UI.toast('Shot deleted', { undo: function () { S.shots.splice(i, 0, was); save(); renderClub(); renderBag(); } }); }; });
     $('#cl-save').onclick = function () { b.on = CL.on; b.yd = CL.yd; save(); UI.close('sh-club'); renderBag(); if (!$('#st').hidden) renderStats(); };
   }
 
@@ -4007,7 +4165,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var then = CE.then, data = { id: CE.id || uid(), name: CE.name.trim(), place: (CE.place || '').trim(), n: CE.n, holes: CE.holes.map(function (H) { return { par: H.par, si: H.si || null, yd: H.yd || null }; }), tees: CE.tees };
     var old = cById(data.id); if (old) { data.last = old.last; data.lastTee = old.lastTee; S.courses[S.courses.indexOf(old)] = data; } else { data.last = Date.now(); S.courses.push(data); }
     save(); UI.pop(); renderAll(); if (CS === data.id) renderCourse();
-    UI.toast(old ? 'Course saved' : data.name + ' added');
+    UI.toast(old ? 'Course updated' : data.name + ' added');
     if (then === 'start') setTimeout(function () { openStart(data.id); }, 320);
   };
 
@@ -4086,7 +4244,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     doneRounds().sort(byDateAsc).forEach(function (r) { r.players.forEach(function (p) { r.holes.forEach(function (H, h) { var v = (r.sc[p.id] || [])[h]; lines.push([r.date, r.cname, r.tee ? r.tee.name : '', r.holes.length, r.fmt === 'stab' ? 'Stableford' : 'Stroke play', nameOf(p), H.no, H.par, H.si || '', v == null ? '' : v === 0 ? 'picked up' : v, p.me && r.pt[h] != null ? r.pt[h] : '', p.me && r.fw[h] ? r.fw[h] : '', p.me && r.sd[h] ? 'yes' : '', p.me ? (r.pn[h] || 0) : ''].join('\t')); }); }); });
     $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
   };
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () {
     var keep = JSON.stringify(S);
     S.courses = []; S.rounds = []; S.shots = []; S.mates = []; S.mateIdx = {}; S.cur = null; S.set.idx = null; S.prac = []; S.bag = CLUBS.map(function (c) { return { id: c[0], on: c[0] !== '4i', yd: null }; }); save();

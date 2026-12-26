@@ -4,11 +4,12 @@
 // screen for the faults that make an app look generated. Each fault comes back as one plain instruction, and the
 // journey sends them as one edit before the app is opened. Nothing here costs anything unless a fault is found.
 
-import { peekDoc, conceptOf, type Brought } from './make';
+import { peekDoc, type Brought } from './make';
 import { walkApp } from './walk';
 import type { AppFont } from './fonts';
 import { FUSSY_JS } from './fussy';
 import { LAWS_JS } from './laws';
+import { calmOf } from './things';
 
 export type Fault = { id: string; say: string };
 
@@ -95,25 +96,29 @@ var lp=[];function keep(el){if(el&&el.nodeType===1&&lp.indexOf(el)<0)lp.push(el)
 try{[].forEach.call(document.styleSheets,function(sh){var rs;try{rs=sh.cssRules}catch(e){return}(function walk(list){[].forEach.call(list||[],function(r){if(!r.selectorText){if(r.cssRules&&!(r.media&&!matchMedia(r.media.mediaText).matches))walk(r.cssRules);return}if(!r.style)return;var st=r.style,a=(st.animation||'')+' '+(st.animationIterationCount||'');if(!/infinite/.test(a)||/spin|rot|load|busy|progress/i.test(st.animationName||st.animation||''))return;var els;try{els=document.querySelectorAll(r.selectorText.replace(/::?[a-z-]+(\([^)]*\))?/gi,''))}catch(e){return}[].forEach.call(els,keep)})})(rs)})}catch(e){}
 [].forEach.call(all,function(el){var a=el.getAttribute('style');if(a&&/infinite/.test(a)&&!/spin|rot/i.test(a))keep(el)});
 try{(document.getAnimations?document.getAnimations():[]).forEach(function(an){try{if(an.effect.getTiming().iterations===Infinity)keep(an.effect.target)}catch(e){}})}catch(e){}
+var CALM=document.documentElement.hasAttribute('data-calm');
 var dots=[],moving=[];lp.forEach(function(el){if(!seen(el)||!shown(el)||el.closest('[role=progressbar],[role=status],[aria-busy=true]'))return;var tag=el.tagName.toLowerCase(),b=el.getBoundingClientRect(),s=getComputedStyle(el);if(art(el)&&tag!=='svg')return;if(b.width<=20&&b.height<=20&&b.width>=3&&(tag==='svg'||parseFloat(s.borderTopLeftRadius)>=Math.min(b.width,b.height)*0.4)){dots.push(nm(el));return}if(tag==='svg'||tag==='canvas'||tag==='img')return;var t=own(el);if(t.length>1||el.matches('button,a,[role=button],[role=tab],input,label')||el.closest('button,a,[role=button],[role=tab]')||el.querySelector('h1,h2,h3,p,button,input'))moving.push(nm(el)+(t.length>1?' '+q(t.slice(0,24)):''))});
 if(dots.length)add('pulse_dot','A small dot pulses or blinks on a loop ('+dots.slice(0,3).join(', ')+'), which says something is live or recording, but nothing is running yet. Keep it still, and let it move only while something really runs (a timer counting, a recording).');
 if(moving.length)add('loop_text','Words, buttons or a card move on a loop ('+moving.slice(0,3).join(', ')+'). Keep text, buttons and cards still: the one endless movement on the first screen is a small detail inside the main drawing.');
 var gh='';[document.body].concat([].slice.call(all,0,400)).forEach(function(el){if(gh||!el||!seen(el)||!shown(el)||art(el))return;var b=el.getBoundingClientRect();if(b.top>H*0.5||b.width<W*0.85||b.height<110)return;var s=getComputedStyle(el);if(!/gradient/.test(s.backgroundImage))return;var hs=cols(s.backgroundImage).filter(function(c){return c.a>0.5}).map(hsl).filter(function(h){return h.s>0.3&&h.l>0.12&&h.l<0.92}),multi=false;for(var i=0;i<hs.length&&!multi;i++)for(var j=i+1;j<hs.length;j++){var dh=Math.abs(hs[i].h-hs[j].h);if(Math.min(dh,360-dh)>=25){multi=true;break}}if(!multi)return;var drawn=[].some.call(el.querySelectorAll('svg,img,canvas'),function(d){if(d.parentElement&&d.parentElement.closest('svg'))return false;var r=d.getBoundingClientRect();return r.width>=64&&r.height>=64&&shown(d)});if(!drawn)gh=nm(el)});
-if(gh)add('gradient_hero','The top of the first screen ('+gh+') is a gradient from one colour to another with nothing drawn in it, the commonest generated hero. Draw a scene from the app\'s own world there (its WORLD and DRAW lines), edge to edge with a calm open part for the words, or use one deep colour from the look with the picture on it.');
+if(gh)add('gradient_hero','The top of the first screen ('+gh+') is a gradient from one colour to another with nothing drawn in it, the commonest generated hero. '+(CALM?'Use one flat colour from the look there, or the plain ground.':'Draw a scene from the app\'s own world there (its WORLD and DRAW lines), edge to edge with a calm open part for the words, or use one deep colour from the look with the picture on it.'));
 function pic(min){return [].filter.call(document.querySelectorAll('svg,img,canvas,video,picture,[style*="url("]'),function(d){if(d.parentElement&&d.parentElement.closest('svg'))return false;if(!shown(d))return false;var r=d.getBoundingClientRect();return r.width>=min&&r.height>=min&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W})}
-var big=pic(64);if(!big.length)add('no_picture','There is no picture on the first screen. Draw the app\'s main scene or object from its own world (its WORLD and DRAW lines) where people look first, large and in colour, the way the best apps of its kind have one.');
+// The calm level (26 December 2026): the AI draws no picture. A chart, a ring or a board is a few shapes in the app's own colours; a drawn thing is many shapes in many colours, or a scene from side to side.
+if(CALM){var art3=[];[].forEach.call(document.querySelectorAll('svg'),function(v){if(art3.length>=3||v.closest('.ui-i,.ui-ring,.ui-line,.ui-bars,.ui-cal,.ui-week,[data-game]')||(v.parentElement&&v.parentElement.closest('svg')))return;var r=v.getBoundingClientRect();if(!shown(v)||r.width<28||r.height<28)return;var f={},n=0,bent=0;[].forEach.call(v.querySelectorAll('path,circle,ellipse,polygon,rect'),function(x){var c=getComputedStyle(x),k=c.fill!=='none'?c.fill:c.stroke;if(!k||k==='none'||!parseFloat(c.opacity))return;f[k]=1;n++;if(x.tagName==='ellipse'||(x.tagName==='path'&&c.fill!=='none'&&/[cqsa]/i.test(x.getAttribute('d')||'')))bent++});if(!v.querySelector('text')&&n>=5&&(bent>=3&&Object.keys(f).length>=3||bent>=2&&Object.keys(f).length>=4))art3.push(nm(v)+' ('+Math.round(r.width)+' by '+Math.round(r.height)+')')});
+if(art3.length)add('drew_it','The app shows a picture it drew itself ('+art3.join(', ')+'). Take each one out. Where the thing itself matters, put one object from the list in its place (<img class="ui-thing" src="thing:apple" alt="" width="40" height="40">, by its exact name); where the list has no such thing, put nothing there and close the gap. Charts, rings and dials stay.')}
+var big=pic(64);if(!CALM&&!big.length)add('no_picture','There is no picture on the first screen. Draw the app\'s main scene or object from its own world (its WORLD and DRAW lines) where people look first, large and in colour, the way the best apps of its kind have one.');
 var EMPTY=/^(no [a-z][^.]{0,40}(yet|here)\b|nothing (here|yet|logged|added|saved|to show)|you haven.?t [^.]{0,40}yet|your [^.]{1,30} will (appear|show) here)/i,small2=pic(36),bare=[];
 texts(function(t,pe,r){if(!EMPTY.test(t)||pe.closest('button,a,[role=button]')||parseFloat(getComputedStyle(pe).fontSize)<16)return;var near=small2.some(function(d){var x=d.getBoundingClientRect(),dy=x.bottom<r.top?r.top-x.bottom:x.top>r.bottom?x.top-r.bottom:0;return dy<=140&&Math.min(x.right,r.right)-Math.max(x.left,r.left)>-24});if(!near)bare.push(t.slice(0,40));if(bare.length>=2)return false});
-if(bare.length)add('bare_empty','An empty part says so in words alone ('+bare.map(q).join(', ')+'). Put a small drawing of what will go there beside the words, in the app\'s drawing style, with the button that adds the first one.');
+if(!CALM&&bare.length)add('bare_empty','An empty part says so in words alone ('+bare.map(q).join(', ')+'). Put a small drawing of what will go there beside the words, in the app\'s drawing style, with the button that adds the first one.');
 // Nobody starts at nought (Julian, 22 December; checked on every new app since the 24th, tests/streaks.py had it for ours only): a big 0, £0 or 0% before
 // the first entry. Left alone: a clock at 0:00, a score, a game, and a count that stands beside its own plus and minus.
-var zero=[];if(!document.querySelector('[data-game]')&&!document.documentElement.hasAttribute('data-game'))texts(function(t,pe,r){if(zero.length>=2||pe.closest('button,a,[role=button]')||parseFloat(getComputedStyle(pe).fontSize)<20)return;if(!/^[^\d]{0,2}0([.,]0+)?\s*(%|[a-z]{0,8})?$/i.test(t)&&!/^0 (of|\/)/.test(t))return;if(r&&(r.top>=H||r.bottom<=0))return;
+var zero=[];if(!document.querySelector('[data-game]')&&!document.documentElement.hasAttribute('data-game')&&document.documentElement.getAttribute('data-calm')!=='game')texts(function(t,pe,r){if(zero.length>=2||pe.closest('button,a,[role=button]')||parseFloat(getComputedStyle(pe).fontSize)<20)return;if(!/^[^\d]{0,2}0([.,]0+)?\s*(%|[a-z]{0,8})?$/i.test(t)&&!/^0 (of|\/)/.test(t))return;if(r&&(r.top>=H||r.bottom<=0))return;
 var box=pe.parentElement||pe,wrap=box.parentElement&&box.parentElement.getBoundingClientRect().height<160?box.parentElement:box,said=(wrap.textContent||'').replace(/\s+/g,' ').trim();if(/(^|[^a-z])(scores?|points?|lives|goals?|rounds?|level|wins?)(?![a-z])/i.test(said.slice(0,80)))return;
 var step=[].some.call(wrap.querySelectorAll('button,[role=button]'),function(b){var l=((b.getAttribute('aria-label')||'')+' '+(b.textContent||'')).trim();return /^[+\u2212\u2013-]|\b(plus|minus|one more|one less|more|less|fewer|count)\b/i.test(l)});if(!step)zero.push((t+' '+said.replace(t,'').trim()).slice(0,40))});
 if(zero.length)add('noughts','The first screen opens on a nought ('+zero.map(q).join(', ')+'), which reads as failing before they have begun. Until there is an entry, show in that same place what they are heading for or the first thing to do, in the same size and style, and let the figure take over with the first entry. Never a 0, £0 or 0%.');
 // A drawing made of a part that is nowhere on the page draws nothing (25 December 2026: plants without pots). Hidden screens count too.
 var lost=[];[].forEach.call(document.querySelectorAll('svg use'),function(u){var h=(u.getAttribute('href')||u.getAttribute('xlink:href')||'');if(h.charAt(0)!=='#'||h.length<2||lost.length>=4||lost.indexOf(h)>=0||u.closest('.ui-i')||document.getElementById(h.slice(1)))return;lost.push(h)});
-if(lost.length)add('lost_drawing','Some drawings use a part that is nowhere on the page ('+lost.join(', ')+'), so that part is not drawn. Add each one as a symbol with that id to a hidden svg at the top of the body, drawn in the app\'s style.');
+if(lost.length)add('lost_drawing',CALM?'Some icons are not in the kit ('+lost.join(', ')+'), so nothing shows. Use one of the kit\'s own icon names in each place.':'Some drawings use a part that is nowhere on the page ('+lost.join(', ')+'), so that part is not drawn. Add each one as a symbol with that id to a hidden svg at the top of the body, drawn in the app\'s style.');
 var sh=[],gr=[],hy=[],GREET=/^(welcome( back)?\b|let.?s (get started|go|begin|do this)|hey there|hi there|hello there|ready to (start|begin|go))/i,HYPE=/\b(supercharge|seamless(ly)?|unlock your|level up|next level|game[- ]chang|effortless(ly)?|skyrocket|unleash|revolutioni[sz]e|crush your goals)\b/i;
 texts(function(t,pe){if(sh.length<3&&/[a-z0-9]!(\s|$|["'”’)])/i.test(t))sh.push(t.slice(0,40));if(!gr.length&&GREET.test(t)&&parseFloat(getComputedStyle(pe).fontSize)>=20)gr.push(t.slice(0,40));if(hy.length<2&&HYPE.test(t))hy.push(t.slice(0,40))});
 if(sh.length)add('shouty','Some words end in an exclamation mark ('+sh.map(q).join(', ')+'). Say each thing calmly and plainly, with no exclamation marks anywhere in the app.');
@@ -140,31 +145,7 @@ const SCRIPT = BASE.replace('/*MORE*/', () => FUSSY_JS + '\n' + LAWS_JS + '\n' +
 
 /** The whole unseen copy of the app with the measuring script in it (also used by the look check's own tests). */
 export function lintDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
-  return peekDoc(html, {}, setup, brought, font, accent).replace(/<\/body>(?![\s\S]*<\/body>)/i, () => SCRIPT + '</body>');
-}
-
-/** The colours every generated app falls back to: a deep navy page with an orange or gold accent. */
-export function defaultPalette(html: string): Fault | null {
-  const cs = conceptOf(html).colours;
-  const hsl = (hex: string) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-    if (!m) return null;
-    const v = parseInt(m[1], 16);
-    const r = (v >> 16) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-    if (!d) return { h: 0, s: 0, l };
-    const s = d / (1 - Math.abs(2 * l - 1));
-    const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return { h: h * 60, s, l };
-  };
-  const bg = cs[0] ? hsl(cs[0]) : null;
-  const acc = cs[1] ? hsl(cs[1]) : null;
-  if (!bg || !acc) return null;
-  const navy = bg.l < 0.25 && bg.h >= 200 && bg.h <= 250 && bg.s > 0.15;
-  const orange = acc.h >= 15 && acc.h <= 50 && acc.s > 0.5;
-  return navy && orange
-    ? { id: 'navy_orange', say: 'The colours are the dark navy with an orange or gold accent that nearly every generated app uses. Change the page, surfaces and accent to colours taken from the subject\'s own world (keep the meaning of each colour), so it looks like no other app.' }
-    : null;
+  return peekDoc(calmOf(html) ? html.replace(/<html\b/i, `<html data-calm="${calmOf(html)}"`) : html, {}, setup, brought, font, accent).replace(/<\/body>(?![\s\S]*<\/body>)/i, () => SCRIPT + '</body>');
 }
 
 /**
@@ -222,8 +203,7 @@ function standApp(html: string, setup?: Record<string, unknown>, brought?: Broug
       removeEventListener('message', on);
       clearTimeout(t);
       f.remove();
-      const pal = defaultPalette(html);
-      done([...faults.filter((x) => x && typeof x.id === 'string' && x.say), ...(pal ? [pal] : [])]);
+      done([...faults.filter((x) => x && typeof x.id === 'string' && x.say)]);
     };
     const on = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || !e.data || e.data.__lint !== 1) return;

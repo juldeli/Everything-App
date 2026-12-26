@@ -19,13 +19,13 @@ GOOD = ['water', 'habits', 'calories', 'quit', 'flashcards', 'baby', 'sleep', 'b
 # The small faults real apps never have (18 December 2026, Julian on the journal's tab bar): each must be found on a page made
 # of them (tests/lint/fussy.html), and none of them on the hand-made apps.
 FUSSY = ['uneven_row', 'row_lines', 'faint_text', 'cramped', 'cut_shadow', 'covered', 'glow', 'near_edges', 'line_through', 'dup_id']
-pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html'), os.path.join(ROOT, 'tests/lint/noughts.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+pages = [os.path.join(ROOT, 'tests/lint/slop.html'), os.path.join(ROOT, 'tests/lint/fussy.html'), os.path.join(ROOT, 'tests/lint/noughts.html'), os.path.join(ROOT, 'tests/lint/drew.html')] + [os.path.join(ROOT, f'kit/out/{n}.html') for n in GOOD] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 # Games on the game kit, as the AI writes them (24 December 2026): a false alarm on one costs a paid repair.
 pages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
 out = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), out] + pages, check=True, cwd=ROOT)
 TAPS = ['walk_snap', 'walk_wrap', 'walk_clip', 'walk_dead', 'walk_error', 'walk_spill', 'walk_gear', 'walk_band', 'walk_tbar']
-wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html'), os.path.join(ROOT, 'tests/lint/shut.html'), os.path.join(ROOT, 'tests/lint/tabs.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
+wpages = [os.path.join(ROOT, 'tests/lint/taps.html'), os.path.join(ROOT, 'tests/lint/own.html'), os.path.join(ROOT, 'tests/lint/sheetfault.html'), os.path.join(ROOT, 'tests/lint/shut.html'), os.path.join(ROOT, 'tests/lint/tray.html'), os.path.join(ROOT, 'tests/lint/tabs.html')] + [os.path.join(ROOT, f'kit/out/{n}-demo.html') for n in GOOD]
 wpages += sorted(glob.glob(os.path.join(ROOT, 'tests/games/kit-*.html')))
 # The thumb that plays a new game before it opens (24 December 2026, walk_play): the same good games with one thing broken in each.
 gdir = tempfile.mkdtemp()
@@ -56,6 +56,27 @@ with sync_playwright() as p:
     spg.wait_for_timeout(300)
     spg.click('#go'); spg.wait_for_timeout(600)
     spg.click('#back'); spg.wait_for_timeout(700)
+    # White words on a thin white wash over a strong colour stay white: the wash is thinned, the words never turn black (26 December 2026).
+    spg.evaluate("document.body.insertAdjacentHTML('beforeend', '<style>#washb{background:rgba(255,255,255,.17);color:#fff}</style><div id=washc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;background:#1a5fae\"><button id=washb style=\"font:600 15px sans-serif;border:0;padding:12px 20px\">Log fuel</button></div>')")
+    spg.wait_for_timeout(1200)  # timing: why: the kit's own look at colours runs 60ms after a change, and again once it has settled
+    wash = spg.evaluate("(()=>{const c=getComputedStyle(document.getElementById('washb'));return c.color+' '+c.backgroundColor})()")
+    if not wash.startswith('rgb(255, 255, 255) rgba(255, 255, 255, 0.1'): problems.append('white words on a white wash over blue should stay white, on a thinner wash: ' + wash)
+    spg.evaluate("document.getElementById('washc').remove()")
+    # And on a strong red they nearly read on, in an app the AI wrote: the red goes a little deeper ("Red's go", 26 December 2026).
+    spg.evaluate("document.documentElement.setAttribute('data-ai','');document.body.insertAdjacentHTML('beforeend', '<style>#redc{background:#da412e;color:#fff}</style><div id=redc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;font:600 14px sans-serif\"><span id=redb style=\"color:inherit\">Next go</span></div>')")
+    spg.wait_for_timeout(1200)  # timing: why: the kit's own look at colours runs 60ms after a change, and again once it has settled
+    red = spg.evaluate("(()=>getComputedStyle(document.getElementById('redb')).color+' '+getComputedStyle(document.getElementById('redc')).backgroundColor)()")
+    if not red.startswith('rgb(255, 255, 255) rgb(2') or '218, 65, 46' in red: problems.append('white words on red should stay white, on a slightly deeper red: ' + red)
+    spg.evaluate("document.getElementById('redc').remove();document.documentElement.removeAttribute('data-ai')")
+    # A chosen chip on a band in the app's own colour can be seen (26 December 2026).
+    spg.evaluate("document.documentElement.setAttribute('data-ai','');document.body.insertAdjacentHTML('beforeend', '<div id=bandc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;background:#1b47b0;--accent:#1b47b0;--accent-ink:#fff\"><div class=ui-chips><button class=ui-chip>10</button><button class=\"ui-chip on\">20</button></div></div>')")
+    spg.wait_for_timeout(1200)  # timing: why: the kit's own look at colours runs 60ms after a change, and again once it has settled
+    band = spg.evaluate("getComputedStyle(document.querySelector('#bandc .on')).backgroundColor")
+    if band != 'rgb(255, 255, 255)': problems.append('the chosen chip on a band of its own colour should be white: ' + band)
+    spg.evaluate("document.getElementById('bandc').remove();document.documentElement.removeAttribute('data-ai')")
+    # UI.panes given the picker and not its panes (26 December 2026): the picker's second button vanished.
+    if not spg.evaluate("(UI.panes(document.getElementById('who'), 1), [...document.querySelectorAll('#who > button')].every(b => !b.hidden) && document.querySelectorAll('#who > button')[1].classList.contains('on') && document.querySelector('#whop').children[0].hidden && !document.querySelector('#whop').children[1].hidden)"):
+        problems.append('kit: UI.panes given a picker put one of its buttons away instead of moving its panes')
     if spg.evaluate("document.getElementById('more').hidden !== true || UI.top() !== 'home'"):
         problems.append('kit: a screen pushed from a first screen the app never showed with UI.show did not go back')
     spg.click('#say'); spg.wait_for_timeout(450)
@@ -85,6 +106,8 @@ with sync_playwright() as p:
         elif name == 'fussy.html':
             missing = [i for i in FUSSY if i not in got]
             if missing: problems.append('the page of small faults should be caught for each of them; missed: ' + ', '.join(missing))
+        elif name == 'drew.html':  # apps the AI writes at the calm level hold no picture it drew (26 December 2026)
+            if 'drew_it' not in got: problems.append('a picture the AI drew on a calm page should be reported (drew_it): ' + ' '.join(got))
         elif name == 'noughts.html':
             if 'on an empty shelf' not in nil or nil.count('"') != 2: problems.append('a big 0 before the first entry should be reported once, and never a counter, a clock or a score: ' + (nil[:160] or 'nothing said'))
         else:

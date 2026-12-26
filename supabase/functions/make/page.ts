@@ -378,11 +378,11 @@ export const RULES: Rule[] = [
         if (/^<(?:link|base)\b/i.test(t)) return t.slice(0, 90);
         for (const a of ['src', 'srcset', 'poster', 'data', 'background']) {
           const v = attr(t, a);
-          if (v && !/^\s*(?:data:|blob:|#|$)/i.test(v)) return t.slice(0, 90);
+          if (v && !/^\s*(?:data:|blob:|#|$)/i.test(v) && !(a === 'src' && /^<img\b/i.test(t) && /^thing:/i.test(v))) return t.slice(0, 90); // thing: is one of our own pictures, which the phone puts in (src/lib/things.ts)
           if (v !== null && /^<script\b/i.test(t)) return t.slice(0, 90);
         }
       }
-      return /<script\b[^>]*\ssrc\s*=/i.exec(raw)?.[0].slice(0, 90) || first([/\.src(?:set)?="(?!data:|blob:|")[^"]{0,60}/], code) || first([/@import[^;]{0,60}/i, /url\(\s*['"]?(?!data:|blob:|#|\s*['");]|\s*$)[^)]{0,60}/im], css);
+      return /<script\b[^>]*\ssrc\s*=/i.exec(raw)?.[0].slice(0, 90) || first([/\.src(?:set)?="(?!data:|blob:|thing:|"|[\w -]{1,24}"(?!\+))[^"]{0,60}/], code) || first([/@import[^;]{0,60}/i, /url\(\s*['"]?(?!data:|blob:|#|\s*['");]|\s*$)[^)]{0,60}/im], css);
     },
   },
   {
@@ -921,7 +921,7 @@ export function scanPage(html: string): Fault[] {
   }
   return out;
 }
-/** What the writer is asked to put right, for one try at it. '' when there is nothing to ask for. */
+/** What the writer is asked to put right, for one try at it. Never the page's own words: they would go in signed and unread. '' when there is nothing to ask for. */
 export const fixOf = (faults: Fault[]): string =>
   faults.length && !faults.some((f) => f.id === 'odd') ? `This app cannot open yet. Put these right and change nothing else that a person would notice:\n${RULES.filter((r) => faults.some((f) => f.id === r.id)).map((r) => `- ${r.fix}`).join('\n')}` : '';
 

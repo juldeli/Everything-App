@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EMark } from '../ui/mark';
 import { CODE_WAY, LINK, NATIVE, STORE } from '../config';
 import { aiOn } from '../lib/ai';
-import { netAsk, netCall, netWeb } from '../lib/net';
+import { type Photo, netAsk, netCall, netWeb, readPhoto } from '../lib/net';
 import { jobOf } from '../lib/pass';
 import { appBrought, appSetup, checkApp, clearApp, conceptOf, frameDoc, inkOn, saveAppBrought, saveAppHtml, writeApp } from '../lib/make';
 import { type AppsOff, OFF_KEY, appIsOff } from '../lib/off';
@@ -24,7 +24,8 @@ import { cleanFields } from '../lib/table';
 import { cx } from '../lib/util';
 import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
-import { PhotoSheet } from './PhotoSheet';
+import { UNITS_KEY, keepUnits, unitsOf } from '../lib/units';
+import { PhotoSheet, pickPhoto } from './PhotoSheet';
 import { AdultSheet } from './AdultSheet';
 import { askStars, nextLook, starsDue, usedToday } from '../lib/stars';
 import { LOOKS, win as winScreen } from './Win';
@@ -35,9 +36,9 @@ import { BlockedSheet } from './No';
 import { FaultLine, leftAlone, remedy } from './Fault';
 import { LeftLine } from './Left';
 import { Sheet, Slab, toast } from '../ui/kit';
-import { coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
+import { cameraOff, coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
 import { askEach } from '../lib/ask';
-import { agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
+import { agreeAtOnce, agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
 import { followAlerts } from '../lib/alerts';
 import { keepAwake } from '../lib/awake';
 import { aiKitOf, gameOf } from '../lib/kit';
@@ -153,11 +154,25 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // An import the app asked for: the sheet is open until the person brings rows in or closes it.
   const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
   // A photo the app asked for: the sheet is open until the person takes or chooses one, or closes it.
-  const [shot, setShot] = useState<{ id: number } | null>(null);
+  const [shot, setShot] = useState<{ id: number; off?: boolean } | null>(null);
+  // Or the phone's own camera, opened at once (one of our own apps): the ask that is out, and whether the camera is turned off for us in Settings,
+  // known before the tap because the phone opens its camera only straight after one.
+  const out = useRef<{ id: number; at: number } | null>(null);
+  const camOff = useRef(false);
   // Whether the person is 18 or over, asked for by the app (host.adult) when nobody has said yet: the sheet is open until they answer.
   const [ask18, setAsk18] = useState<{ id: number } | null>(null);
   // Photos taken for this app, kept here (never in the app) until it asks for one to be read. A few, for a short while.
   const photos = useRef(new Map<string, { full: string; at: number }>());
+  /** The photo stays here; the app gets its number and a small copy. */
+  const keepPhoto = (p: Photo): Kv => {
+    const now = Date.now();
+    tappedAt.current = now; // choosing it was their tap, however long they looked for it
+    for (const [k, x] of photos.current) if (now - x.at > 30 * 60000) photos.current.delete(k);
+    while (photos.current.size >= 6) photos.current.delete(photos.current.keys().next().value as string);
+    const pid = 'p' + now.toString(36) + Math.random().toString(36).slice(2, 8);
+    photos.current.set(pid, { full: p.full, at: now });
+    return { id: pid, thumb: p.thumb, w: p.w, h: p.h };
+  };
   const used = useRef<{ web: number[]; ai: number[] }>({ web: [], ai: [] });
   const shut = useRef<number[]>([]);
   const closedIt = () => void shut.current.push(Date.now());
@@ -195,6 +210,15 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // In the App Store version (22 December 2026): one question for an app made with AI, before the first thing it looks up or asks;
   // a line, and nothing sent, when it did not start properly; and why Claude cannot be asked when this phone is blocked.
   const both = STORE && !ours(html);
+  useEffect(() => {
+    if (both || !html.includes('host.photo')) return;
+    // and again as they come back, perhaps from the phone's Settings
+    const look = () => void (document.hidden || cameraOff().then((x) => (camOff.current = x)));
+    look();
+    window.addEventListener('focus', look);
+    document.addEventListener('visibilitychange', look);
+    return () => (window.removeEventListener('focus', look), document.removeEventListener('visibilitychange', look));
+  }, [both, html]);
   // What it is about to send to Claude, shown before each time (row 5.10), one at a time; and an address one of ours wants to write to (row 1.3).
   const [going, setGoing] = useState<Going | null>(null);
   const sendIt = useRef<((ok: boolean) => void) | null>(null);
@@ -286,6 +310,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   };
   // What the person brought in while the app was being written, handed over until the app has saved anything of its
   // own (then it is the app's, and the copy here is dropped). Worked out once per version, so the frame never reloads.
+  // Once for as long as it is open: a new way of measuring must not open the page again.
+  const units = useMemo(() => unitsOf(kv.current), [html, tool.id]);
   const brought = useMemo(() => (Object.keys(kv.current).length ? [] : appBrought(tool.id)), [html, tool.id]);
 
   // Before the app can run (22 December 2026). As an ordinary effect this came a moment after the frame was on the page, and in Safari's engine
@@ -369,7 +395,11 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       // After a no, only a tap in the app asks again: one that looks things up by itself would bring the question straight back.
       if (saidNo.current && !(tapIn.current > saidNo.current && Date.now() - tapIn.current < 5000)) return Promise.resolve(false);
       const ask = async (): Promise<boolean> => {
-        if (!(await (look ? agreeToLook() : agreeToAi()))) return false;
+        const asked = STORE && !both && Date.now() - tapIn.current < 3000; // in one of our own, and they have just tapped for it
+        if (!(await (look ? agreeToLook() : asked ? agreeAtOnce() : agreeToAi()))) return false;
+        // One of our own apps, as we wrote it: that yes covers it ("If an app reads a photo or answers a question, that is sent too"), so it is not
+        // asked a second time by name (26 December 2026). Apple asks for a yes for each app only where the app is not part of ours (4.7.3).
+        if (STORE && !both) return true;
         if (!mayOpen()) return false;
         if (restLeft() > 0) await new Promise((r) => window.setTimeout(r, restLeft())); // one of our sheets has just closed
         const ok = await new Promise<boolean>((yes) => {
@@ -508,6 +538,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         }
         if (fits) {
           kv.current = next;
+          if (d.k === UNITS_KEY) keepUnits(d.v); // the next app starts the same way
           if (!timer.current) timer.current = window.setTimeout(flush, 400);
           savedRef.current?.();
           first?.saved(frame.current); // ?feel=open
@@ -550,6 +581,35 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const id = d.id;
         if (!mayOpen()) return win.postMessage({ __host: 1, id, v: null }, '*');
         note({ t: 'photo' });
+        const straight = !both && !shot && (navigator.userActivation?.isActive ?? true);
+        const before = out.current;
+        // Asked again with the first still out: a second tap as the camera rises counts for nothing, a later one means it never came up.
+        if (before && Date.now() - before.at < 1500) return win.postMessage({ __host: 1, id, v: null }, '*');
+        if (before) {
+          out.current = null;
+          win.postMessage({ __host: 1, id: before.id, v: null }, '*');
+        } else if (straight) {
+          const v = d.v && typeof d.v === 'object' ? (d.v as Kv) : {};
+          return void (async () => {
+            // Claude's question comes before the camera, never between the photo and its answer.
+            if (v.read === true && !(await mayAsk(false))) return win.postMessage({ __host: 1, id, v: null }, '*');
+            void cameraOff().then((x) => (camOff.current = x));
+            if (camOff.current && v.from === 'camera') return setShot({ id, off: true });
+            const mine = { id, at: Date.now() };
+            out.current = mine;
+            track('app_photo', { stage: 'open' });
+            const f = await pickPhoto(v.from === 'camera' ? 'camera' : 'any');
+            if (out.current !== mine) return;
+            // Back with nothing because the phone has said no to the camera: our sheet says so, and has the other way.
+            if (!f && v.from === 'camera' && (camOff.current = await cameraOff())) return (out.current = null), setShot({ id, off: true });
+            const p = f && (await readPhoto(f));
+            if (out.current !== mine) return;
+            out.current = null;
+            if (f) track('app_photo', { stage: p ? 'done' : 'fail' });
+            if (f && !p) toast('That photo could not be read. Try another one.');
+            win.postMessage({ __host: 1, id, v: p ? keepPhoto(p) : null }, '*');
+          })();
+        }
         // One at a time: a second ask while the sheet is open is answered with nothing.
         setShot((was) => {
           if (was) {
@@ -749,7 +809,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
     );
   }
   if (!fontReady || (FEEL && !first)) return <div className="ap-wrap ap-launch" aria-hidden="true" />;
-  const page = withoutReminder(frameDoc(forWhom(html), true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset), html);
+  const page = withoutReminder(frameDoc(forWhom(html), true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset, units), html);
   return (
     <div className={cx('ap-wrap', !!game && 'is-game')}>
       <iframe ref={frame} key={planned ? pageHash(stored) : html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={first ? first.page(page) : page} />
@@ -766,18 +826,12 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         open={!!shot}
         // Only an app that asks Claude can have a photo read, and only where Claude may be asked at all (tooYoung).
         read={!silent() && !tooYoung() && reach(html, planned).includes('Claude')}
+        refused={!!shot?.off}
         name={tool.name}
         onDone={(p) => {
           if (shot) {
-            if (p) {
-              const now = Date.now();
-              tappedAt.current = now; // choosing it was their tap, however long they looked for it
-              for (const [k, x] of photos.current) if (now - x.at > 30 * 60000) photos.current.delete(k);
-              while (photos.current.size >= 6) photos.current.delete(photos.current.keys().next().value as string);
-              const pid = 'p' + now.toString(36) + Math.random().toString(36).slice(2, 8);
-              photos.current.set(pid, { full: p.full, at: now });
-              reply(shot.id, { id: pid, thumb: p.thumb, w: p.w, h: p.h });
-            } else {
+            if (p) reply(shot.id, keepPhoto(p));
+            else {
               closedIt();
               reply(shot.id, null);
             }

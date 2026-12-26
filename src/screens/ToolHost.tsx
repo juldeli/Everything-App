@@ -42,6 +42,7 @@ import { AiMade, useAiMade } from '../pieces/AiMade';
 import { shred } from '../pieces/Moment';
 import { IdeaButton } from '../pieces/Idea';
 import { LeftNote } from '../pieces/Left';
+import { RemoveSheet } from '../pieces/RemoveSheet';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
 import { Lockable } from './Locked';
 import { SafeWords } from './Safe';
@@ -219,19 +220,9 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
           <Slab
             size="lg"
             sound="back"
-            onClick={() => {
-              if (!sure) return setSure(true);
-              track('tool_removed', {
-                def: tool.def,
-                age_days: Math.floor((Date.now() - tool.made) / 86400000),
-              });
-              if (rem) void setReminder(tool, null);
-              goAs('', () => removeTool(tool.id));
-              shred();
-              toast('Removed');
-            }}
+            onClick={() => (setMenu(false), setSure(true))}
           >
-            <I.trash /> {sure ? 'Tap again to remove it and its data' : 'Remove this tool'}
+            <I.trash /> Remove this tool
           </Slab>
         </div>
       </Sheet>
@@ -306,6 +297,18 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
       </Sheet>
       <ReportFlow open={report} onClose={() => setReport(false)} what="tool" name={tool.name} body={() => JSON.stringify(tool.plan || tool.cfg)} />
       {STORE && <ReportSheet tool={tool} open={reporting} onClose={() => setReporting(false)} />}
+      <RemoveSheet
+        name={tool.name}
+        open={sure}
+        onClose={() => setSure(false)}
+        onGo={() => {
+          track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
+          if (rem) void setReminder(tool, null);
+          goAs('', () => removeTool(tool.id));
+          shred();
+          toast('Removed');
+        }}
+      />
       {NATIVE && <ReminderSheet open={remind} onClose={() => setRemind(false)} tool={tool} />}
     </div>
   );
@@ -1041,7 +1044,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           screen in its own colour first, so the animation never stutters (0.49). */}
       {was && !isUp && <StillFrame className="ap-last" page={was} wait />}
       {(settled || early || begun.current) && under && !undoing ? (
-        <AppFrame under={!!was} onUp={() => setIsUp(true)} tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? (onReport ? onReport() : setReport(true)) : op === 'remove' ? (setSure(false), setMenu(true)) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
+        <AppFrame under={!!was} onUp={() => setIsUp(true)} tool={tool} wish={wish} onSaved={saved} onLook={setLook} inset={roomy ? inset : null} onMenu={setItems} cmd={cmd} onHostOp={(op) => (op === 'report' ? (onReport ? onReport() : setReport(true)) : op === 'remove' ? setSure(true) : op === 'remind' && NATIVE ? setRemind(true) : undefined)} />
       ) : (
         <div className="ap-wrap ap-launch" aria-hidden="true" />
       )}
@@ -1083,7 +1086,6 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           open={menu}
           onClose={() => setMenu(false)}
           bg={apBg}
-          sure={sure}
           note={STORE && <LeftNote id={tool.id} />}
           foot={<AiMade on={made} />}
           rows={[
@@ -1095,15 +1097,20 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => (setMenu(false), setSafe(true)) } : undefined}
           undo={!shut && !!prevHtml(tool.id) ? () => (undoApp(tool.id), setMenu(false), track('app_undo', {}), toast('Put back. Undo again to return')) : undefined}
           onReport={() => (setMenu(false), onReport ? onReport() : setReport(true))}
-          onRemove={() => {
-            if (!sure) return setSure(true);
-            track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
-            if (rem) void setReminder(tool, null);
-            goAs('', () => removeTool(tool.id));
-            shred();
-          }}
+          onRemove={() => (setMenu(false), setSure(true))}
         />
       )}
+      <RemoveSheet
+        name={tool.name}
+        open={sure}
+        onClose={() => setSure(false)}
+        onGo={() => {
+          track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000) });
+          if (rem) void setReminder(tool, null);
+          goAs('', () => removeTool(tool.id));
+          shred();
+        }}
+      />
       <Sheet open={menu && !MENUS} onClose={() => setMenu(false)} title={tool.name}>
         <div className={cx('t-menu', STORE && 'sh-menu sh-wrap')}>
           {STORE && <LeftNote id={tool.id} />}
@@ -1184,18 +1191,9 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
             size="lg"
             sound="back"
             className="t-danger"
-            onClick={() => {
-              if (!sure) return setSure(true);
-              track('tool_removed', {
-                def: tool.def,
-                age_days: Math.floor((Date.now() - tool.made) / 86400000),
-              });
-              if (rem) void setReminder(tool, null);
-              goAs('', () => removeTool(tool.id));
-              shred();
-            }}
+            onClick={() => (setMenu(false), setSure(true))}
           >
-            <I.trash /> {sure ? 'Tap again to remove it and everything in it' : 'Remove this app'}
+            <I.trash /> Remove this app
           </Slab>
         </div>
       </Sheet>

@@ -444,13 +444,13 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     renderCourse();
     $('#path').innerHTML = steps.map(function (s, i) {
       var it = s.item, done = doneToday(it.id), now = s.part === p;
-      return '<button class="md-line' + (now ? ' now' : '') + '" type="button" data-s="' + i + '"><span><b>' + esc(it.t) + '</b><small>' + it.mins + ' minutes, ' + s.label.charAt(0).toLowerCase() + s.label.slice(1) + '</small></span>' + (done ? '<span class="tick">' + icon('check') + 'Done</span>' : icon('play')) + '</button>';
+      return '<button class="md-line' + (now ? ' now' : '') + '" type="button" data-s="' + i + '"><span><b>' + esc(it.t) + '</b><small>' + it.mins + (it.mins === 1 ? ' minute, ' : ' minutes, ') + s.label.charAt(0).toLowerCase() + s.label.slice(1) + '</small></span>' + (done ? '<span class="tick">' + icon('check') + 'Done</span>' : icon('play')) + '</button>';
     }).join('');
     $$('#path [data-s]').forEach(function (b) { b.onclick = function () { var s = steps[+b.getAttribute('data-s')]; if (s.type === 'b') startBreath(s.item); else startGuided(s.item); }; });
     if (!S.list.length) {
       $('#figs').innerHTML = '<div style="grid-column:1/-1;padding:16px 18px;border-radius:20px;background:var(--surface);font:500 16px/22px var(--ui-font)"><b style="display:block;font:700 17px/22px var(--ui-font);margin-bottom:4px">Start with one minute</b>Breathe along with the circle. Your minutes, days in a row and how you felt will show here.<button class="ui-btn md" type="button" id="first-go" style="margin-top:12px">' + icon('play') + ' One minute of breathing</button>' +
         '<div class="md-aim"><b>What would you like help with?</b><div class="ui-chips" id="aim-first">' + AIMS.map(function (a) { return '<button type="button" class="ui-chip' + (S.aim === a[0] ? ' on' : '') + '" data-aim="' + a[0] + '" aria-pressed="' + (S.aim === a[0]) + '">' + esc(a[1]) + '</button>'; }).join('') + '</div></div></div>';
-      $$('#aim-first [data-aim]').forEach(function (b) { b.onclick = function () { S.aim = b.getAttribute('data-aim'); save(); renderHome(); UI.toast('We\'ll start you on ' + COF[aimOf(S.aim)[2]].t.toLowerCase()); }; });
+      $$('#aim-first [data-aim]').forEach(function (b) { b.onclick = function () { S.aim = b.getAttribute('data-aim'); save(); renderHome(); UI.toast('Starting with ' + COF[aimOf(S.aim)[2]].t.toLowerCase()); }; });
       $('#first-go').onclick = function () { startBreath(BREATHS[4]); };
       $('#week').innerHTML = ''; $('#week').parentElement.hidden = true; return;
     }
@@ -486,7 +486,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     startGuided(Object.assign({}, g, { t: c.t + ', day ' + (n + 1), lines: [[d[1], .8]].concat(g.lines), course: c.id, cday: n }));
   }
   function renderCourses() {
-    return '<div class="md-sh"><h2>Courses</h2><span>A day at a time</span></div><div class="md-list">' + COURSES.map(function (c) { var st = S.course[c.id], n = st ? st.done : 0; return '<button class="md-row" type="button" data-course="' + c.id + '"><span class="th">' + scene(c.scene, c.c[0], c.c[1]) + '</span><span class="m"><b>' + esc(c.t) + '</b><small>' + (n >= c.days.length ? 'Finished. Well done.' : n ? 'Day ' + (n + 1) + ' of ' + c.days.length + ' next' : c.days.length + ' days · ' + esc(c.sub)) + '</small></span><span class="play">' + icon('forward') + '</span></button>'; }).join('') + '</div><div id="course-days"></div>';
+    return '<div class="md-sh"><h2>Courses</h2><span>A day at a time</span></div><div class="md-list">' + COURSES.map(function (c) { var st = S.course[c.id], n = st ? st.done : 0; return '<button class="md-row" type="button" data-course="' + c.id + '"><span class="th">' + scene(c.scene, c.c[0], c.c[1]) + '</span><span class="m"><b>' + esc(c.t) + '</b><small>' + (n >= c.days.length ? 'Finished' : n ? 'Day ' + (n + 1) + ' of ' + c.days.length + ' next' : c.days.length + ' days · ' + esc(c.sub)) + '</small></span><span class="play">' + icon('forward') + '</span></button>'; }).join('') + '</div><div id="course-days"></div>';
   }
   var CD = null;
   function renderCourseDays() {
@@ -576,7 +576,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     $('#pl-x').innerHTML = icon('close'); paintVoice(); paintFav();
   }
   function paintFav() { var b = $('#pl-fav'); if (!b || !P) return; var on = S.fav.indexOf(P.ref) >= 0; b.hidden = P.ref === 'timer'; b.innerHTML = icon(on ? 'heart' : 'heart'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'Saved. Tap to unsave' : 'Save this session'); }
-  $('#pl-fav').onclick = function () { if (!P || !P.ref) return; var i = S.fav.indexOf(P.ref); if (i >= 0) S.fav.splice(i, 1); else S.fav.unshift(P.ref); save(); paintFav(); UI.toast(i >= 0 ? 'Taken out of Saved' : 'Saved. It\'s in Explore under Saved.'); };
+  $('#pl-fav').onclick = function () { if (!P || !P.ref) return; var i = S.fav.indexOf(P.ref); if (i >= 0) S.fav.splice(i, 1); else S.fav.unshift(P.ref); save(); paintFav(); UI.toast(i >= 0 ? 'Removed from Saved' : 'Added to Saved'); };
   function paintVoice() { $('#pl-v').innerHTML = icon(S.voice ? 'speaker' : 'x'); $('#pl-v').setAttribute('aria-label', S.voice ? 'Voice on' : 'Voice off'); $('#pl-v').style.visibility = P && P.kind === 'guided' && voices() ? 'visible' : 'hidden'; }
   $('#pl-v').onclick = function () { S.voice = !S.voice; save(); paintVoice(); if (!S.voice && window.speechSynthesis) speechSynthesis.cancel(); };
   $('#pl-x').onclick = function () { if (P && P.secs >= 60 && !P.ended) { finish(true); return; } close(); };
@@ -646,14 +646,14 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     if (P.secs < 20) { close(); return; }
     bell(false);
     var mins = Math.max(1, Math.round(P.secs / 60)), mood = 0;
-    $('#pl-mid').innerHTML = '<div class="md-end"><h2>' + (early ? 'Nice, ' + mins + ' min' : 'Well done') + '</h2><p>' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of calm. How do you feel now?</p><div class="md-faces" id="faces">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-v="' + v + '" aria-label="' + ['Worse', 'A bit low', 'The same', 'Calmer', 'Much calmer'][v - 1] + '">' + face(v) + '</button>'; }).join('') + '</div></div>';
+    $('#pl-mid').innerHTML = '<div class="md-end"><h2>' + (early ? 'Session ended' : 'Session finished') + '</h2><p>' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of calm. How do you feel now?</p><div class="md-faces" id="faces">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-v="' + v + '" aria-label="' + ['Worse', 'A bit low', 'The same', 'Calmer', 'Much calmer'][v - 1] + '">' + face(v) + '</button>'; }).join('') + '</div></div>';
     $('#pl-bot').innerHTML = '<button type="button" class="main" id="pl-done">Done</button>';
     $$('#faces [data-v]').forEach(function (b) { b.onclick = function () { mood = +b.getAttribute('data-v'); $$('#faces [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     $('#pl-done').onclick = function () {
       var x = { id: uid(), t: Date.now(), kind: P.kind, ref: P.ref, title: P.title, secs: P.secs, mood: mood || null }, cdone = '';
       // a course day counts once most of it has been sat through
       if (P.course && COF[P.course] && P.secs >= P.total * .6) { var cs = S.course[P.course] || (S.course[P.course] = { done: 0, start: Date.now() }), was = cs.done; cs.done = Math.max(cs.done, P.cday + 1); cs.last = Date.now(); x.course = P.course; if (cs.done > was) cdone = cs.done >= COF[P.course].days.length ? COF[P.course].t + ' finished. Well done.' : 'Day ' + cs.done + ' done. Day ' + (cs.done + 1) + ' tomorrow.'; }
-      S.list.push(x); save(); var st = inRow().n; close(); UI.toast(cdone || (st > 1 ? st + ' days in a row' : 'Saved'), { undo: function () { S.list = S.list.filter(function (y) { return y !== x; }); save(); renderAll(); } });
+      S.list.push(x); save(); var st = inRow().n; close(); UI.toast(cdone || (st > 1 ? st + ' days in a row' : 'Session saved'), { undo: function () { S.list = S.list.filter(function (y) { return y !== x; }); save(); renderAll(); } });
     };
   }
   function face(v) { return UI.face(v, ['#8a9bb8', '#9fb4ff', '#c9cfe0', '#8fe0d2', '#ffcf8a'][v - 1]); }
@@ -673,7 +673,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     var list = S.list.slice().sort(function (a, b) { return b.t - a.t; }); $('#p-n').textContent = list.length ? list.length + ' in all' : '';
     $('#p-list').innerHTML = list.length ? '<div class="ui-list">' + list.slice(0, 40).map(function (x) { return '<div class="ui-swipe" data-id="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(x.title) + '</span><span class="ui-row-sub">' + new Date(x.t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + pad(new Date(x.t).getHours()) + ':' + pad(new Date(x.t).getMinutes()) + '</span></span><span class="ui-row-value">' + Math.max(1, Math.round(x.secs / 60)) + ' min</span></div></div>'; }).join('') + '</div>' : '<div style="padding:0 var(--side);color:var(--ink2);font:500 15px/20px var(--ui-font)">No sessions yet. Start with one minute of breathing.</div>';
     renderHelps(); renderMiles();
-    $$('#p-list .ui-swipe').forEach(function (w) { UI.swipeRow(w, function () { var i = S.list.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var x = S.list.splice(i, 1)[0]; save(); renderProg(); UI.toast('Deleted', { undo: function () { S.list.push(x); save(); renderProg(); } }); }); });
+    $$('#p-list .ui-swipe').forEach(function (w) { UI.swipeRow(w, function () { var i = S.list.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var x = S.list.splice(i, 1)[0]; save(); renderProg(); UI.toast('Session deleted', { undo: function () { S.list.push(x); save(); renderProg(); } }); }); });
   }
 
 
@@ -707,7 +707,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   $('#s-voice').onclick = function () { S.voice = !S.voice; save(); renderSet(); };
   $('#s-bells').onclick = function () { S.bells = !S.bells; save(); renderSet(); if (S.bells) bell(true); };
   $('#s-buzz').onclick = function () { S.buzz = !S.buzz; save(); renderSet(); };
-  $('#s-copy').onclick = function () { var rows = ['Date,Time,Session,Minutes,Felt after'].concat(S.list.slice().sort(function (a, b) { return a.t - b.t; }).map(function (x) { var d = new Date(x.t); return ymd(d) + ',' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ',"' + x.title.replace(/"/g, '""') + '",' + Math.round(x.secs / 60) + ',' + (x.mood || ''); })); try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast('Copied ' + S.list.length + ' sessions'); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); } };
+  $('#s-copy').onclick = function () { var rows = ['Date,Time,Session,Minutes,Felt after'].concat(S.list.slice().sort(function (a, b) { return a.t - b.t; }).map(function (x) { var d = new Date(x.t); return ymd(d) + ',' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ',"' + x.title.replace(/"/g, '""') + '",' + Math.round(x.secs / 60) + ',' + (x.mood || ''); })); try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast(S.list.length + (S.list.length === 1 ? ' session' : ' sessions') + ' copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); } };
   $('#s-wipe').onclick = function () { var was = JSON.parse(JSON.stringify({ list: S.list, course: S.course, fav: S.fav })); S.list = []; S.course = {}; S.fav = []; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { S.list = was.list; S.course = was.course; S.fav = was.fav; save(); renderAll(); } }); };
 
   /* ---------- moving around ---------- */

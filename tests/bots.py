@@ -250,7 +250,7 @@ class Bot:
         if how == 'wait':
             end = time.time() + 40
             while time.time() < end and not p.locator('.fl-board, .kp, .jn-bigphone').count():
-                self.top("""() => { const q = (s) => [...document.querySelectorAll(s)].find((e) => e.offsetWidth && !e.disabled), b = q('.jn-look') || q('.jn-none') || [...document.querySelectorAll('button')].find((e) => /^(Keep|You choose|Next|Skip|Make my own version)/.test(e.textContent.trim())); if (b) b.click(); }""")
+                self.top("""() => { const q = (s) => [...document.querySelectorAll(s)].find((e) => e.offsetWidth && !e.disabled), b = q('.q-use') || q('.q-look') || q('.q-font') || q('.q-none') || [...document.querySelectorAll('button')].find((e) => /^(Keep|You choose|Next|Skip|Make my own version)/.test(e.textContent.trim())); if (b) b.click(); }""")
                 self.wait(500)
         if how == 'change':
             p.wait_for_selector('.ap-frame.is-loaded', timeout=9000); p.locator('.hb-change').click(); self.wait(500)

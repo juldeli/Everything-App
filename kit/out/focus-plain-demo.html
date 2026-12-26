@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- NAME: Focus
-IDEA: Put your phone down and a pot takes shape on the wheel while you focus; leave early and it collapses. Tasks, calm sounds, and a shelf of the time you've put in.
+IDEA: Put your phone down and a pot comes up from its foot while you focus; leave early and it falls over. Tasks, calm sounds, and a shelf of the time you've put in.
 SHORT: Make a pot as you focus
 PALETTE: #131110, #f2a541, #211e1c, #f7f1ea, #c97f58
 MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
@@ -30,7 +30,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 {
 "id": "deep",
 "label": "Deep focus",
-"say": "Your plant wilts if you leave the app",
+"say": "Your pot falls over if you leave the app",
 "icon": "leaf",
 "hide": "#deep-wrap"
 },
@@ -191,6 +191,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -212,6 +213,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 a.ui-row { color: inherit; text-decoration: none; }
 button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(--fill); transition-duration: 0ms; }
 .ui-row-icon { color: var(--ink2); display: grid; place-items: center; width: 24px; }
+html[data-ai] .ui-scroll > .ui-seg { margin-left: var(--side); margin-right: var(--side); } /* the search box and the list beside it bring their own margin; a picker did not, and ran to the edge (tree names, 26 December 2026) */
+html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: none; } /* a 40 point disc in it pushed over the words (a dog walk log, 26 December 2026) */
 .ui-row-main { flex: 1; min-width: 0; }
 .ui-row-title { display: block; font: 400 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; }
 .ui-row-title.strong { font-weight: 600; }
@@ -252,6 +255,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
+/* Taking something away has one shape everywhere: a row of its own with red words, as Framework7's list button and an iPhone's Settings have it. It
+   was drawn four ways (26 December 2026: sources/side-by-side-2.md). */
+.ui-btn.danger.block { background: var(--surface); border-radius: var(--r-list); font-weight: 400; }
+.ui-sheet .ui-btn.danger.block { background: var(--bg); }
+:root[data-dark] .ui-sheet .ui-btn.danger.block { background: var(--fill); }
 .ui-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; }
 .ui-iconbtn:active { transform: scale(.92); opacity: .7; transition-duration: 60ms; }
 .ui-iconbtn.on { color: var(--accent); background: var(--accent-soft); }
@@ -283,6 +291,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip { height: 34px; padding: 0 14px; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font: 500 15px/20px var(--ui-font); display: inline-flex; align-items: center; gap: 6px; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-chip:active { transform: scale(.96); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
+html[data-ai] [data-band] .ui-chip { background: rgba(255, 255, 255, .15) !important; color: #fff !important; }
+html[data-ai] [data-band] .ui-chip.on { background: #fff !important; color: var(--accent) !important; }
 
 /* stepper */
 .ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
@@ -339,8 +349,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -486,28 +496,27 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; min-height: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
 .ui-bars-col.dim > i { opacity: .45; }
-.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); z-index: 1; pointer-events: none; }
+.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink3); z-index: 1; pointer-events: none; }
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
-.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+.ui-bars-x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 /* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
 .ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
-.ui-line text { fill: var(--ink3); font: 500 11px var(--ui-font); font-variant-numeric: tabular-nums; }
-.ui-line .goal { stroke: var(--ink3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ui-line text { fill: var(--ink3); font: 500 12px var(--ui-font); font-variant-numeric: tabular-nums; }
+.ui-line .goal { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 4 4; }
 .ui-line text.goal { fill: var(--ink2); stroke: none; font-weight: 600; }
-.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ui-line .pt { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; }
-.ui-line .halo { fill: currentColor; opacity: .16; }
+.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-line .pt { fill: currentColor; }
 .ui-line .end { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
 
 /* ---------- empty screen ---------- */
@@ -715,25 +724,17 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
    Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
 @layer kit {
   @media (prefers-reduced-motion: no-preference) {
-    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
-    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
-    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
-    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
-    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
-    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
-    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
-    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; }
+    .ui-bob { transform-box: fill-box; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; }
   }
   html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
   html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
-  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
-  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
-  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
-  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
-  @keyframes ui-orbit { to { transform: rotate(360deg); } }
 }
 /* Parts drawn from data: UI.rows, UI.form (22 December 2026). Only names of their own, so no app there is changes. */
 .ui-rows .ui-swipe + .ui-swipe .ui-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--line); }
@@ -747,6 +748,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
@@ -780,6 +786,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
 /* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
 button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* More than eight choices: one row that says what is chosen and opens the list (kit.js, listsIn). */
+[data-list][data-walled] { display: none !important; }
+.ui-row.ui-choose { width: 100%; margin-top: 8px; border-radius: var(--r-field); background: var(--fill); text-align: left; }
+.ui-row.ui-choose .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.ui-choose.is-none .ui-row-title { color: var(--ink2); }
 
 </style>
 <script data-kit>
@@ -901,6 +913,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var m = kv.match(/^\s*([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,8})\s*$/i);
       if (m) { root.style.setProperty('--' + m[1], m[2]); if (m[1] === 'bg') p.bg = m[2]; else if (VARS[m[1]] === m[1] || m[1] === 'ink2' || m[1] === 'ink3' || m[1] === 'surface' || m[1] === 'ink') p[m[1]] = m[2]; }
     });
+    // An AI's app pins its page, its cards and its words: the quiet fills and lines between them are mixed from those, not from the accent, or an orange
+    // accent gives brown chips on a teal page (26 December 2026, a hospital shifts app).
+    if (root.getAttribute('data-ai') === '1' && /^#[0-9a-f]{6}$/i.test(p.bg) && /^#[0-9a-f]{6}$/i.test(p.surface) && /^#[0-9a-f]{6}$/i.test(p.ink) && /surface/.test(root.getAttribute(dark ? 'data-pin-dark' : 'data-pin') || '')) (function () {
+      var had = root.getAttribute(dark ? 'data-pin-dark' : 'data-pin'), f = hexRgb(dark ? p.surface : lum(p.surface) < lum(p.bg) ? p.surface : p.bg), i = hexRgb(p.ink), mix = function (t) { return rgbHex([0, 1, 2].map(function (n) { return f[n] + (i[n] - f[n]) * t; })); };
+      [['fill', 0.075], ['fill2', 0.14], ['line', dark ? 0.15 : 0.12]].forEach(function (q) { if (!new RegExp('(^|;)\\s*' + q[0] + '\\s*:').test(had)) { p[q[0]] = mix(q[1]); root.style.setProperty('--' + q[0], p[q[0]]); } });
+      // The quiet button too: a near-black one stood on a blue page, a pale blue one on a yellow page (26 December 2026).
+      if (!/(^|;)\s*accent-?soft\s*:/i.test(had) && /^#[0-9a-f]{6}$/i.test(p.accent)) { i = hexRgb(p.accent); f = hexRgb(p.surface); p.accentSoft = mix(dark ? 0.2 : 0.14); root.style.setProperty('--accent-soft', p.accentSoft); }
+    })();
     // The law of contrast holds for pinned colours too: quiet text (ink2, ink3) is moved towards the ink until it reads at
     // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5), or 7 to 1 for someone who asked their phone for more.
     var least = mc && mc.matches ? 7 : 4.6;
@@ -1063,6 +1083,59 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
   };
 
+  /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
+  // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
+  // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
+  // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
+  var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
+  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
+  // what a box holds, in their unit; and back to the metric one that is saved
+  function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
+  function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
+  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
+  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  function sos(t) {
+    if (!window.host || host.sos !== '911') return t;
+    return String(t).replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
+      .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '');
+  }
+  var units = {
+    // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
+    way: function () { return WAY; },
+    local: function (metric, us, uk) { return WAY === 'us' ? us : WAY === 'uk' && uk !== undefined ? uk : metric; },
+    name: function (kind) { return MEASURE[kind][other(kind) ? 1 : 0]; },
+    show: function (kind, v) {
+      if (v == null || v === '' || !isFinite(v)) return '';
+      if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      var n = shown(kind, v), m = MEASURE[kind];
+      return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
+    },
+    from: meant,
+    to: shown,
+    // a switch to put right where a measure is asked for. done: after the change, to draw the screen again
+    pick: function (el, kind, done) {
+      el = $(el); if (!el) return;
+      var m = MEASURE[kind], on = other(kind);
+      el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+    },
+    // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
+    choose: function (el, opts, cur, done) {
+      el = $(el); if (!el) return;
+      el.className = 'ui-seg ui-units ui-units-mid'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-v="' + esc(o[0]) + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o[1]) + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b) { b.onclick = function () {
+        var v = b.getAttribute('data-v'); if (v === cur) return;
+        store.set('ui:units', WAY = v === 'st' ? 'uk' : /^(lb|oz|ft|in|mi|f)$/.test(v) ? (WAY === 'uk' ? 'uk' : 'us') : 'metric');
+        units.choose(el, opts, v, done); done(v);
+      }; });
+    }
+  };
+
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
@@ -1093,6 +1166,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // chosen on. A segmented control with data-panes="id" does this by itself and then fires 'change' with {index}.
   function panes(wrap, i) {
     wrap = $(wrap); if (!wrap) return null;
+    // Given the picker itself (26 December 2026, a pub log: its second button was put away as if it were a pane): light that choice, move its panes.
+    if (wrap.classList.contains('ui-seg') && wrap.getAttribute('data-panes')) {
+      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      wrap = $(wrap.getAttribute('data-panes')); if (!wrap) return null;
+    }
     var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
     if (list.some(function (c) { return c.classList.contains('ui-pane'); })) list = list.filter(function (c) { return c.classList.contains('ui-pane'); });
     if (!list.length) return null;
@@ -1350,7 +1428,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -1590,20 +1668,24 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var top = Math.max(o.goal || 0, Math.max.apply(null, items.map(function (x) { return x.v || 0; }).concat([0]))) * 1.12 || 1;
     var every = o.every || (items.length > 14 ? Math.ceil(items.length / 7) : 1);
     // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
-    if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
+// the first one starts at the side, half of what is wider than its bar further on than the rest ("14 Sept" lay on "28 Sept", 26 December 2026)
+    if (!o.every && items.length > 1) { var bar = (el.clientWidth || 320) / items.length, wide = Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5; every = Math.max(every, Math.ceil((wide + Math.max(0, wide - bar) / 2) / bar)); }
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
-    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
+    // the numbers of shadcn's bar chart (MIT): corners of 8, a fifth of the room left between bars, no bar wider than 40
+    var gap = (20 / Math.max(1, items.length - .2)).toFixed(2) + '%';
+    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + gap + '">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
-    html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
+    html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars'); el.innerHTML = html;
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
   }
 
+  // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
   // round figures for the axis, in the units shown (per: how many of them one v is, 2.2 for kilos shown in pounds): steps of
   // 1, 2 or 5 and their tens, two to four of them, far enough apart to read and never the same twice (22 December 2026: a
@@ -1635,10 +1717,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
     var xy = pts.map(function (p) { return [X(p.t), Y(p.v)]; }), d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
-    for (var i = 1; i < xy.length; i++) {
-      var a = xy[i - 2] || xy[i - 1], b = xy[i - 1], c2 = xy[i], e = xy[i + 1] || c2;
-      d += ' C' + (b[0] + (c2[0] - a[0]) / 6).toFixed(1) + ' ' + (b[1] + (c2[1] - a[1]) / 6).toFixed(1) + ' ' + (c2[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + (c2[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1);
-    }
+    for (var i = 1; i < xy.length; i++) d += ' L' + xy[i][0].toFixed(1) + ' ' + xy[i][1].toFixed(1); // straight from point to point: a bent line showed a score nobody had
     var last = xy[xy.length - 1], gid = 'ui-lg' + Math.random().toString(36).slice(2, 7), grid = '';
     axis.forEach(function (v) { grid += (o.goal != null && Math.abs(Y(v) - Y(o.goal)) < 4 ? '' : '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>') + '<text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
     var goal = o.goal != null ? '<line class="goal" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '"/><text class="goal" x="6" y="' + (Y(o.goal) - 6).toFixed(1) + '">' + esc(o.goalLabel || ('Goal ' + fmt(o.goal))) + '</text>' : '';
@@ -1646,8 +1725,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     el.classList.add('ui-line');
     el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img"><defs><linearGradient id="' + gid + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
       grid + goal + (xy.length > 1 ? '<path class="area" fill="url(#' + gid + ')" d="' + d + ' L' + last[0].toFixed(1) + ' ' + (H - padB) + ' L' + xy[0][0].toFixed(1) + ' ' + (H - padB) + 'Z"/>' : '') +
-      '<path class="ln" d="' + d + '"/>' + (xy.length < 40 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6"/>'; }).join('') : '') +
-      '<circle class="halo" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="9"/><circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
+      '<path class="ln" d="' + d + '"/>' + (xy.length < 9 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3"/>'; }).join('') : '') +
+      '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
     if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1676,6 +1755,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // padding, down to what the tab bar needs, so it fits instead.
   function snug() {
     snugQ = 0;
+    // Large words in an app the AI wrote, whatever they are written in: two even lines, never one word left alone on the second (26 December 2026).
+    if (root.hasAttribute('data-ai')) Array.prototype.forEach.call(doc.querySelectorAll('.ui-screen:not([hidden]) p, .ui-screen:not([hidden]) div, .ui-screen:not([hidden]) span'), function (e) {
+      if (e._even || e.children.length || !e.textContent.trim()) return;
+      e._even = 1; if (parseFloat(getComputedStyle(e).fontSize) >= 20) e.style.textWrap = 'balance';
+    });
     var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
     for (var i = 0; i < all.length; i++) {
       var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
@@ -1824,6 +1908,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       r.style.paddingLeft = want + 'px'; r.style.paddingRight = want + 'px'; r.style.scrollPaddingLeft = want + 'px';
     });
   }
+  // Chips on a band in the app's own colour: the chosen one, in that same colour, was a bare word with no chip round it. There the
+  // chosen one is white and the others a wash (a swimming log's lengths, 26 December 2026). Only in apps the AI wrote.
+  function chipsShow() {
+    if (!document.documentElement.hasAttribute('data-ai')) return;
+    [].forEach.call(document.querySelectorAll('.ui-chip.on'), function (c) {
+      var g = c.parentElement, u = null; if (!g || !c.offsetWidth || g.hasAttribute('data-band')) return;
+      for (var b = g; b && !u; b = b.parentElement) { var s = getComputedStyle(b); if (s.backgroundImage !== 'none') return; var f = rdRgba(s.backgroundColor); if (f && f.a >= 0.95) u = f; }
+      var own = rdRgba(getComputedStyle(c).backgroundColor);
+      if (u && own && own.a >= 0.95 && rdLum(u) < 0.45 && rdCr(own, u) < 1.25) g.setAttribute('data-band', '');
+    });
+  }
   // Words always read (the law of contrast: 4.5 to 1, or 3 to 1 for large words). After each change of the page, any words
   // whose own colour is too close to what is behind them are given a deeper (or lighter) shade of a colour that reads:
   // their own colour pushed towards black or white, or, where light words sit on a light fill, a deep shade of the fill.
@@ -1865,7 +1960,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var held = [];
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
     var done = doc.querySelectorAll('[data-rd]');
-    for (var i = 0; i < done.length; i++) { hold(done[i]); done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); done[i].removeAttribute('data-rd'); }
+    for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-rd'); }
+    var deep = doc.querySelectorAll('[data-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
+    for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-rf'); }
     var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
     while ((n = w.nextNode())) {
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
@@ -1875,14 +1972,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       // the small title waits out of sight until the big one has gone under the bar: faded out, not badly written. Brought back
       // here, "Settings" stood on the screen twice (found by looking at a described app's settings, 22 December 2026)
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
-      var lay = [], pic = false, up = 1;
+      var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
         var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
         if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
         var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) break; }
+        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
@@ -1896,6 +1993,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
       }
       if (drawn) continue;
+      // white words on a thin white wash over a strong colour (the second button on a coloured card) turned black. The wash is
+      // what is wrong, not the words: it is thinned until they read ("Log fuel", 26 December 2026)
+      var wash = rdRgba(st.backgroundColor);
+      if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
+        var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
+        for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-rd', 'w'); continue; }
+      }
+      // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
+      // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
+      if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
+        var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-rf', ''); continue; }
+      }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
       var base = (rdLum(fg) > rdLum(bg)) === (to === light) ? fg : bg, pick = null;
@@ -1905,7 +2016,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       }
       if (!pick) pick = to;
       hold(el);
+      // a colour the page wrote on the element itself is put back on the next pass, not lost with ours (26 December 2026)
+      el._rdOwn = el.style.color;
       el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
+      el._rdSet = el.style.color;
       if (op < 1) el.style.setProperty('opacity', '1');
       el.setAttribute('data-rd', op < 1 ? 'o' : '');
     }
@@ -1994,19 +2108,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     });
   }
   function titleFit() {
-    var scs = doc.querySelectorAll('section.ui-screen');
+    // In an app the AI wrote, big bold words are the heading only when they say the title: "Paid up" stood there and nothing said whose page it was (26 December 2026).
+    var scs = doc.querySelectorAll('section.ui-screen'), ai = root.hasAttribute('data-ai');
     for (var i = 0; i < scs.length; i++) {
       var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
-      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector(ai ? '.ui-navbtn.back, [data-back], [aria-label="Back"]' : '.ui-navbtn.back, [data-back]')) continue;
       if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
       var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
       var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
-      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; if (ai && /^(B|STRONG)$/.test(h.tagName) && h.textContent.indexOf(nt.textContent.trim()) < 0) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
       if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { chipsShow(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
   // something with it (the box was emptied for the next thing, or another box has the cursor by now).
   doc.addEventListener('keydown', function (e) {
@@ -2197,6 +2312,46 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -2247,7 +2402,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2268,7 +2423,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -2333,6 +2488,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.measure) {
+        el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
+        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
+          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
+          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          m1.oninput = read; if (m2) m2.oninput = read;
+        };
+        draw();
       } else if (q.step) {
         if (v[key] == null) v[key] = q.step[0];
         el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
@@ -2377,7 +2542,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2518,8 +2683,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .fo-brw { display: flex; flex-direction: column; align-items: center; padding: 18px var(--side) 0; text-align: center; }
 .fo-bro { position: relative; width: min(260px, 66vw); aspect-ratio: 1; display: grid; place-items: center; }
 .fo-bro i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--accent) 24%, #fff), color-mix(in srgb, var(--accent) 62%, #fff)); transform: scale(.55); }
-.fo-bro.go i { animation: fo-breathe 10s cubic-bezier(.45, 0, .35, 1) infinite; }
-@keyframes fo-breathe { 0% { transform: scale(.55); } 40% { transform: scale(1); } 100% { transform: scale(.55); } }
+.fo-bro.go i { animation: fo-breathe 10s ease-in-out infinite; }
+@keyframes fo-breathe { 0% { transform: scale(.55); } 50% { transform: scale(1); } 100% { transform: scale(.55); } }
 html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 @media (prefers-reduced-motion: reduce) { .fo-bro.go i { animation: none; transform: scale(.8); } }
 .fo-bro b { position: relative; font: 700 22px/28px var(--ui-display); color: #13201a; }
@@ -2581,14 +2746,9 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 .fo-dial { width: min(312px, 82vw, 39vh); aspect-ratio: 300 / 262; margin-top: -26px; } /* only the tallest pots reach its top */
 .fo-dial > svg.ring { inset: auto 0 0; height: auto; transform: none; overflow: visible; }
 .fo-dial > svg.ring path, .fo-dial > svg.ring ellipse { stroke: none; }
-.fo-dial > svg.ring .top { fill: var(--wheel); }
-.fo-dial > svg.ring .rim { fill: var(--wheel2); }
-.fo-dial > svg.ring .legs { fill: color-mix(in srgb, var(--wheel2) 60%, var(--bg)); }
 .fo-dial > svg.ring .turn ellipse { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, var(--bg)); stroke-width: 1.4; stroke-dasharray: 17 5 24 9 11 4 22 8; opacity: .6; }
 .fo-dial > svg.ring .t { fill: none; stroke: none; }
 .fo-dial > svg.ring .b { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: butt; }
-@media (prefers-reduced-motion: no-preference) { html:not(.ui-still) .fo-dial.on .turn ellipse { animation: fo-turn 2.6s linear infinite; } }
-@keyframes fo-turn { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 .fo-dial .pl, :root:not([data-dark]) .fo-wilt .pl, :root[data-dark] .fo-dial .pl { inset: auto 0 12%; margin: 0 auto; width: 82%; height: 96%; border-radius: 0; overflow: visible; background: none; }
 .fo-dial .pl svg { overflow: visible; }
 .fo-tag { margin-top: 14px; }
@@ -2604,8 +2764,8 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-display); } #home .fo-top { align-items: center; padding-right: 8px; } #home .fo-top p { display: none; } .fo-rbs { gap: 0; } .fo-rb { background: none; } .fo-rb.on { background: none; color: var(--accent); } .fo-rb svg.ui-i { width: 24px; height: 24px; }
 .fo-stage { padding-top: 22px; } .fo-dial { width: min(300px, 78vw, 40vh); aspect-ratio: 1; margin: 0; } .fo-dial > svg.ring { inset: 0; width: 100%; height: 100%; transform: none; overflow: visible; touch-action: none; } .fo-dial > svg.ring line { stroke: var(--fill2); stroke-width: 3; stroke-linecap: round; transition: stroke 200ms linear; } .fo-dial > svg.ring line:nth-child(5n + 1) { stroke-width: 4; } .fo-dial > svg.ring line.b { stroke: var(--accent); stroke-width: 3; transition: stroke 200ms linear; } .fo-dial > svg.ring line.b:nth-child(5n + 1) { stroke-width: 4; }
 .fo-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; } .fo-mid > * { flex: none; } .fo-time { margin: 0; font: 300 78px/80px var(--ui-display); letter-spacing: -.055em; } .fo-time.long { font-size: 58px; } .fo-sub { margin: 0; max-width: 210px; font: 400 16px/21px var(--ui-font); color: var(--ink2); text-wrap: balance; }
-.fo-dial .pl, :root[data-dark] .fo-dial .pl { position: static; width: 52px; height: 46px; margin: -8px 0 2px; pointer-events: auto; cursor: pointer; inset: auto; }
-@media (max-height: 700px) { .fo-stage { padding-top: 12px; } .fo-dial { width: min(250px, 72vw, 42vh); } .fo-time { font-size: 58px; line-height: 60px; } .fo-time.long { font-size: 44px; } .fo-dial .pl, :root[data-dark] .fo-dial .pl { width: 40px; height: 36px; } .fo-sub { font-size: 15px; line-height: 19px; max-width: 170px; } }
+.fo-dial .pl, :root[data-dark] .fo-dial .pl { position: static; width: 82px; height: 76px; margin: -20px 0 0; pointer-events: auto; cursor: pointer; inset: auto; }
+@media (max-height: 700px) { .fo-stage { padding-top: 12px; } .fo-dial { width: min(250px, 72vw, 42vh); } .fo-time { font-size: 58px; line-height: 60px; } .fo-time.long { font-size: 44px; } .fo-dial .pl, :root[data-dark] .fo-dial .pl { width: 58px; height: 54px; } .fo-sub { font-size: 15px; line-height: 19px; max-width: 170px; } }
 .fo-tag { height: 48px; margin-top: 20px; padding: 0 20px; border-radius: 24px; font: 600 17px/22px var(--ui-font); } .fo-lens { width: 100%; margin-top: 12px; } .fo-lens button { height: 44px; padding: 0 4px; border-radius: 22px; background: none; color: var(--ink2); font: 500 17px/22px var(--ui-font); } .fo-lens button.on { background: var(--surface); color: var(--ink); } .fo-go { width: 100%; margin-top: 14px; } .fo-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fo-pz { width: 52px; height: 52px; }
 .fo-day { display: flex; justify-content: space-between; width: 100%; margin-top: 20px; font: 400 16px/21px var(--ui-font); color: var(--ink2); } .fo-day b { font-weight: 600; color: var(--ink); } .fo-deep { width: 100%; justify-content: space-between; margin-top: 12px; min-height: 44px; font: 400 16px/21px var(--ui-font); }
 </style>
@@ -2627,7 +2787,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
           <div class="fo-go"><button class="fo-pz" type="button" id="pz" aria-label="Pause" hidden></button><button class="ui-btn block" type="button" id="go">Start</button></div>
           <button class="ui-btn plain fo-brk" type="button" id="brk-br" hidden>Breathe while you rest</button>
           <div class="fo-day"><span id="day-l"></span><span id="day-r"></span></div>
-          <label class="fo-deep" id="deep-wrap"><span>Collapses if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
+          <label class="fo-deep" id="deep-wrap"><span>Falls over if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
         </div>
         <div style="height:28px"></div>
       </div>
@@ -2756,7 +2916,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span style="width:60px"></span><h2>Breathe</h2><button class="ui-navbtn strong" type="button" id="br-done">Done</button></div>
   <div class="ui-sheet-body">
-    <div class="fo-brw"><div class="fo-bro" id="br-o"><i></i><b id="br-say">Breathe in</b></div><p id="br-left"></p><p class="fo-brn">In for 4, out for 6. A slow breath out tells your body to settle.</p></div>
+    <div class="fo-brw"><div class="fo-bro" id="br-o"><i></i><b id="br-say">Breathe in</b></div><p id="br-left"></p><p class="fo-brn">In for 5, out for 5. You may not reach 5 at first.</p></div>
   </div>
 </div>
 
@@ -2808,10 +2968,11 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   var hm = function (m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + m % 60 + 'm' : '') : m + 'm'; };
   var mmss = function (ms) { var s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + s).slice(-2); };
   var COLORS = ['#3b7a6b', '#3f67b5', '#8a63f2', '#e5508a', '#f27a2b', '#d99a00', '#0fa3b5', '#7a6a5a'];
-  // What to make, opened up by total hours of focus: [id, name, hours, glaze, brushed band]. The ids are the old ones, so everything saved is still known
-  var PLANTS = [['sprout', 'Cup', 0, '#e9e4d8', '#2f4f9e'], ['fern', 'Bowl', 2, '#8fb3a0', ''], ['tulip', 'Bud vase', 5, '#33529f', ''], ['cactus', 'Mug', 10, '#d9a441', ''],
-    ['lavender', 'Bottle', 15, '#5d7f86', '#e9e4d8'], ['sunflower', 'Jug', 20, '#e9e4d8', '#33529f'], ['pine', 'Lidded jar', 30, '#7a3b36', ''], ['bonsai', 'Footed bowl', 40, '#a9bccb', ''],
-    ['rose', 'Moon jar', 55, '#f0ece4', ''], ['blossom', 'Two-handled vase', 70, '#4b7061', '#e2c07a'], ['maple', 'Gourd vase', 85, '#c26a45', ''], ['lemon', 'Teapot', 100, '#2f4576', '']];
+  // What to make, opened up by total hours of focus: [id, name, hours, where the pot starts and ends in its 480-pixel picture, and how wide it is]. The ids are the old ones,
+  // so everything saved is still known. The pictures are Poly Haven's models (CC0): kit3d/pot-CREDITS.txt.
+  var PLANTS = [['sprout', 'Flowerpot', 0, 49, 431, 425], ['fern', 'Wooden bowl', 2, 152, 331, 418], ['tulip', 'Milk jug', 5, 92, 392, 354], ['cactus', 'Brass urn', 10, 27, 460, 172],
+    ['lavender', 'Storage jar', 15, 23, 470, 296], ['sunflower', 'Brass jug', 20, 30, 461, 200], ['pine', 'Bottle', 30, 29, 459, 218], ['bonsai', 'Bud vase', 40, 28, 459, 210],
+    ['rose', 'Ewer', 55, 32, 454, 164], ['blossom', 'Tall vase', 70, 28, 448, 116], ['maple', 'Brass vase', 85, 27, 455, 138], ['lemon', 'Painted vase', 100, 25, 464, 242]];
 
   /* ---------- what is kept ---------- */
   var S = null;
@@ -2852,48 +3013,18 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function taskLine(t, st) { if (!t.est) return st.n ? st.n + (st.n === 1 ? ' session, ' : ' sessions, ') + hm(st.mins) : 'Not started'; return st.n <= t.est ? st.n + ' of ' + t.est + ' sessions' : st.n + ' sessions, ' + (st.n - t.est) + ' more than planned'; }
   var short = function (t, n) { return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; };
 
-  /* ---------- the plants, drawn for this app ---------- */
-  // Thrown on a wheel (22 December 2026): a session starts as a lump of clay and is drawn up into a pot as the time goes by; leave it and
-  // it falls in on itself. stage 0 to 4, and anything between: how far it has come. A finished pot is glazed, dipped from the top so the
-  // foot stays bare. dead: it collapsed. viewBox 200 by 200, standing at y 168. Each shape: how high, how wide from the foot to the rim.
-  var SHAPES = {
-    sprout: [74, [25, 33, 37, 39, 40, 40.500]], fern: [54, [20, 36, 50, 58, 62, 64]], tulip: [106, [24, 34, 33, 20, 12, 11, 17]], cactus: [84, [33, 37, 38, 38, 38, 39]],
-    lavender: [122, [29, 38, 40, 36, 20, 12, 12, 15]], sunflower: [112, [28, 42, 47, 41, 30, 26, 32]], pine: [92, [31, 45, 51, 50, 42, 33]], bonsai: [78, [27, 17, 20, 44, 58, 63]],
-    rose: [104, [23, 46, 58, 60, 50, 28, 23]], blossom: [122, [21, 34, 47, 48, 34, 21, 20, 28]], maple: [122, [25, 44, 47, 34, 24, 31, 30, 14, 15]], lemon: [74, [30, 47, 54, 52, 42, 25]] };
+  /* ---------- the pots ---------- */
+  // A pot comes up from its foot as the time goes by, over a faint picture of the whole. stage 0 to 4, and anything between. dead: the session
+  // was left, so it lies on its side without its colour. viewBox 200 by 200, standing at y 168. bare: for the shelves, inside another drawing.
   function plant(id, stage, dead, alive, bare) {
-    var p = plantOf(id), sh = SHAPES[p[0]], s = Math.max(0, Math.min(4, stage)), done = s === 4 && !dead, go = dead ? .62 : s / 4, up = 1 - Math.pow(1 - go, 1.700), N = 26, i, B = 168;
-    var clay = dead ? '#a98d7c' : done ? '#cf8d66' : '#b9775a', deep = shade(clay, -.18), lite = shade(clay, .2), n1 = function (v) { return v.toFixed(1); };
-    var H = 34 + (sh[0] - 34) * up, W = function (t) { // half its width at a height, from the lump to the pot
-      var r = sh[1], x = t * (r.length - 1), k = Math.min(r.length - 2, Math.floor(x)), f = x - k, g = function (n) { return r[Math.max(0, Math.min(r.length - 1, n))]; };
-      var a = g(k - 1), b = g(k), c = g(k + 1), d = g(k + 2), pot = b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
-      return (42 * Math.pow(1 - Math.pow(t, 2.600), .5)) * (1 - up) + pot * up; };
-    // a pot that fell in: the wall on one side sinks and the other folds over it
-    var X = function (t, side) { var w = W(t), lean = dead ? 20 * Math.pow(t, 1.600) : 0; return 100 + lean + side * w * (dead ? 1 + .28 * Math.sin(t * 5 + (side > 0 ? 0 : 1.700)) * t : 1); };
-    var Yt = function (t, side) { return B - H * t * (dead ? (side > 0 ? .5 : .78) : 1); };
-    var wall = function (from, to, a, b) { var o = ''; for (i = 0; i <= N; i++) { var t = from + (to - from) * i / N; o += (i ? 'L' : 'M') + n1(100 + (X(t, a < 0 ? -1 : 1) - 100) * Math.abs(a)) + ' ' + n1(Yt(t, a < 0 ? -1 : 1)); } for (i = N; i >= 0; i--) { var u = from + (to - from) * i / N; o += 'L' + n1(100 + (X(u, b < 0 ? -1 : 1) - 100) * Math.abs(b)) + ' ' + n1(Yt(u, b < 0 ? -1 : 1)); } return o + 'z'; };
-    var foot = 'M' + n1(X(0, -1)) + ' ' + B + 'Q100 ' + n1(B + W(0) * .24) + ' ' + n1(X(0, 1)) + ' ' + B + 'z', body = wall(0, 1, -1, 1), top = W(1), open = top > 7, g = '', gl = p[3], ed = p[4];
-    // what stands out from the wall goes behind it: a handle, two, a spout
-    var arm = function (d, w) { return '<path d="' + d + '" fill="none" stroke="' + (done ? gl : clay) + '" stroke-width="' + w + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#000" stroke-width="' + w + '" stroke-linecap="round" opacity=".1"/>'; };
-    if (go > .86 && !dead) {
-      if (id === 'cactus') g += arm('M136 104c28-6 30 42 -1 44', 9);
-      if (id === 'sunflower') g += arm('M128 72c34-6 36 40 12 58', 8.500);
-      if (id === 'blossom') g += arm('M80 60c-30-4-34 26-28 44', 7.500) + arm('M120 60c30-4 34 26 28 44', 7.500);
-      if (id === 'lemon') g += arm('M146 110c34-12 38 42 3 40', 8.500) + '<path d="M58 146C40 146 38 118 22 108l9-7c14 6 20 18 34 20z" fill="' + (done ? gl : clay) + '"/>';
-    }
-    g += '<path d="' + foot + '" fill="' + deep + '"/><path d="' + body + '" fill="' + clay + '"/>';
-    if (done) { // the glaze: down to a line that is never quite level, and a brushed band
-      var ln = .2, wave = 'M' + n1(X(ln, -1)) + ' ' + n1(Yt(ln) - 1.500) + 'L' + n1(X(ln, -1)) + ' ' + n1(Yt(ln)) + 'C' + n1(100 - W(ln) * .5) + ' ' + n1(Yt(ln) + 9) + ' ' + n1(100 + W(ln) * .1) + ' ' + n1(Yt(ln) + 2) + ' ' + n1(100 + W(ln) * .35) + ' ' + n1(Yt(ln) + 8) + 'S' + n1(X(ln, 1) - 3) + ' ' + n1(Yt(ln) + 5) + ' ' + n1(X(ln, 1)) + ' ' + n1(Yt(ln)) + 'V' + n1(Yt(ln) - 1.500) + 'z';
-      g += '<path d="' + wall(ln, 1, -1, 1) + '" fill="' + gl + '"/><path d="' + wave + '" fill="' + gl + '"/>';
-      if (ed) { var bt = .6, bh = .075, y1 = Yt(bt), c1 = W(bt) * .2, y2 = Yt(bt + bh), c2 = W(bt + bh) * .2; g += '<path d="M' + n1(X(bt, -1)) + ' ' + n1(y1) + 'Q100 ' + n1(y1 + c1 * 2) + ' ' + n1(X(bt, 1)) + ' ' + n1(y1) + 'L' + n1(X(bt + bh, 1)) + ' ' + n1(y2) + 'Q100 ' + n1(y2 + c2 * 2) + ' ' + n1(X(bt + bh, -1)) + ' ' + n1(y2) + 'z" fill="' + ed + '"/>'; }
-    } else for (i = 1; i < 7; i++) { var tr = i / 7, wr = W(tr) - 2; if (!dead) g += '<path d="M' + n1(100 - wr) + ' ' + n1(Yt(tr)) + 'Q100 ' + n1(Yt(tr) + wr * .4) + ' ' + n1(100 + wr) + ' ' + n1(Yt(tr)) + '" fill="none" stroke="' + deep + '" stroke-width="1.300" opacity="' + (.28 + .1 * (i % 3)) + '"/>'; }
-    g += '<path d="' + wall(.02, .98, .52, 1) + '" fill="#1c1410" opacity=".13"/><path d="' + wall(.1, .92, -.78, -.6) + '" fill="#fff" opacity="' + (done ? .34 : .16) + '"/>';
-    if (open) { var ry = top * .24, rx = (X(1, 1) - X(1, -1)) / 2, mx = (X(1, 1) + X(1, -1)) / 2, my = (Yt(1, 1) + Yt(1, -1)) / 2, tilt = dead ? Math.atan2(Yt(1, 1) - Yt(1, -1), rx * 2) * 57.300 : 0, el = function (k, c) { return '<ellipse cx="' + n1(mx) + '" cy="' + n1(my) + '" rx="' + n1(rx * k) + '" ry="' + n1(Math.max(1, ry * k - (k < 1 ? .6 : 0))) + '" fill="' + c + '"' + (tilt ? ' transform="rotate(' + n1(tilt) + ' ' + n1(mx) + ' ' + n1(my) + ')"' : '') + '/>'; };
-      g += el(1, done ? shade(gl, .2) : lite) + el(.87, done ? shade(gl, -.42) : shade(clay, -.38)); }
-    if (done && (id === 'pine' || id === 'lemon')) { var ly = Yt(1), lw = top + 3; g += '<path d="M' + n1(100 - lw) + ' ' + n1(ly + 1) + 'C' + n1(100 - lw * .8) + ' ' + n1(ly - 15) + ' ' + n1(100 + lw * .8) + ' ' + n1(ly - 15) + ' ' + n1(100 + lw) + ' ' + n1(ly + 1) + 'Q100 ' + n1(ly + lw * .42) + ' ' + n1(100 - lw) + ' ' + n1(ly + 1) + 'z" fill="' + shade(gl, .12) + '"/><circle cx="100" cy="' + n1(ly - 15) + '" r="6.500" fill="' + shade(gl, -.12) + '"/>'; }
+    var p = plantOf(id), no = ('0' + (PLANTS.indexOf(p) + 1)).slice(-2), k = 150 / 480, top = 168 - p[4] * k, go = dead ? 1 : Math.max(0, Math.min(4, stage)) / 4;
+    var pic = function (y, more) { return '<image href="' + UI.asset('pot-' + no) + '" x="25" y="' + y.toFixed(1) + '" width="150" height="150"' + (more || '') + '/>'; }, g;
+    if (dead) { var mid = top + (p[3] + p[4]) / 2 * k, lie = 168 - p[5] / 2 * k; g = '<g transform="translate(0 ' + (lie - mid).toFixed(1) + ') rotate(84 100 ' + mid.toFixed(1) + ')" style="filter:grayscale(1);opacity:.5">' + pic(top) + '</g>'; }
+    else if (go >= 1) g = pic(top);
+    else { var h = Math.max(3, (p[4] - p[3]) * k * go), y = 168 - h; g = pic(top, ' opacity=".14"') + '<svg x="0" y="' + y.toFixed(1) + '" width="200" height="' + h.toFixed(1) + '" viewBox="0 ' + y.toFixed(1) + ' 200 ' + h.toFixed(1) + '" style="width:200px;height:' + h.toFixed(1) + 'px;overflow:hidden">' + pic(top) + '</svg>'; }
     if (bare) return g;
-    return '<svg viewBox="14 18 176 164" aria-hidden="true">' + (alive ? '' : '<ellipse cx="102" cy="172" rx="' + n1(W(0) + 16) + '" ry="5.500" fill="#000" opacity=".09"/>') + g + '</svg>';
+    return '<svg viewBox="14 18 176 164" aria-hidden="true">' + g + '</svg>';
   }
-  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; var f = function (c) { return Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k); }; return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1); }
 
   /* ---------- the timer ---------- */
   var tick = 0;
@@ -2951,13 +3082,13 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       else if (S.mode === 'watch') { txt = mmss(el); frac = Math.min(1, el / (60 * MIN)); stage = Math.min(3.98, Math.round(el / (10 * MIN) * 25) / 25); sub = 'Taking shape. Finish whenever you like.'; }
       else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(3.98, Math.round(Math.max(0, frac) * 100) / 25); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Stay with it. Your ' + plantOf(id)[1].toLowerCase() + ' is taking shape.'; }
     }
-    if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it collapses.' : 'Paused. Tap play to carry on.';
+    if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it falls over.' : 'Paused. Tap play to carry on.';
     $('#time').textContent = txt; $('#time').classList.toggle('long', txt.length > 5); $('#sub').textContent = sub;
     $('#dial').classList.toggle('on', !!r && r.phase === 'focus' && !r.hold);
     // what is left lights up; with nothing running, how long it is going to be
     var lit = r ? (S.mode === 'watch' ? frac * 60 : (1 - Math.max(0, frac)) * 60) : S.mode === 'watch' ? 0 : Math.min(60, S.mode === 'pomo' ? S.pf : S.len);
     TICKS.forEach(function (t, n) { t.setAttribute('class', n < lit ? 'b' : ''); });
-    var key = id + stage + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
+    var key = id + (r ? stage : 4) + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
     if (r && r.hold && r.phase === 'focus' && S.deep && S.mode !== 'watch' && now - r.hold > HOLD) { finishSession(r, false, Math.max(1, Math.floor((r.hold - r.start) / MIN)), 'You paused for more than 5 minutes.'); return; }
     if (r && S.mode !== 'watch' && !r.paused && !r.hold && now >= r.end) finishPhase();
   }
@@ -3012,7 +3143,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function showDone(s, pomo, why) {
     var p = plantOf(s.plant), ok = s.ok;
     $('#d-art').innerHTML = plant(s.plant, ok ? 4 : 2, !ok);
-    $('#d-title').textContent = ok ? 'You made a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' collapsed.';
+    $('#d-title').textContent = ok ? 'You made a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' fell over.';
     var next = PLANTS.filter(function (x) { return !unlocked(x); })[0];
     var what = UI.on('tags') ? tagOf(s.tag).name.toLowerCase() : 'focus';
     $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine() + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more and you can make a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
@@ -3046,11 +3177,11 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app.'); return; }
     paint();
   });
-  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Leaving the app will make your pot collapse.' : 'Your pot keeps its shape if you leave.'); };
+  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Your pot falls over if you leave the app' : 'Your pot stays up if you leave the app'); };
   $$('#mode [data-v]').forEach(function (b) { b.onclick = function () { if (R()) return; S.mode = b.getAttribute('data-v'); save(); renderHome(); }; });
   $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
   $('#n-cancel').onclick = function () { UI.close('len'); };
-  $('#n-save').onclick = function () { var v = parseInt($('#n-min').value, 10); if (!(v >= 1 && v <= 240)) { UI.toast('Pick 1 to 240 minutes.'); return; } S.len = v; save(); UI.close('len'); renderHome(); };
+  $('#n-save').onclick = function () { var v = parseInt($('#n-min').value, 10); if (!(v >= 1 && v <= 240)) { UI.toast('Enter a number from 1 to 240'); return; } S.len = v; save(); UI.close('len'); renderHome(); };
 
   // a soft two-note chime, made by the phone
   var actx = null;
@@ -3127,13 +3258,13 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   $('#sn-vol').oninput = function () { S.snd.vol = +this.value / 100; save(); if (SN.bus && actx) SN.bus.gain.setTargetAtTime(S.snd.vol, actx.currentTime, .05); };
   $('#sn-done').onclick = function () { UI.close('snd'); SN.preview = false; syncSound(); };
 
-  /* ---------- a minute of breathing: in for 4, out for 6 ---------- */
+  /* ---------- a minute of breathing: in for 5, out for 5, the NHS's count ---------- */
   var BR = { t0: 0, iv: 0 };
   function openBreathe() { UI.sheet('br', { onClose: stopBreathe }); BR.t0 = Date.now(); $('#br-o').classList.add('go'); clearInterval(BR.iv); BR.iv = setInterval(paintBreathe, 250); paintBreathe(); }
   function paintBreathe() {
     var e = (Date.now() - BR.t0) / 1000, left = 60 - e;
-    if (left <= 0) { $('#br-say').textContent = 'Well done'; $('#br-left').textContent = 'Ready when you are.'; $('#br-o').classList.remove('go'); clearInterval(BR.iv); return; }
-    $('#br-say').textContent = e % 10 < 4 ? 'Breathe in' : 'Breathe out'; $('#br-left').textContent = Math.ceil(left) + ' seconds left';
+    if (left <= 0) { $('#br-say').textContent = 'Finished'; $('#br-left').textContent = 'Ready when you are.'; $('#br-o').classList.remove('go'); clearInterval(BR.iv); return; }
+    $('#br-say').textContent = e % 10 < 5 ? 'Breathe in' : 'Breathe out'; $('#br-left').textContent = Math.ceil(left) + ' seconds left';
   }
   function stopBreathe() { clearInterval(BR.iv); $('#br-o').classList.remove('go'); }
   $('#br-done').onclick = function () { stopBreathe(); UI.close('br'); };
@@ -3155,13 +3286,13 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var row = function (t) { var tg = tagOf(t.tag), on = S.task === t.id && !t.done; return '<div class="fo-task' + (on ? ' on' : '') + (t.done ? ' done' : '') + '"><button type="button" class="ck" data-tkc="' + t.id + '" aria-label="' + (t.done ? 'Not done yet: ' : 'Mark done: ') + esc(t.title) + '"><span class="c">' + (t.done ? icon('check') : '') + '</span></button><button type="button" class="tx" data-tks="' + t.id + '" aria-pressed="' + on + '"><b>' + esc(t.title) + '</b><small>' + (tON ? '<i style="background:' + tg.color + '"></i>' : '') + '<span>' + (tON ? esc(tg.name) + ' \u00b7 ' : '') + esc(taskLine(t, taskStats(t.id))) + '</span></small></button><button type="button" class="mo" data-tke="' + t.id + '" aria-label="Change ' + esc(t.title) + '">' + icon('more') + '</button></div>'; };
     $('#tk-list').innerHTML = (open.length ? open.map(row).join('') : '<p class="fo-tkempty">Add what you\'re working on, then pick it before you start.</p>') + (curTask() ? '<button type="button" class="fo-notask" id="tk-none">No task for the next session</button>' : '') + (done.length ? '<div class="fo-th sm">Done</div>' + done.map(row).join('') : '');
     $$('#tk-list [data-tks]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-tks')); if (!t) return; if (t.done) { t.done = false; t.doneAt = 0; S.task = t.id; } else S.task = S.task === t.id ? '' : t.id; if (S.task) { S.tag = t.tag; var r = R(); if (r && r.phase !== 'focus') r.task = t.id; } save(); paintTags(); renderHome(); }; });
-    $$('#tk-list [data-tkc]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-tkc')); if (!t) return; var was = S.task; t.done = !t.done; t.doneAt = t.done ? Date.now() : 0; if (t.done && S.task === t.id) S.task = ''; save(); paintTags(); renderHome(); if (t.done) UI.toast('Done: ' + short(t.title, 30), { undo: function () { t.done = false; t.doneAt = 0; S.task = was; save(); paintTags(); renderHome(); } }); }; });
+    $$('#tk-list [data-tkc]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-tkc')); if (!t) return; var was = S.task; t.done = !t.done; t.doneAt = t.done ? Date.now() : 0; if (t.done && S.task === t.id) S.task = ''; save(); paintTags(); renderHome(); if (t.done) UI.toast(short(t.title, 30) + ' completed', { undo: function () { t.done = false; t.doneAt = 0; S.task = was; save(); paintTags(); renderHome(); } }); }; });
     $$('#tk-list [data-tke]').forEach(function (b) { b.onclick = function () { openTask(taskOf(b.getAttribute('data-tke'))); }; });
     var nt = $('#tk-none'); if (nt) nt.onclick = function () { S.task = ''; save(); paintTags(); renderHome(); };
   }
   function addTask() {
     var v = $('#tk-new').value.trim().slice(0, 60); if (!v) { UI.need($('#tk-new'), 'Type a task first.'); return; }
-    if (S.tasks.filter(function (t) { return !t.done; }).length >= 40) { UI.toast('That\'s 40 tasks. Tick some off first.'); return; }
+    if (S.tasks.filter(function (t) { return !t.done; }).length >= 40) { UI.toast('Can’t add more than 40 tasks. Finish some first'); return; }
     var t = { id: uid(), title: v, tag: S.tag, est: 0, done: false, at: Date.now() }; S.tasks.push(t); S.task = t.id; $('#tk-new').value = ''; save(); paintTags(); renderHome();
   }
   $('#tk-add').onclick = addTask;
@@ -3179,7 +3310,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   $('#k-more').onclick = function () { K.est = Math.min(12, K.est + 1); paintTask(); };
   $('#k-cancel').onclick = function () { UI.close('task'); };
   $('#k-save').onclick = function () { var v = $('#k-name').value.trim().slice(0, 60); if (!v) { UI.need($('#k-name'), 'Give the task a name.'); return; } K.t.title = v; K.t.est = K.est; K.t.tag = K.tag; if (S.task === K.t.id) S.tag = K.tag; save(); UI.close('task'); paintTags(); renderHome(); };
-  $('#k-del').onclick = function () { var t = K.t, i = S.tasks.indexOf(t), was = S.task; S.tasks.splice(i, 1); if (S.task === t.id) S.task = ''; save(); UI.close('task'); paintTags(); renderHome(); UI.toast('Deleted ' + short(t.title, 30), { undo: function () { S.tasks.splice(i, 0, t); S.task = was; save(); paintTags(); renderHome(); } }); };
+  $('#k-del').onclick = function () { var t = K.t, i = S.tasks.indexOf(t), was = S.task; S.tasks.splice(i, 1); if (S.task === t.id) S.task = ''; save(); UI.close('task'); paintTags(); renderHome(); UI.toast(short(t.title, 30) + ' deleted', { undo: function () { S.tasks.splice(i, 0, t); S.task = was; save(); paintTags(); renderHome(); } }); };
   $('#tagbtn').onclick = function () { tagFor = null; openTags(); };
   $('#t-done').onclick = function () { UI.close('tags'); if (tagFor) { showDoneText(); tagFor = null; } };
   function showDoneText() { var s = tagFor; if (!s || !$('#done').classList.contains('is-open')) return; $('#d-tag').textContent = 'Not ' + tagOf(s.tag).name.toLowerCase() + '? Change tag'; }
@@ -3188,7 +3319,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function paintTagColors() { $('#g2-colors').innerHTML = COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (G.color === c ? 'on' : '') + '" style="background:' + c + '" aria-label="Colour"></button>'; }).join(''); $$('#g2-colors [data-c]').forEach(function (b) { b.onclick = function () { G.color = b.getAttribute('data-c'); paintTagColors(); }; }); }
   $('#g2-cancel').onclick = function () { UI.close('tag'); };
   $('#g2-save').onclick = function () {
-    var n = $('#g2-name').value.trim().slice(0, 20); if (!n) { UI.toast('Name the tag first.'); return; }
+    var n = $('#g2-name').value.trim().slice(0, 20); if (!n) { UI.toast('Enter a name for the tag'); return; }
     if (G.t) { G.t.name = n; G.t.color = G.color; } else { var t = { id: uid(), name: n, color: G.color }; S.tags.splice(S.tags.length - 1, 0, t); S.tag = t.id; }
     save(); UI.close('tag'); renderHome(); if (UI.top() === 'set') renderSet();
   };
@@ -3196,7 +3327,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var t = G.t, i = S.tags.indexOf(t), moved = S.sessions.filter(function (s) { return s.tag === t.id; }); S.tags.splice(i, 1);
     var other = S.tags[S.tags.length - 1]; moved.forEach(function (s) { s.tag = other.id; }); if (S.tag === t.id) S.tag = S.tags[0].id;
     save(); UI.close('tag'); renderHome(); renderSet();
-    UI.toast('Deleted ' + t.name, { undo: function () { S.tags.splice(i, 0, t); moved.forEach(function (s) { s.tag = t.id; }); save(); renderHome(); renderSet(); } });
+    UI.toast(t.name + ' deleted', { undo: function () { S.tags.splice(i, 0, t); moved.forEach(function (s) { s.tag = t.id; }); save(); renderHome(); renderSet(); } });
   };
 
   /* ---------- the garden ---------- */
@@ -3222,12 +3353,12 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var was = perAt; perAt = ymd(shifted(-1)); var pr = range(); perAt = was;
     var pm = S.sessions.filter(function (s) { var k = ymd(new Date(s.t)); return s.ok && k >= pr[0] && k <= pr[1]; }).reduce(function (a, s) { return a + s.mins; }, 0), diff = mins - pm, word = { day: 'the day before', week: 'the week before', month: 'the month before', year: 'the year before' }[per];
     $('#g-cmp').textContent = !mins && !pm ? '' : diff === 0 ? 'Same as ' + word : hm(Math.abs(diff)) + (diff > 0 ? ' more than ' : ' less than ') + word;
-    $('#g-sub').textContent = Math.round(totalH() * 10) / 10 + ' hours at the wheel';
+    $('#g-sub').textContent = Math.round(totalH() * 10) / 10 + ' hours of focus';
     $('#g-garden').innerHTML = island(list.slice().sort(function (a, b) { return a.t - b.t; }));
     var wilted = list.length - ok.length, avg = ok.length ? mins / ok.length : 0, longest = ok.reduce(function (a, s) { return Math.max(a, s.mins); }, 0), byDay = {};
     ok.forEach(function (s) { var k = ymd(new Date(s.t)); byDay[k] = (byDay[k] || 0) + s.mins; });
     var best = Object.keys(byDay).reduce(function (a, k) { return Math.max(a, byDay[k]); }, 0), fd = Object.keys(byDay).length, at = ok.reduce(function (a, s) { return Math.min(a, s.t); }, Infinity);
-    $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'collapsed') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
+    $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'fell over') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
     var items = [], k, partsFor = function (ss, div) { if (!tON) return null; var by = {}; ss.forEach(function (s) { by[s.tag] = (by[s.tag] || 0) + s.mins; }); return S.tags.filter(function (t) { return by[t.id]; }).map(function (t) { return { v: by[t.id] / (div || 1), color: t.color }; }); }, sum = function (ss) { return ss.reduce(function (a, s) { return a + s.mins; }, 0); };
     if (per === 'day') { for (var h = 6; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
     else if (per === 'year') { for (var m = 0; m < 12; m++) { var mm = m, ss2 = ok.filter(function (s) { return new Date(s.t).getMonth() === mm; }); items.push({ label: 'JFMAMJJASOND'[m], v: sum(ss2) / 60, parts: partsFor(ss2, 60) }); } $('#g-bars-t').textContent = 'Each month'; }
@@ -3278,7 +3409,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     shown.forEach(function (s) {
       var d = ymd(new Date(s.t)); if (d !== last) { html += (last ? '</div>' : '') + '<div class="fo-dh' + (last ? '' : ' first') + '">' + esc(dayName(d)) + '</div><div class="fo-sday">'; last = d; }
       var st = new Date(s.t), en = new Date(s.t + s.mins * MIN), tk = kON && s.task ? taskOf(s.task) : null, tg = tagOf(s.tag), bits = [];
-      if (tON) bits.push(esc(tg.name)); if (tk) bits.push(esc(tk.title)); if (!s.ok) bits.push('collapsed');
+      if (tON) bits.push(esc(tg.name)); if (tk) bits.push(esc(tk.title)); if (!s.ok) bits.push('fell over');
       html += '<div class="ui-swipe" data-id="' + s.id + '"><button class="ui-swipe-act" type="button">Delete</button><button type="button" class="ui-swipe-row fo-srow" data-es="' + s.id + '"><span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span class="m"><b>' + hhmm(st) + '\u2013' + hhmm(en) + '</b>' + (bits.length ? '<small>' + (tON ? '<i style="background:' + tg.color + '"></i>' : '') + '<span>' + bits.join(' \u00b7 ') + '</span></small>' : '') + (s.note ? '<em>' + esc(s.note) + '</em>' : '') + '</span><span class="v">' + hm(s.mins) + '</span></button></div>';
     });
     html += '</div>' + (all.length > 40 ? '<p class="fo-note" style="margin-top:10px">The latest 40 of ' + all.length + '.</p>' : '');
@@ -3322,7 +3453,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       if (t > Date.now()) { UI.need($('#e-time'), 'That hasn\'t happened yet.'); return; }
       var s = { id: uid(), t: t, mins: E.mins, plan: E.mins, tag: E.tag, plant: S.plant, ok: true, added: true }; if (E.task) s.task = E.task; if (note) s.note = note;
       S.sessions.push(s); save(); UI.close('ses'); renderGarden(); renderHome();
-      UI.toast('Added ' + hm(E.mins), { undo: function () { S.sessions = S.sessions.filter(function (x) { return x !== s; }); save(); renderGarden(); renderHome(); } });
+      UI.toast(hm(E.mins) + ' added', { undo: function () { S.sessions = S.sessions.filter(function (x) { return x !== s; }); save(); renderGarden(); renderHome(); } });
       return;
     }
     var s2 = E.s; s2.mins = E.mins; s2.tag = E.tag; if (E.task) s2.task = E.task; else delete s2.task; if (note) s2.note = note; else delete s2.note;
@@ -3335,7 +3466,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var h = totalH();
     $('#g-pl-s').textContent = PLANTS.filter(unlocked).length + ' of ' + PLANTS.length;
     $('#g-plants').innerHTML = PLANTS.map(function (p) { var on = unlocked(p); return '<button type="button" class="fo-plant' + (on ? '' : ' lock') + (S.plant === p[0] ? ' on' : '') + '" data-pl="' + p[0] + '">' + plant(p[0], 4) + '<b>' + p[1] + '</b><small>' + (on ? (S.plant === p[0] ? 'Making next' : 'Tap to make') : hm(Math.ceil((p[2] - h) * 60)) + ' to go') + '</small></button>'; }).join('');
-    $$('#g-plants [data-pl]').forEach(function (b) { b.onclick = function () { var p = plantOf(b.getAttribute('data-pl')); if (!unlocked(p)) { UI.toast('Focus ' + hm(Math.ceil((p[2] - totalH()) * 60)) + ' more to make a ' + p[1].toLowerCase() + '.'); return; } S.plant = p[0]; save(); renderPlants(); renderHome(); UI.toast('Your next session makes a ' + p[1].toLowerCase() + '.'); }; });
+    $$('#g-plants [data-pl]').forEach(function (b) { b.onclick = function () { var p = plantOf(b.getAttribute('data-pl')); if (!unlocked(p)) { UI.toast(hm(Math.ceil((p[2] - totalH()) * 60)) + ' left until the ' + p[1].toLowerCase()); return; } S.plant = p[0]; save(); renderPlants(); renderHome(); UI.toast('Your next session makes the ' + p[1].toLowerCase()); }; });
   }
   $$('#g-per [data-v]').forEach(function (b) { b.onclick = function () { per = b.getAttribute('data-v'); perAt = ymd(); renderGarden(); }; });
 
@@ -3365,7 +3496,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
-  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Your shelves open when this session ends.'); return; } renderGarden(); UI.push('gdn'); }; });
+  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Finish this session to open your shelves'); return; } renderGarden(); UI.push('gdn'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'gdn') renderGarden(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (S.run) { if (S.run.phase === 'focus' && S.mode !== 'watch' && Date.now() > S.run.end) { /* finished while the app was closed */ } startTick(); }

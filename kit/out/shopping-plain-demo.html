@@ -191,6 +191,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -212,6 +213,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 a.ui-row { color: inherit; text-decoration: none; }
 button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(--fill); transition-duration: 0ms; }
 .ui-row-icon { color: var(--ink2); display: grid; place-items: center; width: 24px; }
+html[data-ai] .ui-scroll > .ui-seg { margin-left: var(--side); margin-right: var(--side); } /* the search box and the list beside it bring their own margin; a picker did not, and ran to the edge (tree names, 26 December 2026) */
+html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: none; } /* a 40 point disc in it pushed over the words (a dog walk log, 26 December 2026) */
 .ui-row-main { flex: 1; min-width: 0; }
 .ui-row-title { display: block; font: 400 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; }
 .ui-row-title.strong { font-weight: 600; }
@@ -252,6 +255,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
+/* Taking something away has one shape everywhere: a row of its own with red words, as Framework7's list button and an iPhone's Settings have it. It
+   was drawn four ways (26 December 2026: sources/side-by-side-2.md). */
+.ui-btn.danger.block { background: var(--surface); border-radius: var(--r-list); font-weight: 400; }
+.ui-sheet .ui-btn.danger.block { background: var(--bg); }
+:root[data-dark] .ui-sheet .ui-btn.danger.block { background: var(--fill); }
 .ui-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; }
 .ui-iconbtn:active { transform: scale(.92); opacity: .7; transition-duration: 60ms; }
 .ui-iconbtn.on { color: var(--accent); background: var(--accent-soft); }
@@ -283,6 +291,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip { height: 34px; padding: 0 14px; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font: 500 15px/20px var(--ui-font); display: inline-flex; align-items: center; gap: 6px; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-chip:active { transform: scale(.96); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
+html[data-ai] [data-band] .ui-chip { background: rgba(255, 255, 255, .15) !important; color: #fff !important; }
+html[data-ai] [data-band] .ui-chip.on { background: #fff !important; color: var(--accent) !important; }
 
 /* stepper */
 .ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
@@ -339,8 +349,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -486,28 +496,27 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; min-height: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
 .ui-bars-col.dim > i { opacity: .45; }
-.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); z-index: 1; pointer-events: none; }
+.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink3); z-index: 1; pointer-events: none; }
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
-.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+.ui-bars-x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 /* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
 .ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
-.ui-line text { fill: var(--ink3); font: 500 11px var(--ui-font); font-variant-numeric: tabular-nums; }
-.ui-line .goal { stroke: var(--ink3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ui-line text { fill: var(--ink3); font: 500 12px var(--ui-font); font-variant-numeric: tabular-nums; }
+.ui-line .goal { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 4 4; }
 .ui-line text.goal { fill: var(--ink2); stroke: none; font-weight: 600; }
-.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ui-line .pt { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; }
-.ui-line .halo { fill: currentColor; opacity: .16; }
+.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-line .pt { fill: currentColor; }
 .ui-line .end { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
 
 /* ---------- empty screen ---------- */
@@ -715,25 +724,17 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
    Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
 @layer kit {
   @media (prefers-reduced-motion: no-preference) {
-    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
-    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
-    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
-    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
-    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
-    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
-    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
-    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; }
+    .ui-bob { transform-box: fill-box; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; }
   }
   html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
   html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
-  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
-  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
-  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
-  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
-  @keyframes ui-orbit { to { transform: rotate(360deg); } }
 }
 /* Parts drawn from data: UI.rows, UI.form (22 December 2026). Only names of their own, so no app there is changes. */
 .ui-rows .ui-swipe + .ui-swipe .ui-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--line); }
@@ -747,6 +748,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
@@ -780,6 +786,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
 /* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
 button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* More than eight choices: one row that says what is chosen and opens the list (kit.js, listsIn). */
+[data-list][data-walled] { display: none !important; }
+.ui-row.ui-choose { width: 100%; margin-top: 8px; border-radius: var(--r-field); background: var(--fill); text-align: left; }
+.ui-row.ui-choose .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.ui-choose.is-none .ui-row-title { color: var(--ink2); }
 
 </style>
 <script data-kit>
@@ -901,6 +913,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var m = kv.match(/^\s*([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,8})\s*$/i);
       if (m) { root.style.setProperty('--' + m[1], m[2]); if (m[1] === 'bg') p.bg = m[2]; else if (VARS[m[1]] === m[1] || m[1] === 'ink2' || m[1] === 'ink3' || m[1] === 'surface' || m[1] === 'ink') p[m[1]] = m[2]; }
     });
+    // An AI's app pins its page, its cards and its words: the quiet fills and lines between them are mixed from those, not from the accent, or an orange
+    // accent gives brown chips on a teal page (26 December 2026, a hospital shifts app).
+    if (root.getAttribute('data-ai') === '1' && /^#[0-9a-f]{6}$/i.test(p.bg) && /^#[0-9a-f]{6}$/i.test(p.surface) && /^#[0-9a-f]{6}$/i.test(p.ink) && /surface/.test(root.getAttribute(dark ? 'data-pin-dark' : 'data-pin') || '')) (function () {
+      var had = root.getAttribute(dark ? 'data-pin-dark' : 'data-pin'), f = hexRgb(dark ? p.surface : lum(p.surface) < lum(p.bg) ? p.surface : p.bg), i = hexRgb(p.ink), mix = function (t) { return rgbHex([0, 1, 2].map(function (n) { return f[n] + (i[n] - f[n]) * t; })); };
+      [['fill', 0.075], ['fill2', 0.14], ['line', dark ? 0.15 : 0.12]].forEach(function (q) { if (!new RegExp('(^|;)\\s*' + q[0] + '\\s*:').test(had)) { p[q[0]] = mix(q[1]); root.style.setProperty('--' + q[0], p[q[0]]); } });
+      // The quiet button too: a near-black one stood on a blue page, a pale blue one on a yellow page (26 December 2026).
+      if (!/(^|;)\s*accent-?soft\s*:/i.test(had) && /^#[0-9a-f]{6}$/i.test(p.accent)) { i = hexRgb(p.accent); f = hexRgb(p.surface); p.accentSoft = mix(dark ? 0.2 : 0.14); root.style.setProperty('--accent-soft', p.accentSoft); }
+    })();
     // The law of contrast holds for pinned colours too: quiet text (ink2, ink3) is moved towards the ink until it reads at
     // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5), or 7 to 1 for someone who asked their phone for more.
     var least = mc && mc.matches ? 7 : 4.6;
@@ -1063,6 +1083,59 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
   };
 
+  /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
+  // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
+  // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
+  // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
+  var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
+  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
+  // what a box holds, in their unit; and back to the metric one that is saved
+  function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
+  function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
+  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
+  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  function sos(t) {
+    if (!window.host || host.sos !== '911') return t;
+    return String(t).replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
+      .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '');
+  }
+  var units = {
+    // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
+    way: function () { return WAY; },
+    local: function (metric, us, uk) { return WAY === 'us' ? us : WAY === 'uk' && uk !== undefined ? uk : metric; },
+    name: function (kind) { return MEASURE[kind][other(kind) ? 1 : 0]; },
+    show: function (kind, v) {
+      if (v == null || v === '' || !isFinite(v)) return '';
+      if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      var n = shown(kind, v), m = MEASURE[kind];
+      return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
+    },
+    from: meant,
+    to: shown,
+    // a switch to put right where a measure is asked for. done: after the change, to draw the screen again
+    pick: function (el, kind, done) {
+      el = $(el); if (!el) return;
+      var m = MEASURE[kind], on = other(kind);
+      el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+    },
+    // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
+    choose: function (el, opts, cur, done) {
+      el = $(el); if (!el) return;
+      el.className = 'ui-seg ui-units ui-units-mid'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-v="' + esc(o[0]) + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o[1]) + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b) { b.onclick = function () {
+        var v = b.getAttribute('data-v'); if (v === cur) return;
+        store.set('ui:units', WAY = v === 'st' ? 'uk' : /^(lb|oz|ft|in|mi|f)$/.test(v) ? (WAY === 'uk' ? 'uk' : 'us') : 'metric');
+        units.choose(el, opts, v, done); done(v);
+      }; });
+    }
+  };
+
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
@@ -1093,6 +1166,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // chosen on. A segmented control with data-panes="id" does this by itself and then fires 'change' with {index}.
   function panes(wrap, i) {
     wrap = $(wrap); if (!wrap) return null;
+    // Given the picker itself (26 December 2026, a pub log: its second button was put away as if it were a pane): light that choice, move its panes.
+    if (wrap.classList.contains('ui-seg') && wrap.getAttribute('data-panes')) {
+      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      wrap = $(wrap.getAttribute('data-panes')); if (!wrap) return null;
+    }
     var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
     if (list.some(function (c) { return c.classList.contains('ui-pane'); })) list = list.filter(function (c) { return c.classList.contains('ui-pane'); });
     if (!list.length) return null;
@@ -1350,7 +1428,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -1590,20 +1668,24 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var top = Math.max(o.goal || 0, Math.max.apply(null, items.map(function (x) { return x.v || 0; }).concat([0]))) * 1.12 || 1;
     var every = o.every || (items.length > 14 ? Math.ceil(items.length / 7) : 1);
     // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
-    if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
+// the first one starts at the side, half of what is wider than its bar further on than the rest ("14 Sept" lay on "28 Sept", 26 December 2026)
+    if (!o.every && items.length > 1) { var bar = (el.clientWidth || 320) / items.length, wide = Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5; every = Math.max(every, Math.ceil((wide + Math.max(0, wide - bar) / 2) / bar)); }
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
-    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
+    // the numbers of shadcn's bar chart (MIT): corners of 8, a fifth of the room left between bars, no bar wider than 40
+    var gap = (20 / Math.max(1, items.length - .2)).toFixed(2) + '%';
+    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + gap + '">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
-    html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
+    html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars'); el.innerHTML = html;
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
   }
 
+  // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
   // round figures for the axis, in the units shown (per: how many of them one v is, 2.2 for kilos shown in pounds): steps of
   // 1, 2 or 5 and their tens, two to four of them, far enough apart to read and never the same twice (22 December 2026: a
@@ -1635,10 +1717,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
     var xy = pts.map(function (p) { return [X(p.t), Y(p.v)]; }), d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
-    for (var i = 1; i < xy.length; i++) {
-      var a = xy[i - 2] || xy[i - 1], b = xy[i - 1], c2 = xy[i], e = xy[i + 1] || c2;
-      d += ' C' + (b[0] + (c2[0] - a[0]) / 6).toFixed(1) + ' ' + (b[1] + (c2[1] - a[1]) / 6).toFixed(1) + ' ' + (c2[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + (c2[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1);
-    }
+    for (var i = 1; i < xy.length; i++) d += ' L' + xy[i][0].toFixed(1) + ' ' + xy[i][1].toFixed(1); // straight from point to point: a bent line showed a score nobody had
     var last = xy[xy.length - 1], gid = 'ui-lg' + Math.random().toString(36).slice(2, 7), grid = '';
     axis.forEach(function (v) { grid += (o.goal != null && Math.abs(Y(v) - Y(o.goal)) < 4 ? '' : '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>') + '<text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
     var goal = o.goal != null ? '<line class="goal" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '"/><text class="goal" x="6" y="' + (Y(o.goal) - 6).toFixed(1) + '">' + esc(o.goalLabel || ('Goal ' + fmt(o.goal))) + '</text>' : '';
@@ -1646,8 +1725,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     el.classList.add('ui-line');
     el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img"><defs><linearGradient id="' + gid + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
       grid + goal + (xy.length > 1 ? '<path class="area" fill="url(#' + gid + ')" d="' + d + ' L' + last[0].toFixed(1) + ' ' + (H - padB) + ' L' + xy[0][0].toFixed(1) + ' ' + (H - padB) + 'Z"/>' : '') +
-      '<path class="ln" d="' + d + '"/>' + (xy.length < 40 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6"/>'; }).join('') : '') +
-      '<circle class="halo" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="9"/><circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
+      '<path class="ln" d="' + d + '"/>' + (xy.length < 9 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3"/>'; }).join('') : '') +
+      '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
     if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1676,6 +1755,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // padding, down to what the tab bar needs, so it fits instead.
   function snug() {
     snugQ = 0;
+    // Large words in an app the AI wrote, whatever they are written in: two even lines, never one word left alone on the second (26 December 2026).
+    if (root.hasAttribute('data-ai')) Array.prototype.forEach.call(doc.querySelectorAll('.ui-screen:not([hidden]) p, .ui-screen:not([hidden]) div, .ui-screen:not([hidden]) span'), function (e) {
+      if (e._even || e.children.length || !e.textContent.trim()) return;
+      e._even = 1; if (parseFloat(getComputedStyle(e).fontSize) >= 20) e.style.textWrap = 'balance';
+    });
     var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
     for (var i = 0; i < all.length; i++) {
       var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
@@ -1824,6 +1908,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       r.style.paddingLeft = want + 'px'; r.style.paddingRight = want + 'px'; r.style.scrollPaddingLeft = want + 'px';
     });
   }
+  // Chips on a band in the app's own colour: the chosen one, in that same colour, was a bare word with no chip round it. There the
+  // chosen one is white and the others a wash (a swimming log's lengths, 26 December 2026). Only in apps the AI wrote.
+  function chipsShow() {
+    if (!document.documentElement.hasAttribute('data-ai')) return;
+    [].forEach.call(document.querySelectorAll('.ui-chip.on'), function (c) {
+      var g = c.parentElement, u = null; if (!g || !c.offsetWidth || g.hasAttribute('data-band')) return;
+      for (var b = g; b && !u; b = b.parentElement) { var s = getComputedStyle(b); if (s.backgroundImage !== 'none') return; var f = rdRgba(s.backgroundColor); if (f && f.a >= 0.95) u = f; }
+      var own = rdRgba(getComputedStyle(c).backgroundColor);
+      if (u && own && own.a >= 0.95 && rdLum(u) < 0.45 && rdCr(own, u) < 1.25) g.setAttribute('data-band', '');
+    });
+  }
   // Words always read (the law of contrast: 4.5 to 1, or 3 to 1 for large words). After each change of the page, any words
   // whose own colour is too close to what is behind them are given a deeper (or lighter) shade of a colour that reads:
   // their own colour pushed towards black or white, or, where light words sit on a light fill, a deep shade of the fill.
@@ -1865,7 +1960,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var held = [];
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
     var done = doc.querySelectorAll('[data-rd]');
-    for (var i = 0; i < done.length; i++) { hold(done[i]); done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); done[i].removeAttribute('data-rd'); }
+    for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-rd'); }
+    var deep = doc.querySelectorAll('[data-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
+    for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-rf'); }
     var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
     while ((n = w.nextNode())) {
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
@@ -1875,14 +1972,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       // the small title waits out of sight until the big one has gone under the bar: faded out, not badly written. Brought back
       // here, "Settings" stood on the screen twice (found by looking at a described app's settings, 22 December 2026)
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
-      var lay = [], pic = false, up = 1;
+      var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
         var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
         if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
         var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) break; }
+        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
@@ -1896,6 +1993,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
       }
       if (drawn) continue;
+      // white words on a thin white wash over a strong colour (the second button on a coloured card) turned black. The wash is
+      // what is wrong, not the words: it is thinned until they read ("Log fuel", 26 December 2026)
+      var wash = rdRgba(st.backgroundColor);
+      if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
+        var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
+        for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-rd', 'w'); continue; }
+      }
+      // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
+      // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
+      if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
+        var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-rf', ''); continue; }
+      }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
       var base = (rdLum(fg) > rdLum(bg)) === (to === light) ? fg : bg, pick = null;
@@ -1905,7 +2016,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       }
       if (!pick) pick = to;
       hold(el);
+      // a colour the page wrote on the element itself is put back on the next pass, not lost with ours (26 December 2026)
+      el._rdOwn = el.style.color;
       el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
+      el._rdSet = el.style.color;
       if (op < 1) el.style.setProperty('opacity', '1');
       el.setAttribute('data-rd', op < 1 ? 'o' : '');
     }
@@ -1994,19 +2108,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     });
   }
   function titleFit() {
-    var scs = doc.querySelectorAll('section.ui-screen');
+    // In an app the AI wrote, big bold words are the heading only when they say the title: "Paid up" stood there and nothing said whose page it was (26 December 2026).
+    var scs = doc.querySelectorAll('section.ui-screen'), ai = root.hasAttribute('data-ai');
     for (var i = 0; i < scs.length; i++) {
       var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
-      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector(ai ? '.ui-navbtn.back, [data-back], [aria-label="Back"]' : '.ui-navbtn.back, [data-back]')) continue;
       if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
       var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
       var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
-      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; if (ai && /^(B|STRONG)$/.test(h.tagName) && h.textContent.indexOf(nt.textContent.trim()) < 0) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
       if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { chipsShow(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
   // something with it (the box was emptied for the next thing, or another box has the cursor by now).
   doc.addEventListener('keydown', function (e) {
@@ -2197,6 +2312,46 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -2247,7 +2402,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2268,7 +2423,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -2333,6 +2488,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.measure) {
+        el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
+        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
+          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
+          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          m1.oninput = read; if (m2) m2.oninput = read;
+        };
+        draw();
       } else if (q.step) {
         if (v[key] == null) v[key] = q.step[0];
         el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
@@ -2377,7 +2542,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2841,8 +3006,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Your list as text">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your list</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="14" readonly style="min-height:340px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your list</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="14" readonly style="min-height:340px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 <script>
 (async function () {
@@ -3089,7 +3254,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   S.items = obj(S.items); S.basket = obj(S.basket); S.recent = obj(S.recent); S.mine = arr(S.mine); S.hist = obj(S.hist); S.favs = arr(S.favs);
   S.trips = arr(S.trips); S.tpls = arr(S.tpls); S.cards = arr(S.cards); S.aisle = obj(S.aisle); S.photos = obj(S.photos);
   S.view = S.view === 'tiles' ? 'tiles' : 'rows'; S.all = S.all !== false; S.season = S.season !== false; S.goes = S.goes !== false;
-  S.cur$ = ['£', '$', '€'].indexOf(S.cur$) >= 0 ? S.cur$ : '£';
+  S.cur$ = ['£', '$', '€'].indexOf(S.cur$) >= 0 ? S.cur$ : UI.money.local();
   if (!S.cur || !S.lists.some(function (l) { return l.id === S.cur; })) S.cur = S.lists[0].id;
   var save = function () { UI.store.set(KEY, S); };
   var L = function () { return S.lists.filter(function (l) { return l.id === S.cur; })[0]; };
@@ -3205,7 +3370,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     });
     return n;
   }
-  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) { save(); setTimeout(function () { UI.toast(n + (n === 1 ? ' thing' : ' things') + ' brought in'); }, 600); } }
+  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) { save(); setTimeout(function () { UI.toast(n + (n === 1 ? ' thing' : ' things') + ' added'); }, 600); } }
   if (fresh) bringIn();
 
   /* ---------- drawings for the list ---------- */
@@ -3360,17 +3525,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var j = it.indexOf(x); if (j < 0) return; it.splice(j, 1); x.inAt = Date.now(); basket().push(x);
       histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe);
       save(); render();
-      UI.toast(it.length ? x.name + ' in the basket · ' + it.length + ' to go' : 'That’s everything on your list', { undo: function () { histDrop(x.name, x.inAt); var b = basket(), k = b.indexOf(x); if (k >= 0) b.splice(k, 1); delete x.inAt; it.splice(Math.min(i, it.length), 0, x); save(); render(); } });
+      UI.toast(it.length ? x.name + ' moved to the basket. ' + it.length + ' left' : 'Everything on your list is in the basket', { undo: function () { histDrop(x.name, x.inAt); var b = basket(), k = b.indexOf(x); if (k >= 0) b.splice(k, 1); delete x.inAt; it.splice(Math.min(i, it.length), 0, x); save(); render(); } });
     };
     if (el && !still()) { el.classList.add('go-out'); setTimeout(go, 170); } else go();
   }
   function unbuy(id) {
     var b = basket(), i = idx(b, id); if (i < 0) return; var x = b[i], at = x.inAt;
     b.splice(i, 1); histDrop(x.name, at); delete x.inAt; items().push(x); save(); render();
-    UI.toast(x.name + ' is back on your list', { undo: function () { var it = items(), k = it.indexOf(x); if (k >= 0) it.splice(k, 1); x.inAt = at; histAdd(x.name, x.cat, at, x.p, L().shop || '', x.pe); b.splice(Math.min(i, b.length), 0, x); save(); render(); } });
+    UI.toast(x.name + ' moved back to your list', { undo: function () { var it = items(), k = it.indexOf(x); if (k >= 0) it.splice(k, 1); x.inAt = at; histAdd(x.name, x.cat, at, x.p, L().shop || '', x.pe); b.splice(Math.min(i, b.length), 0, x); save(); render(); } });
   }
-  function remove(id) { var it = items(), i = idx(it, id); if (i < 0) return; var x = it.splice(i, 1)[0]; save(); render(); UI.toast(x.name + ' taken off', { undo: function () { it.splice(i, 0, x); save(); render(); } }); }
-  function dropBasket(id) { var b = basket(), i = idx(b, id); if (i < 0) return; var x = b.splice(i, 1)[0]; histDrop(x.name, x.inAt); save(); render(); UI.toast(x.name + ' taken out', { undo: function () { histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe); b.splice(i, 0, x); save(); render(); } }); }
+  function remove(id) { var it = items(), i = idx(it, id); if (i < 0) return; var x = it.splice(i, 1)[0]; save(); render(); UI.toast(x.name + ' removed from your list', { undo: function () { it.splice(i, 0, x); save(); render(); } }); }
+  function dropBasket(id) { var b = basket(), i = idx(b, id); if (i < 0) return; var x = b.splice(i, 1)[0]; histDrop(x.name, x.inAt); save(); render(); UI.toast(x.name + ' removed from the basket', { undo: function () { histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe); b.splice(i, 0, x); save(); render(); } }); }
 
   /* ---------- adding ---------- */
   // one thing onto a list: new, or more of what is already there
@@ -3398,12 +3563,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (rs.length === 1) {
       var r = rs[0];
       if (r.dup) { UI.toast(r.x.name + ' is already on your list'); return; }
-      UI.toast(r.isNew ? r.x.name + ' added' : r.x.name + ': now ' + (lineOf(r.x) || 'changed'), { undo: function () { undoAdds(rs); save(); render(); } });
+      UI.toast(r.isNew ? r.x.name + ' added' : r.x.name + ' updated' + (lineOf(r.x) ? ': ' + lineOf(r.x) : ''), { undo: function () { undoAdds(rs); save(); render(); } });
       if (r.isNew) showGoes(r.x.name);
       return;
     }
     var n = rs.filter(function (r) { return !r.dup; }).length;
-    if (!n) UI.toast('They’re all on your list already'); else UI.toast(n + (n === 1 ? ' thing' : ' things') + ' added', { undo: function () { undoAdds(rs); save(); render(); } });
+    if (!n) UI.toast('Everything here is already on your list'); else UI.toast(n + (n === 1 ? ' thing' : ' things') + ' added', { undo: function () { undoAdds(rs); save(); render(); } });
   }
   function addParsed(p, cat) { var r = addOne(p, cat); if (!r) return; save(); render(); told([r]); }
   function addText(text) {
@@ -3505,7 +3670,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function recentShops() { var seen = {}, out = []; S.lists.forEach(function (l) { if (l.shop && !seen[l.shop.toLowerCase()]) { seen[l.shop.toLowerCase()] = 1; out.push(l.shop); } }); S.trips.forEach(function (t) { if (t.shop && !seen[t.shop.toLowerCase()]) { seen[t.shop.toLowerCase()] = 1; out.push(t.shop); } }); return out.slice(0, 6); }
   var FN = null;
   function openFinish() {
-    var l = L(), bk = basket(), it = items(); if (!bk.length) { UI.toast('Nothing in the basket yet'); return; }
+    var l = L(), bk = basket(), it = items(); if (!bk.length) { UI.toast('Put something in the basket first'); return; }
     var shops = recentShops(), shop0 = l.shop || ((S.trips.filter(function (t) { return t.list === l.id && t.shop; })[0] || {}).shop) || '', est = sum(bk);
     FN = { keep: true };
     $('#fn-body').innerHTML = '<div class="sp-fin">' + RECEIPT + '<div><b>' + bk.length + (bk.length === 1 ? ' thing' : ' things') + '</b><small>in the basket from ' + esc(l.name) + '</small></div></div>' +
@@ -3557,9 +3722,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function copyList() {
     var txt = listText(), show = function () { $('#tx-text').value = txt; UI.sheet('sh-text'); };
-    try { navigator.clipboard.writeText(txt).then(function () { UI.toast('Copied, ready to paste and send'); }, show); } catch (e) { show(); }
+    try { navigator.clipboard.writeText(txt).then(function () { UI.toast('Copied. Paste it into a message'); }, show); } catch (e) { show(); }
   }
-  $('#tx-copy').onclick = function () { var t = $('#tx-text'); t.focus(); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } UI.toast(ok ? 'Copied' : 'Select the text and copy it'); };
+  $('#tx-copy').onclick = function () { var t = $('#tx-text'); t.focus(); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- one thing ---------- */
   var IT = null, IF = null;
@@ -3582,7 +3747,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<span class="sp-lab">Aisle</span><div class="ui-chips sp-cats" id="i-cats"></div>' +
       '<div id="i-fav-sec" data-f="recent"><div class="ui-list sp-inlist" style="margin-top:20px"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">One of your usuals</span><span class="ui-row-sub">Kept at the top of your usuals</span></span><button class="ui-switch" type="button" role="switch" id="i-fav" aria-label="One of your usuals"></button></div></div></div>' +
       (others.length ? '<div id="i-move-sec" data-f="lists"><span class="sp-lab">Move it to another list</span><div class="ui-chips sp-move" id="i-move">' + others.map(function (l) { return '<button class="ui-chip" type="button" data-mv="' + l.id + '"><em style="background:' + LCOLS[l.col || 0] + '"></em>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
-      '<div class="sp-btns"><button class="ui-btn block" type="button" id="i-buy">' + (inBk ? 'Put it back on the list' : 'It’s in the basket') + '</button><button class="ui-btn gray block" type="button" id="i-del" style="color:var(--bad)">' + (inBk ? 'Take it out of the basket' : 'Take it off the list') + '</button></div><div style="height:12px"></div>';
+      '<div class="sp-btns"><button class="ui-btn block" type="button" id="i-buy">' + (inBk ? 'Put it back on the list' : 'It’s in the basket') + '</button><button class="ui-btn danger block" type="button" id="i-del">' + (inBk ? 'Take it out of the basket' : 'Take it off the list') + '</button></div><div style="height:12px"></div>';
     paintPhoto(); paintQty(); paintSpecs(); paintCats(); UI.sw($('#i-fav'), IF.fav);
     $('#i-name').oninput = paintSpecs;
     $('#i-amt').oninput = function () { if (this.value.trim()) { IF.text = this.value.trim(); IF.q = null; } else IF.text = ''; paintQty(); };
@@ -3645,7 +3810,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var fi = S.favs.indexOf(k); if (IF.fav && fi < 0) S.favs.push(k); if (!IF.fav && fi >= 0) S.favs.splice(fi, 1);
     remember(x.name, x.cat);
   }
-  $('#i-save').onclick = function () { var r = readItem(); if (!r) return; applyItem(r); save(); UI.close('sh-item'); render(); UI.toast('Saved'); };
+  $('#i-save').onclick = function () { var r = readItem(); if (!r) return; applyItem(r); save(); UI.close('sh-item'); render(); {} };
   function moveItem(lid) {
     var it = items(), i = idx(it, IT.x.id); if (i < 0) return; var x = it.splice(i, 1)[0], to = S.lists.filter(function (l) { return l.id === lid; })[0];
     items(lid).push(x); save(); UI.close('sh-item'); render();
@@ -3679,9 +3844,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<div id="le-budget-sec" data-f="prices"><span class="sp-lab">Budget for a shop</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="le-budget" type="text" inputmode="decimal" placeholder="No budget" aria-label="Budget" value="' + (l && l.budget ? l.budget : '') + '"></div><p class="sp-note">Your total shows against it as you go round.</p></div>' +
       '<div id="le-card-sec" data-f="cards"><span class="sp-lab">Loyalty card</span><div class="ui-chips" id="le-card"></div></div>' +
       '<span class="sp-lab">Your shop’s aisle order</span><p class="sp-note" style="margin:0 0 10px">Put the aisles in the order you walk round, and your list follows it.</p><div class="sp-order" id="le-order"></div><button class="ui-btn plain" type="button" id="le-reset" style="margin-top:6px">Back to the usual order</button>' +
-      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn gray block" type="button" id="le-del" style="color:var(--bad)">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
+      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn danger block" type="button" id="le-del">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
     paintLE(); paintOrder();
-    $('#le-reset').onclick = function () { LE.order = CATS.map(function (c) { return c.id; }); paintOrder(); UI.toast('Back to the usual order'); };
+    $('#le-reset').onclick = function () { LE.order = CATS.map(function (c) { return c.id; }); paintOrder(); UI.toast('Shop order reset'); };
     var t = $('#le-tpl'); if (t) t.onclick = function () { saveTpl(l); };
     var d = $('#le-del'); if (d) d.onclick = function () { deleteList(l); };
     UI.sheet('sh-list');
@@ -3710,7 +3875,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     l.order = LE.order.join() === CATS.map(function (c) { return c.id; }).join() ? null : LE.order.slice();
     if (isNew) { S.cur = l.id; GOES = null; OPEN = {}; }
     save(); UI.close('sh-list'); renderLists(); render(); if (isNew) UI.close('sh-lists');
-    UI.toast(isNew ? l.name + ' made' : 'Saved');
+    { if (isNew) UI.toast(l.name + ' created'); }
   };
   function deleteList(l) {
     var i = S.lists.indexOf(l); if (i < 0 || S.lists.length < 2) return;
@@ -3720,9 +3885,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     UI.toast(l.name + ' deleted', { undo: function () { S.lists.splice(i, 0, l); S.items[l.id] = its; S.basket[l.id] = bk; S.cur = cur; save(); renderLists(); render(); } });
   }
   function saveTpl(l) {
-    var all = items(l.id).concat(basket(l.id)); if (!all.length) { UI.toast('Add a few things to it first'); return; }
+    var all = items(l.id).concat(basket(l.id)); if (!all.length) { UI.toast('Add something to this list first'); return; }
     var t = { id: uid(), name: l.name, c: LCOLS[l.col || 0], pic: l.pic || 'cart', items: all.map(function (x) { return { name: x.name, cat: x.cat, q: x.q, u: x.u, sz: x.sz, amt: x.amt, note: x.note }; }) };
-    S.tpls.push(t); save(); UI.toast('Saved to your ready-made lists', { undo: function () { var i = S.tpls.indexOf(t); if (i >= 0) S.tpls.splice(i, 1); save(); } });
+    S.tpls.push(t); save(); UI.toast('Added to your ready-made lists', { undo: function () { var i = S.tpls.indexOf(t); if (i >= 0) S.tpls.splice(i, 1); save(); } });
   }
 
   /* ---------- several at once: a list or a recipe ---------- */
@@ -3757,7 +3922,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('#p-prev [data-pv]').forEach(function (b) { b.onclick = function () { var v = PV[+b.getAttribute('data-pv')]; if (v.why === 'Already on your list') { UI.toast(v.name + ' is already on your list'); return; } v.on = !v.on; preview(); }; });
   }
   async function readPhoto() {
-    var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
+    var p = null; try { p = await host.photo({ read: true }); } catch (e) { p = null; } if (!p) return;
     var msg = $('#p-msg'); msg.textContent = 'Reading it…'; var r = null;
     // One of the phone's own jobs (22 December 2026): the photo goes, and nothing else.
     try { r = await host.ai('', { job: 'read', what: 'list', photo: p }); } catch (e) { r = null; }
@@ -3800,20 +3965,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<div class="ui-chips sp-pick">' + t.items.map(function (x, i) { var have = inList(x.name); return '<button class="ui-chip ' + (have ? 'have' : !TV.off[i] ? 'on' : '') + '" type="button" data-ti="' + i + '"><em style="background:' + catOf(x.cat || guess(x.name)).c + '"></em>' + esc(x.name) + (have ? ' · on your list' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="sp-btns"><button class="ui-btn block" type="button" id="t-add">' + (on ? 'Add ' + on + ' to ' + esc(l.name) : 'It’s all on your list') + '</button>' +
       '<button class="ui-btn gray block" type="button" id="t-new" data-f="lists">Make it a new list</button>' +
-      (t.own ? '<button class="ui-btn gray block" type="button" id="t-del" style="color:var(--bad)">Delete this one</button>' : '') + '</div><div style="height:12px"></div>';
+      (t.own ? '<button class="ui-btn danger block" type="button" id="t-del">Delete this one</button>' : '') + '</div><div style="height:12px"></div>';
     $$('#t-body [data-ti]').forEach(function (x) { x.onclick = function () { var i = +x.getAttribute('data-ti'), it = t.items[i]; if (inList(it.name)) { UI.toast(it.name + ' is already on your list'); return; } TV.off[i] = !TV.off[i]; paintTpl(); }; });
     var pick = function () { return t.items.filter(function (x, i) { return !TV.off[i]; }); };
     $('#t-add').onclick = function () {
-      var sel = pick().filter(function (x) { return !inList(x.name); }); if (!sel.length) { UI.toast('Everything here is on your list already'); return; }
+      var sel = pick().filter(function (x) { return !inList(x.name); }); if (!sel.length) { UI.toast('Everything here is already on your list'); return; }
       var rs = sel.map(function (x) { return addOne({ name: x.name, q: x.q, u: x.u, sz: x.sz, note: x.note, text: x.q == null ? x.amt : '' }, x.cat); }).filter(Boolean);
       save(); UI.close('sh-tpl'); UI.close('sh-lists'); render(); told(rs);
     };
     $('#t-new').onclick = function () {
-      var sel = pick(); if (!sel.length) { UI.toast('Leave at least one thing in'); return; }
+      var sel = pick(); if (!sel.length) { UI.toast('Select at least one thing'); return; }
       var col = LCOLS.indexOf(t.c); var nl = { id: uid(), name: t.name.slice(0, 30), col: col >= 0 ? col : S.lists.length % LCOLS.length, pic: PICS[t.pic] && LPICS.indexOf(t.pic) >= 0 ? t.pic : 'cart' };
       var was = S.cur; S.lists.push(nl); sel.forEach(function (x) { addOne({ name: x.name, q: x.q, u: x.u, sz: x.sz, note: x.note, text: x.q == null ? x.amt : '' }, x.cat, nl.id); });
       switchTo(nl.id); UI.close('sh-tpl'); UI.close('sh-lists'); renderLists();
-      UI.toast(nl.name + ' made with ' + sel.length + ' things', { undo: function () { var i = S.lists.indexOf(nl); if (i >= 0) S.lists.splice(i, 1); delete S.items[nl.id]; delete S.basket[nl.id]; S.cur = S.lists.some(function (x) { return x.id === was; }) ? was : S.lists[0].id; save(); render(); renderLists(); } });
+      UI.toast(nl.name + ' created with ' + sel.length + (sel.length === 1 ? ' thing' : ' things'), { undo: function () { var i = S.lists.indexOf(nl); if (i >= 0) S.lists.splice(i, 1); delete S.items[nl.id]; delete S.basket[nl.id]; S.cur = S.lists.some(function (x) { return x.id === was; }) ? was : S.lists[0].id; save(); render(); renderLists(); } });
     };
     var d = $('#t-del'); if (d) d.onclick = function () { var i = idx(S.tpls, t.id); if (i < 0) return; var x = S.tpls.splice(i, 1)[0]; save(); TV = null; paintTpl(); UI.toast(x.name + ' deleted', { undo: function () { S.tpls.splice(i, 0, x); save(); paintTpl(); } }); };
   }
@@ -3855,9 +4020,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     else CATS.forEach(function (c) { var a = all.filter(function (o) { return (o.h.cat || guess(o.h.name)) === c.id; }).sort(byName); if (a.length) gs.push([c.t, a]); });
     b.innerHTML = gs.map(function (g) { return (g[0] ? '<div class="sp-hdr"><h2>' + g[0] + '</h2><span>' + g[1].length + '</span></div>' : '<div style="height:18px"></div>') + '<div class="ui-section" style="margin-top:0"><div class="ui-list">' + g[1].map(histRow).join('') + '</div></div>'; }).join('') +
       '<p class="sp-explain">Swipe one away to forget it. Favourites stay at the top of your usuals on your list.</p>';
-    $$('#hs-body [data-hfav]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-hfav'), i = S.favs.indexOf(k); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(k); save(); renderHist(); UI.toast(i >= 0 ? 'Not a favourite now' : S.hist[k].name + ' is a favourite'); }; });
+    $$('#hs-body [data-hfav]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-hfav'), i = S.favs.indexOf(k); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(k); save(); renderHist(); UI.toast(i >= 0 ? 'Removed from favourites' : 'Added to favourites'); }; });
     $$('#hs-body [data-hadd]').forEach(function (x) { x.onclick = function () { var h = S.hist[x.getAttribute('data-hadd')]; if (!h) return; if (inList(h.name)) { UI.toast(h.name + ' is already on your list'); return; } var r = addOne({ name: h.name }, h.cat); if (!r) return; save(); renderHist(); UI.toast(h.name + ' added', { undo: function () { undoAdds([r]); save(); renderHist(); } }); }; });
-    $$('#hs-body [data-hsw]').forEach(function (w) { UI.swipeRow(w, function () { var k = w.getAttribute('data-hsw'), h = S.hist[k], fi = S.favs.indexOf(k); delete S.hist[k]; if (fi >= 0) S.favs.splice(fi, 1); save(); renderHist(); UI.toast(h.name + ' forgotten', { undo: function () { S.hist[k] = h; if (fi >= 0) S.favs.splice(fi, 0, k); save(); renderHist(); } }); }); });
+    $$('#hs-body [data-hsw]').forEach(function (w) { UI.swipeRow(w, function () { var k = w.getAttribute('data-hsw'), h = S.hist[k], fi = S.favs.indexOf(k); delete S.hist[k]; if (fi >= 0) S.favs.splice(fi, 1); save(); renderHist(); UI.toast(h.name + ' removed from your usuals', { undo: function () { S.hist[k] = h; if (fi >= 0) S.favs.splice(fi, 0, k); save(); renderHist(); } }); }); });
   }
   $('#hs-q').oninput = renderHist;
   $$('#hs-seg [data-v]').forEach(function (x) { x.onclick = function () { HS = x.getAttribute('data-v'); renderHist(); }; });
@@ -3931,7 +4096,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<span class="sp-lab">What you spent</span><div class="sp-big"><span>' + S.cur$ + '</span><input enterkeyhint="done" id="tp-v" type="text" inputmode="decimal" placeholder="0.00" value="' + (t && t.spent != null ? t.spent.toFixed(2) : '') + '" aria-label="What you spent"></div>' +
       (t && t.est ? '<p class="sp-note">Worked out from your prices. Change it to what your receipt says.</p>' : '') +
       (t && arr(t.items).length ? '<span class="sp-lab">What you got</span><p class="sp-note" style="margin:0">' + esc(t.items.join(', ')) + '</p>' : '') +
-      (t ? '<button class="ui-btn gray block" type="button" id="tp-del" style="margin-top:22px;color:var(--bad)">Delete this shop</button>' : '') + '<div style="height:12px"></div>';
+      (t ? '<button class="ui-btn danger block" type="button" id="tp-del" style="margin-top:22px">Delete this shop</button>' : '') + '<div style="height:12px"></div>';
     $$('#tp-shops [data-shop]').forEach(function (x) { x.onclick = function () { $('#tp-shop').value = x.getAttribute('data-shop'); $$('#tp-shops .ui-chip').forEach(function (y) { y.classList.toggle('on', y === x); }); }; });
     var d = $('#tp-del'); if (d) d.onclick = function () { var i = S.trips.indexOf(t); if (i < 0) return; S.trips.splice(i, 1); save(); UI.close('sh-trip'); renderTrips(); UI.toast('Shop deleted', { undo: function () { S.trips.splice(i, 0, t); save(); renderTrips(); } }); };
     UI.sheet('sh-trip');
@@ -3945,7 +4110,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!t) { t = { id: uid(), list: S.cur, ln: L().name, n: 0, items: [] }; S.trips.push(t); }
     t.d = isNew || dv !== isoOf(t.d) ? d : t.d; t.shop = shop; t.spent = v; delete t.est;
     S.trips.sort(function (a, b) { return b.d - a.d; });
-    save(); UI.close('sh-trip'); renderTrips(); UI.toast(isNew ? 'Shop added' : 'Saved');
+    save(); UI.close('sh-trip'); renderTrips(); { if (isNew) UI.toast('Shop added'); }
   };
   $('#tr-add').onclick = function () { openTrip(null); };
 
@@ -3979,7 +4144,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   var SC = null;
   function showCard(id) {
-    var c = S.cards.filter(function (x) { return x.id === id; })[0]; if (!c) { UI.toast('That card isn’t here any more'); return; } SC = c;
+    var c = S.cards.filter(function (x) { return x.id === id; })[0]; if (!c) { UI.toast('That card was deleted'); return; } SC = c;
     var num = String(c.num).replace(/\s+/g, ''), svg = barSvg(num), spaced = num.replace(/(.{4})/g, '$1 ').trim(), lists = S.lists.filter(function (l) { return l.card === c.id; }).map(function (l) { return l.name; });
     $('#sw-body').innerHTML = '<div class="sp-showh"><em style="background:' + LCOLS[c.col || 0] + '">' + CARD + '</em><div><b>' + esc(c.shop) + '</b><small>' + (lists.length ? 'Your card for ' + esc(lists.join(', ')) : 'Show this at the till') + '</small></div></div>' +
       '<div class="sp-show">' + (svg || '<p style="margin:0;font:500 15px/20px var(--ui-font)">This number can’t be shown as a barcode, so show the number.</p>') + '<b>' + esc(spaced) + '</b><small>If it won’t scan, they can type the number in.</small></div>' +
@@ -3996,11 +4161,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<span class="sp-lab">Number on the card</span><input enterkeyhint="done" class="ui-input" id="cf-num" type="text" inputmode="numeric" maxlength="44" placeholder="Under the barcode" aria-label="Number on the card" value="' + esc(c ? c.num : '') + '">' +
       (canRead ? '<button class="ui-btn gray block" type="button" id="cf-read" style="margin-top:10px">' + icon('camera') + '<span>Read it from a photo of the card</span></button><p class="sp-note" id="cf-msg"></p>' : '') +
       '<span class="sp-lab">Colour</span><div class="sp-cols" id="cf-cols"></div>' +
-      (c ? '<button class="ui-btn gray block" type="button" id="cf-del" style="margin-top:24px;color:var(--bad)">Delete this card</button>' : '') + '<div style="height:12px"></div>';
+      (c ? '<button class="ui-btn danger block" type="button" id="cf-del" style="margin-top:24px">Delete this card</button>' : '') + '<div style="height:12px"></div>';
     var paint = function () { $('#cf-cols').innerHTML = LCOLS.map(function (col, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + col + '"' + (CF.col === i ? ' class="on"' : '') + '></button>'; }).join(''); $$('#cf-cols [data-i]').forEach(function (x) { x.onclick = function () { CF.col = +x.getAttribute('data-i'); paint(); }; }); };
     paint();
     var rd = $('#cf-read'); if (rd) rd.onclick = async function () {
-      var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
+      var p = null; try { p = await host.photo({ from: 'camera', read: true }); } catch (e) { p = null; } if (!p) return;
       var msg = $('#cf-msg'); msg.textContent = 'Reading the card…'; var r = null;
       try { r = await host.ai('', { job: 'read', what: 'number', photo: p }); } catch (e) { r = null; }
       if (r && r.no) { msg.textContent = r.no; return; }
@@ -4025,7 +4190,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!c) { c = { id: uid() }; S.cards.push(c); }
     c.shop = shop.slice(0, 30); c.num = num.slice(0, 40); c.col = CF.col;
     save(); UI.close('sh-card'); renderCards(); render(); if (CF.after) CF.after(c);
-    UI.toast(isNew ? 'Card added' : 'Saved');
+    { if (isNew) UI.toast('Card added'); }
   };
   $('#cd-add').onclick = function () { openCardForm(null); };
 
@@ -4048,9 +4213,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#st-trips').onclick = function () { renderTrips(); UI.push('trips'); };
   $('#st-cards').onclick = function () { renderCards(); UI.push('cards'); };
   $('#st-tpl').onclick = function () { openTpls(); };
-  $('#st-import').onclick = async function () { var r = null; try { r = await host.importRows({ what: 'your shopping list', from: 'From another list app or a spreadsheet: one thing on each row. Choose the file here, or paste the rows.', fields: FIELDS }); } catch (e) { r = null; } if (!r || !Array.isArray(r.rows)) return; var n = addRows(r.rows); save(); render(); UI.toast(n ? n + (n === 1 ? ' thing' : ' things') + ' brought in' : 'Nothing new to bring in'); };
+  $('#st-import').onclick = async function () { var r = null; try { r = await host.importRows({ what: 'your shopping list', from: 'From another list app or a spreadsheet: one thing on each row. Choose the file here, or paste the rows.', fields: FIELDS }); } catch (e) { r = null; } if (!r || !Array.isArray(r.rows)) return; var n = addRows(r.rows); save(); render(); UI.toast(n ? n + (n === 1 ? ' thing' : ' things') + ' added' : 'Nothing new to add'); };
   $('#st-copy').onclick = copyList;
-  $('#st-clear').onclick = function () { var h = S.hist, f = S.favs; if (!Object.keys(h).length) { UI.toast('Nothing to clear yet'); return; } S.hist = {}; S.favs = []; save(); render(); UI.toast('Your usuals are cleared', { undo: function () { S.hist = h; S.favs = f; save(); render(); } }); };
+  $('#st-clear').onclick = function () { var h = S.hist, f = S.favs; if (!Object.keys(h).length) { UI.toast('No usuals to clear'); return; } S.hist = {}; S.favs = []; save(); render(); UI.toast('Usuals cleared', { undo: function () { S.hist = h; S.favs = f; save(); render(); } }); };
   $('#st-wipe').onclick = function () {
     var was = JSON.stringify(S), l = { id: uid(), name: 'Shopping', col: 0, pic: 'cart' };
     S.lists = [l]; S.cur = l.id; S.items = {}; S.basket = {}; S.recent = {}; S.mine = []; S.hist = {}; S.favs = []; S.trips = []; S.tpls = []; S.cards = []; S.aisle = {}; S.photos = {}; GOES = null;

@@ -10,7 +10,10 @@ import depthJs from '../../kit/v1/depth.js?raw';
 import bodyJs from '../../kit/v1/body.js?raw';
 import gameJs from '../../kit/v1/game.js?raw';
 import matterJs from '../../kit/v1/vendor/matter-0.20.0.min.js?raw';
+import confettiLib from '../../kit/v1/vendor/confetti-1.9.4.js?raw';
+import confettiJs from '../../kit/v1/confetti.js?raw';
 import { depthOn, kit3dBase } from './depth';
+import { withThings } from './things';
 
 const KITS: Record<string, { css: string; js: string }> = {
   '1': { css: css1, js: js1 },
@@ -40,6 +43,7 @@ export function kitOf(html: string): string {
 export function withKit(html: string, scripts = true, depth = depthOn(html)): string {
   const k = KITS[kitOf(html)];
   if (!k || !html.includes('<!--KIT-->')) return html;
+  html = withThings(html); // the objects an app names (26 December 2026)
   // Depth (a test switch, 20 December 2026): its layer goes in after the kit, and the page is told where the pictures are.
   const extra = depth ? `\n<style data-kit-depth>\n${depthCss}\n</style>` + (scripts ? `\n<script data-kit-depth>\n${depthJs}\n</script>` : '') : '';
   if (depth) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(setAttr(tag, 'data-depth', '1'), 'data-kit3d', kit3dBase()));
@@ -52,8 +56,10 @@ export function withKit(html: string, scripts = true, depth = depthOn(html)): st
   const game = isGame ? `\n<script data-kit-game>\n${matterJs}\n${gameJs}\n</script>` : '';
   // The body map's shapes, 41,000 letters of them, for a page that lights up muscles.
   const body = scripts && /\bUI\.body\b/.test(html) ? `\n<script data-kit-body>\n${bodyJs}\n</script>` : '';
+  // Confetti (canvas-confetti, ISC, 26 December 2026), for a page that throws it.
+  const party = scripts && /\bUI\.confetti\b/.test(html) ? `\n<script data-kit-confetti>\n${confettiLib}\n${confettiJs}\n</script>` : '';
   // A function, so nothing in the kit is read as a replacement pattern ($& and the like).
-  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : '') + extra + game + body);
+  return html.replace('<!--KIT-->', () => `<style data-kit>\n${k.css}\n</style>` + (scripts ? `\n<script data-kit>\n${k.js}\n</script>` : '') + extra + game + body + party);
 }
 
 const attr = (tag: string, name: string): string => {

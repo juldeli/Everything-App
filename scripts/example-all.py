@@ -6,7 +6,8 @@ import io, pathlib, sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ids=sys.argv[1:] or [p.stem[7:] for p in sorted((ROOT/'public/gallery').glob('ex-kit-*.webp'))]
+have=[p.stem[7:] for p in sorted((ROOT/'public/gallery').glob('ex-kit-*.webp'))]  # only those the table in src/lib/ranked.ts shows: never a new one
+ids=[x for x in sys.argv[1:] if x in have] if sys.argv[1:] else have
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--no-sandbox'])
     for i,id in enumerate(ids):

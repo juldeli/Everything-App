@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { STORE } from '../config';
 import { hushAlerts } from '../lib/alerts';
 import { send as post } from '../lib/post';
+import { Drawing } from './Moment';
+import { RemoveSheet } from './RemoveSheet';
 import { type Reason, hideApp, reportState, useHidden } from '../lib/report';
 import { go, goAs } from '../lib/router';
 import { removeTool } from '../lib/tools';
@@ -126,6 +128,7 @@ export function HiddenApp({ tool }: { tool: Tool }) {
       </div>
       <div className="scr-body">
         <div className="sh-mid">
+          <Drawing name="lock" />
           <h1 className="sh-say">Hidden after your report</h1>
           <p>What you saved in it is still on your phone.</p>
           {STATE[state] && <p role="status">{STATE[state]}</p>}
@@ -138,16 +141,21 @@ export function HiddenApp({ tool }: { tool: Tool }) {
         <Slab
           size="lg"
           className="y-danger"
-          onClick={() => {
-            if (!sure) return setSure(true);
-            track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hidden' });
-            goAs('', () => removeTool(tool.id)); // the page goes with its app, never "not on this device" for a moment
-            toast('Removed');
-          }}
+          onClick={() => setSure(true)}
         >
-          {sure ? 'Tap again to remove it and everything in it' : 'Remove'}
+          Remove
         </Slab>
       </div>
+      <RemoveSheet
+        name={tool.name}
+        open={sure}
+        onClose={() => setSure(false)}
+        onGo={() => {
+          track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hidden' });
+          goAs('', () => removeTool(tool.id)); // the page goes with its app, never "not on this device" for a moment
+          toast('Removed');
+        }}
+      />
     </div>
   );
 }

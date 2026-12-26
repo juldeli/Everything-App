@@ -4,13 +4,19 @@
 
      var g = UI.game('#stage', { gravity: 1, step: fn(dt), draw: fn(ctx, g) });      a canvas as big as its box, sharp on every phone
      var ball = g.ball(x, y, r, { bounce: .6 });   g.wall(x1, y1, x2, y2);   g.peg(x, y, r)
+     g.push(body, ax, ay)    in step: wind, a current, a pull, in points a second each second
      g.through(body, { x1, x2, y, dir: 'down' }, fn)      fn(speed) as the middle of a body goes through that line, that way, and no other time
      g.sling(body, { max: 150, power: .16, from: 90, on: fn(vx, vy) })   pull back and let go: the angle and the power are the finger's, dots show the way
      tap: fn(m, g)    swipe: fn('left'|'right'|'up'|'down', g)    press: fn(down, m, g)      in the options: a finger on the game (a swipe is told as the
                       finger goes, not when it lifts; with a swipe as well, a tap is one that did not move). Arrows and the space bar do the same
      g.steer(thing, { axis: 'x'|'y'|'both', min, max })     {x, y} or a body goes as far as the finger goes, from wherever the finger is put down
+     g.carry(pieces, { drop: fn(piece), over: fn(piece), pick: fn(piece), lift: 48 })     pieces {x, y, w, h} are dragged and put down; one that
+                      drop() does not say true to glides home
      g.every(seconds, fn)  .set(seconds)  .off()     by the game's own clock      g.to(thing, { x, y, any number }, ms, then)    a soft move
      g.hits(a, b)     two things touch: a body, { x, y, r } or { x, y, w, h } (x and y are its middle)
+     g.thing('apple', x, y, 48, { a, sx, sy, see })   one of our objects, by name (things: ['apple'] in the options has it ready before it is needed)
+     g.tile(x, y, w, h, colour, { text, deep, round })   a block, a tile or a card      g.text('12', x, y, size, colour, { weight, align })
+     holds: fn       in the options: the places {x, y} a finger is meant for, when only some of the game answers it (a ring of letters, a row of keys)
      g.look(y)        the view follows, softly          g.burst(x, y, colour)   g.say(x, y, 'Swish')   g.shake(6)   g.buzz('light'|'heavy')
      g.score(n)  g.best()  g.stop()  g.go()  g.clear(body)
 
@@ -30,7 +36,7 @@
     box.appendChild(cv);
     var eng = M.Engine.create({ positionIterations: 8, velocityIterations: 6 }), G = 0.001 * (o.gravity == null ? 1 : o.gravity);
     eng.gravity.y = 1; eng.gravity.scale = G;
-    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [], steers = [], beats = [], moves = [], sw = null;
+    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [], steers = [], beats = [], moves = [], carries = [], sw = null;
     g.down = false;
     var drawn = 0;
     function fit() {
@@ -48,6 +54,8 @@
     g.hold = function (b, x, y) { M.Body.setStatic(b, true); if (x != null) M.Body.setPosition(b, { x: x, y: y }); b.was = { x: b.position.x, y: b.position.y, a: b.angle }; };
     g.free = function (b, vx, vy) { M.Body.setStatic(b, false); M.Body.setVelocity(b, { x: vx || 0, y: vy || 0 }); };
     // a line that knows when something goes through it: between the last step and this one, that way, and with its middle between the two ends
+    /* wind, a current, a magnet: called in every step, it speeds a body up by so many points a second, each second (what falls gains about 1000) */
+    g.push = function (b, ax, ay) { b.force.x += b.mass * (ax || 0) * 1e-6; b.force.y += b.mass * (ay || 0) * 1e-6; };
     g.through = function (b, l, fn) { var t = { b: b, l: l, fn: fn }; lines.push(t); return { off: function () { lines = lines.filter(function (x) { return x !== t; }); } }; };
     g.look = function (y, now) { camTo = y; if (now) g.cam = y; };
     g.buzz = function (h) { try { navigator.vibrate(h === 'heavy' ? 24 : 9); } catch (e) { /* no buzzer */ } };
@@ -66,6 +74,10 @@
     };
     var spot = function (t) { return t.position || t; };
     g.steer = function (t, p) { p = Object.assign({ axis: 'x' }, p); var s = { t: t, p: p, id: null, x: spot(t).x, y: spot(t).y }; steers.push(s); return { off: function () { steers = steers.filter(function (q) { return q !== s; }); } }; };
+    // A piece picked up and put down (26 December 2026, parcels for a van; the block puzzles lift the piece clear of the thumb): it rises above
+    // the finger as it is taken, goes where the finger goes, and glides home when drop() says no.
+    g.carry = function (list, p) { var s = { of: typeof list === 'function' ? list : function () { return list; }, p: Object.assign({ lift: 48 }, p), id: null, t: null }; carries.push(s); return { off: function () { carries = carries.filter(function (q) { return q !== s; }); } }; };
+    var under = function (s, m) { var best = null, far = 1e9; (s.of() || []).forEach(function (t) { if (!t || t.fixed) return; var dx = Math.abs(m.x - t.x), dy = Math.abs(m.y - t.y), hw = Math.max(26, t.r || (t.w || 0) / 2), hh = Math.max(26, t.r || (t.h || 0) / 2), d = Math.hypot(dx, dy); if (dx <= hw && dy <= hh && d < far) { far = d; best = t; } }); return best; };
     var aim = function (s, dx, dy) {
       var p = s.p, fit1 = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }, wide = p.axis === 'x' || p.axis === 'both', high = p.axis === 'y' || p.axis === 'both';
       if (wide) s.x = fit1(s.x + dx, p.min != null && p.axis === 'x' ? p.min : 0, p.max != null && p.axis === 'x' ? p.max : g.W);
@@ -76,6 +88,27 @@
       moves = moves.filter(function (m) { if (m.o === o2) for (var n in to) delete m.to[n]; return m.o !== o2 || Object.keys(m.to).length; });
       var from = {}; for (var n in to) from[n] = +o2[n] || 0; moves.push({ o: o2, to: Object.assign({}, to), from: from, t: 0, d: Math.max(1, calm.matches ? Math.min(60, ms || 160) : ms || 160) / 1000, then: then });
     };
+    /* one of our objects (public/kit3d, Microsoft's Fluent set), its middle at x, y, d across: { a: turned, sx, sy: squashed, see: how plain }. The
+       picture comes from the app that opened the page (src/lib/things.ts); until it is there, and where there is none, nothing is drawn and it says false. */
+    g.thing = function (name, x, y, d, p) {
+      var i = pics[name] || (pics[name] = load(name)); if (!i.complete || !i.naturalWidth) return false;
+      p = p || {}; c.save(); c.translate(x, y); if (p.a) c.rotate(p.a); if (p.sx || p.sy) c.scale(p.sx || 1, p.sy || 1); if (p.see != null) c.globalAlpha *= Math.max(0, Math.min(1, p.see));
+      c.drawImage(i, -d / 2, -d / 2, d, d); c.restore(); return true;
+    };
+    var pics = {}, load = function (n) { var i = new Image(), u = window.UI_THINGS && window.UI_THINGS(n); i.decoding = 'async'; if (u) i.src = u; return i; };
+    (o.things || []).forEach(function (n) { pics[n] = load(n); });
+    /* a tile, a block, a card or a peg: its middle, its size, its colour. It stands 4 thick ({ deep }), the thickness in a darker shade of its own, and a
+       face can carry a word ({ text, ink, size }) or nothing. Pressed or held: deep 0 with y moved by as much. */
+    g.tile = function (x, y, w, h, col, p) {
+      p = p || {}; var r = Math.min(p.round == null ? 10 : p.round, w / 2, h / 2), deep = p.deep == null ? 4 : p.deep, l = x - w / 2, t = y - h / 2;
+      if (deep) { c.fillStyle = col; box2(l, t + deep, w, h, r); c.fillStyle = 'rgba(0,0,0,.24)'; box2(l, t + deep, w, h, r); }
+      c.fillStyle = col; box2(l, t, w, h, r);
+      if (p.text != null) g.text(p.text, x, y, p.size || h * 0.46, p.ink || '#fff');
+    };
+    var box2 = function (l, t, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(l, t, w, h, r); else c.rect(l, t, w, h); c.fill(); };
+    /* words on the picture itself, in the app's own letters, their middle at x, y */
+    g.text = function (t, x, y, size, col, p) { p = p || {}; c.fillStyle = col || '#fff'; c.font = (p.weight || 700) + ' ' + size + 'px ' + face; c.textAlign = p.align || 'center'; c.textBaseline = 'middle'; c.fillText(String(t), x, y + size * 0.04); };
+    var face = getComputedStyle(root).getPropertyValue('--ui-display') || 'sans-serif';
     g.hits = function (a, b) {
       var of = function (t) { var p = spot(t), q = t.position ? t.circleRadius : t.r; return q ? { x: p.x, y: p.y, r: q } : t.bounds ? { x: p.x, y: p.y, w: t.bounds.max.x - t.bounds.min.x, h: t.bounds.max.y - t.bounds.min.y } : { x: p.x, y: p.y, w: t.w || 0, h: t.h || 0 }; };
       a = of(a); b = of(b); if (b.r && !a.r) { var z = a; a = b; b = z; }
@@ -89,7 +122,8 @@
       var m = at(e); g.down = true; g.finger = m; if (o.press) o.press(true, m, g);
       if (o.swipe) sw = { id: e.pointerId, x: m.x, y: m.y - g.cam, went: '' }; else if (o.tap) o.tap(m, g);
       steers.forEach(function (s) { if (s.id != null) return; s.id = e.pointerId; s.fx = m.x; s.fy = m.y - g.cam; s.x = spot(s.t).x; s.y = spot(s.t).y; });
-      if (o.swipe || steers.length) try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
+      carries.forEach(function (s) { if (s.id != null || !g.running) return; var t = under(s, m); if (!t) return; s.id = e.pointerId; s.t = t; s.hx = t.x; s.hy = t.y; s.ox = t.x - m.x; s.oy = t.y - m.y; s.up = 0; s.fx = m.x; s.fy = m.y; t.held = true; g.to(s, { up: s.p.lift }, 110); g.buzz('light'); if (s.p.pick) s.p.pick(t); });
+      if (o.swipe || steers.length || carries.length) try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
       slings.forEach(function (s) { if (!s.on || !g.running || Math.hypot(m.x - s.b.position.x, m.y - s.b.position.y) > s.p.from) return; s.id = e.pointerId; s.x = m.x; s.y = m.y - g.cam; s.pull = 0; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } }); // a new finger takes the place of an old one
     });
     cv.addEventListener('pointermove', function (e) {
@@ -99,12 +133,15 @@
         if (big > 24 && big > 1.25 * Math.min(Math.abs(sx), Math.abs(sy))) { var way = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up'; sw.x = w.x; sw.y = w.y - g.cam; if (way !== sw.went) { sw.went = way; if (g.running) o.swipe(way, g); } }
       }
       steers.forEach(function (s) { if (s.id !== e.pointerId) return; var q = at(e), y = q.y - g.cam; if (g.running) aim(s, q.x - s.fx, y - s.fy); s.fx = q.x; s.fy = y; });
+      carries.forEach(function (s) { if (s.id !== e.pointerId) return; var q = at(e); s.fx = q.x; s.fy = q.y; });
       slings.forEach(function (s) { if (s.id !== e.pointerId) return; var m = at(e), dx = s.x - m.x, dy = s.y - (m.y - g.cam), d = Math.hypot(dx, dy), t = Math.min(d, s.p.max), was = s.pull; s.pull = t; s.vx = d ? dx / d * t * s.p.power : 0; s.vy = d ? dy / d * t * s.p.power : 0; if (Math.floor(was / 30) !== Math.floor(t / 30)) g.buzz('light'); });
     });
+    var follow = function (s, t) { t.x = s.fx + s.ox; t.y = s.fy + s.oy - s.up; if (s.p.over) s.p.over(t); };
     var up = function (e) {
       g.down = false; if (o.press) o.press(false, at(e), g);
       if (sw && sw.id === e.pointerId) { if (!sw.went && e.type === 'pointerup' && o.tap) o.tap(at(e), g); sw = null; }
       steers.forEach(function (s) { if (s.id === e.pointerId) s.id = null; });
+      carries.forEach(function (s) { if (s.id !== e.pointerId) return; var t = s.t; s.id = null; s.t = null; t.held = false; if (e.type === 'pointerup') follow(s, t); var ok = e.type === 'pointerup' && s.p.drop ? s.p.drop(t) : false; if (ok) g.buzz('light'); else g.to(t, { x: s.hx, y: s.hy }, 220); });
       slings.forEach(function (s) { if (s.id !== e.pointerId) return; s.id = null; var p = s.pull; s.pull = 0; if (e.type === 'pointercancel' || p < s.p.min) return; g.free(s.b, s.vx, s.vy); M.Body.setAngularVelocity(s.b, s.vx * 0.02); g.buzz('light'); if (s.p.on) s.p.on(s.vx, s.vy); }); };
     addEventListener('keydown', function (e) {
       if (!cv.isConnected || !g.running || document.querySelector('.ui-sheet.is-open') || /INPUT|TEXTAREA|SELECT|BUTTON/.test((document.activeElement || {}).tagName || '')) return;
@@ -119,9 +156,10 @@
       bodies.forEach(function (b) { b.was.x = b.position.x; b.was.y = b.position.y; b.was.a = b.angle; });
       M.Engine.update(eng, STEP); g.time += STEP / 1000;
       lines.slice().forEach(function (t) { var b = t.b, l = t.l, y0 = b.was.y, y1 = b.position.y, down = y0 <= l.y && y1 > l.y, upw = y0 >= l.y && y1 < l.y; if (l.dir === 'up' ? !upw : l.dir === 'both' ? !(down || upw) : !down) return; var f = (l.y - y0) / ((y1 - y0) || 1), x = b.was.x + (b.position.x - b.was.x) * f; if (x > Math.min(l.x1, l.x2) && x < Math.max(l.x1, l.x2)) t.fn(b.speed); });
+      carries.forEach(function (s) { if (s.t) follow(s, s.t); });
       steers.forEach(function (s) {
         var p = spot(s.t), f = 1 - Math.exp(-STEP / 1000 * 42), x = p.x + (s.x - p.x) * f, y = p.y + (s.y - p.y) * f;
-        if (!s.t.position) { if (s.p.axis !== 'y') s.t.x = x; if (s.p.axis !== 'x') s.t.y = y; } else { M.Body.setVelocity(s.t, { x: 0, y: s.p.axis === 'x' && !s.t.isStatic ? s.t.velocity.y : 0 }); M.Body.setPosition(s.t, { x: s.p.axis === 'y' ? p.x : x, y: s.p.axis === 'x' ? p.y : y }); }
+        if (!s.t.position) { if (s.p.axis !== 'y') s.t.x = x; if (s.p.axis !== 'x') s.t.y = y; } else { M.Body.setVelocity(s.t, { x: 0, y: s.p.axis === 'x' && !s.t.isStatic ? M.Body.getVelocity(s.t).y : 0 }); M.Body.setPosition(s.t, { x: s.p.axis === 'y' ? p.x : x, y: s.p.axis === 'x' ? p.y : y }); }
       });
       beats.slice().forEach(function (b) { b.t += STEP / 1000; if (b.t >= b.s) { b.t -= b.s; b.fn(g); } });
       if (o.step) o.step(STEP / 1000, g);
@@ -153,7 +191,7 @@
     }
     requestAnimationFrame(frame);
     /* where a thumb can take hold of something, on the canvas: for the check that plays a new game once before it opens (src/lib/walk.ts) */
-    g.holds = function () { return slings.map(function (s) { return { x: s.b.position.x * k, y: (s.b.position.y - g.cam) * k }; }); };
+    g.holds = function () { var out = slings.map(function (s) { return { x: s.b.position.x * k, y: (s.b.position.y - g.cam) * k }; }); carries.forEach(function (s) { (s.of() || []).forEach(function (t) { if (t && !t.fixed) out.push({ x: t.x * k, y: (t.y - g.cam) * k }); }); }); (o.holds ? o.holds() : []).forEach(function (t) { out.push({ x: t.x * k, y: (t.y - g.cam) * k }); }); return out; };
     UI.game.last = g;
     return g;
   };

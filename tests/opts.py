@@ -6,6 +6,7 @@ a fifth larger: no words taller or wider than their box, none half hidden, none 
 
 Why the walk missed it: it only asked whether the page scrolled or a word stood outside the SCREEN; a tile hides what runs over, so nothing
 stood outside anything."""
+import asking
 import json, os, pathlib, re, subprocess, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -20,7 +21,7 @@ SIZES = [(320, 568, 1), (375, 667, 1), (375, 667, 1.2), (402, 874, 1)]
 words = dict(re.findall(r"key: 'kit-([\w-]+)', words: '([^']+)'", (ROOT / 'src/lib/examples.ts').read_text() + (ROOT / 'src/lib/top-ten.ts').read_text() + (ROOT / 'src/lib/ideas.ts').read_text()))
 KINDS = argv or sorted(p.stem for p in (ROOT / 'kit/models').glob('*.html') if not p.stem.endswith('-draw'))
 CUT = """() => { const out = []; const app = document.querySelector('.app').getBoundingClientRect();
-  document.querySelectorAll('.jn-q button, .jn-q .jn-ask').forEach((t) => { const look = t.matches('.jn-look'), r = look ? { left: t.getBoundingClientRect().left - 4, right: t.getBoundingClientRect().right + 4, top: t.getBoundingClientRect().top, bottom: t.getBoundingClientRect().bottom + 4 } : t.getBoundingClientRect(); // a look's words stand at its very edge, on the page itself
+  document.querySelectorAll('.q-step :is(.aq-new, .q-foot) button, .q-step .aq-new .aq-ask').forEach((t) => { const q0 = t.getBoundingClientRect(), r = t.matches('.aq-ask') ? { left: q0.left - 4, right: q0.right + 4, top: q0.top - 2, bottom: q0.bottom + 4 } : q0; 
     if (r.right - r.left < 2) return;
     if (r.right > app.right + 1 || r.left < app.left - 1) out.push('off the side: ' + t.textContent.trim().slice(0, 40));
     t.querySelectorAll('b, span, small, p').forEach((x) => { const own = [...x.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()); if (!own) return; const s = getComputedStyle(x), q = x.getBoundingClientRect(); if (q.width < 3 || s.display === 'none' || s.visibility === 'hidden') return;
@@ -39,29 +40,27 @@ def walk(page, kind, where):  # (for somebody: the plain wish alone opens ours w
     page.get_by_role('button', name='Make it').click(); page.wait_for_timeout(500)
     agree = page.get_by_role('button', name='Agree and carry on')
     if agree.count(): agree.click()
-    page.wait_for_selector('.jn-q', timeout=8000)
+    page.wait_for_selector('.q-step .aq-new .aq-ask', timeout=8000)
     heads = []
     for _ in range(60):
         page.wait_for_timeout(230)
-        h = page.locator('.jn-ask').first.inner_text().strip() if page.locator('.jn-ask').count() else ''
+        h = page.evaluate("() => { const e = document.querySelector('.aq-new .aq-ask'); return e && !document.querySelector('.aq-old') ? e.firstChild.textContent.trim() : ''; }")
+        if page.locator('.aq-old, .aq-tray[inert]').count(): continue
         if h.startswith(('Building ', 'Opening ')) or page.locator('.ap-frame').count(): break
         if h and (not heads or heads[-1] != h):
             heads.append(h); looked += 1
             for f in page.evaluate(CUT): bad.append(f'{where}, "{h}": {f}'); print('  FAULT', bad[-1], flush=True)
             if SHOTS: os.makedirs(SHOTS, exist_ok=True); page.screenshot(path=f'{SHOTS}/{re.sub(chr(44) + ".*", "", kind)}-{re.sub("[^0-9x]", "", where.split(chr(44), 1)[1])}-{len(heads):02d}.png')
-        if h == 'Which one?': page.locator('.jn-which .jn-none').first.click(); continue
-        if h == 'Pick its look':
-            if page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click()
-            continue
-        if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
-        if h == 'What should it be called?': page.locator('.jn-name').first.click(); continue
-        if page.locator('.jn-opts .jn-opt').count():
-            page.locator('.jn-opts .jn-opt').first.click(); page.wait_for_timeout(120)
-            go = page.locator('.scr-foot .k-slab.is-acc, .scr-foot button:has-text("Next"), .scr-foot button:has-text("Done")')
-            if go.count() and go.first.is_enabled(): go.first.click()
-            continue
-        if page.locator('.jn-none').count(): page.locator('.jn-none').first.click(); continue
-        if page.locator('.jn-ideas button, .jn-parts button').count(): page.locator('.scr-foot button').last.click(); continue
+        if h in ('Reading what you asked', 'Finding the next question', ''): continue
+        if h == 'Which one?': page.locator('.q-none').first.click()
+        elif asking.quick(page): pass
+        elif page.locator('.aq-new .aq-field').count(): page.locator('.q-none').first.click()
+        elif page.locator('.aq-new .q-look, .aq-new .q-opt, .aq-new .q-name, .aq-new .q-chip').count():
+            page.locator('.aq-new .q-look, .aq-new .q-opt, .aq-new .q-name, .aq-new .q-chip').first.click(); page.wait_for_timeout(120)
+            go = page.locator('.q-foot').get_by_role('button', name='Next', exact=True)
+            if go.count(): go.click()
+        elif page.locator('.q-none').count(): page.locator('.q-none').last.click()
+        page.wait_for_timeout(700)  # timing: why — one answer goes on by itself after 700 ms
     return heads
 
 
@@ -84,10 +83,10 @@ def main():
                 page.route('**/functions/v1/make*', make)
                 page.goto(f'http://127.0.0.1:{run.PORT}/index.html?i=test5')
                 page.wait_for_selector('#app .scr'); run.answer_help(page); page.wait_for_timeout(300)
-                if big != 1: page.add_style_tag(content=f'.jn-q b, .jn-q .jn-eg, .jn-q .small, .jn-q .jn-ask {{ zoom: {big}; }}')
+                if big != 1: page.add_style_tag(content=f'.q-step :is(.aq-name, .aq-line, .aq-ask) {{ zoom: {big}; }}')
                 where = f'{kind}, {w}x{h}' + (f', letters x{big}' if big != 1 else '')
                 try: heads = walk(page, kind, where)
-                except Exception as e: bad.append(f'{where}: stopped: {str(e).splitlines()[0][:200]}'); print('  FAULT', bad[-1], flush=True); heads = []
+                except Exception as e: page.screenshot(path='/tmp/opts-stop.png'); bad.append(f'{where}: stopped: {str(e).splitlines()[0][:200]}'); print('  FAULT', bad[-1], flush=True); heads = []
                 if w == 375 and big == 1: print(f'{kind}: {" / ".join(heads)}', flush=True)
                 ctx.close()
         b.close()

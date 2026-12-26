@@ -99,12 +99,14 @@ MODEL: Huckleberry, Baby Tracker - Newborn Log, Baby Feed Timer, Nara Baby, Baby
 .bb-tile b { font: 800 19px/23px var(--ui-display); letter-spacing: -0.01em; margin-top: 10px; }
 .bb-tile small { font: 600 13px/17px var(--ui-font); opacity: .86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .bb-tile .art { position: absolute; right: -10px; top: -8px; width: 86px; height: 86px; opacity: .18; pointer-events: none; }
-.bb-tile.run { animation: bb-breathe 2.4s ease-in-out infinite; }
 .bb-tile.run small { opacity: 1; font-variant-numeric: tabular-nums; }
 .bb-tile .live { position: absolute; right: 12px; top: 14px; display: flex; align-items: center; gap: 5px; font: 700 12px/1 var(--ui-font); padding: 5px 8px; border-radius: 999px; background: rgba(255, 255, 255, .26); }
 .bb-tile .live i { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
-@keyframes bb-breathe { 50% { box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .4); filter: saturate(1.15); } }
-@media (prefers-reduced-motion: reduce) { .bb-tile.run { animation: none; } }
+.bb-tile .live i { position: relative; }
+.bb-tile .live i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: bb-live 1s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes bb-live { 75%, 100% { transform: scale(2); opacity: 0; } }
+html.ui-still .bb-tile .live i::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bb-tile .live i::after { animation: none; } }
 
 /* today's numbers, straight on the page */
 .bb-sec { margin-top: 28px; }
@@ -414,7 +416,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="bb-big" id="sl-big">0:00</div>
     <p class="bb-cap" id="sl-cap"></p>
-    <div class="bb-row2"><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
+    <div><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
     <button class="ui-btn tinted block" type="button" id="sl-stop" style="margin-top:16px">Woke up now</button>
     <div style="height:18px"></div>
   </div></div>
@@ -428,7 +430,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     <span class="bb-lab" style="margin-top:0">Colour, if dirty</span><div class="bb-cols" id="np-cols"></div><p class="bb-cnote" id="np-note"></p>
     <div class="bb-nap" id="np-btns"></div>
     <span class="bb-lab">When</span><input class="ui-input" id="np-when" type="datetime-local">
-    <div id="np-del-w" hidden><button class="ui-btn gray block" type="button" id="np-del" style="margin-top:16px;color:var(--bad)">Delete</button></div>
+    <div id="np-del-w" hidden><button class="ui-btn danger block" type="button" id="np-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -441,7 +443,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     <div id="lg-body"></div>
     <span class="bb-lab">When</span><input class="ui-input" id="lg-when" type="datetime-local">
     <div id="lg-warn"></div>
-    <div id="lg-del-w" hidden><button class="ui-btn gray block" type="button" id="lg-del" style="margin-top:16px;color:var(--bad)">Delete</button></div>
+    <div id="lg-del-w" hidden><button class="ui-btn danger block" type="button" id="lg-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -523,7 +525,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.baby = S.baby || null; S.ev = Array.isArray(S.ev) ? S.ev : []; S.run = S.run || {}; S.set = Object.assign({ vol: 'ml', wt: 'kg', night: false }, S.set || {});
+  S.baby = S.baby || null; S.ev = Array.isArray(S.ev) ? S.ev : []; S.run = S.run || {}; S.set = Object.assign({ vol: UI.units.local('ml', 'oz', 'ml'), wt: UI.units.local('kg', 'lb', 'lb'), tf: UI.units.local(false, true), night: false }, S.set || {});
   S.firsts = Array.isArray(S.firsts) ? S.firsts.filter(function (f) { return f && f.id && /^\d{4}-\d{2}-\d{2}$/.test(f.d); }) : [];
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
@@ -554,6 +556,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   var last = function (pred) { return sorted().filter(pred)[0] || null; };
   var isFeed = function (e) { return e.k === 'breast' || e.k === 'bottle'; };
   var vol = function (ml) { return S.set.vol === 'oz' ? (Math.round(ml / 29.57 * 10) / 10) + ' oz' : Math.round(ml) + ' ml'; };
+  // pounds, ounces and inches where the weight is in pounds; °F is a setting of its own, since the UK weighs babies in pounds and takes temperatures in °C
+  var LBS = function () { return S.set.wt === 'lb'; }, US = function () { return S.set.tf; };
+  var inTxt = function (cm) { return LBS() ? Math.round(cm / 2.54 * 10) / 10 + ' in' : cm + ' cm'; };
   var wtTxt = function (kg) { if (S.set.wt === 'lb') { var oz = kg * 35.274, lb = Math.floor(oz / 16); return lb + ' lb ' + Math.round(oz - lb * 16) + ' oz'; } return (Math.round(kg * 100) / 100) + ' kg'; };
   function ageText() {
     if (!S.baby || !S.baby.born) return '';
@@ -577,8 +582,8 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       case 'pump': return 'L ' + vol(e.l || 0) + ', R ' + vol(e.r || 0);
       case 'solid': return (e.food || 'Food') + (e.al && e.al.length ? ' (' + e.al.map(function (a) { return alName(a).toLowerCase(); }).join(', ') + ')' : '') + (e.rx === 'help' ? ', a reaction' : e.rx === 'mild' ? ', a mild reaction' : e.react ? ', ' + e.react : '');
       case 'med': return e.name || 'Medicine';
-      case 'temp': return e.c + ' °C';
-      case 'grow': return [e.kg ? wtTxt(e.kg) : '', e.cm ? e.cm + ' cm long' : '', e.head ? 'head ' + e.head + ' cm' : ''].filter(Boolean).join(', ');
+      case 'temp': return US() ? Math.round((e.c * 9 / 5 + 32) * 10) / 10 + ' °F' : e.c + ' °C';
+      case 'grow': return [e.kg ? wtTxt(e.kg) : '', e.cm ? inTxt(e.cm) + ' long' : '', e.head ? 'head ' + inTxt(e.head) : ''].filter(Boolean).join(', ');
     }
     return '';
   }
@@ -771,7 +776,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       if (!F.e) delete S.run.breast;
     }
     save(); UI.close('sh-feed'); renderHome(); startTick();
-    UI.toast(F.e ? 'Feed changed' : 'Feed saved');
+    UI.toast(F.e ? 'Feed updated' : 'Feed saved');
   };
   function removeQuiet(e) { var i = S.ev.indexOf(e); if (i >= 0) S.ev.splice(i, 1); }
 
@@ -805,7 +810,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     e.t = a; e.end = Math.min(b, Date.now());
     if (running) delete S.run.sleep;
     save(); UI.close('sh-sleep'); renderHome(); startTick();
-    UI.toast('Slept ' + dur(e.end - e.t));
+    UI.toast('Sleep saved: ' + dur(e.end - e.t));
   }
   $('#sl-save').onclick = finishSleep;
 
@@ -830,8 +835,11 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
 
   /* ---------- pumping, solids, medicine, temperature, growth ---------- */
   var LG = { k: '', e: null };
-  function openLog(k, e) {
-    LG = { k: k, e: e }; var K = KIND[k], v = e || {}, h = '';
+  // what is typed, in kilos, centimetres and °C whichever way it was asked
+  function readGrow() { var n = function (id) { var x = $(id); return x ? parseFloat(x.value) || 0 : 0; }, two = LBS(); return { kg: two ? Math.round((n('#lg-a') * 16 + n('#lg-a2')) / 35.274 * 1000) / 1000 : n('#lg-a'), cm: two ? Math.round(n('#lg-b') * 25.4) / 10 : n('#lg-b'), head: two ? Math.round(n('#lg-c') * 25.4) / 10 : n('#lg-c') }; }
+  function readC() { var c = parseFloat($('#lg-a').value); return Math.round((US() ? (c - 32) * 5 / 9 : c) * 10) / 10; }
+  function openLog(k, e, typed) {
+    LG = { k: k, e: e }; var K = KIND[k], v = typed || e || {}, h = '';
     $('#lg-t').textContent = (e ? 'Edit ' : '') + K.name.toLowerCase().replace(/^./, function (c) { return e ? c : c.toUpperCase(); });
     var u = S.set.vol;
     if (k === 'pump') h = '<div class="bb-row2"><div><span class="bb-lab">Left, ' + u + '</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="number" inputmode="decimal" min="0" value="' + (v.l ? (u === 'oz' ? Math.round(v.l / 29.57 * 10) / 10 : v.l) : '') + '" placeholder="0"></div><div><span class="bb-lab">Right, ' + u + '</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="number" inputmode="decimal" min="0" value="' + (v.r ? (u === 'oz' ? Math.round(v.r / 29.57 * 10) / 10 : v.r) : '') + '" placeholder="0"></div></div>';
@@ -839,15 +847,20 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (k === 'solid') h += '<span class="bb-lab">Any of these in it?</span><div class="bb-als" id="lg-al">' + ALG.map(function (a) { var on = (v.al || []).indexOf(a[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-al="' + a[0] + '" aria-pressed="' + on + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<span class="bb-lab">Any reaction?</span><div class="ui-seg" id="lg-rx"><button type="button" data-v="none">None</button><button type="button" data-v="mild">Mild</button><button type="button" data-v="help">Bad</button></div><div id="lg-rxw"></div>';
     if (k === 'med') h = '<span class="bb-lab">Medicine</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.name || '') + '" placeholder="Name"><span class="bb-lab">How much was given</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="text" maxlength="30" value="' + esc(v.note || '') + '" placeholder="As on the label"><p class="ui-footnote" style="margin-top:8px">Check the dose on the label or with your pharmacist.</p>';
-    if (k === 'temp') h = '<span class="bb-lab">Temperature, °C</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="number" inputmode="decimal" step="0.1" min="30" max="44" value="' + (v.c || '') + '" placeholder="37.0"><button class="bb-srcb" type="button" data-srcs>See the sources</button>';
-    if (k === 'grow') h = '<div class="bb-row2"><div><span class="bb-lab">Weight, kg</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="number" inputmode="decimal" step="0.01" min="0" value="' + (v.kg || '') + '" placeholder="5.20"></div><div><span class="bb-lab">Length, cm</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="number" inputmode="decimal" step="0.1" min="0" value="' + (v.cm || '') + '" placeholder="58"></div></div><span class="bb-lab">Head, cm</span><input enterkeyhint="done" class="ui-input" id="lg-c" type="number" inputmode="decimal" step="0.1" min="0" value="' + (v.head || '') + '" placeholder="39">';
+    var box = function (id, lab, val, hint, step) { return '<div><span class="bb-lab">' + lab + '</span><input enterkeyhint="done" class="ui-input" id="' + id + '" type="number" inputmode="decimal" step="' + step + '" min="0" value="' + (val || '') + '" placeholder="' + hint + '"></div>'; };
+    var f = k === 'temp' && US(), lb = k === 'grow' && LBS(), inch = function (cm) { return cm ? Math.round(cm / 2.54 * 100) / 100 : ''; }, oz = v.kg ? v.kg * 35.274 : 0;
+    if (k === 'temp') h = '<div id="lg-u"></div>' + box('lg-a', 'Temperature, ' + (f ? '°F' : '°C'), v.c ? (f ? Math.round((v.c * 9 / 5 + 32) * 10) / 10 : v.c) : '', f ? '98.6' : '37.0', '0.1') + '<button class="bb-srcb" type="button" data-srcs>See the sources</button>';
+    if (k === 'grow') h = '<div id="lg-u"></div><div class="bb-row2">' + (lb ? box('lg-a', 'Weight, lb', oz ? Math.floor(oz / 16) : '', '11', '1') + box('lg-a2', 'and oz', oz ? Math.round((oz % 16) * 10) / 10 : '', '8', '0.1') : box('lg-a', 'Weight, kg', v.kg, '5.20', '0.01') + box('lg-b', 'Length, cm', v.cm, '58', '0.1')) + '</div>' +
+      (lb ? '<div class="bb-row2">' + box('lg-b', 'Length, in', inch(v.cm), '23', '0.1') + box('lg-c', 'Head, in', inch(v.head), '15.4', '0.1') + '</div>' : box('lg-c', 'Head, cm', v.head, '39', '0.1'));
     $('#lg-body').innerHTML = h; $('#lg-when').value = local(e ? e.t : Date.now()); $('#lg-del-w').hidden = !e; $('#lg-warn').innerHTML = '';
     LG.react = v.react || ''; LG.al = (v.al || []).slice(); LG.rx = v.rx || '';
     $$('#lg-al [data-al]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-al'), i = LG.al.indexOf(a); if (i >= 0) LG.al.splice(i, 1); else LG.al.push(a); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; });
-    var rxw = function () { var w = $('#lg-rxw'); if (w) w.innerHTML = LG.rx === 'help' ? '<div class="bb-warn"><b>If their lips, tongue or throat swell, or they struggle to breathe, call 999 now.</b> For anything else, call your GP or NHS 111.</div>' : LG.rx === 'mild' ? '<div class="bb-warn" style="background:var(--fill)">Stop giving that food, and talk to your GP before trying it again.</div>' : ''; };
+    var rxw = function () { var w = $('#lg-rxw'); if (w) w.innerHTML = LG.rx === 'help' ? UI.sos('<div class="bb-warn"><b>If their lips, tongue or throat swell, or they struggle to breathe, call 999 now.</b> For anything else, call your GP or NHS 111.</div>') : LG.rx === 'mild' ? '<div class="bb-warn" style="background:var(--fill)">Stop giving that food, and talk to your GP before trying it again.</div>' : ''; };
     $$('#lg-rx [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.rx); b.onclick = function () { LG.rx = b.getAttribute('data-v'); $$('#lg-rx [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); rxw(); }; });
     rxw();
     $$('#lg-react [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.react); b.onclick = function () { LG.react = b.getAttribute('data-v'); $$('#lg-react [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    if (k === 'grow') UI.units.choose('lg-u', [['kg', 'kg, cm'], ['lb', 'lb, in']], S.set.wt, function (u) { var now = Object.assign({}, e || {}, readGrow()); S.set.wt = u; save(); openLog(k, e, now); });
+    if (k === 'temp') UI.units.choose('lg-u', [['c', '°C'], ['f', '°F']], f ? 'f' : 'c', function (u) { var c = readC(); S.set.tf = u === 'f'; save(); openLog(k, e, { c: c || '' }); });
     if (k === 'temp') { $('#lg-a').addEventListener('input', tempWarn); tempWarn(); $('#lg-body [data-srcs]').onclick = openSources; }
     UI.sheet('sh-log'); if (!e) setTimeout(function () { var a = $('#lg-a'); if (a) try { a.focus({ preventScroll: true }); } catch (x) { /* fine */ } }, 360);
   }
@@ -863,7 +876,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (c > 0 && c < 36) return ['Under 36 °C', 'The NHS says this can be a sign of serious illness in babies and young children. Check twice more within 10 minutes. If it is still that low, call 999 or go to A&E.'];
     return null;
   }
-  function tempWarn() { var s = tempSay(parseFloat($('#lg-a').value)); $('#lg-warn').innerHTML = s ? '<div class="bb-warn"><b>' + s[0] + '.</b> ' + s[1] + '</div>' : ''; }
+  function tempWarn() { var s = tempSay(readC()); $('#lg-warn').innerHTML = s ? UI.sos(heatIn('<div class="bb-warn"><b>' + s[0] + '.</b> ' + s[1] + '</div>')) : ''; }
+  // the NHS's own numbers, in Fahrenheit for somebody whose thermometer reads that
+  function heatIn(t) { return S.set.tf ? t.replace(/(\d+) °C/g, function (m, n) { return (n * 9 / 5 + 32).toFixed(1).replace('.0', '') + ' °F'; }) : t; }
   $('#lg-cancel').onclick = function () { UI.close('sh-log'); };
   $('#lg-del').onclick = function () { var id = LG.e.id; UI.close('sh-log'); removeEv(id); };
   $('#lg-save').onclick = function () {
@@ -871,14 +886,14 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (k === 'pump') { d.l = Math.round((parseFloat(a.value) || 0) * u); d.r = Math.round((parseFloat(b.value) || 0) * u); if (!d.l && !d.r) { UI.need(a, 'Add how much from each side'); return; } }
     if (k === 'solid') { d.food = a.value.trim(); if (!d.food) { UI.need(a, 'What did they have?'); return; } d.react = LG.react; d.al = LG.al.slice(); d.rx = LG.rx; }
     if (k === 'med') { d.name = a.value.trim(); if (!d.name) { UI.need(a, 'Which medicine?'); return; } d.note = b.value.trim(); }
-    if (k === 'temp') { d.c = Math.round(parseFloat(a.value) * 10) / 10; if (!(d.c >= 30 && d.c <= 44)) { UI.need(a, 'Add the temperature in °C'); return; } }
-    if (k === 'grow') { d.kg = parseFloat(a.value) || 0; d.cm = parseFloat(b.value) || 0; d.head = parseFloat(c.value) || 0; if (!d.kg && !d.cm && !d.head) { UI.need(a, 'Add a weight, length or head size'); return; } }
+    if (k === 'temp') { d.c = readC(); if (!(d.c >= 30 && d.c <= 44)) { UI.need(a, 'Add the temperature in ' + (US() ? '°F' : '°C')); return; } }
+    if (k === 'grow') { d = readGrow(); if (!d.kg && !d.cm && !d.head) { UI.need(a, 'Add a weight, length or head size'); return; } }
     var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); }
     Object.keys(d).forEach(function (x) { e[x] = d[x]; }); e.t = when;
     save(); UI.close('sh-log'); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow();
-    UI.toast(KIND[k].name + (LG.e ? ' changed' : ' logged'));
-    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(ts[0] + '. The NHS says to get medical help straight away.', { ms: 9000 }); }, 600);
-    if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast('Swelling or trouble breathing: call 999 now', { ms: 9000 }); }, 600);
+    UI.toast(KIND[k].name + (LG.e ? ' updated' : ' saved'));
+    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(heatIn(ts[0]) + '. The NHS says to get medical help straight away.', { ms: 9000 }); }, 600);
+    if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast(UI.sos('Swelling or trouble breathing: call 999 now'), { ms: 9000 }); }, 600);
   };
 
   function openMore() {
@@ -894,7 +909,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var n = $('#f-name').value.trim().slice(0, 24), b = $('#f-born').value;
     if (!n) { UI.need('#f-name', 'Add their name'); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b)) { UI.need('#f-born', 'Add the day they were born'); return; }
-    S.baby = { name: n, born: b, sex: FSEX || null }; save(); renderHome(); UI.toast('Welcome, ' + n);
+    S.baby = { name: n, born: b, sex: FSEX || null }; save(); renderHome(); {}
   };
 
   /* ---------- insights ---------- */
@@ -934,10 +949,10 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#s-name').value = S.baby ? S.baby.name : ''; $('#s-born').value = S.baby ? S.baby.born : ''; $('#s-born').max = ymd();
     $$('#s-vol [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.vol); b.onclick = function () { S.set.vol = b.getAttribute('data-v'); save(); renderSet(); }; });
     $$('#s-wt [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.wt); b.onclick = function () { S.set.wt = b.getAttribute('data-v'); save(); renderSet(); }; });
-    $$('#s-sex [data-v]').forEach(function (b) { b.classList.toggle('on', !!S.baby && b.getAttribute('data-v') === S.baby.sex); b.onclick = function () { S.baby = S.baby || { name: 'Baby', born: ymd() }; S.baby.sex = b.getAttribute('data-v'); save(); renderSet(); UI.toast('Saved'); }; });
+    $$('#s-sex [data-v]').forEach(function (b) { b.classList.toggle('on', !!S.baby && b.getAttribute('data-v') === S.baby.sex); b.onclick = function () { S.baby = S.baby || { name: 'Baby', born: ymd() }; S.baby.sex = b.getAttribute('data-v'); save(); renderSet(); {} }; });
   }
-  $('#s-name').addEventListener('change', function () { var v = this.value.trim().slice(0, 24); if (!v) { this.value = S.baby ? S.baby.name : ''; return; } S.baby = S.baby || { born: ymd() }; S.baby.name = v; save(); UI.toast('Saved'); });
-  $('#s-born').addEventListener('change', function () { if (!/^\d{4}-\d{2}-\d{2}$/.test(this.value)) return; S.baby = S.baby || { name: 'Baby' }; S.baby.born = this.value; save(); UI.toast('Saved'); });
+  $('#s-name').addEventListener('change', function () { var v = this.value.trim().slice(0, 24); if (!v) { this.value = S.baby ? S.baby.name : ''; return; } S.baby = S.baby || { born: ymd() }; S.baby.name = v; save(); {} });
+  $('#s-born').addEventListener('change', function () { if (!/^\d{4}-\d{2}-\d{2}$/.test(this.value)) return; S.baby = S.baby || { name: 'Baby' }; S.baby.born = this.value; save(); {} });
   $('#s-copy').onclick = function () {
     var rows = ['When,What,Details'].concat(sorted().map(function (e) { var d = new Date(e.t); return ymd(d) + ' ' + hm(e.t) + ',' + KIND[e.k].name + ',"' + detail(e).replace(/"/g, "'") + '"'; }));
     UI.copy(rows.join('\n'), 'Copied ' + plural(S.ev.length, 'entry').replace('entrys', 'entries'));
@@ -953,7 +968,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   function nightLight(on, quiet) {
     S.set.night = !!on; root.setAttribute('data-mood', on ? 'dark' : baseMood); root.classList.toggle('bb-night', !!on); UI.theme();
     var b = $('#night'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.innerHTML = icon(on ? 'sun' : 'moon'); b.setAttribute('aria-label', on ? 'Turn the night light off' : 'Night light'); }
-    if (!quiet) { save(); UI.toast(on ? 'Night light on: dimmer and darker for night feeds' : 'Night light off'); }
+    if (!quiet) { save(); UI.toast(on ? 'Night light on' : 'Night light off'); }
   }
   $('#night').onclick = function () { nightLight(!S.set.night); };
 
@@ -972,7 +987,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#np-cols').innerHTML = Object.keys(COL).map(function (k) { var on = NPC === k; return '<button type="button" data-c="' + k + '" style="--c:' + COL[k][1] + '"' + (k === 'pale' || k === 'yellow' ? ' class="light"' : '') + ' aria-pressed="' + on + '" aria-label="' + COL[k][0] + '">' + icon('check') + '</button>'; }).join('');
     var n = $('#np-note'), c = COL[NPC];
     if (!c) n.innerHTML = '';
-    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(w) + '</span>' : esc(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : '')); }
+    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(UI.sos(w)) + '</span>' : esc(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : '')); }
     $$('#np-cols [data-c]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-c'); NPC = NPC === k ? '' : k; paintCols(); }; });
   }
 
@@ -1050,7 +1065,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       return g;
     },
     label: ' against the growth charts',
-    saved: 'Saved. The charts now match',
+    saved: 'Charts updated',
     warn: function (p) { return p != null && (p < 0.4 || p > 99.6) ? '<div class="bb-warn">This is outside the lines on the chart. Show it to your health visitor or GP, who can measure again.</div>' : ''; },
     note: 'An estimate from the WHO growth standards, which the red book’s charts are based on. The bands run from the 2nd to the 98th centile, and make no allowance for being born early. The NHS says a baby may go up or down by one centile line, and to talk to your health visitor if they cross two. ',
     ask: function () { return '<div class="bb-gsex"><p>Is ' + esc(S.baby ? S.baby.name : 'your baby') + ' a girl or a boy? The charts are different for each.</p><div class="ui-seg" id="gr-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div>'; }
@@ -1071,14 +1086,14 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var pad2 = (hi - lo) * 0.05; lo -= pad2; hi += pad2;
     var X = function (mm) { return pl + (mm - x0) / (x1 - x0) * (W - pl - pr); }, Y = function (v) { return pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb); }, g = '';
     var conv = function (v) { return k === 'w' && S.set.wt === 'lb' ? v * 2.2046 : v; }, span = conv(hi) - conv(lo), st = span > 40 ? 10 : span > 16 ? 4 : span > 8 ? 2 : span > 4 ? 1 : 0.5;
-    for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(k === 'w' && S.set.wt === 'lb' ? gv / 2.2046 : gv); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="9" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
+    for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(k === 'w' && S.set.wt === 'lb' ? gv / 2.2046 : gv); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="12" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
     if (tb) {
       g += LINES.draw(tb, x0, x1, X, Y, W - pr);
     }
     var stepM = x1 <= 6 ? 1 : x1 <= 12 ? 2 : 3;
     for (var mx = 0; mx <= x1; mx += stepM) g += '<text x="' + X(mx).toFixed(1) + '" y="' + (H - 6) + '" font-size="9" text-anchor="middle" fill="var(--ink3)" font-family="system-ui">' + (mx === 0 ? 'Birth' : mx + 'm') + '</text>';
     if (pts.length > 1) g += '<path d="' + pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.m).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-    pts.forEach(function (p, i) { g += '<circle cx="' + X(p.m).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 4.5 : 3.2) + '" fill="' + (i === pts.length - 1 ? 'var(--ink)' : 'var(--surface)') + '" stroke="var(--ink)" stroke-width="2"/>'; });
+    pts.forEach(function (p, i) { g += '<circle cx="' + X(p.m).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 4 : 3) + '" fill="' + (i === pts.length - 1 ? 'var(--ink)' : 'var(--surface)') + '" stroke="var(--ink)" stroke-width="2"/>'; });
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(K.name) + (tb ? LINES.label : ' as you typed it') + '">' + g + '</svg>';
   }
   function renderGrow() {
@@ -1097,7 +1112,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       h += '<div class="bb-glist">' + list.map(function (e) { var p = placeOf(GV.k, e[K.key], e.t), mo = monthsOld(e.t); return '<button type="button" class="bb-grow" data-g="' + e.id + '"><b>' + esc(K.fmt(e[K.key])) + '</b><small class="r">' + esc(p != null ? cenTxt(p).replace(/^around the /, '') : mo != null && mo > 24 ? 'Over 2 years' : '') + '</small><small>' + esc(new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small><small class="r">' + esc(mo != null && mo >= 0 ? (mo < 1 ? plural(Math.max(0, Math.round(mo * 30.4375 / 7)), 'week') : plural(Math.floor(mo), 'month')) : '') + '</small></button>'; }).join('') + '</div>';
     }
     $('#gr-body').innerHTML = h;
-    $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); UI.toast(LINES ? LINES.saved : 'Saved'); }; });
+    $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); { if (LINES) UI.toast(LINES.saved); } }; });
     $$('#gr-body [data-srcs]').forEach(function (b) { b.onclick = openSources; });
     var gf = $('#gr-first'); if (gf) gf.onclick = function () { openLog('grow', null); };
     $$('#gr-body [data-g]').forEach(function (b) { b.onclick = function () { var e = S.ev.filter(function (x) { return x.id === b.getAttribute('data-g'); })[0]; if (e) openLog('grow', e); }; });
@@ -1148,10 +1163,10 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#fi-body').innerHTML = (f ? '<div class="bb-fhead"><span class="ic">' + bi('first') + '</span><b>' + esc(f[1]) + '</b></div>' : '<span class="bb-lab" style="margin-top:0">What was it?</span><input enterkeyhint="done" class="ui-input" id="fi-title" type="text" maxlength="40" autocomplete="off" placeholder="First swim, first holiday" value="' + esc(FI.title) + '">') +
       '<span class="bb-lab">When</span><input class="ui-input" id="fi-d" type="date" max="' + ymd() + '"' + (S.baby && S.baby.born ? ' min="' + S.baby.born + '"' : '') + ' value="' + FI.d + '">' +
       '<span class="bb-lab">A note</span><input enterkeyhint="done" class="ui-input" id="fi-note" type="text" maxlength="80" autocomplete="off" placeholder="Where you were, who was there" value="' + esc(FI.note) + '">' +
-      (FI.img ? '<div class="bb-fimg"><img src="' + esc(FI.img) + '" alt="The photo"></div><button class="ui-btn gray block" type="button" id="fi-noph" style="margin-top:10px">Remove the photo</button>' : canPhoto ? '<button class="ui-btn gray block" type="button" id="fi-ph" style="margin-top:16px">' + icon('camera') + ' Add a photo</button>' : '') +
-      (FI.x ? '<button class="ui-btn gray block" type="button" id="fi-del" style="margin-top:10px;color:var(--bad)">Delete</button>' : '') + '<div style="height:18px"></div>';
+      (FI.img ? '<div class="bb-fimg"><img src="' + esc(FI.img) + '" alt="The photo"></div><button class="ui-btn danger block" type="button" id="fi-noph" style="margin-top:10px">Remove the photo</button>' : canPhoto ? '<button class="ui-btn gray block" type="button" id="fi-ph" style="margin-top:16px">' + icon('camera') + ' Add a photo</button>' : '') +
+      (FI.x ? '<button class="ui-btn danger block" type="button" id="fi-del" style="margin-top:10px">Delete</button>' : '') + '<div style="height:18px"></div>';
     var keep = function () { var t = $('#fi-title'); if (t) FI.title = t.value; FI.d = $('#fi-d').value || FI.d; FI.note = $('#fi-note').value; };
-    var ph = $('#fi-ph'); if (ph) ph.onclick = async function () { keep(); var room = S.firsts.reduce(function (n, y) { return n + (y.img || '').length; }, 0); if (room > 1200000) { UI.toast('No room for more photos. Remove one first.'); return; } var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { FI.img = r.thumb; paintFirst(); } };
+    var ph = $('#fi-ph'); if (ph) ph.onclick = async function () { keep(); var room = S.firsts.reduce(function (n, y) { return n + (y.img || '').length; }, 0); if (room > 1200000) { UI.toast('Can’t add more photos. Remove one first'); return; } var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { FI.img = r.thumb; paintFirst(); } };
     var np = $('#fi-noph'); if (np) np.onclick = function () { keep(); FI.img = ''; paintFirst(); };
     var del = $('#fi-del'); if (del) del.onclick = function () { var x = FI.x, i = S.firsts.indexOf(x); if (i < 0) return; S.firsts.splice(i, 1); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + ' deleted', { undo: function () { S.firsts.splice(i, 0, x); save(); afterFirst(); } }); };
   }
@@ -1161,7 +1176,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (t && !title) { UI.need(t, 'What was the first?'); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > ymd()) { UI.need('#fi-d', 'Pick the day it happened'); return; }
     var x = FI.x || { id: uid() }; x.key = FI.key || ''; if (!x.key) x.title = title; x.d = d; x.note = $('#fi-note').value.trim().slice(0, 80); if (FI.img) x.img = FI.img; else delete x.img;
-    if (!FI.x) S.firsts.push(x); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + (FI.x ? ' saved' : ', ' + (ageAt(d) || 'saved')));
+    if (!FI.x) S.firsts.push(x); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + (FI.x ? ' updated' : ' saved'));
   };
   $('#fs-add').innerHTML = icon('add'); $('#fs-add').onclick = function () { openFirst(null, ''); };
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });

@@ -743,8 +743,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Journal'; });
     $('#jn-day').textContent = nice(Date.now(), { weekday: 'long' }); $('#jn-date').textContent = nice(Date.now(), { day: 'numeric', month: 'long' });
     var t = today(), r = run(), todays = S.entries.filter(function (e) { return dayOf(e.at) === t && e.mood; });
-    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + icon('flame') + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
-    if (r.total) { UI.dots($('#run-dots'), r, { icon: 'flame' }); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
+    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
+    if (r.total) { UI.dots($('#run-dots'), r); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
     if (S.opt.guide) {
       var amDone = guidedOn(t, 'am'), pmDone = guidedOn(t, 'pm'), wd = weekDone(), wday = new Date().getDay(), showWk = !!wd || wday === 0 || wday === 6;
@@ -894,7 +894,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $$('#nw-2 [data-act]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-act'), k = NW.acts.indexOf(id); if (k >= 0) NW.acts.splice(k, 1); else NW.acts.push(id); b.classList.toggle('on', k < 0); b.setAttribute('aria-pressed', String(k < 0)); }; });
     $('#nw-note').oninput = function () { NW.note = this.value; };
     $('#nw-addact').onclick = function () { newActivity(function (id) { NW.acts.push(id); renderActs(); }); };
-    var ph = $('#nw-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { NW.photos.push(p.thumb); renderActs(); } } catch (e) { UI.toast('That photo didn\'t work'); } };
+    var ph = $('#nw-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { NW.photos.push(p.thumb); renderActs(); } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } };
     $$('#nw-2 [data-nwx]').forEach(function (b) { b.onclick = function () { NW.photos.splice(+b.getAttribute('data-nwx'), 1); renderActs(); }; });
     $('#nw-save2').onclick = saveEntry;
   }
@@ -911,8 +911,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-new'); renderAll();
     var r = run();
-    UI.toast(at >= 0 ? 'Entry updated' : first ? 'Your first entry. See you tomorrow.' : r.n > 1 ? 'Saved. ' + r.n + ' days in a row.' : 'Saved');
-    if (at < 0) UI.milestone(was, r, { icon: 'flame' });
+    UI.toast(at >= 0 ? 'Entry updated' : r.n > 1 ? 'Entry saved. ' + r.n + ' days in a row' : 'Entry saved');
+    if (at < 0) UI.milestone(was, r);
   }
   var NA = null;
   function newActivity(done) { NA = done; $('#nm-in').value = ''; UI.sheet('sh-name'); setTimeout(function () { $('#nm-in').focus(); }, 380); }
@@ -948,7 +948,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#wr-title').oninput = function () { WR.title = this.value; };
     $('#wr-title').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ta.focus(); } };
     var ot = $('#wr-other'); if (ot) ot.onclick = function () { PQ++; WR.prompt = promptOf(today(), PQ); paintWrite(); };
-    var ph = $('#wr-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { WR.photos.push(p.thumb); paintWrite(); } } catch (x) { UI.toast('That photo didn\'t work'); } };
+    var ph = $('#wr-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { WR.photos.push(p.thumb); paintWrite(); } } catch (x) { UI.toast('Couldn’t open that photo. Try another one'); } };
     $$('#wr-body [data-wrx]').forEach(function (b) { b.onclick = function () { WR.photos.splice(+b.getAttribute('data-wrx'), 1); paintWrite(); }; });
     $$('#wr-body [data-wmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-wmood'); WR.mood = WR.mood === m ? 0 : m; $$('#wr-body [data-wmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-wmood') === WR.mood); }); }; });
     $('#wr-when').onclick = function () {
@@ -968,7 +968,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-write'); renderAll();
     var r = run(); (at >= 0 ? UI.toast : UI.saved)(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (r.n > 1 ? '. ' + r.n + ' days in a row.' : '.'));
-    if (at < 0) UI.milestone(was, r, { icon: 'flame' });
+    if (at < 0) UI.milestone(was, r);
   };
 
   /* ---------- search every entry ---------- */
@@ -1031,7 +1031,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   $('#gl-save').onclick = function () {
     if (!GL.act) { UI.need('#gl-pick', 'Pick something to do more of.'); return; }
     if (GL.g) { GL.g.act = GL.act; GL.g.per = GL.per; }
-    else { if (S.goals.length >= 6) { UI.toast('That\'s six goals. Delete one first.'); return; } S.goals.push({ id: uid(), act: GL.act, per: GL.per, at: Date.now() }); }
+    else { if (S.goals.length >= 6) { UI.toast('Can’t add more than 6 goals. Delete one first'); return; } S.goals.push({ id: uid(), act: GL.act, per: GL.per, at: Date.now() }); }
     save(); UI.close('sh-goal'); renderStats();
   };
 
@@ -1076,7 +1076,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
       if (k === 'del') PN.v = PN.v.slice(0, -1); else if (PN.v.length < 4) PN.v += k;
       if (PN.v.length < 4) { paintPin(PN.step === 1 ? 'Four numbers you\'ll remember' : 'The same four numbers'); return; }
       if (PN.step === 1) { PN.first = PN.v; PN.v = ''; PN.step = 2; paintPin('The same four numbers'); return; }
-      if (PN.v === PN.first) { S.lock = hashPin(PN.v); save(); UI.close('sh-pin'); renderSet(); UI.toast('Your journal now asks for your PIN'); return; }
+      if (PN.v === PN.first) { S.lock = hashPin(PN.v); save(); UI.close('sh-pin'); renderSet(); UI.toast('PIN on'); return; }
       PN = { step: 1, v: '', first: '' }; paintPin('Those didn\'t match. Choose one again.', true);
     });
   }
@@ -1130,8 +1130,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var e = { id: GD.id, at: GD.at, kind: 'guided', part: GD.part, a: a, mood: GD.mood || 0 }, was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
     save(); UI.close('sh-guide'); renderAll();
-    UI.toast(GD.part === 'am' ? 'Have a good day' : GD.part === 'wk' ? 'Have a good week' : 'Sleep well');
-    if (at < 0) UI.milestone(was, run(), { icon: 'flame' });
+    {}
+    if (at < 0) UI.milestone(was, run());
   };
 
   /* ---------- Calendar: a face on every day ---------- */
@@ -1182,10 +1182,10 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     for (var d = 1; d <= n; d++) { var k = ymd(new Date(m.getFullYear(), m.getMonth(), d)), v = dayMood((D[k] || []).filter(function (e) { return e.mood; })); if (v) pts.push([d, v]); }
     var W = 330, H = 170, L = 34, T = 10, B = 24, xs = function (d) { return L + (d - 1) / Math.max(1, n - 1) * (W - L - 8); }, ys = function (v) { return T + (5 - v) / 4 * (H - T - B); };
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mood each day this month">';
-    [5, 4, 3, 2, 1].forEach(function (v) { svg += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + ys(v) + '" y2="' + ys(v) + '" style="stroke:var(--line)" stroke-dasharray="2 4"/>' + face(v).replace('<svg class="jn-face"', '<svg x="' + (L - 30) + '" y="' + (ys(v) - 11) + '" width="22" height="22"'); });
+    [5, 4, 3, 2, 1].forEach(function (v) { svg += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + ys(v) + '" y2="' + ys(v) + '" style="stroke:var(--line)"/>' + face(v).replace('<svg class="jn-face"', '<svg x="' + (L - 30) + '" y="' + (ys(v) - 11) + '" width="22" height="22"'); });
     [1, 8, 15, 22, n].forEach(function (d) { svg += '<text x="' + xs(d) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + d + '</text>'; });
-    if (pts.length > 1) { var path = pts.map(function (p, i) { return (i ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1); }).join(' '); svg += '<path d="' + path + ' L' + xs(pts[pts.length - 1][0]).toFixed(1) + ' ' + (H - B) + ' L' + xs(pts[0][0]).toFixed(1) + ' ' + (H - B) + ' Z" style="fill:var(--accent)" opacity=".07"/><path d="' + path + '" fill="none" style="stroke:var(--ink3)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'; }
-    pts.forEach(function (p) { svg += '<circle cx="' + xs(p[0]).toFixed(1) + '" cy="' + ys(p[1]).toFixed(1) + '" r="4.6" style="fill:' + mcol(Math.round(p[1])) + ';stroke:var(--surface)" stroke-width="2"/>'; });
+    if (pts.length > 1) { var path = pts.map(function (p, i) { return (i ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1); }).join(' '); svg += '<path d="' + path + ' L' + xs(pts[pts.length - 1][0]).toFixed(1) + ' ' + (H - B) + ' L' + xs(pts[0][0]).toFixed(1) + ' ' + (H - B) + ' Z" style="fill:var(--accent)" opacity=".07"/><path d="' + path + '" fill="none" style="stroke:var(--ink3)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'; }
+    pts.forEach(function (p) { svg += '<circle cx="' + xs(p[0]).toFixed(1) + '" cy="' + ys(p[1]).toFixed(1) + '" r="4" style="fill:' + mcol(Math.round(p[1])) + ';stroke:var(--surface)" stroke-width="2"/>'; });
     $('#st-chart').innerHTML = pts.length ? svg + '</svg>' : '<p class="jn-pnote" style="margin:4px 2px">Your mood each day shows here as you write.</p>';
     // mood count: half a ring, in the moods' colours
     var c = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }; inM.forEach(function (e) { c[e.mood]++; });
@@ -1233,7 +1233,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#s-prompt').onclick = function () { S.opt.prompt = !S.opt.prompt; UI.sw(this, S.opt.prompt); save(); renderEntries(); };
     $('#s-lock').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Lock with a PIN</span></span><button class="ui-switch" type="button" role="switch" id="s-lockon" aria-label="Lock with a PIN"></button></div>' + (S.lock ? '<button class="ui-row" type="button" id="s-lockchg"><span class="ui-row-main"><span class="ui-row-title">Change your PIN</span></span>' + icon('forward', 'ui-chev') + '</button>' : '');
     UI.sw($('#s-lockon'), !!S.lock);
-    $('#s-lockon').onclick = function () { if (S.lock) { var was = S.lock; S.lock = ''; save(); renderSet(); UI.toast('Your journal no longer asks for a PIN', { undo: function () { S.lock = was; save(); renderSet(); } }); } else openPin(); };
+    $('#s-lockon').onclick = function () { if (S.lock) { var was = S.lock; S.lock = ''; save(); renderSet(); UI.toast('PIN off', { undo: function () { S.lock = was; save(); renderSet(); } }); } else openPin(); };
     var lc = $('#s-lockchg'); if (lc) lc.onclick = openPin;
     var groups = GROUPS.map(function (g) { return g[2].map(function (a) { return a[0]; }); }).reduce(function (a, b) { return a.concat(b); }, []);
     $('#s-acts').innerHTML = '<div class="ui-row" style="display:block;padding-top:12px;padding-bottom:14px"><span class="ui-row-sub" style="margin:0 0 10px">Tap to hide one you never use.</span><div class="ui-chips">' + groups.concat(S.mine.map(function (a) { return a.id; })).map(function (id) { var a = actOf(id); return '<button type="button" class="ui-chip' + (S.hidden.indexOf(id) < 0 ? ' on' : '') + '" data-hide="' + esc(id) + '">' + esc(a.name) + '</button>'; }).join('') + '</div></div><button class="ui-row" type="button" id="s-addact"><span class="ui-row-icon">' + icon('add') + '</span><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">Add an activity</span></span></button>';
@@ -1251,7 +1251,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     };
     $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every entry and page you\'ve written. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = clone(S); S.entries = []; S.mine = []; S.hidden = []; S.goals = []; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { Object.keys(keep).forEach(function (k) { S[k] = keep[k]; }); save(); renderAll(); }, ms: 6000 }); } }); };
   }
-  $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied' : 'Select the text and copy it'); };
+  $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- entries brought in ---------- */
   // a day and maybe a time, read as local time; a day with no time is taken as midday
@@ -1287,7 +1287,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
         S.entries.push({ id: uid(), at: t, mood: mood, acts: acts.slice(0, 30), feels: [], note: note, photos: [] }); n++;
       });
     });
-    if (n) { save(); setTimeout(function () { UI.toast(plural(n, 'entry', 'entries') + ' brought in'); }, 600); }
+    if (n) { save(); setTimeout(function () { UI.toast(plural(n, 'entry', 'entries') + ' added'); }, 600); }
   }
 
   /* ---------- example entries, only for a preview ---------- */

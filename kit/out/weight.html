@@ -191,6 +191,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -212,6 +213,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 a.ui-row { color: inherit; text-decoration: none; }
 button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(--fill); transition-duration: 0ms; }
 .ui-row-icon { color: var(--ink2); display: grid; place-items: center; width: 24px; }
+html[data-ai] .ui-scroll > .ui-seg { margin-left: var(--side); margin-right: var(--side); } /* the search box and the list beside it bring their own margin; a picker did not, and ran to the edge (tree names, 26 December 2026) */
+html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: none; } /* a 40 point disc in it pushed over the words (a dog walk log, 26 December 2026) */
 .ui-row-main { flex: 1; min-width: 0; }
 .ui-row-title { display: block; font: 400 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; }
 .ui-row-title.strong { font-weight: 600; }
@@ -252,6 +255,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
+/* Taking something away has one shape everywhere: a row of its own with red words, as Framework7's list button and an iPhone's Settings have it. It
+   was drawn four ways (26 December 2026: sources/side-by-side-2.md). */
+.ui-btn.danger.block { background: var(--surface); border-radius: var(--r-list); font-weight: 400; }
+.ui-sheet .ui-btn.danger.block { background: var(--bg); }
+:root[data-dark] .ui-sheet .ui-btn.danger.block { background: var(--fill); }
 .ui-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; }
 .ui-iconbtn:active { transform: scale(.92); opacity: .7; transition-duration: 60ms; }
 .ui-iconbtn.on { color: var(--accent); background: var(--accent-soft); }
@@ -283,6 +291,8 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip { height: 34px; padding: 0 14px; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font: 500 15px/20px var(--ui-font); display: inline-flex; align-items: center; gap: 6px; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-chip:active { transform: scale(.96); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
+html[data-ai] [data-band] .ui-chip { background: rgba(255, 255, 255, .15) !important; color: #fff !important; }
+html[data-ai] [data-band] .ui-chip.on { background: #fff !important; color: var(--accent) !important; }
 
 /* stepper */
 .ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
@@ -339,8 +349,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -486,28 +496,27 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; min-height: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
 .ui-bars-col.dim > i { opacity: .45; }
-.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); z-index: 1; pointer-events: none; }
+.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink3); z-index: 1; pointer-events: none; }
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
-.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+.ui-bars-x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 /* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
 .ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
-.ui-line text { fill: var(--ink3); font: 500 11px var(--ui-font); font-variant-numeric: tabular-nums; }
-.ui-line .goal { stroke: var(--ink3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ui-line text { fill: var(--ink3); font: 500 12px var(--ui-font); font-variant-numeric: tabular-nums; }
+.ui-line .goal { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 4 4; }
 .ui-line text.goal { fill: var(--ink2); stroke: none; font-weight: 600; }
-.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ui-line .pt { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; }
-.ui-line .halo { fill: currentColor; opacity: .16; }
+.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-line .pt { fill: currentColor; }
 .ui-line .end { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
 
 /* ---------- empty screen ---------- */
@@ -715,25 +724,17 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
    Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
 @layer kit {
   @media (prefers-reduced-motion: no-preference) {
-    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
-    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
-    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
-    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
-    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
-    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
-    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
-    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; }
+    .ui-bob { transform-box: fill-box; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; }
   }
   html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
   html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
-  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
-  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
-  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
-  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
-  @keyframes ui-orbit { to { transform: rotate(360deg); } }
 }
 /* Parts drawn from data: UI.rows, UI.form (22 December 2026). Only names of their own, so no app there is changes. */
 .ui-rows .ui-swipe + .ui-swipe .ui-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--line); }
@@ -747,6 +748,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
@@ -780,6 +786,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
 /* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
 button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* More than eight choices: one row that says what is chosen and opens the list (kit.js, listsIn). */
+[data-list][data-walled] { display: none !important; }
+.ui-row.ui-choose { width: 100%; margin-top: 8px; border-radius: var(--r-field); background: var(--fill); text-align: left; }
+.ui-row.ui-choose .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.ui-choose.is-none .ui-row-title { color: var(--ink2); }
 
 </style>
 <script data-kit>
@@ -901,6 +913,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var m = kv.match(/^\s*([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,8})\s*$/i);
       if (m) { root.style.setProperty('--' + m[1], m[2]); if (m[1] === 'bg') p.bg = m[2]; else if (VARS[m[1]] === m[1] || m[1] === 'ink2' || m[1] === 'ink3' || m[1] === 'surface' || m[1] === 'ink') p[m[1]] = m[2]; }
     });
+    // An AI's app pins its page, its cards and its words: the quiet fills and lines between them are mixed from those, not from the accent, or an orange
+    // accent gives brown chips on a teal page (26 December 2026, a hospital shifts app).
+    if (root.getAttribute('data-ai') === '1' && /^#[0-9a-f]{6}$/i.test(p.bg) && /^#[0-9a-f]{6}$/i.test(p.surface) && /^#[0-9a-f]{6}$/i.test(p.ink) && /surface/.test(root.getAttribute(dark ? 'data-pin-dark' : 'data-pin') || '')) (function () {
+      var had = root.getAttribute(dark ? 'data-pin-dark' : 'data-pin'), f = hexRgb(dark ? p.surface : lum(p.surface) < lum(p.bg) ? p.surface : p.bg), i = hexRgb(p.ink), mix = function (t) { return rgbHex([0, 1, 2].map(function (n) { return f[n] + (i[n] - f[n]) * t; })); };
+      [['fill', 0.075], ['fill2', 0.14], ['line', dark ? 0.15 : 0.12]].forEach(function (q) { if (!new RegExp('(^|;)\\s*' + q[0] + '\\s*:').test(had)) { p[q[0]] = mix(q[1]); root.style.setProperty('--' + q[0], p[q[0]]); } });
+      // The quiet button too: a near-black one stood on a blue page, a pale blue one on a yellow page (26 December 2026).
+      if (!/(^|;)\s*accent-?soft\s*:/i.test(had) && /^#[0-9a-f]{6}$/i.test(p.accent)) { i = hexRgb(p.accent); f = hexRgb(p.surface); p.accentSoft = mix(dark ? 0.2 : 0.14); root.style.setProperty('--accent-soft', p.accentSoft); }
+    })();
     // The law of contrast holds for pinned colours too: quiet text (ink2, ink3) is moved towards the ink until it reads at
     // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5), or 7 to 1 for someone who asked their phone for more.
     var least = mc && mc.matches ? 7 : 4.6;
@@ -1063,6 +1083,59 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
   };
 
+  /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
+  // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
+  // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
+  // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
+  var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
+  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
+  // what a box holds, in their unit; and back to the metric one that is saved
+  function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
+  function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
+  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
+  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  function sos(t) {
+    if (!window.host || host.sos !== '911') return t;
+    return String(t).replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
+      .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '');
+  }
+  var units = {
+    // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
+    way: function () { return WAY; },
+    local: function (metric, us, uk) { return WAY === 'us' ? us : WAY === 'uk' && uk !== undefined ? uk : metric; },
+    name: function (kind) { return MEASURE[kind][other(kind) ? 1 : 0]; },
+    show: function (kind, v) {
+      if (v == null || v === '' || !isFinite(v)) return '';
+      if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      var n = shown(kind, v), m = MEASURE[kind];
+      return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
+    },
+    from: meant,
+    to: shown,
+    // a switch to put right where a measure is asked for. done: after the change, to draw the screen again
+    pick: function (el, kind, done) {
+      el = $(el); if (!el) return;
+      var m = MEASURE[kind], on = other(kind);
+      el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+    },
+    // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
+    choose: function (el, opts, cur, done) {
+      el = $(el); if (!el) return;
+      el.className = 'ui-seg ui-units ui-units-mid'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-v="' + esc(o[0]) + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o[1]) + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b) { b.onclick = function () {
+        var v = b.getAttribute('data-v'); if (v === cur) return;
+        store.set('ui:units', WAY = v === 'st' ? 'uk' : /^(lb|oz|ft|in|mi|f)$/.test(v) ? (WAY === 'uk' ? 'uk' : 'us') : 'metric');
+        units.choose(el, opts, v, done); done(v);
+      }; });
+    }
+  };
+
   /* ---------------- screens ---------------- */
   var stack = [];
   function $(id) { return typeof id === 'string' ? doc.getElementById(id) : id; }
@@ -1093,6 +1166,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // chosen on. A segmented control with data-panes="id" does this by itself and then fires 'change' with {index}.
   function panes(wrap, i) {
     wrap = $(wrap); if (!wrap) return null;
+    // Given the picker itself (26 December 2026, a pub log: its second button was put away as if it were a pane): light that choice, move its panes.
+    if (wrap.classList.contains('ui-seg') && wrap.getAttribute('data-panes')) {
+      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      wrap = $(wrap.getAttribute('data-panes')); if (!wrap) return null;
+    }
     var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
     if (list.some(function (c) { return c.classList.contains('ui-pane'); })) list = list.filter(function (c) { return c.classList.contains('ui-pane'); });
     if (!list.length) return null;
@@ -1350,7 +1428,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -1590,20 +1668,24 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var top = Math.max(o.goal || 0, Math.max.apply(null, items.map(function (x) { return x.v || 0; }).concat([0]))) * 1.12 || 1;
     var every = o.every || (items.length > 14 ? Math.ceil(items.length / 7) : 1);
     // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
-    if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
+// the first one starts at the side, half of what is wider than its bar further on than the rest ("14 Sept" lay on "28 Sept", 26 December 2026)
+    if (!o.every && items.length > 1) { var bar = (el.clientWidth || 320) / items.length, wide = Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5; every = Math.max(every, Math.ceil((wide + Math.max(0, wide - bar) / 2) / bar)); }
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
-    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
+    // the numbers of shadcn's bar chart (MIT): corners of 8, a fifth of the room left between bars, no bar wider than 40
+    var gap = (20 / Math.max(1, items.length - .2)).toFixed(2) + '%';
+    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + gap + '">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
-    html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
+    html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars'); el.innerHTML = html;
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
   }
 
+  // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
   // round figures for the axis, in the units shown (per: how many of them one v is, 2.2 for kilos shown in pounds): steps of
   // 1, 2 or 5 and their tens, two to four of them, far enough apart to read and never the same twice (22 December 2026: a
@@ -1635,10 +1717,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
     var xy = pts.map(function (p) { return [X(p.t), Y(p.v)]; }), d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
-    for (var i = 1; i < xy.length; i++) {
-      var a = xy[i - 2] || xy[i - 1], b = xy[i - 1], c2 = xy[i], e = xy[i + 1] || c2;
-      d += ' C' + (b[0] + (c2[0] - a[0]) / 6).toFixed(1) + ' ' + (b[1] + (c2[1] - a[1]) / 6).toFixed(1) + ' ' + (c2[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + (c2[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1);
-    }
+    for (var i = 1; i < xy.length; i++) d += ' L' + xy[i][0].toFixed(1) + ' ' + xy[i][1].toFixed(1); // straight from point to point: a bent line showed a score nobody had
     var last = xy[xy.length - 1], gid = 'ui-lg' + Math.random().toString(36).slice(2, 7), grid = '';
     axis.forEach(function (v) { grid += (o.goal != null && Math.abs(Y(v) - Y(o.goal)) < 4 ? '' : '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>') + '<text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
     var goal = o.goal != null ? '<line class="goal" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '"/><text class="goal" x="6" y="' + (Y(o.goal) - 6).toFixed(1) + '">' + esc(o.goalLabel || ('Goal ' + fmt(o.goal))) + '</text>' : '';
@@ -1646,8 +1725,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     el.classList.add('ui-line');
     el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img"><defs><linearGradient id="' + gid + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
       grid + goal + (xy.length > 1 ? '<path class="area" fill="url(#' + gid + ')" d="' + d + ' L' + last[0].toFixed(1) + ' ' + (H - padB) + ' L' + xy[0][0].toFixed(1) + ' ' + (H - padB) + 'Z"/>' : '') +
-      '<path class="ln" d="' + d + '"/>' + (xy.length < 40 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6"/>'; }).join('') : '') +
-      '<circle class="halo" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="9"/><circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
+      '<path class="ln" d="' + d + '"/>' + (xy.length < 9 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3"/>'; }).join('') : '') +
+      '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
     if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1676,6 +1755,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // padding, down to what the tab bar needs, so it fits instead.
   function snug() {
     snugQ = 0;
+    // Large words in an app the AI wrote, whatever they are written in: two even lines, never one word left alone on the second (26 December 2026).
+    if (root.hasAttribute('data-ai')) Array.prototype.forEach.call(doc.querySelectorAll('.ui-screen:not([hidden]) p, .ui-screen:not([hidden]) div, .ui-screen:not([hidden]) span'), function (e) {
+      if (e._even || e.children.length || !e.textContent.trim()) return;
+      e._even = 1; if (parseFloat(getComputedStyle(e).fontSize) >= 20) e.style.textWrap = 'balance';
+    });
     var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
     for (var i = 0; i < all.length; i++) {
       var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
@@ -1824,6 +1908,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       r.style.paddingLeft = want + 'px'; r.style.paddingRight = want + 'px'; r.style.scrollPaddingLeft = want + 'px';
     });
   }
+  // Chips on a band in the app's own colour: the chosen one, in that same colour, was a bare word with no chip round it. There the
+  // chosen one is white and the others a wash (a swimming log's lengths, 26 December 2026). Only in apps the AI wrote.
+  function chipsShow() {
+    if (!document.documentElement.hasAttribute('data-ai')) return;
+    [].forEach.call(document.querySelectorAll('.ui-chip.on'), function (c) {
+      var g = c.parentElement, u = null; if (!g || !c.offsetWidth || g.hasAttribute('data-band')) return;
+      for (var b = g; b && !u; b = b.parentElement) { var s = getComputedStyle(b); if (s.backgroundImage !== 'none') return; var f = rdRgba(s.backgroundColor); if (f && f.a >= 0.95) u = f; }
+      var own = rdRgba(getComputedStyle(c).backgroundColor);
+      if (u && own && own.a >= 0.95 && rdLum(u) < 0.45 && rdCr(own, u) < 1.25) g.setAttribute('data-band', '');
+    });
+  }
   // Words always read (the law of contrast: 4.5 to 1, or 3 to 1 for large words). After each change of the page, any words
   // whose own colour is too close to what is behind them are given a deeper (or lighter) shade of a colour that reads:
   // their own colour pushed towards black or white, or, where light words sit on a light fill, a deep shade of the fill.
@@ -1865,7 +1960,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var held = [];
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
     var done = doc.querySelectorAll('[data-rd]');
-    for (var i = 0; i < done.length; i++) { hold(done[i]); done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); done[i].removeAttribute('data-rd'); }
+    for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-rd'); }
+    var deep = doc.querySelectorAll('[data-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
+    for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-rf'); }
     var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
     while ((n = w.nextNode())) {
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
@@ -1875,14 +1972,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       // the small title waits out of sight until the big one has gone under the bar: faded out, not badly written. Brought back
       // here, "Settings" stood on the screen twice (found by looking at a described app's settings, 22 December 2026)
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
-      var lay = [], pic = false, up = 1;
+      var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
         var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
         if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
         var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) break; }
+        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
@@ -1896,6 +1993,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
       }
       if (drawn) continue;
+      // white words on a thin white wash over a strong colour (the second button on a coloured card) turned black. The wash is
+      // what is wrong, not the words: it is thinned until they read ("Log fuel", 26 December 2026)
+      var wash = rdRgba(st.backgroundColor);
+      if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
+        var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
+        for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-rd', 'w'); continue; }
+      }
+      // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
+      // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
+      if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
+        var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-rf', ''); continue; }
+      }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
       var base = (rdLum(fg) > rdLum(bg)) === (to === light) ? fg : bg, pick = null;
@@ -1905,7 +2016,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       }
       if (!pick) pick = to;
       hold(el);
+      // a colour the page wrote on the element itself is put back on the next pass, not lost with ours (26 December 2026)
+      el._rdOwn = el.style.color;
       el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
+      el._rdSet = el.style.color;
       if (op < 1) el.style.setProperty('opacity', '1');
       el.setAttribute('data-rd', op < 1 ? 'o' : '');
     }
@@ -1994,19 +2108,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     });
   }
   function titleFit() {
-    var scs = doc.querySelectorAll('section.ui-screen');
+    // In an app the AI wrote, big bold words are the heading only when they say the title: "Paid up" stood there and nothing said whose page it was (26 December 2026).
+    var scs = doc.querySelectorAll('section.ui-screen'), ai = root.hasAttribute('data-ai');
     for (var i = 0; i < scs.length; i++) {
       var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
-      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector(ai ? '.ui-navbtn.back, [data-back], [aria-label="Back"]' : '.ui-navbtn.back, [data-back]')) continue;
       if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
       var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
       var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
-      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; if (ai && /^(B|STRONG)$/.test(h.tagName) && h.textContent.indexOf(nt.textContent.trim()) < 0) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
       if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { chipsShow(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
   // something with it (the box was emptied for the next thing, or another box has the cursor by now).
   doc.addEventListener('keydown', function (e) {
@@ -2197,6 +2312,46 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -2247,7 +2402,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2268,7 +2423,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -2333,6 +2488,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.measure) {
+        el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
+        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
+          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
+          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          m1.oninput = read; if (m2) m2.oninput = read;
+        };
+        draw();
       } else if (q.step) {
         if (v[key] == null) v[key] = q.step[0];
         el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
@@ -2377,7 +2542,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2809,7 +2974,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   if (fresh) S = {};
   S.log = Array.isArray(S.log) ? S.log.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && e.kg > 20 && e.kg < 400; }) : [];
   S.events = Array.isArray(S.events) ? S.events : [];
-  S.set = Object.assign({ unit: 'kg', hunit: 'cm', h: null, goal: null, start: null, pace: 0.5, mile: null, adult: null, rate: 'pace', wday: null, by: null }, S.set || {});
+  S.set = Object.assign({ unit: UI.units.local('kg', 'lb', 'st'), hunit: UI.units.local('cm', 'ft', 'ft'), h: null, goal: null, start: null, pace: 0.5, mile: null, adult: null, rate: 'pace', wday: null, by: null }, S.set || {});
   S.body = Array.isArray(S.body) ? S.body.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && (e.waist > 0 || e.fat > 0); }) : [];
   S.photos = Array.isArray(S.photos) ? S.photos.filter(function (x) { return x && x.id && x.img && /^\d{4}-\d{2}-\d{2}$/.test(x.d); }) : [];
   var save = function () { UI.store.set(KEY, S); };
@@ -2985,7 +3150,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       [hi, (hi + lo) / 2, lo].map(function (v) { return '<line x1="0" x2="' + (U() === 'st' ? 296 : 304) + '" y1="' + y(v) + '" y2="' + y(v) + '" style="stroke:var(--line)"/><text x="' + W + '" text-anchor="end" y="' + (y(v) + 4) + '">' + word(v) + '</text>'; }).join('') +
       '<path d="' + d + 'L' + e[0] + ' ' + y1 + 'L' + P[0][0] + ' ' + y1 + 'Z" style="fill:var(--accent)" opacity=".09"/>' +
       pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg * K).toFixed(1) + '" r="2" style="fill:var(--accent)" opacity=".38"/>'; }).join('') +
-      '<path class="ln" d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + e[0] + '" cy="' + e[1] + '" r="7" style="fill:var(--accent);stroke:var(--surface)" stroke-width="3"/>' +
+      '<path class="ln" d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + e[0] + '" cy="' + e[1] + '" r="4.5" style="fill:var(--accent);stroke:var(--surface)" stroke-width="2"/>' +
       [from, addDays(from, Math.round(len / 2)), end].map(function (q, i) { return '<text x="' + [4, 152, 304][i] + '" y="158" text-anchor="' + ['start', 'middle', 'end'][i] + '">' + esc(nice(q)) + '</text>'; }).join('') + '</svg>';
     statTiles(pts);
   }
@@ -3053,6 +3218,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     LG = { d: d, kg: e ? e.kg : before ? before.kg : null, had: !!e, note: e ? e.note || '' : '' };
     renderLog(); UI.sheet('sh-log');
   }
+  var WUS = [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']];
   function renderLog() {
     var before = series().filter(function (x) { return x.d < LG.d; }).pop();
     var p = LG.kg != null ? parts(LG.kg) : { st: '', lb: '' };
@@ -3062,12 +3228,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       (U() === 'st' ? '<input enterkeyhint="done" class="st" id="lg-st" inputmode="numeric" placeholder="0" value="' + p.st + '" aria-label="Stones"><span>st</span><input enterkeyhint="done" id="lg-lb" inputmode="decimal" placeholder="0.0" value="' + (p.lb === '' ? '' : p.lb.toFixed(1)) + '" aria-label="Pounds" style="width:3.2ch"><span>lb</span>'
         : '<input enterkeyhint="done" id="lg-w" inputmode="decimal" placeholder="0.0" value="' + (LG.kg == null ? '' : (U() === 'kg' ? r1(LG.kg) : r1(LG.kg * LB)).toFixed(1)) + '" aria-label="Weight"><span>' + (U() === 'kg' ? 'kg' : 'lb') + '</span>') +
       '</div><button class="wt-step" type="button" id="lg-plus" aria-label="More">' + icon('add') + '</button></div>' +
-      '<p class="wt-was" id="lg-was"></p>' +
+      '<div id="lg-u"></div><p class="wt-was" id="lg-was"></p>' +
       '<div class="wt-sbody"><label class="lb" for="lg-note">Note</label><textarea class="ui-input" id="lg-note" maxlength="140" placeholder="Anything that might explain it, like a big dinner">' + esc(LG.note) + '</textarea></div>' +
       (UI.on('body') || (UI.on('photos') && hasPhoto()) ? '<div class="wt-lgx">' + (UI.on('body') ? '<button type="button" class="wt-lgb" id="lg-bdrow">' + icon('scale') + '<span><b>Waist and body fat</b><small>' + esc(bodyLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') +
         (UI.on('photos') && hasPhoto() ? '<button type="button" class="wt-lgb" id="lg-phrow">' + icon('camera') + '<span><b>Add a progress photo</b><small>' + esc(phLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') + '</div>' : '') +
       '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="lg-go" style="height:50px">' + (LG.had ? 'Save' : 'Log ' + esc(LG.d === today() ? "today's weight" : 'this weight')) + '</button>' +
-      (LG.had ? '<button class="ui-btn plain block" type="button" id="lg-del" style="margin-top:6px;color:var(--bad)">Delete this weight</button>' : '') + '</div><div style="height:12px"></div>';
+      (LG.had ? '<button class="ui-btn danger block" type="button" id="lg-del" style="margin-top:6px">Delete this weight</button>' : '') + '</div><div style="height:12px"></div>';
     var was = function () { var el = $('#lg-was'); if (!el) return; el.textContent = LG.kg == null ? 'Type what the scale says' : before ? delta(LG.kg - before.kg) + ' since ' + (daysBetween(before.d, LG.d) === 1 ? 'the day before' : nice(before.d, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Your first weigh-in'; };
     var read = function () {
       if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st != null && lb != null) LG.kg = (st * 14 + lb) / LB; }
@@ -3076,6 +3242,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     };
     var put = function () { var q = parts(LG.kg); if (U() === 'st') { $('#lg-st').value = q.st; $('#lg-lb').value = q.lb.toFixed(1); } else $('#lg-w').value = (U() === 'kg' ? r1(LG.kg) : r1(LG.kg * LB)).toFixed(1); was(); };
     $$('#lg-body input').forEach(function (i) { i.addEventListener('input', read); i.addEventListener('focus', function () { setTimeout(function () { try { i.select(); } catch (e) { /* fine */ } }, 30); }); });
+    UI.units.choose('lg-u', WUS, U(), function (v) { read(); LG.note = $('#lg-note').value; S.set.unit = v; S.set.mile = null; save(); renderAll(); renderLog(); });
     $('#lg-minus').onclick = function () { read(); if (LG.kg == null) return; LG.kg = Math.max(20, LG.kg - stepKg()); put(); };
     $('#lg-plus').onclick = function () { read(); if (LG.kg == null) return; LG.kg = Math.min(400, LG.kg + stepKg()); put(); };
     var go = function (n) { read(); LG.note = $('#lg-note').value; var d = addDays(LG.d, n); if (d > today()) return; var e = S.log.filter(function (x) { return x.d === d; })[0]; LG.d = d; LG.had = !!e; if (e) { LG.kg = e.kg; LG.note = e.note || ''; } renderLog(); };
@@ -3090,7 +3257,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var inputs = $$('#lg-body .val input');
     if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st == null || lb == null) { UI.need(inputs[0]); return; } LG.kg = (st * 14 + lb) / LB; }
     else { var v = num($('#lg-w').value); if (v == null) { UI.need(inputs[0]); return; } LG.kg = U() === 'kg' ? v : v / LB; }
-    if (!(LG.kg >= 20 && LG.kg <= 400)) { var b = $('.wt-big'); b.classList.remove('ui-shake'); void b.offsetWidth; b.classList.add('ui-shake'); UI.toast('That weight looks wrong'); return; }
+    if (!(LG.kg >= 20 && LG.kg <= 400)) { var b = $('.wt-big'); b.classList.remove('ui-shake'); void b.offsetWidth; b.classList.add('ui-shake'); UI.toast('Weight must be between ' + show(20) + ' and ' + show(400)); return; }
     LG.note = ($('#lg-note').value || '').trim().slice(0, 140); keepLog();
   }
   function keepLog() {
@@ -3099,7 +3266,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     S.log.push({ d: LG.d, kg: Math.round(LG.kg * 1000) / 1000, note: LG.note });
     save(); UI.close('sh-log'); renderAll();
     var t = T[T.length - 1].t;
-    UI.toast('Logged ' + show(LG.kg) + (trendWas != null ? '. Trend ' + show(t) + (Math.abs(t - trendWas) >= 0.05 ? ', ' + (t < trendWas ? 'down ' : 'up ') + delta(Math.abs(t - trendWas), { sign: false }) : '') : ''));
+    UI.toast('Weight saved: ' + show(LG.kg) + (trendWas != null ? '. Trend ' + show(t) + (Math.abs(t - trendWas) >= 0.05 ? ', ' + (t < trendWas ? 'down ' : 'up ') + delta(Math.abs(t - trendWas), { sign: false }) : '') : ''));
     checkMile();
   }
   function delDay(d) {
@@ -3133,14 +3300,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       (GL.adult === false ? '<div class="wt-warn">' + icon('heart') + '<span>Goals and BMI here are for adults, as you are still growing. You can still log your weight. For advice, talk to your GP or school nurse.</span></div>' :
         '<label class="lb">Your height</label><div style="display:flex;gap:10px;margin-top:6px">' + (GL.hunit === 'cm' ? '<input enterkeyhint="done" class="ui-input" id="gl-cm" inputmode="numeric" placeholder="Centimetres" value="' + (h ? Math.round(h) : '') + '" style="flex:1">' : '<input enterkeyhint="done" class="ui-input" id="gl-ft" inputmode="numeric" placeholder="Feet" value="' + ft + '" style="flex:1"><input enterkeyhint="done" class="ui-input" id="gl-in" inputmode="numeric" placeholder="Inches" value="' + ins + '" style="flex:1">') +
         '<div class="ui-seg" id="gl-hu" style="width:120px;flex:none"><button type="button" data-v="cm"' + (GL.hunit === 'cm' ? ' class="on"' : '') + '>cm</button><button type="button" data-v="ft"' + (GL.hunit === 'ft' ? ' class="on"' : '') + '>ft</button></div></div>' +
-        '<label class="lb">Starting weight</label>' + wInputs('gl-s', GL.start && GL.start.kg) + '<input class="ui-input" id="gl-sd" type="date" value="' + (GL.start ? GL.start.d : today()) + '" max="' + today() + '" style="margin-top:8px" aria-label="Starting date">' +
+        '<div id="gl-u" style="margin-top:18px"></div><label class="lb" style="margin-top:0">Starting weight</label>' + wInputs('gl-s', GL.start && GL.start.kg) + '<input class="ui-input" id="gl-sd" type="date" value="' + (GL.start ? GL.start.d : today()) + '" max="' + today() + '" style="margin-top:8px" aria-label="Starting date">' +
         '<label class="lb">Goal weight</label>' + wInputs('gl-g', GL.goal) +
         '<label class="lb">Your pace</label><div class="ui-chips" id="gl-p" style="margin-top:8px">' + paces.map(function (v) { return '<button type="button" class="ui-chip' + (v === near ? ' on' : '') + '" data-v="' + v + '">' + esc(paceTxt(v)) + '</button>'; }).join('') + '</div>' +
         '<p class="wt-note">To lose weight, the NHS says to aim for 0.5 to 1 kg a week. Your pace is used for predictions, which are estimates.</p>' +
         '<label class="lb" for="gl-by">Or reach it by a date</label><input class="ui-input" id="gl-by" type="date" min="' + addDays(today(), 7) + '" value="' + (GL.by || '') + '" style="margin-top:6px">' +
         '<p class="wt-res" id="gl-res"></p>' +
         '<label class="lb">A milestone every</label><div class="ui-chips" id="gl-m" style="margin-top:8px">' + miles.map(function (v) { return '<button type="button" class="ui-chip' + (Math.abs(mileOr(GL.mile) - v) < 0.01 ? ' on' : '') + '" data-v="' + v + '">' + esc(delta(v, { sign: false })) + '</button>'; }).join('') + '</div>' +
-        (S.set.goal ? '<button class="ui-btn plain block" type="button" id="gl-del" style="margin-top:18px;color:var(--bad)">Remove goal</button>' : '')) + '<div style="height:20px"></div>';
+        (S.set.goal ? '<button class="ui-btn danger block" type="button" id="gl-del" style="margin-top:18px">Remove goal</button>' : '')) + '<div style="height:20px"></div>';
     var keep = function () {
       if (GL.adult === false) return;
       if (GL.hunit === 'cm') { var c = num($('#gl-cm').value); GL.h = c > 50 && c < 260 ? c : null; } else { var f = num($('#gl-ft').value), i = num($('#gl-in').value) || 0; GL.h = f ? (f * 12 + i) * 2.54 : null; }
@@ -3148,6 +3315,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var by = $('#gl-by'); GL.by = by && by.value > today() ? by.value : null;
     };
     $$('#gl-adult button').forEach(function (b) { b.onclick = function () { if (GL.adult !== false) keep(); GL.adult = b.getAttribute('data-v') === 'y'; renderGoal(); }; });
+    if ($('#gl-u')) UI.units.choose('gl-u', WUS, U(), function (v) { keep(); S.set.unit = v; S.set.mile = GL.mile = null; save(); renderAll(); renderGoal(); });
     $$('#gl-hu button').forEach(function (b) { b.onclick = function () { keep(); GL.hunit = b.getAttribute('data-v'); renderGoal(); }; });
     $$('#gl-p [data-v]').forEach(function (b) { b.onclick = function () { GL.pace = +b.getAttribute('data-v'); GL.by = null; var by = $('#gl-by'); if (by) by.value = ''; $$('#gl-p [data-v]').forEach(function (z) { z.classList.toggle('on', z === b); }); goalRes(); }; });
     var gby = $('#gl-by'); if (gby) gby.addEventListener('change', function () { GL.by = gby.value > today() ? gby.value : null; if (GL.by) $$('#gl-p [data-v]').forEach(function (z) { z.classList.remove('on'); }); goalRes(); });
@@ -3159,12 +3327,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   var mileOr = function (m) { return m || (U() === 'kg' ? 2 : 5 / LB); };
   $('#gl-save').onclick = function () {
-    if (GL.adult == null) { var a = $('#gl-adult'); a.classList.remove('ui-shake'); void a.offsetWidth; a.classList.add('ui-shake'); UI.toast('Tell us if you are 18 or over'); return; }
+    if (GL.adult == null) { var a = $('#gl-adult'); a.classList.remove('ui-shake'); void a.offsetWidth; a.classList.add('ui-shake'); UI.toast('Select if you are 18 or over'); return; }
     GL.keep();
     if (GL.adult === false) { S.set.adult = false; S.set.goal = null; save(); UI.close('sh-goal'); renderAll(); return; }
-    if (GL.goal != null && !(GL.goal > 25 && GL.goal < 350)) { UI.toast('That goal looks wrong'); return; }
+    if (GL.goal != null && !(GL.goal > 25 && GL.goal < 350)) { UI.toast('Goal must be between ' + show(25) + ' and ' + show(350)); return; }
     if (GL.goal != null && GL.start && GL.goal < GL.start.kg) {
-      if (!GL.h) { UI.toast('Add your height, so the goal can be checked against it'); return; }
+      if (!GL.h) { UI.toast('Enter your height to check the goal against it'); return; }
       var floor = 18.5 * Math.pow(GL.h / 100, 2);
       if (GL.goal < floor - 0.05) { UI.toast('That is a BMI under 18.5 for your height, which the NHS links with not getting enough. The lowest goal here is ' + show(floor)); return; }
     }
@@ -3173,7 +3341,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     S.set.start = GL.start; S.set.pace = losing ? Math.min(1, GL.pace) : Math.min(0.5, GL.pace); S.set.mile = GL.mile || null; S.set.by = GL.by || null;
     refresh(); var oo = now(); S.seenMile = oo.goal ? (oo.done ? oo.miles : oo.mdone) : 0;
     if (S.set.goal && S.set.rate !== 'recent' && S.set.rate !== 'overall') S.set.rate = 'pace';
-    save(); UI.close('sh-goal'); renderAll(); UI.toast(S.set.goal ? 'Goal saved: ' + show(S.set.goal) : 'Saved');
+    save(); UI.close('sh-goal'); renderAll(); UI.toast(S.set.goal ? 'Goal saved: ' + show(S.set.goal) : 'Goal removed');
   };
 
   /* ---------- events: a date that matters, and what you are likely to weigh by then ---------- */
@@ -3183,7 +3351,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#ev-t').textContent = e ? 'Edit event' : 'New event';
     $('#ev-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="ev-n" maxlength="32" placeholder="Like Holiday, or Sam’s wedding" value="' + esc(e ? e.name : '') + '" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Event name">' +
       '<input class="ui-input" id="ev-d" type="date" min="' + addDays(today(), 1) + '" value="' + (e ? e.d : addDays(today(), 42)) + '" style="margin-top:10px" aria-label="Date">' +
-      (e ? '<button class="ui-btn plain block" type="button" id="ev-del" style="margin-top:14px;color:var(--bad)">Delete event</button>' : '') + '<div style="height:16px"></div>';
+      (e ? '<button class="ui-btn danger block" type="button" id="ev-del" style="margin-top:14px">Delete event</button>' : '') + '<div style="height:16px"></div>';
     var del = $('#ev-del'); if (del) del.onclick = function () { var i = S.events.indexOf(EV); if (i < 0) return; var gone = S.events.splice(i, 1)[0]; save(); UI.close('sh-event'); renderAll(); UI.toast(gone.name + ' deleted', { undo: function () { S.events.splice(i, 0, gone); save(); renderAll(); } }); };
     UI.sheet('sh-event');
     if (!e) setTimeout(function () { $('#ev-n').focus(); }, 380);
@@ -3191,7 +3359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#ev-save').onclick = function () {
     var n = ($('#ev-n').value || '').trim().slice(0, 32), d = $('#ev-d').value;
     if (!n) { UI.need('#ev-n'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= today()) { $('#ev-d').focus(); UI.toast('Pick a day after today'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= today()) { $('#ev-d').focus(); UI.toast('Goal date must be after today'); return; }
     if (EV) { EV.name = n; EV.d = d; } else S.events.push({ id: uid(), name: n, d: d });
     save(); UI.close('sh-event'); renderAll(); UI.toast(n + ' saved');
   };
@@ -3271,8 +3439,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var labs = '', n = 4; for (var i = 0; i <= n; i++) { var dd = addDays(d0, Math.round(span * i / n)); labs += '<text class="wt-ax" x="' + x(dd).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + (i === 0 ? 'start' : i === n ? 'end' : 'middle') + '">' + esc(nice(dd, span > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' })) + '</text>'; }
     var tr = pts.map(function (p, k) { return (k ? 'L' : 'M') + x(p.d).toFixed(1) + ' ' + y(p.t).toFixed(1); }).join(' ');
     var dots = pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg).toFixed(1) + '" r="' + (pts.length > 120 ? 1.6 : 2.4) + '" style="fill:var(--raw)"/>'; }).join('');
-    var goal = showGoal ? '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(o.goal).toFixed(1) + '" y2="' + y(o.goal).toFixed(1) + '" style="stroke:var(--mid)" stroke-width="2" stroke-dasharray="5 4"/>' : '';
-    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="Your weight over time">' + grid + goal + dots + '<path d="' + tr + '" fill="none" style="stroke:var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' + labs + '</svg>';
+    var goal = showGoal ? '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(o.goal).toFixed(1) + '" y2="' + y(o.goal).toFixed(1) + '" style="stroke:var(--mid)" stroke-width="1" stroke-dasharray="4 4"/>' : '';
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="Your weight over time">' + grid + goal + dots + '<path d="' + tr + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' + labs + '</svg>';
   }
   function niceStep(raw) { var p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-6)))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
   $$('#rng button').forEach(function (b) { b.onclick = function () { RV.days = +b.getAttribute('data-v'); $$('#rng button').forEach(function (z) { z.classList.toggle('on', z === b); }); renderReports(); }; });
@@ -3306,11 +3474,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#s-wipe').onclick = function () {
       ask({ t: 'Delete everything?', p: 'Every weigh-in, measurement and photo, your goal and your events. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
         var keep = clone(S); S.log = []; S.events = []; S.body = []; S.photos = []; S.set.goal = null; S.set.start = null; S.set.by = null; save(); renderAll();
-        UI.toast('Deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
+        UI.toast('Everything deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
       } });
     };
   }
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- bringing weights in from another app or a spreadsheet ---------- */
   var canImport = function () { return !!(host && typeof host.importRows === 'function'); };
@@ -3346,13 +3514,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     try { r = await host.importRows({ what: 'your weights', from: 'Save your weights from your scale app or a spreadsheet as a CSV, or copy the rows, with the date and the weight. Choose the file here, or paste them.', fields: FIELDS }); } catch (e) { r = null; }
     if (!r || !Array.isArray(r.rows)) return;
     var n = addRows(r.rows); save(); renderAll();
-    UI.toast(n ? plural(n, 'weigh-in') + ' brought in' : 'Nothing new to bring in');
+    UI.toast(n ? plural(n, 'weigh-in') + ' added' : 'Nothing new to add');
   }
   // weights brought in while the app was being made
   function bringIn() {
     var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0;
     lists.forEach(function (l) { n += addRows(l && l.rows); });
-    if (n) setTimeout(function () { UI.toast(plural(n, 'weigh-in') + ' brought in'); }, 600);
+    if (n) setTimeout(function () { UI.toast(plural(n, 'weigh-in') + ' added'); }, 600);
   }
 
   /* ---------- four months of example weigh-ins, only for a preview ---------- */
@@ -3471,7 +3639,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<p class="wt-note">Find the bottom of your ribs and the top of your hips. Measure around your middle halfway between them, after breathing out.</p>' +
       '<label class="lb" for="bd-f">Body fat, as a percentage</label><input enterkeyhint="done" class="ui-input" id="bd-f" inputmode="decimal" autocomplete="off" placeholder="Optional" value="' + (BD.fat ? esc(String(BD.fat)) : '') + '">' +
       '<p class="wt-note">From a body fat scale, if you have one. Use the same scale, at the same time of day.</p></div>' +
-      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="bd-go" style="height:50px">Save</button>' + (BD.had ? '<button class="ui-btn plain block" type="button" id="bd-del" style="margin-top:6px;color:var(--bad)">Delete these measurements</button>' : '') + '</div><div style="height:12px"></div>';
+      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="bd-go" style="height:50px">Save</button>' + (BD.had ? '<button class="ui-btn danger block" type="button" id="bd-del" style="margin-top:6px">Delete these measurements</button>' : '') + '</div><div style="height:12px"></div>';
     var keep = function () { var w = num($('#bd-w').value), f = num($('#bd-f').value); BD.waist = w ? (inch() ? w * 2.54 : w) : null; BD.fat = f || null; };
     var go = function (n) { keep(); var d = addDays(BD.d, n); if (d > today()) return; var e = bodyOn(d); BD = { d: d, waist: e ? e.waist : null, fat: e ? e.fat : null, had: !!e }; renderBody(); };
     $('#bd-prev').onclick = function () { go(-1); }; $('#bd-next').onclick = function () { go(1); };
@@ -3571,7 +3739,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var PA = null;
   async function addPhoto(pose, d) {
     if (!hasPhoto()) return;
-    if (!roomForPhoto()) { UI.toast('No room for more photos. Delete a few first.'); return; }
+    if (!roomForPhoto()) { UI.toast('Can’t add more photos. Delete a few first'); return; }
     var r = null; try { r = await host.photo(); } catch (e) { r = null; }
     if (!r || !r.thumb) return;
     PA = { img: r.thumb, pose: pose || PH.pose || 'front', d: d && d <= today() ? d : today() };
@@ -3603,7 +3771,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<p class="wt-pvcap">' + esc(nice(x.d, { weekday: 'long', day: 'numeric', month: 'long' })) + (w != null ? ', ' + esc(show(w)) : '') + '</p>' +
       '<div class="wt-sbody"><label class="lb">Which view</label><div class="ui-seg" id="pv-pose" style="margin-top:6px">' + POSES.map(function (p) { var on = x.pose === p[0]; return '<button type="button" data-v="' + p[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + p[1] + '</button>'; }).join('') + '</div>' +
       '<label class="lb" for="pv-d">Taken on</label><input class="ui-input" id="pv-d" type="date" max="' + today() + '" value="' + x.d + '"></div>' +
-      '<div style="padding:16px var(--side) 4px">' + (same.length ? '<button class="ui-btn gray block" type="button" id="pv-cmp">Compare with another photo</button>' : '') + '<button class="ui-btn plain block" type="button" id="pv-del" style="margin-top:6px;color:var(--bad)">Delete this photo</button></div><div style="height:12px"></div>';
+      '<div style="padding:16px var(--side) 4px">' + (same.length ? '<button class="ui-btn gray block" type="button" id="pv-cmp">Compare with another photo</button>' : '') + '<button class="ui-btn danger block" type="button" id="pv-del" style="margin-top:6px">Delete this photo</button></div><div style="height:12px"></div>';
     var redraw = function () { save(); renderPv(); renderSummary(); if (UI.top() === 'ph') renderPhotos(); };
     $$('#pv-pose button').forEach(function (b) { b.onclick = function () { x.pose = b.getAttribute('data-v'); redraw(); }; });
     $('#pv-d').addEventListener('change', function () { var d = $('#pv-d').value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today()) { x.d = d; redraw(); } });

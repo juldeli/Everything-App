@@ -72,8 +72,6 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   background: radial-gradient(120% 80% at 85% 0%, color-mix(in srgb, var(--peach) 55%, transparent) 0%, transparent 60%), linear-gradient(165deg, color-mix(in srgb, var(--accent) 16%, var(--surface)) 0%, color-mix(in srgb, var(--accent) 7%, var(--surface)) 100%); box-shadow: var(--lift); }
 .pg-hero-art { width: 150px; height: 150px; margin: -4px auto 4px; display: block; }
 .pg-hero-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
-@media (prefers-reduced-motion: no-preference) { .pg-hero-art svg { animation: pg-float 5s ease-in-out infinite; } }
-@keyframes pg-float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
 .pg-wk { text-align: center; }
 .pg-wk b { display: block; font: 800 40px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .pg-wk span { display: block; margin-top: 6px; font: 600 17px/22px var(--ui-font); }
@@ -170,8 +168,6 @@ a.pg-row { text-decoration: none; }
 .pg-bigbtn.on { background: radial-gradient(circle at 35% 30%, #ff9a7a, #e0445a); }
 .pg-bigbtn.pop { animation: pg-pop var(--m-bouncy); }
 @keyframes pg-pop { from { transform: scale(.9); } }
-@media (prefers-reduced-motion: no-preference) { .pg-bigbtn.on { animation: pg-breathe 2.4s ease-in-out infinite; } }
-@keyframes pg-breathe { 50% { box-shadow: 0 18px 36px -14px rgba(0, 0, 0, .4), inset 0 -6px 0 rgba(0, 0, 0, .08); } }
 .pg-live { text-align: center; font: 600 15px/20px var(--ui-font); color: var(--ink2); min-height: 20px; }
 .pg-live b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pg-acts { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
@@ -513,7 +509,7 @@ a.pg-row { text-decoration: none; }
     <input enterkeyhint="done" class="ui-input" id="ap-where" type="text" maxlength="60" placeholder="Hospital, GP surgery, children’s centre">
     <span class="pg-lab">Note</span>
     <input enterkeyhint="done" class="ui-input" id="ap-note" type="text" maxlength="160" placeholder="Bring your notes, a full bladder…">
-    <div id="ap-del-w" hidden><button class="ui-btn gray block" type="button" id="ap-del" style="margin-top:18px;color:var(--bad)">Delete</button></div>
+    <div id="ap-del-w" hidden><button class="ui-btn danger block" type="button" id="ap-del" style="margin-top:18px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -546,7 +542,7 @@ a.pg-row { text-decoration: none; }
 <div class="ui-sheet" id="sh-photo" hidden role="dialog" aria-label="Bump photo">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span></span><h2 id="bp-t"></h2><button class="ui-navbtn strong" type="button" id="bp-done">Done</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><img class="pg-photo" id="bp-img" alt=""><span class="pg-lab" style="margin-top:14px">How you’re feeling this week</span><textarea class="ui-input" id="bp-note" maxlength="200" rows="3" placeholder="I’m feeling… I’m loving…" style="min-height:76px;resize:none"></textarea><button class="ui-btn gray block" type="button" id="bp-del" style="margin-top:16px;color:var(--bad)">Delete photo</button><div style="height:18px"></div></div></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><img class="pg-photo" id="bp-img" alt=""><span class="pg-lab" style="margin-top:14px">How you’re feeling this week</span><textarea class="ui-input" id="bp-note" maxlength="200" rows="3" placeholder="I’m feeling… I’m loving…" style="min-height:76px;resize:none"></textarea><button class="ui-btn danger block" type="button" id="bp-del" style="margin-top:16px">Delete photo</button><div style="height:18px"></div></div></div>
 </div>
 
 <!-- where the health facts here come from (22 December 2026). The pages are named in the list below it, and our own page opens them:
@@ -668,7 +664,7 @@ a.pg-row { text-decoration: none; }
     { w: 41, t: 'Membrane sweep and induction', d: 'If labour hasn’t started by 41 weeks, you’ll be offered induction, and a membrane sweep first. It’s your choice.', ic: 'heart', c: '#d9587a' }
   ];
   // when to call, as the NHS has it on its pages about each of these (Sources)
-  var CALL = '<b>Call your midwife or maternity unit straight away if</b>you’re bleeding, your waters break, your baby is moving less than usual, you have a very bad headache, trouble with your sight or sudden swelling, tummy pain that is severe or doesn’t go away, or very itchy palms or soles. The NHS says not to wait until the next day. If you can’t reach them, call 111. In an emergency, call 999. Outside the UK, call your local emergency number.';
+  var CALL = UI.sos('<b>Call your midwife or maternity unit straight away if</b>you’re bleeding, your waters break, your baby is moving less than usual, you have a very bad headache, trouble with your sight or sudden swelling, tummy pain that is severe or doesn’t go away, or very itchy palms or soles. The NHS says not to wait until the next day. If you can’t reach them, call 111. In an emergency, call 999. Outside the UK, call your local emergency number.');
 
   /* ---------- our own drawings of fruit and veg ---------- */
   var gid = 0;
@@ -679,7 +675,7 @@ a.pg-row { text-decoration: none; }
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.due = typeof S.due === 'string' ? S.due : null; S.nick = S.nick || ''; S.units = S.units || 'metric';
+  S.due = typeof S.due === 'string' ? S.due : null; S.nick = S.nick || ''; S.units = S.units || UI.units.local('metric', 'imperial');
   ['mov', 'con', 'bumps', 'appts', 'own', 'ask', 'names'].forEach(function (k) { if (!Array.isArray(S[k])) S[k] = []; });
   S.bag = S.bag && typeof S.bag === 'object' ? S.bag : {};
   S.feel = S.feel && typeof S.feel === 'object' ? S.feel : {}; S.bp = Array.isArray(S.bp) ? S.bp : []; S.vit = S.vit && typeof S.vit === 'object' ? S.vit : {}; S.plan = S.plan && typeof S.plan === 'object' ? S.plan : {}; S.tipN = S.tipN || 0;
@@ -870,7 +866,7 @@ a.pg-row { text-decoration: none; }
     var keys = Object.keys(days).sort().reverse();
     $('#mov-s').textContent = S.mov.length ? S.mov.length + (S.mov.length === 1 ? ' time counted' : ' times counted') : '';
     $('#mov-list').innerHTML = keys.length ? '<div class="pg-list">' + keys.slice(0, 14).map(function (k) { return days[k].sort(function (a, b) { return b.s - a.s; }).map(function (m) { return '<div class="ui-swipe pg-sw" data-id="' + m.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic">' + icon('heart') + '</span><span class="m"><b>' + m.n + (m.n === 1 ? ' movement' : ' movements') + '</b><small>' + esc(dayName(m.s)) + ', ' + hm(m.s) + '</small></span><span class="v">' + (m.e ? Math.max(1, Math.round((m.e - m.s) / MIN)) + ' min' : '') + '</span></div></div>'; }).join(''); }).join('') + '</div>' : '<div class="pg-none">If you’d like to note when ' + esc(name()) + ' is active, tap Start and then tap for each kick, roll or flutter. It only counts: it can’t tell you if all is well.</div>';
-    $$('#mov-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.mov.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var m = S.mov.splice(i, 1)[0]; save(); renderMov(); UI.toast('Deleted', { undo: function () { S.mov.push(m); save(); renderMov(); } }); }); });
+    $$('#mov-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.mov.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var m = S.mov.splice(i, 1)[0]; save(); renderMov(); UI.toast('Count deleted', { undo: function () { S.mov.push(m); save(); renderMov(); } }); }); });
   }
   function paintMov() {
     var b = $('#mov-btn');
@@ -890,13 +886,13 @@ a.pg-row { text-decoration: none; }
     var list = S.con.slice().sort(function (a, b) { return b.s - a.s; });
     $('#con-clear').hidden = !list.length;
     $('#con-list').innerHTML = list.length ? '<div class="pg-list">' + list.slice(0, 40).map(function (c, i) { var prev = list[i + 1], gap = prev ? c.s - prev.s : 0; return '<div class="ui-swipe pg-sw" data-id="' + c.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic" data-dc="#e08a2f">' + icon('timer') + '</span><span class="m"><b>' + mmss(c.e - c.s) + ' long</b><small>' + hm(c.s) + (gap && gap < 2 * 36e5 ? ' · ' + mmss(gap) + ' after the last one started' : '') + '</small></span></div></div>'; }).join('') + '</div>' : '<div class="pg-none">Tap the button when a contraction starts, and again when it stops.</div>';
-    $$('#con-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.con.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var c = S.con.splice(i, 1)[0]; save(); renderCon(); UI.toast('Deleted', { undo: function () { S.con.push(c); save(); renderCon(); } }); }); });
+    $$('#con-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.con.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var c = S.con.splice(i, 1)[0]; save(); renderCon(); UI.toast('Contraction deleted', { undo: function () { S.con.push(c); save(); renderCon(); } }); }); });
     var hour = S.con.filter(function (c) { return c.s > Date.now() - 36e5; }).sort(function (a, b) { return a.s - b.s; });
     var avgLen = hour.length ? hour.reduce(function (s, c) { return s + (c.e - c.s); }, 0) / hour.length : 0;
     var gaps = []; for (var i = 1; i < hour.length; i++) gaps.push(hour[i].s - hour[i - 1].s);
     var avgGap = gaps.length ? gaps.reduce(function (s, x) { return s + x; }, 0) / gaps.length : 0;
     $('#con-figs').innerHTML = '<div class="pg-fig"><b>' + hour.length + '</b><span>in the last hour</span></div><div class="pg-fig"><b>' + (avgLen ? mmss(avgLen) : '–') + '</b><span>long, on average</span></div><div class="pg-fig"><b>' + (avgGap ? mmss(avgGap) : '–') + '</b><span>apart, on average</span></div>';
-    $('#con-call').innerHTML = '<b>When to call, says the NHS</b>Call your midwife or maternity unit when contractions are regular and come every 5 minutes or more often. Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes. If you can’t reach them, call 111. If you think the baby is coming now, call 999. This timer only counts: go by how you feel. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'; $('#con-call [data-srcs]').onclick = openSources;
+    $('#con-call').innerHTML = UI.sos('<b>When to call, says the NHS</b>Call your midwife or maternity unit when contractions are regular and come every 5 minutes or more often. Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes. If you can’t reach them, call 111. If you think the baby is coming now, call 999. This timer only counts: go by how you feel. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'); $('#con-call [data-srcs]').onclick = openSources;
   }
   function paintCon() {
     var b = $('#con-btn');
@@ -906,19 +902,14 @@ a.pg-row { text-decoration: none; }
   $('#con-btn').onclick = function () {
     if (!CN) { CN = { s: Date.now() }; paintCon(); return; }
     var c = { id: uid(), s: CN.s, e: Date.now() }; CN = null;
-    if (c.e - c.s >= 5000) { S.con.push(c); save(); UI.toast(mmss(c.e - c.s) + ' long', { undo: function () { S.con = S.con.filter(function (x) { return x !== c; }); save(); renderCon(); } }); }
+    if (c.e - c.s >= 5000) { S.con.push(c); save(); UI.toast('Contraction saved: ' + mmss(c.e - c.s), { undo: function () { S.con = S.con.filter(function (x) { return x !== c; }); save(); renderCon(); } }); }
     renderCon();
   };
-  $('#con-clear').onclick = function () { var was = S.con.slice(); S.con = []; save(); renderCon(); UI.toast('Cleared', { undo: function () { S.con = was; save(); renderCon(); } }); };
+  $('#con-clear').onclick = function () { var was = S.con.slice(); S.con = []; save(); renderCon(); UI.toast('Contractions cleared', { undo: function () { S.con = was; save(); renderCon(); } }); };
 
   /* bump photos */
-  function bumpSvg(b) {
-    var bx = 72 + 16 * b, f = function (n) { return String(Math.round(n * 10) / 10); };
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e8de"/><stop offset="1" stop-color="#e8d4c5"/></linearGradient></defs>' +
-      '<rect width="120" height="160" fill="url(#w)"/><rect x="86" y="12" width="24" height="40" rx="3" fill="#fbf4ee" opacity=".85"/><rect y="138" width="120" height="22" fill="#dcc3b1"/><ellipse cx="58" cy="151" rx="16" ry="2.5" fill="#000" opacity=".08"/>' +
-      '<path d="M57 35C53 37 51 44 51 52C50 62 50 74 52 84C53 90 48 94 49 102C50 112 53 120 52 132L52 150L64 151L63 148L61 132C61 122 62 112 63 104C' + f(bx) + ' 102 ' + f(bx + 3) + ' 80 ' + f(bx - 5) + ' 70C' + f(bx - 9) + ' 66 68 66 68 62C69 56 66 52 64 48C63 44 62 40 61 35Z" fill="#c77d68"/>' +
-      '<path d="M56 43C55 52 56 60 58 66C' + f(bx - 12) + ' 72 ' + f(bx - 7) + ' 78 ' + f(bx - 6) + ' 84" stroke="#a9604e" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="60" cy="25" r="10" fill="#6f4f48"/><circle cx="50" cy="21" r="5" fill="#4a3330"/><path d="M51 21c2-8 14-10 18-2 1 3 0 5-2 6-3-4-9-5-16-4z" fill="#4a3330"/></svg>';
+  function bumpSvg() { // where a photo goes: Phosphor's image sign
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><rect width="120" height="160" fill="#f4e8de"/><g transform="translate(38 58) scale(.171875)" fill="#c9a58f"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM156,88a12,12,0,1,1-12,12A12,12,0,0,1,156,88Zm60,112H40V160.69l46.34-46.35a8,8,0,0,1,11.32,0h0L165,181.66a8,8,0,0,0,11.32-11.32l-17.66-17.65L173,138.34a8,8,0,0,1,11.31,0L216,170.07V200Z"/></g></svg>';
   }
   function bumpUrl(b) { return 'data:image/svg+xml;base64,' + btoa(bumpSvg(b)); }
   var BTIPS = [['sun', 'Same spot, same light', 'Near a window in daylight works well.'], ['person', 'Stand side on', 'Arms down or a hand under the bump, so its shape shows.'], ['shirt', 'Same top each time', 'Something fitted shows the shape best.'], ['calendar', 'Same day each week', 'So the weeks line up when you look back.']];
@@ -927,7 +918,7 @@ a.pg-row { text-decoration: none; }
     var thisWeek = wk && S.bumps.some(function (b) { return b.wk === wk; }), lab = function (b) { return b.wk ? 'Week ' + b.wk : dayName(b.t); };
     var h = '';
     if (!list.length) {
-      h += '<div class="pg-bempty"><img src="' + bumpUrl(.55) + '" alt=""><div><b>Watch your bump grow</b><small>One photo a week, kept on this phone. Side by side, the change is amazing.</small>' + (has ? '<button class="ui-btn" type="button" id="bump-add">' + icon('camera') + (wk ? 'Week ' + wk + '’s photo' : 'Take the first one') + '</button>' : '<small style="margin-top:10px">Photos work inside Everything.</small>') + '</div></div>';
+      h += '<div class="pg-bempty"><img src="' + bumpUrl(.55) + '" alt=""><div><b>Watch your bump grow</b><small>One photo a week, kept on this phone. Compare any two side by side.</small>' + (has ? '<button class="ui-btn" type="button" id="bump-add">' + icon('camera') + (wk ? 'Week ' + wk + '’s photo' : 'Take the first one') + '</button>' : '<small style="margin-top:10px">Photos work inside Everything.</small>') + '</div></div>';
     } else {
       if (list.length > 1) {
         var first = list[list.length - 1], last = list[0], gap = first.wk && last.wk ? last.wk - first.wk : Math.round((last.t - first.t) / (7 * DAY));
@@ -945,7 +936,7 @@ a.pg-row { text-decoration: none; }
       var b = { id: uid(), t: Date.now(), wk: wk, img: p.thumb };
       var was = S.bumps.filter(function (x) { return wk && x.wk === wk; })[0];
       S.bumps = S.bumps.filter(function (x) { return !(wk && x.wk === wk); }); S.bumps.push(b); if (S.bumps.length > 45) S.bumps.shift(); save(); renderBump();
-      UI.toast(was ? 'Week ' + wk + '’s photo replaced' : wk ? 'Week ' + wk + ' saved' : 'Saved', was ? { undo: function () { S.bumps = S.bumps.filter(function (x) { return x !== b; }); S.bumps.push(was); save(); renderBump(); } } : undefined);
+      UI.toast(was ? 'Week ' + wk + ' photo updated' : wk ? 'Week ' + wk + ' photo saved' : 'Photo saved', was ? { undo: function () { S.bumps = S.bumps.filter(function (x) { return x !== b; }); S.bumps.push(was); save(); renderBump(); } } : undefined);
     };
     $$('#bump-grid [data-b]').forEach(function (x) { x.onclick = function () { var b = S.bumps.filter(function (y) { return y.id === x.getAttribute('data-b'); })[0]; if (!b) return; $('#bp-t').textContent = b.wk ? 'Week ' + b.wk : dayName(b.t); $('#bp-img').src = b.img; BPN = b; $('#bp-note').value = b.note || ''; $('#bp-del').onclick = function () { S.bumps = S.bumps.filter(function (y) { return y !== b; }); save(); UI.close('sh-photo'); renderBump(); UI.toast('Photo deleted', { undo: function () { S.bumps.push(b); save(); renderBump(); } }); }; UI.sheet('sh-photo'); }; });
   }
@@ -962,7 +953,7 @@ a.pg-row { text-decoration: none; }
     $$('#appt [data-a]').forEach(function (x) { x.onclick = function () { openAppt(S.appts.filter(function (a) { return a.id === x.getAttribute('data-a'); })[0]); }; });
     $$('#appt .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { delAppt(w.getAttribute('data-id')); }); });
   }
-  function delAppt(id) { var i = S.appts.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var a = S.appts.splice(i, 1)[0]; save(); renderAppt(); if (UI.top() === 'home') renderHome(); UI.toast('Deleted', { undo: function () { S.appts.push(a); save(); renderAppt(); renderHome(); } }); }
+  function delAppt(id) { var i = S.appts.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var a = S.appts.splice(i, 1)[0]; save(); renderAppt(); if (UI.top() === 'home') renderHome(); UI.toast('Appointment deleted', { undo: function () { S.appts.push(a); save(); renderAppt(); renderHome(); } }); }
   function openAppt(a) {
     AP = a || null;
     var t = a ? new Date(a.t) : new Date(Date.now() + DAY);
@@ -982,7 +973,7 @@ a.pg-row { text-decoration: none; }
     var p = tm.split(':'), t = parse(d); t.setHours(+p[0], +p[1], 0, 0);
     var o = { what: what.slice(0, 60), where: $('#ap-where').value.trim().slice(0, 60), note: $('#ap-note').value.trim().slice(0, 160), t: t.getTime() };
     if (AP) Object.assign(AP, o); else S.appts.push(Object.assign({ id: uid() }, o));
-    save(); UI.close('sh-appt'); renderAppt(); renderHome(); UI.toast(AP ? 'Saved' : 'Added for ' + dayName(o.t));
+    save(); UI.close('sh-appt'); renderAppt(); renderHome(); UI.toast(AP ? 'Appointment updated' : 'Appointment added for ' + dayName(o.t));
   };
   $('#ap-del').onclick = function () { var id = AP && AP.id; UI.close('sh-appt'); if (id) delAppt(id); };
 
@@ -1004,7 +995,7 @@ a.pg-row { text-decoration: none; }
     $('#bag-list').innerHTML = html;
     $$('#bag-list [data-k]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); S.bag[k] = !S.bag[k]; save(); renderBag(); }; });
     $$('#bag-list [data-o]').forEach(function (b) { b.onclick = function () { var o = S.own.filter(function (x) { return x.id === b.getAttribute('data-o'); })[0]; if (o) { o.done = !o.done; save(); renderBag(); } }; });
-    $$('#bag-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.own.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var o = S.own.splice(i, 1)[0]; save(); renderBag(); UI.toast('Deleted', { undo: function () { S.own.splice(i, 0, o); save(); renderBag(); } }); }); });
+    $$('#bag-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.own.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var o = S.own.splice(i, 1)[0]; save(); renderBag(); UI.toast('Item deleted', { undo: function () { S.own.splice(i, 0, o); save(); renderBag(); } }); }); });
     var add = function () { var v = $('#bag-in').value.trim(); if (!v) { UI.need('#bag-in', 'Type something to pack'); return; } S.own.push({ id: uid(), name: v.slice(0, 60), done: false }); save(); renderBag(); var i = $('#bag-in'); if (i) i.focus(); };
     $('#bag-go').onclick = add; $('#bag-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
   }
@@ -1012,9 +1003,9 @@ a.pg-row { text-decoration: none; }
   /* questions for the midwife */
   function renderAsk() {
     var list = S.ask.slice().sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
-    $('#ask-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (q) { return '<div class="ui-swipe pg-sw" data-id="' + q.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row' + (q.done ? ' done' : '') + '" type="button" data-q="' + q.id + '"><span class="pg-check' + (q.done ? ' on' : '') + '">' + icon('check') + '</span><span class="m"><b>' + esc(q.text) + '</b></span></button></div>'; }).join('') + '</div>' : '<div class="pg-none">No questions yet.</div>';
+    $('#ask-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (q) { return '<div class="ui-swipe pg-sw" data-id="' + q.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row' + (q.done ? ' done' : '') + '" type="button" data-q="' + q.id + '"><span class="pg-check' + (q.done ? ' on' : '') + '">' + icon('check') + '</span><span class="m"><b>' + esc(q.text) + '</b></span></button></div>'; }).join('') + '</div>' : '<div class="pg-none">No questions yet. Write one down for your next appointment.</div>';
     $$('#ask-list [data-q]').forEach(function (b) { b.onclick = function () { var q = S.ask.filter(function (x) { return x.id === b.getAttribute('data-q'); })[0]; if (q) { q.done = !q.done; save(); renderAsk(); } }; });
-    $$('#ask-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.ask.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var q = S.ask.splice(i, 1)[0]; save(); renderAsk(); UI.toast('Deleted', { undo: function () { S.ask.splice(i, 0, q); save(); renderAsk(); } }); }); });
+    $$('#ask-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.ask.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var q = S.ask.splice(i, 1)[0]; save(); renderAsk(); UI.toast('Question deleted', { undo: function () { S.ask.splice(i, 0, q); save(); renderAsk(); } }); }); });
     // questions people often take to their midwife, one tap to add (the screen never ends on a short list and a blank)
     var have = S.ask.map(function (q) { return q.text.toLowerCase(); }), ideas = ASK_IDEAS.filter(function (t) { return have.indexOf(t.toLowerCase()) < 0; }).slice(0, 6);
     $('#ask-ideas').innerHTML = ideas.length ? '<div class="ui-section-head" style="padding:22px var(--side) 8px"><h3 class="ui-headline">Often asked</h3></div><div class="pg-list">' + ideas.map(function (t, i) { return '<button class="pg-row pg-idea" type="button" data-idea="' + i + '"><span class="m"><b>' + esc(t) + '</b></span><span class="pg-plus">' + icon('add') + '</span></button>'; }).join('') + '</div>' : '';
@@ -1029,7 +1020,7 @@ a.pg-row { text-decoration: none; }
   function renderNames() {
     $$('#nm-filter [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === NF); b.onclick = function () { NF = b.getAttribute('data-v'); renderNames(); }; });
     var list = S.names.filter(function (n) { return NF === 'all' || (NF === 'fav' ? n.fav : n.g === NF || n.g === 'either'); }).sort(function (a, b) { return (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name); });
-    $('#nm-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (n) { return '<div class="ui-swipe pg-sw" data-id="' + n.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="m"><b>' + esc(n.name) + '<span class="pg-gtag">' + (n.g === 'girl' ? 'Girl' : n.g === 'boy' ? 'Boy' : 'Either') + '</span></b></span><button class="pg-star' + (n.fav ? ' on' : '') + '" type="button" data-f="' + n.id + '" aria-label="' + (n.fav ? 'Unfavourite ' : 'Favourite ') + esc(n.name) + '">' + icon(n.fav ? 'starfill' : 'star') + '</button></div></div>'; }).join('') + '</div>' : '<div class="pg-none">' + (S.names.length ? 'None here yet.' : 'Names you both like go here. Tap + to add one.') + '</div>';
+    $('#nm-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (n) { return '<div class="ui-swipe pg-sw" data-id="' + n.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="m"><b>' + esc(n.name) + '<span class="pg-gtag">' + (n.g === 'girl' ? 'Girl' : n.g === 'boy' ? 'Boy' : 'Either') + '</span></b></span><button class="pg-star' + (n.fav ? ' on' : '') + '" type="button" data-f="' + n.id + '" aria-label="' + (n.fav ? 'Unfavourite ' : 'Favourite ') + esc(n.name) + '">' + icon(n.fav ? 'starfill' : 'star') + '</button></div></div>'; }).join('') + '</div>' : '<div class="pg-none">' + (S.names.length ? 'No names here yet. Tap + to add one.' : 'Names you both like go here. Tap + to add one.') + '</div>';
     $$('#nm-list [data-f]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var n = S.names.filter(function (x) { return x.id === b.getAttribute('data-f'); })[0]; if (n) { n.fav = !n.fav; save(); renderNames(); } }; });
     $$('#nm-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.names.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var n = S.names.splice(i, 1)[0]; save(); renderNames(); UI.toast(n.name + ' deleted', { undo: function () { S.names.push(n); save(); renderNames(); } }); }); });
     // names to try, for the filter chosen, one tap to add
@@ -1065,7 +1056,7 @@ a.pg-row { text-decoration: none; }
     if (has('vomit')) a.push(['', '<b>If you can’t keep food or drink down,</b> the NHS says to tell your midwife or doctor as soon as you can.']);
     if (has('low')) a.push(['calm', '<b>Feeling low?</b> If you’re worried about how you feel, talk to your midwife or GP. There is help.']);
     if (!a.length && sel.length) a.push(['calm', '<b>Noted.</b> If anything worries you, ask your midwife.']);
-    return a.map(function (x) { return '<div class="pg-adv ' + x[0] + '">' + x[1] + '</div>'; }).join('');
+    return a.map(function (x) { return '<div class="pg-adv ' + x[0] + '">' + UI.sos(x[1]) + '</div>'; }).join('');
   }
   // the NHS's two lines for pregnancy, said as theirs, and nothing said about a reading under them: a log can't tell anyone they are fine
   function bpSay(sv, dv) { return sv >= 160 || dv >= 110 ? ['', '<b>The NHS counts 160/110 or more as severe high blood pressure in pregnancy, which needs treatment.</b> Call your maternity unit now, or 111 if you can’t reach them.'] : sv >= 140 || dv >= 90 ? ['', '<b>The NHS counts 140/90 or more as high blood pressure in pregnancy.</b> Tell your midwife or maternity unit today.'] : null; }
@@ -1089,13 +1080,13 @@ a.pg-row { text-decoration: none; }
     var keepNote = function () { var n = $('#hl-note'); var cur = S.feel[day] || { s: [], note: '' }; cur.note = n.value.trim().slice(0, 120); if (cur.s.length || cur.note) S.feel[day] = cur; else delete S.feel[day]; save(); };
     $$('#hl-sym [data-s]').forEach(function (b) { b.onclick = function () { var cur = S.feel[day] || { s: [], note: '' }, k = b.getAttribute('data-s'), i = cur.s.indexOf(k); if (i >= 0) cur.s.splice(i, 1); else cur.s.push(k); cur.note = $('#hl-note').value.trim().slice(0, 120); if (cur.s.length || cur.note) S.feel[day] = cur; else delete S.feel[day]; save(); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('#hl-adv').innerHTML = advice(cur.s); }; });
     $('#hl-note').addEventListener('change', keepNote);
-    $$('#hl-vit [data-v]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-v'), cur = S.vit[day] || [], i = cur.indexOf(k); if (i >= 0) cur.splice(i, 1); else cur.push(k); if (cur.length) S.vit[day] = cur; else delete S.vit[day]; save(); renderHealth(); if (i < 0) UI.toast(symVit(k) + ' ticked off for today'); }; });
+    $$('#hl-vit [data-v]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-v'), cur = S.vit[day] || [], i = cur.indexOf(k); if (i >= 0) cur.splice(i, 1); else cur.push(k); if (cur.length) S.vit[day] = cur; else delete S.vit[day]; save(); renderHealth(); if (i < 0) UI.toast(symVit(k) + ' taken today'); }; });
     $('#bp-go').onclick = function () {
       var sv = parseInt($('#bp-s').value, 10), dv = parseInt($('#bp-d').value, 10);
       if (!(sv >= 60 && sv <= 250)) { UI.need('#bp-s', 'Put in the top number, like 120.'); return; }
       if (!(dv >= 30 && dv <= 160) || dv >= sv) { UI.need('#bp-d', 'Put in the bottom number, like 80.'); return; }
       S.bp.push({ id: uid(), t: Date.now(), s: sv, d: dv }); save(); renderHealth();
-      var w = bpSay(sv, dv); if (w) { $('#bp-adv').innerHTML = '<div class="pg-adv">' + w[1] + '</div>'; UI.toast(sv + '/' + dv + ': call your midwife or maternity unit', { ms: 9000 }); } else UI.toast(sv + '/' + dv + ' saved');
+      var w = bpSay(sv, dv); if (w) { $('#bp-adv').innerHTML = '<div class="pg-adv">' + UI.sos(w[1]) + '</div>'; UI.toast(sv + '/' + dv + ': call your midwife or maternity unit', { ms: 9000 }); } else UI.toast(sv + '/' + dv + ' saved');
     };
     $$('#health-body [data-bp]').forEach(function (w) { UI.swipeRow(w, function () { var i = S.bp.findIndex(function (x) { return x.id === w.getAttribute('data-bp'); }); if (i < 0) return; var r = S.bp.splice(i, 1)[0]; save(); renderHealth(); UI.toast('Reading deleted', { undo: function () { S.bp.splice(i, 0, r); save(); renderHealth(); } }); }); });
   }
@@ -1133,8 +1124,8 @@ a.pg-row { text-decoration: none; }
     $$('#plan-body [data-tk]').forEach(function (i) { S.plan[i.getAttribute('data-tk')] = i.value.trim(); }); save();
     var lines = ['My birth plan' + (S.due ? ' (due ' + longDay(S.due) + ')' : '')];
     PLAN.forEach(function (x) { var v = planVal(x); if (x.o && v.length) lines.push(x.t + ': ' + v.map(function (k) { return (x.o.filter(function (o) { return o[0] === k; })[0] || ['', k])[1]; }).join(', ')); else if (!x.o && v.trim()) lines.push(x.t + ': ' + v.trim()); });
-    if (lines.length < 2) { UI.toast('Pick a few things first'); return; }
-    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('Copied. Paste it into a message or your notes'); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
+    if (lines.length < 2) { UI.toast('Select at least one thing to include'); return; }
+    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('Copied. Paste it into a message or your notes'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
 
   /* a bump photo's note */
@@ -1155,7 +1146,7 @@ a.pg-row { text-decoration: none; }
   $('#du-save').onclick = function () { var r = dueFrom(); if (!r) { UI.need('#d-date', 'Pick a date'); return; } if (r.bad) { UI.need('#d-date', r.bad); return; } S.due = r.due; S.over = null; save(); UI.close('sh-due'); renderSet(); renderHome(); UI.toast('Due ' + longDay(S.due)); };
   $('#s-nick').onclick = function () { $('#nk-in').value = S.nick; $('#nk-pre').innerHTML = ['Bean', 'Peanut', 'Bump', 'Little one', 'Sprout'].map(function (p) { return '<button class="ui-chip" type="button" data-n="' + p + '">' + p + '</button>'; }).join(''); $$('#nk-pre [data-n]').forEach(function (b) { b.onclick = function () { $('#nk-in').value = b.getAttribute('data-n'); }; }); UI.sheet('sh-nick'); };
   $('#nk-cancel').onclick = function () { UI.close('sh-nick'); };
-  $('#nk-save').onclick = function () { S.nick = $('#nk-in').value.trim().slice(0, 20); save(); UI.close('sh-nick'); renderSet(); renderHome(); UI.toast(S.nick ? 'Hello, ' + S.nick : 'Saved'); };
+  $('#nk-save').onclick = function () { S.nick = $('#nk-in').value.trim().slice(0, 20); save(); UI.close('sh-nick'); renderSet(); renderHome(); {} };
   $('#s-copy').onclick = function () {
     var I = info(), out = ['Pregnancy' + (S.due ? ', due ' + longDay(S.due) : '') + (I ? ' (' + weekText(I) + ' today)' : ''), ''];
     if (S.appts.length) { out.push('Appointments'); S.appts.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (a) { out.push(dayName(a.t) + ' ' + hm(a.t) + '  ' + a.what + (a.where ? ', ' + a.where : '') + (a.note ? ' (' + a.note + ')' : '')); }); out.push(''); }
@@ -1163,7 +1154,7 @@ a.pg-row { text-decoration: none; }
     if (S.ask.length) { out.push('Questions for my midwife'); S.ask.forEach(function (q) { out.push((q.done ? '[x] ' : '[ ] ') + q.text); }); out.push(''); }
     if (S.names.length) { out.push('Names'); out.push(S.names.map(function (n) { return n.name + (n.fav ? ' *' : ''); }).join(', ')); }
     var text = out.join('\n');
-    try { navigator.clipboard.writeText(text).then(function () { UI.toast('Copied'); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
+    try { navigator.clipboard.writeText(text).then(function () { UI.toast('Copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#s-wipe').onclick = function () { var was = JSON.parse(JSON.stringify(S)); S = { due: null, nick: '', units: S.units, mov: [], con: [], bumps: [], appts: [], own: [], ask: [], names: [], bag: {}, feel: {}, bp: [], vit: {}, plan: {}, tipN: 0, over: null }; save(); renderSet(); renderHome(); UI.toast('Everything deleted', { undo: function () { S = was; save(); renderSet(); renderHome(); } }); };
 

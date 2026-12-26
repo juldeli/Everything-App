@@ -914,7 +914,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   S.routines = Array.isArray(S.routines) ? S.routines.filter(function (r) { return r && Array.isArray(r.ex); }) : [];
   S.custom = S.custom && typeof S.custom === 'object' ? S.custom : {};
   S.body = Array.isArray(S.body) ? S.body : [];
-  S.set = Object.assign({ unit: 'kg', dist: 'km', rest: 90, sound: true, goal: 3, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], len: 'cm', eq: ['bb', 'db', 'm', 'c', 'kb', 'bw'] }, S.set || {});
+  S.set = Object.assign({ unit: UI.units.local('kg', 'lb'), dist: UI.units.local('km', 'mi', 'mi'), rest: 90, sound: true, goal: 3, bar: UI.units.local(20, 45), plates: UI.units.local([25, 20, 15, 10, 5, 2.5, 1.25], [45, 35, 25, 10, 5, 2.5]), len: UI.units.local('cm', 'in'), eq: ['bb', 'db', 'm', 'c', 'kb', 'bw'] }, S.set || {});
   S.meas = Array.isArray(S.meas) ? S.meas.filter(function (m) { return m && m.d; }) : [];
   S.won = S.won && typeof S.won === 'object' ? S.won : {};
   S.active = S.active && typeof S.active === 'object' && Array.isArray(S.active.ex) ? S.active : null;
@@ -991,8 +991,8 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     history: '<svg class="art" viewBox="0 0 128 100" aria-hidden="true">' + UI.obj3('calendar', 128, 100, 1) + '</svg>',
     trophy: '<svg class="wo-trophy" viewBox="0 0 160 150" aria-hidden="true">' + UI.obj3('trophy', 160, 150, .85) + '</svg>'
   };
-  // plate colours: the usual competition colours, our own drawing
-  var PLATE = { 25: ['#d8383a', 64, 15], 20: ['#2e6ad1', 64, 13], 15: ['#f0be26', 64, 11], 10: ['#2f9e52', 64, 9], 5: ['#f3f3f3', 46, 7], 2.5: ['#d8383a', 36, 6], 1.25: ['#b9bdc6', 30, 5], 45: ['#2e6ad1', 64, 14], 35: ['#f0be26', 64, 12], 0.5: ['#b9bdc6', 24, 4] };
+  // colours and sizes of competition discs (weightlifting's own rules: 10 kg and more are one height, only the width changes)
+  var PLATE = { 25: ['#d8383a', 64, 15], 20: ['#2e6ad1', 64, 13], 15: ['#f0be26', 64, 11], 10: ['#2f9e52', 64, 9], 5: ['#f3f3f3', 33, 7], 2.5: ['#d8383a', 30, 6], 1.25: ['#b9bdc6', 24, 5], 45: ['#2e6ad1', 64, 14], 35: ['#f0be26', 64, 12], 0.5: ['#f3f3f3', 19, 4] };
   function plateArt(list) {
     var s = '<svg class="wo-plates" viewBox="0 0 320 80" aria-hidden="true"><rect x="8" y="37" width="150" height="6" rx="3" style="fill:var(--fill2)"/><rect x="150" y="35" width="166" height="10" rx="4" style="fill:var(--ink3)"/><rect x="146" y="26" width="10" height="28" rx="3" style="fill:var(--ink2)"/>';
     var x = 160;
@@ -1140,7 +1140,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     menu(r.name, [
       { i: 'play', t: 'Start routine', on: function () { startWorkout({ routine: r }); } },
       { i: 'edit', t: 'Edit routine', on: function () { editRoutine(r); } },
-      { i: 'copy', t: 'Duplicate', on: function () { var c = clone(r); c.id = uid(); c.name = (r.name + ' copy').slice(0, 40); S.routines.splice(S.routines.indexOf(r) + 1, 0, c); save(); renderHome(); UI.toast('Duplicated'); } },
+      { i: 'copy', t: 'Duplicate', on: function () { var c = clone(r); c.id = uid(); c.name = (r.name + ' copy').slice(0, 40); S.routines.splice(S.routines.indexOf(r) + 1, 0, c); save(); renderHome(); UI.toast('Routine duplicated'); } },
       { i: 'delete', t: 'Delete routine', danger: true, on: function () { var at = S.routines.indexOf(r); S.routines.splice(at, 1); save(); renderHome(); UI.toast('Routine deleted', { undo: function () { S.routines.splice(at, 0, r); save(); renderHome(); } }); } }
     ]);
   }
@@ -1174,7 +1174,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       }).join('') + '</div>';
     }).join('');
     var planAt = function (v) { var p = v.split(':'); return EXPLORE[+p[0]].items[+p[1]]; };
-    $$('#xp-list [data-xsave]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xsave')); S.routines.push(fromPlan(p)); save(); renderHome(); b.textContent = 'Saved'; b.disabled = true; UI.toast(p.n + ' is in your routines'); }; });
+    $$('#xp-list [data-xsave]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xsave')); S.routines.push(fromPlan(p)); save(); renderHome(); b.textContent = 'Saved'; b.disabled = true; UI.toast(p.n + ' added to your routines'); }; });
     $$('#xp-list [data-xgo]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xgo')); startWorkout({ routine: fromPlan(p), plan: true }); }; });
     UI.push('xp');
   }
@@ -1244,7 +1244,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function warmups(it) {
     var first = it.sets.filter(function (s) { return s.t !== 'w'; })[0], top = first && (first.kg || (first._ph && first._ph.kg));
     if (!top) { var p = lastWith(it.e, S.active && S.active.id); if (p) { var w = p.it.sets.filter(function (s) { return s.t !== 'w' && s.kg > 0; })[0]; top = w && w.kg; } }
-    if (!top) { UI.toast('Type the weight of your first set, then add warm-ups'); return; }
+    if (!top) { UI.toast('Enter the weight of your first set, then add warm-ups'); return; }
     var bar = S.set.unit === 'lb' ? S.set.bar / LB : S.set.bar, step = S.set.unit === 'lb' ? 5 / LB : 2.5;
     var round = function (v) { return Math.max(exOf(it.e).eq === 'bb' ? bar : step, Math.round(v / step) * step); };
     var ws = [[0.4, 8], [0.6, 5], [0.8, 3]].map(function (p) { return { t: 'w', kg: round(top * p[0]), reps: p[1] }; }).filter(function (s, k, a) { return s.kg < top && (k === 0 || s.kg > a[k - 1].kg); });
@@ -1286,7 +1286,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     if (!A.ex.length) setTimeout(function () { addToLive(); }, 380);
   }
   function editWorkout(w) {
-    if (S.active && !S.active.edit) { UI.toast('Finish the workout that\'s going first'); return; }
+    if (S.active && !S.active.edit) { UI.toast('Finish your current workout first'); return; }
     var A = clone(w); A.edit = true; A.rest = null;
     A.ex.forEach(function (it) { it.sets.forEach(function (s) { s.done = true; }); });
     S.active = A; save(); openLive();
@@ -1428,7 +1428,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
         var best = { kg: r.kg, rm: r.rm, vol: r.vol, reps: r.reps, sec: r.sec, km: r.km };
         A.ex.forEach(function (o, oi) { if (o.e !== it.e) return; o.sets.forEach(function (q, qj) { if ((oi === p.i && qj === p.j) || !q.done || q.t === 'w') return; if (x.k === 'w' && q.kg > 0 && q.reps > 0) { best.kg = Math.max(best.kg, q.kg); best.rm = Math.max(best.rm, e1rm(q.kg, q.reps)); best.vol = Math.max(best.vol, q.kg * q.reps); } best.reps = Math.max(best.reps, q.reps || 0); best.sec = Math.max(best.sec, q.sec || 0); best.km = Math.max(best.km, q.km || 0); }); });
         var pr = beats(x, s, best);
-        if (pr.length) { s.pr = pr; UI.toast('New record · ' + PRNAME[pr[0]] + ' ' + prValue(x, pr[0], s)); }
+        if (pr.length) { s.pr = pr; UI.toast('You set a personal record: ' + PRNAME[pr[0]].toLowerCase() + ' ' + prValue(x, pr[0], s)); }
       }
     }
     save(); renderRow(p, true); moveOn(); liveStats();
@@ -1496,7 +1496,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
   setInterval(function () {
     var A = S.active; if (!A) return;
-    if (A.rest && A.rest.end <= Date.now()) { A.rest = null; save(); ding(); if (liveOpen) { var bar = $('#lv-rest'); bar.classList.add('ding'); setTimeout(function () { bar.classList.remove('ding'); }, 800); } UI.toast('Rest is over. Next set.'); restUI(); }
+    if (A.rest && A.rest.end <= Date.now()) { A.rest = null; save(); ding(); if (liveOpen) { var bar = $('#lv-rest'); bar.classList.add('ding'); setTimeout(function () { bar.classList.remove('ding'); }, 800); } UI.toast('Rest is over. Start your next set'); restUI(); }
     if (liveOpen) { var d = $('#lv-dur'); if (d && !A.edit) d.textContent = tfmt((Date.now() - A.start) / 1000); if (A.rest) restUI(); }
     else tickMini();
   }, 500);
@@ -1576,7 +1576,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       (prs.length ? '<div class="wo-h"><h2>' + plural(prs.length, 'record') + '</h2></div><div class="wo-card wo-prlist" style="margin-top:0">' + prs.slice(0, 6).map(function (p) { return '<div class="wo-prrow"><span class="ic">' + icon('medal') + '</span><span><b>' + esc(p.x.name) + '</b><small>' + esc(PRNAME[p.k]) + ' · ' + esc(prValue(p.x, p.k, p.s)) + '</small></span></div>'; }).join('') + '</div>' : '') +
       (cmp ? '<div class="wo-cmp">' + cmp + '</div>' : '') +
       (function () { var heat = {}; w.ex.forEach(function (it) { var x = exOf(it.e); x.p.forEach(function (m) { heat[m] = 1; }); x.s.forEach(function (m) { if (!heat[m]) heat[m] = .4; }); }); return Object.keys(heat).length ? '<div class="wo-h"><h2>Muscles worked</h2></div>' + mapsFor(heat) : ''; })() +
-      newBadges().map(function (b) { return '<div class="wo-newbadge">' + badgeArt(b) + '<span><b>New badge: ' + esc(b.title) + '</b><small>' + esc(b.sub) + '</small></span></div>'; }).join('') +
+      newBadges().map(function (b) { return '<div class="wo-newbadge">' + badgeArt(b) + '<span><b>You earned a badge: ' + esc(b.title) + '</b><small>' + esc(b.sub) + '</small></span></div>'; }).join('') +
       '<div class="wo-sactions"><button class="ui-btn block" type="button" id="done-ok">Done</button>' + (!w.rid && !S.routines.some(function (r) { return r.name === w.name; }) ? '<button class="ui-btn gray block" type="button" id="done-rt">Save as a routine</button>' : '') + '</div>';
     $('#done-ok').onclick = function () { UI.close('sh-done'); };
     var dr = $('#done-rt'); if (dr) dr.onclick = function () { saveAsRoutine(w); UI.close('sh-done'); };
@@ -1584,7 +1584,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
   function saveAsRoutine(w) {
     var r = { id: uid(), name: w.name, ex: w.ex.map(function (it) { return { e: it.e, rest: it.rest, sets: it.sets.map(function (s) { return { t: s.t, kg: s.kg, reps: s.reps, sec: s.sec, km: s.km }; }) }; }) };
-    S.routines.push(r); save(); renderHome(); UI.toast(r.name + ' is in your routines');
+    S.routines.push(r); save(); renderHome(); UI.toast(r.name + ' added to your routines');
   }
 
   /* ---------- picking exercises ---------- */
@@ -1625,7 +1625,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       var rec = recentIds(6).map(exOf);
       if (rec.length) h += '<div class="wo-letter">Recent</div>' + listRows(rec, PK.sel, 'pick') + '<div class="wo-letter">All exercises</div>';
     }
-    h += xs.length ? listRows(xs, PK.sel, 'pick') : '<div class="wo-empty"><h3>No exercise called that</h3><p>Make it yourself. It takes a few seconds.</p><button class="ui-btn" type="button" id="add-make">Create "' + esc(PK.q.slice(0, 30)) + '"</button></div>';
+    h += xs.length ? listRows(xs, PK.sel, 'pick') : '<div class="wo-empty"><h3>No results for “' + esc(PK.q.slice(0, 30)) + '”</h3><p>Check the spelling, or make it yourself.</p><button class="ui-btn" type="button" id="add-make">Create "' + esc(PK.q.slice(0, 30)) + '"</button></div>';
     $('#add-list').innerHTML = h;
     $$('#add-list [data-ex]').forEach(function (b) {
       b.onclick = function () {
@@ -1657,12 +1657,12 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     renderNX(); UI.sheet('sh-newex');
   }
   function renderNX() {
-    var opt = function (list, cur, attr) { return '<div class="ui-chips" style="margin-top:8px">' + list.map(function (o) { return '<button class="ui-chip' + (o[0] === cur || (Array.isArray(cur) && cur.indexOf(o[0]) >= 0) ? ' on' : '') + '" type="button" data-' + attr + '="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
+    var opt = function (list, cur, attr, name) { return '<div class="ui-chips"' + (name ? ' data-list="' + name + '"' + (attr === 'nxs' ? ' data-many' : '') : '') + ' style="margin-top:8px">' + list.map(function (o) { return '<button class="ui-chip' + (o[0] === cur || (Array.isArray(cur) && cur.indexOf(o[0]) >= 0) ? ' on' : '') + '" type="button" data-' + attr + '="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
     $('#nx-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="nx-name" maxlength="40" placeholder="Name, like Cable Fly (Low to High)" value="' + esc(NX.name) + '" autocomplete="off" style="height:50px;font:600 18px/24px var(--ui-font)">' +
-      '<label class="lb">Equipment</label>' + opt(Object.keys(EQ).map(function (k) { return [k, EQ[k][0]]; }), NX.eq, 'nxe') +
+      '<label class="lb">Equipment</label>' + opt(Object.keys(EQ).map(function (k) { return [k, EQ[k][0]]; }), NX.eq, 'nxe', 'Equipment') +
       '<label class="lb">How you count a set</label>' + opt(Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; }), NX.k, 'nxk') +
-      '<label class="lb">Main muscle</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.p, 'nxm') +
-      '<label class="lb">Also works</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.s, 'nxs') + '<div style="height:20px"></div>';
+      '<label class="lb">Main muscle</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.p, 'nxm', 'Main muscle') +
+      '<label class="lb">Also works</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.s, 'nxs', 'Also works') + '<div style="height:20px"></div>';
     $('#nx-name').oninput = function () { NX.name = this.value; };
     $$('#nx-body [data-nxe]').forEach(function (b) { b.onclick = function () { NX.eq = b.getAttribute('data-nxe'); renderNX(); }; });
     $$('#nx-body [data-nxk]').forEach(function (b) { b.onclick = function () { NX.k = b.getAttribute('data-nxk'); renderNX(); }; });
@@ -1673,10 +1673,10 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var name = (NX.name || '').trim().slice(0, 40);
     if (!name) { var n = $('#nx-name'); n.focus(); n.classList.add('shake'); setTimeout(function () { n.classList.remove('shake'); }, 520); return; }
     var clash = allEx().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase() && x.id !== NX.id; })[0];
-    if (clash) { UI.toast('There\'s already one called that'); return; }
+    if (clash) { UI.toast('An exercise with this name already exists'); return; }
     var done = NX._done, x = { id: NX.id, name: name, eq: NX.eq, k: NX.k, p: NX.p.slice(), s: NX.s.slice(), mine: 1 };
     S.custom[x.id] = x; save(); timesCache = null;
-    UI.close('sh-newex'); UI.toast(NX._edit ? 'Saved' : name + ' added');
+    UI.close('sh-newex'); { if (!NX._edit) UI.toast(name + ' added'); }
     if (done) setTimeout(function () { done(x.id); }, 200);
   };
 
@@ -1795,7 +1795,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var xs = filterEx(EXV.q, EXV.g), h = '', letter = '';
     if (!EXV.q && EXV.g === 'all') { var rec = recentIds(5).map(exOf); if (rec.length) h += '<div class="wo-letter">Recent</div>' + listRows(rec, null, 'list'); }
     xs.forEach(function (x) { var l = x.name.charAt(0).toUpperCase(); if (l !== letter) { letter = l; h += '<div class="wo-letter">' + esc(l) + '</div>'; } h += listRows([x], null, 'list'); });
-    if (!xs.length) h = '<div class="wo-empty"><h3>No exercise called that</h3><p>Make your own and it\'s here for good.</p><button class="ui-btn" type="button" id="ex-make">Create "' + esc(EXV.q.slice(0, 30)) + '"</button></div>';
+    if (!xs.length) h = '<div class="wo-empty"><h3>No results for “' + esc(EXV.q.slice(0, 30)) + '”</h3><p>Check the spelling, or make it yourself.</p><button class="ui-btn" type="button" id="ex-make">Create "' + esc(EXV.q.slice(0, 30)) + '"</button></div>';
     $('#ex-list').innerHTML = h;
     $$('#ex-list [data-ex]').forEach(function (b) { b.onclick = function () { openExercise(b.getAttribute('data-ex')); }; });
     var mk = $('#ex-make'); if (mk) mk.onclick = function () { newExercise(EXV.q, function () { renderExs(); }); };
@@ -1916,7 +1916,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var lo = Math.min.apply(null, pts.map(function (p) { return p.v; })), hi = Math.max.apply(null, pts.map(function (p) { return p.v; })), sp = hi - lo || 1;
     var xy = pts.map(function (p, i) { return [(i / (pts.length - 1)) * 92 + 2, 36 - ((p.v - lo) / sp) * 30]; });
     var d = xy.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' '), l = xy[xy.length - 1];
-    return '<svg viewBox="0 0 96 40" aria-hidden="true"><path d="' + d + ' L94 40 L2 40 Z" style="fill:var(--accent)" opacity=".1"/><path d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="3.2" style="fill:var(--accent);stroke:var(--surface)" stroke-width="1.5"/></svg>';
+    return '<svg viewBox="0 0 96 40" aria-hidden="true"><path d="' + d + ' L94 40 L2 40 Z" style="fill:var(--accent)" opacity=".1"/><path d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="3.2" style="fill:var(--accent);stroke:var(--surface)" stroke-width="1.5"/></svg>';
   }
   $$('#p-seg button').forEach(function (b) { b.onclick = function () { PV.m = b.getAttribute('data-v'); $$('#p-seg button').forEach(function (c) { c.classList.toggle('on', c === b); }); renderProg(); }; });
   $$('#m-seg button').forEach(function (b) { b.onclick = function () { PV.days = +b.getAttribute('data-v'); $$('#m-seg button').forEach(function (c) { c.classList.toggle('on', c === b); }); renderProg(); }; });
@@ -1934,8 +1934,9 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   $('#log-weight').onclick = function () {
     var last = S.body.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).pop(), day = today();
     var draw = function () {
-      $('#bw-body').innerHTML = '<div class="ui-bigfield"><input enterkeyhint="done" id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
+      $('#bw-body').innerHTML = '<div class="ui-bigfield"><input enterkeyhint="done" id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span></div><div id="bw-u"></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
         [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']].map(function (o) { return '<button class="ui-chip' + (day === o[0] ? ' on' : '') + '" type="button" data-bwd="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="wo-pnote">' + (last ? 'Last time: ' + wshow(last.kg) + ' ' + wu() + ', ' + esc(nice(parse(last.d).getTime(), { day: 'numeric', month: 'short' })) : 'Saved only on this phone.') + '</p>';
+      UI.units.choose('bw-u', [['kg', 'kg'], ['lb', 'lb']], S.set.unit, function (v) { var kg = wfrom($('#bw-in').value); setUnit(v); draw(); $('#bw-in').value = kg ? wshow(kg) : ''; });
       $$('#bw-body [data-bwd]').forEach(function (b) { b.onclick = function () { day = b.getAttribute('data-bwd'); var v = $('#bw-in').value; draw(); $('#bw-in').value = v; }; });
     };
     draw();
@@ -1962,6 +1963,12 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
 
   /* ---------- Settings ---------- */
+  function setUnit(u) {
+    if (u === S.set.unit) return; var wasDefault = S.set.unit === 'kg' ? S.set.bar === 20 : S.set.bar === 45;
+    S.set.unit = u; S.set.plates = u === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
+    if (wasDefault) S.set.bar = u === 'lb' ? 45 : 20; else S.set.bar = Math.round(u === 'lb' ? S.set.bar * LB : S.set.bar / LB);
+    save(); renderAll();
+  }
   function renderSet() {
     var seg = function (id, opts, cur) { return '<div class="ui-seg" id="' + id + '" style="width:150px">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (o[0] === cur ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'; };
     $('#s-units').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Weight</span></span>' + seg('s-w', [['kg', 'kg'], ['lb', 'lb']], S.set.unit) + '</div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Distance</span></span>' + seg('s-d', [['km', 'km'], ['mi', 'miles']], S.set.dist) + '</div>';
@@ -1976,7 +1983,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $('#s-mopen').onclick = openMeas;
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-csv"><span class="ui-row-main"><span class="ui-row-title">Copy your log</span><span class="ui-row-sub">Every set, ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the facts here come from</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>'; $('#s-src').onclick = openSources;
     UI.sw($('#s-sound'), !!S.set.sound);
-    $$('#s-w button').forEach(function (b) { b.onclick = function () { var u = b.getAttribute('data-v'); if (u === S.set.unit) return; var wasDefault = S.set.unit === 'kg' ? S.set.bar === 20 : S.set.bar === 45; S.set.unit = u; S.set.plates = u === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]; if (wasDefault) S.set.bar = u === 'lb' ? 45 : 20; else S.set.bar = Math.round(u === 'lb' ? S.set.bar * LB : S.set.bar / LB); save(); renderSet(); renderAll(); }; });
+    $$('#s-w button').forEach(function (b) { b.onclick = function () { setUnit(b.getAttribute('data-v')); renderSet(); }; });
     $$('#s-d button').forEach(function (b) { b.onclick = function () { S.set.dist = b.getAttribute('data-v'); save(); renderSet(); renderAll(); }; });
     $('#s-rest').onclick = function () { restMenu(S.set.rest, function (v) { S.set.rest = v; save(); renderSet(); }); };
     $('#s-sound').onclick = function () { S.set.sound = !S.set.sound; UI.sw(this, S.set.sound); save(); if (S.set.sound) { unlockSound(); ding(); } };
@@ -1997,7 +2004,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       } });
     };
   }
-  $('#csv-copy').onclick = async function () { var t = $('#csv-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet.' : 'Select the text and copy it'); };
+  $('#csv-copy').onclick = async function () { var t = $('#csv-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- workouts brought in (a list from another app, or a spreadsheet) ---------- */
   // a day and maybe a time, read as local time; a day with no time is taken as midday
@@ -2037,7 +2044,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     if (!ws.length) return;
     ws.forEach(function (w) { S.log.push(w); });
     S.log.sort(function (a, b) { return a.start - b.start; }); S.log.forEach(markPRs); S.log.sort(function (a, b) { return b.start - a.start; });
-    save(); setTimeout(function () { UI.toast(plural(ws.length, 'workout') + ' brought in'); }, 600);
+    save(); setTimeout(function () { UI.toast(plural(ws.length, 'workout') + ' added'); }, 600);
   }
 
   /* ---------- example workouts, only for a preview ---------- */
@@ -2151,13 +2158,13 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $$('#bd-body [data-bswap]').forEach(function (b) { b.onclick = function () {
       var i = +b.getAttribute('data-bswap'), it = BD.list[i], used = BD.list.map(function (o) { return o.e; }), c = bdCands(it.m, used)[0];
       if (!c) { var y = allEx().filter(function (x) { return x.p.indexOf(it.m) >= 0 && (x.k === 'w' || x.k === 'r') && S.set.eq.indexOf(x.eq) >= 0 && x.id !== it.e; }); c = y[0]; }
-      if (!c) { UI.toast('No other ' + (MUSCLES[it.m] || '').toLowerCase() + ' exercise with your kit'); return; }
+      if (!c) { UI.toast('No other ' + (MUSCLES[it.m] || '').toLowerCase() + ' exercises for your equipment'); return; }
       BD.list[i] = { e: c.id, m: it.m }; paintBuild();
     }; });
     var name = BD.focus === 'fresh' ? 'Today\'s workout' : FOCUS.filter(function (f) { return f[0] === BD.focus; })[0][1];
     var plan = function () { return { id: uid(), name: name, ex: BD.list.map(function (it) { return { e: it.e, rest: S.set.rest, sets: planSets(it.e) }; }) }; };
     var st = $('#bd-start'); if (st) st.onclick = function () { var r = plan(); UI.close('sh-build'); setTimeout(function () { startWorkout({ routine: r, plan: true }); }, 280); };
-    var sv = $('#bd-save'); if (sv) sv.onclick = function () { var r = plan(), base = r.name, k = 2; while (S.routines.some(function (x) { return x.name === r.name; })) r.name = base + ' ' + k++; S.routines.push(r); save(); UI.close('sh-build'); renderHome(); UI.toast(r.name + ' is in your routines'); };
+    var sv = $('#bd-save'); if (sv) sv.onclick = function () { var r = plan(), base = r.name, k = 2; while (S.routines.some(function (x) { return x.name === r.name; })) r.name = base + ' ' + k++; S.routines.push(r); save(); UI.close('sh-build'); renderHome(); UI.toast(r.name + ' added to your routines'); };
   }
 
   /* ---------- badges: the plate club and milestones ---------- */
@@ -2177,11 +2184,8 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     return out;
   }
   function badgeArt(b) {
-    var col = { plate: ['#d8383a', '#ffe1df'], count: ['#2e6ad1', '#dde8fb'], weeks: ['#e8860f', '#fdebd3'], vol: ['#7c5cff', '#e8e0ff'] }[b.kind], c = col[0], t = String(b.n);
-    if (b.kind === 'plate') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><circle cx="32" cy="32" r="24" fill="' + c + '"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".35"/><circle cx="32" cy="32" r="6" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="3" fill="' + c + '"/><text x="32" y="22" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="800" fill="#fff">' + t + '</text><text x="32" y="49" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7" font-weight="700" fill="#fff" opacity=".85">' + (b.n === 1 ? 'PLATE' : 'PLATES') + '</text></svg>';
-    if (b.kind === 'weeks') return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="' + col[1] + '"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="' + c + '"/><text x="32" y="35.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="16" font-weight="800" fill="#fff">' + t + '</text><text x="32" y="44" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7" font-weight="700" fill="#fff" opacity=".9">WEEKS</text></svg>';
-    if (b.kind === 'vol') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><path d="M20 26h24l5 22H15z" fill="' + c + '"/><path d="M26 26a6 6 0 0 1 12 0" fill="none" stroke="' + c + '" stroke-width="4"/><text x="32" y="43" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 3 ? 8 : 10) + '" font-weight="800" fill="#fff">' + (b.n >= 1000 ? '1000' : t) + 't</text></svg>';
-    return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="' + col[1] + '"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="' + c + '"/><text x="32" y="' + (t.length > 2 ? 37 : 38.5) + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 2 ? 14 : 17) + '" font-weight="800" fill="#fff">' + t + '</text></svg>';
+    var n = { plate: 'medal', count: 'gold-medal', weeks: 'calendar', vol: 'trophy' }[b.kind] || 'medal';
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3(n, 64, 64, 1) + '</svg>';
   }
   // a badge the new way of counting weeks hands over is simply there: it is not announced after the next workout as if just earned
   badgeList().forEach(function (b) { if (b.kind === 'weeks' && b.got && !S.won[b.id]) S.won[b.id] = Date.now(); });
@@ -2254,8 +2258,13 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var lastV = {}; MEAS.forEach(function (m) { var L = measPts(m[0]); if (L.length) lastV[m[0]] = L[L.length - 1][m[0]]; });
     var days = [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']];
     $('#mm-body').innerHTML = '<div class="wo-mmdays" id="mm-days">' + days.map(function (o) { var on = MM.d === o[0]; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-mmd="' + o[0] + '" aria-pressed="' + on + '">' + o[1] + '</button>'; }).join('') + '<input type="date" id="mm-date" value="' + MM.d + '" max="' + today() + '" aria-label="The day you measured"></div>' +
+      '<div id="mm-u"></div>' +
       '<div class="wo-mmgrid">' + MEAS.map(function (m) { return '<label class="wo-mmf"><span>' + m[1] + '</span><span class="in"><input enterkeyhint="done" inputmode="decimal" autocomplete="off" data-mm="' + m[0] + '" value="' + esc(MM.v[m[0]] || '') + '" placeholder="' + (lastV[m[0]] != null ? esc(mshow(m[0], lastV[m[0]])) : '0') + '"><em>' + munit(m[0]) + '</em></span></label>'; }).join('') + '</div>' +
       '<p class="wo-pnote">Fill in only what you measured. The grey numbers are your last ones.</p>';
+    UI.units.choose('mm-u', [['cm', 'cm'], ['in', 'inches']], S.set.len, function (v) {
+      var was = {}; MEAS.forEach(function (m) { if (MM.v[m[0]]) was[m[0]] = mfrom(m[0], MM.v[m[0]]); });
+      S.set.len = v; save(); Object.keys(was).forEach(function (k) { MM.v[k] = was[k] == null ? '' : mshow(k, was[k]); }); paintMeasLog(); renderMeas();
+    });
     $$('#mm-body [data-mm]').forEach(function (i) { i.oninput = function () { MM.v[i.getAttribute('data-mm')] = i.value; }; });
     $$('#mm-days [data-mmd]').forEach(function (b) { b.onclick = function () { MM.d = b.getAttribute('data-mmd'); paintMeasLog(); }; });
     $('#mm-date').onchange = function () { if (this.value && this.value <= today()) { MM.d = this.value; paintMeasLog(); } };

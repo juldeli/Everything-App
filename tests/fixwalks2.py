@@ -50,14 +50,16 @@ def camera(k):
     fresh()
     w = k.phone()
     w.grow()
-    w.press(meal(w), 'Snap a photo', exact=False)
-    until(lambda: w.has('Add a photo'), 6000)
     opened = []
     w.page.on('filechooser', lambda c: opened.append(1))
-    w.tap('Take a photo', wait=300)
-    k.must(len(opened) == 1 and not w.has(OFF), 'with the camera allowed the first tap does not open it')
-    w.page.evaluate('window.__may = false')  # the phone's own question, on the first tap; and then a finger, which is not as quick as a test
-    w.on('Take a photo').click(delay=90)
+    w.press(meal(w), 'Snap a photo', exact=False)
+    until(lambda: w.has('I agree'), 6000)
+    w.tap('I agree', wait=900)  # Claude's question, once, and then the camera from the same tap (26 December 2026)
+    k.must(len(opened) == 1 and not w.has('Add a photo'), 'with the camera allowed "Snap a photo" does not go straight to it')
+    w.page.evaluate("window.__may = false; document.querySelector('input[capture]').dispatchEvent(new Event('cancel', { bubbles: true }))")  # the phone's own question, and a no
+    until(lambda: w.has('Add a photo'), 3000)
+    k.must(w.has(OFF), 'the camera was just refused, and nothing says so')
+    w.on('Take a photo').click(delay=90)  # a finger, which is not as quick as a test
     w.wait(700)
     pic(k, 'refused')
     k.must(w.has(OFF) and len(opened) == 1, f'the camera was just refused: the next tap says nothing (opened {len(opened)} times)')
@@ -301,9 +303,9 @@ def voice(k):
     fresh()
     w = k.phone()
     R.begin(k, w, 'look')
-    w.page.wait_for_selector('.jn-look')
-    for x in w.page.locator('.jn-look').all():
-        name, shown = x.get_attribute('aria-label') or '', flat(x.locator('.jn-mock b').inner_text())
+    w.page.wait_for_selector('.q-look')
+    for x in w.page.locator('.aq-new .q-look').all():
+        name, shown = x.get_attribute('aria-label') or '', flat(x.locator('.jn-mock b, .aq-name').first.inner_text())
         k.must(shown in name and x.get_attribute('aria-pressed') == 'false', f'the look {shown} is read as "{name}", and whether it is chosen is not said')
 
 

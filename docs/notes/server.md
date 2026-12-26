@@ -113,3 +113,14 @@ rest from that letter on, `{kind: 'drop', job, device}` says "I have it" or "Sto
 - **With no table, or no `job`,** everything goes as it did before. So the table, the functions and the app can go live in any order.
 - What is there now (never what is in it): `select kind, state, count(*), min(at) from builds group by 1, 2;`
 - After any change to it, `node scripts/hold-check.mjs` (the real function in Node, half a minute, nothing spent).
+
+## An app is finished when nobody is looking (26 December 2026, job 4)
+- **The chain** (`supabase/functions/make/chain.ts`, table `chains`, `20261226_1_chains.sql`): as the phone is put away it hands over the steps still to come (`handOn` in `src/lib/hold.ts`). Our server begins each as the one before it ends, on a worker of its own. A step keeps the name the phone would have used, and `builds` takes a name once, so nothing is written, or paid for, twice.
+- **Questions left open** are answered "You choose" after a minute. One about age, body or safety never is (`THEIRS` in `Journey.tsx`): the drawing is finished and the app waits there.
+- **Back again** (`takeBack`): the chain is taken off, unless the code has begun. Then the answers it began with stand.
+- **The minder** (`chains_tick`, once a minute) asks the function only while there is something to do. A step that stopped is begun once more. The live `make` must know `mind` before a real chain exists.
+- **Kept** for a day at most, or until the phone has it. `public/privacy.html` says so here; the page on the web still says an hour, and has to be put up before anybody but Julian has this version (his yes).
+- **Before the look is picked** nothing is handed over: nobody has chosen anything yet.
+- **The last check** (the look check and the reading) still happens on the phone, after it is opened.
+- **"It's ready"** (`Bell` in `ios/App/App/Feel.swift`): a background download that our server answers when the app is written, then a notification of the phone's own. No push and no key. Swiping Everything away ends the download, so nothing is said then.
+- **Tests:** `scripts/hold-check.mjs` ("what comes after it, with no phone"), `tests/survive.py` (left, leftios, answered, glance, theirs, tell).

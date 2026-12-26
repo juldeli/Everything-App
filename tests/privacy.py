@@ -19,6 +19,7 @@ Every address outside the app is answered here, and everything sent to one is ke
   4. someone on the web link with no AI: hard words get the kind message, never a log with that name, and go nowhere.
 Every part fails on the code as it was on 21 December (commit 6db574e): that run is in the report of this work.
 """
+import asking
 import base64, gzip, http.server, json, os, pathlib, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
 import looks
@@ -456,11 +457,11 @@ def grown_up(browser):
     def journey():
         p.go('start'); page.locator('.h-ask textarea').first.fill('cards for my ' + W['the wish']); p.wait(150); page.locator('.h-ask .h-send').first.click(); p.wait(900)
         page.wait_for_selector('.k-consent'); p.tap('Agree and carry on')
-        page.wait_for_selector('.jn-look:not(.jn-ghost)'); p.tap('Or describe your own look'); p.typed(W['a look in their own words'] + ', please'); p.tap('Use this'); p.wait(500)
-        page.wait_for_selector('.jn-opt'); p.tap('Type your own'); p.typed(W['an answer in their own words']); p.tap('Use this'); p.wait(600)
-        page.locator('.jn-type').click(); p.wait(); p.typed(W['a set-up answer']); p.tap('Use this'); p.wait(500)
-        if page.get_by_role('button', name='Keep its own').count(): p.tap('Keep its own'); p.wait(300)
-        p.tap('Type your own'); p.typed(W['the app\'s name']); p.tap('Use this'); p.wait(400)
+        page.wait_for_selector('.q-look:not(.jn-ghost)'); page.locator('.q-own').click(); p.typed(W['a look in their own words'] + ', please'); p.tap('Use this'); p.wait(500)
+        page.wait_for_selector('.q-opt'); page.locator('.q-own').click(); p.typed(W['an answer in their own words']); p.tap('Use this'); p.wait(600)
+        page.locator('.q-type').click(); p.wait(); p.typed(W['a set-up answer']); p.tap('Use this'); p.wait(500)
+        asking.take(page, '.q-font'); p.wait(300)
+        page.locator('.q-own').click(); p.typed(W['the app\'s name']); p.tap('Use this'); p.wait(400)
         p.tap('Add one'); p.typed(W['a first thing typed in']); p.tap('Add', True); p.wait(200); page.keyboard.press('Escape'); p.wait(500)
         p.tap('Done', True)
         page.wait_for_selector('.ap-frame', timeout=25000); p.wait(900)
@@ -742,7 +743,7 @@ def iphone(browser):
         page.wait_for_selector('.k-consent'); page.locator('.k-consent button', has_text=re.compile(answer)).first.click(); p.wait(900)
     p.step('say Not now to sending a wish', lambda: (wish(W['a wish in the iPhone app, then Not now'], '^Not now$'), p.go('')))
     if named(wire) or [x for x in server() if x != 'a report']: problems.append(f'{who}: before any yes our server was sent {sorted(set(named(wire) + server()))[:4]}')
-    p.step('agree, and send another', lambda: (wish(W['a wish in the iPhone app, then I agree'], '^(I agree|Agree and carry on)$'), page.wait_for_selector('.jn-look:not(.jn-ghost)'), p.go('')))
+    p.step('agree, and send another', lambda: (wish(W['a wish in the iPhone app, then I agree'], '^(I agree|Agree and carry on)$'), page.wait_for_selector('.q-look:not(.jn-ghost)'), p.go('')))
     if not any('the app writer' in x for x in named(wire)): problems.append(f'{who}: after the yes the wish should go with the random name our server counts by, and did not: {named(wire)[:3]}')
     def off():
         p.go('you'); sw = page.get_by_role('switch', name='AI permission')

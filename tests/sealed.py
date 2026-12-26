@@ -394,7 +394,7 @@ def t_hang(b, e):
     w.page.mouse.up()
     w.page.get_by_role('button', name='Remove').first.click()
     w.page.wait_for_timeout(250)
-    w.page.get_by_role('button', name='Tap again').first.click()
+    w.page.get_by_role('button', name='Remove it').first.click()
     for _ in range(40):  # it folds away first, which takes longer when the machine is busy
         if not w.page.locator('.h-ban', has_text='Stuck').count(): break
         w.page.wait_for_timeout(200)

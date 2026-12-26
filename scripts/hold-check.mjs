@@ -49,6 +49,7 @@ async function part(name, fn) {
   }
   // Whatever is still being written is stopped first, or it would free a place in the next part's lists.
   S.tables.builds = [];
+  S.tables.chains = [];
   for (let i = 0; i < 200 && !(S.ai.every((x) => x.over) && S.kept.every((k) => k.over)); i += 1) await wait(50);
   const bad = problems.length - before;
   console.log(`${bad ? 'FAIL' : 'ok  '} ${name}: ${checks - from} checks${bad ? `, ${bad} failed` : ''}`);
@@ -71,7 +72,10 @@ const ordinary = () =>
       ai_inflight: [],
       net_cache: [],
       builds: [],
+      chains: [],
     },
+    calls: [], // what our server asked itself: [function, kind, whether it signed for it]
+    busy: 0, // how many of the copies are too old for a long step
     broken: new Set(), // tables that cannot be reached
     writes: 0, // times a row of builds was put away
     ai: [], // every page the AI was asked to write: { kind, stopped }
@@ -83,7 +87,7 @@ const ordinary = () =>
   });
 ordinary();
 
-const KEY = { builds: 'job', ai_inflight: 'device', net_cache: 'key', settings: 'key' };
+const KEY = { chains: 'id', builds: 'job', ai_inflight: 'device', net_cache: 'key', settings: 'key' };
 /** The database client, as far as the function uses it. */
 function client() {
   const from = (table) => {
@@ -192,6 +196,14 @@ function written(body, signal) {
 const small = (o) => new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(o) }], stop_reason: 'end_turn', usage: { input_tokens: 500, output_tokens: 20 } }), { status: 200 });
 const outside = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
+  const own = /^http:\/\/db\.test\/functions\/v1\/(make-[a-d])$/.exec(String(url));
+  if (own) {
+    const h = new Headers(init.headers);
+    h.set('cf-connecting-ip', '203.0.113.9'); // our own server's address
+    S.calls.push([own[1], JSON.parse(init.body).kind, !!h.get('x-chain')]);
+    if (S.busy > 0) return (S.busy -= 1), new Response('{"ok":false,"why":"retry"}', { status: 409 });
+    return make(new Request(String(url), { method: 'POST', headers: h, body: init.body }));
+  }
   if (String(url) !== 'https://api.anthropic.com/v1/messages') throw new Error('no network here: ' + url);
   const body = JSON.parse(init.body);
   if (body.stream) return new Response(written(body, init.signal), { status: 200 });
@@ -325,6 +337,136 @@ async function check() {
     await post({ kind: 'drop', job, device: 'someoneelse1' });
     ok('and nobody else can stop it', !!row(job) && !S.ai[0].stopped);
     same('the same name again starts nothing', [(await post({ kind: 'code', job })).status, (await (await post({ kind: 'code', job })).json()).why, S.ai.length], [409, 'have', 1]);
+  });
+
+  await part('what comes after it, with no phone', async () => {
+    const lean = LONG_PAGE.replace(/<script>.*<\/script>/s, '');
+    const code = { kind: 'code', code: 'web-tester', wish: 'a counter for my press-ups', app: 'Tally: a counter', look: 'Plain', answers: 'How many?\n- Two' };
+    const design = { kind: 'design', code: 'web-tester', wish: 'a counter for my press-ups', app: 'Tally: a counter', look: 'Plain' };
+    const next = async (b) => (await post({ kind: 'next', ...b })).json();
+    const mind = async () => (await post({ kind: 'mind', device: undefined, code: undefined })).json();
+    const all2 = (d, c) => [{ job: d, body: design }, { job: c, body: code }];
+
+    // Handed over while the design is being written.
+    ordinary();
+    S.takes = 1200;
+    let [d, c] = [name(), name()];
+    await leave({ ...design, job: d }, 10);
+    same('a chain is taken', await next({ id: c, steps: all2(d, c), wait: 0 }), { ok: true });
+    await wait(200);
+    same('nothing begins while the design is still being written', S.ai.map((x) => x.kind), ['design']);
+    ok('as it ends, the code begins, and is written to its end', await until(() => row(c)?.state === 'done'));
+    same('each once, asked for by our server with its own mark', [S.ai.map((x) => x.kind), S.calls.map((x) => x.slice(1))], [['design', 'code'], [['code', true]]]);
+    ok('from that very design', JSON.stringify(S.ai[1].body.messages).includes('One more line of it') && JSON.stringify(S.ai[1].body.messages).includes('How many?'));
+    same('the phone picks it up, whole', (await pick(c)).text === LONG_PAGE, true);
+    same('a phone that asks for it itself is told that it is there', [(await post({ ...code, job: c, html: lean })).status, S.ai.length], [409, 2]);
+    ok('the chain is over', await until(() => S.tables.chains[0]?.state === 'done'));
+    same('and somebody who comes back is told that it had begun', await (await post({ kind: 'back', id: c })).json(), { ok: true, started: true });
+    await post({ kind: 'drop', job: c });
+    same('when the phone has it, nothing of the chain stays', S.tables.chains.length, 0);
+
+    // The design was over already; and a phone and our server at the same moment.
+    ordinary();
+    S.takes = 600;
+    [d, c] = [name(), name()];
+    await all(await post({ ...design, job: d }));
+    const [a] = await Promise.all([next({ id: c, steps: all2(d, c), wait: 0 }), post({ ...code, job: c, html: lean }), mind(), mind()]);
+    ok('asked for by the phone, the chain and the minder at once', a.ok && (await until(() => row(c)?.state === 'done')));
+    same('it is written once', S.ai.map((x) => x.kind), ['design', 'code']);
+
+    // A question left open: a minute, unless somebody comes back.
+    ordinary();
+    S.takes = 600;
+    [d, c] = [name(), name()];
+    await all(await post({ ...design, job: d }));
+    await next({ id: c, steps: all2(d, c), wait: 60 });
+    await mind();
+    await wait(300);
+    same('with a question left open nothing begins for a minute', S.ai.length, 1);
+    same('somebody who comes back before is told so', await (await post({ kind: 'back', id: c })).json(), { ok: true, started: false });
+    S.tables.chains[0].due = new Date(Date.now() - 1000).toISOString();
+    await mind();
+    await wait(300);
+    same('and then it never begins by itself', S.ai.length, 1);
+    same('nobody else can take it off, or begin it', [await (await post({ kind: 'back', id: c, device: 'someoneelse1' })).json(), S.tables.chains.length], [{ ok: true, started: false }, 1]);
+    await next({ id: c, steps: all2(d, c), wait: 60 });
+    S.tables.chains[0].due = new Date(Date.now() - 1000).toISOString();
+    await mind();
+    ok('put away again, and the minute over: it begins', await until(() => row(c)?.state === 'done'));
+
+    // Whoever was writing has stopped.
+    ordinary();
+    S.takes = 600;
+    [d, c] = [name(), name()];
+    const old = new Date(Date.now() - 45000).toISOString();
+    S.tables.builds.push({ job: d, device: 'phone123456', kind: 'design', state: 'done', text: lean, at: old }, { job: c, device: 'phone123456', kind: 'code', state: 'writing', text: 'half', at: old });
+    await next({ id: c, steps: all2(d, c), wait: 0 });
+    ok('a step that stopped half way is begun again', (await until(() => row(c)?.state === 'done')) && row(c).text === LONG_PAGE);
+    ordinary();
+    [d, c] = [name(), name()];
+    S.tables.builds.push({ job: d, device: 'phone123456', kind: 'design', state: 'done', text: lean, at: old });
+    S.tables.chains.push({ id: c, device: 'phone123456', steps: all2(d, c), state: 'waiting', step: 1, tries: 3, due: old, at: old, made: old });
+    await mind();
+    await until(() => S.tables.chains[0].state === 'off');
+    same('but not for ever', [S.tables.chains[0].state, S.ai.length], ['off', 0]);
+
+    // No copy was free, or the design was turned down, or the day's money is gone.
+    ordinary();
+    S.takes = 300;
+    S.busy = 4;
+    [d, c] = [name(), name()];
+    S.tables.builds.push({ job: d, device: 'phone123456', kind: 'design', state: 'done', text: lean, at: new Date().toISOString() });
+    await next({ id: c, steps: all2(d, c), wait: 0 });
+    await until(() => S.tables.chains[0].tries === 0 && S.calls.length === 4);
+    await wait(100);
+    same('no copy was free: nothing is counted, and it waits', [S.calls.length, S.tables.chains[0].state, S.tables.chains[0].tries, S.ai.length], [4, 'waiting', 0, 0]);
+    await mind();
+    ok('for the minder, a minute later', await until(() => row(c)?.state === 'done'));
+    for (const [why, text] of [['turned down', '<!--declined-->'], ['cut short', '<!doctype html><html><head><style>p{']]) {
+      ordinary();
+      [d, c] = [name(), name()];
+      S.tables.builds.push({ job: d, device: 'phone123456', kind: 'design', state: 'done', text, at: new Date().toISOString() });
+      await next({ id: c, steps: all2(d, c), wait: 0 });
+      await until(() => S.tables.chains[0].state === 'off');
+      same(`a design that was ${why}: nothing is written from it`, [S.tables.chains[0].state, S.calls.length], ['off', 0]);
+    }
+    ordinary();
+    S.tables.settings[0].value.daily_usd = 0;
+    [d, c] = [name(), name()];
+    S.tables.builds.push({ job: d, device: 'phone123456', kind: 'design', state: 'done', text: lean, at: new Date().toISOString() });
+    await next({ id: c, steps: all2(d, c), wait: 0 });
+    ok('with the day\'s money gone it stops, and the phone will hear why', (await until(() => S.tables.chains[0].state === 'off')) && !S.ai.length && !row(c));
+
+    // The build is left; and a day later.
+    ordinary();
+    S.takes = 1500;
+    [d, c] = [name(), name()];
+    await leave({ ...design, job: d }, 10);
+    await next({ id: c, steps: all2(d, c), wait: 0 });
+    await post({ kind: 'drop', job: d });
+    await post({ kind: 'drop', job: c });
+    await wait(2500);
+    same('Stop ends both, and nothing comes after', [S.tables.builds.length, S.tables.chains.length, S.ai.length], [0, 0, 1]);
+    const long = new Date(Date.now() - 25 * 3600_000).toISOString();
+    S.tables.builds.push({ job: d, device: 'phone123456', kind: 'design', state: 'done', text: lean, at: long });
+    S.tables.chains.push({ id: c, device: 'phone123456', steps: all2(d, c), state: 'done', step: 1, tries: 1, due: long, at: long, made: long });
+    await mind();
+    ok('after a day nothing is left of it', await until(() => !S.tables.chains.length && !S.tables.builds.length));
+    const hour = new Date(Date.now() - 40 * 60_000).toISOString();
+    S.tables.builds.push({ job: c, device: 'phone123456', kind: 'code', state: 'done', text: LONG_PAGE, at: hour });
+    S.tables.chains.push({ id: c, device: 'phone123456', steps: all2(d, c), state: 'done', step: 1, tries: 1, due: hour, at: hour, made: hour });
+    await mind();
+    ok('until then it is kept from the job that empties the table after an hour', await until(() => row(c)?.at > hour));
+    for (const bad of [{ id: 'short', steps: all2(d, 'short') }, { id: c, steps: [] }, { id: c, steps: [{ job: c, body: { ...code, kind: 'ask' } }] }, { id: d, steps: all2(d, c) }, { id: c, steps: all2(c, c) }]) same('a chain that is none is refused', (await post({ kind: 'next', ...bad })).status, 400);
+  });
+
+  await part('the page is cut as the phone cuts it', async () => {
+    const phone = await vite.ssrLoadModule('/src/lib/make.ts');
+    const { pageOf } = await vite.ssrLoadModule('/@fs' + join(base, 'functions/make/chain.ts'));
+    for (const t of [LONG_PAGE, 'A note first.\n' + LONG_PAGE, '```html\n' + LONG_PAGE + '\n```', '<html><head><style>a{}</style></head><body>x', '<!doctype html><head></head><body>', '<!--declined-->', LONG_PAGE + '\n<!--declined:care-->', '']) {
+      const d = phone.designOf(t);
+      same(JSON.stringify(t.slice(0, 30)), pageOf(t), d.ok ? d.html : '');
+    }
   });
 
   await part('one build at a time for each phone', async () => {
@@ -501,6 +643,15 @@ async function sql() {
          grant select on cron.job to deploy;`, 'postgres');
       const files = ['20261222_9_builds.sql', '20261222_9b_builds_old.sql'];
       for (const f of [...files, ...files]) q(file(f));
+      q(`create schema net; create table net.asked (url text, body jsonb); create function net.http_post(url text, body jsonb, timeout_milliseconds integer) returns bigint language sql as 'insert into net.asked values (url, body) returning 1::bigint'; grant usage on schema net to deploy; grant all on net.asked to deploy`, 'postgres');
+      for (const f of ['20261226_1_chains.sql', '20261226_1_chains.sql']) q(file(f));
+      const link = (id, more = '') => q(`insert into public.chains (id, device, steps${more && ', ' + more.split('=')[0]}) values ('${id.repeat(24)}', 'phone9', '[]'${more && ', ' + more.split('=')[1]})`);
+      const asked = () => q('select public.chains_tick(); select count(*) from net.asked').split('\n').pop();
+      same('the minder asks nothing while there is nothing to do', [asked(), link('x', "due=now() + interval '1 minute'"), asked()], ['0', '', '0']);
+      link('y');
+      same('and asks, with nothing in the call, when there is', [asked(), q('select body from net.asked limit 1')], ['1', '{"kind": "mind"}']);
+      for (const who of ['anon', 'authenticated']) same(`the chains are shut to the key in the app (${who})`, [said(() => q(`set role ${who}; select * from public.chains`, 'postgres')), said(() => q(`set role ${who}; select public.chains_tick()`, 'postgres'))], ['shut', 'shut']);
+      q("delete from public.chains; delete from cron.job where jobname = 'chains'", 'postgres');
       same('one job, every ten minutes, however often the files are run', q('select jobname, schedule from cron.job'), 'builds-old|*/10 * * * *');
       const add = (job, device, at) => `insert into public.builds (job, device, kind, text, at) values ('${job}', '${device}', 'code', 'a page', now() - interval '${at}')`;
       const [a, b, c] = ['a', 'b', 'c'].map((x) => x.repeat(24));
@@ -544,7 +695,7 @@ async function serve() {
     const url = new URL(req.url, 'http://x');
     const js = (o, status = 200) => (res.writeHead(status, { ...open, 'content-type': 'application/json' }), res.end(JSON.stringify(o)));
     if (url.pathname === '/test') {
-      if (req.method === 'GET') return js({ ai: S.ai.map((x) => [x.kind, x.stopped, JSON.stringify(x.body.messages)]), builds: S.tables.builds.map((r) => [r.kind, r.state, r.text.length]), locks: S.tables.ai_inflight.length, calls: S.tables.ai_calls.map((c) => c.kind), sent: T.sent, cut: T.cut });
+      if (req.method === 'GET') return js({ ai: S.ai.map((x) => [x.kind, x.stopped, JSON.stringify(x.body.messages)]), builds: S.tables.builds.map((r) => [r.kind, r.state, r.text.length]), chains: S.tables.chains.map((r) => [r.state, r.step, r.tries]), locks: S.tables.ai_inflight.length, calls: S.tables.ai_calls.map((c) => c.kind), sent: T.sent, cut: T.cut });
       const o = JSON.parse(text || '{}');
       if (o.forget) (ordinary(), Object.assign(T, { old: false, off: false, cuts: [], sent: [], cut: 0, answer: null }));
       if (o.texts) Object.assign(S.texts, o.texts);
@@ -554,6 +705,7 @@ async function serve() {
       if (o.clear) S.tables.builds = []; // what the job of the database does with an old row
       if (o.broken) S.broken = new Set(o.broken); // tables that are not there
       if ('answer' in o) T.answer = o.answer; // what a kind of step is answered with, instead of being written: { kind: { status, body } }
+      if (o.minute) (S.tables.chains.forEach((r) => (r.due = new Date(Date.now() - 1000).toISOString())), await post({ kind: 'mind' })); // a minute has gone by, and the database's minder asks
       if (o.hangup) for (const l of lines) l.destroy(); // the signal goes, and every line with it
       return js({ ok: true });
     }

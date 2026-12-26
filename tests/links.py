@@ -426,7 +426,7 @@ def part_made(browser):
         p.page.locator('.hb-gear').click()
         p.wait(200)
         p.press('Remove this app')
-        p.press('Tap again to remove it and everything in it')
+        p.press('Remove it')
         p.wait(600)
         if p.read('app:aiapp001') is not None or p.read('app-link:aiapp001') is not None: fault('made', f'{kind}: Remove left the app, or the name in its link, on the phone')
         if not iphone: p.open('')

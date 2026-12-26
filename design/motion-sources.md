@@ -69,3 +69,5 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The body and its muscles (Workouts) | none | react-native-body-highlighter 3.2.0 (MIT) |
 
 Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`. An iPhone before iOS 17.2 cannot read a written-out spring and gets a plain curve. Still our own, for Julian to judge: the parts of drawings that sway (`ui-sway` and seven more), confetti in four apps, the breathing circle, the wave and two scan lines.
+
+**The one iPhone and the tray in the questions (`src/pieces/AskPics.tsx`, `src/pieces/ShowPhone.tsx`, 26 December 2026).** The phone and its tray come up together by the sheet curve of Ionic (cubic-bezier(.32,.72,0,1), MIT, as vaul uses it, MIT), in 620 ms; the questions in the tray slide 40 points on the same curve in 420 ms (Motion 15.0.3, MIT). The phone itself never moves. What changes on it (a look, a part, another screen) is the browser's own view transition, a plain dissolve of 220 ms. With Reduce Motion everything is a fade.

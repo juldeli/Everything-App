@@ -14,7 +14,8 @@ PALETTE: #ffffff, #1e7a5a, #111111, #f2f2f7, #f5a623
 <div class="ui-scroll"><h1 class="ui-largetitle">Home</h1>
 <div class="ui-pad"><button class="ui-btn block" id="go" onclick="UI.push('more')">Open more</button>
 <button class="ui-btn block tinted" id="say" onclick="UI.toast('Saved', {undo: function () {}})">Save</button>
-<div id="cal"></div></div></div>
+<div id="cal"></div>
+<div class="ui-seg" id="who" data-panes="whop"><button class="on">You</button><button>Dad</button></div><div id="whop"><div class="ui-pane">Your score</div><div class="ui-pane" hidden>His score</div></div></div></div>
 <nav class="ui-tabbar"><button class="ui-tab on" data-tab="home"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-home"/></svg>Home</button><button class="ui-tab" data-tab="two"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-list"/></svg>Two</button></nav>
 </section>
 <section class="ui-screen" id="more" hidden>
