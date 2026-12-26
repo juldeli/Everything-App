@@ -78,8 +78,28 @@ ${SHAPES.map(shapeLine).join('\n')}
 - Take the shape, never anything a stranger would recognise as that app's own: not its name, words, colours, artwork, or a control only it has.
 - Rows of one kind stand on one surface together, a hairline between them that starts at the text; never each row in a box of its own. A thing that is opened by itself (an order, a booking, a set) may be a card. Never a card round a heading, a tip or one number.
 - Two to four figures that belong together stand side by side in one row, a hairline between them, never each in a tile. Each has a label of one or two short words, so that all the labels stand on one line.
-- The other screens are quieter than the first: a large title, then rows, a grid or one chart. Each tab has its own job, and its title stands at the same height as on the first.
-- Two small controls side by side (icons in a header, chips by a field) have 44 points from the middle of one to the middle of the next.`;
+- The other screens are quieter than the first: a large title, then rows, a grid or one chart. Each tab has its own job, and its title has the same class, in the same place, as the first tab's title. A month or date with arrows beside it is short (Dec 2026) or on a line of its own: words never run on under an arrow. A day still to come in a week or a calendar is disabled, never a button that does nothing.
+- Two small controls side by side (icons in a header, chips by a field) have 44 points from the middle of one to the middle of the next.
+
+SHORT MESSAGES (toasts)
+Say what happened, in the form published apps use. The thing first, then what happened to it.
+- Deleted: "Milk deleted", with Undo. Off a list but still there: "Milk removed from your list".
+- Saved or made: "Goal saved", "Entry updated", "Water added". Never "Saved" alone, never "successfully".
+- Put somewhere: "Milk added to Groceries", "Moved to Friday". Several: "12 things added".
+- Set: "Reminder set for 08:00". Switch: "Sound off".
+- Couldn't: "Couldn't open that photo. Try another one". No "oops", no "we", no blame.
+- Something needed first: "Enter a name", "Select a day", "Weight must be between 20 and 400 kg".
+- Full: "Can't add more than 6 goals. Delete one first". There already: "Milk is already on your list".
+- A goal: "You reached your goal: 8 glasses", "12 days in a row". The number is the praise: no "Well done", no exclamation mark.
+- Say nothing at all when the screen already shows the change.
+
+WORDS ON A SCREEN
+Say what it is and what a tap does.
+- A sentence has 25 words at most. If it has more, split it.
+- A button says what happens: "Add goal", "Delete 12 days". Never "OK", "Yes" or "Submit".
+- An empty page says what will be here and gives the one button that starts it.
+- "for example" and "that is", never "e.g." or "i.e."; "tap", never "click". British spelling.
+- No advertising words (seamless, effortless, unlock, supercharge) and no praise with nothing in it ("Nice work"): give the number.`;
 
 const OWN = `ITS OWN APP, NOT THE USUAL ONE
 - What makes this app nobody else's is its shape, its colour, its letters and its words, never decoration. The usual generated app is a title, a card with a big number, two stat tiles, a wide button and four tabs. If yours reads like that, choose another shape.

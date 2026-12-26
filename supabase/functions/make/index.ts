@@ -67,7 +67,7 @@ import { sized } from '../_shared/sized.ts';
 import { raisedRules } from './raised.ts'; // LOOKS: depth, for every app
 import { calmRules, lately } from './calm.ts'; // LOOKS: the calm level, no drawn scenes
 import { exampleFor } from './examples.ts'; // LOOKS: the first screen of a finished app of ours, as the example
-import { askGame, codeGame, drawGame, gameKit, gameNote, isGame, onGameKit, missedOf, picksOf, placePlay, playAsk, playFix, playNote, withMissed } from './play.ts'; // PLAY: a game does what its choices said
+import { askGame, codeGame, drawGame, gameKit, gameKitCarry, gameNote, isGame, onGameKit, missedOf, picksOf, placePlay, playAsk, playFix, playNote, withMissed } from './play.ts'; // PLAY: a game does what its choices said
 import { costOf, costSet, nearAsk, sharedBlocks, sharedEdit, trimmed } from './trim.ts'; // COST: each off until its own setting is there
 import { inParts } from './outline.ts'; // COST
 import { ART_NOTE, type Kept as KeptArt, numbered, redraw } from './drawings.ts'; // COST
@@ -1900,7 +1900,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   // PLAY: a game, and only a game, is told what its choices may say, and each one picked is a line it has to meet (play.ts).
   const play = !pl && ['ask', 'design', 'code', 'whole'].includes(kind) && (isGame(wish, app) || ready?.read?.sort === 'game' || /^games$/i.test(named0?.app.genre || ''));
   const picks = play && (kind === 'code' || kind === 'whole') ? picksOf(answers) : [];
-  if (play) plan[kind].user += kind === 'ask' ? askGame : kind === 'design' ? drawGame : '\n\n' + codeGame(picks) + (b.gamekit === true ? '\n\n' + gameKit : '');
+  if (play) plan[kind].user += kind === 'ask' ? askGame : kind === 'design' ? drawGame : '\n\n' + codeGame(picks) + (b.gamekit === true ? '\n\n' + (b.carry === true ? gameKitCarry : gameKit) : '');
   // MOMENTS: two short drawings our own page does for an app, for a phone that has them (0.96, `moments`; an older phone's kit has neither).
   if (!pl && !play && b.moments === true && (kind === 'code' || kind === 'whole')) plan[kind].user += '\n\n' + MOMENTS;
   const user = [plan[kind].user, close?.more, ready?.leave, does].filter(Boolean).join('\n\n');
