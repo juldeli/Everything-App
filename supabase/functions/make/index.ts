@@ -72,7 +72,7 @@ import { costOf, costSet, nearAsk, sharedBlocks, sharedEdit, trimmed } from './t
 import { inParts } from './outline.ts'; // COST
 import { ART_NOTE, type Kept as KeptArt, numbered, redraw } from './drawings.ts'; // COST
 import { quiet } from './quiet.ts';
-import { ASKER, NEXT, TODAY, howAsked, roomFor } from './writer.ts';
+import { ASKER, BIG, NEXT, TODAY, howAsked, roomFor } from './writer.ts';
 
 // capacitor://localhost is the iPhone app from the App Store (the same app, packed in a native shell).
 const ORIGINS = ['https://juldeli.github.io', 'capacitor://localhost', 'http://127.0.0.1:8791', 'http://localhost:5173', 'http://127.0.0.1:4173'];
@@ -1899,7 +1899,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   }
   if (pl) plan[kind] = planStep(kind as 'plan' | 'replan', pl, { wish, ask, app, look, row: setup, answers, must, imp, brief: pl.brief || brief }, store);
   const max = turn.max(plan[kind].max); // LIMITS
-  const ai = cost.asker && kind === 'ask' && !pl ? { model: ASKER, ...HAIKU_PRICE } : cost.next ? { model: NEXT, ...PRICE } : pl ? PLAN_AI : { model: TODAY, ...PRICE }; // plan.ts may be given another AI
+  const ai = cost.asker && kind === 'ask' && !pl ? { model: ASKER, ...HAIKU_PRICE } : cost.big && lead ? BIG : cost.next ? { model: NEXT, ...PRICE } : pl ? PLAN_AI : { model: TODAY, ...PRICE }; // plan.ts may be given another AI
   // The App Store version's own words for the same step (store.ts), and what this app has to leave out.
   const whole = store && !pl ? forStore(plan[kind].system) : plan[kind].system;
   // COST: the questions with the nearest ready-made apps only, for a phone that says which they are.
