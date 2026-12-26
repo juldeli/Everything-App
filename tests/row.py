@@ -36,7 +36,7 @@ SEE = r"""() => {
   const cut = scrollY || [...document.querySelectorAll('*')].some((e) => e.scrollTop > 0) ? null : [...document.querySelectorAll('.ui-screen:not([hidden]) *')].find((e) => !e.children.length && e.textContent.trim() && seen(e) && e.getBoundingClientRect().top < -2);
   if (cut) out.push('words cut off at the top: ' + say(cut));
   // A white bar with nothing on it (Flashcards), a needle with no ruler (Weight).
-  for (const e of document.querySelectorAll('.ui-screen:not([hidden]) :is(div,label,section)')) if (e.children.length && seen(e) && !e.innerText.trim() && [...e.children].every((c) => !c.offsetWidth || !c.offsetHeight) && e.offsetHeight > 16 && e.offsetWidth > 60 && !/^(rgba\(.*, 0\)|transparent)$/.test(getComputedStyle(e).backgroundColor)) { out.push('a box with nothing in it: ' + String(e.className).slice(0, 40)); break; }
+  for (const e of document.querySelectorAll('.ui-screen:not([hidden]) :is(div,label,section)')) if (e.children.length && seen(e) && !e.innerText.trim() && [...e.children].every((c) => { const r = c.getBoundingClientRect(); return !r.width || !r.height; }) && e.offsetHeight > 16 && e.offsetWidth > 60 && !/^(rgba\(.*, 0\)|transparent)$/.test(getComputedStyle(e).backgroundColor)) { out.push('a box with nothing in it: ' + String(e.className).slice(0, 40)); break; }
   return { out: out.slice(0, 6), words, title: all.slice(0, 40).join('|') };
 }"""
 
