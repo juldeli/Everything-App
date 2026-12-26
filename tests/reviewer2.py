@@ -690,8 +690,6 @@ def photo_sheet(k, w, where):
     """Our own photo sheet is up: what it says when the phone has said no to the camera, and that a photo can be chosen all the same."""
     k.must(until(lambda: w.has('Add a photo'), 6000), 'our photo sheet does not open', where)
     k.stop(where + '-sheet')
-    w.tap('Take a photo', wait=700)
-    k.stop(where + '-camera-off')
     k.must(w.has('The camera is off for this app.'), 'the camera is refused, and the sheet does not say so', where)
 
 
@@ -705,14 +703,14 @@ def w6_camera(k):
     w.tips(f)
     w.press(f, 'Log food')
     w.press(f, 'Snap a photo', exact=False)
+    until(lambda: w.has('I agree'), 6000)
+    k.stop('calories-claude')
+    w.tap('I agree', wait=900)
     photo_sheet(k, w, 'calories')
     with w.page.expect_file_chooser(timeout=15000) as pick: w.tap('Choose a photo', wait=100)
     pick.value.set_files(str(next(iter(sorted((ROOT / 'public/gallery').glob('*')))))) 
     w.wait(2500)
     k.stop('calories-chosen')
-    if w.has('Review'):
-        w.tap('Close', '.nk')
-        k.stop('calories-no-to-claude')
     f = w.ready('journal', tips=False)
     print('    journal tips', w.tips(f), flush=True)
     k.stop('journal')
@@ -728,8 +726,8 @@ def w6_cameralater(k):
     w.tips(f)
     w.press(f, 'Log food')
     w.press(f, 'Snap a photo', exact=False)
-    until(lambda: w.has('Add a photo'), 6000)
-    with w.page.expect_file_chooser(timeout=15000): w.tap('Take a photo', wait=100)
+    until(lambda: w.has('I agree'), 6000)
+    with w.page.expect_file_chooser(timeout=15000): w.tap('I agree', wait=100)
     w.page.evaluate('window.__may = false')  # "Don't Allow", on the phone's own question: its camera screen stays black, and they close it
     w.page.evaluate("document.querySelector('input[capture]').dispatchEvent(new Event('cancel', { bubbles: true }))")
     w.wait(900)
@@ -821,21 +819,15 @@ def w6_ai(k):
     w.press(f, 'Describe it', exact=False)
     f.locator('textarea:visible, input:visible').first.fill('two eggs on toast')
     w.press(f, 'Work it out', wait=1800)
-    k.stop('question')
-    w.tap('Review')
-    k.stop('question-review')
+    k.stop('question')  # the question itself: they have just tapped for it (26 December 2026)
     w.tap('Not now', wait=1800)
     k.stop('question-no')
     # The yes, and then a no to this one app.
     w.press(f, 'Try again', wait=1500)
     k.stop('again')
-    if w.has('Review'):
-        w.tap('Review')
-        w.tap('I agree', wait=1500)
+    if w.has('I agree'): w.tap('I agree', wait=1500)
+    k.must(not w.has('Let Calories ask Claude'), 'one of our own apps is asked about a second time, after the yes to Claude')
     k.stop('this-app')
-    if w.has('Let Calories ask Claude'):
-        w.tap('Not now', wait=1500)
-        k.stop('this-app-no')
 
 
 # --------------------------------------------------------------------------------------------------------------- 7: the pay screens

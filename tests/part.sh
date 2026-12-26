@@ -19,8 +19,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage ends testers uncover)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics stage-chromium stage-webkit ends testers uncover-{1..2}-2)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage ends testers uncover ease)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -145,6 +145,7 @@ case "$name" in
   menus) built; DIST="$WEB" PORT=9581 python3 tests/menus.py $engine ;;
   askpics) built; phone; DIST="$WEB" IOS="$IOS" PORT=9531 python3 tests/askpics.py ;;
   # The one iPhone over the build's questions: it never moves, never shows a bar to press, and every part of all 32 apps can be seen on it.
+  ease) kit; built; phone; DIST="$WEB" PORT=9561 python3 tests/ease.py $engine ;;
   stage) kit; built; phone; DIST="$WEB" PORT=9537 python3 tests/stage.py $engine ;;
   ends) built; phone; DIST="$WEB" PORT=9571 python3 tests/ends.py ;;
   testers) built; [ -f dist-tester/index.html ] || VITE_LINK_CODE=app-tf-0123456789abcdefg VITE_NATIVE=1 npx vite build --logLevel warn --outDir dist-tester; DIST="$WEB" IOS=dist-tester PORT=9581 python3 tests/testers.py

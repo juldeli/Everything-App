@@ -1056,19 +1056,19 @@ def t_refused(b, e, s):
     remind()
     n = w.calls('LocalNotifications.schedule')[-1][1]['notifications'][0]
     ok(n['schedule']['on'] == {'hour': 8, 'minute': 0} and n['extra'] == {'tool': 'water1'}, f'the reminder is not set for this app at eight: {n}')
-    # The camera, turned off in the phone's Settings: our photo sheet says so and stays, with the other way to add one.
+    # The camera, turned off in the phone's Settings: our photo sheet comes and says so, with the other way to add one.
     f = w.inner()
     for may in (False, True):
-        w.page.evaluate('(x) => { window.__may = x; }', may)
-        f.evaluate("void window.host.photo()")
-        w.wait(700)
+        w.page.evaluate("(x) => { window.__may = x; window.dispatchEvent(new Event('focus')); }", may)  # back from the phone's Settings
+        w.wait(200)
         opened = []
         w.page.on('filechooser', lambda c: opened.append(1))
-        w.page.click('.k-sheet button:has-text("Take a photo")')
-        w.wait(500)
-        says = w.page.inner_text('.k-sheet')
-        ok(('The camera is off for this app' in says) is (not may) and bool(opened) is may and 'Choose a photo' in says, f'with the camera {"on" if may else "off"} the photo sheet says: {says[-140:]} ({len(opened)} opened)')
-        w.page.locator('.k-sheet .k-icon').click()
+        f.evaluate("void window.host.photo({ from: 'camera' })")
+        w.wait(900)
+        says = w.page.inner_text('.k-sheet') if w.page.locator('.k-sheet').count() else ''
+        # On, the phone's own camera comes straight up with no sheet of ours (26 December 2026)
+        ok(bool(opened) and not says if may else not opened and 'The camera is off for this app' in says and 'Choose a photo' in says, f'with the camera {"on" if may else "off"}: {says[-140:]!r} ({len(opened)} opened)')
+        if says: w.page.locator('.k-sheet .k-icon').click()
         w.wait(800)
     # Where they are, turned off in the phone's Settings: one plain line, and the app is told so that it can go on without.
     f = w.enter('run1')

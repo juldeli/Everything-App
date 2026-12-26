@@ -154,7 +154,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // An import the app asked for: the sheet is open until the person brings rows in or closes it.
   const [imp, setImp] = useState<{ id: number; spec: ImportSpec } | null>(null);
   // A photo the app asked for: the sheet is open until the person takes or chooses one, or closes it.
-  const [shot, setShot] = useState<{ id: number } | null>(null);
+  const [shot, setShot] = useState<{ id: number; off?: boolean } | null>(null);
   // Or the phone's own camera, opened at once (one of our own apps): the ask that is out, and whether the camera is turned off for us in Settings,
   // known before the tap because the phone opens its camera only straight after one.
   const out = useRef<{ id: number; at: number } | null>(null);
@@ -211,7 +211,13 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // a line, and nothing sent, when it did not start properly; and why Claude cannot be asked when this phone is blocked.
   const both = STORE && !ours(html);
   useEffect(() => {
-    if (!both && html.includes('host.photo')) void cameraOff().then((x) => (camOff.current = x));
+    if (both || !html.includes('host.photo')) return;
+    // and again as they come back, perhaps from the phone's Settings
+    const look = () => void (document.hidden || cameraOff().then((x) => (camOff.current = x)));
+    look();
+    window.addEventListener('focus', look);
+    document.addEventListener('visibilitychange', look);
+    return () => (window.removeEventListener('focus', look), document.removeEventListener('visibilitychange', look));
   }, [both, html]);
   // What it is about to send to Claude, shown before each time (row 5.10), one at a time; and an address one of ours wants to write to (row 1.3).
   const [going, setGoing] = useState<Going | null>(null);
@@ -588,12 +594,14 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
             // Claude's question comes before the camera, never between the photo and its answer.
             if (v.read === true && !(await mayAsk(false))) return win.postMessage({ __host: 1, id, v: null }, '*');
             void cameraOff().then((x) => (camOff.current = x));
-            if (camOff.current && v.from !== 'photos') return setShot({ id });
+            if (camOff.current && v.from === 'camera') return setShot({ id, off: true });
             const mine = { id, at: Date.now() };
             out.current = mine;
             track('app_photo', { stage: 'open' });
             const f = await pickPhoto(v.from === 'camera' ? 'camera' : 'any');
             if (out.current !== mine) return;
+            // Back with nothing because the phone has said no to the camera: our sheet says so, and has the other way.
+            if (!f && v.from === 'camera' && (camOff.current = await cameraOff())) return (out.current = null), setShot({ id, off: true });
             const p = f && (await readPhoto(f));
             if (out.current !== mine) return;
             out.current = null;
@@ -818,6 +826,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         open={!!shot}
         // Only an app that asks Claude can have a photo read, and only where Claude may be asked at all (tooYoung).
         read={!silent() && !tooYoung() && reach(html, planned).includes('Claude')}
+        refused={!!shot?.off}
         name={tool.name}
         onDone={(p) => {
           if (shot) {

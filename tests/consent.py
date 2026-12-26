@@ -654,6 +654,8 @@ def states(browser, size, dark):
     g = p.page.query_selector('iframe.ap-frame').content_frame()
     g.wait_for_function("() => !!window.host && !!window.UI")
     g.evaluate("() => { const b = document.createElement('button'); b.id = 'zz-photo'; b.textContent = 'Photo'; b.style.cssText = 'position:fixed;left:40%;top:50%;z-index:99999;width:90px;height:60px'; b.onclick = () => { b.remove(); host.photo(); }; document.body.appendChild(b); }")
+    # Our own apps go straight to the phone's camera from a tap (26 December 2026); asked for with no tap, the sheet comes as it does in an app made with AI
+    p.page.evaluate("() => Object.defineProperty(navigator, 'userActivation', { value: { isActive: false } })")
     g.click('#zz-photo')
     p.page.wait_for_selector('.k-sheet:has-text("Add a photo")')
     yield p, 'photo'

@@ -35,7 +35,7 @@ const CAMERA_OFF = 'The camera is off for this app. You can turn it on in your p
 /** `name`: the app that asks, as it is called in the library (22 December 2026, row 1.6 of tests/launch.md). Whether an app made with AI
  *  may ask at all is one setting: AI_PHOTOS in lib/host.ts. `read`: whether this app can have the photo read by Claude. A photo for a
  *  journal cannot, nor any photo under 13, and there the sheet says where it stays instead (22 December 2026). */
-export function PhotoSheet({ open, name, read, onDone }: { open: boolean; name: string; read: boolean; onDone: (p: Photo | null) => void }) {
+export function PhotoSheet({ open, name, read, refused, onDone }: { open: boolean; name: string; read: boolean; refused?: boolean; onDone: (p: Photo | null) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const take = useRef<HTMLInputElement>(null);
@@ -44,7 +44,7 @@ export function PhotoSheet({ open, name, read, onDone }: { open: boolean; name: 
 
   useEffect(() => {
     setBusy(false);
-    setErr('');
+    setErr(open && refused ? CAMERA_OFF : ''); // here because the camera is off: said at once
     if (open) track('app_photo', { stage: 'open' });
     if (!open) return;
     let here = true;
