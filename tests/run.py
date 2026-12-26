@@ -2019,7 +2019,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.im-paste').input_value() == 'la maison\tthe house\nle chien\tthe dog', 'a paste must survive the journey redrawing the screen'
     page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(400)
     r.check('journey, brought in', shot=True)
-    assert 'Set 1' in r.text() and 'Ready' in r.text(), 'what was pasted should be listed as ready: ' + r.text()[:300]
+    assert 'Set 1' in r.text() and '2 ready' in r.text(), 'what was pasted should be listed as ready: ' + r.text()[:300]
     page.get_by_role('button', name='Done', exact=True).click()
     looks.opened(page)
     r.check('written app open', shot=True)

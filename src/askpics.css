@@ -53,6 +53,8 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
 .aq-picks > * { grid-column: span 2; }
 .aq-picks:is(.n1, .n2, .n4, .is-looks, .is-chips, .is-names) > * { grid-column: span 3; }
 .aq-picks.n5:not(.is-chips, .is-looks) > :nth-child(n + 4) { grid-column: span 3; }
+.aq-picks.is-long > * { grid-column: span 3; } /* three, one of them with a word too long for a third of the tray */
+.aq-picks.is-long > :last-child { grid-column: 1 / -1; }
 .app[data-jn] .aq-pick { appearance: none; position: relative; border: 0; min-width: 0; min-height: 0; padding: 8px; border-radius: 14px; background: var(--aq-tile); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; transition: transform .12s; }
 .aq-pick:active { transform: scale(.97); }
 .aq-pick .aq-glyph { flex: none; width: 34px; height: 34px; color: inherit; }

@@ -414,7 +414,7 @@ export default function AskPics(o: Handed): ReactElement {
     foot = quietBtn('Keep it', () => (track('app_journey', { step: 'name', n: 0 }), o.setNamed(all[0])));
   } else if (step === 'first' || step === 'imp') {
     const first = step === 'first';
-    const got = first ? o.rows : o.sets.map((x) => `${x.name}, ${x.n.toLocaleString()}`);
+    const got = first ? o.rows : o.sets.map((x) => `${x.name}: ${x.n.toLocaleString()} ready`);
     ask = first ? `Add ${brief.first?.what}` : `Bring in ${brief.imp?.what}`;
     more = got.length ? 'They will be in your app when it opens.' : first ? 'Type in the first few now, and it opens with them in.' : 'Do it now, and it opens with them in.';
     other = got.length ? (
@@ -492,7 +492,7 @@ export default function AskPics(o: Handed): ReactElement {
               </p>
             )}
             {picks.length > 0 && (
-              <div className={cx('aq-picks q-opts', kindOf, 'n' + picks.length)} role="group" aria-label={ask}>
+              <div className={cx('aq-picks q-opts', kindOf, 'n' + picks.length, picks.length === 3 && picks.some((c) => /\S{11}/.test(String(c.name))) && 'is-long')} role="group" aria-label={ask}>
                 {picks.map((c) => (
                   <Pick key={c.key} c={c} />
                 ))}

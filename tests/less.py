@@ -49,8 +49,8 @@ SHOTS = OPT.get('shots', '')
 CAPS = {
     'iphone-made': (14, 10, 513),
     'web-made': (12, 8, 415),
-    'iphone-ours': (13, 9, 490),
-    'web-ours': (11, 7, 388),
+    'iphone-ours': (14, 9, 340),
+    'web-ours': (12, 7, 271),
     'iphone-ready': (6, 3, 271),
     'iphone-home': (4, 1, 95),
     'web-home': (4, 1, 148),
@@ -60,6 +60,7 @@ CAPS = {
 SLACK = 44  # words: the ideas in the library and the line beside the bar are not the same few words every time, and a slow machine is caught on one more screen of the wait
 # Every time a number above went up: (date, walk, what, from, to, why, whose word).
 WHY = [
+    ('26 December 2026', 'iphone-ours, web-ours', 'taps', '13, 11', '14, 12', 'with their app on the phone they try looks and fonts, and "Use this look" takes one', 'Julian: "Yes, build it", on a film and the line "It adds one tap each on the look and the font"'),
     ('23 December 2026', 'iphone-ready', 'taps, questions and words', '4, 2, 158', '6, 3, 271', 'the "Ready now" button went from the first screen, so the list comes after "Not now" to Claude', 'Julian: "it just looks shitty to have that when we don\'t need it"'),
     ('23 December 2026', 'iphone-home', 'words', 74, 95, 'the question about counting names PostHog and links to the Privacy Policy (14 words); the rest is longer ideas under "Make another"', "Apple's reviewer skill (4a6c1c3d)"),
 ]
