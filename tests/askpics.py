@@ -525,18 +525,18 @@ def part_known(b):
     for words, name in (('a water tracker', 'Water'), ('subscriptions', 'Subscriptions')):
         p = phone(b, query='?i=t-secret')
         begin(p, words)
-        looks = p.page.locator('.jn-look'); looks.nth(3).wait_for()
+        looks = p.page.locator('.q-look'); looks.nth(3).wait_for()
         if OPT.get('to'): p.page.wait_for_timeout(1200); p.page.screenshot(path=f"{OPT['to']}/known-{name}-looks.png")
         looks.nth(1).tap()
         steps = []
         for _ in range(12):
-            p.page.wait_for_timeout(900)  # timing: why: each step slides in, and which step it is cannot be known before
+            p.page.wait_for_timeout(1300)  # timing: why: each step slides in, and which step it is cannot be known before
             if p.page.locator('.ap-hosted, .ap-frame.is-loaded').count(): break
-            head = p.page.locator('.scr h1, .scr .jn-ask').first
+            head = p.page.locator('.q-ask, .scr h1').first
             steps.append(head.inner_text().strip() if head.count() else '')
             if OPT.get('to'): p.page.screenshot(path=f"{OPT['to']}/known-{name}-{len(steps)}.png")
             on = p.page.get_by_role('button', name=re.compile('^(No extras|Next|Done|Use this name|Keep this name|Open|Open it|Start|Continue|Go on)', re.I))
-            on = on if on.count() else p.page.locator('.scr-body button:visible')
+            on = on if on.count() else p.page.locator('.q-none:visible, .q-foot button:visible, .scr-body button:visible')
             on = on.first
             if on.count(): on.tap()
         else: fault('known', f'"{words}" never opened: {steps}')
@@ -550,7 +550,7 @@ def part_known(b):
         p.ctx.close()
     for query, words in (('?i=t-secret', 'a water tracker for hot days'), ('?i=t-secret&ours=0', 'a water tracker')):
         p = ours(b, query=query); begin(p, words)
-        p.page.locator('.jn-look').nth(3).wait_for()
+        p.page.locator('.q-look').nth(3).wait_for()
         asks = p.to('make', 'ask')
         if len(asks) != 1: fault('known', f'"{words}" with {query} was asked about {len(asks)} times')
         elif asks[0].get('near') != ['water']: fault('known', f'"{words}": the phone said {asks[0].get("near")} is near')

@@ -1169,13 +1169,15 @@ def l_boxes(phone, N):
     ph.page.get_by_role('button', name='Close').tap()
     ph.wait(400)
     for _ in range(6):  # on to the name
-        if ph.page.locator('.q-own', has_text='Type your own').count() and not ph.page.locator('.q-opt').count():
+        if ph.page.locator('.q-name').count() or ph.page.locator('.q-own', has_text='Type your own').count() and not ph.page.locator('.q-opt').count():
             break
-        if ph.page.locator('.q-opt').count():
+        if ph.page.locator('.q-opt[aria-pressed=true]').count():
+            pass  # answered, and on its way
+        elif ph.page.locator('.q-opt').count():
             ph.page.locator('.q-opt').first.tap()
         else:
             ph.page.locator('.q-foot button:not(.k-icon)').last.tap()
-        ph.wait(600)
+        ph.wait(1300)  # timing: an answer is seen in the app for 700 ms, then the next question slides in
     if yes(ph.page.locator('.q-own').count() == 1, f'{ph.tag}: the way to a name of their own'):
         ph.page.locator('.q-own').tap()
         ph.page.wait_for_selector('.k-sheet input')

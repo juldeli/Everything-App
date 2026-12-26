@@ -555,6 +555,8 @@ def t_build(b, e, s):
     # The signal goes for good as the look is drawn: it says so, waits, and lets the phone sleep.
     w.page.evaluate('window.__online = false')
     w.page.locator('.q-look').first.click()
+    try: w.page.wait_for_function("() => /Waiting for your connection/.test(document.querySelector('.q-where')?.innerText || '')", timeout=2500)  # the look is seen in the app for 700 ms first
+    except Exception: pass
     w.wait(900)
     ok('Waiting for your connection' in w.page.inner_text('.q-where'), 'nothing says that it is waiting: ' + w.page.inner_text('.q-where'))
     ok(held()[-1] is False, f'the screen is still held on with nothing being written: {held()}')

@@ -90,12 +90,18 @@ def wish(p, words, look=2, font=1, name=1, typed='', bring=None):
     try: pg.locator('.q-look').nth(3).wait_for()
     except Exception: raise AssertionError(f'no looks came for "{words}": {[q["kind"] for q in p.to("make")]}, and the screen says "{p.words()[:160]}"')
     pg.locator('.q-look').nth(look).click()
+    try: pg.wait_for_function("() => !document.querySelector('.is-row') || (document.querySelector('.q-ask')?.innerText || '') !== 'Pick its look'", timeout=4000)  # the look is seen in the app for 700 ms
+    except Exception: pass
     for _ in range(8):
         pg.wait_for_timeout(120)
         head = p.page.evaluate("() => document.querySelector('.q-opt') && document.querySelector('.q-ask')?.innerText")
         if not head: break
         pg.locator('.q-opt').first.click()
         pg.wait_for_timeout(80)
+        if pg.locator('.is-row').count() and not pg.get_by_role('button', name='Next', exact=True).count():  # an answer is seen in the app for 700 ms, then the next question comes
+            try: pg.wait_for_function("(h) => document.querySelector('.q-ask')?.innerText !== h", arg=head, timeout=4000)
+            except Exception: pass
+            pg.wait_for_timeout(700); continue
         if p.page.evaluate("(h) => document.querySelector('.q-opt') && document.querySelector('.q-ask')?.innerText === h", head): pg.get_by_role('button', name='Next', exact=True).click()
     steps(p, font, name, typed)
     if bring: bring(p)
@@ -413,7 +419,7 @@ def part_bring(b):
             pg.locator('.jn-firstbar').get_by_role('button', name='Add', exact=True).click()
         pg.locator('.jn-firstbar').get_by_role('button', name='Done').click()
         pg.wait_for_timeout(250)
-        pg.locator('.scr-foot').get_by_role('button', name='Done').click()
+        pg.locator('.scr-foot, .aq-foot').get_by_role('button', name='Done').click()
 
     # The list for them is the second one the app keeps (on the engine as it was, they went to the first and were gone).
     p = phone(b, make={'ask': ask_of(PLAN['christmas'], also=[FIRST]), 'plan': TEXT['christmas']})

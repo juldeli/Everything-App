@@ -312,7 +312,7 @@ def part_tips(b):
 
 # ------------------------------------------ 5, 6, 14 and 20: the way from the wish to the open app says only what is so, in the right words
 OLDWORDS = re.compile(r'\blines?\b(?! of)|\bbuil(?:d|ds|t|ding)\b|\bwriting your app\b|\bis written\b', re.I)
-STRIP = """() => { const s = document.querySelector('.jn-strip'), t = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''); return { on: !!s, line: t(s && s.querySelector('b')), small: t(s && s.querySelector('.small')), bar: !!document.querySelector('.scr .mk-bar, .scr .jn-wbar'),
+STRIP = """() => { const s = document.querySelector('.jn-strip'), t = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''); return { on: !!s || !!document.querySelector('.aq-top .aq-bar, .aq-top .aq-cut'), row: !!document.querySelector('.is-row, .aq-top'), line: t(s && s.querySelector('b')), small: t(s && s.querySelector('.small')), bar: !!document.querySelector('.scr .mk-bar, .scr .jn-wbar'),
   body: t(document.querySelector('.scr .scr-body')), all: t(document.querySelector('.scr')), clock: (t(document.querySelector('.scr-top')).match(/\\b(\\d+)s\\b/) || [])[1] || '' }; }"""
 
 
@@ -327,7 +327,9 @@ def way_on(p):
         elif p.page.locator('.q-opt').count(): p.page.locator('.q-opt').first.click()
         elif p.page.locator('.q-none').count(): p.page.locator('.q-none').first.click()
         else: p.page.locator('.q-foot button:not(.k-icon)').last.click()
-        p.wait(450)
+        # The questions with a row of pictures show what an answer did for 700 ms, then go on (src/pieces/AskPics.tsx).
+        if s['row']: p.wait(1100)
+        else: p.wait(450)
 
 
 def part_words(b):
@@ -337,13 +339,16 @@ def part_words(b):
         p = Phone(b, 'words', way, size, dark, make={'ask': asked(Q1, Q2), 'design': DRAWN})
         p.wish('a Christmas planner', 1200)
         heard = []
+        row = False
         for ask, s in way_on(p):
+            row = row or s['row']
             heard.append(s['all'])
             if ask == 'Pick its look': p.see('looks')
             if ask.startswith('What is your budget'): p.see('a-question')
         p.see('the-wait', 300)
         said_ = ' | '.join(heard)
         for w in (['Pick a look and it starts', 'Making your app', 'Making Christmas Planner'] if apple else ['Pick a look and the build starts', 'Writing your app · 1 line', 'Making Christmas Planner']):
+            if row and w != 'Making Christmas Planner': continue  # there a bar fills and says none of it
             p.ok(w in said_, f'on the way it never says "{w}"')
         if apple:
             for h in heard:
@@ -377,8 +382,9 @@ def part_made(b):
     for way, size, dark in turns((WEB, SE, False), (APPLE, PRO, True), (PHONE, SE, False)):
         p = Phone(b, 'made', way, size, dark, make={'ask': asked(Q1, Q2), 'design': DRAWN, 'code': XBODY, 'check': None})
         p.wish('a Christmas planner', 1200)
-        ready = 0
+        ready, row = 0, False
         for ask, s in way_on(p):
+            row = row or s['row']
             if p.page.locator('.jn-waiting, .ap-frame').count(): break
             if not re.match('(Built|Made)', s['line']):
                 p.ok(not (ask == 'Pick its look' and re.search('being (made|built)', s['small'])), f'before a look is picked: "{s["line"]}" over "{s["small"]}"')
@@ -386,7 +392,7 @@ def part_made(b):
             ready += 1
             p.ok(not re.search(r'being (made|built|written)|while you (wait|choose)|while your app is', s['all']), f'"{s["line"]}" stands over "{s["small"]}", and the page says "{s["body"][:90]}"')
             if ask == 'Pick its font': p.see('font', 300)
-        p.ok(ready >= 2, f'this measures nothing: it was made on {ready} of the steps')
+        p.ok(row or ready >= 2, f'this measures nothing: it was made on {ready} of the steps')
         p.close()
 
 
@@ -625,7 +631,7 @@ def part_names(b):
         p.wish('a Christmas planner', 1200)
         looked = 0
         for ask, s in way_on(p):
-            if ask in ('Pick its font', 'Pick its name'):
+            if ask in ('Pick its font', 'Pick its name', 'Name it'):
                 looked += 1
                 p.wait(400)
                 for got in p.page.evaluate(CUT, '.jn-font-aa, .q-own .clip'): p.ok(got['whole'] and got['size'] >= 13, f'{ask}: {got}')

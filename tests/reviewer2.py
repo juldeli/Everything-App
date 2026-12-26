@@ -90,7 +90,7 @@ LOOK = r"""(words) => { const out = { words: '', controls: [], small: [], unname
     all.push(t);
     if (e.closest('[aria-hidden=true]')) continue;
     if (r.right > W + 1 || r.left < -1) { let s = e; while (s && !(s.scrollWidth > s.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(s).overflowX))) s = s.parentElement; if (!s) out.cut.push('past the side: ' + t.slice(0, 60)); }
-    for (let b = e, i = 0; b && i < 3; b = b.parentElement, i++) { const s = getComputedStyle(b); if (/hidden|clip/.test(s.overflowX) && b.scrollWidth > b.clientWidth + 1 && b.clientWidth > 0) { const q = b.getBoundingClientRect(); if (r.right > q.right + 1) { out.cut.push((s.textOverflow === 'ellipsis' ? 'ends in dots: ' : 'cut off: ') + t.slice(0, 60)); break; } } } }
+    for (let b = e, i = 0; b && i < 3; b = b.parentElement, i++) { const s = getComputedStyle(b); if (b.clientWidth <= 1 && b.clientHeight <= 1) break;  /* for a screen reader alone, as .sr-only is */ if (/hidden|clip/.test(s.overflowX) && b.scrollWidth > b.clientWidth + 1 && b.clientWidth > 0) { const q = b.getBoundingClientRect(); if (r.right > q.right + 1) { out.cut.push((s.textOverflow === 'ellipsis' ? 'ends in dots: ' : 'cut off: ') + t.slice(0, 60)); break; } } } }
   out.words = all.join(' ').replace(/\s+/g, ' ');
   for (const w of words) { const m = new RegExp('(^|[^a-z])(' + w + ')(?![a-z])', 'i').exec(out.words); if (m) out.bad.push(m[2] + ' in "' + out.words.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25) + '"'); }
   const s = document.scrollingElement; if (s.scrollWidth > W + 1) out.scroll = `the page is ${s.scrollWidth} wide on a screen of ${W}`;

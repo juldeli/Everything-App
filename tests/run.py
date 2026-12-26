@@ -1902,6 +1902,7 @@ def ai_builder(browser, tag, width, height, dark):
         for _ in range(12):
             page.wait_for_timeout(350)
             if page.locator('.ap-frame').count() or page.get_by_role('button', name='Try again').count() or not page.locator('.jn').count(): break
+            if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
             if page.locator('.q-look:not(.jn-ghost)').count():
                 page.locator('.q-look:not(.jn-ghost)').first.click(); continue
             if page.locator('.q-none').count():
@@ -1932,28 +1933,29 @@ def ai_builder(browser, tag, width, height, dark):
     made_held.clear(); page.wait_for_timeout(900)
     r.check('journey looks', shot=True)
     assert page.locator('.q-look:not(.jn-ghost)').count() == 4 and 'Pick its look' in r.text(), 'four looks should be offered, drawn in their own colours'
-    assert page.locator('.jn-mock').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'a look should be drawn in its own colours'
+    row = page.locator('.is-row').count() > 0  # the questions with a row of pictures of their app (?qs=3), or plain lists
+    assert row or page.locator('.jn-mock').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'a look should be drawn in its own colours'
     assert not made('design'), 'nothing should be designed before a look is picked'
 
     # A look is picked: the design starts at once, and the first question about what it does comes straight after.
-    page.locator('.q-look').nth(1).click(); page.wait_for_timeout(700)
+    page.locator('.q-look').nth(1).click(); page.wait_for_timeout(1500)  # timing: an answer is seen in the app for 700 ms, then the next question comes
     assert 'Pick its font' not in r.text(), 'the questions that shape the app come first, so it can start being written sooner'
     assert len(made('design')) == 1 and 'Chalk board' in made('design')[0]['look'] and '#143326' in made('design')[0]['look'], 'picking a look should start the design with that look: ' + str(made('design'))[:200]
     r.check('journey question, pick one', shot=True)
     assert 'What are you counting' in r.text() and page.locator('.q-opt').count() == 3, 'the first question should be the AI\'s own, with its options'
-    assert page.locator('.q-opt .jn-i svg').count() == 3 and page.locator('.q-opt').first.inner_text().find('💪') < 0, 'options should carry line icons, not emoji'
+    assert page.locator('.q-opt svg').count() >= 3 and page.locator('.q-opt').first.inner_text().find('💪') < 0, 'options should carry line icons, not emoji'
     # 16 December: never "Skip" (it felt like missing out); a real choice in words that fit the question.
     assert page.get_by_role('button', name='Skip', exact=True).count() == 0 and page.locator('.q-none').inner_text().strip() == 'You choose', 'a question with no words of its own for it should offer You choose (never Not sure yet or Skip): ' + page.locator('.q-none').inner_text()
     # Everything's own screens stay black and white whatever look is picked: the look shows only in previews of their app (0.19).
     paper = ('#000', '#000000') if dark else ('#fff', '#ffffff')  # the built style sheet may shorten a colour
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()").lower() in paper and not page.evaluate("document.querySelector('.app').style.getPropertyValue('--paper')"), 'the builder should keep Everything\'s own look after a look is picked'
-    assert page.locator('.jn-thumb iframe').count() == 1, 'the corner should show the designed screen once there is one'
-    page.locator('.q-opt').nth(1).click(); page.wait_for_timeout(250)
+    assert page.locator('.jn-thumb iframe, .sr-pic iframe').count() >= 1, 'the corner should show the designed screen once there is one'
+    page.locator('.q-opt').nth(1).click(); page.wait_for_timeout(700)  # timing: they slide in
     r.check('journey narrower choices', shot=True)
     assert page.locator('.q-chip').count() == 3 and 'Laps' in page.locator('.q-ask').inner_text(), 'a broad option should open its narrower choices'
-    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(200)
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(700)  # timing: they slide in
     assert 'What are you counting' in r.text() and page.locator('.q-opt').count() == 3, 'Back should close the narrower choices, not leave the question'
-    page.locator('.q-opt').nth(0).click(); page.wait_for_timeout(350)
+    page.locator('.q-opt').nth(0).click(); page.wait_for_timeout(1300)  # timing: as above
     r.check('journey question, pick several', shot=True)
     # Four at most, each a picture and a name, nothing drawn under it (Julian, 23 December; for the AI's own questions since 0.91.0): the test's server sends six.
     assert page.locator('.q-opt').count() == 4 and 'Tap every one' in r.text(), 'a pick-several question should show four options'
@@ -1972,8 +1974,9 @@ def ai_builder(browser, tag, width, height, dark):
     r.check('journey question, with own words', shot=True)
     assert not made('code'), 'the app should not be written until the questions that shape it are answered'
     # Back, and forward again: an earlier answer can be changed until the code is being written.
-    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(250)
-    assert 'What are you counting' in r.text() and page.locator('.q-opt.on').count() == 1, 'going back should show the earlier question with its answer'
+    page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_function("() => document.querySelectorAll('.q-opts').length === 1")  # the one before has slid away
+    page.wait_for_timeout(300)
+    assert 'What are you counting' in r.text() and page.locator('.q-opt[aria-pressed=true]').count() == 1, 'going back should show the earlier question with its answer: ' + str(page.locator('.q-opt').evaluate_all('l => l.map((e) => e.textContent.slice(0, 24) + e.getAttribute("aria-pressed"))'))
     page.get_by_role('button', name='Next').click(); page.wait_for_timeout(250)
     page.get_by_role('button', name='Next').click(); page.wait_for_timeout(700)
 
@@ -1989,25 +1992,25 @@ def ai_builder(browser, tag, width, height, dark):
     # Meanwhile: the set-up questions, whose answers the finished app is handed.
     r.check('journey set-up, a name', shot=True)
     assert 'What should it call you?' in r.text(), 'the set-up questions come while the app is written'
-    assert not page.get_by_role('button', name='Back', exact=True).is_enabled(), 'once the app is being written, the answers that shaped it can no longer be changed'
+    assert not page.get_by_role('button', name='Back', exact=True).count() or not page.get_by_role('button', name='Back', exact=True).is_enabled(), 'once the app is being written, the answers that shaped it can no longer be changed'
     page.locator('.q-type').click(); page.wait_for_timeout(300)
     assert 'stays on this phone' in page.locator('.k-sheet').inner_text(), 'a set-up answer is not sent anywhere, and the sheet must say so: ' + page.locator('.k-sheet').inner_text()
-    page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(350)
+    page.locator('.k-sheet input').fill('Sam'); page.get_by_role('button', name='Use this').click(); page.wait_for_timeout(1300)  # timing: as above
     r.check('journey set-up, pick one', shot=True)
-    page.locator('.q-opt').nth(1).click(); page.wait_for_timeout(400)
+    page.locator('.q-opt').nth(1).click(); page.wait_for_timeout(1300)  # timing: as above
     # While it is written, and with no AI: its font and its name, each seen at once.
     r.check('journey font', shot=True)
     assert 'Pick its font' in r.text() and page.locator('.q-font').count() == 6 and 'Tally' in page.locator('.q-font').first.inner_text(), 'the font step should show the app name in six fonts'
-    page.locator('.q-font').first.click(); page.wait_for_timeout(300)
+    page.locator('.q-font').first.click(); page.wait_for_timeout(1300)
     assert 'Name it' in r.text() and 'colour' not in page.locator('.q-ask').inner_text(), 'after its font comes its name: nobody is asked for a colour (Julian, 24 December 2026)'
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--acc').trim()").lower() in (('#fff', '#ffffff') if dark else ('#000', '#000000')), 'Everything should stay black and white round a coloured app'
-    assert page.locator('.q-name').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(20, 51, 38)', 'the names should be shown on their app\'s own colours'
+    assert row or page.locator('.q-name').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(20, 51, 38)', 'the names should be shown on their app\'s own colours'
     r.check('journey name', shot=True)
     assert 'Name it' in r.text() and [x.strip() for x in page.locator('.q-name').all_inner_texts()] == ['Tally', 'Clicker', 'Rep Jar', 'Hundred'], 'the name step should offer the AI\'s name and its three others: ' + str(page.locator('.q-name').all_inner_texts())
     page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(250)
     assert 'Pick its font' in r.text(), 'Back on the name should go to the step before it, its font'
-    page.locator('.q-font').first.click(); page.wait_for_timeout(300)
-    page.locator('.q-name').nth(2).click(); page.wait_for_timeout(400)
+    page.locator('.q-font').first.click(); page.wait_for_timeout(1300)
+    page.locator('.q-name').nth(2).click(); page.wait_for_timeout(1300)
     r.check('journey, bring things in', shot=True)
     assert 'Bring in your Quizlet sets' in r.text() and not page.locator('.ap-frame').count(), 'while it is written, it should offer to bring their things in, and not open under their thumb'
     page.get_by_role('button', name='Bring them in').click(); page.wait_for_timeout(350)
@@ -2293,6 +2296,7 @@ def ai_builder(browser, tag, width, height, dark):
     for _ in range(24):
         page.wait_for_timeout(350)
         if page.get_by_role('button', name='Add one', exact=True).count() or page.locator('.ap-frame').count(): break
+        if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
         if page.locator('.q-look:not(.jn-ghost)').count():
             page.locator('.q-look:not(.jn-ghost)').first.click(); continue
         for name in ('Keep its own', 'Keep it'):
@@ -3075,7 +3079,9 @@ def held_until_asked(browser, tag, width, height, dark):
     for _ in range(60):
         page.wait_for_timeout(300)
         if page.locator('.ap-frame').count(): break
-        if page.locator('.jn-looks .q-look:not(.jn-ghost)').count() and 'Pick its look' in r.text(): page.locator('.jn-looks .q-look').first.click(); continue
+        if page.locator('.q-look:not(.jn-ghost)').count() and 'Pick its look' in r.text():
+            if not page.locator('.q-look[aria-pressed=true]').count(): page.locator('.q-look').first.click()
+            continue
         if page.locator('.q-none').count():
             page.locator('.q-none').first.click(); page.wait_for_timeout(120)
             nx = page.locator('.q-foot').get_by_role('button', name='Next')
@@ -3128,7 +3134,7 @@ def kind_questions(browser, tag, width, height, dark):
             page.wait_for_timeout(260)
             h = page.locator('.q-ask').first.inner_text().strip() if page.locator('.q-ask').count() else ''
             if h and (not heads or heads[-1] != h): heads.append(h)
-            for b in page.locator('.q-none b').all(): nones.add(b.inner_text().strip())
+            for b in page.locator('.q-none').all(): nones.add(b.inner_text().strip())
             # A choice's words are whole or not there, never cut in half (23 December 2026, six choices on a small iPhone)
             cut = page.evaluate("""() => [...document.querySelectorAll('.q-opts .q-opt')].flatMap((t) => { const r = t.getBoundingClientRect();
               return [...t.querySelectorAll('b,.jn-eg')].filter((x) => { const q = x.getBoundingClientRect(); return q.width > 2 && q.bottom > r.bottom - 5; }).map((x) => x.textContent.slice(0, 40)); })""")
@@ -3137,8 +3143,10 @@ def kind_questions(browser, tag, width, height, dark):
             if h == 'Which one?':
                 assert page.locator('.jn-which img, .jn-which image, .jn-which [style*="url("]').count() == 0, 'which one: names in words, never the apps\' pictures'
                 r.check('which one', shot=True)
-                page.locator('.jn-which .q-opt' if not other else '.jn-which .q-none').first.click(); continue
-            if h == 'Pick its look' and page.locator('.jn-looks .q-look:not(.jn-ghost)').count(): page.locator('.jn-looks .q-look').first.click(); continue
+                page.locator('.q-opt' if not other else '.q-none').first.click(); continue
+            if h == 'Pick its look' and page.locator('.q-look:not(.jn-ghost)').count():
+                if not page.locator('.q-look[aria-pressed=true]').count(): page.locator('.q-look').first.click()
+                continue
             if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
             assert h != 'Pick its colour', 'nobody is asked for a colour any more (Julian, 24 December 2026)'
             if h == 'Name it': page.locator('.q-name').first.click(); continue
@@ -3362,6 +3370,7 @@ def phones_sizes(browser, devices=None):
                 if page.locator('.jn-waiting .un').count(): break
                 inp = page.locator('.jn input[type=text], .jn input:not([type])')
                 if inp.count() and inp.first.is_visible() and not inp.first.input_value(): inp.first.fill('Sam')
+                if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
                 if page.locator('.q-look:not(.jn-ghost)').count(): page.locator('.q-look:not(.jn-ghost)').first.click(); continue
                 if page.locator('.q-none').count(): page.locator('.q-none').first.click(); continue
                 for nm in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):

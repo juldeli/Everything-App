@@ -61,6 +61,10 @@ def yes(ok, what):
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
+
+        def end_headers(self):  # as the live link does, so that a sealed frame may have a font
+            self.send_header('Access-Control-Allow-Origin', '*')
+            super().end_headers()
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     s = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), functools.partial(Quiet, directory=str(DIST)))
     s.daemon_threads = True
@@ -460,7 +464,7 @@ def part_sheets(b, o):
 # The steps of making an app: what is on the page at each frame round a tap.
 STEPS = """([ms, act]) => new Promise((ok) => { const all = []; const t0 = performance.now(); eval(act);
   const seen = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
-  (function f() { const h = [...document.querySelectorAll('.q-ask, .q-step h2:not(.sr-only), .jn-waiting .un-name')].filter((e) => !e.closest('.un-over')).pop(); all.push({ t: Math.round(performance.now() - t0), say: h ? h.textContent.slice(0, 30) : '', o: h ? seen(h) : 0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
+  (function f() { const h = [...document.querySelectorAll('.q-ask, .q-step h2:not(.sr-only), .jn-waiting .un-name')].filter((e) => !e.closest('.un-over')).pop(); all.push({ t: Math.round(performance.now() - t0), say: h ? h.textContent.slice(0, 30) : '', o: h ? Math.max(seen(h), ...[...document.querySelectorAll('.aq-ask')].map(seen)) : 0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""  # the one that slides away can still be read while the next slides in
 
 
 def part_steps(b, o):

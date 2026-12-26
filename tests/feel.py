@@ -155,6 +155,7 @@ def answer(p, picks):
     pg = p.page
     for want in picks:
         pg.locator('.q-opt').first.wait_for()
+        pg.wait_for_function("() => document.querySelectorAll('.q-opts').length < 2")  # the one before has slid away
         head = pg.locator('.q-ask').inner_text()
         if want is None: pg.locator('.q-none').click()
         else:
@@ -165,8 +166,8 @@ def answer(p, picks):
 
 def keep(p, font=None, name=None):
     pg = p.page
-    pg.wait_for_function("() => [...document.querySelectorAll('.q-ask')].some((h) => /Pick its font|Where did you find us/.test(h.innerText))")
-    if 'Where did you find us' in pg.locator('.q-ask').inner_text(): pg.locator('.q-none').click()  # only with the plans on
+    pg.wait_for_function("() => [...document.querySelectorAll('.q-ask')].some((h) => /Pick its font|Where did you find us|Found us where/.test(h.innerText))")
+    if re.search('Where did you find us|Found us where', pg.locator('.q-ask').inner_text()): pg.locator('.q-none').click()  # only with the plans on
     for head, own, pick in (('Pick its font', 'Keep its own', font), ('Name it', 'Keep it', name)):
         pg.wait_for_function("(n) => [...document.querySelectorAll('.q-ask')].some((h) => h.innerText.trim() === n)", arg=head)
         if pick is None: pg.get_by_role('button', name=own, exact=True).click()

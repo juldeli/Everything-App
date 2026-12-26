@@ -61,7 +61,9 @@ def server(o=None):
 
 def fresh(**o):
     # A step goes on after its phone has gone, which is the point of all this: the one before has to have ended, or it is counted here.
-    until(lambda: not server()['locks'], ms=20000)
+    # So does an app that is finished with nobody watching: between its two steps nothing is held, and its code would be counted here (26 December 2026).
+    still = lambda s: s['locks'] or any(c[0] in ('waiting', 'writing') for c in s.get('chains', []))
+    until(lambda: not still(server()), ms=25000)
     server({'forget': True, 'texts': {'ask': LOOKS, 'design': DRAWN, 'code': CODE, 'edit': '<!--none-->'}, 'takes': 1500, **o})
 
 
