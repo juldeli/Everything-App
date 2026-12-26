@@ -680,6 +680,7 @@ const CRAFT = `WHERE IT RUNS
 - There are no notifications of any kind. Never offer reminders, alarms, nudges or "we'll remind you", and never ask when they will use it for that reason.
 - Never draw scroll bars: * { scrollbar-width: none } and *::-webkit-scrollbar { display: none }.
 - The page itself cannot reach the network: external files, fonts, images, libraries, fetch, XMLHttpRequest and WebSocket all fail, so everything is inline. Never write an <img> or a CSS url() with an internet address: it cannot load, and the phone hides it. The only pictures are your inline SVG and the data: URLs the phone hands over (host.photo, and real photos of things with host.web('image')). Live data and the AI come only through window.host (see THE INTERNET AND THE AI, below).
+- Nothing in the page can reach the microphone, a live camera, the compass, movement sensors, Bluetooth, contacts or the calendar: each fails every time, so never offer sound recording, voice notes, a step counter or a live scanner. A photo comes from host.photo.
 - alert, confirm and prompt do not exist. Build your own sheets, dialogs and toasts.
 
 FIRST, THE REGISTER: HOW GROWN-UP IT MUST LOOK
@@ -1371,6 +1372,13 @@ const editAsk = (wish: string, html: string, ask: string) =>
 // The same edits, asked for once more (23 December 2026): a page of 54,000 letters was written again whole for one renamed button.
 const EDIT_AGAIN = `YOUR LAST EDITS DID NOT FIT
 You were asked this a moment ago, and what you wrote could not be put into the page: a SEARCH block did not stand in it word for word, or stood in it more than once, or there was no edit at all. Write the edits again. Copy each SEARCH letter for letter from the page above, as few lines as make it stand there once, and leave out anything you are not sure of. If what they ask to change is not on the page by the name they give it, change what they most likely mean.`;
+// The line a change ends with (26 December 2026, the third round of tests: a change on a page two taps away left the person looking at a screen
+// where nothing had moved, and one asked to record singing got a button that could never work). Only for a phone that reads it ("said").
+const EDIT_SAID = (bell: boolean) => `ONE LINE AFTER THE LAST EDIT
+- After the last edit, and only there, write <!--SAID: …-->: one sentence of at most 18 words, to the person, saying what is different and where they will see it, by the words on the buttons that lead there. "Lyrics are bigger. Tap Learn this line to see them." If a part of what they asked can't be done here, say that part first and plainly, then what you made in its place. No praise, no exclamation mark, nothing about code.
+- If they already have what they ask for on another page, do not make a second page for it: bring that one forward, and say where it is.
+- If nothing of what they ask can be done in this app, write no edits at all, only <!--CANNOT: …-->: one sentence saying what can't be done and the nearest thing they could ask for instead.
+- An app here can't send a notification at a time of its own. ${bell ? 'The phone can remind them once a day: they tap the settings button at the top of the app, then Daily reminder. When they ask to be reminded, never write in the app that reminders are impossible; show in the app what is due, and say where Daily reminder is.' : 'When they ask to be reminded, show what is due as soon as the app opens, and say in the line that the app shows it and can\'t send it. Write nothing about it inside the app.'}`;
 const EDIT_ANEW = `If they want a much simpler app, or one with only some of its parts, do not take it apart with edits: output exactly <!--rewrite--> and nothing else. It is then made again whole.`;
 // That whole page. What comes for the old one is the app in short, written by the phone (src/lib/remake.ts): the page itself would be too long
 // to send and far too long to write again. How long the new one may be, and what is saved, is said in it, for the server from before this too.
@@ -1877,7 +1885,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     build: { system: SYSTEM_KIT, user: wish, max: 52000 },
     whole: { system: WHOLE_SYS, user: wholeAsk(wish, app, look, answers, setup, must, imp), max: 52000 },
     change: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: (b.anew === true ? anewAsk : changeAsk)(wish, html, ask), max: b.anew === true ? ANEW_MAX : 52000 },
-    edit: { system: cost.shortfix && b.fix === true && kind === 'edit' && onKit(html) ? FIX_SYS : EDIT_SYS, user: editAsk(wish, html, ask) + (kind !== 'edit' ? '' : isCare(keptAs(html)) ? '\n\n' + CARE_EDIT + (b.again ? '\n\n' + careAgain(str(b.again, 20)) : '') : b.again ? '\n\n' + EDIT_AGAIN : b.anew === true ? '\n\n' + EDIT_ANEW : ''), max: 12000 },
+    edit: { system: cost.shortfix && b.fix === true && kind === 'edit' && onKit(html) ? FIX_SYS : EDIT_SYS, user: editAsk(wish, html, ask) + (kind !== 'edit' ? '' : isCare(keptAs(html)) ? '\n\n' + CARE_EDIT + (b.again ? '\n\n' + careAgain(str(b.again, 20)) : '') : b.again ? '\n\n' + EDIT_AGAIN : b.anew === true ? '\n\n' + EDIT_ANEW : '') + (kind === 'edit' && b.said === true && b.fix !== true ? '\n\n' + EDIT_SAID(b.bell === true) : ''), max: 12000 },
     draw: { system: DRAW_SYS, user: drawAsk(wish, app, look, art), max: 16000 },
     repair: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 52000 },
   };
