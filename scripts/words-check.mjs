@@ -41,6 +41,6 @@ export function look(s) {
 }
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   let n = 0;
-  for (const f of process.argv.slice(2)) for (const b of look(fs.readFileSync(f, 'utf8'))) { n++; console.log(`${f}:${b.line}  "${b.words}"  ${b.why} (${b.from})`); }
+  for (const f of process.argv.slice(2).filter((a) => !a.startsWith('--'))) for (const b of look(fs.readFileSync(f, 'utf8'))) { n++; console.log(`${f}:${b.line}  "${b.words}"  ${b.why} (${b.from})`); }
   console.log(n ? n + ' to mend' : 'every message follows the patterns'); process.exit(n ? 1 : 0);
 }
