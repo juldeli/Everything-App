@@ -143,10 +143,10 @@ def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), 
     pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
     # With the plans on, a wish for something that is ready is told so first (HaveIt.tsx, 22 December 2026): here they want their own.
     own = pg.get_by_role('button', name='Make my own version')
-    own.or_(pg.locator('.jn-look').nth(3)).first.wait_for()
+    own.or_(pg.locator('.q-look').nth(3)).first.wait_for()
     if own.count(): own.click()
-    pg.locator('.jn-look').nth(3).wait_for()
-    pg.locator('.jn-look').nth(look).click()
+    pg.locator('.q-look').nth(3).wait_for()
+    pg.locator('.q-look').nth(look).click()
     answer(p, picks)
     keep(p, font, name)
 
@@ -154,23 +154,23 @@ def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), 
 def answer(p, picks):
     pg = p.page
     for want in picks:
-        pg.locator('.jn-opt').first.wait_for()
-        head = pg.locator('.jn-ask').inner_text()
-        if want is None: pg.locator('.jn-none').click()
+        pg.locator('.q-opt').first.wait_for()
+        head = pg.locator('.q-ask').inner_text()
+        if want is None: pg.locator('.q-none').click()
         else:
-            for i in want: pg.locator('.jn-opt').nth(i).click()
+            for i in want: pg.locator('.q-opt').nth(i).click()
             if len(want) and pg.get_by_role('button', name='Next', exact=True).count(): pg.get_by_role('button', name='Next', exact=True).click()
-        pg.wait_for_function("(h) => (document.querySelector('.jn-ask') || {}).innerText !== h", arg=head)
+        pg.wait_for_function("(h) => (document.querySelector('.q-ask') || {}).innerText !== h", arg=head)
 
 
 def keep(p, font=None, name=None):
     pg = p.page
-    pg.wait_for_function("() => [...document.querySelectorAll('.jn-ask')].some((h) => /Pick its font|Where did you find us/.test(h.innerText))")
-    if 'Where did you find us' in pg.locator('.jn-ask').inner_text(): pg.locator('.jn-none').click()  # only with the plans on
-    for head, own, pick in (('Pick its font', 'Keep its own', font), ('What should it be called?', 'Keep it', name)):
-        pg.wait_for_function("(n) => [...document.querySelectorAll('.jn-ask')].some((h) => h.innerText.trim() === n)", arg=head)
+    pg.wait_for_function("() => [...document.querySelectorAll('.q-ask')].some((h) => /Pick its font|Where did you find us/.test(h.innerText))")
+    if 'Where did you find us' in pg.locator('.q-ask').inner_text(): pg.locator('.q-none').click()  # only with the plans on
+    for head, own, pick in (('Pick its font', 'Keep its own', font), ('Name it', 'Keep it', name)):
+        pg.wait_for_function("(n) => [...document.querySelectorAll('.q-ask')].some((h) => h.innerText.trim() === n)", arg=head)
         if pick is None: pg.get_by_role('button', name=own, exact=True).click()
-        else: pg.locator('.jn-font, .jn-look').nth(pick).click()
+        else: pg.locator('.q-font, .q-look').nth(pick).click()
 
 
 def feed(p, kind='code'):
@@ -469,12 +469,12 @@ def part_ends(b):
     tick(p, 900)
     s = board(p)
     p.page.get_by_role('button', name='Change my last answers').click()
-    p.page.locator('.jn-opt').first.wait_for()
+    p.page.locator('.q-opt').first.wait_for()
     if p.page.locator('.fl-board').count(): fault('ends', 'the board is still there on a question')
     f.push(code[20000:24000])
     tick(p)
     n = len([m for m in moves(p) if m['b']])
-    p.page.locator('.jn-opt').nth(1).click()
+    p.page.locator('.q-opt').nth(1).click()
     p.page.wait_for_selector('.fl-board')
     tick(p, 700)
     z, log = board(p), [m for m in moves(p) if m['b']][n:]
@@ -934,8 +934,8 @@ def states(b, size, dark=False, room=True):
     p = mk(hold=('code',), make={'ask': ask_lines('xmas', qs=long, name='Words')})
     p.go('make?k=9'); pg = p.page
     pg.locator('.mk-box textarea').fill('the words I am learning'); pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
-    pg.locator('.jn-look').nth(3).wait_for(); pg.locator('.jn-look').nth(2).click()
-    pg.locator('.jn-opt').nth(1).click(); pg.locator('.jn-opt').nth(0).click(); pg.locator('.jn-chip').first.click(); pg.get_by_role('button', name='Done', exact=True).click(); pg.get_by_role('button', name='Next', exact=True).click()
+    pg.locator('.q-look').nth(3).wait_for(); pg.locator('.q-look').nth(2).click()
+    pg.locator('.q-opt').nth(1).click(); pg.locator('.q-opt').nth(0).click(); pg.locator('.q-chip').first.click(); pg.get_by_role('button', name='Done', exact=True).click(); pg.get_by_role('button', name='Next', exact=True).click()
     keep(p); f = feed(p); tick(p, 600)
     f.push(code); f.end()
     p.page.wait_for_selector('.ap-reveal.is-feel', timeout=60000)
@@ -1074,10 +1074,10 @@ def part_off(b):
         p, ctx = still_page(b, base, OWN, size, mk, ('code',), steady=True)
         p.page.wait_for_timeout(300)
         p.go('make?k=1'); p.page.locator('.mk-box textarea').fill('a planner for Christmas'); p.page.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
-        p.page.locator('.jn-look').nth(3).wait_for()
+        p.page.locator('.q-look').nth(3).wait_for()
         p.page.wait_for_timeout(500)
         shot('the looks', p)
-        p.page.locator('.jn-look').nth(0).click()
+        p.page.locator('.q-look').nth(0).click()
         answer(p, ((0,), (0,), (0,))); keep(p)
         f = feed(p)
         p.page.wait_for_timeout(1200)  # the picture in the phone is loaded

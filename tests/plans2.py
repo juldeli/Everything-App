@@ -42,10 +42,10 @@ def drive(p, ms=90000):
             if p.page.locator('.ap-reveal .ap-rv-go').count(): p.page.locator('.ap-rv-go').click(timeout=2000)
             if p.page.locator('.ap-frame').count(): return p.wait(900) or True
             if p.page.locator('.pv, .pl-have, .pl-locked').count(): return False
-            if p.page.locator('.jn-look:not(.jn-ghost)').count(): p.page.locator('.jn-look').nth(1).click(timeout=2000)
-            elif p.page.locator('.jn-opts .jn-opt').count(): p.page.locator('.jn-opt').first.click(timeout=2000)
-            elif p.page.locator('.jn-fonts').count(): p.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click(timeout=2000)
-            elif p.page.locator('.jn-foot .k-slab:not(.k-icon)').count(): p.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click(timeout=2000)
+            if p.page.locator('.q-look:not(.jn-ghost)').count(): p.page.locator('.q-look').nth(1).click(timeout=2000)
+            elif p.page.locator('.q-opts .q-opt').count(): p.page.locator('.q-opt').first.click(timeout=2000)
+            elif p.page.locator('.jn-fonts').count(): p.page.locator('.q-foot button:not(.k-icon)').last.click(timeout=2000)
+            elif p.page.locator('.q-foot button:not(.k-icon)').count(): p.page.locator('.q-foot button:not(.k-icon)').last.click(timeout=2000)
         except Exception: pass  # the screen moved on under the finger
         p.wait(150)
     return False

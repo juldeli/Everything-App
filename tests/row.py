@@ -100,7 +100,7 @@ def part_walk(b):
         if len(was) != 3 or len(set(now)) != 1 or set(now) == set(was): fault('walk', f'{size[0]}: a look did not reach every picture: {was} then {now}')
         asked = 1
         for _ in range(3):
-            pg.wait_for_function("(w) => { const h = document.querySelector('.aq-new .aq-ask'); return document.querySelector('.jn-waiting') || h && h.firstChild.nodeValue !== w && !document.querySelector('.aq-old'); }", arg=q)
+            pg.wait_for_function("(w) => { const h = document.querySelector('.aq-new .aq-ask'); return document.querySelector('.jn-waiting') || h && h.firstChild.textContent !== w && !document.querySelector('.aq-old'); }", arg=q)
             if pg.locator('.jn-waiting').count(): break
             pg.wait_for_timeout(1100)  # timing: why — a move that came by itself would be seen here
             asked += 1

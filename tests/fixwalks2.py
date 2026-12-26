@@ -301,8 +301,8 @@ def voice(k):
     fresh()
     w = k.phone()
     R.begin(k, w, 'look')
-    w.page.wait_for_selector('.jn-look')
-    for x in w.page.locator('.jn-look').all():
+    w.page.wait_for_selector('.q-look')
+    for x in w.page.locator('.q-look').all():
         name, shown = x.get_attribute('aria-label') or '', flat(x.locator('.jn-mock b').inner_text())
         k.must(shown in name and x.get_attribute('aria-pressed') == 'false', f'the look {shown} is read as "{name}", and whether it is chosen is not said')
 

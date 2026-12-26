@@ -222,7 +222,7 @@ def part_age(browser):
         elif p.of('make', 'ai', 'net'): fault('age', f'the yes to the terms {what}: the wish was sent')
         else:
             p.page.click('button:has-text("I accept both")')
-            if not p.has('.jn-look'): fault('age', f'the yes to the terms {what}: saying it now does not carry on')
+            if not p.has('.q-look'): fault('age', f'the yes to the terms {what}: saying it now does not carry on')
             if (p.store('terms-ok') or {}).get('v') != TERMS['v']: fault('age', 'accepting the terms is not kept')
         p.done('age')
     return 'age: the line and its two pages, a wrong tap put right once, the yes kept with its version, and nothing made without it'
@@ -280,7 +280,7 @@ def part_ask(browser):
         else:
             if question(p, f'{name}, the next try'):
                 p.page.click('.k-consent button:has-text("I agree")')
-                if not p.has('.jn-look'): fault(name, 'I agree: the app is not started')
+                if not p.has('.q-look'): fault(name, 'I agree: the app is not started')
                 sent = p.of('make')
                 if not sent or 'press-ups' not in json.dumps(sent[0][1]): fault(name, 'I agree: the wish did not go')
                 elif not sent[0][1].get('device'): fault(name, 'I agree: it goes without the name our server counts by')
@@ -289,7 +289,7 @@ def part_ask(browser):
         # and once only
         p = Phone(browser, ios=ios, address=address, ping='on', make='lines', seed={**GROWN, **({} if ios else {'settings': {'help': 'no', 'share': 'no'}}), 'ai-ok-3': True})
         p.wish('a counter for my press-ups')
-        if not p.has('.jn-look'): fault(name, 'someone who agreed is asked again, or stopped')
+        if not p.has('.q-look'): fault(name, 'someone who agreed is asked again, or stopped')
         p.done(name)
     return 'ask: every word as decided, both buttons in view at 375 by 667; four ways to say no send nothing, keep the wish and are not kept; a yes goes on'
 
@@ -522,7 +522,7 @@ def part_web(browser):
     p.page.wait_for_selector('.k-consent')
     if p.text('.k-sheet-head h2') != 'Before anything leaves your phone': fault('web', f'the question is headed "{p.text(".k-sheet-head h2")}"')
     p.page.click('.k-consent button:has-text("Agree and carry on")')
-    if not p.has('.jn-look'): fault('web', 'the journey does not start')
+    if not p.has('.q-look'): fault('web', 'the journey does not start')
     if p.store('ai-ok-2') is not True or p.store('ai-ok-3') is not None: fault('web', 'the yes is kept under another key')
     if not all(b.get('device') for n, b in p.sent): fault('web', 'the start-up check has changed')
     p.done('web')

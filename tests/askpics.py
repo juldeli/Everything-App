@@ -86,12 +86,12 @@ def tap(p, at, wait=0):
 
 
 def tile(p, n): return p.page.locator('.aq-new .aq-tile, .aq-new .aq-chip').nth(n)
-def asked(p): return p.page.evaluate("() => { const h = document.querySelector('.aq-new .aq-ask'); return h ? h.firstChild.nodeValue : ''; }")
+def asked(p): return p.page.evaluate("() => { const h = document.querySelector('.aq-new .aq-ask'); return h ? h.firstChild.textContent : ''; }")
 
 
 def until(p, what):
     """Until this is asked, and stands still."""
-    p.page.wait_for_function("(w) => { const h = document.querySelector('.aq-new .aq-ask'); return h && h.firstChild.nodeValue === w && !document.querySelector('.aq-old'); }", arg=what)
+    p.page.wait_for_function("(w) => { const h = document.querySelector('.aq-new .aq-ask'); return h && h.firstChild.textContent === w && !document.querySelector('.aq-old'); }", arg=what)
     p.page.wait_for_timeout(60)
 
 
@@ -100,7 +100,7 @@ def walk(p, see, first='Pick its look', look=0):
     pg = p.page
     seen = []
     for _ in range(14):
-        pg.wait_for_function("(was) => { const h = document.querySelector('.aq-new .aq-ask'); return (h && h.firstChild.nodeValue !== was && h.firstChild.nodeValue !== 'Reading what you asked' && !document.querySelector('.aq-old')) || document.querySelector('.jn-waiting, .ap-hosted'); }", arg=seen[-1] if seen else '')
+        pg.wait_for_function("(was) => { const h = document.querySelector('.aq-new .aq-ask'); return (h && h.firstChild.textContent !== was && h.firstChild.textContent !== 'Reading what you asked' && !document.querySelector('.aq-old')) || document.querySelector('.jn-waiting, .ap-hosted'); }", arg=seen[-1] if seen else '')
         if pg.locator('.jn-waiting, .ap-hosted').count(): return seen
         q = asked(p)
         pg.wait_for_timeout(500)

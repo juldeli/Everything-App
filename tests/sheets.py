@@ -623,7 +623,7 @@ def part_refused(browser):
     if 'We don’t make drinking games.' in p.words():
         if p.page.locator('.sh-say').inner_text() != 'We don’t make drinking games.' or 'Here’s one that needs no drink.' not in p.words(): fault('refused', f'the reason is not a heading and a line under it: "{p.words()[:120]}"')
         p.page.get_by_role('button', name='A party game with forfeits').click()
-        try: p.page.wait_for_selector('.jn-q', timeout=6000)
+        try: p.page.wait_for_selector('.q-step', timeout=6000)
         except Exception: fault('refused', 'the safe version does not start a build')
         for _ in range(40):  # on a quick machine the questions can be on the screen before the browser has told us what was sent
             if len(p.to('make', 'ask')) > 1: break
@@ -644,7 +644,7 @@ def part_refused(browser):
         if w == 'test':
             eg.nth(1).click()
             p.page.get_by_role('button', name='Make it', exact=True).click()
-            p.page.wait_for_selector('.jn-q', timeout=6000)
+            p.page.wait_for_selector('.q-step', timeout=6000)
             for _ in range(40):
                 if p.to('make', 'ask'): break
                 p.page.wait_for_timeout(50)
@@ -654,7 +654,7 @@ def part_refused(browser):
     p = Phone(browser, make={'ask': ASK_LINES})
     p.page.fill('.h-start .h-box', 'gym')
     p.page.click('.h-send')
-    p.page.wait_for_selector('.jn-q', timeout=6000)
+    p.page.wait_for_selector('.q-step', timeout=6000)
     p.done('refused')
     say('refused: turned down, for over-18s and care each draw their screen; "Tell us" is a button, says what it sends, and the plane flies when it has gone; "test", "asdf", one letter and "make me an app" get a question and nothing is sent')
 

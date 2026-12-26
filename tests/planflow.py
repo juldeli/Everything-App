@@ -87,16 +87,16 @@ def wish(p, words, look=2, font=1, name=1, typed='', bring=None):
     p.go('make?k=' + str(time.time_ns()))
     pg.locator('.mk-box textarea').fill(words)
     pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
-    try: pg.locator('.jn-look').nth(3).wait_for()
+    try: pg.locator('.q-look').nth(3).wait_for()
     except Exception: raise AssertionError(f'no looks came for "{words}": {[q["kind"] for q in p.to("make")]}, and the screen says "{p.words()[:160]}"')
-    pg.locator('.jn-look').nth(look).click()
+    pg.locator('.q-look').nth(look).click()
     for _ in range(8):
         pg.wait_for_timeout(120)
-        head = p.page.evaluate("() => document.querySelector('.jn-opt') && document.querySelector('.jn-ask')?.innerText")
+        head = p.page.evaluate("() => document.querySelector('.q-opt') && document.querySelector('.q-ask')?.innerText")
         if not head: break
-        pg.locator('.jn-opt').first.click()
+        pg.locator('.q-opt').first.click()
         pg.wait_for_timeout(80)
-        if p.page.evaluate("(h) => document.querySelector('.jn-opt') && document.querySelector('.jn-ask')?.innerText === h", head): pg.get_by_role('button', name='Next', exact=True).click()
+        if p.page.evaluate("(h) => document.querySelector('.q-opt') && document.querySelector('.q-ask')?.innerText === h", head): pg.get_by_role('button', name='Next', exact=True).click()
     steps(p, font, name, typed)
     if bring: bring(p)
 
@@ -117,10 +117,10 @@ def steps(p, font=1, name=1, typed=''):
             one.click()
         return True
     own = pg.get_by_role('button', name='Keep its own')
-    if not at('Pick its font') or not tap(own if font is None else pg.locator('.jn-font').nth(font)): return
-    if not at('What should it be called?'): return
+    if not at('Pick its font') or not tap(own if font is None else pg.locator('.q-font').nth(font)): return
+    if not at('Name it'): return
     if not typed:
-        tap(pg.get_by_role('button', name='Keep it', exact=True) if name is None else pg.locator('.jn-name').nth(name))
+        tap(pg.get_by_role('button', name='Keep it', exact=True) if name is None else pg.locator('.q-name').nth(name))
         return
     if not tap(pg.get_by_role('button', name='Type your own')): return
     pg.locator('.k-sheet input, .k-sheet textarea').first.fill(typed)
@@ -268,7 +268,7 @@ def part_back(b):
     else:
         p.page.get_by_role('button', name='Try again').click()
         p.page.wait_for_function("() => !document.querySelector('.k-empty')")
-        if p.page.locator('.jn-font').count(): steps(p)
+        if p.page.locator('.q-font').count(): steps(p)
         opened(p)
         if len(p.to('make', 'plan')) != 3 or p.to('make', 'plan')[2]['answers'] != asked[0]['answers']: fault('refused twice', 'trying again did not start afresh with what they had answered')
     p.done('refused twice')
@@ -315,9 +315,9 @@ def part_own(b):
     p.go('make?k=own')
     pg.locator('.mk-box textarea').fill('tick off my habits')
     pg.get_by_role('button', name='Start building').click()
-    pg.locator('.jn-look').nth(3).wait_for()
-    pg.locator('.jn-look').nth(2).click()
-    pg.locator('.jn-font').first.wait_for()
+    pg.locator('.q-look').nth(3).wait_for()
+    pg.locator('.q-look').nth(2).click()
+    pg.locator('.q-font').first.wait_for()
     if pg.get_by_role('heading', name='Add any extras?').count(): fault('own', 'the habit tracker has no extras, and it asks for some')
     if pg.get_by_text('Type your own').count(): fault('own', 'it asks for words of theirs, and nothing here can put them in')
     if pg.get_by_role('heading', name='Who is it for?').count(): fault('own', 'it asks a question whose answer goes nowhere')
@@ -339,10 +339,10 @@ def part_today(b):
         p.go('make?k=' + str(time.time_ns()))
         pg.locator('.mk-box textarea').fill(words)
         pg.get_by_role('button', name='Start building').click()
-        pg.locator('.jn-look').nth(3).wait_for()
+        pg.locator('.q-look').nth(3).wait_for()
         said = p.words('.jn')
-        pg.locator('.jn-look').nth(2).click()
-        pg.locator('.jn-opt').first.wait_for()
+        pg.locator('.q-look').nth(2).click()
+        pg.locator('.q-opt').first.wait_for()
         pg.wait_for_timeout(400)
         return said, [q['kind'] for q in p.to('make') if q['kind'] not in ('drop', 'pick-up')]  # those are about a step it left (src/lib/hold.ts)
     said, asked = start('saving for Christmas')
@@ -911,15 +911,15 @@ def shots(b, out):
         p.go('make?k=shots')
         pg.locator('.mk-box textarea').fill(f"something for {P['name'].lower()} for my dad")
         pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
-        pg.locator('.jn-look').nth(3).wait_for()
+        pg.locator('.q-look').nth(3).wait_for()
         shot('looks')
-        pg.locator('.jn-look').nth(look).click()
+        pg.locator('.q-look').nth(look).click()
         for i in (1, 2):
             shot(f'question-{i}')
-            pg.locator('.jn-opt').first.click()
+            pg.locator('.q-opt').first.click()
         pg.get_by_role('heading', name='Pick its font').wait_for()
         shot('font')
-        pg.locator('.jn-font').nth(1).click()
+        pg.locator('.q-font').nth(1).click()
         shot('name')
         pg.get_by_role('button', name='Keep it', exact=True).click()
         shot('wait-being-made', 1500)

@@ -202,7 +202,7 @@ const LOST_AGAIN = ['network', 'busy', 'ai', 'server', 'unread']; // worth anoth
 function LookCard({ look, on, onPick }: { look: Look; on: boolean; onPick: () => void }) {
   const r = RADIUS[look.corner];
   return (
-    <button type="button" className={cx('jn-look', on && 'on')} aria-label={`${look.name}. ${look.line}`} aria-pressed={on} onClick={onPick}>
+    <button type="button" className={cx('jn-look q-look', on && 'on')} aria-label={`${look.name}. ${look.line}`} aria-pressed={on} onClick={onPick}>
       <span
         className="jn-mock"
         style={{
@@ -1616,8 +1616,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const board = plan || lines.length ? onBoard(lines.map((say) => ({ say, own: /^(Adding|Putting in)\b/.test(say) || on.includes(say) })), has) : null;
     const end = c.state === 'done';
     return (
-      <div className="jn-q jn-wait fl-wait">
-        <h2 className="jn-ask fl-what">{(end ? 'Opening ' : BUILDING) + appName}</h2>
+      <div className="jn-q jn-wait fl-wait q-step">
+        <h2 className="jn-ask fl-what q-ask">{(end ? 'Opening ' : BUILDING) + appName}</h2>
         <Swap className={cx('fl-left', leftWords.length > 23 && 'is-long')} text={leftWords} />
         <div className="jn-stage">
           <BigPhone bg={lookObj?.bg}>{thumbEl()}</BigPhone>
@@ -1717,18 +1717,18 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       tick();
     };
     body = (
-      <div className="jn-q jn-which">
-        <h2 className="jn-ask">{w.q}</h2>
+      <div className="jn-q jn-which q-step">
+        <h2 className="jn-ask q-ask">{w.q}</h2>
         <p className="small muted">More than one app has that name.</p>
-        <div className="jn-opts jn-which-opts">
+        <div className="jn-opts jn-which-opts q-opts">
           {w.opts.map((o) => (
-            <button key={o.id} type="button" className="jn-opt" onClick={() => repick(o.id, o.cc, o.name)}>
+            <button key={o.id} type="button" className="jn-opt q-opt" onClick={() => repick(o.id, o.cc, o.name)}>
               <b>{o.name}</b>
               <span className="jn-eg">{o.sub}</span>
             </button>
           ))}
         </div>
-        <button type="button" className="jn-none" onClick={() => repick(0, 'gb')}>
+        <button type="button" className="jn-none q-none" onClick={() => repick(0, 'gb')}>
           <LineIcon name="question" size={20} />
           <b>A different app</b>
         </button>
@@ -1738,7 +1738,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     // Until the four looks are all in (or this kind needs none), one calm line, never grey cards popping in one by one
     // (20 Dec 2026, Julian: "when all the rectangles are greyed out and it's loading the looks, it looks really bad").
     body = (
-      <div className="jn-q jn-reading">
+      <div className="jn-q jn-reading q-step q-reading">
         <EMark size={34} />
         <p className="small muted">{cut ? NO_SIGNAL : st && !st.look ? (st.copy ? 'Giving it the look you asked for' : 'Getting it ready') : 'Reading what you asked'}</p>
       </div>
@@ -1746,8 +1746,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     if (slow) foot = shelfLink;
   } else if (at === 0) {
     body = (
-      <div className="jn-q jn-looks-in">
-        <h2 className="jn-ask">Pick its look</h2>
+      <div className="jn-q jn-looks-in q-step">
+        <h2 className="jn-ask q-ask">Pick its look</h2>
         <div className="jn-looks">
           {[0, 1, 2, 3].map((i) =>
             brief.looks[i] ? (
@@ -1765,8 +1765,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       </div>
     );
     foot = (
-      <div className="jn-foot">
-        <button type="button" className="jn-typebar" onClick={() => setTyping('look')}>
+      <div className="jn-foot q-foot">
+        <button type="button" className="jn-typebar q-own" onClick={() => setTyping('look')}>
           <LineIcon name="pencil" size={18} />
           <span className="clip">Or describe your own look</span>
         </button>
@@ -1776,14 +1776,14 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const picked = mine?.picks || [];
     const so = openSub ? q.opts.find((o) => o.l === openSub && o.sub.length) : undefined;
     body = so ? (
-      <div className="jn-q">
-        <h2 className="jn-ask">{so.l}</h2>
+      <div className="jn-q q-step">
+        <h2 className="jn-ask q-ask">{so.l}</h2>
         <p className="small muted">{q.pick === 'many' ? 'Tap every one that fits.' : 'Which one?'}</p>
         <div className="jn-chips">
           {so.sub.map((x) => {
             const on = picked.includes(`${so.l}: ${x}`);
             return (
-              <button key={x} type="button" className={cx('jn-chip', on && 'on')} aria-pressed={on} onClick={() => pickSub(so.l, x)}>
+              <button key={x} type="button" className={cx('jn-chip q-chip', on && 'on')} aria-pressed={on} onClick={() => pickSub(so.l, x)}>
                 {x}
               </button>
             );
@@ -1791,16 +1791,16 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         </div>
       </div>
     ) : (
-      <div className="jn-q">
-        <h2 className="jn-ask">{q.ask}</h2>
+      <div className="jn-q q-step">
+        <h2 className="jn-ask q-ask">{q.ask}</h2>
         {q.pick === 'many' && <p className="small muted">{q.id === 'feat' ? 'It has the basics. Tap what else you want.' : 'Tap every one you want.'}</p>}
         {q.pick === 'text' ? (
-          <button type="button" className={cx('jn-type', mine?.own && 'on')} data-own={!!mine?.own || undefined} onClick={() => setTyping('q')}>
+          <button type="button" className={cx('jn-type q-type', mine?.own && 'on')} data-own={!!mine?.own || undefined} onClick={() => setTyping('q')}>
             {/* The hint stands here and nowhere else on the page (22 December 2026: "Such as £200" was there twice). */}
             {mine?.own || q.hint || 'Tap to type'}
           </button>
         ) : (
-          <div className={cx('jn-opts', q.opts.length > 4 && 'tight')} style={{ ['--r' as string]: Math.ceil(q.opts.length / 2), ...(drawnIn ? { ['--dr' as string]: drawnIn } : {}) } as React.CSSProperties}>
+          <div className={cx('jn-opts q-opts', q.opts.length > 4 && 'tight')} style={{ ['--r' as string]: Math.ceil(q.opts.length / 2), ...(drawnIn ? { ['--dr' as string]: drawnIn } : {}) } as React.CSSProperties}>
             {q.opts.map((o) => {
               const subs = subOf(o);
               const on = picked.includes(o.l) || subs.length > 0;
@@ -1808,7 +1808,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
                 <button
                   key={o.l}
                   type="button"
-                  className={cx('jn-opt', on && 'on', o.sub.length > 0 && 'more')}
+                  className={cx('jn-opt q-opt', on && 'on', o.sub.length > 0 && 'more')}
                   aria-pressed={on}
                   onClick={() => (o.sub.length ? (sfx('tap'), setOpenSub(o.l)) : toggle(o.l))}
                 >
@@ -1832,7 +1832,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           return (
             <button
               type="button"
-              className={cx('jn-none', mine?.none && 'on')}
+              className={cx('jn-none q-none', mine?.none && 'on')}
               aria-pressed={!!mine?.none}
               onClick={() => (sfx('tap'), answer({ picks: [], own: '', auto: true, none: true }))}
             >
@@ -1847,12 +1847,12 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const has = picked.length > 0 || !!mine?.own;
     const answered = has || !!mine?.none;
     foot = (
-      <div className={cx('jn-foot', q.pick === 'text' ? 'two' : 'bar')}>
+      <div className={cx('jn-foot q-foot', q.pick === 'text' ? 'two' : 'bar')}>
         <IconBtn label="Back" sound="back" disabled={!so && at <= floor} onClick={() => (so ? setOpenSub(null) : setAt(at - 1))}>
           <I.back />
         </IconBtn>
         {q.pick !== 'text' && !(DESIGN === 'plan' && q.id === 'feat') && (
-          <button type="button" className={cx('jn-typebar', mine?.own && 'on')} onClick={() => setTyping('q')}>
+          <button type="button" className={cx('jn-typebar q-own', mine?.own && 'on')} onClick={() => setTyping('q')}>
             <LineIcon name="pencil" size={18} />
             <span className="clip" data-own={!!mine?.own || undefined}>
               {mine?.own || 'Type your own'}
@@ -1874,7 +1874,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     );
   } else if (!allDone) {
     body = (
-      <div className="jn-q jn-reading">
+      <div className="jn-q jn-reading q-step q-reading">
         <EMark size={30} />
         <p className="small muted">Thinking of what to ask you next.</p>
       </div>
@@ -1886,14 +1886,14 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const there = c.state === 'done'; // made already: then it is never said to be being made (22 December 2026)
     options.forEach(loadFont);
     body = (
-      <div className="jn-q">
-        <h2 className="jn-ask">Pick its font</h2>
+      <div className="jn-q q-step">
+        <h2 className="jn-ask q-ask">Pick its font</h2>
         <div className="jn-fonts">
           {options.map((f) => (
             <button
               key={f.id}
               type="button"
-              className="jn-font"
+              className="jn-font q-font"
               style={appBg ? { background: appBg, color: appInk } : undefined}
               onClick={() => (sfx('pick'), track('app_journey', { step: 'font', font: f.id }), setFont(f))}
             >
@@ -1907,7 +1907,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       </div>
     );
     foot = (
-      <div className="jn-foot bar">
+      <div className="jn-foot q-foot bar">
         <IconBtn label="Back" sound="back" disabled={at <= floor} onClick={() => setAt(qs.length)}>
           <I.back />
         </IconBtn>
@@ -1920,14 +1920,14 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     // Its name: the AI's, three more, or their own. Set in the font they picked, in the colour they picked.
     const names = [brief.name || 'My app', ...brief.alt].slice(0, 4);
     body = (
-      <div className="jn-q">
-        <h2 className="jn-ask">What should it be called?</h2>
+      <div className="jn-q q-step">
+        <h2 className="jn-ask q-ask">Name it</h2>
         <div className="jn-fonts">
           {names.map((n, i) => (
             <button
               key={n}
               type="button"
-              className="jn-font jn-name"
+              className="jn-font jn-name q-font q-name"
               style={appBg ? { background: appBg } : undefined}
               onClick={() => (sfx('pick'), track('app_journey', { step: 'name', n: i }), setNamed(n))}
             >
@@ -1938,11 +1938,11 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       </div>
     );
     foot = (
-      <div className="jn-foot bar">
+      <div className="jn-foot q-foot bar">
         <IconBtn label="Back" sound="back" onClick={() => (st && !st.font ? setAt(qs.length) : setFont(undefined))}>
           <I.back />
         </IconBtn>
-        <button type="button" className="jn-typebar" onClick={() => setTyping('name')}>
+        <button type="button" className="jn-typebar q-own" onClick={() => setTyping('name')}>
           <LineIcon name="pencil" size={18} />
           <InFont as="clip">Type your own</InFont>
         </button>
@@ -1956,8 +1956,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const f = brief.first;
     const rows = brought[0]?.rows || [];
     body = (
-      <div className="jn-q">
-        <h2 className="jn-ask">Add {f.what}</h2>
+      <div className="jn-q q-step">
+        <h2 className="jn-ask q-ask">Add {f.what}</h2>
         <p className="small muted">{rows.length ? 'They will be in your app when it opens.' : DESIGN === 'plan' || c.state === 'done' ? 'Type in the first few now, and it opens with them in.' : STORE ? 'Type in the first few now, while your app is made, and it opens with them in.' : 'Type in the first few now, while your app is written, and it opens with them in.'}</p>
         {rows.length > 0 && (
           <ul className="jn-got">
@@ -1975,7 +1975,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       </div>
     );
     foot = (
-      <div className="jn-foot">
+      <div className="jn-foot q-foot">
         <Slab size="lg" tone={rows.length ? 'card' : 'acc'} onClick={() => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true))}>
           {rows.length ? 'Add another' : 'Add one'}
         </Slab>
@@ -1988,8 +1988,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     // While the app is written: bring in what they already have elsewhere, so it opens with their own things in it.
     const n = brought.reduce((t, x) => t + x.rows.length, 0);
     body = (
-      <div className="jn-q">
-        <h2 className="jn-ask">Bring in {brief.imp.what}</h2>
+      <div className="jn-q q-step">
+        <h2 className="jn-ask q-ask">Bring in {brief.imp.what}</h2>
         <p className="small muted">{n ? 'Ready. They will be in your app when it opens.' : DESIGN === 'plan' || c.state === 'done' ? 'Do it now, and it opens with them in.' : STORE ? 'Do it now, while your app is made, and it opens with them in.' : 'Do it now, while your app is written, and it opens with them in.'}</p>
         {brief.imp.from && !n && <p className="jn-from">{brief.imp.from}</p>}
         {n > 0 && (
@@ -2008,7 +2008,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       </div>
     );
     foot = (
-      <div className="jn-foot">
+      <div className="jn-foot q-foot">
         <Slab size="lg" tone={n ? 'card' : 'acc'} onClick={() => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true))}>
           {n ? 'Bring in another' : 'Bring them in'}
         </Slab>
@@ -2043,10 +2043,10 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     if (DESIGN === 'plan' && !waited.current.from) waited.current = { from: Date.now(), game: c.state === 'run' && !d.model };
     if (!since.current && waiting) since.current = Date.now();
     const now = going[Math.max(0, shown - 1)];
-    body = atOnce ? <div className="jn-q" /> : un ? uncovering(un, going, !!steps) : WAIT ? boardWait(going, !!steps) : (
-      <div className="jn-q jn-wait">
+    body = atOnce ? <div className="jn-q q-step" /> : un ? uncovering(un, going, !!steps) : WAIT ? boardWait(going, !!steps) : (
+      <div className="jn-q jn-wait q-step">
         <div className="jn-wait-head">
-          <h2 className="jn-ask">{(c.state === 'done' ? 'Opening ' : BUILDING) + appName}</h2>
+          <h2 className="jn-ask q-ask">{(c.state === 'done' ? 'Opening ' : BUILDING) + appName}</h2>
           <span className="jn-left">{leftWords}</span>
           <span className="jn-wbar" aria-hidden="true">
             <i style={{ width: Math.max(4, pct) + '%' }} />
@@ -2072,7 +2072,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const tells = NATIVE && !d.model && DESIGN !== 'plan' && tell !== 'no' && at <= floor;
     foot = tells ? (
       tell === 'ask' ? (
-        <div className="jn-foot">
+        <div className="jn-foot q-foot">
           <Slab size="lg" onClick={() => (track('app_journey', { step: 'tell' }), void askToTell().then(setTell))}>
             Tell me when it’s ready
           </Slab>
@@ -2081,7 +2081,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         <p className="jn-tell small muted">You can leave. We’ll tell you when it’s ready.</p>
       )
     ) : at > floor ? (
-        <div className="jn-foot">
+        <div className="jn-foot q-foot">
           <Slab size="lg" sound="back" onClick={() => setAt(qs.length)}>
             Change my last answers
           </Slab>
@@ -2145,7 +2145,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
 
   if (!waiting) since.current = 0;
   // ?qs=1 or 2 (23 December 2026): the same questions, each choice a picture under their own app (pieces/AskPics.tsx). Else null.
-  const pics = NATIVE || waiting ? null : askPics({ stays: (c.state === 'fail' && !d.model) || (!!brief.which && askIn), brief, st, asked: ask.current.state === 'done', look, qs, q, at, floor, ans, sub: openSub, allDone, feat: featQ.current, model: model.current.state === 'ready' && model.current.id ? model.current : null, page: d.model ? (d.state === 'done' ? d.text : '') : thumb, ours: !!d.model, plan: planDoc, font, accent, named, impDone, rows: brief.first ? (brought[0]?.rows || []).map((x) => rowLine(brief.first as FirstSpec, x)) : [], sets: brought.map((x) => ({ name: x.name, n: x.rows.length })), pct, says: status.split(' · ')[0], answer, toggle, pickSub, setAt, setSub: setOpenSub, setLook, setFont, setAccent, setNamed, type: setTyping, addFirst: () => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true)), bringIn: () => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true)), noMore: () => (track('app_journey', brief.first ? { step: 'first', rows: brought[0]?.rows.length || 0 } : { step: 'imp', sets: brought.length, rows: brought.reduce((t, x) => t + x.rows.length, 0) }), setImpDone(true)), stop: onBack });
+  const pics = waiting ? null : askPics({ stays: (c.state === 'fail' && !d.model) || (!!brief.which && askIn), brief, st, asked: ask.current.state === 'done', look, qs, q, at, floor, ans, sub: openSub, allDone, feat: featQ.current, model: model.current.state === 'ready' && model.current.id ? model.current : null, page: d.model ? (d.state === 'done' ? d.text : '') : thumb, ours: !!d.model, plan: planDoc, font, accent, named, impDone, rows: brief.first ? (brought[0]?.rows || []).map((x) => rowLine(brief.first as FirstSpec, x)) : [], sets: brought.map((x) => ({ name: x.name, n: x.rows.length })), pct, says: status.split(' · ')[0], cut, way: slow ? shelfLink : null, answer, toggle, pickSub, setAt, setSub: setOpenSub, setLook, setFont, setAccent, setNamed, type: setTyping, addFirst: () => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true)), bringIn: () => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true)), noMore: () => (track('app_journey', brief.first ? { step: 'first', rows: brought[0]?.rows.length || 0 } : { step: 'imp', sets: brought.length, rows: brought.reduce((t, x) => t + x.rows.length, 0) }), setImpDone(true)), stop: onBack });
 
   return (
     <div
@@ -2165,7 +2165,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         </div>
         <span style={{ width: 44 }} />
       </div>
-      <div className="jn-strip">
+      <div className="jn-strip q-where">
         <span className="jn-prog">
           {/* Only the stage is read out as it changes, never the lines as they are counted (22 December 2026). */}
           <b>

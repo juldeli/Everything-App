@@ -549,17 +549,17 @@ def t_build(b, e, s):
     w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
     held = lambda: [c[1].get('on') for c in w.calls('EverythingShell.awake')]
     start(w)
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     ok(serv.count('ask') == 2, f"the first step should have gone twice, not {serv.count('ask')} times")
     ok(held()[:1] == [True], f'the screen was not kept on: {held()}')
     # The signal goes for good as the look is drawn: it says so, waits, and lets the phone sleep.
     w.page.evaluate('window.__online = false')
-    w.page.locator('.jn-look').first.click()
+    w.page.locator('.q-look').first.click()
     w.wait(900)
-    ok('Waiting for your connection' in w.page.inner_text('.jn-strip'), 'nothing says that it is waiting: ' + w.page.inner_text('.jn-strip'))
+    ok('Waiting for your connection' in w.page.inner_text('.q-where'), 'nothing says that it is waiting: ' + w.page.inner_text('.q-where'))
     ok(held()[-1] is False, f'the screen is still held on with nothing being written: {held()}')
     n = serv.count('design')
-    w.page.locator('.jn-opt').first.click()
+    w.page.locator('.q-opt').first.click()
     w.wait(2300)
     ok(serv.count('design') == n, 'it went on trying with no signal')
     # Back, but the phone is in a pocket: still nothing. Looked at again: it goes on, and the answer given meanwhile is kept.
@@ -572,9 +572,9 @@ def t_build(b, e, s):
     ok(serv.count('design') == 3, f"the look should have been asked for three times by now, not {serv.count('design')}")
     ok('Question b' in w.page.inner_text('.scr-body'), 'the answer given meanwhile was lost: ' + w.page.inner_text('.scr-body')[:80])
     ok(held().count(True) > ons and held()[-1] is False, f'the screen should be held on again while it is drawn, and let go while it waits for them: {held()}')
-    w.page.locator('.jn-opt').first.click()
+    w.page.locator('.q-opt').first.click()
     for _ in range(2):  # the font, the name
-        w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
+        w.page.locator('.q-foot button:not(.k-icon)').last.click()
         w.wait(500)
     w.page.wait_for_selector('.ap-frame', timeout=30000)
     ok(serv.count('code') == 2, f"the writing should have gone twice, not {serv.count('code')} times")
@@ -590,7 +590,7 @@ def t_build(b, e, s):
     w.wait(2500)
     ok(serv.count('ask') == 3, 'it went on trying after three')
     w.page.click('button:has-text("Try again")')
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     return w
 
 
@@ -600,11 +600,11 @@ def t_wish(b, e, s):
     serv = Writer()
     w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
     start(w, 'a counter for my press-ups')
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     w.wait(700)
     n = len(serv.asked)
     w.page.reload()
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     # Said only while something is really being made (22 December 2026): here it waits for their answers.
     ok('is still being made' not in w.page.inner_text('body'), 'it says that it is still being made, and nothing is')
     w.wait(700)
@@ -631,7 +631,7 @@ def t_counter(b, e, s):
     w = Phone(b, e, s, serv).plant([('aiapp1', 'Words', app('<h1>Words</h1>', '', 'Words'))], hash='start')
     live = "[...document.querySelectorAll('[role=status],[aria-live]')].map((x) => x.innerText.trim()).filter(Boolean).join(' | ')"
     start(w)
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     ok('line' not in w.page.evaluate(live) and w.page.evaluate(live), 'the journey reads out its count: ' + w.page.evaluate(live))
     # A change being written, held part way so that there is a count to read.
     w.page.evaluate("""() => { const F = window.fetch; window.fetch = async (u, o) => { if (!String(u).includes('/v1/make')) return F(u, o);
@@ -657,6 +657,16 @@ def t_counter(b, e, s):
 DARKAPP = app('<h1>Night</h1>', '', 'Night', style='padding:20px;background:#10131c;color:#fff').replace('#ffffff, #0a7d4b, #111111', '#10131c, #7aa2ff, #ffffff')
 
 
+def answer(w, sel, last=False):
+    """One answer given, and the next question there (the new questions show what it did for 700 ms first, src/pieces/AskPics.tsx)."""
+    upto(w, sel)
+    ask = "() => document.querySelector('.q-ask')?.innerText || ''"
+    was = w.page.evaluate(ask)
+    at = w.page.locator(sel)
+    (at.last if last else at.first).click()
+    w.page.wait_for_function("(was) => document.querySelector('.jn-waiting, .ap-frame') || (document.querySelector('.q-ask')?.innerText || was) !== was", arg=was, timeout=6000)
+
+
 def t_clock(b, e, s):
     """4: the clock and battery can be read over every screen: white over something dark, black over something light."""
     for dark, home in ((False, 'LIGHT'), (True, 'DARK')):
@@ -673,16 +683,11 @@ def t_clock(b, e, s):
         # The wait, in the colours of the look they picked (a dark one first in the list).
         w.go('start')
         start(w)
-        upto(w, '.jn-look')
+        upto(w, '.q-look')
         serv.hang = ('code',)
-        w.page.locator('.jn-look').first.click()
-        for _ in range(2):
-            upto(w, '.jn-opt')
-            w.page.locator('.jn-opt').first.click()
-            w.wait(400)
-        for _ in range(2):
-            w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
-            w.wait(250)
+        w.page.locator('.q-look').first.click()
+        for _ in range(2): answer(w, '.q-opt')
+        for _ in range(2): answer(w, '.q-foot button:not(.k-icon)', last=True)
         upto(w, '.jn-waiting', 4000)
         w.wait(200)
         ok(w.style() == 'DARK', f'{on} the wait over a dark look asks for {w.style()}')
@@ -954,16 +959,11 @@ def t_edges(b, e, s):
     ok(w.page.evaluate("document.querySelector('.y2 .y2-back').getBoundingClientRect().top") >= top, 'the top of You is under the clock')
     w.go('start')
     start(w)
-    upto(w, '.jn-look')
+    upto(w, '.q-look')
     serv.hang = ('code',)
-    w.page.locator('.jn-look').first.click()
-    for _ in range(2):
-        upto(w, '.jn-opt')
-        w.page.locator('.jn-opt').first.click()
-        w.wait(400)
-    for _ in range(2):
-        w.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
-        w.wait(300)
+    w.page.locator('.q-look').first.click()
+    for _ in range(2): answer(w, '.q-opt')
+    for _ in range(2): answer(w, '.q-foot button:not(.k-icon)', last=True)
     upto(w, '.jn-waiting .un-sheet')
     # The sheet goes on behind the home bar; the last thing on it does not (it was the game, until 23 December).
     last = "() => Math.round(innerHeight - Math.max(...[...document.querySelectorAll('.un-part, .un-ans li, .jn-waiting .scr-foot button')].map((e) => e.getBoundingClientRect().bottom)))"

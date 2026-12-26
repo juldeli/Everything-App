@@ -13,12 +13,16 @@ import { createElement, lazy, Suspense, type ComponentProps, type ReactElement }
 import { LINK, NATIVE } from '../config';
 
 /** Which look of the questions is on, or '' for the one everybody has. */
-export const QS: '' | '1' | '2' | '3' = NATIVE ? '' : ((LINK?.kept('qs', 'qs', ['1', '2', '3'], '0') || '') as '' | '1' | '2' | '3');
+// VITE_ASK_ROW=1 builds the app as it will be once the row is everybody's (?qs=3 with no link asked), so that every test can meet it first (26 December
+// 2026; Julian looks before it ships). `?qs=0` is then the one before.
+const USUAL = import.meta.env.VITE_ASK_ROW === '1' ? '3' : '';
+const ASKED = LINK?.kept('qs', 'qs', ['0', '1', '2', '3'], USUAL || '0') || USUAL;
+export const QS: '' | '1' | '2' | '3' = NATIVE ? USUAL : ((ASKED === '0' ? '' : ASKED) as '' | '1' | '2' | '3');
 /** Customise with their app above it. */
 export const CUST: boolean = NATIVE || LINK?.kept('cust', 'cust', ['0'], '1') !== '0';
 
 // Written out in full, not as NATIVE or LINK: only then does the iPhone build drop the line and never go looking for the file.
-const askFile = import.meta.env.VITE_NATIVE === '1' ? null : () => import('../pieces/AskPics');
+const askFile = import.meta.env.VITE_NATIVE === '1' && import.meta.env.VITE_ASK_ROW !== '1' ? null : () => import('../pieces/AskPics');
 const custFile = () => import('../pieces/Customise');
 const Ask = askFile && lazy(askFile);
 const Cust = lazy(custFile);

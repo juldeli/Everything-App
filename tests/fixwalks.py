@@ -221,9 +221,9 @@ def part_careful(b):
     for way in (WEB, PHONE):
         p = Phone(b, 'care, an answer', way, PRO, make={'ask': asked(Q1)})
         p.wish('a Christmas planner', 1200)
-        p.page.locator('.jn-look').first.click()
+        p.page.locator('.q-look').first.click()
         p.wait(500)
-        p.page.locator('.jn-typebar').click()
+        p.page.locator('.q-own').click()
         p.wait(300)
         sent = len(p.to('make'))
         p.page.locator('.k-sheet textarea').fill('days since I hurt myself')
@@ -320,13 +320,13 @@ def way_on(p):
     """Every step from the look to the last question, as (what is asked, what the screen says)."""
     for _ in range(14):
         s = p.page.evaluate(STRIP)
-        ask = flat(p.page.locator('.jn-ask').first.inner_text()) if p.page.locator('.jn-ask').count() else ''
+        ask = flat(p.page.locator('.q-ask').first.inner_text()) if p.page.locator('.q-ask').count() else ''
         yield ask, s
         if p.page.locator('.jn-waiting, .ap-frame').count(): return
-        if p.page.locator('.jn-look:not(.jn-ghost)').count(): p.page.locator('.jn-look').first.click()
-        elif p.page.locator('.jn-opt').count(): p.page.locator('.jn-opt').first.click()
-        elif p.page.locator('.jn-none').count(): p.page.locator('.jn-none').first.click()
-        else: p.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click()
+        if p.page.locator('.q-look:not(.jn-ghost)').count(): p.page.locator('.q-look').first.click()
+        elif p.page.locator('.q-opt').count(): p.page.locator('.q-opt').first.click()
+        elif p.page.locator('.q-none').count(): p.page.locator('.q-none').first.click()
+        else: p.page.locator('.q-foot button:not(.k-icon)').last.click()
         p.wait(450)
 
 
@@ -628,7 +628,7 @@ def part_names(b):
             if ask in ('Pick its font', 'Pick its name'):
                 looked += 1
                 p.wait(400)
-                for got in p.page.evaluate(CUT, '.jn-font-aa, .jn-typebar .clip'): p.ok(got['whole'] and got['size'] >= 13, f'{ask}: {got}')
+                for got in p.page.evaluate(CUT, '.jn-font-aa, .q-own .clip'): p.ok(got['whole'] and got['size'] >= 13, f'{ask}: {got}')
                 p.see(ask.split()[-1] + '-cards')
         p.ok(looked, 'this measures nothing: neither its font nor its name was asked')
         p.close()

@@ -202,7 +202,7 @@ def part_start(browser):
     p.page.wait_for_selector('.k-consent')
     if len(p.of('make')): fault('start', 'the wish went before the yes')
     p.page.click('.k-consent button:has-text("I agree")')
-    p.page.wait_for_selector('.jn-look')
+    p.page.wait_for_selector('.q-look')
     if not any(b.get('age') == 'adult' and b.get('device') for _, b in p.of('make')): fault('start', f'after the yes the age group does not go: {[list(b) for _, b in p.of("make")][:2]}')
     p.done('start')
     p = Phone(browser, ios=True, address='', ping='on')

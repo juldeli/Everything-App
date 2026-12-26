@@ -36,6 +36,8 @@ import { type Go, sampleApp, ShowRow, wears } from './ShowRow';
 const MOVES_ON = 700; // one answer goes on by itself: long enough to see what it did, short enough not to be waited for
 const still = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// The classes that begin with q- (q-ask, q-look, q-opt, q-none, q-font, q-name, q-chip, q-step) are on both sets of questions, here and in
+// Journey.tsx. Nothing is drawn by them: they are what the tests take hold of, so that a test says what is tapped and not how it is drawn.
 /** What Journey.tsx knows and can do. */
 export type Handed = {
   v: '1' | '2' | '3';
@@ -67,6 +69,10 @@ export type Handed = {
   sets: { name: string; n: number }[];
   pct: number;
   says: string;
+  /** The line is down, and the step waits: said where it can be seen, for nothing else would tell them why nothing comes. */
+  cut: boolean;
+  /** The way to the ready-made apps, once the first step has taken too long. */
+  way: ReactNode;
   answer: (a: Answer, move?: boolean) => void;
   toggle: (label: string) => void;
   pickSub: (broad: string, one: string) => void;
@@ -131,6 +137,11 @@ function drawnApp(l: Look, name: string, words: string[]): string {
     `<div class="h">${bar('30%', on, 8, 0.6)}${bar('44%', on, 24, 0.95)}${bar('36%', on, 8, 0.6)}${a ? glyphText(a) : '<u></u><u></u>'}</div>` +
     `<div class="r">${cell(b, 0)}${cell(c, 1)}${cell(d, 2)}</div><div class="l"><span style="width:24px;height:24px;border-radius:50%;border:3px solid ${l.acc}"></span><div style="flex:1;display:flex;flex-direction:column;gap:7px">${bar('58%', l.ink, 8, 0.75)}${bar('34%', l.ink, 7, 0.3)}</div></div></div>`
   );
+}
+
+/** What is asked, once: the one that is sliding away is not it. */
+function Asked({ children }: { children: ReactNode }) {
+  return <span className={useIsPresent() ? 'q-ask' : undefined}>{children}</span>;
 }
 
 /** What stands under the picture, or over it. One question turns into the next as SwiftUI's own push does (AnyTransition.push(from:)): the
@@ -337,7 +348,7 @@ export default function AskPics(o: Handed): ReactElement {
   let mine = ''; // their own words, on the picture
   const acc = readable(accent || (seen === PLAIN ? '#5b5b63' : seen.acc), document.documentElement.dataset.dark === '1' ? '#000000' : '#ffffff', 3);
   const quietBtn = (words: string, act: () => void, on = false) => (
-    <button type="button" className={cx('aq-go', on && 'is-on')} onClick={() => (touch(), act())}>
+    <button type="button" className={cx('aq-go q-none', on && 'is-on')} onClick={() => (touch(), act())}>
       {words}
     </button>
   );
@@ -358,6 +369,7 @@ export default function AskPics(o: Handed): ReactElement {
         name={l.name}
         says={`${l.name}. ${l.line}`}
         on={now?.key === l.id}
+        className="q-look"
         art={<LookArt look={l} />}
         onPick={() => {
           touch();
@@ -379,7 +391,7 @@ export default function AskPics(o: Handed): ReactElement {
     if (q.pick === 'text') {
       n = 1;
       tiles = (
-        <button type="button" className={cx('aq-field', a?.own && 'is-on')} data-own={!!a?.own || undefined} onClick={() => (touch(), o.type('q'))}>
+        <button type="button" className={cx('aq-field q-type', a?.own && 'is-on')} data-own={!!a?.own || undefined} onClick={() => (touch(), o.type('q'))}>
           <span>{a?.own || q.hint || 'Tap to type'}</span>
           <LineIcon name="pencil" size={20} />
         </button>
@@ -395,7 +407,7 @@ export default function AskPics(o: Handed): ReactElement {
           <button
             key={x}
             type="button"
-            className={cx('aq-chip', on && 'is-on')}
+            className={cx('aq-chip q-chip', on && 'is-on')}
             aria-pressed={on}
             onClick={(e) => {
               if (q.pick !== 'one') return void (touch(), o.pickSub(broad.l, x));
@@ -431,6 +443,7 @@ export default function AskPics(o: Handed): ReactElement {
             more={x.sub.length > 0}
             word={word}
             thing={things?.[i]}
+            className="q-opt"
             onPick={(el) => {
               if (x.sub.length) return void (touch(), o.setSub(x.l));
               touch();
@@ -467,7 +480,7 @@ export default function AskPics(o: Handed): ReactElement {
         name={LIKE[f.id] || f.name}
         says={`${f.name}. ${f.line}`}
         on={now?.key === f.id}
-        className="is-own"
+        className="is-own q-font"
         art={<Aa family={`'${f.display}', serif`} />}
         onPick={() => {
           touch();
@@ -490,7 +503,7 @@ export default function AskPics(o: Handed): ReactElement {
         name=""
         says={x}
         on={now ? now.key === x : false}
-        className="is-own is-name"
+        className="is-own is-name q-font q-name"
         art={<Called style={{ color: ink, fontFamily: font ? `'${font.display}', serif` : undefined }}>{x}</Called>}
         onPick={(el) => {
           touch();
@@ -525,11 +538,12 @@ export default function AskPics(o: Handed): ReactElement {
     );
   } else {
     ask = step === 'read' ? 'Reading what you asked' : '';
+    if (step === 'read') foot = o.way;
     more = step === 'think' ? 'Thinking of what to ask you next.' : '';
   }
 
   const top = (
-    <header className="aq-top">
+    <header className="aq-top q-where">
       {back ? (
         <button key="back" type="button" className="aq-round" aria-label="Back" onClick={() => (sfx('back'), back())}>
           <I.back />
@@ -539,11 +553,15 @@ export default function AskPics(o: Handed): ReactElement {
           <I.close />
         </button>
       )}
-      <span className="aq-bar" role="progressbar" aria-label="How far along your app is" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(o.pct)}>
-        <i style={{ transform: `scaleX(${Math.max(3, o.pct) / 100})` }} />
-      </span>
+      {o.cut ? (
+        <span className="aq-cut">{o.says}</span>
+      ) : (
+        <span className="aq-bar" role="progressbar" aria-label="How far along your app is" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(o.pct)}>
+          <i style={{ transform: `scaleX(${Math.max(3, o.pct) / 100})` }} />
+        </span>
+      )}
       {type ? (
-        <button type="button" className={cx('aq-round', mine && 'is-on')} aria-label={step === 'look' ? 'Describe your own look' : 'Type your own'} onClick={() => (touch(), type())}>
+        <button type="button" className={cx('aq-round q-own', mine && 'is-on')} aria-label={step === 'look' ? 'Describe your own look' : 'Type your own'} onClick={() => (touch(), type())}>
           <LineIcon name="pencil" size={20} />
         </button>
       ) : (
@@ -554,7 +572,7 @@ export default function AskPics(o: Handed): ReactElement {
   const app = (
     <div className="aq-stage">
       {step === 'read' ? (
-        <div className="aq-reading">
+        <div className="aq-reading q-reading">
           <EMark size={44} />
         </div>
       ) : live ? (
@@ -580,7 +598,7 @@ export default function AskPics(o: Handed): ReactElement {
     <Slide id={id} back={backwards} className="aq-qbox">
       {ask && (
         <h2 ref={head} tabIndex={-1} className="aq-ask">
-          {ask}
+          <Asked>{ask}</Asked>
           {more && <span className="aq-say" data-laws-skip>{'. ' + more}</span>}
         </h2>
       )}
@@ -588,7 +606,7 @@ export default function AskPics(o: Handed): ReactElement {
   );
   return (
     <MotionConfig reducedMotion="user">
-    <div ref={root} className={cx('aq', 'is-' + v, 'st-' + step)} style={{ ['--turn' as string]: TURN + 'ms', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: seen.bg, ['--aink' as string]: seen.ink } as CSSProperties}>
+    <div ref={root} className={cx('aq q-step', 'is-' + v, 'st-' + step)} style={{ ['--turn' as string]: TURN + 'ms', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: seen.bg, ['--aink' as string]: seen.ink } as CSSProperties}>
       <span className="aq-say" data-laws-skip role="status">
         {o.says}
       </span>
@@ -608,9 +626,9 @@ export default function AskPics(o: Handed): ReactElement {
           </div>
         )}
         <Slide id={id} back={backwards} className="aq-tbox" foot>
-          {tiles && <div className={cx('aq-tiles', 'n' + n, step === 'name' && 'is-names', step === 'q' && o.sub && 'is-chips')} role="group" aria-label={ask}>{tiles}</div>}
+          {tiles && <div className={cx('aq-tiles q-opts', 'n' + n, step === 'name' && 'is-names', step === 'q' && o.sub && 'is-chips')} role="group" aria-label={ask}>{tiles}</div>}
         </Slide>
-        <div className="aq-foot">{foot}</div>
+        <div className="aq-foot q-foot">{foot}</div>
       </div>
       {fly && (
         <div ref={card} key={fly.n} className="aq-fly" aria-hidden="true">

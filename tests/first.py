@@ -620,14 +620,14 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
     """Taps through the whole build and checks that every step was sent everything they said, word for word."""
     p = s.p
     ticked = None
-    parts_up = lambda: p.locator('.jn-opt').count() and 'Add any extras?' in p.locator('.jn').inner_text()
+    parts_up = lambda: p.locator('.q-opt').count() and 'Add any extras?' in p.locator('.jn').inner_text()
     s.agree()
     for _ in range(60):
         p.wait_for_timeout(300)
         if any(m.get('kind') == steps[-1] for m in s.made) or p.locator('.ap-frame').count():
             break
         if ticked is None and parts_up():
-            ticked = [x.split('\n')[0] for x in p.locator('.jn-opt.on').all_inner_texts()]
+            ticked = [x.split('\n')[0] for x in p.locator('.q-opt.on').all_inner_texts()]
             if SHOTS:
                 p.screenshot(path=os.path.join(SHOTS, 'fitted-' + re.sub(r'\W+', '-', name) + '.png'))
             nxt = p.get_by_role('button', name='Next', exact=True)
@@ -637,13 +637,13 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
         inp = p.locator('.jn input[type=text], .jn input:not([type])')
         if inp.count() and inp.first.is_visible() and not inp.first.input_value():
             inp.first.fill('Sam')
-        if p.locator('.jn-look:not(.jn-ghost)').count():
-            p.locator('.jn-look:not(.jn-ghost)').first.click()
+        if p.locator('.q-look:not(.jn-ghost)').count():
+            p.locator('.q-look:not(.jn-ghost)').first.click()
             continue
         if ticked is None and parts_up():
             continue  # it came up while the lines above were looking: read it first, on the next time round
-        if p.locator('.jn-none').count():
-            p.locator('.jn-none').first.click()
+        if p.locator('.q-none').count():
+            p.locator('.q-none').first.click()
             continue
         for nm in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
             b = p.get_by_role('button', name=nm, exact=True)
@@ -958,7 +958,7 @@ def l_allowed(phone, N):
         yes(not sent and ph.hash() == 'start' and ph.server.count('ask') == 0, f'{w}: nothing is sent by itself: {sent[:1]} {ph.hash()}')
         # And then they send it, by the arrow.
         ph.page.locator('.h-send').tap()
-        ph.page.wait_for_selector('.jn-look', timeout=9000)
+        ph.page.wait_for_selector('.q-look', timeout=9000)
         yes(ph.server.count('ask') == 1, f'{w}: the arrow sends it')
         o = [b for which, b in ph.sent if which.startswith('make') and b.get('kind') == 'ask']
         yes(o and set(map(type, o[0].values())) and 'tablets a day' in json.dumps(o[0]), f'{w}: as words, like typed ones')
@@ -1151,14 +1151,14 @@ def l_boxes(phone, N):
     yes(mic(ph).count() == 1, f'{ph.tag}: the page where an app is described has a microphone')
     ph.go('start')
     N.start(ph)
-    N.upto(ph, '.jn-look')
-    ph.page.locator('.jn-typebar').first.tap()
+    N.upto(ph, '.q-look')
+    ph.page.locator('.q-own').first.tap()
     ph.page.wait_for_selector('.k-sheet textarea')
     yes(mic(ph).count() == 1, f'{ph.tag}: a look in their own words has one')
     ph.page.get_by_role('button', name='Close').tap()
     ph.wait(400)
-    ph.page.locator('.jn-look').first.tap()
-    ph.page.wait_for_selector('.jn-opt', timeout=9000)
+    ph.page.locator('.q-look').first.tap()
+    ph.page.wait_for_selector('.q-opt', timeout=9000)
     ph.page.get_by_role('button', name='Type your own').first.tap()
     ph.page.wait_for_selector('.k-sheet textarea')
     ph.wait(300)
@@ -1167,15 +1167,15 @@ def l_boxes(phone, N):
     ph.page.get_by_role('button', name='Close').tap()
     ph.wait(400)
     for _ in range(6):  # on to the name
-        if ph.page.locator('.jn-typebar', has_text='Type your own').count() and not ph.page.locator('.jn-opt').count():
+        if ph.page.locator('.q-own', has_text='Type your own').count() and not ph.page.locator('.q-opt').count():
             break
-        if ph.page.locator('.jn-opt').count():
-            ph.page.locator('.jn-opt').first.tap()
+        if ph.page.locator('.q-opt').count():
+            ph.page.locator('.q-opt').first.tap()
         else:
-            ph.page.locator('.jn-foot .k-slab:not(.k-icon)').last.tap()
+            ph.page.locator('.q-foot button:not(.k-icon)').last.tap()
         ph.wait(600)
-    if yes(ph.page.locator('.jn-typebar').count() == 1, f'{ph.tag}: the way to a name of their own'):
-        ph.page.locator('.jn-typebar').tap()
+    if yes(ph.page.locator('.q-own').count() == 1, f'{ph.tag}: the way to a name of their own'):
+        ph.page.locator('.q-own').tap()
         ph.page.wait_for_selector('.k-sheet input')
         yes(ph.page.locator('.k-sheet h2').inner_text() == 'Name your app' and mic(ph).count() == 0, f'{ph.tag}: a name has none: {ph.page.locator(".k-sheet h2").inner_text()}')
 

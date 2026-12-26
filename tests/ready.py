@@ -584,7 +584,7 @@ def part_shows(browser):
     p.make = 'lines'
     p.page.click('.rd .scr-foot button')
     p.page.click('.k-consent button:has-text("Agree")')
-    try: p.page.wait_for_selector('.jn-look', timeout=8000)
+    try: p.page.wait_for_selector('.q-look', timeout=8000)
     except Exception: fault('Not now', '"Make it with AI" does not start the journey')
     p.done('Not now')
     say('shows: Not now: the shelf shows with their words found, nothing was sent, an app opens; the way back to the AI works')
@@ -605,7 +605,7 @@ def part_shows(browser):
         if why == 'down':
             p.make = 'lines'
             p.page.click('button:has-text("Try again")')
-            try: p.page.wait_for_selector('.jn-look', timeout=8000)
+            try: p.page.wait_for_selector('.q-look', timeout=8000)
             except Exception: fault('the journey: down', '"Try again" does not start it again')
             if p.page.locator('text=See apps that still open').count(): fault('the journey: down', 'the quiet button stays once it works')
         else:
@@ -619,8 +619,8 @@ def part_shows(browser):
     p = Phone(browser, ping='on', make={'ask': 'lines', 'design': 'design', 'code': 'down'}, seed=yes)
     p.page.fill('.h-start .h-box', 'stop vaping')
     p.page.click('.h-send')
-    p.page.locator('.jn-look').first.click()
-    p.page.locator('.jn-opt').first.click()
+    p.page.locator('.q-look').first.click()
+    p.page.locator('.q-opt').first.click()
     p.page.wait_for_selector('.scr-foot >> text=See apps that still open', timeout=9000)
     if 'It lost the connection' not in p.page.inner_text('.k-empty'): fault('the journey: its last step', 'says ' + p.page.inner_text('.k-empty'))
     p.page.click('text=See apps that still open')
@@ -632,7 +632,7 @@ def part_shows(browser):
     p = Phone(browser, ping='on', make='hang', seed=yes, clock=True)
     p.page.fill('.h-start .h-box', 'a counter for my press-ups')
     p.page.click('.h-send')
-    p.page.wait_for_selector('.jn-reading')
+    p.page.wait_for_selector('.q-reading')
     p.page.clock.run_for(6000)
     if p.page.locator('text=See apps that still open').count(): fault('the journey hears nothing', 'the button shows too soon')
     p.page.clock.run_for(3000)
@@ -641,7 +641,7 @@ def part_shows(browser):
     if held: held[0].fulfill(status=200, content_type='text/plain; charset=utf-8', headers=OPEN, body=ASK_LINES)
     p.page.wait_for_timeout(300)
     p.page.clock.run_for(1200)
-    if not p.page.locator('.jn-look').count(): fault('the journey hears nothing', 'an answer that came late was dropped')
+    if not p.page.locator('.q-look').count(): fault('the journey hears nothing', 'an answer that came late was dropped')
     if p.page.locator('text=See apps that still open').count(): fault('the journey hears nothing', 'the button stays once the answer is in')
     p.done('the journey hears nothing')
     say('shows: the journey hears nothing for 8 seconds: the quiet button shows, and a late answer still counts')
@@ -853,7 +853,7 @@ def screens(browser, size, dark, safe=None):
     p = Phone(browser, size=size, dark=dark, safe=safe, ping='on', make='hang', seed={'settings': {'help': 'no'}, 'ai-ok-2': True}, clock=True)
     p.page.fill('.h-start .h-box', 'a counter for my press-ups')
     p.page.click('.h-send')
-    p.page.wait_for_selector('.jn-reading')
+    p.page.wait_for_selector('.q-reading')
     p.page.clock.run_for(9000)
     p.page.wait_for_timeout(1500)  # the mark is drawn in real time, whatever the clock says
     yield p, 'journey-slow'

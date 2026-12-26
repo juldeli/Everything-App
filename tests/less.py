@@ -158,8 +158,8 @@ def wish(w, words):
     seen, end = [], time.time() + 100
     while time.time() < end and not w.page.locator('iframe.ap-frame').count():
         # Read in one go: asked for and then read, it can be gone in between, when the app opens.
-        t = w.page.evaluate("() => { const h = document.querySelector('.jn-ask'); return h ? h.innerText : ''; }")
-        reading = w.page.locator('.jn-reading').count()
+        t = w.page.evaluate("() => { const h = document.querySelector('.q-ask'); return h ? h.innerText : ''; }")
+        reading = w.page.locator('.q-reading').count()
         at = 'reading' if reading else t
         if not at or at in seen or 'making' in str([s for s in seen]) and t.startswith(('Making ', 'Building ', 'Opening ')):
             w.wait(120)
@@ -167,24 +167,24 @@ def wish(w, words):
         waiting = t.startswith(('Making ', 'Building ', 'Opening '))
         w.wait(450)
         if w.page.locator('iframe.ap-frame').count(): break
-        now = w.page.evaluate("() => { const h = document.querySelector('.jn-ask'); return h ? h.innerText : ''; }")
+        now = w.page.evaluate("() => { const h = document.querySelector('.q-ask'); return h ? h.innerText : ''; }")
         if not reading and now != t: continue  # it moved on while it came in
         seen.append('making' if waiting else at)
         name = 'the-wait' if waiting else re.sub(r'\W+', '-', at.lower()).strip('-')[:32]
         w.see(name, q=not reading and not waiting)
         if reading or waiting: continue
-        foot = w.page.locator('.jn-foot .k-slab:not(.k-icon)')
-        looks = w.page.locator('.jn-look:not(.jn-ghost)')
+        foot = w.page.locator('.q-foot button:not(.k-icon)')
+        looks = w.page.locator('.q-look:not(.jn-ghost)')
         if 'look' in t:
             # From here each step takes the AI a while, as it does in life, so what is said beside the questions is always the same.
             R.server({'takes': 11000})
             w.finger(looks.first, 500)
         elif foot.count() and re.match('Keep', foot.last.inner_text()): w.finger(foot.last, 500)
-        elif w.page.locator('.jn-type').count(): w.finger(w.page.locator('.jn-none').first, 500)
-        elif w.page.locator('.jn-opt').count():
-            w.finger(w.page.locator('.jn-opt').first, 500)
-            go = w.page.locator('.jn-foot').get_by_role('button', name='Next', exact=True)
-            if go.count() and w.page.locator('.jn-ask').first.inner_text() == t: w.finger(go.first, 500)
+        elif w.page.locator('.q-type').count(): w.finger(w.page.locator('.q-none').first, 500)
+        elif w.page.locator('.q-opt').count():
+            w.finger(w.page.locator('.q-opt').first, 500)
+            go = w.page.locator('.q-foot').get_by_role('button', name='Next', exact=True)
+            if go.count() and w.page.locator('.q-ask').first.inner_text() == t: w.finger(go.first, 500)
         elif foot.count(): w.finger(foot.last, 500)
     w.frame()
 

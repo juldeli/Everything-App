@@ -77,7 +77,7 @@ def until(so, ms=12000, every=0.12):
 WHERE = """() => { const q = (s) => document.querySelector(s);
   if ([...document.querySelectorAll('.cu-make .k-empty')].some((e) => getComputedStyle(e).visibility === 'visible')) return 'lost'; if (q('.cu.is-making')) return 'writing';  // a change is made over the app
   if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.jn-fonts')) return 'keep';
-  if (q('.jn-look:not(.jn-ghost)')) return 'look'; if (q('.jn-opts')) return 'opt'; if (q('.jn-waiting')) return 'wait'; if (q('.jn-reading')) return 'reading';
+  if (q('.q-look:not(.jn-ghost)')) return 'look'; if (q('.q-opts')) return 'opt'; if (q('.jn-waiting')) return 'wait'; if (q('.q-reading')) return 'reading';
   if (q('.mk-status')) return 'writing'; if (q('.mk-text')) return 'box'; if (q('.h-start')) return 'start'; return q('.scr') ? 'other' : ''; }"""
 
 
@@ -143,12 +143,12 @@ class Phone:
                 return at
             try:
                 if at == 'look':
-                    self.page.locator('.jn-look').nth(1).click(timeout=2000)
+                    self.page.locator('.q-look').nth(1).click(timeout=2000)
                 elif at == 'opt':
-                    n = 0 if 'Question a' in self.text('.jn-ask') else 1
-                    self.page.locator('.jn-opt', has_text=answers[n]).first.click(timeout=2000)
+                    n = 0 if 'Question a' in self.text('.q-ask') else 1
+                    self.page.locator('.q-opt', has_text=answers[n]).first.click(timeout=2000)
                 elif at == 'keep':
-                    self.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click(timeout=2000)
+                    self.page.locator('.q-foot button:not(.k-icon)').last.click(timeout=2000)
             except Exception:
                 pass  # the screen moved on under the finger
             time.sleep(0.12)
@@ -356,13 +356,13 @@ def again(ios=False):
         w.shot('still-ios' if ios else 'still')
         # 2. with a look picked and one question answered, while it is drawn
         w.drive('look')
-        w.page.locator('.jn-look').nth(1).click()
-        w.page.wait_for_selector('.jn-opt')
-        w.page.locator('.jn-opt', has_text='Two').first.click()
-        w.page.wait_for_function("() => document.querySelector('.jn-ask')?.textContent === 'Question b'")
+        w.page.locator('.q-look').nth(1).click()
+        w.page.wait_for_selector('.q-opt')
+        w.page.locator('.q-opt', has_text='Two').first.click()
+        w.page.wait_for_function("() => document.querySelector('.q-ask')?.textContent === 'Question b'")
         w.wait(400)
         w.open()
-        ok(until(lambda: w.where() == 'opt', 8000) and w.text('.jn-ask') == 'Question b', f'not at the same step: {w.where()}, "{w.text()[:120]}"')
+        ok(until(lambda: w.where() == 'opt', 8000) and w.text('.q-ask') == 'Question b', f'not at the same step: {w.where()}, "{w.text()[:120]}"')
         ok('Tally is still being made' in w.text('body'), 'it does not name the app: ' + w.text('body')[:140])
         # 3. on the font, while the code is written
         w.drive('keep')
@@ -545,7 +545,7 @@ def t_stop(b, e):
     w.start()
     w.drive('look')
     server({'takes': 40000})
-    w.page.locator('.jn-look').first.click()
+    w.page.locator('.q-look').first.click()
     ok(until(lambda: [k for k, *_ in server()['ai']] == ['ask', 'design']), 'the drawing never began')
     w.wait(900)
     w.page.click('button[aria-label="Stop"]')
@@ -562,7 +562,7 @@ def t_stop(b, e):
     w.start()
     w.drive('look')
     server({'takes': 40000})
-    w.page.locator('.jn-look').first.click()
+    w.page.locator('.q-look').first.click()
     ok(until(lambda: [k for k, *_ in server()['ai']] == ['ask', 'design']), 'the drawing never began')
     w.wait(900)
     w.open()
@@ -755,8 +755,8 @@ def t_half(b, e):
     w = Phone(b, e)
     w.start()
     w.drive('look')
-    w.page.locator('.jn-look').nth(1).click()
-    w.page.wait_for_selector('.jn-opt')
+    w.page.locator('.q-look').nth(1).click()
+    w.page.wait_for_selector('.q-opt')
     ok(until(lambda: any(k == 'design' for k, *_ in server()['ai'])), 'the drawing never began')
     server({'settings': {'daily_usd': 0}})
     w.drive('lost')
@@ -782,7 +782,7 @@ def look_tapped(b, e, **o):
     w = Phone(b, e)
     w.start()
     w.drive('look')
-    w.page.locator('.jn-look').nth(1).click()
+    w.page.locator('.q-look').nth(1).click()
     return w
 
 

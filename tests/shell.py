@@ -240,15 +240,15 @@ class Nine(n.Writer):
 
 def questions(w):
     n.start(w)
-    n.upto(w, '.jn-look')
-    w.page.locator('.jn-look').first.click()
+    n.upto(w, '.q-look')
+    w.page.locator('.q-look').first.click()
     got = []
     for _ in range(12):
         w.wait(700)
-        t = next((x for x in [w.page.locator('.jn-ask').first.inner_text() if w.page.locator('.jn-ask').count() else ''] if 'Is this question' in x), '')
+        t = next((x for x in [w.page.locator('.q-ask').first.inner_text() if w.page.locator('.q-ask').count() else ''] if 'Is this question' in x), '')
         if not t or t in got: break
         got.append(t)
-        w.page.locator('.jn-opt').first.click()
+        w.page.locator('.q-opt').first.click()
     return got
 
 
