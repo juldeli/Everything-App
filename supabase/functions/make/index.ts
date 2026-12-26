@@ -136,7 +136,7 @@ const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : ''
 const KEPT_BACK = 1;
 const EDITS_TO_FINISH = 3;
 type Pass = { ok: true; /** What the day may have cost, in dollars, for this call to begin. */ upto: number; day: Day /* LIMITS */; shared?: boolean; reads?: boolean; lead?: boolean; pass?: string; closed?: boolean; does?: boolean };
-async function gate(code: string, device: string, counts = true, test: unknown = null, back = 0, ends: ((key: string) => Promise<boolean>) | null = null): Promise<Pass | { ok: false; status: number; why: string; lead?: boolean }> {
+async function gate(code: string, device: string, counts = true, test: unknown = null, back = 0, ends: ((key: string) => Promise<boolean>) | null = null, trial = false): Promise<Pass | { ok: false; status: number; why: string; lead?: boolean }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code) && !test) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
     db.from('link_codes').select('code, owner, ai, daily_calls, device_calls').eq('code', code).maybeSingle(),
@@ -153,7 +153,8 @@ async function gate(code: string, device: string, counts = true, test: unknown =
   // kinds "closed": only trackers, planners, lists, timers and study aids (row 2.7). names "features": a named app may be looked
   // up for what it does (row 4.1). Both wait for Julian, and are for the App Store version alone.
   const cfg = { on: true, daily_usd: 2, shared_cache: false, check: true, kinds: 'open', names: 'off', ...((set('ai') as { on?: boolean; daily_usd?: number; shared_cache?: boolean; check?: boolean; kinds?: string; names?: string }) || {}) };
-  const lead = isLead(set('test'), test); // the lead trying something: needs no link code and has no daily count, but the day's money holds
+  const lead = isLead(set('test'), test) || (trial && row?.owner === true); // (on the copies kept for tests, our own link is the lead: the whole app can be walked there, on the tests' own money)
+  // the lead trying something: needs no link code and has no daily count, but the day's money holds
   if (!lead && (!row || !row.ai)) return { ok: false, status: 403, why: 'no_code' };
   if (!cfg.on) return { ok: false, status: 503, why: 'off', lead };
   const used = (Array.isArray(today.data) ? today.data[0] : today.data) as { mine: number; spent: number; dev: number } | null;
@@ -1641,8 +1642,9 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   if (LONG.includes(kind) && Date.now() - BORN > FRESH) return no(req, 'retry', 409); // not enough of this worker's life left: ask another copy
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return no(req, 'no_key', 503);
+  const trial = /\/make-t\d$/.test(new URL(req.url).pathname); // the copies nobody's phone asks
   const mends = store && (kind === 'edit' || kind === 'replan') && b.pass ? async (k: string) => (await openPass(k, str(b.pass, 8000), device, str(b.ask, 6000).trim()))?.sort === 'fix' : null;
-  const g = await gate(code, device, kind !== 'check' && kind !== 'wish', typeof b.test === 'string' ? b.test : null, kind === 'check' || kind === 'repair' ? 0 : KEPT_BACK, mends);
+  const g = await gate(code, device, kind !== 'check' && kind !== 'wish', typeof b.test === 'string' ? b.test : null, kind === 'check' || kind === 'repair' ? 0 : KEPT_BACK, mends, trial);
   const lead = g.lead === true;
   const by = { code: lead ? 'lead' : code, device }; // who a call is written down under
   // LIMITS: only with the setting "pause": eight wishes turned down within an hour bring an hour's rest. What was begun is still finished: read, mended, put right.
@@ -1719,7 +1721,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     if (typeof s === 'string') return no(req, s, s === 'device_limit' ? 429 : 502);
     return new Response(JSON.stringify(s), { headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
-  const cost = costOf(lead ? b.cost : null); // COST: what is on, for everybody (settings "ai") or for this one test of the lead's
+  const cost = { ...costOf(lead ? b.cost : null), ...(trial && lead && !b.cost ? { calm: true } : {}) }; // COST: what is on, for everybody (settings "ai") or for this one test of the lead's
   const shared = cost.shared; // COST: the setting "shared_cache", as before
 
   let wish = str(b.wish, 1500).trim();
