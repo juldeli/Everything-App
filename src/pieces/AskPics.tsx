@@ -12,8 +12,6 @@ import { DESIGN } from '../config';
 import { leftOut } from '../lib/extras';
 import { featuresOf, withOff } from '../lib/features';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
-import { FOUND_Q } from '../lib/found';
-import { PAYS } from '../lib/plan';
 import { forWhom } from '../lib/host';
 import { kitAccent, kitOf } from '../lib/kit';
 import { type Answer, type Brief, type Look, type Q, contrast, frameDoc, inkOn, nameOf, noneOf, peekDoc, readable, renameApp } from '../lib/make';
@@ -104,9 +102,10 @@ function stepOf(o: Handed): Step {
 // What a font is like, in one word: its name says nothing to anybody. (The line in lib/fonts.ts is what VoiceOver reads.)
 const LIKE: Record<string, string> = { onest: 'Plain', familjen: 'Quirky', archivo: 'Sporty', plex: 'Technical', newsreader: 'Magazine', commit: 'Neat', ebgaramond: 'Classic', sourceserif: 'Bookish', youngserif: 'Friendly', plexmono: 'Typewriter', departure: 'Pixel', nunito: 'Soft', fredoka: 'Playful' };
 // Our own two questions in fewer words than they have elsewhere. Every other question is in the words it came in.
-const ASK: Record<string, string> = PAYS ? { [FOUND_Q.id]: 'Found us where?' } : {};
-/** The question of ours that is about them and not about their app. Not in the iPhone app at all until plans are on (PAYS). */
-const aboutUs = (id: string) => PAYS && id === FOUND_Q.id;
+const ASK: Record<string, string> = { 'found-us': 'Found us where?' };
+/** The question of ours that is about them and not about their app (FOUND_Q, lib/found.ts). By its id alone: naming the question here would put
+    all of it in the iPhone app, where it has no place until plans are on (scripts/ios-check.mjs). */
+const aboutUs = (id: string) => id === 'found-us';
 /** Until they have a look (they typed one, or this kind is not asked), the app is drawn in plain greys: no colour is made up for it. */
 const PLAIN: Look = { id: '', name: '', line: '', bg: '#f2f2f4', card: '#ffffff', ink: '#1d1d1f', acc: '#6e6e76', acc2: '#c9c9cf', font: 'grotesk', corner: 'soft' };
 const FAMILY: Record<Look['font'], string> = { round: 'ui-rounded,"SF Pro Rounded",system-ui,sans-serif', serif: 'ui-serif,"New York",Georgia,serif', mono: 'ui-monospace,"SF Mono",Menlo,monospace', grotesk: 'system-ui,-apple-system,"Helvetica Neue",sans-serif' };
