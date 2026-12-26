@@ -1,5 +1,5 @@
 /* Runs inside one picture in the row of their app's screens, while the questions are asked and while it is made (26 December 2026,
-   pieces/ShowRow.tsx). Julian on the one before it: "it looks like the preview is literally clicking stuff in the app as if theyre a user". So a
+   pieces/ShowRow.tsx). Said of the one before it: "it looks like the preview is literally clicking stuff in the app as if theyre a user". So a
    picture shows the app and never uses it: it is put on its own screen once, everything that can be pressed is taken out of it, and it stands
    still. Only a look, a letter, a name or a part of theirs changes it, and then all the pictures change at once.
 

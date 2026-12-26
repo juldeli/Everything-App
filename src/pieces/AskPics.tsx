@@ -13,6 +13,7 @@ import { leftOut } from '../lib/extras';
 import { featuresOf, withOff } from '../lib/features';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 import { FOUND_Q } from '../lib/found';
+import { PAYS } from '../lib/plan';
 import { forWhom } from '../lib/host';
 import { kitAccent, kitOf } from '../lib/kit';
 import { type Answer, type Brief, type Look, type Q, contrast, frameDoc, inkOn, nameOf, noneOf, peekDoc, readable, renameApp } from '../lib/make';
@@ -103,7 +104,9 @@ function stepOf(o: Handed): Step {
 // What a font is like, in one word: its name says nothing to anybody. (The line in lib/fonts.ts is what VoiceOver reads.)
 const LIKE: Record<string, string> = { onest: 'Plain', familjen: 'Quirky', archivo: 'Sporty', plex: 'Technical', newsreader: 'Magazine', commit: 'Neat', ebgaramond: 'Classic', sourceserif: 'Bookish', youngserif: 'Friendly', plexmono: 'Typewriter', departure: 'Pixel', nunito: 'Soft', fredoka: 'Playful' };
 // Our own two questions in fewer words than they have elsewhere. Every other question is in the words it came in.
-const ASK: Record<string, string> = { [FOUND_Q.id]: 'Found us where?' };
+const ASK: Record<string, string> = PAYS ? { [FOUND_Q.id]: 'Found us where?' } : {};
+/** The question of ours that is about them and not about their app. Not in the iPhone app at all until plans are on (PAYS). */
+const aboutUs = (id: string) => PAYS && id === FOUND_Q.id;
 /** Until they have a look (they typed one, or this kind is not asked), the app is drawn in plain greys: no colour is made up for it. */
 const PLAIN: Look = { id: '', name: '', line: '', bg: '#f2f2f4', card: '#ffffff', ink: '#1d1d1f', acc: '#6e6e76', acc2: '#c9c9cf', font: 'grotesk', corner: 'soft' };
 const FAMILY: Record<Look['font'], string> = { round: 'ui-rounded,"SF Pro Rounded",system-ui,sans-serif', serif: 'ui-serif,"New York",Georgia,serif', mono: 'ui-monospace,"SF Mono",Menlo,monospace', grotesk: 'system-ui,-apple-system,"Helvetica Neue",sans-serif' };
@@ -251,7 +254,7 @@ export default function AskPics(o: Handed): ReactElement {
   const picks = o.feat ? ans[o.feat.id]?.picks || [] : null;
   const off = picks ? leftOut(kind, parts, picks).map((p) => p.id).join(' ') : '';
   // Everything they have said yes to so far, drawn into their app while there is no page of it yet.
-  const chosen = o.qs.flatMap((x) => (x.id === FOUND_Q.id ? [] : (ans[x.id]?.picks || []).map((l) => x.opts.find((y) => l === y.l || l.startsWith(y.l + ': ')))));
+  const chosen = o.qs.flatMap((x) => (aboutUs(x.id) ? [] : (ans[x.id]?.picks || []).map((l) => x.opts.find((y) => l === y.l || l.startsWith(y.l + ': ')))));
   const drawnPics = [...new Set(chosen.flatMap((x) => (x?.i ? [x.i] : [])))].slice(-4);
   const own = (o.ours ? o.page : '') || (o.model?.html && o.look === null ? o.model.html : '');
   const page = useMemo(() => {
@@ -272,7 +275,7 @@ export default function AskPics(o: Handed): ReactElement {
   // One of our own apps is that from the first question to the last, whatever has come of the page in its look.
   const bare = o.model?.html || own;
   // Every answer there can be is in the page from the start, and shown once it is theirs: so nothing is loaded again for one.
-  const every = useMemo(() => (travels && !bare ? o.qs.flatMap((x) => (x.id === FOUND_Q.id || x.pick === 'text' ? [] : x.opts.map((y, i) => ({ id: `${x.id}-${i}`.replace(/[^\w-]/g, ''), label: y.l, eg: y.eg, icon: y.i })))).slice(0, 40) : []), [travels, !!bare, o.qs]);
+  const every = useMemo(() => (travels && !bare ? o.qs.flatMap((x) => (aboutUs(x.id) || x.pick === 'text' ? [] : x.opts.map((y, i) => ({ id: `${x.id}-${i}`.replace(/[^\w-]/g, ''), label: y.l, eg: y.eg, icon: y.i })))).slice(0, 40) : []), [travels, !!bare, o.qs]);
   const theirs = travels && !bare && kitOf(o.page) ? o.page : '';
   const base = bare ? filled(bare) : theirs || (travels ? sampleApp(brief.name || 'My app', PLAIN, every, iconOf(brief.name || '', every)) : ''); // the page as it is before a look is on it, so that it is loaded once
   const live = useMemo(() => (travels && step !== 'read' && !o.plan && !(o.page && !bare && !theirs) ? retitle(base, brief.name || 'My app') : ''), [travels, base, step === 'read', !!o.plan]); // eslint-disable-line react-hooks/exhaustive-deps
