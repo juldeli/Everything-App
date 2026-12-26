@@ -930,7 +930,7 @@ html.kb .td-adbar { visibility: hidden; }
   }
   function drawDate() {
     var td = today(), sat = (function () { var x = td; while (isoDay(x) !== 6) x = addDays(x, 1); return x; })(), mon = (function () { var x = addDays(td, 1); while (isoDay(x) !== 1) x = addDays(x, 1); return x; })();
-    var opts = [['Today', td, 'today'], ['Tomorrow', addDays(td, 1), 'soon'], ['This weekend', sat, 'week'], ['Next week', mon, '']];
+    var opts = [['Today', td, 'today'], ['Tomorrow', addDays(td, 1), 'soon'], ['This weekend', sat, 'week'], ['Next week', mon, '']].filter(function (o) { return o[0] !== 'This weekend' || sat > addDays(td, 1); });
     $('#dt-body').innerHTML = '<div class="ui-list" style="margin-top:0">' + opts.map(function (o) { return '<button type="button" class="ui-row" data-dq="' + o[1] + '"><span class="ui-row-icon" style="color:var(--' + (o[2] || 'ink2') + ')">' + icon('calendar') + '</span><span class="ui-row-main"><span class="ui-row-title">' + o[0] + '</span></span><span class="ui-row-value">' + esc(parse(o[1]).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) + '</span>' + (DT.due === o[1] ? icon('check') : '') + '</button>'; }).join('') +
       (DT.noNone ? '' : '<button type="button" class="ui-row" data-dq=""><span class="ui-row-icon">' + icon('x') + '</span><span class="ui-row-main"><span class="ui-row-title">No date</span></span>' + (!DT.due ? icon('check') : '') + '</button>') + '</div>' +
       '<div id="dt-cal" style="margin-top:14px"></div>' +

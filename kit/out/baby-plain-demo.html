@@ -345,8 +345,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -2785,7 +2785,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   <div class="ui-sheet-body"><div class="ui-pad">
     <div class="bb-big" id="sl-big">0:00</div>
     <p class="bb-cap" id="sl-cap"></p>
-    <div class="bb-row2"><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
+    <div><div><span class="bb-lab">Fell asleep</span><input class="ui-input" id="sl-from" type="datetime-local"></div><div><span class="bb-lab">Woke up</span><input class="ui-input" id="sl-to" type="datetime-local"></div></div>
     <button class="ui-btn tinted block" type="button" id="sl-stop" style="margin-top:16px">Woke up now</button>
     <div style="height:18px"></div>
   </div></div>

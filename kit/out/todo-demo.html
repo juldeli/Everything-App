@@ -344,8 +344,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -3299,7 +3299,7 @@ html.kb .td-adbar { visibility: hidden; }
   }
   function drawDate() {
     var td = today(), sat = (function () { var x = td; while (isoDay(x) !== 6) x = addDays(x, 1); return x; })(), mon = (function () { var x = addDays(td, 1); while (isoDay(x) !== 1) x = addDays(x, 1); return x; })();
-    var opts = [['Today', td, 'today'], ['Tomorrow', addDays(td, 1), 'soon'], ['This weekend', sat, 'week'], ['Next week', mon, '']];
+    var opts = [['Today', td, 'today'], ['Tomorrow', addDays(td, 1), 'soon'], ['This weekend', sat, 'week'], ['Next week', mon, '']].filter(function (o) { return o[0] !== 'This weekend' || sat > addDays(td, 1); });
     $('#dt-body').innerHTML = '<div class="ui-list" style="margin-top:0">' + opts.map(function (o) { return '<button type="button" class="ui-row" data-dq="' + o[1] + '"><span class="ui-row-icon" style="color:var(--' + (o[2] || 'ink2') + ')">' + icon('calendar') + '</span><span class="ui-row-main"><span class="ui-row-title">' + o[0] + '</span></span><span class="ui-row-value">' + esc(parse(o[1]).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) + '</span>' + (DT.due === o[1] ? icon('check') : '') + '</button>'; }).join('') +
       (DT.noNone ? '' : '<button type="button" class="ui-row" data-dq=""><span class="ui-row-icon">' + icon('x') + '</span><span class="ui-row-main"><span class="ui-row-title">No date</span></span>' + (!DT.due ? icon('check') : '') + '</button>') + '</div>' +
       '<div id="dt-cal" style="margin-top:14px"></div>' +

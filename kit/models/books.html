@@ -1065,7 +1065,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var mins = Math.max(1, Math.round(elapsed() / MIN)), b = T.b, from = T.from; clearInterval(tT);
     T = null; stopSound(); UI.close('tm');
     var before = todayAmt(); b.sessions.push({ t: Date.now(), mins: mins, from: from, to: from }); save(); renderLib(); dailyCheer(before);
-    setTimeout(function () { U = { b: b, ses: b.sessions[b.sessions.length - 1] }; $('#u-pg').value = from; paintUpd(); $('#u-title').textContent = hm(mins) + ' of reading. What page now?'; UI.sheet('upd'); }, 360);
+    setTimeout(function () { U = { b: b, ses: b.sessions[b.sessions.length - 1] }; $('#u-pg').value = from; paintUpd(); $('#u-title').textContent = 'Update page'; $('#u-l').textContent = hm(mins) + ' of reading. What page are you on?'; UI.sheet('upd'); }, 360);
   };
   // when the page sheet closes after a timed session, the session takes the new page
   var saveUpd = $('#u-save').onclick; $('#u-save').onclick = function () { var ses = U && U.ses, v = parseInt($('#u-pg').value, 10) || 0; if (ses) { var before = todayAmt(); ses.to = Math.max(ses.from, U.b.pages ? Math.min(U.b.pages, v) : v); var old = U.b.page; U.b.page = ses.to; save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); if (U.b.pages && ses.to >= U.b.pages) { setStatus(U.b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(U.b); } else UI.toast('Session saved: ' + hm(ses.mins) + ', ' + plural(ses.to - ses.from, 'page')); dailyCheer(before); return; } saveUpd(); };

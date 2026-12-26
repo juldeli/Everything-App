@@ -668,7 +668,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   var picking = null;
   function openPlan(id) {
     picking = id; var p = PLANS[id], ws = weeksOf(id);
-    $('#pp-t').textContent = p.name;
+    $('#pp-t').textContent = p.name; $('#pp-go').hidden = false;
     $('#pp-go').textContent = S.plan && S.plan.id === id ? 'Done' : 'Start';
     var all = 0; ws.forEach(function (w) { w.forEach(function (r) { all += total(r[0]); }); });
     $('#pp-body').innerHTML = '<div style="display:flex;align-items:center;gap:14px;margin-top:6px">' + badge(p) + '<div><b style="display:block;font:700 20px/25px var(--ui-display)">' + esc(p.goal) + '</b><small style="color:var(--ink2);font:400 15px/20px var(--ui-font)">' + ws.length + ' weeks, 3 runs a week, about ' + mins(all / ws.length / 3) + ' each</small></div></div>' +
@@ -1083,7 +1083,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   $('#s-sound').onclick = function () { S.sound = !S.sound; save(); renderSet(); if (S.sound) beep(true); };
   $$('#s-unit button').forEach(function (b) { b.onclick = function () { S.unit = b.getAttribute('data-v'); save(); renderSet(); }; });
   $('#s-plan').onclick = function () {
-    $('#pp-t').textContent = 'Pick a plan'; $('#pp-go').textContent = 'Close';
+    $('#pp-t').textContent = 'Pick a plan'; $('#pp-go').hidden = true;
     $('#pp-body').innerHTML = '<div class="rn-plans" style="margin:6px 0 0">' + planCards() + '</div><button class="ui-btn gray block" type="button" id="pp-none" style="margin-top:14px">No plan, just log my runs</button><div style="height:18px"></div>';
     $$('#pp-body [data-plan]').forEach(function (b) { b.classList.toggle('on', !!S.plan && b.getAttribute('data-plan') === S.plan.id); b.onclick = function () { UI.close('sh-plan'); setTimeout(function () { openPlan(b.getAttribute('data-plan')); }, 220); }; });
     $('#pp-none').onclick = function () { var was = S.plan; S.plan = null; S.noplan = true; save(); UI.close('sh-plan'); renderSet(); renderHome(); if (was) UI.toast('Plan removed', { ms: 6000, undo: function () { S.plan = was; S.noplan = false; save(); renderSet(); renderHome(); } }); };

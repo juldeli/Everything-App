@@ -337,8 +337,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -2491,13 +2491,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 /* logging a night */
 .sl-sbody { padding: 4px var(--side) 0; }
-.sl-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sl-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sl-time { display: block; padding: 14px 14px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); }
 :root[data-dark] .sl-time { background: var(--fill); }
 .sl-time small { display: flex; align-items: center; gap: 6px; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .sl-time small svg.ui-i { width: 16px; height: 16px; }
-.sl-time input { display: block; width: 100%; margin-top: 6px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 800 28px/36px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; min-height: 38px; }
-.sl-time input::-webkit-calendar-picker-indicator { filter: invert(.6); }
+.sl-time input { display: block; width: 100%; margin-top: 6px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); min-width: 0; font: 800 26px/36px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; min-height: 38px; }
+.sl-time input::-webkit-calendar-picker-indicator { display: none; }
 .sl-time .d { margin-top: 2px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .sl-dur { margin: 12px 0 0; text-align: center; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .sl-dur b { color: var(--ink); }

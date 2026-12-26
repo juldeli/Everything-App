@@ -330,8 +330,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -3037,7 +3037,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var picking = null;
   function openPlan(id) {
     picking = id; var p = PLANS[id], ws = weeksOf(id);
-    $('#pp-t').textContent = p.name;
+    $('#pp-t').textContent = p.name; $('#pp-go').hidden = false;
     $('#pp-go').textContent = S.plan && S.plan.id === id ? 'Done' : 'Start';
     var all = 0; ws.forEach(function (w) { w.forEach(function (r) { all += total(r[0]); }); });
     $('#pp-body').innerHTML = '<div style="display:flex;align-items:center;gap:14px;margin-top:6px">' + badge(p) + '<div><b style="display:block;font:700 20px/25px var(--ui-display)">' + esc(p.goal) + '</b><small style="color:var(--ink2);font:400 15px/20px var(--ui-font)">' + ws.length + ' weeks, 3 runs a week, about ' + mins(all / ws.length / 3) + ' each</small></div></div>' +
@@ -3452,7 +3452,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#s-sound').onclick = function () { S.sound = !S.sound; save(); renderSet(); if (S.sound) beep(true); };
   $$('#s-unit button').forEach(function (b) { b.onclick = function () { S.unit = b.getAttribute('data-v'); save(); renderSet(); }; });
   $('#s-plan').onclick = function () {
-    $('#pp-t').textContent = 'Pick a plan'; $('#pp-go').textContent = 'Close';
+    $('#pp-t').textContent = 'Pick a plan'; $('#pp-go').hidden = true;
     $('#pp-body').innerHTML = '<div class="rn-plans" style="margin:6px 0 0">' + planCards() + '</div><button class="ui-btn gray block" type="button" id="pp-none" style="margin-top:14px">No plan, just log my runs</button><div style="height:18px"></div>';
     $$('#pp-body [data-plan]').forEach(function (b) { b.classList.toggle('on', !!S.plan && b.getAttribute('data-plan') === S.plan.id); b.onclick = function () { UI.close('sh-plan'); setTimeout(function () { openPlan(b.getAttribute('data-plan')); }, 220); }; });
     $('#pp-none').onclick = function () { var was = S.plan; S.plan = null; S.noplan = true; save(); UI.close('sh-plan'); renderSet(); renderHome(); if (was) UI.toast('Plan removed', { ms: 6000, undo: function () { S.plan = was; S.noplan = false; save(); renderSet(); renderHome(); } }); };

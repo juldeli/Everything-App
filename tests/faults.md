@@ -414,3 +414,4 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 26 Dec | A hospital shifts app: "December 2026" ran on under the arrow back, and no check saw it, as the arrow has no fill | "words that run on under the arrow beside them", `python3 tests/laws.py breaker` |
 | 26 Dec | The tap check called a chip that writes its word into a box dead, and a puzzle whose parcels wait in a tray deaf; each paid for a repair nobody needed | `python3 tests/lint.py`, tests/lint/tray.html |
 | 26 Dec | A parcel puzzle had to write its own dragging | `g.carry` in the game kit; `python3 tests/play.py --only=carry` |
+| 26 Dec | Savings: the picture signs stood in one tiny column, as their box had no style. Books: a long title ran over Cancel | `node scripts/styled-check.mjs` (in `npm run check`); the head of every sheet cuts a long title short |
