@@ -86,7 +86,8 @@ import { keepAwake } from '../lib/awake';
 import { ClockInk, haptic } from '../lib/native';
 import { feels } from '../lib/feel';
 import { sfx } from '../lib/sound';
-import { saveTool } from '../lib/tools';
+import { getTools, saveTool } from '../lib/tools';
+import { shapesOf } from '../lib/things';
 import { getSettings, hideWords, patchSettings, track, MAKE_FROM } from '../lib/track';
 import { cx, uid } from '../lib/util';
 import { checkTool } from '../recipe/types';
@@ -581,6 +582,8 @@ const oursFor = (wish: string): ModelId | null => {
 };
 /** The ready-made apps nearest to a wish, for the questions: our server then tells the AI what those already do, and not all thirty-two (make/trim.ts, nearAsk). */
 const nearTo = (wish: string): string[] => match(wish.split('\n')[0]).ids.slice(0, 2);
+/** What the design is told beside that: how their last apps open, so that this one opens another way (make/calm.ts). */
+const LOOKED = (wish: string): Record<string, unknown> => ({ near: nearTo(wish), lately: shapesOf(getTools().map((t) => t.id)) });
 export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFail }: { wish: string; quiet?: boolean; k?: string; from?: HeldBuild | null; onBack: () => void; onFail: (why: string) => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const said = quiet ? '' : wish; // the wish, as it is kept
@@ -686,7 +689,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       r.again = again;
       r.text = t;
     };
-    void (DESIGN === 'plan' && which === 'plan' ? writePlan({ wish, ...body }, cols, heard, stop.current.signal) : send({ kind: which, wish, ...(which === 'ask' ? { near: nearTo(wish) } : {}), ...body }, (t) => void (r.text = t), stop.current.signal)).then((res) => {
+    void (DESIGN === 'plan' && which === 'plan' ? writePlan({ wish, ...body }, cols, heard, stop.current.signal) : send({ kind: which, wish, ...(which === 'ask' ? { near: nearTo(wish) } : which === 'design' ? LOOKED(wish) : {}), ...body }, (t) => void (r.text = t), stop.current.signal)).then((res) => {
       if (ended.current) return;
       if (!res.ok && res.why === 'network' && r.tries < 3 && (DESIGN === 'plan' || which !== 'edit')) return goOn(which, r, body);
       if (!res.ok) {

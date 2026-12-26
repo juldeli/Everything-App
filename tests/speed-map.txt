@@ -53,6 +53,7 @@ tools/impeccable/**            reviewer reviewer2
 tools/**                       quick
 scripts/kit-build.sh           all
 scripts/lint-docs.mjs          lint links quick
+scripts/calm-examples.py       quick
 scripts/hold-check.mjs         quick survive change less reviewer reviewer2
 scripts/server-check.mjs       quick ready
 scripts/selftest-build.mjs     selftest quick

@@ -11,6 +11,7 @@ import bodyJs from '../../kit/v1/body.js?raw';
 import gameJs from '../../kit/v1/game.js?raw';
 import matterJs from '../../kit/v1/vendor/matter-0.20.0.min.js?raw';
 import { depthOn, kit3dBase } from './depth';
+import { withThings } from './things';
 
 const KITS: Record<string, { css: string; js: string }> = {
   '1': { css: css1, js: js1 },
@@ -40,6 +41,7 @@ export function kitOf(html: string): string {
 export function withKit(html: string, scripts = true, depth = depthOn(html)): string {
   const k = KITS[kitOf(html)];
   if (!k || !html.includes('<!--KIT-->')) return html;
+  html = withThings(html); // the objects an app names (26 December 2026)
   // Depth (a test switch, 20 December 2026): its layer goes in after the kit, and the page is told where the pictures are.
   const extra = depth ? `\n<style data-kit-depth>\n${depthCss}\n</style>` + (scripts ? `\n<script data-kit-depth>\n${depthJs}\n</script>` : '') : '';
   if (depth) html = html.replace(/<html\b[^>]*>/i, (tag) => setAttr(setAttr(tag, 'data-depth', '1'), 'data-kit3d', kit3dBase()));
