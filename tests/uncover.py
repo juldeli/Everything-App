@@ -510,7 +510,13 @@ def part_bored(b):
         if p.page.locator('.bo').count(): fault('bored', 'the game started by itself')
         r = p.page.locator('.bo-btn').bounding_box(); s = p.page.locator('.un-sheet').bounding_box()
         if r['height'] < 44 or r['y'] + r['height'] > s['y'] - 6: fault('bored', f'the button is {r}, over a sheet at {s["y"]}')
-        p.page.locator('.bo-btn').click()
+        t0 = time.time(); p.page.locator('.bo-btn').click()
+        first = None
+        while time.time() - t0 < 6 and first is None:  # the first throw can be made: the phone and the piece stand
+            for x in p.page.frames:
+                if x != p.page.main_frame and x.evaluate("() => !!(window.__pack && __pack.at().state === 'rest')"): first = time.time() - t0
+            p.page.wait_for_timeout(30)  # timing: how long between two looks
+        if first is None or first > 2: fault('bored', f'the first throw waits {first} seconds after the tap, over the 2 it may take')
         g = p.page.frame_locator('.bo-frame'); g.locator('#stage canvas').wait_for(); p.page.wait_for_timeout(900)  # timing: it has slid up
         if '%' not in p.page.locator('.bo-say').inner_text(): fault('bored', 'how far the app is cannot be seen from the game')
         # a round: pull the piece back and let go
