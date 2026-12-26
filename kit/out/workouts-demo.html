@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3518,7 +3518,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     menu(r.name, [
       { i: 'play', t: 'Start routine', on: function () { startWorkout({ routine: r }); } },
       { i: 'edit', t: 'Edit routine', on: function () { editRoutine(r); } },
-      { i: 'copy', t: 'Duplicate', on: function () { var c = clone(r); c.id = uid(); c.name = (r.name + ' copy').slice(0, 40); S.routines.splice(S.routines.indexOf(r) + 1, 0, c); save(); renderHome(); UI.toast('Duplicated'); } },
+      { i: 'copy', t: 'Duplicate', on: function () { var c = clone(r); c.id = uid(); c.name = (r.name + ' copy').slice(0, 40); S.routines.splice(S.routines.indexOf(r) + 1, 0, c); save(); renderHome(); UI.toast('Routine duplicated'); } },
       { i: 'delete', t: 'Delete routine', danger: true, on: function () { var at = S.routines.indexOf(r); S.routines.splice(at, 1); save(); renderHome(); UI.toast('Routine deleted', { undo: function () { S.routines.splice(at, 0, r); save(); renderHome(); } }); } }
     ]);
   }
@@ -3552,7 +3552,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
       }).join('') + '</div>';
     }).join('');
     var planAt = function (v) { var p = v.split(':'); return EXPLORE[+p[0]].items[+p[1]]; };
-    $$('#xp-list [data-xsave]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xsave')); S.routines.push(fromPlan(p)); save(); renderHome(); b.textContent = 'Saved'; b.disabled = true; UI.toast(p.n + ' is in your routines'); }; });
+    $$('#xp-list [data-xsave]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xsave')); S.routines.push(fromPlan(p)); save(); renderHome(); b.textContent = 'Saved'; b.disabled = true; UI.toast(p.n + ' added to your routines'); }; });
     $$('#xp-list [data-xgo]').forEach(function (b) { b.onclick = function () { var p = planAt(b.getAttribute('data-xgo')); startWorkout({ routine: fromPlan(p), plan: true }); }; });
     UI.push('xp');
   }
@@ -3622,7 +3622,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
   function warmups(it) {
     var first = it.sets.filter(function (s) { return s.t !== 'w'; })[0], top = first && (first.kg || (first._ph && first._ph.kg));
     if (!top) { var p = lastWith(it.e, S.active && S.active.id); if (p) { var w = p.it.sets.filter(function (s) { return s.t !== 'w' && s.kg > 0; })[0]; top = w && w.kg; } }
-    if (!top) { UI.toast('Type the weight of your first set, then add warm-ups'); return; }
+    if (!top) { UI.toast('Enter the weight of your first set, then add warm-ups'); return; }
     var bar = S.set.unit === 'lb' ? S.set.bar / LB : S.set.bar, step = S.set.unit === 'lb' ? 5 / LB : 2.5;
     var round = function (v) { return Math.max(exOf(it.e).eq === 'bb' ? bar : step, Math.round(v / step) * step); };
     var ws = [[0.4, 8], [0.6, 5], [0.8, 3]].map(function (p) { return { t: 'w', kg: round(top * p[0]), reps: p[1] }; }).filter(function (s, k, a) { return s.kg < top && (k === 0 || s.kg > a[k - 1].kg); });
@@ -3664,7 +3664,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     if (!A.ex.length) setTimeout(function () { addToLive(); }, 380);
   }
   function editWorkout(w) {
-    if (S.active && !S.active.edit) { UI.toast('Finish the workout that\'s going first'); return; }
+    if (S.active && !S.active.edit) { UI.toast('Finish your current workout first'); return; }
     var A = clone(w); A.edit = true; A.rest = null;
     A.ex.forEach(function (it) { it.sets.forEach(function (s) { s.done = true; }); });
     S.active = A; save(); openLive();
@@ -3806,7 +3806,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
         var best = { kg: r.kg, rm: r.rm, vol: r.vol, reps: r.reps, sec: r.sec, km: r.km };
         A.ex.forEach(function (o, oi) { if (o.e !== it.e) return; o.sets.forEach(function (q, qj) { if ((oi === p.i && qj === p.j) || !q.done || q.t === 'w') return; if (x.k === 'w' && q.kg > 0 && q.reps > 0) { best.kg = Math.max(best.kg, q.kg); best.rm = Math.max(best.rm, e1rm(q.kg, q.reps)); best.vol = Math.max(best.vol, q.kg * q.reps); } best.reps = Math.max(best.reps, q.reps || 0); best.sec = Math.max(best.sec, q.sec || 0); best.km = Math.max(best.km, q.km || 0); }); });
         var pr = beats(x, s, best);
-        if (pr.length) { s.pr = pr; UI.toast('New record · ' + PRNAME[pr[0]] + ' ' + prValue(x, pr[0], s)); }
+        if (pr.length) { s.pr = pr; UI.toast('You set a personal record: ' + PRNAME[pr[0]].toLowerCase() + ' ' + prValue(x, pr[0], s)); }
       }
     }
     save(); renderRow(p, true); moveOn(); liveStats();
@@ -3874,7 +3874,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
   }
   setInterval(function () {
     var A = S.active; if (!A) return;
-    if (A.rest && A.rest.end <= Date.now()) { A.rest = null; save(); ding(); if (liveOpen) { var bar = $('#lv-rest'); bar.classList.add('ding'); setTimeout(function () { bar.classList.remove('ding'); }, 800); } UI.toast('Rest is over. Next set.'); restUI(); }
+    if (A.rest && A.rest.end <= Date.now()) { A.rest = null; save(); ding(); if (liveOpen) { var bar = $('#lv-rest'); bar.classList.add('ding'); setTimeout(function () { bar.classList.remove('ding'); }, 800); } UI.toast('Rest is over. Start your next set'); restUI(); }
     if (liveOpen) { var d = $('#lv-dur'); if (d && !A.edit) d.textContent = tfmt((Date.now() - A.start) / 1000); if (A.rest) restUI(); }
     else tickMini();
   }, 500);
@@ -3954,7 +3954,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
       (prs.length ? '<div class="wo-h"><h2>' + plural(prs.length, 'record') + '</h2></div><div class="wo-card wo-prlist" style="margin-top:0">' + prs.slice(0, 6).map(function (p) { return '<div class="wo-prrow"><span class="ic">' + icon('medal') + '</span><span><b>' + esc(p.x.name) + '</b><small>' + esc(PRNAME[p.k]) + ' · ' + esc(prValue(p.x, p.k, p.s)) + '</small></span></div>'; }).join('') + '</div>' : '') +
       (cmp ? '<div class="wo-cmp">' + cmp + '</div>' : '') +
       (function () { var heat = {}; w.ex.forEach(function (it) { var x = exOf(it.e); x.p.forEach(function (m) { heat[m] = 1; }); x.s.forEach(function (m) { if (!heat[m]) heat[m] = .4; }); }); return Object.keys(heat).length ? '<div class="wo-h"><h2>Muscles worked</h2></div>' + mapsFor(heat) : ''; })() +
-      newBadges().map(function (b) { return '<div class="wo-newbadge">' + badgeArt(b) + '<span><b>New badge: ' + esc(b.title) + '</b><small>' + esc(b.sub) + '</small></span></div>'; }).join('') +
+      newBadges().map(function (b) { return '<div class="wo-newbadge">' + badgeArt(b) + '<span><b>You earned a badge: ' + esc(b.title) + '</b><small>' + esc(b.sub) + '</small></span></div>'; }).join('') +
       '<div class="wo-sactions"><button class="ui-btn block" type="button" id="done-ok">Done</button>' + (!w.rid && !S.routines.some(function (r) { return r.name === w.name; }) ? '<button class="ui-btn gray block" type="button" id="done-rt">Save as a routine</button>' : '') + '</div>';
     $('#done-ok').onclick = function () { UI.close('sh-done'); };
     var dr = $('#done-rt'); if (dr) dr.onclick = function () { saveAsRoutine(w); UI.close('sh-done'); };
@@ -3962,7 +3962,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
   }
   function saveAsRoutine(w) {
     var r = { id: uid(), name: w.name, ex: w.ex.map(function (it) { return { e: it.e, rest: it.rest, sets: it.sets.map(function (s) { return { t: s.t, kg: s.kg, reps: s.reps, sec: s.sec, km: s.km }; }) }; }) };
-    S.routines.push(r); save(); renderHome(); UI.toast(r.name + ' is in your routines');
+    S.routines.push(r); save(); renderHome(); UI.toast(r.name + ' added to your routines');
   }
 
   /* ---------- picking exercises ---------- */
@@ -4051,10 +4051,10 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     var name = (NX.name || '').trim().slice(0, 40);
     if (!name) { var n = $('#nx-name'); n.focus(); n.classList.add('shake'); setTimeout(function () { n.classList.remove('shake'); }, 520); return; }
     var clash = allEx().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase() && x.id !== NX.id; })[0];
-    if (clash) { UI.toast('There\'s already one called that'); return; }
+    if (clash) { UI.toast('An exercise with this name already exists'); return; }
     var done = NX._done, x = { id: NX.id, name: name, eq: NX.eq, k: NX.k, p: NX.p.slice(), s: NX.s.slice(), mine: 1 };
     S.custom[x.id] = x; save(); timesCache = null;
-    UI.close('sh-newex'); UI.toast(NX._edit ? 'Saved' : name + ' added');
+    UI.close('sh-newex'); { if (!NX._edit) UI.toast(name + ' added'); }
     if (done) setTimeout(function () { done(x.id); }, 200);
   };
 
@@ -4375,7 +4375,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
       } });
     };
   }
-  $('#csv-copy').onclick = async function () { var t = $('#csv-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet.' : 'Select the text and copy it'); };
+  $('#csv-copy').onclick = async function () { var t = $('#csv-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- workouts brought in (a list from another app, or a spreadsheet) ---------- */
   // a day and maybe a time, read as local time; a day with no time is taken as midday
@@ -4415,7 +4415,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     if (!ws.length) return;
     ws.forEach(function (w) { S.log.push(w); });
     S.log.sort(function (a, b) { return a.start - b.start; }); S.log.forEach(markPRs); S.log.sort(function (a, b) { return b.start - a.start; });
-    save(); setTimeout(function () { UI.toast(plural(ws.length, 'workout') + ' brought in'); }, 600);
+    save(); setTimeout(function () { UI.toast(plural(ws.length, 'workout') + ' added'); }, 600);
   }
 
   /* ---------- example workouts, only for a preview ---------- */
@@ -4529,13 +4529,13 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     $$('#bd-body [data-bswap]').forEach(function (b) { b.onclick = function () {
       var i = +b.getAttribute('data-bswap'), it = BD.list[i], used = BD.list.map(function (o) { return o.e; }), c = bdCands(it.m, used)[0];
       if (!c) { var y = allEx().filter(function (x) { return x.p.indexOf(it.m) >= 0 && (x.k === 'w' || x.k === 'r') && S.set.eq.indexOf(x.eq) >= 0 && x.id !== it.e; }); c = y[0]; }
-      if (!c) { UI.toast('No other ' + (MUSCLES[it.m] || '').toLowerCase() + ' exercise with your kit'); return; }
+      if (!c) { UI.toast('No other ' + (MUSCLES[it.m] || '').toLowerCase() + ' exercises for your equipment'); return; }
       BD.list[i] = { e: c.id, m: it.m }; paintBuild();
     }; });
     var name = BD.focus === 'fresh' ? 'Today\'s workout' : FOCUS.filter(function (f) { return f[0] === BD.focus; })[0][1];
     var plan = function () { return { id: uid(), name: name, ex: BD.list.map(function (it) { return { e: it.e, rest: S.set.rest, sets: planSets(it.e) }; }) }; };
     var st = $('#bd-start'); if (st) st.onclick = function () { var r = plan(); UI.close('sh-build'); setTimeout(function () { startWorkout({ routine: r, plan: true }); }, 280); };
-    var sv = $('#bd-save'); if (sv) sv.onclick = function () { var r = plan(), base = r.name, k = 2; while (S.routines.some(function (x) { return x.name === r.name; })) r.name = base + ' ' + k++; S.routines.push(r); save(); UI.close('sh-build'); renderHome(); UI.toast(r.name + ' is in your routines'); };
+    var sv = $('#bd-save'); if (sv) sv.onclick = function () { var r = plan(), base = r.name, k = 2; while (S.routines.some(function (x) { return x.name === r.name; })) r.name = base + ' ' + k++; S.routines.push(r); save(); UI.close('sh-build'); renderHome(); UI.toast(r.name + ' added to your routines'); };
   }
 
   /* ---------- badges: the plate club and milestones ---------- */

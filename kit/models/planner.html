@@ -524,7 +524,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
         S.set.wake = w; S.set.sleep = s; S.set.routine = true;
         S.tasks.push({ id: uid(), title: 'Wake up', ic: 'sun', col: 5, date: today(), start: w, mins: 15, rep: { kind: 'daily', every: 1 }, done: {}, subs: [], notes: '' });
         S.tasks.push({ id: uid(), title: 'Go to bed', ic: 'moon', col: 2, date: today(), start: s, mins: 15, rep: { kind: 'daily', every: 1 }, done: {}, subs: [], notes: '' });
-        save(); renderAll(); UI.toast('Now add what you want to do today');
+        save(); renderAll(); UI.toast('Add something to do today');
       };
       $('#rt-skip').onclick = function () { S.set.routine = true; save(); renderAll(); };
       return;
@@ -586,7 +586,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       (ready.length ? '<div style="padding:' + (mine.length ? 26 : 0) + 'px var(--side) 10px"><h2 class="ui-title3" style="margin:0">' + (mine.length ? 'More to start from' : 'Start from one of these') + '</h2></div><div class="pl-rts">' + ready.map(function (r) { return card(fromReady(r), RT_READY.indexOf(r), true); }).join('') + '</div>' : '');
     $$('#rt-body [data-rta]').forEach(function (b) { b.onclick = function () { addRoutine(S.routines[+b.getAttribute('data-rta')], V.day); }; });
     $$('#rt-body [data-re]').forEach(function (b) { b.onclick = function () { openRtEd(S.routines[+b.getAttribute('data-re')]); }; });
-    $$('#rt-body [data-rtu]').forEach(function (b) { b.onclick = function () { var r = fromReady(RT_READY[+b.getAttribute('data-rtu')]); r.id = uid(); S.routines.push(r); save(); renderRoutines(); UI.toast(r.name + ' is yours. Change it any time.'); }; });
+    $$('#rt-body [data-rtu]').forEach(function (b) { b.onclick = function () { var r = fromReady(RT_READY[+b.getAttribute('data-rtu')]); r.id = uid(); S.routines.push(r); save(); renderRoutines(); UI.toast(r.name + ' added'); }; });
   }
   function fromReady(r) { return { id: '', name: r.name, ic: r.ic, col: r.col, start: r.start, items: r.items.map(function (x, i) { return { title: x[0], ic: x[1], col: (r.col + i) % 8, mins: x[2] }; }) }; }
   function addRoutine(r, day) {
@@ -594,7 +594,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     dayTasks(day).forEach(function (t) { have[t.title.trim().toLowerCase()] = 1; });
     r.items.forEach(function (x) { if (have[x.title.trim().toLowerCase()]) { skipped.push(x.title); at += Math.max(5, x.mins || 15); return; } var t = { id: uid(), title: x.title, ic: x.ic || guessIcon(x.title), col: x.col != null ? x.col : r.col, date: day, start: hm(at), mins: Math.max(5, x.mins || 15), rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '', rt: r.id }; S.tasks.push(t); made.push(t); at += t.mins; });
     S.set.routine = true; save(); renderAll(); if (UI.top() === 'rt') UI.pop();
-    UI.toast(made.length ? r.name + ' added, ' + clock(mins(r.start)) + ' to ' + clock(at) + (skipped.length ? '. ' + skipped[0] + (skipped.length > 1 ? ' and ' + (skipped.length - 1) + ' more were' : ' was') + ' already there' : '') : 'Every step is already on that day', { ms: 6000, undo: function () { S.tasks = S.tasks.filter(function (t) { return made.indexOf(t) < 0; }); save(); renderAll(); } });
+    UI.toast(made.length ? r.name + ' added, ' + clock(mins(r.start)) + ' to ' + clock(at) + (skipped.length ? '. ' + (skipped.length === 1 ? skipped[0] + ' was' : skipped.length + ' steps were') + ' already there' : '') : 'Every step is already on that day', { ms: 6000, undo: function () { S.tasks = S.tasks.filter(function (t) { return made.indexOf(t) < 0; }); save(); renderAll(); } });
   }
   var RE = null;
   function openRtEd(r) {
@@ -623,7 +623,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     RE.items = RE.items.filter(function (x) { return x.title.trim(); }); if (!RE.items.length) { UI.need('#re-add', 'Add at least one step'); return; }
     var start = $('#re-s').value || RE.start;
     var r = RE.r || { id: uid() }; r.name = name; r.start = start; r.col = RE.col; r.ic = RE.items[0].ic || 'sun'; r.items = RE.items.map(function (x) { return { title: x.title.trim().slice(0, 40), ic: x.ic || guessIcon(x.title), col: x.col, mins: x.mins }; });
-    if (!RE.r) S.routines.push(r); save(); UI.close('sh-rt'); renderRoutines(); UI.toast(RE.r ? 'Saved' : name + ' made');
+    if (!RE.r) S.routines.push(r); save(); UI.close('sh-rt'); renderRoutines(); { if (!RE.r) UI.toast(name + ' created'); }
   };
 
   /* ---------- the week at a glance ---------- */
@@ -643,7 +643,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     t.done = t.done || {}; if (t.done[day]) delete t.done[day]; else t.done[day] = 1;
     save(); renderTimeline();
     var all = dayTasks(day);
-    if (t.done[day] && all.length > 1 && all.every(function (x) { return isDone(x, day); })) UI.toast(day === today() ? 'Everything done for today' : 'Everything done for that day');
+    if (t.done[day] && all.length > 1 && all.every(function (x) { return isDone(x, day); })) UI.toast(day === today() ? 'Everything completed for today' : 'Everything completed for that day');
   }
 
   /* ---------- a task: what, when, how long, how often, its steps ---------- */
@@ -726,7 +726,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     save(); UI.close('sh-task');
     if (t.date && t.date !== V.day && isNew && UI.top() === 'tl') V.day = t.date;
     renderAll();
-    UI.toast(t.date ? (isNew ? 'Added' : 'Saved') + (t.start ? ' for ' + clock(mins(t.start)) : '') + (t.date !== today() ? ' on ' + parse(t.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '') : 'In your inbox');
+    UI.toast(t.date ? (isNew ? 'Task added' : 'Task updated') + (t.start ? ' for ' + clock(mins(t.start)) : '') + (t.date !== today() ? (t.start ? ' on ' : ' for ') + parse(t.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '') : 'Added to your inbox');
   }
   function delTask(id) {
     var i = -1; S.tasks.forEach(function (t, k) { if (t.id === id) i = k; }); if (i < 0) return;
@@ -747,14 +747,14 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     }).join('') + '</div>' : '<div class="pl-empty"><p>Your inbox is empty. Put anything here that needs doing but has no day yet.</p></div>';
     // A short inbox never leaves half the screen empty (15 December): everyday things, one tap each.
     if (list.length < 4) $('#ib-body').innerHTML += '<div class="pl-sugg"><h2 class="ui-title3">Things people often need to do</h2><div class="pl-sgrid">' + SUGG.map(function (x, i) { return '<button class="pl-stile" type="button" data-sg="' + i + '"><span class="c" style="background:' + col(x[2]) + '">' + icon(x[1]) + '</span><span class="l">' + x[0] + '</span></button>'; }).join('') + '</div></div>';
-    $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); save(); renderInbox(); UI.toast('In your inbox'); }; });
+    $$('#ib-body [data-sg]').forEach(function (b) { b.onclick = function () { var x = SUGG[+b.getAttribute('data-sg')]; S.tasks.push({ id: uid(), title: x[0], ic: x[1], col: x[2], date: null, start: null, mins: x[3], rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); save(); renderInbox(); UI.toast('Moved to your inbox'); }; });
     $$('#ib-body [data-ib]').forEach(function (w) {
       var id = w.getAttribute('data-ib');
       UI.swipeRow(w, function () { delTask(id); });
       w.querySelector('.pl-it').onclick = function () { var t = taskOf(id); if (!t) return; openTask(t); TK.inbox = false; TK.date = V.day; TK.start = nextSlot(V.day); renderTask(); };
     });
   }
-  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { UI.need(i); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; save(); renderInbox(); UI.toast('In your inbox'); };
+  var quickAdd = function () { var i = $('#ib-q'), v = (i.value || '').trim(); if (!v) { UI.need(i); return; } S.tasks.push({ id: uid(), title: v.slice(0, 60), ic: guessIcon(v), col: (S.tasks.length * 3) % 8, date: null, start: null, mins: 30, rep: { kind: 'once', every: 1 }, done: {}, subs: [], notes: '' }); i.value = ''; save(); renderInbox(); UI.toast('Added to your inbox'); };
   $('#ib-add').onclick = quickAdd;
   $('#ib-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') quickAdd(); });
 
@@ -793,7 +793,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
       return { title: title, start: st, mins: m, ic: ic, col: (S.tasks.length + i * 3) % 8 };
     }).filter(Boolean);
     renderAI();
-    if (!AI.got.length && !AI.no) UI.toast(r == null && await saidNo() ? 'Nothing was planned. Tap to try again.' : r == null ? 'Nothing was planned. Try again in a moment' : 'Nothing came back. Try saying it another way');
+    if (!AI.got.length && !AI.no) UI.toast(r == null && await saidNo() ? 'Nothing planned. Tap to try again' : r == null ? 'Couldn’t plan that. Try again in a moment' : 'Couldn’t find anything to plan. Try saying it another way');
   };
 
   /* ---------- a month to jump to any day ---------- */
@@ -830,11 +830,11 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $('#s-wipe').onclick = function () {
       menu('Delete every task?', [{ i: 'delete', t: 'Delete everything', danger: true, sub: 'You can undo it straight after', on: function () {
         var keep = clone(S); S.tasks = []; S.set.routine = false; save(); renderAll();
-        UI.toast('Deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
+        UI.toast('Everything deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
       } }]);
     };
   }
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- things brought in while the app was being made ---------- */
   function bringIn() {
@@ -851,7 +851,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
         n++;
       });
     });
-    if (n) { S.set.routine = true; setTimeout(function () { UI.toast(plural(n, 'task') + ' brought in'); }, 600); }
+    if (n) { S.set.routine = true; setTimeout(function () { UI.toast(plural(n, 'task') + ' added'); }, 600); }
   }
 
   /* ---------- an example day, only for a preview ---------- */

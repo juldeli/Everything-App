@@ -720,11 +720,11 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app.'); return; }
     paint();
   });
-  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Leaving the app will make your pot collapse.' : 'Your pot keeps its shape if you leave.'); };
+  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Leaving the app will collapse your pot' : 'Leaving the app won’t collapse your pot'); };
   $$('#mode [data-v]').forEach(function (b) { b.onclick = function () { if (R()) return; S.mode = b.getAttribute('data-v'); save(); renderHome(); }; });
   $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
   $('#n-cancel').onclick = function () { UI.close('len'); };
-  $('#n-save').onclick = function () { var v = parseInt($('#n-min').value, 10); if (!(v >= 1 && v <= 240)) { UI.toast('Pick 1 to 240 minutes.'); return; } S.len = v; save(); UI.close('len'); renderHome(); };
+  $('#n-save').onclick = function () { var v = parseInt($('#n-min').value, 10); if (!(v >= 1 && v <= 240)) { UI.toast('Enter a number from 1 to 240'); return; } S.len = v; save(); UI.close('len'); renderHome(); };
 
   // a soft two-note chime, made by the phone
   var actx = null;
@@ -829,13 +829,13 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var row = function (t) { var tg = tagOf(t.tag), on = S.task === t.id && !t.done; return '<div class="fo-task' + (on ? ' on' : '') + (t.done ? ' done' : '') + '"><button type="button" class="ck" data-tkc="' + t.id + '" aria-label="' + (t.done ? 'Not done yet: ' : 'Mark done: ') + esc(t.title) + '"><span class="c">' + (t.done ? icon('check') : '') + '</span></button><button type="button" class="tx" data-tks="' + t.id + '" aria-pressed="' + on + '"><b>' + esc(t.title) + '</b><small>' + (tON ? '<i style="background:' + tg.color + '"></i>' : '') + '<span>' + (tON ? esc(tg.name) + ' \u00b7 ' : '') + esc(taskLine(t, taskStats(t.id))) + '</span></small></button><button type="button" class="mo" data-tke="' + t.id + '" aria-label="Change ' + esc(t.title) + '">' + icon('more') + '</button></div>'; };
     $('#tk-list').innerHTML = (open.length ? open.map(row).join('') : '<p class="fo-tkempty">Add what you\'re working on, then pick it before you start.</p>') + (curTask() ? '<button type="button" class="fo-notask" id="tk-none">No task for the next session</button>' : '') + (done.length ? '<div class="fo-th sm">Done</div>' + done.map(row).join('') : '');
     $$('#tk-list [data-tks]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-tks')); if (!t) return; if (t.done) { t.done = false; t.doneAt = 0; S.task = t.id; } else S.task = S.task === t.id ? '' : t.id; if (S.task) { S.tag = t.tag; var r = R(); if (r && r.phase !== 'focus') r.task = t.id; } save(); paintTags(); renderHome(); }; });
-    $$('#tk-list [data-tkc]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-tkc')); if (!t) return; var was = S.task; t.done = !t.done; t.doneAt = t.done ? Date.now() : 0; if (t.done && S.task === t.id) S.task = ''; save(); paintTags(); renderHome(); if (t.done) UI.toast('Done: ' + short(t.title, 30), { undo: function () { t.done = false; t.doneAt = 0; S.task = was; save(); paintTags(); renderHome(); } }); }; });
+    $$('#tk-list [data-tkc]').forEach(function (b) { b.onclick = function () { var t = taskOf(b.getAttribute('data-tkc')); if (!t) return; var was = S.task; t.done = !t.done; t.doneAt = t.done ? Date.now() : 0; if (t.done && S.task === t.id) S.task = ''; save(); paintTags(); renderHome(); if (t.done) UI.toast(short(t.title, 30) + ' completed', { undo: function () { t.done = false; t.doneAt = 0; S.task = was; save(); paintTags(); renderHome(); } }); }; });
     $$('#tk-list [data-tke]').forEach(function (b) { b.onclick = function () { openTask(taskOf(b.getAttribute('data-tke'))); }; });
     var nt = $('#tk-none'); if (nt) nt.onclick = function () { S.task = ''; save(); paintTags(); renderHome(); };
   }
   function addTask() {
     var v = $('#tk-new').value.trim().slice(0, 60); if (!v) { UI.need($('#tk-new'), 'Type a task first.'); return; }
-    if (S.tasks.filter(function (t) { return !t.done; }).length >= 40) { UI.toast('That\'s 40 tasks. Tick some off first.'); return; }
+    if (S.tasks.filter(function (t) { return !t.done; }).length >= 40) { UI.toast('Can’t add more than 40 tasks. Finish some first'); return; }
     var t = { id: uid(), title: v, tag: S.tag, est: 0, done: false, at: Date.now() }; S.tasks.push(t); S.task = t.id; $('#tk-new').value = ''; save(); paintTags(); renderHome();
   }
   $('#tk-add').onclick = addTask;
@@ -853,7 +853,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   $('#k-more').onclick = function () { K.est = Math.min(12, K.est + 1); paintTask(); };
   $('#k-cancel').onclick = function () { UI.close('task'); };
   $('#k-save').onclick = function () { var v = $('#k-name').value.trim().slice(0, 60); if (!v) { UI.need($('#k-name'), 'Give the task a name.'); return; } K.t.title = v; K.t.est = K.est; K.t.tag = K.tag; if (S.task === K.t.id) S.tag = K.tag; save(); UI.close('task'); paintTags(); renderHome(); };
-  $('#k-del').onclick = function () { var t = K.t, i = S.tasks.indexOf(t), was = S.task; S.tasks.splice(i, 1); if (S.task === t.id) S.task = ''; save(); UI.close('task'); paintTags(); renderHome(); UI.toast('Deleted ' + short(t.title, 30), { undo: function () { S.tasks.splice(i, 0, t); S.task = was; save(); paintTags(); renderHome(); } }); };
+  $('#k-del').onclick = function () { var t = K.t, i = S.tasks.indexOf(t), was = S.task; S.tasks.splice(i, 1); if (S.task === t.id) S.task = ''; save(); UI.close('task'); paintTags(); renderHome(); UI.toast(short(t.title, 30) + ' deleted', { undo: function () { S.tasks.splice(i, 0, t); S.task = was; save(); paintTags(); renderHome(); } }); };
   $('#tagbtn').onclick = function () { tagFor = null; openTags(); };
   $('#t-done').onclick = function () { UI.close('tags'); if (tagFor) { showDoneText(); tagFor = null; } };
   function showDoneText() { var s = tagFor; if (!s || !$('#done').classList.contains('is-open')) return; $('#d-tag').textContent = 'Not ' + tagOf(s.tag).name.toLowerCase() + '? Change tag'; }
@@ -862,7 +862,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function paintTagColors() { $('#g2-colors').innerHTML = COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (G.color === c ? 'on' : '') + '" style="background:' + c + '" aria-label="Colour"></button>'; }).join(''); $$('#g2-colors [data-c]').forEach(function (b) { b.onclick = function () { G.color = b.getAttribute('data-c'); paintTagColors(); }; }); }
   $('#g2-cancel').onclick = function () { UI.close('tag'); };
   $('#g2-save').onclick = function () {
-    var n = $('#g2-name').value.trim().slice(0, 20); if (!n) { UI.toast('Name the tag first.'); return; }
+    var n = $('#g2-name').value.trim().slice(0, 20); if (!n) { UI.toast('Enter a name for the tag'); return; }
     if (G.t) { G.t.name = n; G.t.color = G.color; } else { var t = { id: uid(), name: n, color: G.color }; S.tags.splice(S.tags.length - 1, 0, t); S.tag = t.id; }
     save(); UI.close('tag'); renderHome(); if (UI.top() === 'set') renderSet();
   };
@@ -870,7 +870,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var t = G.t, i = S.tags.indexOf(t), moved = S.sessions.filter(function (s) { return s.tag === t.id; }); S.tags.splice(i, 1);
     var other = S.tags[S.tags.length - 1]; moved.forEach(function (s) { s.tag = other.id; }); if (S.tag === t.id) S.tag = S.tags[0].id;
     save(); UI.close('tag'); renderHome(); renderSet();
-    UI.toast('Deleted ' + t.name, { undo: function () { S.tags.splice(i, 0, t); moved.forEach(function (s) { s.tag = t.id; }); save(); renderHome(); renderSet(); } });
+    UI.toast(t.name + ' deleted', { undo: function () { S.tags.splice(i, 0, t); moved.forEach(function (s) { s.tag = t.id; }); save(); renderHome(); renderSet(); } });
   };
 
   /* ---------- the garden ---------- */
@@ -996,7 +996,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       if (t > Date.now()) { UI.need($('#e-time'), 'That hasn\'t happened yet.'); return; }
       var s = { id: uid(), t: t, mins: E.mins, plan: E.mins, tag: E.tag, plant: S.plant, ok: true, added: true }; if (E.task) s.task = E.task; if (note) s.note = note;
       S.sessions.push(s); save(); UI.close('ses'); renderGarden(); renderHome();
-      UI.toast('Added ' + hm(E.mins), { undo: function () { S.sessions = S.sessions.filter(function (x) { return x !== s; }); save(); renderGarden(); renderHome(); } });
+      UI.toast(hm(E.mins) + ' added', { undo: function () { S.sessions = S.sessions.filter(function (x) { return x !== s; }); save(); renderGarden(); renderHome(); } });
       return;
     }
     var s2 = E.s; s2.mins = E.mins; s2.tag = E.tag; if (E.task) s2.task = E.task; else delete s2.task; if (note) s2.note = note; else delete s2.note;
@@ -1009,7 +1009,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var h = totalH();
     $('#g-pl-s').textContent = PLANTS.filter(unlocked).length + ' of ' + PLANTS.length;
     $('#g-plants').innerHTML = PLANTS.map(function (p) { var on = unlocked(p); return '<button type="button" class="fo-plant' + (on ? '' : ' lock') + (S.plant === p[0] ? ' on' : '') + '" data-pl="' + p[0] + '">' + plant(p[0], 4) + '<b>' + p[1] + '</b><small>' + (on ? (S.plant === p[0] ? 'Making next' : 'Tap to make') : hm(Math.ceil((p[2] - h) * 60)) + ' to go') + '</small></button>'; }).join('');
-    $$('#g-plants [data-pl]').forEach(function (b) { b.onclick = function () { var p = plantOf(b.getAttribute('data-pl')); if (!unlocked(p)) { UI.toast('Focus ' + hm(Math.ceil((p[2] - totalH()) * 60)) + ' more to make a ' + p[1].toLowerCase() + '.'); return; } S.plant = p[0]; save(); renderPlants(); renderHome(); UI.toast('Your next session makes a ' + p[1].toLowerCase() + '.'); }; });
+    $$('#g-plants [data-pl]').forEach(function (b) { b.onclick = function () { var p = plantOf(b.getAttribute('data-pl')); if (!unlocked(p)) { UI.toast(hm(Math.ceil((p[2] - totalH()) * 60)) + ' left until the ' + p[1].toLowerCase()); return; } S.plant = p[0]; save(); renderPlants(); renderHome(); UI.toast('Your next session makes the ' + p[1].toLowerCase()); }; });
   }
   $$('#g-per [data-v]').forEach(function (b) { b.onclick = function () { per = b.getAttribute('data-v'); perAt = ymd(); renderGarden(); }; });
 
@@ -1039,7 +1039,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
-  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Your shelves open when this session ends.'); return; } renderGarden(); UI.push('gdn'); }; });
+  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Finish this session to open your shelves'); return; } renderGarden(); UI.push('gdn'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'gdn') renderGarden(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (S.run) { if (S.run.phase === 'focus' && S.mode !== 'watch' && Date.now() > S.run.end) { /* finished while the app was closed */ } startTick(); }

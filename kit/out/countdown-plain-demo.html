@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3045,7 +3045,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function byId(id) { return S.items.filter(function (i) { return i.id === id; })[0]; }
   function remove(it) {
     var i = S.items.indexOf(it); if (i < 0) return; S.items.splice(i, 1); save(); renderAll();
-    UI.toast('Deleted ' + it.n, { ms: 6000, undo: function () { S.items.splice(i, 0, it); save(); renderAll(); } });
+    UI.toast(it.n + ' deleted', { ms: 6000, undo: function () { S.items.splice(i, 0, it); save(); renderAll(); } });
   }
   $$('#d-seg button').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-v'); renderHome(); }; });
   $('#d-add').onclick = function () { openEd(null); };
@@ -3119,8 +3119,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (it.up) return it.n + ': ' + (l.now ? 'it began today' : ymdWords(ymdBetween(it.t, Date.now())) + ' since ' + date);
     return it.n + ': ' + (l.now ? 'it’s today' : l.n + ' ' + l.w) + ' (' + date + (it.allday ? '' : ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes())) + ')';
   }
-  $('#o-share').onclick = function () { if (!open) return; var text = shareText(open); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Could not copy here'); }); };
-  $('#o-pin').onclick = function () { if (!open) return; open.pin = !open.pin; save(); $('#o-pin').classList.toggle('on', open.pin); $('#o-pin').setAttribute('aria-pressed', open.pin); $('#o-pin').innerHTML = icon(open.pin ? 'starfill' : 'star'); UI.toast(open.pin ? 'Pinned to the top' : 'Not pinned'); };
+  $('#o-share').onclick = function () { if (!open) return; var text = shareText(open); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
+  $('#o-pin').onclick = function () { if (!open) return; open.pin = !open.pin; save(); $('#o-pin').classList.toggle('on', open.pin); $('#o-pin').setAttribute('aria-pressed', open.pin); $('#o-pin').innerHTML = icon(open.pin ? 'starfill' : 'star'); UI.toast(open.pin ? 'Pinned to the top' : 'Unpinned'); };
   function party() {
     var h = ''; for (var i = 0; i < 40; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + ['#fff', '#f5b301', '#ffd1dc', '#9be7ff'][i % 4] + ';animation-delay:' + (Math.random() * .8).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 180) + 'deg)"></i>';
     $('#party').innerHTML = h;
@@ -3219,7 +3219,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function paintPh() {
     var can = window.host && typeof window.host.photo === 'function', web = window.host && typeof window.host.web === 'function', el = $('#e-ph');
     el.innerHTML = (E.ph ? '<img alt="" src="' + E.ph + '">' : '') + '<span class="btns">' + (can ? '<button class="ui-btn gray sm" type="button" id="e-phown">' + icon('camera') + (E.ph ? ' Another' : ' Your photo') + '</button>' : '') + (web ? '<button class="ui-btn gray sm" type="button" id="e-phfind">' + icon('search') + ' Find one</button>' : '') + (E.ph ? '<button class="ui-btn plain sm" type="button" id="e-phx" style="color:var(--bad)">Remove</button>' : '') + (E.ph && E.phc ? '<small>Photo: ' + esc(E.phc) + '</small>' : '') + (!can && !web ? '<small>Photos can be added in the app on your phone.</small>' : '') + '</span>';
-    if ($('#e-phown')) $('#e-phown').onclick = async function () { try { var p = await window.host.photo(); if (p && p.thumb) { if (phBytes() + p.thumb.length > 2.4e6) { UI.toast('There’s no room for more photos. Remove some first'); return; } E.ph = p.thumb; E.phc = ''; paintPh(); preview(); } } catch (e) { /* fine */ } };
+    if ($('#e-phown')) $('#e-phown').onclick = async function () { try { var p = await window.host.photo(); if (p && p.thumb) { if (phBytes() + p.thumb.length > 2.4e6) { UI.toast('Can’t add more photos. Remove some first'); return; } E.ph = p.thumb; E.phc = ''; paintPh(); preview(); } } catch (e) { /* fine */ } };
     if ($('#e-phfind')) $('#e-phfind').onclick = function () { $('#e-findw').hidden = false; if (!$('#e-findq').value) $('#e-findq').value = $('#e-name').value.trim(); $('#e-findq').focus(); };
     if ($('#e-phx')) $('#e-phx').onclick = function () { E.ph = null; E.phc = ''; paintPh(); preview(); };
   }
@@ -3229,9 +3229,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var b = this; b.disabled = true; b.textContent = 'Finding…';
     var r = null; try { r = await window.host.web('image', { q: w }); } catch (e) { r = null; }
     b.disabled = false; b.textContent = 'Find';
-    if (!r) { UI.toast('Nothing was looked up. Tap Find to try again'); return; } // "Not now", or no signal: not the same as none found
-    if (!r.found || !r.image) { UI.toast('No picture found for that. Try other words'); return; }
-    if (phBytes() + r.image.length > 2.4e6) { UI.toast('There’s no room for more photos. Remove some first'); return; }
+    if (!r) { UI.toast('Search stopped. Tap Find to try again'); return; } // "Not now", or no signal: not the same as none found
+    if (!r.found || !r.image) { UI.toast('No pictures found. Try other words'); return; }
+    if (phBytes() + r.image.length > 2.4e6) { UI.toast('Can’t add more photos. Remove some first'); return; }
     E.ph = r.image; E.phc = r.credit || ''; $('#e-findw').hidden = true; paintPh(); preview();
   };
   $$('#e-rep button').forEach(function (b) { b.onclick = function () { E.rep = b.getAttribute('data-v'); paint(); }; });
@@ -3244,7 +3244,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var it = byId(E.id), edit = E._edit; delete E._edit;
     if (it) { for (var k in E) it[k] = E[k]; } else S.items.push(E);
     save(); UI.close('sh-ed'); renderAll();
-    if (open && open.id === E.id) openOne(byId(E.id)); else UI.toast(edit ? 'Saved' : E.up ? 'Counting up: ' + left(E).n + ' ' + left(E).w : left(E).now ? 'It is today' : left(E).past ? 'Added to Gone' : left(E).n + ' ' + left(E).w);
+    if (open && open.id === E.id) openOne(byId(E.id)); else { if (!edit) UI.toast(E.up ? E.n + ' added. Counting up' : left(E).now ? E.n + ' is today' : left(E).past ? 'Added to Gone' : E.n + ': ' + left(E).n + ' ' + left(E).w); }
   };
   $('#e-del').onclick = function () { var it = byId(E.id); UI.close('sh-ed'); if (UI.top() === 'one') { clearInterval(tickT); open = null; UI.pop(); } if (it) remove(it); };
 
@@ -3294,7 +3294,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#s-copy').onclick = function () {
     var rows = [['Name', 'Date', 'Time', 'Repeats', 'Group', 'Note']].concat(S.items.map(function (i) { var d = new Date(i.up ? i.t : when(i)), tg = S.tags.filter(function (t) { return t[0] === i.tag; })[0]; return [i.n, ymd(d), i.allday ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()), i.up ? 'counting up since' : i.rep ? { y: 'yearly', m: 'monthly', w: 'weekly' }[i.rep] : '', tg ? tg[1] : '', i.note || '']; }));
     var text = rows.map(function (r) { return r.join('\t'); }).join('\n');
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast(S.items.length === 1 ? 'Copied your countdown' : 'Copied ' + S.items.length + ' countdowns'); }, function () { UI.toast('Could not copy here'); });
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast((S.items.length === 1 ? '1 countdown' : S.items.length + ' countdowns') + ' copied'); }, function () { UI.toast('Couldn’t copy'); });
   };
   $('#s-wipe').onclick = function () { var old = JSON.parse(JSON.stringify(S)); S.items = []; save(); renderAll(); UI.toast('Everything deleted', { ms: 6000, undo: function () { S = old; save(); renderAll(); } }); };
   $('#h-set').onclick = function () { renderSet(); UI.push('set'); };

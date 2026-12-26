@@ -695,7 +695,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   }
   function heroAct(act) {
     var t = today();
-    if (act === 'start') { startPeriod(t); renderAll(); UI.toast('Period started. Feel better soon.', { undo: function () { S.periods = S.periods.filter(function (p) { return p.s !== t; }); if (S.logs[t]) delete S.logs[t].flow; save(); refresh(); renderAll(); } }); }
+    if (act === 'start') { startPeriod(t); renderAll(); UI.toast('Period started today', { undo: function () { S.periods = S.periods.filter(function (p) { return p.s !== t; }); if (S.logs[t]) delete S.logs[t].flow; save(); refresh(); renderAll(); } }); }
     else if (act === 'end') { var st = status(), before = st.p ? st.p.e : null, p = st.p; endPeriod(t); renderAll(); UI.toast('Period ended today', { undo: function () { if (p) p.e = before; save(); refresh(); renderAll(); } }); }
     else if (act === 'edit') { CAL.edit = true; CAL.month = parse(t); renderCal(); UI.show('cal'); }
     else openLog(t);
@@ -993,7 +993,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   $('#report-copy').onclick = async function () {
     var t = $('#report-text'), ok = false;
     try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } }
-    UI.toast(ok ? 'Copied' : 'Select the text and copy it');
+    UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead');
   };
   var lastT = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; var t = today(); if (t !== lastT) { lastT = t; if (CAL.sel < t) CAL.sel = t; refresh(); renderAll(); } });

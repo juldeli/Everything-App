@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -2927,7 +2927,7 @@ var big = amtN(tot || goal);
     renderHome();
     var after = dayTotal(day), caf = caffeineOn(day);
     if (before < goalFor(day) && after >= goalFor(day)) UI.reached('#num b');
-    UI.toast(before < goalFor(day) && after >= goalFor(day) ? 'Goal reached. Well done.' : nutOn() && S.caff && kind(k).caf && caf > S.caff ? 'That\'s ' + caf + ' mg of caffeine today, over ' + S.caff + ' mg' : '+' + amt(ml) + ' ' + kind(k).name.toLowerCase(), { undo: function () { S.drinks = S.drinks.filter(function (x) { return x !== d; }); save(); renderHome(); } });
+    UI.toast(before < goalFor(day) && after >= goalFor(day) ? 'You reached your goal: ' + amt(goalFor(day)) : nutOn() && S.caff && kind(k).caf && caf > S.caff ? 'Caffeine today: ' + caf + ' mg, over your ' + S.caff + ' mg limit' : amt(ml) + ' ' + kind(k).name.toLowerCase() + ' added', { undo: function () { S.drinks = S.drinks.filter(function (x) { return x !== d; }); save(); renderHome(); } });
   }
   // the small sheet at 3, 7, 30 and 100 days in a row, once each
   function reached(was) { if (UI.on('streak')) UI.milestone(was, run(), { icon: 'flame' }); }
@@ -2972,8 +2972,8 @@ var big = amtN(tot || goal);
   $('#dk-save').onclick = function () {
     var t = new Date($('#dk-when').value).getTime(); if (!isFinite(t)) t = Date.now();
     if (t > Date.now() + MIN) { UI.need('#dk-when', 'That is in the future'); return; }
-    if (DK.d) { DK.d.k = DK.k; DK.d.ml = Math.round(DK.ml); DK.d.t = t; save(); UI.close('sh-drink'); renderHome(); if (UI.top() === 'hist') renderHist(); UI.toast('Saved'); return; }
-    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { var was = run(); S.drinks.push({ id: uid(), t: t, ml: Math.round(DK.ml), k: DK.k }); save(); renderHome(); UI.toast('Added at ' + hm(t)); reached(was); }
+    if (DK.d) { DK.d.k = DK.k; DK.d.ml = Math.round(DK.ml); DK.d.t = t; save(); UI.close('sh-drink'); renderHome(); if (UI.top() === 'hist') renderHist(); {} return; }
+    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { var was = run(); S.drinks.push({ id: uid(), t: t, ml: Math.round(DK.ml), k: DK.k }); save(); renderHome(); UI.toast('Drink added at ' + hm(t)); reached(was); }
   };
   $('#dk-del').onclick = function () { var id = DK.d.id; UI.close('sh-drink'); removeDrink(id); };
 
@@ -3060,7 +3060,7 @@ var big = amtN(tot || goal);
   function checkChallenges() {
     var won = [];
     CH.forEach(function (ch) { var p = progress(ch); if (p && p.done) { S.won.push({ id: ch.id, on: p.days[p.days.length - 1].k }); delete S.ch[ch.id]; won.push(ch); } });
-    if (won.length) { save(); setTimeout(function () { UI.toast('Challenge done: ' + won[0].name + '. Well done.'); }, 600); }
+    if (won.length) { save(); setTimeout(function () { UI.toast('You completed ' + won[0].name); }, 600); }
   }
   function startChallenge(id) {
     var t = today(); S.ch[id] = { start: dayState(id, t) === 'missed' ? addDays(t, 1) : t }; save(); renderChal(); renderHome();
@@ -3091,7 +3091,7 @@ var big = amtN(tot || goal);
     $('#c-won').innerHTML = S.won.length ? '<div class="wa-sh"><h2>Done</h2><span>' + S.won.length + '</span></div><div class="wa-won">' + S.won.slice().reverse().map(function (w) { var c = CHOF[w.id]; return c ? '<div class="b">' + badge(c.art) + '<b>' + esc(c.name) + '</b><small>' + esc(nice(w.on, { day: 'numeric', month: 'short' })) + '</small></div>' : ''; }).join('') + '</div>' : '';
     $$('#c-try [data-start]').forEach(function (b) { b.onclick = function () { startChallenge(b.getAttribute('data-start')); }; });
     $$('#c-now [data-again]').forEach(function (b) { b.onclick = function () { startChallenge(b.getAttribute('data-again')); }; });
-    $$('#c-now [data-stop]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-stop'), keep = S.ch[id]; delete S.ch[id]; save(); renderChal(); renderHome(); UI.toast('Stopped ' + CHOF[id].name, { undo: function () { S.ch[id] = keep; save(); renderChal(); renderHome(); } }); }; });
+    $$('#c-now [data-stop]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-stop'), keep = S.ch[id]; delete S.ch[id]; save(); renderChal(); renderHome(); UI.toast(CHOF[id].name + ' stopped', { undo: function () { S.ch[id] = keep; save(); renderChal(); renderHome(); } }); }; });
   }
   var plural = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
 

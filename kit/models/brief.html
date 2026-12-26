@@ -756,7 +756,7 @@ html.ui-still .mb-drop { animation: none; }
   }
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('button[data-gap]')) return;
-    fetchAll().then(function (n) { if (!n) UI.toast('Still nothing. Try again in a moment'); });
+    fetchAll().then(function (n) { if (!n) UI.toast('Couldn’t get the latest. Try again in a moment'); });
   });
 
   /* ---------- the page ---------- */
@@ -809,7 +809,7 @@ html.ui-still .mb-drop { animation: none; }
     $('#d-s').textContent = !items.length ? '' : done ? done + ' of ' + items.length + ' done' : items.length + ' to do';
     $('#day').innerHTML = rows.map(function (o) { if (o.g) return '<div class="mb-task gone" data-gone="' + o.id + '"><span>Removed</span><button type="button" data-undo>Undo</button></div>'; var x = o.x; return '<div class="mb-task' + (x.done ? ' done' : '') + '" data-id="' + x.id + '"><button class="mb-tick" type="button" data-tick aria-label="' + (x.done ? 'Not done yet' : 'Done') + '">' + icon('check') + '</button><b>' + esc(x.t) + (x.carried && !x.done ? '<small>From yesterday</small>' : '') + '</b><button class="x" type="button" data-x aria-label="Remove">' + icon('close') + '</button></div>'; }).join('') +
       '<label class="mb-add">' + icon('add') + '<input id="d-new" type="text" maxlength="80" enterkeyhint="done" placeholder="' + (items.length ? 'Something else today' : 'What do you want done today?') + '"></label>';
-    $$('#day [data-tick]').forEach(function (b) { b.onclick = function () { var x = itemOf(b); x.done = !x.done; save(); renderDay(); if (x.done && S.day.items.every(function (y) { return y.done; })) UI.toast('All done for today'); }; });
+    $$('#day [data-tick]').forEach(function (b) { b.onclick = function () { var x = itemOf(b); x.done = !x.done; save(); renderDay(); if (x.done && S.day.items.every(function (y) { return y.done; })) UI.toast('Everything read for today'); }; });
     $$('#day [data-x]').forEach(function (b) { b.onclick = function () { var x = itemOf(b), i = S.day.items.indexOf(x); S.day.items.splice(i, 1); save(); GONE[x.id] = { x: x, i: i, t: Date.now() }; renderDay(); clearTimeout(goneT); goneT = setTimeout(renderDay, 4600); }; });
     $$('#day [data-undo]').forEach(function (b) { b.onclick = function () { var id = b.closest('[data-gone]').getAttribute('data-gone'), g = GONE[id]; if (!g) return; delete GONE[id]; S.day.items.splice(Math.min(g.i, S.day.items.length), 0, g.x); save(); renderDay(); }; });
     var inp = $('#d-new');
@@ -922,7 +922,7 @@ html.ui-still .mb-drop { animation: none; }
     var m = v.meanings[0], d = (m.defs || [])[0] || {}, sv = S.words.saved.indexOf(v.word) >= 0;
     $('#word').innerHTML = '<div class="mb-word"><h3>' + esc(v.word) + '</h3>' + (v.phonetic ? '<div class="ph">' + esc(v.phonetic) + '</div>' : '') + '<div class="pt">' + esc(m.part || '') + '</div><p>' + esc(d.text || '') + '</p>' + (d.example ? '<div class="eg">“' + esc(d.example) + '”</div>' : '') + '<div class="acts">' + sayIt + '<button type="button" id="w-save" class="' + (sv ? 'on' : '') + '" aria-pressed="' + sv + '">' + icon('heart') + (sv ? ' Saved' : ' Save') + '</button></div></div>';
     say(v.word);
-    $('#w-save').onclick = function () { toggleSave(v.word); renderWord(); UI.toast(S.words.saved.indexOf(v.word) >= 0 ? 'Saved to your words' : 'Taken off your words'); };
+    $('#w-save').onclick = function () { toggleSave(v.word); renderWord(); UI.toast(S.words.saved.indexOf(v.word) >= 0 ? 'Added to your words' : 'Removed from your words'); };
   }
   function toggleSave(w) { var i = S.words.saved.indexOf(w); if (i >= 0) S.words.saved.splice(i, 1); else S.words.saved.unshift(w); save(); }
   function seeWord(v) { // today's word joins the words you have seen
@@ -1145,7 +1145,7 @@ html.ui-still .mb-drop { animation: none; }
       var i = +b.getAttribute('data-rm'), was = JSON.stringify({ places: S.places, pi: S.pi }), p = S.places[i];
       S.places.splice(i, 1); if (S.pi === i) S.pi = 0; else if (S.pi > i) S.pi--; S.pi = Math.max(0, Math.min(S.places.length - 1, S.pi));
       save(); renderMine(); placeChanged();
-      UI.toast('Removed ' + p.name, { undo: function () { var o = JSON.parse(was); S.places = o.places; S.pi = o.pi; save(); renderMine(); placeChanged(); } });
+      UI.toast(p.name + ' removed', { undo: function () { var o = JSON.parse(was); S.places = o.places; S.pi = o.pi; save(); renderMine(); placeChanged(); } });
     }; });
   }
   var plT = 0;
@@ -1162,7 +1162,7 @@ html.ui-still .mb-drop { animation: none; }
       $$('#pl-list [data-p]').forEach(function (b) { b.onclick = function () {
         var p = ps[+b.getAttribute('data-p')], np = { name: p.name, region: p.region || '', country: p.country || '', lat: p.lat, lon: p.lon }, k = pkey(np), have = -1;
         S.places.forEach(function (x, j) { if (pkey(x) === k) have = j; });
-        if (have < 0 && S.places.length >= 5) { UI.toast('Keep up to five places. Remove one first'); return; }
+        if (have < 0 && S.places.length >= 5) { UI.toast('Can’t add more than 5 places. Remove one first'); return; }
         if (have < 0) { S.places.push(np); have = S.places.length - 1; }
         S.pi = have; save(); UI.close('sh-place'); placeChanged(); look('wx', function () { return fetchWx(np); }); begin(); UI.toast('Weather for ' + np.name);
       }; });
@@ -1378,7 +1378,7 @@ html.ui-still .mb-drop { animation: none; }
   $('#st-carry').onclick = function () { S.set.carry = !S.set.carry; save(); renderSet(); };
   $('#st-copy').onclick = function () {
     var text = 'Morning brief, ' + new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '\n\n' + script().slice(1, -1).map(function (p) { return p.t + '\n' + p.s; }).join('\n\n');
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Could not copy here'); });
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); });
   };
   $('#st-wipe').onclick = function () {
     var was = JSON.stringify(S), wasImg = JSON.stringify(IMG);
@@ -1471,7 +1471,7 @@ html.ui-still .mb-drop { animation: none; }
   function refresh() {
     if (DEMO) { UI.toast('Up to date'); return; }
     if (!can()) { UI.toast('The latest comes in when this app runs inside Everything'); return; }
-    UI.toast('Getting the latest'); fetchAll(true).then(function (n) { render(); if (!n) UI.toast('Still nothing. Try again in a moment'); });
+    UI.toast('Getting the latest'); fetchAll(true).then(function (n) { render(); if (!n) UI.toast('Couldn’t get the latest. Try again in a moment'); });
   }
 
   /* ---------- start ---------- */

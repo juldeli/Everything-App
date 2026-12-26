@@ -721,8 +721,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     el.innerHTML = '<div class="bk-stk"><span class="fl' + (n ? '' : ' off') + '">' + icon('flame') + '</span><span class="tx"><b>' + (n ? plural(n, 'day') + ' in a row' : 'Start a streak') + '</b><small>' + sub + '</small></span>' + btn + '</div><div id="stk-week"></div>' + dg;
     UI.week($('#stk-week'), { frac: function (d) { if (!o[d]) return null; return S.daily ? Math.max(.12, Math.min(1, dayAmt(so, d) / S.daily.v)) : 1; }, run: r, onTap: openDay });
     var b = $('#stk-btn'); if (b) b.onclick = function () {
-      if (S.days[k]) { delete S.days[k]; save(); renderStreak(); UI.toast('Taken off today', { undo: function () { S.days[k] = 1; save(); renderStreak(); } }); }
-      else { S.days[k] = 1; save(); renderStreak(); var m = run().n; UI.toast(m > 1 ? plural(m, 'day') + ' in a row' : 'Today counts', { undo: function () { delete S.days[k]; save(); renderStreak(); } }); }
+      if (S.days[k]) { delete S.days[k]; save(); renderStreak(); UI.toast('Removed from today', { undo: function () { S.days[k] = 1; save(); renderStreak(); } }); }
+      else { S.days[k] = 1; save(); renderStreak(); var m = run().n; UI.toast(m > 1 ? plural(m, 'day') + ' in a row' : 'Day 1', { undo: function () { delete S.days[k]; save(); renderStreak(); } }); }
     };
     $('#stk-dg').onclick = openDaily;
   }
@@ -761,13 +761,13 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       (S.daily ? '<button class="ui-btn gray block" type="button" id="dg-off" style="margin-top:14px;color:var(--bad)">No goal each day</button>' : '');
     $$('#dg-k [data-v]').forEach(function (b) { b.onclick = function () { DG.kind = b.getAttribute('data-v'); DG.v = 0; paintDaily(); }; });
     $$('#dg-p [data-v]').forEach(function (b) { b.onclick = function () { DG.v = +b.getAttribute('data-v'); paintDaily(); }; });
-    var off = $('#dg-off'); if (off) off.onclick = function () { var was = S.daily; S.daily = null; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast('No goal each day', { undo: function () { S.daily = was; save(); renderStreak(); renderSet(); } }); };
+    var off = $('#dg-off'); if (off) off.onclick = function () { var was = S.daily; S.daily = null; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast('Daily goal off', { undo: function () { S.daily = was; save(); renderStreak(); renderSet(); } }); };
   }
   $('#dg-cancel').onclick = function () { UI.close('dg'); };
   $('#dg-save').onclick = function () {
     var typed = parseInt($('#dg-n').value, 10), v = typed > 0 ? typed : DG.v;
     if (!(v > 0)) { UI.need('#dg-n', 'Pick a number for each day'); return; }
-    S.daily = { kind: DG.kind, v: Math.min(DG.kind === 'pages' ? 1000 : 600, v) }; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast(unit(S.daily.v) + ' a day');
+    S.daily = { kind: DG.kind, v: Math.min(DG.kind === 'pages' ? 1000 : 600, v) }; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast('Daily goal: ' + unit(S.daily.v));
   };
 
   /* ---------- a quote from the shelf ---------- */
@@ -815,7 +815,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var name = $('#ls-name').value.trim().slice(0, 30); if (!name) { UI.need('#ls-name', 'Give the list a name'); return; }
     if (LS.l) { LS.l.name = name; LS.l.c = LS.c; }
     else { var l = { id: uid(), name: name, c: LS.c }; S.lists.push(l); if (LS.book) LS.book.lists.push(l.id); else S.shelf = 'l:' + l.id; }
-    save(); UI.close('ls'); renderLib(); if (UI.top() === 'book') renderBook(); UI.toast(LS.l ? 'Saved' : LS.book ? 'Added to ' + name : name + ' made');
+    save(); UI.close('ls'); renderLib(); if (UI.top() === 'book') renderBook(); { if (!LS.l) UI.toast(LS.book ? 'Added to ' + name : name + ' created'); }
   };
   function renderShelf() {
     var read = on('read').slice().sort(function (a, b) { return (b.done || '').localeCompare(a.done || ''); }), el = $('#shelf');
@@ -903,7 +903,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#e-cv').onclick = $('#e-photo').onclick = async function () { if (!host || !host.photo) return; var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (p && p.thumb) { E.photo = p.thumb; paintEd(); } };
   $('#e-cancel').onclick = function () { UI.close('ed'); };
   $('#e-save').onclick = function () {
-    var t = $('#e-t').value.trim().slice(0, 140); if (!t) { $('#e-t').focus(); UI.toast('Add the title first.'); return; }
+    var t = $('#e-t').value.trim().slice(0, 140); if (!t) { $('#e-t').focus(); UI.toast('Enter the title'); return; }
     var a = $('#e-a').value.trim().slice(0, 80), p = Math.max(0, Math.min(5000, parseInt($('#e-p').value, 10) || 0)), dk = $('#e-done').value || ymd();
     if (E.b) {
       var b = E.b, was = b.status; b.title = t; b.author = a; b.pages = p; b.photo = E.photo; setStatus(b, E.status, dk);
@@ -920,7 +920,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#e-del').onclick = function () {
     var b = E.b, i = S.books.indexOf(b); S.books.splice(i, 1); save(); UI.close('ed');
     if (UI.top() === 'book') UI.pop(); renderLib();
-    UI.toast('Removed ' + b.title, { undo: function () { S.books.splice(i, 0, b); save(); renderLib(); } });
+    UI.toast(b.title + ' removed', { undo: function () { S.books.splice(i, 0, b); save(); renderLib(); } });
   };
   $$('[data-add]').forEach(function (b) { b.innerHTML = icon('add'); b.onclick = openAdd; });
 
@@ -954,7 +954,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     $('#b-kind').innerHTML = KINDS.map(function (k) { var o = b.kind === k[0]; return '<button type="button" data-k="' + k[0] + '" style="--c:' + k[2] + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '"><i></i>' + k[1] + '</button>'; }).join('');
     $$('#b-kind [data-k]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-k'); b.kind = b.kind === k ? '' : k; save(); $$('#b-kind [data-k]').forEach(function (y) { var o = y.getAttribute('data-k') === b.kind; y.classList.toggle('on', o); y.setAttribute('aria-pressed', o); }); }; });
     $('#b-lists').innerHTML = S.lists.map(function (l) { var o = b.lists.indexOf(l.id) >= 0; return '<button type="button" data-l="' + l.id + '" style="--c:' + l.c + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '"><i></i>' + esc(l.name) + '</button>'; }).join('') + '<button type="button" class="add" id="b-lnew">+ New list</button>';
-    $$('#b-lists [data-l]').forEach(function (x) { x.onclick = function () { var id = x.getAttribute('data-l'), i = b.lists.indexOf(id); if (i >= 0) b.lists.splice(i, 1); else b.lists.push(id); save(); var o = i < 0; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); UI.toast((o ? 'Added to ' : 'Taken off ') + listOf(id).name); }; });
+    $$('#b-lists [data-l]').forEach(function (x) { x.onclick = function () { var id = x.getAttribute('data-l'), i = b.lists.indexOf(id); if (i >= 0) b.lists.splice(i, 1); else b.lists.push(id); save(); var o = i < 0; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); UI.toast((o ? 'Added to ' : 'Removed from ') + listOf(id).name); }; });
     $('#b-lnew').onclick = function () { openList(null, b); };
     $('#b-quotes').innerHTML = b.quotes.length ? b.quotes.map(function (q) { return '<button type="button" class="bk-quote" data-q="' + q.id + '" style="display:block;width:calc(100% - var(--side) * 2);text-align:left;color:var(--ink)"><p>“' + esc(q.text) + '”</p><small>' + (q.page ? 'Page ' + q.page : 'Saved ' + nice(q.at || Date.now(), { day: 'numeric', month: 'short' })) + '</small></button>'; }).join('') : '<p class="bk-empty">Save the lines you want to keep.</p>';
     $$('#b-quotes [data-q]').forEach(function (x) { x.onclick = function () { openQuote(b, b.quotes.filter(function (q) { return q.id === x.getAttribute('data-q'); })[0]); }; });
@@ -969,7 +969,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#b-upd').onclick = function () { openUpd(cur); };
   $('#b-qadd').onclick = function () { openQuote(cur, null); };
   function celebrate(b) {
-    var n = readThisYear().length; UI.toast('Finished. That\'s ' + plural(n, 'book') + ' this year.' + (n === S.goal ? ' Goal reached.' : ''), { ms: 5000 }); if (n === S.goal) UI.reached('#goal .txt b');
+    var n = readThisYear().length; UI.toast(n === S.goal ? 'You reached your goal: ' + plural(n, 'book') + ' this year' : plural(n, 'book') + ' finished this year', { ms: 5000 }); if (n === S.goal) UI.reached('#goal .txt b');
     if (!b.rating && UI.top() === 'book') setTimeout(function () { var r = $('#b-rate'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
   }
 
@@ -988,12 +988,12 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     if (v > old) b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v });
     save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before);
     if (b.pages && v >= b.pages) { setStatus(b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(b); }
-    else UI.toast(v > old ? '+' + plural(v - old, 'page') : 'Saved', { undo: function () { b.page = old; if (v > old) b.sessions.pop(); save(); renderLib(); if (UI.top() === 'book') renderBook(); } });
+    else UI.toast(v > old ? plural(v - old, 'page') + ' added' : 'Page updated', { undo: function () { b.page = old; if (v > old) b.sessions.pop(); save(); renderLib(); if (UI.top() === 'book') renderBook(); } });
   };
   $('#u-fin').onclick = function () { var b = U.b; UI.close('upd'); setStatus(b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(b); };
 
   function todayAmt() { return dayAmt(sesDays(), ymd()); }
-  function dailyCheer(before) { if (!S.daily || !UI.on('streak')) return; var now = todayAmt(); if (before < S.daily.v && now >= S.daily.v) setTimeout(function () { UI.toast('Today\'s goal done: ' + unit(S.daily.v), { ms: 4000 }); }, 900); }
+  function dailyCheer(before) { if (!S.daily || !UI.on('streak')) return; var now = todayAmt(); if (before < S.daily.v && now >= S.daily.v) setTimeout(function () { UI.toast('You reached today’s goal: ' + unit(S.daily.v), { ms: 4000 }); }, 900); }
 
   /* ---------- the reading timer ---------- */
   var T = null, tT = 0;
@@ -1008,7 +1008,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#t-pause').onclick = function () { if (T.paused) { T.start = Date.now(); T.paused = false; this.textContent = 'Pause'; } else { T.acc += Date.now() - T.start; T.paused = true; this.textContent = 'Carry on'; } paintT(); syncSound(); };
   $('#t-cancel').onclick = function () { clearInterval(tT); T = null; stopSound(); UI.close('tm'); };
   // the time they chose to read for: a soft chime, then they carry on or finish
-  setInterval(function () { if (!T || T.paused || !T.goal || T.rang) return; if (elapsed() >= T.goal * MIN) { T.rang = true; chime(); UI.toast('That\'s ' + T.goal + ' minutes. Keep going, or tap Finish.', { ms: 6000 }); paintT(); } }, 1000);
+  setInterval(function () { if (!T || T.paused || !T.goal || T.rang) return; if (elapsed() >= T.goal * MIN) { T.rang = true; chime(); UI.toast('You reached ' + T.goal + ' minutes. Keep going, or tap Finish', { ms: 6000 }); paintT(); } }, 1000);
   function paintTimerOpts() {
     $('#t-for').innerHTML = [0, 15, 30, 60].map(function (m) { var o = (T ? T.goal : 0) === m; return '<button type="button" data-m="' + m + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + (m ? m + ' min' : 'No limit') + '</button>'; }).join('');
     $$('#t-for [data-m]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-m'); S.tfor = m; save(); if (T) { T.goal = m; T.rang = !!m && elapsed() >= m * MIN; } paintTimerOpts(); paintT(); }; });
@@ -1068,7 +1068,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     setTimeout(function () { U = { b: b, ses: b.sessions[b.sessions.length - 1] }; $('#u-pg').value = from; paintUpd(); $('#u-title').textContent = hm(mins) + ' of reading. What page now?'; UI.sheet('upd'); }, 360);
   };
   // when the page sheet closes after a timed session, the session takes the new page
-  var saveUpd = $('#u-save').onclick; $('#u-save').onclick = function () { var ses = U && U.ses, v = parseInt($('#u-pg').value, 10) || 0; if (ses) { var before = todayAmt(); ses.to = Math.max(ses.from, U.b.pages ? Math.min(U.b.pages, v) : v); var old = U.b.page; U.b.page = ses.to; save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); if (U.b.pages && ses.to >= U.b.pages) { setStatus(U.b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(U.b); } else UI.toast('Saved: ' + hm(ses.mins) + ', ' + plural(ses.to - ses.from, 'page')); dailyCheer(before); return; } saveUpd(); };
+  var saveUpd = $('#u-save').onclick; $('#u-save').onclick = function () { var ses = U && U.ses, v = parseInt($('#u-pg').value, 10) || 0; if (ses) { var before = todayAmt(); ses.to = Math.max(ses.from, U.b.pages ? Math.min(U.b.pages, v) : v); var old = U.b.page; U.b.page = ses.to; save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); if (U.b.pages && ses.to >= U.b.pages) { setStatus(U.b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(U.b); } else UI.toast('Session saved: ' + hm(ses.mins) + ', ' + plural(ses.to - ses.from, 'page')); dailyCheer(before); return; } saveUpd(); };
   $('#t-quote').onclick = function () { openQuote(T.b, null); };
   $('#t-thought').onclick = function () { $('#th-text').value = ''; UI.sheet('th'); setTimeout(function () { $('#th-text').focus(); }, 360); };
   $('#th-cancel').onclick = function () { UI.close('th'); };
@@ -1083,7 +1083,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   function openQuote(b, q) { Q = { b: b, q: q || null }; $('#q-text').value = q ? q.text : ''; $('#q-page').value = q && q.page ? q.page : b.page || ''; $('#q-del-wrap').hidden = !q; UI.sheet('qt'); if (!q) setTimeout(function () { $('#q-text').focus(); }, 360); }
   $('#q-cancel').onclick = function () { UI.close('qt'); };
   $('#q-save').onclick = function () {
-    var t = $('#q-text').value.trim().slice(0, 800); if (!t) { UI.toast('Copy out the quote first.'); return; }
+    var t = $('#q-text').value.trim().slice(0, 800); if (!t) { UI.toast('Enter the quote'); return; }
     var p = parseInt($('#q-page').value, 10) || 0;
     if (Q.q) { Q.q.text = t; Q.q.page = p; } else Q.b.quotes.push({ id: uid(), text: t, page: p, at: Date.now() });
     save(); UI.close('qt'); if (UI.top() === 'book') renderBook(); if (UI.top() === 'qs') renderQuotes(); renderQuoteCard(); UI.toast('Quote saved');
@@ -1199,7 +1199,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#s-import').onclick = async function () {
     if (!host || !host.importRows) return; var rows = null;
     try { rows = await host.importRows({ what: 'your books', fields: [{ id: 'title', label: 'Title', type: 'text', need: true }, { id: 'author', label: 'Author', type: 'text' }, { id: 'shelf', label: 'Shelf', type: 'text' }, { id: 'rating', label: 'Rating', type: 'number' }, { id: 'pages', label: 'Pages', type: 'number' }, { id: 'dateread', label: 'Date read', type: 'date' }] }); } catch (e) { rows = null; }
-    if (!rows || !rows.length) return; var n = bringIn(rows); save(); renderLib(); UI.toast(n ? 'Brought in ' + plural(n, 'book') : 'Those books are already here');
+    if (!rows || !rows.length) return; var n = bringIn(rows); save(); renderLib(); UI.toast(n ? plural(n, 'book') + ' added' : 'Those books are already in your library');
   };
   $('#s-copy').onclick = function () {
     var lines = ['Title,Author,Shelf,Rating,Pages,Date read,Kind'];

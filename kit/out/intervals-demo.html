@@ -1345,7 +1345,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2299,7 +2299,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3339,7 +3339,7 @@ html.ui-still .iv-conf { display: none; }
     var q = LIB[PV], n = Object.assign(copyT(q), { id: uid() }); n = norm(n); n.name = q.name;
     if (S.timers.some(function (t) { return t.name === n.name; })) n.name = (q.name + ' (2)').slice(0, 30);
     S.timers.unshift(n); save(); UI.close('sh-prev'); render();
-    UI.toast(n.name + ' is in your timers', { undo: function () { S.timers = S.timers.filter(function (t) { return t !== n; }); save(); render(); } });
+    UI.toast(n.name + ' added to your timers', { undo: function () { S.timers = S.timers.filter(function (t) { return t !== n; }); save(); render(); } });
   };
   $('#v-edit').onclick = function () { var q = LIB[PV]; UI.close('sh-prev'); var c = copyT(q); setTimeout(function () { openEdit(norm(Object.assign(c, { id: null })), false, true); }, 280); };
 
@@ -3475,7 +3475,7 @@ html.ui-still .iv-conf { display: none; }
         grip(row, s);
       });
       blk.querySelector('[data-addstep]').onclick = function () {
-        if (nSteps() >= 60) { UI.toast('Sixty steps at most'); return; }
+        if (nSteps() >= 60) { UI.toast('Can’t add more than 60 steps'); return; }
         var last = s.steps[s.steps.length - 1]; s.steps.push(st('', last ? last.secs : 30, s.steps.length % STEPCOL.length)); paintEdit();
         var l = $$('#e-secs .iv-blk[data-s="' + s.id + '"] [data-name]'); if (l.length) l[l.length - 1].focus();
       };
@@ -3514,7 +3514,7 @@ html.ui-still .iv-conf { display: none; }
     UI.toast((s.name || 'Section ' + (i + 1)) + ' removed', { undo: function () { EF.secs.splice(i, 0, s); paintEdit(); } });
   }
   $('#e-addsec').onclick = function () {
-    if (EF.secs.length >= 8) { UI.toast('Eight sections at most'); return; }
+    if (EF.secs.length >= 8) { UI.toast('Can’t add more than 8 sections'); return; }
     var n = sec([st('', 30, EF.secs.length % STEPCOL.length)], 1, 0); EF.secs.push(n); paintEdit();
     var blk = $('#e-secs .iv-blk[data-s="' + n.id + '"]'); if (blk) { try { blk.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); } catch (e) { /* fine */ } if (blk.animate && !still()) blk.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); var f = blk.querySelector('[data-sname]'); if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 300); }
   };
@@ -3545,7 +3545,7 @@ html.ui-still .iv-conf { display: none; }
     if (ED) { var id = ED.id; Object.keys(ED).forEach(function (k) { delete ED[k]; }); Object.assign(ED, o, { id: id }); save(); return ED; }
     o.id = uid(); S.timers.unshift(o); ED = o; save(); return o;
   }
-  $('#e-save').onclick = function () { var was = !!ED, t = keep(); UI.close('sh-edit'); render(); UI.toast(was ? 'Saved' : t.name + ' saved · ' + mmss(total(t))); };
+  $('#e-save').onclick = function () { var was = !!ED, t = keep(); UI.close('sh-edit'); render(); { if (!was) UI.toast(t.name + ' saved: ' + mmss(total(t))); } };
   $('#e-start').onclick = function () {
     var t, how;
     if (FROM_Q && !ED) { var o = norm(Object.assign({}, EF, { name: $('#e-name').value.trim() || EF.name || 'Ready-made' })); t = Object.assign(o, { id: 'lib' }); how = 'preset'; }
@@ -3747,10 +3747,10 @@ html.ui-still .iv-conf { display: none; }
     }
     if (!full) {
       R = null; closeRun(); render();
-      if (h) UI.toast('Saved · ' + mmss(secs) + ', stopped early', { undo: function () { S.hist = S.hist.filter(function (x) { return x !== h; }); save(); render(); } });
+      if (h) UI.toast('Workout saved: ' + mmss(secs) + ', stopped early', { undo: function () { S.hist = S.hist.filter(function (x) { return x !== h; }); save(); render(); } });
       return;
     }
-    play('end', false); buzz([80, 60, 80, 60, 200]); say(R.mode === 'amrap' ? R.splits.length + ' rounds. Well done.' : 'Done. Well done.');
+    play('end', false); buzz([80, 60, 80, 60, 200]); say(R.mode === 'amrap' ? R.splits.length + ' rounds. Workout complete.' : 'Workout complete.');
     showDone(h, secs, dp);
   }
   function closeRun() {
@@ -3851,14 +3851,14 @@ html.ui-still .iv-conf { display: none; }
     $('#r-bot').innerHTML = '<button type="button" id="w-undo" aria-label="Take back the last round"' + (n ? '' : ' style="opacity:.4"') + '>' + icon('undo') + '</button><button type="button" class="iv-count" id="w-count" aria-label="Round done"' + (R.phase !== 1 ? ' style="opacity:.55"' : '') + '><b>' + n + '</b><small>' + (R.goal ? 'OF ' + R.goal : n === 1 ? 'ROUND' : 'ROUNDS') + '</small></button><button type="button" id="r-p" aria-label="' + (R.paused ? 'Carry on' : 'Pause') + '">' + icon(R.paused ? 'play' : 'pause') + '</button>';
     $('#r-p').onclick = togglePause;
     $('#w-count').onclick = function () {
-      if (R.phase !== 1) { UI.toast('Count rounds once it starts'); return; }
-      if (R.paused) { UI.toast('Carry on first'); return; }
+      if (R.phase !== 1) { UI.toast('Start the timer to count rounds'); return; }
+      if (R.paused) { UI.toast('Resume the timer to count rounds'); return; }
       var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.max(1, Math.round(wodWork() - done)); R.splits.push(lap); R.sure = false;
       buzz(40); play('tick', false); say(String(R.splits.length));
       paintWodCtl(); var c = $('#w-count'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); wodStep();
       if (R.goal && R.splits.length >= R.goal) finish(true);
     };
-    $('#w-undo').onclick = function () { if (!R.splits.length) { UI.toast('No rounds to take back yet'); return; } R.splits.pop(); paintWodCtl(); wodStep(); UI.toast('Took back a round'); };
+    $('#w-undo').onclick = function () { if (!R.splits.length) { UI.toast('No rounds to remove'); return; } R.splits.pop(); paintWodCtl(); wodStep(); UI.toast('Round removed'); };
     var f = $('#w-fin'); if (f) f.onclick = function () { if (!R.sure) { R.sure = true; paintWodCtl(); setTimeout(function () { if (R && R.sure && !R.done) { R.sure = false; paintWodCtl(); } }, 3000); return; } var done = R.splits.reduce(function (a, s) { return a + s; }, 0), lap = Math.round(wodWork() - done); if (lap >= 5) R.splits.push(lap); finish(true); };
   }
 
@@ -3937,7 +3937,7 @@ html.ui-still .iv-conf { display: none; }
   function cdTick() {
     if (!S.cd.run) { clearInterval(cdT); return; }
     var left = cdLeft();
-    if (left <= 0) { clearInterval(cdT); S.cd.run = false; S.cd.left = 0; S.cd.done = true; save(); play('end'); buzz([200, 100, 200, 100, 400]); say('Time is up'); UI.toast('Countdown done · ' + mmss(S.cd.dur)); }
+    if (left <= 0) { clearInterval(cdT); S.cd.run = false; S.cd.left = 0; S.cd.done = true; save(); play('end'); buzz([200, 100, 200, 100, 400]); say('Time’s up'); UI.toast('Time’s up: ' + mmss(S.cd.dur)); }
     else { var sec2 = Math.ceil(left - 0.001); if (sec2 <= S.set.cd && sec2 !== cdTick.last) { cdTick.last = sec2; play('tick'); } }
     if (UI.top() === 'clock' && CP === 1) paintCd();
     paintClockSub();
@@ -4094,7 +4094,7 @@ html.ui-still .iv-conf { display: none; }
   $('#st-copy').onclick = function () {
     var q = function (s) { return '"' + String(s || '').replace(/"/g, '""') + '"'; };
     var rows = ['Date,Time,Timer,Minutes,Minutes working,Rounds or steps,Finished,Felt,Note'].concat(S.hist.slice().sort(function (a, b) { return a.at - b.at; }).map(function (h) { var d = new Date(h.at); return ymd(d) + ',' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ',' + q(h.name) + ',' + (Math.round(h.secs / 6) / 10) + ',' + (Math.round((h.work || 0) / 6) / 10) + ',' + (h.rounds != null ? h.rounds : h.n || '') + ',' + (h.full ? 'yes' : 'no') + ',' + (h.feel ? FEEL[h.feel] : '') + ',' + q(h.note); }));
-    try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast('Copied ' + S.hist.length + (S.hist.length === 1 ? ' workout' : ' workouts')); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
+    try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast(S.hist.length + (S.hist.length === 1 ? ' workout' : ' workouts') + ' copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#st-wipe').onclick = function () { var was = JSON.stringify({ t: S.timers, h: S.hist }); S.timers = []; S.hist = []; save(); render(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); S.timers = o.t; S.hist = o.h; save(); render(); } }); };
 

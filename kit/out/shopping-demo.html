@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3250,7 +3250,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     });
     return n;
   }
-  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) { save(); setTimeout(function () { UI.toast(n + (n === 1 ? ' thing' : ' things') + ' brought in'); }, 600); } }
+  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) { save(); setTimeout(function () { UI.toast(n + (n === 1 ? ' thing' : ' things') + ' added'); }, 600); } }
   if (fresh) bringIn();
 
   /* ---------- drawings for the list ---------- */
@@ -3405,17 +3405,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var j = it.indexOf(x); if (j < 0) return; it.splice(j, 1); x.inAt = Date.now(); basket().push(x);
       histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe);
       save(); render();
-      UI.toast(it.length ? x.name + ' in the basket · ' + it.length + ' to go' : 'That’s everything on your list', { undo: function () { histDrop(x.name, x.inAt); var b = basket(), k = b.indexOf(x); if (k >= 0) b.splice(k, 1); delete x.inAt; it.splice(Math.min(i, it.length), 0, x); save(); render(); } });
+      UI.toast(it.length ? x.name + ' moved to the basket. ' + it.length + ' left' : 'Everything on your list is in the basket', { undo: function () { histDrop(x.name, x.inAt); var b = basket(), k = b.indexOf(x); if (k >= 0) b.splice(k, 1); delete x.inAt; it.splice(Math.min(i, it.length), 0, x); save(); render(); } });
     };
     if (el && !still()) { el.classList.add('go-out'); setTimeout(go, 170); } else go();
   }
   function unbuy(id) {
     var b = basket(), i = idx(b, id); if (i < 0) return; var x = b[i], at = x.inAt;
     b.splice(i, 1); histDrop(x.name, at); delete x.inAt; items().push(x); save(); render();
-    UI.toast(x.name + ' is back on your list', { undo: function () { var it = items(), k = it.indexOf(x); if (k >= 0) it.splice(k, 1); x.inAt = at; histAdd(x.name, x.cat, at, x.p, L().shop || '', x.pe); b.splice(Math.min(i, b.length), 0, x); save(); render(); } });
+    UI.toast(x.name + ' moved back to your list', { undo: function () { var it = items(), k = it.indexOf(x); if (k >= 0) it.splice(k, 1); x.inAt = at; histAdd(x.name, x.cat, at, x.p, L().shop || '', x.pe); b.splice(Math.min(i, b.length), 0, x); save(); render(); } });
   }
-  function remove(id) { var it = items(), i = idx(it, id); if (i < 0) return; var x = it.splice(i, 1)[0]; save(); render(); UI.toast(x.name + ' taken off', { undo: function () { it.splice(i, 0, x); save(); render(); } }); }
-  function dropBasket(id) { var b = basket(), i = idx(b, id); if (i < 0) return; var x = b.splice(i, 1)[0]; histDrop(x.name, x.inAt); save(); render(); UI.toast(x.name + ' taken out', { undo: function () { histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe); b.splice(i, 0, x); save(); render(); } }); }
+  function remove(id) { var it = items(), i = idx(it, id); if (i < 0) return; var x = it.splice(i, 1)[0]; save(); render(); UI.toast(x.name + ' removed from your list', { undo: function () { it.splice(i, 0, x); save(); render(); } }); }
+  function dropBasket(id) { var b = basket(), i = idx(b, id); if (i < 0) return; var x = b.splice(i, 1)[0]; histDrop(x.name, x.inAt); save(); render(); UI.toast(x.name + ' removed from the basket', { undo: function () { histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe); b.splice(i, 0, x); save(); render(); } }); }
 
   /* ---------- adding ---------- */
   // one thing onto a list: new, or more of what is already there
@@ -3443,12 +3443,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (rs.length === 1) {
       var r = rs[0];
       if (r.dup) { UI.toast(r.x.name + ' is already on your list'); return; }
-      UI.toast(r.isNew ? r.x.name + ' added' : r.x.name + ': now ' + (lineOf(r.x) || 'changed'), { undo: function () { undoAdds(rs); save(); render(); } });
+      UI.toast(r.isNew ? r.x.name + ' added' : r.x.name + ' updated' + (lineOf(r.x) ? ': ' + lineOf(r.x) : ''), { undo: function () { undoAdds(rs); save(); render(); } });
       if (r.isNew) showGoes(r.x.name);
       return;
     }
     var n = rs.filter(function (r) { return !r.dup; }).length;
-    if (!n) UI.toast('They’re all on your list already'); else UI.toast(n + (n === 1 ? ' thing' : ' things') + ' added', { undo: function () { undoAdds(rs); save(); render(); } });
+    if (!n) UI.toast('Everything here is already on your list'); else UI.toast(n + (n === 1 ? ' thing' : ' things') + ' added', { undo: function () { undoAdds(rs); save(); render(); } });
   }
   function addParsed(p, cat) { var r = addOne(p, cat); if (!r) return; save(); render(); told([r]); }
   function addText(text) {
@@ -3550,7 +3550,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function recentShops() { var seen = {}, out = []; S.lists.forEach(function (l) { if (l.shop && !seen[l.shop.toLowerCase()]) { seen[l.shop.toLowerCase()] = 1; out.push(l.shop); } }); S.trips.forEach(function (t) { if (t.shop && !seen[t.shop.toLowerCase()]) { seen[t.shop.toLowerCase()] = 1; out.push(t.shop); } }); return out.slice(0, 6); }
   var FN = null;
   function openFinish() {
-    var l = L(), bk = basket(), it = items(); if (!bk.length) { UI.toast('Nothing in the basket yet'); return; }
+    var l = L(), bk = basket(), it = items(); if (!bk.length) { UI.toast('Put something in the basket first'); return; }
     var shops = recentShops(), shop0 = l.shop || ((S.trips.filter(function (t) { return t.list === l.id && t.shop; })[0] || {}).shop) || '', est = sum(bk);
     FN = { keep: true };
     $('#fn-body').innerHTML = '<div class="sp-fin">' + RECEIPT + '<div><b>' + bk.length + (bk.length === 1 ? ' thing' : ' things') + '</b><small>in the basket from ' + esc(l.name) + '</small></div></div>' +
@@ -3602,9 +3602,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function copyList() {
     var txt = listText(), show = function () { $('#tx-text').value = txt; UI.sheet('sh-text'); };
-    try { navigator.clipboard.writeText(txt).then(function () { UI.toast('Copied, ready to paste and send'); }, show); } catch (e) { show(); }
+    try { navigator.clipboard.writeText(txt).then(function () { UI.toast('Copied. Paste it into a message'); }, show); } catch (e) { show(); }
   }
-  $('#tx-copy').onclick = function () { var t = $('#tx-text'); t.focus(); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } UI.toast(ok ? 'Copied' : 'Select the text and copy it'); };
+  $('#tx-copy').onclick = function () { var t = $('#tx-text'); t.focus(); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- one thing ---------- */
   var IT = null, IF = null;
@@ -3690,7 +3690,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var fi = S.favs.indexOf(k); if (IF.fav && fi < 0) S.favs.push(k); if (!IF.fav && fi >= 0) S.favs.splice(fi, 1);
     remember(x.name, x.cat);
   }
-  $('#i-save').onclick = function () { var r = readItem(); if (!r) return; applyItem(r); save(); UI.close('sh-item'); render(); UI.toast('Saved'); };
+  $('#i-save').onclick = function () { var r = readItem(); if (!r) return; applyItem(r); save(); UI.close('sh-item'); render(); {} };
   function moveItem(lid) {
     var it = items(), i = idx(it, IT.x.id); if (i < 0) return; var x = it.splice(i, 1)[0], to = S.lists.filter(function (l) { return l.id === lid; })[0];
     items(lid).push(x); save(); UI.close('sh-item'); render();
@@ -3726,7 +3726,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<span class="sp-lab">Your shop’s aisle order</span><p class="sp-note" style="margin:0 0 10px">Put the aisles in the order you walk round, and your list follows it.</p><div class="sp-order" id="le-order"></div><button class="ui-btn plain" type="button" id="le-reset" style="margin-top:6px">Back to the usual order</button>' +
       '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn gray block" type="button" id="le-del" style="color:var(--bad)">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
     paintLE(); paintOrder();
-    $('#le-reset').onclick = function () { LE.order = CATS.map(function (c) { return c.id; }); paintOrder(); UI.toast('Back to the usual order'); };
+    $('#le-reset').onclick = function () { LE.order = CATS.map(function (c) { return c.id; }); paintOrder(); UI.toast('Shop order reset'); };
     var t = $('#le-tpl'); if (t) t.onclick = function () { saveTpl(l); };
     var d = $('#le-del'); if (d) d.onclick = function () { deleteList(l); };
     UI.sheet('sh-list');
@@ -3755,7 +3755,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     l.order = LE.order.join() === CATS.map(function (c) { return c.id; }).join() ? null : LE.order.slice();
     if (isNew) { S.cur = l.id; GOES = null; OPEN = {}; }
     save(); UI.close('sh-list'); renderLists(); render(); if (isNew) UI.close('sh-lists');
-    UI.toast(isNew ? l.name + ' made' : 'Saved');
+    { if (isNew) UI.toast(l.name + ' created'); }
   };
   function deleteList(l) {
     var i = S.lists.indexOf(l); if (i < 0 || S.lists.length < 2) return;
@@ -3765,9 +3765,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     UI.toast(l.name + ' deleted', { undo: function () { S.lists.splice(i, 0, l); S.items[l.id] = its; S.basket[l.id] = bk; S.cur = cur; save(); renderLists(); render(); } });
   }
   function saveTpl(l) {
-    var all = items(l.id).concat(basket(l.id)); if (!all.length) { UI.toast('Add a few things to it first'); return; }
+    var all = items(l.id).concat(basket(l.id)); if (!all.length) { UI.toast('Add something to this list first'); return; }
     var t = { id: uid(), name: l.name, c: LCOLS[l.col || 0], pic: l.pic || 'cart', items: all.map(function (x) { return { name: x.name, cat: x.cat, q: x.q, u: x.u, sz: x.sz, amt: x.amt, note: x.note }; }) };
-    S.tpls.push(t); save(); UI.toast('Saved to your ready-made lists', { undo: function () { var i = S.tpls.indexOf(t); if (i >= 0) S.tpls.splice(i, 1); save(); } });
+    S.tpls.push(t); save(); UI.toast('Added to your ready-made lists', { undo: function () { var i = S.tpls.indexOf(t); if (i >= 0) S.tpls.splice(i, 1); save(); } });
   }
 
   /* ---------- several at once: a list or a recipe ---------- */
@@ -3849,16 +3849,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('#t-body [data-ti]').forEach(function (x) { x.onclick = function () { var i = +x.getAttribute('data-ti'), it = t.items[i]; if (inList(it.name)) { UI.toast(it.name + ' is already on your list'); return; } TV.off[i] = !TV.off[i]; paintTpl(); }; });
     var pick = function () { return t.items.filter(function (x, i) { return !TV.off[i]; }); };
     $('#t-add').onclick = function () {
-      var sel = pick().filter(function (x) { return !inList(x.name); }); if (!sel.length) { UI.toast('Everything here is on your list already'); return; }
+      var sel = pick().filter(function (x) { return !inList(x.name); }); if (!sel.length) { UI.toast('Everything here is already on your list'); return; }
       var rs = sel.map(function (x) { return addOne({ name: x.name, q: x.q, u: x.u, sz: x.sz, note: x.note, text: x.q == null ? x.amt : '' }, x.cat); }).filter(Boolean);
       save(); UI.close('sh-tpl'); UI.close('sh-lists'); render(); told(rs);
     };
     $('#t-new').onclick = function () {
-      var sel = pick(); if (!sel.length) { UI.toast('Leave at least one thing in'); return; }
+      var sel = pick(); if (!sel.length) { UI.toast('Select at least one thing'); return; }
       var col = LCOLS.indexOf(t.c); var nl = { id: uid(), name: t.name.slice(0, 30), col: col >= 0 ? col : S.lists.length % LCOLS.length, pic: PICS[t.pic] && LPICS.indexOf(t.pic) >= 0 ? t.pic : 'cart' };
       var was = S.cur; S.lists.push(nl); sel.forEach(function (x) { addOne({ name: x.name, q: x.q, u: x.u, sz: x.sz, note: x.note, text: x.q == null ? x.amt : '' }, x.cat, nl.id); });
       switchTo(nl.id); UI.close('sh-tpl'); UI.close('sh-lists'); renderLists();
-      UI.toast(nl.name + ' made with ' + sel.length + ' things', { undo: function () { var i = S.lists.indexOf(nl); if (i >= 0) S.lists.splice(i, 1); delete S.items[nl.id]; delete S.basket[nl.id]; S.cur = S.lists.some(function (x) { return x.id === was; }) ? was : S.lists[0].id; save(); render(); renderLists(); } });
+      UI.toast(nl.name + ' created with ' + sel.length + (sel.length === 1 ? ' thing' : ' things'), { undo: function () { var i = S.lists.indexOf(nl); if (i >= 0) S.lists.splice(i, 1); delete S.items[nl.id]; delete S.basket[nl.id]; S.cur = S.lists.some(function (x) { return x.id === was; }) ? was : S.lists[0].id; save(); render(); renderLists(); } });
     };
     var d = $('#t-del'); if (d) d.onclick = function () { var i = idx(S.tpls, t.id); if (i < 0) return; var x = S.tpls.splice(i, 1)[0]; save(); TV = null; paintTpl(); UI.toast(x.name + ' deleted', { undo: function () { S.tpls.splice(i, 0, x); save(); paintTpl(); } }); };
   }
@@ -3900,9 +3900,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     else CATS.forEach(function (c) { var a = all.filter(function (o) { return (o.h.cat || guess(o.h.name)) === c.id; }).sort(byName); if (a.length) gs.push([c.t, a]); });
     b.innerHTML = gs.map(function (g) { return (g[0] ? '<div class="sp-hdr"><h2>' + g[0] + '</h2><span>' + g[1].length + '</span></div>' : '<div style="height:18px"></div>') + '<div class="ui-section" style="margin-top:0"><div class="ui-list">' + g[1].map(histRow).join('') + '</div></div>'; }).join('') +
       '<p class="sp-explain">Swipe one away to forget it. Favourites stay at the top of your usuals on your list.</p>';
-    $$('#hs-body [data-hfav]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-hfav'), i = S.favs.indexOf(k); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(k); save(); renderHist(); UI.toast(i >= 0 ? 'Not a favourite now' : S.hist[k].name + ' is a favourite'); }; });
+    $$('#hs-body [data-hfav]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-hfav'), i = S.favs.indexOf(k); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(k); save(); renderHist(); UI.toast(i >= 0 ? 'Removed from favourites' : 'Added to favourites'); }; });
     $$('#hs-body [data-hadd]').forEach(function (x) { x.onclick = function () { var h = S.hist[x.getAttribute('data-hadd')]; if (!h) return; if (inList(h.name)) { UI.toast(h.name + ' is already on your list'); return; } var r = addOne({ name: h.name }, h.cat); if (!r) return; save(); renderHist(); UI.toast(h.name + ' added', { undo: function () { undoAdds([r]); save(); renderHist(); } }); }; });
-    $$('#hs-body [data-hsw]').forEach(function (w) { UI.swipeRow(w, function () { var k = w.getAttribute('data-hsw'), h = S.hist[k], fi = S.favs.indexOf(k); delete S.hist[k]; if (fi >= 0) S.favs.splice(fi, 1); save(); renderHist(); UI.toast(h.name + ' forgotten', { undo: function () { S.hist[k] = h; if (fi >= 0) S.favs.splice(fi, 0, k); save(); renderHist(); } }); }); });
+    $$('#hs-body [data-hsw]').forEach(function (w) { UI.swipeRow(w, function () { var k = w.getAttribute('data-hsw'), h = S.hist[k], fi = S.favs.indexOf(k); delete S.hist[k]; if (fi >= 0) S.favs.splice(fi, 1); save(); renderHist(); UI.toast(h.name + ' removed from your usuals', { undo: function () { S.hist[k] = h; if (fi >= 0) S.favs.splice(fi, 0, k); save(); renderHist(); } }); }); });
   }
   $('#hs-q').oninput = renderHist;
   $$('#hs-seg [data-v]').forEach(function (x) { x.onclick = function () { HS = x.getAttribute('data-v'); renderHist(); }; });
@@ -3990,7 +3990,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!t) { t = { id: uid(), list: S.cur, ln: L().name, n: 0, items: [] }; S.trips.push(t); }
     t.d = isNew || dv !== isoOf(t.d) ? d : t.d; t.shop = shop; t.spent = v; delete t.est;
     S.trips.sort(function (a, b) { return b.d - a.d; });
-    save(); UI.close('sh-trip'); renderTrips(); UI.toast(isNew ? 'Shop added' : 'Saved');
+    save(); UI.close('sh-trip'); renderTrips(); { if (isNew) UI.toast('Shop added'); }
   };
   $('#tr-add').onclick = function () { openTrip(null); };
 
@@ -4024,7 +4024,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   var SC = null;
   function showCard(id) {
-    var c = S.cards.filter(function (x) { return x.id === id; })[0]; if (!c) { UI.toast('That card isn’t here any more'); return; } SC = c;
+    var c = S.cards.filter(function (x) { return x.id === id; })[0]; if (!c) { UI.toast('That card was deleted'); return; } SC = c;
     var num = String(c.num).replace(/\s+/g, ''), svg = barSvg(num), spaced = num.replace(/(.{4})/g, '$1 ').trim(), lists = S.lists.filter(function (l) { return l.card === c.id; }).map(function (l) { return l.name; });
     $('#sw-body').innerHTML = '<div class="sp-showh"><em style="background:' + LCOLS[c.col || 0] + '">' + CARD + '</em><div><b>' + esc(c.shop) + '</b><small>' + (lists.length ? 'Your card for ' + esc(lists.join(', ')) : 'Show this at the till') + '</small></div></div>' +
       '<div class="sp-show">' + (svg || '<p style="margin:0;font:500 15px/20px var(--ui-font)">This number can’t be shown as a barcode, so show the number.</p>') + '<b>' + esc(spaced) + '</b><small>If it won’t scan, they can type the number in.</small></div>' +
@@ -4070,7 +4070,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!c) { c = { id: uid() }; S.cards.push(c); }
     c.shop = shop.slice(0, 30); c.num = num.slice(0, 40); c.col = CF.col;
     save(); UI.close('sh-card'); renderCards(); render(); if (CF.after) CF.after(c);
-    UI.toast(isNew ? 'Card added' : 'Saved');
+    { if (isNew) UI.toast('Card added'); }
   };
   $('#cd-add').onclick = function () { openCardForm(null); };
 
@@ -4093,9 +4093,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#st-trips').onclick = function () { renderTrips(); UI.push('trips'); };
   $('#st-cards').onclick = function () { renderCards(); UI.push('cards'); };
   $('#st-tpl').onclick = function () { openTpls(); };
-  $('#st-import').onclick = async function () { var r = null; try { r = await host.importRows({ what: 'your shopping list', from: 'From another list app or a spreadsheet: one thing on each row. Choose the file here, or paste the rows.', fields: FIELDS }); } catch (e) { r = null; } if (!r || !Array.isArray(r.rows)) return; var n = addRows(r.rows); save(); render(); UI.toast(n ? n + (n === 1 ? ' thing' : ' things') + ' brought in' : 'Nothing new to bring in'); };
+  $('#st-import').onclick = async function () { var r = null; try { r = await host.importRows({ what: 'your shopping list', from: 'From another list app or a spreadsheet: one thing on each row. Choose the file here, or paste the rows.', fields: FIELDS }); } catch (e) { r = null; } if (!r || !Array.isArray(r.rows)) return; var n = addRows(r.rows); save(); render(); UI.toast(n ? n + (n === 1 ? ' thing' : ' things') + ' added' : 'Nothing new to add'); };
   $('#st-copy').onclick = copyList;
-  $('#st-clear').onclick = function () { var h = S.hist, f = S.favs; if (!Object.keys(h).length) { UI.toast('Nothing to clear yet'); return; } S.hist = {}; S.favs = []; save(); render(); UI.toast('Your usuals are cleared', { undo: function () { S.hist = h; S.favs = f; save(); render(); } }); };
+  $('#st-clear').onclick = function () { var h = S.hist, f = S.favs; if (!Object.keys(h).length) { UI.toast('No usuals to clear'); return; } S.hist = {}; S.favs = []; save(); render(); UI.toast('Usuals cleared', { undo: function () { S.hist = h; S.favs = f; save(); render(); } }); };
   $('#st-wipe').onclick = function () {
     var was = JSON.stringify(S), l = { id: uid(), name: 'Shopping', col: 0, pic: 'cart' };
     S.lists = [l]; S.cur = l.id; S.items = {}; S.basket = {}; S.recent = {}; S.mine = []; S.hist = {}; S.favs = []; S.trips = []; S.tpls = []; S.cards = []; S.aisle = {}; S.photos = {}; GOES = null;

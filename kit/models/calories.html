@@ -1053,7 +1053,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
   function water(dir) {
     var k = V.day, d = dayMake(k), before = d.water;
     d.water = Math.max(0, num(d.water) + dir * S.water.glass); save(); renderHome();
-    if (dir > 0 && before < S.water.goal && d.water >= S.water.goal) UI.toast('That\'s your water for the day');
+    if (dir > 0 && before < S.water.goal && d.water >= S.water.goal) UI.toast('You reached your water goal');
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* fine */ }
   }
   function delItem(id) {
@@ -1175,7 +1175,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
       }).join('') + '</div>';
     }
     $$('#f-body [data-food]').forEach(function (r) { r.onclick = function (e) { if (e.target.closest('[data-star],[data-plus]')) return; var f = S.foods[r.getAttribute('data-food')]; if (f) openAmt(libFood(f), mealNow(), true); }; });
-    $$('#f-body [data-star]').forEach(function (b) { b.onclick = function () { var f = S.foods[b.getAttribute('data-star')]; if (!f) return; f.fav = f.fav ? 0 : 1; save(); renderFoods(); UI.toast(f.fav ? 'Saved' : 'Taken out of saved'); }; });
+    $$('#f-body [data-star]').forEach(function (b) { b.onclick = function () { var f = S.foods[b.getAttribute('data-star')]; if (!f) return; f.fav = f.fav ? 0 : 1; save(); renderFoods(); UI.toast(f.fav ? 'Added to saved' : 'Removed from saved'); }; });
     $$('#f-body [data-plus]').forEach(function (b) { b.onclick = function () { var f = S.foods[b.getAttribute('data-plus')]; if (!f) return; V.day = today(); logItems([fromLib(f)], mealNow(), today()); }; });
     $$('#f-body [data-fswipe]').forEach(function (w) { UI.swipeRow(w, function () { var id = w.getAttribute('data-fswipe'), f = S.foods[id]; if (!f) return; delete S.foods[id]; save(); renderFoods(); UI.toast(f.name + ' deleted', { undo: function () { S.foods[id] = f; save(); renderFoods(); } }); }); });
     $$('#f-body [data-create]').forEach(function (b) { b.onclick = openMake; });
@@ -1586,7 +1586,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
   $('#m-save').onclick = function () {
     var f = { id: uid(), name: $('#m-name').value.trim().slice(0, 60), serv: { label: $('#m-serv').value.trim() || '1 serving', k: eIn($('#m-kcal').value), p: num($('#m-p').value), c: num($('#m-c').value), f: num($('#m-f').value) }, mine: 1, fav: 1, last: Date.now(), uses: 0 };
     S.foods[f.id] = f; save(); UI.close('make'); V.ftab = 'mine'; renderFoods();
-    UI.toast(f.name + ' saved to your foods');
+    UI.toast(f.name + ' added to your foods');
   };
 
   /* ---------- the daily goal, worked out ---------- */
@@ -1769,7 +1769,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
   $('#out-copy').onclick = async function () {
     var t = $('#out-text'), ok = false;
     try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } }
-    UI.toast(ok ? 'Copied. Paste it into a spreadsheet.' : 'Select the text and copy it');
+    UI.toast(ok ? 'Copied. Paste it into a spreadsheet' : 'Couldn’t copy. Select the text instead');
   };
   var lastT = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; var t = today(); if (t !== lastT) { if (V.day === lastT) V.day = t; lastT = t; heroShown = null; renderAll(); } });

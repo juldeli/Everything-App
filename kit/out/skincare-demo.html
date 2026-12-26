@@ -1323,7 +1323,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2277,7 +2277,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3324,7 +3324,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var us = $('#t-use'); if (us) us.onclick = function () {
       var made = plan().map(function (o) { var p = mkStep(o); delete p.why; return p; });
       S.prods = S.prods.concat(made); PLANV = false; save(); renderAll();
-      UI.toast('Your routine is ready. Swap in your own products any time.', { undo: function () { S.prods = S.prods.filter(function (p) { return made.indexOf(p) < 0; }); save(); renderAll(); } });
+      UI.toast('Routine created. Add your own products to it', { undo: function () { S.prods = S.prods.filter(function (p) { return made.indexOf(p) < 0; }); save(); renderAll(); } });
     };
   }
   function helloCard() {
@@ -3365,7 +3365,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || [];
     var i = d[w].indexOf(id); if (i >= 0) d[w].splice(i, 1); else d[w].push(id);
     var was = full(SEL, w) && i < 0; save(); renderToday();
-    if (was) UI.toast(w === 'am' ? 'Morning routine done' : 'Evening routine done');
+    if (was) UI.toast(w === 'am' ? 'Morning routine completed' : 'Evening routine completed');
     if (i < 0 && SEL === today()) mile();
   }
   function faces(sel, attr) { return '<div class="sk-faces">' + [5, 4, 3, 2, 1].map(function (r) { return '<button type="button" class="sk-fb' + (sel === r ? ' on' : '') + '" ' + attr + '="' + r + '" aria-label="' + RATE[r] + '">' + face(r, 'x') + RATE[r] + '</button>'; }).join('') + '</div>'; }
@@ -3377,7 +3377,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (k === 'serum') list.splice(1, 0, mk('serum', { name: 'Hydrating serum', act: ['ha'] }));
     if (k === 'ret') list.splice(1, 0, mk('treatment', { name: 'Retinol', act: ['ret'], am: false, days: 'ease' }));
     S.prods = S.prods.concat(list); save(); renderAll();
-    UI.toast('Your routine is ready. Swap in your own products any time.');
+    UI.toast('Routine created. Add your own products to it');
   }
 
   /* ---------- a routine, to change ---------- */
@@ -3460,10 +3460,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var pi = $('#pd-ing'); if (pi) pi.onclick = function () { openCheck(p.id); };
     $$('#pd-body [data-allin]').forEach(function (b) { b.onclick = function () { PDALL = true; renderProductPage(); }; });
     $$('#pd-body [data-prof]').forEach(function (b) { b.onclick = function () { renderSet(); UI.push('set'); }; });
-    var o = $('#pd-open'); if (o) o.onclick = function () { p.status = 'use'; p.opened = today(); p.start = today(); save(); renderProductPage(); renderAll(); UI.toast('Opened today. It’s in your routine.'); };
-    var f = $('#pd-fin'); if (f) f.onclick = function () { p.status = 'done'; p.fin = today(); save(); renderProductPage(); renderAll(); UI.toast('Finished', { undo: function () { p.status = 'use'; p.fin = null; save(); renderProductPage(); renderAll(); } }); };
+    var o = $('#pd-open'); if (o) o.onclick = function () { p.status = 'use'; p.opened = today(); p.start = today(); save(); renderProductPage(); renderAll(); UI.toast('Opened today. Added to your routine'); };
+    var f = $('#pd-fin'); if (f) f.onclick = function () { p.status = 'done'; p.fin = today(); save(); renderProductPage(); renderAll(); UI.toast('Moved to finished', { undo: function () { p.status = 'use'; p.fin = null; save(); renderProductPage(); renderAll(); } }); };
     var a = $('#pd-again'); if (a) a.onclick = function () { p.status = 'use'; p.fin = null; p.opened = today(); p.start = today(); save(); renderProductPage(); renderAll(); };
-    $('#pd-del').onclick = function () { var i = S.prods.indexOf(p); S.prods.splice(i, 1); save(); UI.pop(); renderAll(); UI.toast('Deleted', { undo: function () { S.prods.splice(i, 0, p); save(); renderAll(); } }); };
+    $('#pd-del').onclick = function () { var i = S.prods.indexOf(p); S.prods.splice(i, 1); save(); UI.pop(); renderAll(); UI.toast(p.name + ' deleted', { undo: function () { S.prods.splice(i, 0, p); save(); renderAll(); } }); };
   }
   $('#pd-edit').onclick = function () { openProduct(PD, true); };
 
@@ -3507,7 +3507,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var od = $('#pf-od'); if (od) od.onchange = function () { if (od.value) p.opened = od.value > today() ? today() : od.value; };
     $$('[data-pao]', body).forEach(function (b) { b.onclick = function () { p.pao = +b.getAttribute('data-pao') || null; renderPF(); }; });
     $('#pf-price').oninput = function () { var v = parseFloat(this.value.replace(/[£,\s]/g, '')); p.price = isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null; };
-    var d = $('#pf-del'); if (d) d.onclick = function () { var real = S.prods.filter(function (x) { return x.id === p.id; })[0], i = S.prods.indexOf(real); if (i < 0) return; S.prods.splice(i, 1); save(); UI.close('sh-prod'); if (UI.top() === 'pd') UI.pop(); renderAll(); UI.toast('Deleted', { undo: function () { S.prods.splice(i, 0, real); save(); renderAll(); } }); };
+    var d = $('#pf-del'); if (d) d.onclick = function () { var real = S.prods.filter(function (x) { return x.id === p.id; })[0], i = S.prods.indexOf(real); if (i < 0) return; S.prods.splice(i, 1); save(); UI.close('sh-prod'); if (UI.top() === 'pd') UI.pop(); renderAll(); UI.toast(real.name + ' deleted', { undo: function () { S.prods.splice(i, 0, real); save(); renderAll(); } }); };
   }
   $('#pf-save').onclick = function () {
     var p = PF;
@@ -3517,7 +3517,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var old = S.prods.filter(function (x) { return x.id === out.id; })[0];
     if (old) S.prods[S.prods.indexOf(old)] = out; else S.prods.push(out);
     save(); UI.close('sh-prod'); renderAll(); if (UI.top() === 'pd') renderProductPage();
-    UI.toast(old ? 'Saved' : out.status === 'new' ? out.name + ' is on your shelf' : out.name + ' is in your ' + (out.am && out.pm ? 'morning and evening' : out.am ? 'morning' : 'evening'));
+    { if (!old) UI.toast(out.name + ' added to your ' + (out.status === 'new' ? 'shelf' : out.am && out.pm ? 'morning and evening' : out.am ? 'morning' : 'evening')); }
   };
 
   /* ---------- the skin diary ---------- */
@@ -3547,12 +3547,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('[data-ef]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ef'), i = EN.f.indexOf(k); if (i >= 0) EN.f.splice(i, 1); else EN.f.push(k); b.classList.toggle('on', i < 0); }; });
     $('#en-note').oninput = function () { EN.note = this.value; };
     var ph = $('#en-ph'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (x) { r = null; } if (r && r.thumb) { EN.ph = { id: r.id || null, thumb: r.thumb }; renderEntry(); } };
-    var d = $('#en-del'); if (d) d.onclick = function () { var k = EN.k, old = S.diary[k]; delete S.diary[k]; save(); UI.close('sh-entry'); renderAll(); UI.toast('Deleted', { undo: function () { S.diary[k] = old; save(); renderAll(); } }); };
+    var d = $('#en-del'); if (d) d.onclick = function () { var k = EN.k, old = S.diary[k]; delete S.diary[k]; save(); UI.close('sh-entry'); renderAll(); UI.toast('Entry deleted', { undo: function () { S.diary[k] = old; save(); renderAll(); } }); };
   }
   $('#en-save').onclick = function () {
     if (!EN.r) { UI.need($('#en-body .sk-faces'), 'Pick how your skin is'); return; }
     S.diary[EN.k] = { r: EN.r, c: EN.c, f: EN.f, z: EN.c.indexOf('breakouts') >= 0 ? EN.z : [], note: (EN.note || '').trim(), ph: EN.ph };
-    save(); UI.close('sh-entry'); renderAll(); UI.toast('Saved to your diary');
+    save(); UI.close('sh-entry'); renderAll(); UI.toast('Added to your diary');
   };
   var CAL = new Date();
   function renderDiary() {
@@ -3644,7 +3644,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     ['am', 'pm'].forEach(function (w) { var list = S.prods.filter(function (p) { return p.status === 'use' && (w === 'am' ? p.am : p.pm); }).sort(order); lines.push(w === 'am' ? 'Morning' : 'Evening'); list.forEach(function (p, i) { lines.push((i + 1) + '. ' + (TYPES[p.type] || [''])[0] + ': ' + p.name + (p.brand ? ' (' + p.brand + ')' : '') + ((p.days || 'all') !== 'all' ? ', ' + schedText(p, t).toLowerCase() : '')); }); if (!list.length) lines.push('Nothing yet'); lines.push(''); });
     $('#tx-text').value = lines.join('\n').trim(); UI.sheet('sh-text');
   };
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () { var keep = JSON.stringify(S); S.prods = []; S.done = {}; S.diary = {}; S.checks = []; S.chat = []; save(); UI.pop(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderAll(); } }); };
 
 
@@ -3699,7 +3699,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function addStep(o, msg) {
     var p = mkStep(o); delete p.why; S.prods.push(p); save(); renderAll();
-    UI.toast(msg || (p.name + ' is in your ' + (p.am && p.pm ? 'morning and evening' : p.am ? 'morning' : 'evening')), { undo: function () { var i = S.prods.indexOf(p); if (i >= 0) S.prods.splice(i, 1); save(); renderAll(); if (UI.top() === 'sc') renderSC(); if (UI.top() === 'rt') renderRoutine(); } });
+    UI.toast(msg || (p.name + ' added to your ' + (p.am && p.pm ? 'morning and evening' : p.am ? 'morning' : 'evening')), { undo: function () { var i = S.prods.indexOf(p); if (i >= 0) S.prods.splice(i, 1); save(); renderAll(); if (UI.top() === 'sc') renderSC(); if (UI.top() === 'rt') renderRoutine(); } });
     return p;
   }
 
@@ -3814,8 +3814,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     CK.busy = false; renderCheckSheet();
     if (a && a.no) { UI.toast(a.no); return; }
     var list = a && (a.lines || a.ingredients) || []; list = (Array.isArray(list) ? list : []).map(String).join(', '); list = splitIng(list);
-    if (!a) { UI.toast('Nothing was read. Try again, or paste them.'); return; }
-    if (list.length < 3) { UI.toast('Couldn’t read the ingredients. Try a closer, sharper photo, or paste them.'); return; }
+    if (!a) { UI.toast('No ingredients read. Try again, or paste them'); return; }
+    if (list.length < 3) { UI.toast('Couldn’t read the ingredients. Try a closer, sharper photo, or paste them'); return; }
     checked({ ing: list, ai: true });
   }
   var PC = null, BYAI = '<p class="sk-explain">Read from your photo by AI, so it can be wrong. Check it against the pack.</p>';
@@ -3823,7 +3823,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var p = CK.pid ? S.prods.filter(function (x) { return x.id === CK.pid; })[0] : null;
     if (p) {
       var an = analyse(r.ing); p.ing = r.ing; if (r.ai) p.ingAi = true; else delete p.ingAi; an.acts.forEach(function (a) { if ((p.act || []).indexOf(a) < 0 && ACT.some(function (q) { return q[0] === a; })) (p.act = p.act || []).push(a); });
-      save(); UI.close('sh-chk'); renderAll(); if (UI.top() === 'pd') renderProductPage(); UI.toast('Ingredients saved to ' + p.name); return;
+      save(); UI.close('sh-chk'); renderAll(); if (UI.top() === 'pd') renderProductPage(); UI.toast('Ingredients added to ' + p.name); return;
     }
     PC = r; UI.close('sh-chk'); renderPC(); setTimeout(function () { UI.push('pc'); }, 220);
   }
@@ -4016,7 +4016,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#dy-add').innerHTML = icon('add');
   /*lines>*/
   $('#t-ask').innerHTML = icon('chat'); $('#t-ask').onclick = openAsk; $('#st-ask').hidden = $('#st-ask2').hidden = !canAsk(); $('#st-sent').hidden = !canSnap() && !canAsk();
-  $('#ak-clear').onclick = function () { var keep = S.chat.slice(); S.chat = []; save(); renderAsk(); UI.toast('Cleared', { undo: function () { S.chat = keep; save(); renderAsk(); } }); };
+  $('#ak-clear').onclick = function () { var keep = S.chat.slice(); S.chat = []; save(); renderAsk(); UI.toast('Chat cleared', { undo: function () { S.chat = keep; save(); renderAsk(); } }); };
   /*<lines*/
   $('#gp-body').innerHTML = '<p class="sk-explain" style="margin:4px 0 12px">This app gives general guidance. Ask a pharmacist or your GP if:</p><div class="sk-why">' + [
     ['Your spots are deep, painful or leaving scars', 'See your GP. They can prescribe stronger treatments than you can buy.'],

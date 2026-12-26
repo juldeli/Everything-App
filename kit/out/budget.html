@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3034,7 +3034,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#rta').innerHTML = top;
     renderWallet(m, left, spent);
     var si = $('#start-in'); if (si) { fitAmt(si); si.addEventListener('input', function () { fitAmt(si); }); }
-    var sg = $('#start-go'); if (sg) sg.onclick = function () { var v = num($('#start-in').value); if (!(v > 0)) { UI.need('#start-in'); return; } S.tx.push({ id: uid(), at: Date.now(), d: today(), amt: r2(v), cat: 'income', payee: 'Starting balance', note: '', start: 1 }); save(); renderAll(); UI.toast('Now give it jobs: tap a category'); };
+    var sg = $('#start-go'); if (sg) sg.onclick = function () { var v = num($('#start-in').value); if (!(v > 0)) { UI.need('#start-in'); return; } S.tx.push({ id: uid(), at: Date.now(), d: today(), amt: r2(v), cat: 'income', payee: 'Starting balance', note: '', start: 1 }); save(); renderAll(); UI.toast('Tap a category to give this money a job'); };
     var a = $('#auto'); if (a) a.onclick = autoAssign;
     $$('#rta [data-add-in]').forEach(function (b) { b.onclick = function () { openAdd(null, 'in'); }; });
     $$('#rta [data-import]').forEach(function (b) { b.onclick = importStatement; });
@@ -3088,7 +3088,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!list.length) { menu('What is it for?', cats().slice(0, 12).map(function (c) { return { i: c.ic || 'list', t: c.name, on: function () { openCat(c.id); }, later: true }; })); return; }
     var done = 0, total = 0;
     list.forEach(function (p) { if (rta <= 0.005) return; var g = Math.min(p[1], rta); S.assign[m] = S.assign[m] || {}; S.assign[m][p[0].id] = r2(assigned(m, p[0].id) + g); rta = r2(rta - g); done++; total += g; });
-    save(); renderAll(); UI.toast(money(total) + ' planned for ' + plural(done, 'target'));
+    save(); renderAll(); UI.toast(money(total) + ' added to ' + plural(done, 'target'));
   }
   $('#m-prev').onclick = function () { V.m = mAdd(V.m, -1); renderPlan(); };
   $('#m-next').onclick = function () { V.m = mAdd(V.m, 1); renderPlan(); };
@@ -3155,7 +3155,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function delTx(id) {
     var i = -1; S.tx.forEach(function (t, k) { if (t.id === id) i = k; }); if (i < 0) return;
     var gone = S.tx.splice(i, 1)[0]; accApply(gone, -1); save(); renderAll();
-    UI.toast('Deleted', { undo: function () { S.tx.push(gone); accApply(gone, 1); save(); renderAll(); } });
+    UI.toast('Payment deleted', { undo: function () { S.tx.push(gone); accApply(gone, 1); save(); renderAll(); } });
   }
 
   /* ---------- a category: what it has, give it money, move money, a target ---------- */
@@ -3266,7 +3266,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#mv-go').onclick = function () {
       var v = num($('#mv-amt').value), o = catOf(CV.move.other);
       if (!(v > 0)) { UI.need('#mv-amt'); return; }
-      if (!o) { var cs = $('#mv-cats'); cs.classList.remove('ui-shake'); void cs.offsetWidth; cs.classList.add('ui-shake'); UI.toast('Pick a category'); return; }
+      if (!o) { var cs = $('#mv-cats'); cs.classList.remove('ui-shake'); void cs.offsetWidth; cs.classList.add('ui-shake'); UI.toast('Select a category'); return; }
       var from = CV.move.dir === 'to' ? c : o, to = CV.move.dir === 'to' ? o : c;
       putAssign(m, from.id, assigned(m, from.id) - v); putAssign(m, to.id, assigned(m, to.id) + v);
       CV.move = null; save(); renderAll(); UI.toast(money(v) + ' moved from ' + from.name + ' to ' + to.name);
@@ -3316,7 +3316,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#ad-amt').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#ad-amt').blur(); });
     $('#ad-go').onclick = saveAdd;
     $$('#ad-acc [data-acc]').forEach(function (b) { b.onclick = function () { keep(); AD.acc = b.getAttribute('data-acc') || null; $$('#ad-acc [data-acc]').forEach(function (z) { var on = z === b; z.classList.toggle('on', on); z.setAttribute('aria-pressed', on); }); }; });
-    var ph = $('#ad-ph'); if (ph) ph.onclick = async function () { keep(); var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { if (!roomForReceipt()) { UI.toast('No room for more receipts. Remove some first.'); return; } AD.photo = r.thumb; renderAdd(); } };
+    var ph = $('#ad-ph'); if (ph) ph.onclick = async function () { keep(); var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { if (!roomForReceipt()) { UI.toast('Can’t add more receipts. Remove some first'); return; } AD.photo = r.thumb; renderAdd(); } };
     var phd = $('#ad-ph-del'); if (phd) phd.onclick = function () { keep(); AD.photo = null; renderAdd(); };
     var del = $('#ad-del'); if (del) del.onclick = function () { var id = AD.id; UI.close('sh-add'); setTimeout(function () { delTx(id); }, 200); };
     leftNote();
@@ -3333,7 +3333,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function saveAdd() {
     var v = num($('#ad-amt').value);
     if (!(v > 0)) { var a = $('.bg-amount'); a.classList.remove('ui-shake'); void a.offsetWidth; a.classList.add('ui-shake'); UI.need('#ad-amt'); return; }
-    if (AD.kind === 'out' && !AD.cat) { var g = $('#ad-cats'); g.classList.remove('ui-shake'); void g.offsetWidth; g.classList.add('ui-shake'); UI.toast('Pick a category'); return; }
+    if (AD.kind === 'out' && !AD.cat) { var g = $('#ad-cats'); g.classList.remove('ui-shake'); void g.offsetWidth; g.classList.add('ui-shake'); UI.toast('Select a category'); return; }
     var t = AD.id ? txOf(AD.id) : null, wasLoose = t && !t.cat;
     if (t) accApply(t, -1);
     if (!t) { t = { id: uid(), at: Date.now() }; S.tx.push(t); }
@@ -3352,10 +3352,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     also.forEach(function (x) { x.cat = t.cat; });
     save(); UI.close('sh-add'); renderAll();
     var c = catOf(t.cat);
-    if (also.length) UI.toast(plural(also.length, 'more payment') + ' to ' + t.payee + ' put in ' + (c ? c.name : 'Left to plan'), { undo: function () { also.forEach(function (x) { x.cat = null; }); save(); renderAll(); } });
+    if (also.length) UI.toast(plural(also.length, 'more payment') + ' to ' + t.payee + ' moved to ' + (c ? c.name : 'Left to plan'), { undo: function () { also.forEach(function (x) { x.cat = null; }); save(); renderAll(); } });
     else if (t.cat === 'income') UI.toast(money(t.amt) + ' left to plan');
     else if (c && t.amt < 0) { var left = available(mOf(t.d), c.id); UI.toast(left < 0 ? c.name + ' is ' + money(-left) + ' over. Move money to cover it' : money(left) + ' left in ' + c.name); }
-    else UI.toast('Saved');
+    else UI.toast('Payment saved');
   }
 
   /* ---------- Spending: every payment by day, search, swipe to delete ---------- */
@@ -3555,11 +3555,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#s-wipe').onclick = function () {
       ask({ t: 'Start again?', p: 'This clears every payment, bill, account and plan on this phone. You can undo it straight after.', ok: 'Start again', danger: true, onOk: function () {
         var keep = clone(S); S.tx = []; S.assign = {}; S.bills = []; S.accs = []; S.nw = {}; S.groups.forEach(function (g) { g.cats.forEach(function (c) { delete c.target; }); }); save(); UI.pop(); renderAll();
-        UI.toast('Cleared', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
+        UI.toast('Plan cleared', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
       } });
     };
   }
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- bringing in a bank statement ---------- */
   var canImport = function () { return !!(host && typeof host.importRows === 'function'); };
@@ -3605,13 +3605,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!r || !Array.isArray(r.rows)) return;
     var n = addRows(r.rows); save(); renderAll();
     var loose = S.tx.filter(function (t) { return !t.cat; }).length;
-    UI.toast(n ? plural(n, 'payment') + ' brought in' + (loose ? '. Give the new ones a category from the plan' : '') : 'Nothing new to bring in', { ms: 5000 });
+    UI.toast(n ? plural(n, 'payment') + ' added' + (loose ? '. Select a category for each new one' : '') : 'Nothing new to add', { ms: 5000 });
   }
   // rows brought in while the app was being made
   function bringIn() {
     var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0;
     lists.forEach(function (l) { n += addRows(l && l.rows); });
-    if (n) setTimeout(function () { UI.toast(plural(n, 'payment') + ' brought in'); }, 600);
+    if (n) setTimeout(function () { UI.toast(plural(n, 'payment') + ' added'); }, 600);
   }
 
   /* ---------- an example month, only for a preview ---------- */

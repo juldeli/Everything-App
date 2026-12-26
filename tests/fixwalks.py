@@ -547,8 +547,8 @@ def part_no(b):
            ('sleep', 'Sleep', of('#k-in'), '#k-in', 'why do I wake up', '#k-send', '#k-chat', 'Nothing was asked. Send it again when you want to.', 'It couldn\'t answer just now'),
            ('quit', 'Quit', of('#k-in'), '#k-in', 'I want one now', '#k-send', '#k-chat', 'Nothing was asked. Send it again when you want to, or try the breathing', 'It couldn\'t answer just now'),
            ('skincare', 'Skincare Routine', "() => document.querySelector('#t-ask').click()", '#ak-q', 'is it dry', '#ak-go', '#ak-body', 'Nothing was asked. Send it again when you want to.', 'It couldn’t answer just now'),
-           ('planner', 'Planner', "() => UI.show('ai')", '#ai-q', 'gym and tea', '#ai-go', 'body', 'Nothing was planned. Tap to try again.', 'Try again in a moment'),
-           ('flashcards', 'Flashcards', "() => document.querySelector('#empty-notes').click()", '#notes textarea', 'Paris is the capital of France', '#nt-go', 'body', 'Nothing was made. Tap to try again.', 'Try again in a moment'))
+           ('planner', 'Planner', "() => UI.show('ai')", '#ai-q', 'gym and tea', '#ai-go', 'body', 'Nothing planned. Tap to try again', 'Try again in a moment'),
+           ('flashcards', 'Flashcards', "() => document.querySelector('#empty-notes').click()", '#notes textarea', 'Paris is the capital of France', '#nt-go', 'body', 'No cards made. Tap to try again', 'Try again in a moment'))
     pick = said('app').split(',') if said('app') else []
     for way, size, no in turns((PHONE, SE, True), (WEB, PRO, True), (WEB, SE, False)):
         for i, (m, name, opens, box, words, go, where, says, signal) in enumerate(TRY):

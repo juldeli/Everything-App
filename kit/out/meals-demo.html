@@ -1345,7 +1345,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2299,7 +2299,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3143,7 +3143,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     items.push({ i: 'calendar', t: 'Move to another day', on: function () { moveMenu(m); } });
     if (m.r) items.push({ i: 'shuffle', t: 'Swap for something else', on: function () { swap(m); } });
     items.push({ i: 'check', t: m.it.done ? 'Not eaten yet' : 'Mark as eaten', on: function () { m.it.done = !m.it.done; save(); renderPlan(); } });
-    items.push({ i: 'delete', t: 'Remove from plan', danger: true, on: function () { var was = clone(m.it), d = m.d; removeMeal(id); renderPlan(); UI.toast('Removed', { undo: function () { (S.plan[d] = S.plan[d] || []).push(was); save(); renderPlan(); } }); } });
+    items.push({ i: 'delete', t: 'Remove from plan', danger: true, on: function () { var was = clone(m.it), d = m.d; removeMeal(id); renderPlan(); UI.toast('Removed from your plan', { undo: function () { (S.plan[d] = S.plan[d] || []).push(was); save(); renderPlan(); } }); } });
     menu(m.r ? m.r.t : m.it.t, items);
   }
   function servesMenu(m) { menu('Servings', [1, 2, 3, 4, 5, 6, 8].map(function (n) { return { i: 'people', t: plural(n, 'serving'), on2: (m.it.serves || m.r.serves) === n, on: function () { m.it.serves = n; m.it.listed = false; save(); renderPlan(); } }; })); }
@@ -3166,7 +3166,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var used = weekRecipes(weekStart(m.d)).map(function (x) { return x.r.id; });
     var r = pickFor(m.it.slot, used.concat([m.r.id])); if (!r) return;
     var was = m.it.r; m.it.r = r.id; m.it.listed = false; save(); renderPlan();
-    UI.toast('Swapped for ' + r.t, { undo: function () { m.it.r = was; save(); renderPlan(); } });
+    UI.toast('Changed to ' + r.t, { undo: function () { m.it.r = was; save(); renderPlan(); } });
   }
   function fillWeek() {
     var from = PL.from, added = [], used = weekRecipes(from).map(function (x) { return x.r.id; }), t = today();
@@ -3179,7 +3179,7 @@ html[data-depth] .ml-card { box-shadow: none; }
       });
     }
     save(); renderPlan();
-    if (!added.length) { UI.toast(from < weekStart(t) ? 'That week has gone by' : 'Every meal is planned'); return; }
+    if (!added.length) { UI.toast(from < weekStart(t) ? 'Select this week or a later one' : 'Every meal is planned'); return; }
     UI.toast(plural(added.length, 'meal') + ' added', { undo: function () { added.forEach(function (a) { S.plan[a[0]] = (S.plan[a[0]] || []).filter(function (m) { return m.id !== a[1]; }); if (!S.plan[a[0]].length) delete S.plan[a[0]]; }); save(); renderPlan(); } });
   }
   function shopWeek() {
@@ -3364,7 +3364,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     $('#rp-more').onclick = function () { moreMenu(r); };
     $('#rp-plan').onclick = function () { openPlanSheet(r); };
     $('#rp-shop').onclick = function () { var before = clone(S.shop); addRecipeToList(r, k); UI.toast(plural((r.ing || []).length, 'ingredient') + ' added to groceries', { undo: function () { S.shop = before; save(); } }); };
-    var sv = $('#rp-save'); if (sv) sv.onclick = function () { setSaved(r, {}); renderRecipe(); UI.toast('Saved to your recipes'); };
+    var sv = $('#rp-save'); if (sv) sv.onclick = function () { setSaved(r, {}); renderRecipe(); UI.toast('Added to your recipes'); };
     $('#rp-made').onclick = function () { madeSheet(r); };
     $$('#rp-units [data-u]').forEach(function (b) { b.onclick = function () { S.set.units = b.getAttribute('data-u'); save(); renderRecipe(); }; });
     $('#rp-dn').onclick = function () { if (RP.serves > 1) { RP.serves--; renderRecipe(); } };
@@ -3377,7 +3377,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var items = [];
     if (!r.lib) items.push({ i: 'edit', t: 'Edit recipe', on: function () { openEditor(r); } });
     else items.push({ i: 'edit', t: 'Make my own copy to edit', on: function () { var c = clone(r); delete c.lib; delete c.saved; c.id = uid(); c.at = Date.now(); c.src = ''; c.t = r.t; c.img = picOf(r) || ''; S.recipes.unshift(c); save(); RP.id = c.id; renderRecipe(); setTimeout(function () { openEditor(c); }, 120); } });
-    items.push({ i: 'camera', t: picOf(r) && !r.lib ? 'Change photo' : 'Use my own photo', on: async function () { if (!host || typeof host.photo !== 'function') return; try { var p = await host.photo(); if (p && p.thumb) { if (r.lib) setSaved(r, { img: p.thumb }); else { var o = recipeOf(r.id); o.img = p.thumb; save(); } renderRecipe(); } } catch (e) { UI.toast('That photo didn\'t work'); } } });
+    items.push({ i: 'camera', t: picOf(r) && !r.lib ? 'Change photo' : 'Use my own photo', on: async function () { if (!host || typeof host.photo !== 'function') return; try { var p = await host.photo(); if (p && p.thumb) { if (r.lib) setSaved(r, { img: p.thumb }); else { var o = recipeOf(r.id); o.img = p.thumb; save(); } renderRecipe(); } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } } });
     items.push({ i: 'pen', t: r.note ? 'Edit notes' : 'Add notes', on: function () { noteSheet(r); } });
     items.push({ i: 'copy', t: 'Copy the recipe', on: function () { var k = RP.serves / (r.serves || 1); showText(r.t, r.t + '\n' + plural(RP.serves, 'serving') + (r.mins ? ', ' + r.mins + ' min' : '') + '\n\nIngredients\n' + (r.ing || []).map(function (i) { var a = amount(i, k); return '- ' + (a ? a + ' ' : '') + i.n; }).join('\n') + '\n\nMethod\n' + (r.steps || []).map(function (s, n) { return (n + 1) + '. ' + s; }).join('\n')); } });
     items.push({ i: 'book', t: 'Cookbooks', on: function () { recipeMenu(r.id); } });
@@ -3418,7 +3418,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     $('#md-save').onclick = function () {
       var c = { d: M.d, st: M.st, note: ($('#md-n').value || '').trim().slice(0, 400) }, arr = (r.made || []).slice(); arr.push(c); arr.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
       if (r.lib) setSaved(r, { made: arr }); else { var o = recipeOf(r.id); o.made = arr; save(); }
-      UI.close('sh-made'); if (UI.top() === 'rp') renderRecipe(); UI.toast(arr.length === 1 ? 'Saved. Made it once' : 'Saved. Made it ' + arr.length + ' times');
+      UI.close('sh-made'); if (UI.top() === 'rp') renderRecipe(); UI.toast(arr.length === 1 ? 'Made once' : 'Made ' + arr.length + ' times');
     };
     UI.sheet('sh-made');
   }
@@ -3454,7 +3454,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   var clock = function (s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   function startTimer(secs) {
     stopTimer(); CK.total = secs; var end = Date.now() + secs * 1000; CK.left = secs;
-    CK.timer = setInterval(function () { CK.left = (end - Date.now()) / 1000; var el = $('#ck-tt'); if (el) el.textContent = clock(CK.left); if (CK.left <= 0) { stopTimer(); ding(); UI.toast('Time\'s up'); if (UI.top() === 'ck') renderCook(); } }, 250);
+    CK.timer = setInterval(function () { CK.left = (end - Date.now()) / 1000; var el = $('#ck-tt'); if (el) el.textContent = clock(CK.left); if (CK.left <= 0) { stopTimer(); ding(); UI.toast('Time’s up'); if (UI.top() === 'ck') renderCook(); } }, 250);
   }
   function stopTimer() { if (CK.timer) clearInterval(CK.timer); CK.timer = null; }
   function ding() { try { var A = window.AudioContext || window.webkitAudioContext, a = new A(); [0, 0.35, 0.7].forEach(function (t) { var o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.25, a.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t + 0.3); o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.32); }); } catch (e) { } }
@@ -3493,21 +3493,21 @@ html[data-depth] .ml-card { box-shadow: none; }
     h += '<label class="lab">Good for</label><div class="ui-chips" id="ed-slots">' + SLOTS.map(function (s) { var on = (src.tags || ['d']).indexOf(s.id) >= 0; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-v="' + s.id + '">' + s.t + '</button>'; }).join('') + '</div>';
     if (src.src) h += '<div class="hint" style="margin-top:14px">From ' + esc(src.src) + '</div>';
     $('#ed-body').innerHTML = h; ED.src = src.src || ''; ED.pro = src.pro || 0; ED.carb = src.carb || 0; ED.fat = src.fat || 0;
-    $('#ed-ph').onclick = async function () { if (!host || typeof host.photo !== 'function') return; try { var p = await host.photo(); if (p && p.thumb) { ED.img = p.thumb; $('#ed-ph').innerHTML = '<img alt="" src="' + p.thumb + '">'; } } catch (e) { UI.toast('That photo didn\'t work'); } };
+    $('#ed-ph').onclick = async function () { if (!host || typeof host.photo !== 'function') return; try { var p = await host.photo(); if (p && p.thumb) { ED.img = p.thumb; $('#ed-ph').innerHTML = '<img alt="" src="' + p.thumb + '">'; } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } };
     $$('#ed-slots [data-v]').forEach(function (b) { b.onclick = function () { b.classList.toggle('on'); }; });
     var est = $('#ed-est'); if (est) est.onclick = estimate;
     $('#ed-save').onclick = saveEditor;
     UI.sheet('sh-ed');
   }
   async function estimate() {
-    var lines = $('#ed-i').value.trim(), sv = Math.max(1, +$('#ed-s').value || 1); if (!lines) { shake($('#ed-i')); UI.toast('Add the ingredients first'); return; }
+    var lines = $('#ed-i').value.trim(), sv = Math.max(1, +$('#ed-s').value || 1); if (!lines) { shake($('#ed-i')); UI.toast('Add at least one ingredient'); return; }
     var b = $('#ed-est'); b.disabled = true; b.innerHTML = 'Working it out…';
     try {
       var a = await host.food({ text: 'A whole recipe that serves ' + sv + ': ' + lines.split('\n').join(', ') });
       if (a && a.total && a.total.kcal) { $('#ed-k').value = Math.round(a.total.kcal / sv); ED.pro = Math.round((a.total.protein || 0) / sv); ED.carb = Math.round((a.total.carbs || 0) / sv); ED.fat = Math.round((a.total.fat || 0) / sv); ED.est = true; $('#ed-kh').textContent = 'Estimated by AI from the ingredients, so it can be wrong. Change it if you know better.'; }
       else if (a && a.no) $('#ed-kh').textContent = String(a.no);
-      else UI.toast(!a && await saidNo() ? 'Nothing was worked out. Tap to try again.' : 'Couldn\'t work it out this time');
-    } catch (e) { UI.toast('Couldn\'t work it out this time'); }
+      else UI.toast(!a && await saidNo() ? 'Nothing worked out. Tap to try again' : 'Couldn’t work it out. Try again in a moment');
+    } catch (e) { UI.toast('Couldn’t work it out. Try again in a moment'); }
     b.disabled = false; b.innerHTML = icon('bolt', 'sm') + ' Work it out';
   }
   function saveEditor() {
@@ -3517,7 +3517,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var tags = $$('#ed-slots .on').map(function (b) { return b.getAttribute('data-v'); });
     var kc = Math.max(0, Math.round(+$('#ed-k').value || 0));
     var data = { t: t.slice(0, 80), serves: Math.max(1, Math.min(24, +$('#ed-s').value || 1)), mins: Math.max(0, Math.min(1440, +$('#ed-m').value || 0)), ing: ing, steps: steps, tags: tags.length ? tags : ['d'], kcal: kc, pro: kc ? ED.pro : 0, carb: kc ? ED.carb : 0, fat: kc ? ED.fat : 0, est: kc ? ED.est : false, img: ED.img, src: ED.src };
-    if (ED.id) { var o = recipeOf(ED.id); if (o && !o.lib) Object.assign(o, data); save(); UI.close('sh-ed'); renderAll(); if (UI.top() === 'rp') renderRecipe(); UI.toast('Saved'); return; }
+    if (ED.id) { var o = recipeOf(ED.id); if (o && !o.lib) Object.assign(o, data); save(); UI.close('sh-ed'); renderAll(); if (UI.top() === 'rp') renderRecipe(); {} return; }
     var r = Object.assign({ id: uid(), at: Date.now(), alg: [], books: RC.book !== 'all' && RC.book !== 'fav' ? [RC.book] : [], fav: false, note: '' }, data);
     S.recipes.unshift(r); save(); UI.close('sh-ed'); if (UI.top() !== 'rc') { UI.show('rc'); } renderAll(); setTimeout(function () { openRecipe(r.id); }, 280);
   }
@@ -3527,7 +3527,7 @@ html[data-depth] .ml-card { box-shadow: none; }
       var x = $('#ps-x').value.trim(); if (x.length < 20) { shake($('#ps-x')); return; }
       $('#ps-body').innerHTML = '<div class="ml-busy"><i></i>Reading the recipe…</div>';
       var d = await readRecipe(x, null); UI.close('sh-paste');
-      setTimeout(function () { if (d && d.t) openEditor(null, d); else UI.toast(d && d.no || (d ? 'Couldn\'t find a recipe in that. Try typing it in.' : 'Nothing was read. Try again, or type it in.'), { ms: 5000 }); }, 300);
+      setTimeout(function () { if (d && d.t) openEditor(null, d); else UI.toast(d && d.no || (d ? 'Couldn’t find a recipe in that text. Try typing it in' : 'Couldn’t read that text. Try again, or type it in'), { ms: 5000 }); }, 300);
     };
     UI.sheet('sh-paste'); setTimeout(function () { var t = $('#ps-x'); if (t) t.focus(); }, 300);
   }
@@ -3536,7 +3536,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
     $('#ps-body').innerHTML = '<div class="ml-busy"><i></i>Reading the recipe…</div>'; $('#ps-go').onclick = null; UI.sheet('sh-paste');
     var d = await readRecipe('', p); UI.close('sh-paste');
-    setTimeout(function () { if (d && d.t) openEditor(null, d); else UI.toast(d && d.no || (d ? 'Couldn\'t find a recipe in that photo' : 'Nothing was read. Try again, or type it in.'), { ms: 5000 }); }, 300);
+    setTimeout(function () { if (d && d.t) openEditor(null, d); else UI.toast(d && d.no || (d ? 'Couldn’t find a recipe in that photo. Try another one' : 'Couldn’t read that photo. Try again, or type it in'), { ms: 5000 }); }, 300);
   }
   // One of the phone's own jobs (22 December 2026): what they pasted, or the photo they took, and nothing else. Gives the recipe;
   // {} when there is none in it; {no: a sentence} when it is not answered; null when nothing came back.
@@ -3579,7 +3579,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var add = function () { var v = inp.value.trim(); if (!v) return; var p = parseItem(v); addItem(p.n.charAt(0).toUpperCase() + p.n.slice(1), p.q, p.u, '', true); save(); renderGroceries(); setTimeout(function () { var i2 = $('#gr-in'); if (i2) i2.focus(); }, 30); };
     go.onclick = add; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
     var gp = $('#gr-plan'); if (gp) gp.onclick = function () { PL.from = from; shopWeek(); renderGroceries(); };
-    $$('#gr-body [data-fr]').forEach(function (b) { b.onclick = function () { var f = froms[+b.getAttribute('data-fr')], was = clone(S.shop); S.shop = S.shop.filter(function (x) { if (x.done || x.from.indexOf(f) < 0) return true; if (x.from.length === 1) return false; x.from = x.from.filter(function (y) { return y !== f; }); return true; }); save(); renderGroceries(); UI.toast(f + ' taken off the list', { undo: function () { S.shop = was; save(); renderGroceries(); } }); }; });
+    $$('#gr-body [data-fr]').forEach(function (b) { b.onclick = function () { var f = froms[+b.getAttribute('data-fr')], was = clone(S.shop); S.shop = S.shop.filter(function (x) { if (x.done || x.from.indexOf(f) < 0) return true; if (x.from.length === 1) return false; x.from = x.from.filter(function (y) { return y !== f; }); return true; }); save(); renderGroceries(); UI.toast(f + ' removed from your list', { undo: function () { S.shop = was; save(); renderGroceries(); } }); }; });
     var tp = $('#gr-toplan'); if (tp) tp.onclick = function () { tab('pl'); };
     var sd = $('#gr-sd'); if (sd) sd.onclick = function () { GR.showDone = !GR.showDone; renderGroceries(); };
     var cl = $('#gr-clear'); if (cl) cl.onclick = function () { var was = clone(S.shop); S.shop = S.shop.filter(function (x) { return !x.done; }); save(); renderGroceries(); UI.toast('Basket cleared', { undo: function () { S.shop = was; save(); renderGroceries(); } }); };
@@ -3592,7 +3592,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     };
     $$('#gr-body .ui-swipe').forEach(function (w) {
       var id = w.getAttribute('data-it');
-      UI.swipeRow(w, function () { var i = S.shop.findIndex(function (x) { return x.id === id; }), o = S.shop[i]; S.shop.splice(i, 1); save(); renderGroceries(); UI.toast('Removed', { undo: function () { S.shop.splice(i, 0, o); save(); renderGroceries(); } }); });
+      UI.swipeRow(w, function () { var i = S.shop.findIndex(function (x) { return x.id === id; }), o = S.shop[i]; S.shop.splice(i, 1); save(); renderGroceries(); UI.toast('Removed from your list', { undo: function () { S.shop.splice(i, 0, o); save(); renderGroceries(); } }); });
       w.querySelector('.ml-gi').onclick = function () { var it = S.shop.filter(function (x) { return x.id === id; })[0]; if (!it) return; it.done = !it.done; save(); var row = w.querySelector('.ml-gi'); row.classList.toggle('on', it.done); setTimeout(renderGroceries, 380); };
     });
   }
@@ -3618,7 +3618,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     $('#s-pu').onclick = function () { if (s.people < 12) { s.people++; save(); renderSet(); } };
     $$('#s-diet [data-v]').forEach(function (b) { b.onclick = function () { s.diet = b.getAttribute('data-v'); save(); renderSet(); }; });
     $$('#s-avoid [data-v]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v'), i = s.avoid.indexOf(v); if (i >= 0) s.avoid.splice(i, 1); else s.avoid.push(v); save(); b.classList.toggle('on', i < 0); }; });
-    $$('#set-body [data-slot]').forEach(function (b) { var k = b.getAttribute('data-slot'); UI.sw(b, !!s.slots[k]); b.onclick = function () { var on = !s.slots[k]; if (!on && shownSlots().length === 1) { UI.toast('Keep at least one meal'); return; } s.slots[k] = on; UI.sw(b, on); save(); }; });
+    $$('#set-body [data-slot]').forEach(function (b) { var k = b.getAttribute('data-slot'); UI.sw(b, !!s.slots[k]); b.onclick = function () { var on = !s.slots[k]; if (!on && shownSlots().length === 1) { UI.toast('Select at least one meal'); return; } s.slots[k] = on; UI.sw(b, on); save(); }; });
     var kc = $('#s-kc'); UI.sw(kc, s.kcal); kc.onclick = function () { s.kcal = !s.kcal; UI.sw(kc, s.kcal); save(); };
     $$('#s-wk [data-v]').forEach(function (b) { b.onclick = function () { s.week = +b.getAttribute('data-v'); PL.from = null; save(); renderSet(); }; });
     $('#s-copy').onclick = function () { var from = weekStart(today()), out = []; for (var i = 0; i < 7; i++) { var d = addDays(from, i), its = dayItems(d); if (!its.length) continue; out.push(dayName(d) + ', ' + dateTxt(d) + '\n' + SLOTS.map(function (x) { return its.filter(function (m) { return m.slot === x.id; }).map(function (m) { var r = recipeOf(m.r); return '- ' + x.t + ': ' + (r ? r.t : m.t); }).join('\n'); }).filter(Boolean).join('\n')); } showText('This week', out.join('\n\n') || 'Nothing planned this week yet.'); };
@@ -3638,7 +3638,7 @@ html[data-depth] .ml-card { box-shadow: none; }
         n++;
       });
     });
-    if (n) setTimeout(function () { UI.toast(plural(n, 'recipe') + ' brought in'); }, 600);
+    if (n) setTimeout(function () { UI.toast(plural(n, 'recipe') + ' added'); }, 600);
   }
 
   /* ---------- example week, only for a preview ---------- */

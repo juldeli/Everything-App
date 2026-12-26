@@ -829,9 +829,9 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     if ($('#g-voice').style.opacity !== vo) { $('#g-voice').innerHTML = icon('speaker'); $('#g-voice').style.opacity = vo; }
   }
   $('#g-play').onclick = function () { if (!G) return; if (G.hold) { letGo(); return; } if (G.pauseAt) { G.paused += Date.now() - G.pauseAt; G.pauseAt = 0; speak('Carry on'); } else { G.pauseAt = Date.now(); speak('Paused'); } tick(); };
-  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('Nothing to skip on a free run'); return; } if (G.hold) letGo(); var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
+  $('#g-skip').onclick = function () { if (!G || G.free) { UI.toast('A free run has no steps to skip'); return; } if (G.hold) letGo(); var t = elapsed(), w = where(t); if (!w) return; G.start -= w.left * 1000; tick(); };
   $('#g-voice').onclick = function () { S.voice = !S.voice; save(); tick(); UI.toast(S.voice ? 'Voice coach on' : 'Voice coach off'); };
-  $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 3) { stopGuided(); UI.pop(); UI.toast('Run stopped before it began'); return; } finishGuided(false); };
+  $('#g-end').onclick = function () { if (!G) return; if (elapsed() < 3) { stopGuided(); UI.pop(); UI.toast('Run was too short to save'); return; } finishGuided(false); };
   $('#g-min').onclick = $('#g-end').onclick;
   function stopGuided() { UI.awake(false); clearInterval(tickT); trackStop(); G = null; try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
   function finishGuided(all) {
@@ -849,7 +849,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     $('#sv-art').innerHTML = done ? trophy() : '';
     $('#sv-big').textContent = r ? clock(r.s) : SV.secs ? clock(SV.secs) : '';
     $('#sv-big').hidden = !(r || SV.secs); $('#sv-cap').hidden = !(SV.plan || SV.partOf || r || SV.beyond);
-    $('#sv-cap').textContent = r ? dayName(r.t) : SV.beyond ? SV.beyond.title + ' run. Nicely done.' : SV.plan ? 'Week ' + (SV.plan.w + 1) + ', run ' + (SV.plan.r + 1) + (done ? ' done. ' + cheer(SV.plan) : '') : SV.partOf ? 'Ended early. It counts as a run, and the plan run waits for next time.' : '';
+    $('#sv-cap').textContent = r ? dayName(r.t) : SV.beyond ? SV.beyond.title + ' run completed' : SV.plan ? 'Week ' + (SV.plan.w + 1) + ', run ' + (SV.plan.r + 1) + (done ? ' done. ' + cheer(SV.plan) : '') : SV.partOf ? 'Ended early. It counts as a run, and the plan run waits for next time.' : '';
     $('#sv-when-w').hidden = !!(SV.guided); $('#sv-when').value = local(r ? r.t : Date.now());
     $('#sv-time-w').hidden = !!SV.guided && !r; var s = r ? r.s : SV.secs || 0;
     $('#sv-min').value = s ? Math.floor(s / 60) : ''; $('#sv-sec').value = s ? s % 60 : '';
@@ -864,14 +864,14 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     UI.sheet('sh-save');
   }
   var feel = '';
-  function cheer(n) { var last = n.r === 2, wk = n.w + 1, p = S.plan && PLANS[S.plan.id], all = p && weeksOf(S.plan.id).length; return last && wk === all ? 'The whole plan. Brilliant.' : last ? 'That is week ' + wk + ' finished.' : 'Keep it going.'; }
+  function cheer(n) { var last = n.r === 2, wk = n.w + 1, p = S.plan && PLANS[S.plan.id], all = p && weeksOf(S.plan.id).length; return last && wk === all ? 'You completed the whole plan.' : last ? 'You completed week ' + wk + '.' : ''; }
   function secsIn() { return SV && SV.guided && !SV.edit ? SV.secs : (parseInt($('#sv-min').value, 10) || 0) * 60 + Math.min(59, parseInt($('#sv-sec').value, 10) || 0); }
   function kmIn() { var v = parseFloat(String($('#sv-dist').value).replace(',', '.')); return v > 0 ? (S.unit === 'mi' ? v * KM : v) : 0; }
   function showPace() { var s = secsIn(), k = kmIn(); $('#sv-pace').textContent = s && k ? 'Pace ' + pace(s, k) : ''; }
   ['#sv-min', '#sv-sec', '#sv-dist'].forEach(function (q) { $(q).addEventListener('input', showPace); });
   $('#sv-cancel').onclick = function () {
     UI.close('sh-save');
-    if (SV && SV.guided && !SV.edit) UI.toast('Run not saved', { ms: 5000, undo: function () { setTimeout(function () { openSave(SV); }, 150); } });
+    if (SV && SV.guided && !SV.edit) UI.toast('Run deleted', { ms: 5000, undo: function () { setTimeout(function () { openSave(SV); }, 150); } });
   };
   $('#sv-save').onclick = function () {
     var s = secsIn(); if (!s) { UI.need('#sv-min', 'How long did you run for?'); return; }
@@ -885,7 +885,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     if (!SV.edit) S.runs.push(run);
     save(); UI.close('sh-save'); renderAll();
     var msg = SV.edit ? '' : afterRun(run, recBefore, goalBefore, shoeBefore);
-    UI.toast(msg || (SV.edit ? 'Saved' : SV.plan && !SV.manual ? 'Run saved. ' + cheer(SV.plan) : 'Run saved'), msg ? { ms: 7000 } : undefined);
+    UI.toast(msg || (SV.edit ? 'Run updated' : 'Run saved'), msg ? { ms: 7000 } : undefined);
   };
   $('#sv-del').onclick = function () { var r = SV.edit; UI.close('sh-save'); remove(r); };
   function remove(r) {
@@ -1032,7 +1032,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
         (SH.x ? (S.shoe === SH.x.id ? '<p style="margin:18px 0 0;font:500 15px/20px var(--ui-font);color:var(--ink2)">Your usual pair: new runs use them.</p>' : SH.x.off ? '' : '<button class="ui-btn gray block" type="button" id="sh-usual" style="margin-top:16px">Make these my usual pair</button>') + '<button class="ui-btn gray block" type="button" id="sh-off" style="margin-top:10px">' + (SH.x.off ? 'Bring them back' : 'Retire them') + '</button><button class="ui-btn gray block" type="button" id="sh-del" style="margin-top:10px;color:var(--bad)">Delete</button>' : '') + '<div style="height:16px"></div>';
       var keep = function () { SH.name = $('#sh-name').value; var st = parseFloat(String($('#sh-start').value).replace(',', '.')); SH.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0; };
       $$('#sh-cols [data-c]').forEach(function (b) { b.onclick = function () { keep(); SH.c = b.getAttribute('data-c'); paint(); }; });
-      var us = $('#sh-usual'); if (us) us.onclick = function () { S.shoe = SH.x.id; save(); keep(); paint(); renderShoes(); UI.toast(SH.x.name + ' are your usual pair'); };
+      var us = $('#sh-usual'); if (us) us.onclick = function () { S.shoe = SH.x.id; save(); keep(); paint(); renderShoes(); UI.toast(SH.x.name + ' set as your usual pair'); };
       var of = $('#sh-off'); if (of) of.onclick = function () { SH.x.off = !SH.x.off; if (SH.x.off && S.shoe === SH.x.id) S.shoe = ''; save(); UI.close('sh-shoe'); renderShoes(); UI.toast(SH.x.off ? SH.x.name + ' retired' : SH.x.name + ' back in use'); };
       var dl = $('#sh-del'); if (dl) dl.onclick = function () { var x = SH.x, i = S.shoes.indexOf(x), used = S.runs.filter(function (r) { return r.shoe === x.id; }); S.shoes.splice(i, 1); used.forEach(function (r) { delete r.shoe; }); save(); UI.close('sh-shoe'); renderShoes(); UI.toast(x.name + ' deleted', { undo: function () { S.shoes.splice(i, 0, x); used.forEach(function (r) { r.shoe = x.id; }); save(); renderShoes(); } }); };
     };
@@ -1043,7 +1043,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     if (!name) { UI.need('#sh-name', 'Give them a name'); return; }
     var x = SH.x || { id: uid(), at: Date.now() }; x.name = name.slice(0, 30); x.c = SH.c; x.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0;
     if (!SH.x) { S.shoes.push(x); if (!S.shoe) S.shoe = x.id; }
-    save(); UI.close('sh-shoe'); renderShoes(); UI.toast(SH.x ? 'Saved' : x.name + ' added');
+    save(); UI.close('sh-shoe'); renderShoes(); { if (!SH.x) UI.toast(x.name + ' added'); }
   };
   $('#g-shoe-add').onclick = function () { openShoe(null); };
   var PICK = '';
@@ -1059,10 +1059,10 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function afterRun(run, before, goalBefore, shoeBefore) {
     var now = recs(), beat = RECS.filter(function (x) { return now[x[0]] && now[x[0]].r === run && before[x[0]] && now[x[0]].t < before[x[0]].t - 0.5; }),
       first = RECS.filter(function (x) { return x[2] >= 5 && now[x[0]] && now[x[0]].r === run && !before[x[0]]; });
-    if (first.length) { var f = first[first.length - 1]; return 'Your first ' + (f[0] === '21K' ? 'half marathon' : f[0]) + '. Brilliant.'; }
-    if (beat.length) { var b = beat[beat.length - 1]; return 'New record: ' + b[1].toLowerCase() + ', ' + clock(Math.round(now[b[0]].t)); }
-    var g = goalNow(); if (UI.on('goal') && g && g.done && goalBefore && !goalBefore.done) return 'Goal reached for ' + new Date().toLocaleDateString('en-GB', { month: 'long' }) + '. Brilliant.';
-    if (UI.on('shoes') && run.shoe) { var x = shoeOf(run.shoe), k = shoeKm(x), mark = [100, 300, 500, 650].filter(function (m) { return shoeBefore < m && k >= m; }).pop(); if (mark) return x.name + ' have done ' + mark + ' km' + (mark === 650 ? '. Most pairs are worn by now' : '. Nice');
+    if (first.length) { var f = first[first.length - 1]; return 'You ran your first ' + (f[0] === '21K' ? 'half marathon' : f[0]); }
+    if (beat.length) { var b = beat[beat.length - 1]; return 'You set a personal record: ' + b[1].charAt(0).toLowerCase() + b[1].slice(1) + ', ' + clock(Math.round(now[b[0]].t)); }
+    var g = goalNow(); if (UI.on('goal') && g && g.done && goalBefore && !goalBefore.done) return 'You reached your goal for ' + new Date().toLocaleDateString('en-GB', { month: 'long' });
+    if (UI.on('shoes') && run.shoe) { var x = shoeOf(run.shoe), k = shoeKm(x), mark = [100, 300, 500, 650].filter(function (m) { return shoeBefore < m && k >= m; }).pop(); if (mark) return x.name + ' have done ' + mark + ' km' + (mark === 650 ? '. Check them for wear' : '');
     }
     return '';
   }
@@ -1086,19 +1086,19 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     $('#pp-t').textContent = 'Pick a plan'; $('#pp-go').textContent = 'Close';
     $('#pp-body').innerHTML = '<div class="rn-plans" style="margin:6px 0 0">' + planCards() + '</div><button class="ui-btn gray block" type="button" id="pp-none" style="margin-top:14px">No plan, just log my runs</button><div style="height:18px"></div>';
     $$('#pp-body [data-plan]').forEach(function (b) { b.classList.toggle('on', !!S.plan && b.getAttribute('data-plan') === S.plan.id); b.onclick = function () { UI.close('sh-plan'); setTimeout(function () { openPlan(b.getAttribute('data-plan')); }, 220); }; });
-    $('#pp-none').onclick = function () { var was = S.plan; S.plan = null; S.noplan = true; save(); UI.close('sh-plan'); renderSet(); renderHome(); if (was) UI.toast('Plan put away', { ms: 6000, undo: function () { S.plan = was; S.noplan = false; save(); renderSet(); renderHome(); } }); };
+    $('#pp-none').onclick = function () { var was = S.plan; S.plan = null; S.noplan = true; save(); UI.close('sh-plan'); renderSet(); renderHome(); if (was) UI.toast('Plan removed', { ms: 6000, undo: function () { S.plan = was; S.noplan = false; save(); renderSet(); renderHome(); } }); };
     picking = null;
     UI.sheet('sh-plan');
   };
   $('#s-week').onclick = function () {
     var n = nextRun(); if (!n || !n.w) return; var was = JSON.parse(JSON.stringify(S.plan.done)), w = n.w - 1;
     for (var r = 0; r < 3; r++) { delete S.plan.done[w + '-' + r]; delete S.plan.done[n.w + '-' + r]; }
-    save(); renderSet(); UI.toast('Back to week ' + n.w, { ms: 6000, undo: function () { S.plan.done = was; save(); renderSet(); } });
+    save(); renderSet(); UI.toast('Moved to week ' + n.w, { ms: 6000, undo: function () { S.plan.done = was; save(); renderSet(); } });
   };
   $('#s-copy').onclick = function () {
     var rows = [['Date', 'Minutes', 'Distance (km)', 'Pace (min/km)', 'Plan', 'Felt', 'Note']].concat(S.runs.slice().sort(function (a, b) { return a.t - b.t; }).map(function (r) { return [local(r.t).replace('T', ' '), (r.s / 60).toFixed(1), r.km ? r.km.toFixed(2) : '', r.km ? clock(r.s / r.km) : '', r.plan ? PLANS[r.plan].name + ' w' + (r.w + 1) + 'r' + (r.r + 1) : '', r.feel || '', r.note || '']; }));
     var text = rows.map(function (r) { return r.join('\t'); }).join('\n');
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied ' + S.runs.length + ' runs'); }, function () { UI.toast('Could not copy here'); });
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast(S.runs.length + (S.runs.length === 1 ? ' run' : ' runs') + ' copied'); }, function () { UI.toast('Couldn’t copy'); });
   };
   $('#s-wipe').onclick = function () {
     var old = JSON.parse(JSON.stringify(S)); S.runs = []; S.plan = null; S.noplan = false; save(); renderAll();

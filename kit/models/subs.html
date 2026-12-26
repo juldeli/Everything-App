@@ -501,7 +501,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     if ($('#s-cancel')) $('#s-cancel').onclick = function () { cancelSub(s); };
     $$('#s-useg [data-u]').forEach(function (b) { var u = +b.getAttribute('data-u'); b.classList.toggle('on', s.use === u); b.onclick = function () { s.use = s.use === u ? 0 : u; save(); renderSub(); if (VIEW === 'spend') renderHome(); }; });
     if ($('#s-how')) $('#s-how').onclick = function () { openHow(s); };
-    if ($('#s-again')) $('#s-again').onclick = function () { var was = s.off; s.off = null; if (s.next < today()) s.next = today(); save(); renderSub(); renderHome(); UI.toast(s.name + ' is back on your list', { undo: function () { s.off = was; save(); renderSub(); renderHome(); } }); };
+    if ($('#s-again')) $('#s-again').onclick = function () { var was = s.off; s.off = null; if (s.next < today()) s.next = today(); save(); renderSub(); renderHome(); UI.toast(s.name + ' moved back to your list', { undo: function () { s.off = was; save(); renderSub(); renderHome(); } }); };
     $('#s-del').onclick = function () { var i = S.subs.indexOf(s); if (i < 0) return; S.subs.splice(i, 1); save(); UI.pop(); renderHome(); UI.toast(s.name + ' deleted', { undo: function () { S.subs.splice(i, 0, s); save(); renderHome(); } }); };
   }
   function cancelSub(s) { s.off = today(); save(); renderSub(); renderHome(); UI.toast('Saving ' + money(perMonth(s) * 12, true) + ' a year', { undo: function () { s.off = null; save(); renderSub(); renderHome(); } }); }
@@ -607,7 +607,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     o.next = next; o.day = parse(next).getDate(); o.start = ED ? ($('#a-start').value || null) : ($('#a-start').value || (next <= today() ? next : null)); o.card = $('#a-card').value.trim().slice(0, 40); o.note = $('#a-note').value.trim().slice(0, 160); o.via = F.via || '';
     if (!ED) S.subs.push(o);
     save(); UI.close('sh-add'); renderHome(); if (ED) renderSub();
-    UI.toast(ED ? 'Saved' : name + ' added · ' + money(perMonth(o) * 12, true) + ' a year');
+    { if (!ED) UI.toast(name + ' added: ' + money(perMonth(o) * 12, true) + ' a year'); }
   };
 
   /* ---------- settings ---------- */
@@ -621,7 +621,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   $('#st-copy').onclick = function () {
     var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var rows = ['Name,Price,How often,Next payment,Category,Paid with,Status,Note'].concat(S.subs.map(function (s) { return [s.name, (+s.price).toFixed(2), oftenText(s), nextOf(s), catOf(s.cat).t, s.card || '', s.off ? 'Cancelled ' + s.off : onTrial(s) ? 'Free trial until ' + s.tend : 'Active', s.note || ''].map(q).join(','); }));
-    try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast('Copied ' + S.subs.length + ' subscriptions'); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
+    try { navigator.clipboard.writeText(rows.join('\n')).then(function () { UI.toast(S.subs.length + (S.subs.length === 1 ? ' subscription' : ' subscriptions') + ' copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#st-wipe').onclick = function () { var was = S.subs.slice(); S.subs = []; save(); renderHome(); UI.toast('Everything deleted', { undo: function () { S.subs = was; save(); renderHome(); } }); };
 
@@ -650,9 +650,9 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   $('#st-import').onclick = async function () {
     var r = null; try { r = await host.importRows({ what: 'your subscriptions', from: 'From a spreadsheet, or a file saved from another app: one subscription on each row, with its name and price, and how often and the next payment if you have them. Choose the file here, or paste the rows.', fields: FIELDS }); } catch (e) { r = null; }
     if (!r || !Array.isArray(r.rows)) return;
-    var n = addRows(r.rows); save(); renderHome(); UI.toast(n ? n + (n === 1 ? ' subscription' : ' subscriptions') + ' brought in' : 'Nothing new to bring in');
+    var n = addRows(r.rows); save(); renderHome(); UI.toast(n ? n + (n === 1 ? ' subscription' : ' subscriptions') + ' added' : 'Nothing new to add');
   };
-  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) setTimeout(function () { UI.toast(n + (n === 1 ? ' subscription' : ' subscriptions') + ' brought in'); }, 600); }
+  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) setTimeout(function () { UI.toast(n + (n === 1 ? ' subscription' : ' subscriptions') + ' added'); }, 600); }
 
   /* ---------- example subscriptions, only for a preview ---------- */
   function demo() {

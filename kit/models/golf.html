@@ -1093,7 +1093,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $('#rd-body').innerHTML = html;
     fitRound();
     $$('[data-eh]', $('#rd-body')).forEach(function (b) { b.onclick = function () { openPlay(r, +b.getAttribute('data-eh')); }; });
-    $('#rd-copy').onclick = function () { var text = roundText(r); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Could not copy here'); }); };
+    $('#rd-copy').onclick = function () { var text = roundText(r); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
     var go = $('#rd-go'); if (go) go.onclick = function () { if (P.rid === r.id && UI.top() === 'rd') { UI.pop(); renderPlay(); } else openPlay(r); };
     $('#rd-del').onclick = function () {
       var i = S.rounds.indexOf(r); if (i < 0) return;
@@ -1370,7 +1370,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $('#meas-body').innerHTML = html;
     var mk = $('#m-mark'); if (mk) mk.onclick = function () { M.o = M.cur; renderMeas(); };
     $$('[data-mc]', $('#meas-body')).forEach(function (b) { b.onclick = function () { M.club = M.club === b.getAttribute('data-mc') ? null : b.getAttribute('data-mc'); renderMeas(); }; });
-    var sv = $('#m-save'); if (sv) sv.onclick = function () { var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); save(); UI.toast(dist(yd) + (M.club ? ' with your ' + clubOf(M.club)[1].toLowerCase() : '') + ' kept'); M.o = null; renderMeas(); };
+    var sv = $('#m-save'); if (sv) sv.onclick = function () { var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); save(); UI.toast('Shot saved: ' + dist(yd) + (M.club ? ', ' + clubOf(M.club)[1].toLowerCase() : '')); M.o = null; renderMeas(); };
     var ag = $('#m-again'); if (ag) ag.onclick = function () { M.o = null; renderMeas(); };
   }
   new MutationObserver(function () { if ($('#sh-meas').hidden && M) { M = null; try { host.location.stop(); } catch (e) { /* fine */ } } }).observe($('#sh-meas'), { attributes: true, attributeFilter: ['hidden'] });
@@ -1449,7 +1449,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       '<button class="ui-btn block" type="button" id="dr-save">Save this session</button>' +
       (mine.length ? '<div class="gf-lab">Your sessions' + (best >= 0 ? ', best ' + best + ' of ' + d.of : '') + '</div><div class="gf-dhist">' + mine.slice(0, 10).reverse().map(function (x) { return '<span title="' + x.n + '"><i style="height:' + Math.max(6, Math.round(x.n / d.of * 100)) + '%"></i><small>' + x.n + '</small></span>'; }).join('') + '</div>' : '') + '<div style="height:10px"></div>';
     $$('[data-dn]', $('#dr-body')).forEach(function (b) { b.onclick = function () { DR.n = Math.max(0, Math.min(d.of, DR.n + +b.getAttribute('data-dn'))); renderDrill(); }; });
-    $('#dr-save').onclick = function () { S.prac.unshift({ id: uid(), d: d.id, n: DR.n, of: d.of, at: Date.now() }); S.prac = S.prac.slice(0, 300); save(); UI.close('sh-drill'); renderStats(); UI.toast(DR.n + ' of ' + d.of + ' saved' + (best >= 0 && DR.n > best ? '. Your best yet' : '')); };
+    $('#dr-save').onclick = function () { S.prac.unshift({ id: uid(), d: d.id, n: DR.n, of: d.of, at: Date.now() }); S.prac = S.prac.slice(0, 300); save(); UI.close('sh-drill'); renderStats(); UI.toast((best >= 0 && DR.n > best ? 'You set a personal record: ' : 'Drill saved: ') + DR.n + ' of ' + d.of); };
   }
   function openDrills() {
     $('#dl-body').innerHTML = ['putt', 'short', 'app', 'tee'].map(function (a) { return '<div class="gf-lab">' + AREAS[a] + '</div><div class="gf-dlist" style="margin:0">' + DRILLS.filter(function (d) { return d.area === a; }).map(function (d) { var mine = S.prac.filter(function (x) { return x.d === d.id; }); return '<button type="button" class="gf-dr2" data-drill="' + d.id + '" style="width:100%;text-align:left;color:var(--ink)"><span>' + esc(d.name) + '<small>' + (mine.length ? mine.length + ' session' + (mine.length === 1 ? '' : 's') + ', last ' + mine[0].n + '/' + d.of : 'Out of ' + d.of) + '</small></span><span></span><b>' + icon('forward') + '</b></button>'; }).join('') + '</div>'; }).join('') + '<div style="height:14px"></div>';
@@ -1588,7 +1588,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     UI.sw($('#cl-on'), CL.on);
     $('#cl-on').onclick = function () { CL.on = !CL.on; UI.sw($('#cl-on'), CL.on); };
     $('#cl-yd').oninput = function () { var v = num(this.value); CL.yd = v == null || v <= 0 ? null : Math.round(S.set.units === 'm' ? v / 0.9144 : v); };
-    $$('[data-shot]', $('#cl-body')).forEach(function (x) { x.onclick = function () { var at = +x.getAttribute('data-shot'), i = S.shots.findIndex(function (q) { return q.at === at && q.club === b.id; }); if (i < 0) return; var was = S.shots.splice(i, 1)[0]; save(); renderClub(); UI.toast('Shot removed', { undo: function () { S.shots.splice(i, 0, was); save(); renderClub(); renderBag(); } }); }; });
+    $$('[data-shot]', $('#cl-body')).forEach(function (x) { x.onclick = function () { var at = +x.getAttribute('data-shot'), i = S.shots.findIndex(function (q) { return q.at === at && q.club === b.id; }); if (i < 0) return; var was = S.shots.splice(i, 1)[0]; save(); renderClub(); UI.toast('Shot deleted', { undo: function () { S.shots.splice(i, 0, was); save(); renderClub(); renderBag(); } }); }; });
     $('#cl-save').onclick = function () { b.on = CL.on; b.yd = CL.yd; save(); UI.close('sh-club'); renderBag(); if (!$('#st').hidden) renderStats(); };
   }
 
@@ -1681,7 +1681,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var then = CE.then, data = { id: CE.id || uid(), name: CE.name.trim(), place: (CE.place || '').trim(), n: CE.n, holes: CE.holes.map(function (H) { return { par: H.par, si: H.si || null, yd: H.yd || null }; }), tees: CE.tees };
     var old = cById(data.id); if (old) { data.last = old.last; data.lastTee = old.lastTee; S.courses[S.courses.indexOf(old)] = data; } else { data.last = Date.now(); S.courses.push(data); }
     save(); UI.pop(); renderAll(); if (CS === data.id) renderCourse();
-    UI.toast(old ? 'Course saved' : data.name + ' added');
+    UI.toast(old ? 'Course updated' : data.name + ' added');
     if (then === 'start') setTimeout(function () { openStart(data.id); }, 320);
   };
 
@@ -1760,7 +1760,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     doneRounds().sort(byDateAsc).forEach(function (r) { r.players.forEach(function (p) { r.holes.forEach(function (H, h) { var v = (r.sc[p.id] || [])[h]; lines.push([r.date, r.cname, r.tee ? r.tee.name : '', r.holes.length, r.fmt === 'stab' ? 'Stableford' : 'Stroke play', nameOf(p), H.no, H.par, H.si || '', v == null ? '' : v === 0 ? 'picked up' : v, p.me && r.pt[h] != null ? r.pt[h] : '', p.me && r.fw[h] ? r.fw[h] : '', p.me && r.sd[h] ? 'yes' : '', p.me ? (r.pn[h] || 0) : ''].join('\t')); }); }); });
     $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
   };
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () {
     var keep = JSON.stringify(S);
     S.courses = []; S.rounds = []; S.shots = []; S.mates = []; S.mateIdx = {}; S.cur = null; S.set.idx = null; S.prac = []; S.bag = CLUBS.map(function (c) { return { id: c[0], on: c[0] !== '4i', yd: null }; }); save();

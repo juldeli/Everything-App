@@ -749,7 +749,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     var list = (S.naps[NP.k] || []).slice(), item = { t: d.getTime(), mins: NP.mins };
     if (NP.idx >= 0) list[NP.idx] = item; else list.push(item);
     S.naps[NP.k] = list; save(); UI.close('sh-nap'); renderAll();
-    UI.toast(NP.idx >= 0 ? 'Nap updated' : 'Nap saved' + (S.set.naps ? '. It counts in your day.' : ''));
+    UI.toast(NP.idx >= 0 ? 'Nap updated' : 'Nap saved');
   }
 
   /* ---------- for you: what your own nights say. A pattern in the log, said as one: never what caused it ---------- */
@@ -931,11 +931,11 @@ html.ui-still .sl-snd.on svg { animation: none; }
   $('#lg-save').onclick = function () { saveLog(); };
   function saveLog() {
     var ib = LG.wake - LG.bed;
-    if (!(ib > 30 * M && ib < 20 * H)) { UI.toast('Check the times first'); return; }
-    if (LG.wake > Date.now() + 5 * M) { UI.toast('That wake-up time hasn\'t happened yet'); return; }
+    if (!(ib > 30 * M && ib < 20 * H)) { UI.toast('Time in bed must be between 30 minutes and 20 hours'); return; }
+    if (LG.wake > Date.now() + 5 * M) { UI.toast('Wake-up time must be in the past'); return; }
     var k = LG.k, n = { bed: LG.bed, wake: LG.wake, lat: LG.lat, awake: LG.awake, feel: LG.feel || 0, notes: LG.notes.slice(), text: (LG.text || '').trim() };
     var was = !!S.nights[k]; S.nights[k] = n; save(); UI.close('sh-log'); V.k = k === today() ? null : k; renderAll();
-    UI.toast(was ? 'Night updated' : 'Saved. ' + hm(asleep(n)) + ' asleep.');
+    UI.toast(was ? 'Night updated' : 'Night saved: ' + hm(asleep(n)) + ' asleep');
   }
 
   /* ---------- Trends ---------- */
@@ -1100,8 +1100,8 @@ html.ui-still .sl-snd.on svg { animation: none; }
   }
   function addSound(id) {
     if (SN.play[id]) return;
-    if (Object.keys(SN.play).length >= 4) { UI.toast('Up to four at once. Take one out first.'); return; }
-    var ctx = audio(); if (!ctx) { UI.toast('Sound can\'t play on this phone'); return; }
+    if (Object.keys(SN.play).length >= 4) { UI.toast('Can’t play more than 4 sounds. Remove one first'); return; }
+    var ctx = audio(); if (!ctx) { UI.toast('Couldn’t play sound on this phone'); return; }
     if (!Object.keys(SN.play).length) SN.end = Date.now() + S.snd.mins * 6e4;
     var s = buildSound(ctx, id); s.vol.connect(SN.bus); s.vol.gain.setTargetAtTime(volOf(id), ctx.currentTime, 1.1); SN.play[id] = s;
     clearInterval(SN.tick); SN.tick = setInterval(soundTick, 1000);
@@ -1311,7 +1311,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     $('#ak-no').onclick = function () { UI.close('sh-ask'); };
     UI.sheet('sh-ask');
   }
-  $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet.' : 'Select the text and copy it'); };
+  $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied. Paste it into a spreadsheet' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- nights brought in (a spreadsheet) ---------- */
   function bringIn() {
@@ -1327,7 +1327,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
         var k = ymd(new Date(wake)); if (!S.nights[k]) { S.nights[k] = { bed: bed, wake: wake, lat: null, awake: null, feel: 0, notes: [], text: String(pick(/note|comment/i) || '').slice(0, 1000) }; n++; }
       });
     });
-    if (n) { save(); setTimeout(function () { UI.toast(plural(n, 'night') + ' brought in'); }, 600); }
+    if (n) { save(); setTimeout(function () { UI.toast(plural(n, 'night') + ' added'); }, 600); }
   }
 
   /* ---------- Sources: the pages the health facts here come from, each opened by our own page (host.open) ---------- */

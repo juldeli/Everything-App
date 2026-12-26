@@ -1323,7 +1323,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2277,7 +2277,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3005,7 +3005,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     return '<div class="rv-sec" id="t-ready"><div class="rv-sh"><h2>' + (g === 0 ? 'Ready for today?' : 'Ready for tomorrow?') + '</h2><span>' + got.length + ' of ' + L.length + '</span></div><div class="rv-chk" data-rp="' + soon.p.id + '">' + L.map(function (t, i) { var o = got.indexOf(i) >= 0; return '<button type="button" data-rd="' + i + '"' + (o ? ' class="on"' : '') + ' aria-pressed="' + o + '"><span class="rv-tick' + (o ? ' on' : '') + '">' + icon('check') + '</span><span>' + esc(t) + '</span></button>'; }).join('') + '</div><p class="rv-quiet" style="font-size:14px;margin-top:10px">' + esc(soon.s.name) + ' ' + esc(soon.p.label || 'paper') + (soon.p.time ? ', ' + (soon.p.time < '12' ? 'in the morning' : 'in the afternoon') : '') + (soon.p.room ? ', ' + esc(soon.p.room) : '') + '. Get there early, and eat something first.</p></div>';
   }
   function bindReady() {
-    $$('#t-ready [data-rd]').forEach(function (b) { b.onclick = function () { var box = b.parentNode, pid = box.getAttribute('data-rp'), i = +b.getAttribute('data-rd'), a = S.ready[pid] = S.ready[pid] || [], j = a.indexOf(i), o = j < 0; if (o) a.push(i); else a.splice(j, 1); save(); b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); b.querySelector('.rv-tick').classList.toggle('on', o); var sp = $('#t-ready .rv-sh span'); if (sp) sp.textContent = a.length + ' of ' + box.children.length; if (o && a.length === box.children.length) UI.toast('All set. Good luck'); }; });
+    $$('#t-ready [data-rd]').forEach(function (b) { b.onclick = function () { var box = b.parentNode, pid = box.getAttribute('data-rp'), i = +b.getAttribute('data-rd'), a = S.ready[pid] = S.ready[pid] || [], j = a.indexOf(i), o = j < 0; if (o) a.push(i); else a.splice(j, 1); save(); b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); b.querySelector('.rv-tick').classList.toggle('on', o); var sp = $('#t-ready .rv-sh span'); if (sp) sp.textContent = a.length + ' of ' + box.children.length; if (o && a.length === box.children.length) UI.toast('Timetable created'); }; });
   }
   var byDue = function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; };
   var hwOf = function (id) { return S.hw.filter(function (w) { return w.id === id; })[0]; };
@@ -3015,7 +3015,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
   function bindHw(scope, sid) {
     $$(scope + ' [data-hwadd]').forEach(function (b) { b.onclick = function () { openHw(null, sid || ''); }; });
     $$(scope + ' [data-hw]').forEach(function (b) { b.onclick = function () { openHw(b.getAttribute('data-hw')); }; });
-    $$(scope + ' [data-hwt]').forEach(function (b) { b.onclick = function () { var w = hwOf(b.getAttribute('data-hwt')); if (!w) return; w.done = !w.done; w.at = w.done ? Date.now() : 0; save(); b.classList.toggle('on', w.done); var row = b.parentNode; row.classList.toggle('done', w.done); setTimeout(renderAll, w.done ? 420 : 0); if (w.done) UI.toast('Homework done', { undo: function () { w.done = false; w.at = 0; save(); renderAll(); } }); }; });
+    $$(scope + ' [data-hwt]').forEach(function (b) { b.onclick = function () { var w = hwOf(b.getAttribute('data-hwt')); if (!w) return; w.done = !w.done; w.at = w.done ? Date.now() : 0; save(); b.classList.toggle('on', w.done); var row = b.parentNode; row.classList.toggle('done', w.done); setTimeout(renderAll, w.done ? 420 : 0); if (w.done) UI.toast('Homework completed', { undo: function () { w.done = false; w.at = 0; save(); renderAll(); } }); }; });
   }
   var HW = null;
   function openHw(id, sid) {
@@ -3041,7 +3041,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     if (!t) { UI.need('#hw-t', 'What is it?'); return; }
     if (!HW.due) { UI.need('#hw-date', 'When is it due?'); return; }
     if (HW.w) { HW.w.t = t.slice(0, 80); HW.w.sub = HW.sub; HW.w.due = HW.due; } else S.hw.push({ id: uid(), t: t.slice(0, 80), sub: HW.sub, due: HW.due, done: false, at: 0 });
-    save(); UI.close('sh-hw'); renderAll(); UI.toast(HW.w ? 'Saved' : 'Homework added');
+    save(); UI.close('sh-hw'); renderAll(); { if (!HW.w) UI.toast('Homework added'); }
   };
   $('#hw-del').onclick = function () { var w = HW.w, i = S.hw.indexOf(w); if (i < 0) return; S.hw.splice(i, 1); save(); UI.close('sh-hw'); renderAll(); UI.toast('Homework deleted', { undo: function () { S.hw.splice(i, 0, w); save(); renderAll(); } }); };
 
@@ -3060,7 +3060,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     if ($('#ss-tick')) $('#ss-tick').onclick = function () { finishSes(k, x, x.mins, 0); UI.close('sh-ses'); };
     if ($('#ss-undo')) $('#ss-undo').onclick = function () { x.done = false; S.log = S.log.filter(function (l) { return l.slot !== x.id; }); save(); UI.close('sh-ses'); renderAll(); };
     $$('#ss-top [data-t]').forEach(function (b) { b.onclick = function () { x.topic = b.getAttribute('data-t') || null; save(); openSes(k, id); renderAll(); }; });
-    $$('#ss-sub [data-s]').forEach(function (b) { b.onclick = function () { var o = subOf(b.getAttribute('data-s')), used = {}; (S.slots[k] || []).forEach(function (y) { if (y.topic && y !== x) used[y.topic] = 1; }); x.sub = o.id; x.topic = pickTopic(o, k, used); save(); UI.close('sh-ses'); renderAll(); UI.toast('Swapped for ' + o.name); }; });
+    $$('#ss-sub [data-s]').forEach(function (b) { b.onclick = function () { var o = subOf(b.getAttribute('data-s')), used = {}; (S.slots[k] || []).forEach(function (y) { if (y.topic && y !== x) used[y.topic] = 1; }); x.sub = o.id; x.topic = pickTopic(o, k, used); save(); UI.close('sh-ses'); renderAll(); UI.toast('Changed to ' + o.name); }; });
     if ($('#ss-move')) $('#ss-move').onclick = function () { var to = add(k, 1), day = S.slots[k] || [], i = day.indexOf(x); if (i < 0) return; day.splice(i, 1); (S.slots[to] = S.slots[to] || []).push(x); save(); UI.close('sh-ses'); renderAll(); UI.toast('Moved to tomorrow', { undo: function () { S.slots[to].splice(S.slots[to].indexOf(x), 1); day.splice(i, 0, x); save(); renderAll(); } }); };
     $('#ss-del').onclick = function () { var day = S.slots[k] || [], i = day.indexOf(x); if (i < 0) return; day.splice(i, 1); save(); UI.close('sh-ses'); renderAll(); UI.toast('Session removed', { undo: function () { day.splice(i, 0, x); save(); renderAll(); } }); };
     UI.sheet('sh-ses');
@@ -3069,7 +3069,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
   function finishSes(k, x, mins, how, m, quiet) {
     x.done = true; S.log.push({ id: uid(), at: Date.now(), slot: x.id, sub: x.sub, topic: x.topic, mins: Math.max(1, Math.round(mins)), how: how || 0, m: m || '' });
     if (how && x.topic) { var s = subOf(x.sub), t = s && (s.topics || []).filter(function (y) { return y.id === x.topic; })[0]; if (t) t.r = how; }
-    save(); renderAll(); var nb = newBadges(), msg = nb.length ? 'New badge: ' + nb[0] : 'Session saved';
+    save(); renderAll(); var nb = newBadges(), msg = nb.length ? 'You earned a badge: ' + nb[0] : 'Session saved';
     if (!quiet) UI.toast(msg);
     return msg;
   }
@@ -3167,7 +3167,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     UI.sheet('sh-day');
   }
   $('#d-done').onclick = function () { UI.close('sh-day'); };
-  function rebuild() { build(today()); save(); renderAll(); UI.toast('Timetable rebuilt from today'); }
+  function rebuild() { build(today()); save(); renderAll(); UI.toast('Timetable updated from today'); }
   $('#p-rebuild').onclick = rebuild;
 
   /* ---------- exams and subjects ---------- */
@@ -3254,7 +3254,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     if (XS.p) { XS.p.date = date; XS.p.time = XS.when; XS.p.label = label.slice(0, 40); XS.p.len = XS.len; XS.p.room = room; }
     else s.papers.push({ id: uid(), label: label.slice(0, 40), date: date, time: XS.when, len: XS.len, room: room });
     build(today()); save(); UI.close('sh-exam'); renderAll();
-    UI.toast(XS.p ? 'Saved' : (isNew ? s.name + ' added · timetable made' : s.name + ' ' + label + ' added'));
+    { if (!XS.p) UI.toast(isNew ? s.name + ' added' : s.name + ' ' + label + ' added'); }
   };
   $('#x-del').onclick = function () { var s = XS.s, p = XS.p; if (!s || !p) return; var i = s.papers.indexOf(p); s.papers.splice(i, 1); build(today()); save(); UI.close('sh-exam'); renderAll(); UI.toast('Paper deleted', { undo: function () { s.papers.splice(i, 0, p); build(today()); save(); renderAll(); } }); };
 
@@ -3291,7 +3291,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     bindHw('#j-hw', s.id);
     if ($('#j-list')) $('#j-list').onclick = function () { var added = miss.map(function (t) { return { id: uid(), t: t, r: 0 }; }); s.topics = (s.topics || []).concat(added); save(); renderSubj(); UI.toast(plural(added.length, 'topic') + ' added', { undo: function () { s.topics = s.topics.filter(function (x) { return added.indexOf(x) < 0; }); save(); renderSubj(); } }); };
     $$('#j-body [data-p]').forEach(function (b) { b.onclick = function () { openExam(s.id, b.getAttribute('data-p')); }; });
-    var addT = function () { var v = $('#j-new').value; var lines = v.split(/\n|;/).map(function (x) { return x.trim(); }).filter(Boolean); if (!lines.length) { UI.need('#j-new', 'Type a topic'); return; } lines.slice(0, 60).forEach(function (l) { s.topics.push({ id: uid(), t: l.slice(0, 60), r: 0 }); }); save(); renderSubj(); UI.toast(lines.length === 1 ? 'Topic added' : plural(lines.length, 'topic') + ' added'); setTimeout(function () { var i = $('#j-new'); if (i) i.focus(); }, 50); };
+    var addT = function () { var v = $('#j-new').value; var lines = v.split(/\n|;/).map(function (x) { return x.trim(); }).filter(Boolean); if (!lines.length) { UI.need('#j-new', 'Type a topic'); return; } lines.slice(0, 60).forEach(function (l) { s.topics.push({ id: uid(), t: l.slice(0, 60), r: 0 }); }); save(); renderSubj(); UI.toast(plural(lines.length, 'topic') + ' added'); setTimeout(function () { var i = $('#j-new'); if (i) i.focus(); }, 50); };
     $('#j-addt').onclick = addT; $('#j-new').onkeydown = function (e) { if (e.key === 'Enter') addT(); };
     $('#j-new').onpaste = function (e) { var t = (e.clipboardData || window.clipboardData).getData('text'); if (t && t.indexOf('\n') >= 0) { e.preventDefault(); this.value = t; addT(); } };
     $$('#j-body [data-tid]').forEach(function (w) {
@@ -3311,7 +3311,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     $$('#j-tg [data-g]').forEach(function (b) { b.onclick = function () { JF.tg = JF.tg === b.getAttribute('data-g') ? '' : b.getAttribute('data-g'); paintJ(); }; });
     $$('#j-now [data-g]').forEach(function (b) { b.onclick = function () { JF.now = JF.now === b.getAttribute('data-g') ? '' : b.getAttribute('data-g'); paintJ(); }; }); }
   $('#j-cancel').onclick = function () { UI.close('sh-subj'); };
-  $('#j-save').onclick = function () { var v = $('#j-name').value.trim(); if (!v) { UI.need('#j-name', 'Type a name'); return; } var s = CS, rebuildToo = s.conf !== JF.conf; s.name = v.slice(0, 40); s.col = JF.col; s.conf = JF.conf; s.q = JF.q; s.tg = JF.tg; s.now = JF.now; if (rebuildToo) build(today()); save(); UI.close('sh-subj'); renderSubj(); renderAll(); UI.toast('Saved'); };
+  $('#j-save').onclick = function () { var v = $('#j-name').value.trim(); if (!v) { UI.need('#j-name', 'Type a name'); return; } var s = CS, rebuildToo = s.conf !== JF.conf; s.name = v.slice(0, 40); s.col = JF.col; s.conf = JF.conf; s.q = JF.q; s.tg = JF.tg; s.now = JF.now; if (rebuildToo) build(today()); save(); UI.close('sh-subj'); renderSubj(); renderAll(); {} };
   $('#j-del').onclick = function () { var s = CS, i = S.subs.indexOf(s), was = JSON.stringify(S.slots); S.subs.splice(i, 1); build(today()); save(); UI.close('sh-subj'); UI.pop(); renderAll(); UI.toast(s.name + ' deleted', { undo: function () { S.subs.splice(i, 0, s); S.slots = JSON.parse(was); save(); renderAll(); } }); };
 
 
@@ -3377,7 +3377,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     if (red) build(today());
     save(); UI.close('sh-pp'); renderAll();
     var nb = newBadges();
-    UI.toast(nb.length ? 'New badge: ' + nb[0] : red ? plural(red, 'topic') + ' marked red. They come up first now' : PP.p ? 'Saved' : pct(rec) + '% logged');
+    UI.toast(nb.length ? 'You earned a badge: ' + nb[0] : red ? plural(red, 'topic') + ' moved to the top' : PP.p ? 'Paper updated' : 'Paper saved: ' + pct(rec) + '%');
   };
   $('#pp-del').onclick = function () { var p = PP.p, i = S.pp.indexOf(p); if (i < 0) return; S.pp.splice(i, 1); save(); UI.close('sh-pp'); renderAll(); UI.toast('Paper deleted', { undo: function () { S.pp.splice(i, 0, p); save(); renderAll(); } }); };
 
@@ -3458,7 +3458,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
   $('#st-copy').onclick = function () {
     var td = today(), lines = [];
     for (var i = 0; i < 14; i++) { var k = add(td, i), day = S.slots[k] || [], ex = allPapers().filter(function (x) { return x.p.date === k; }); if (!day.length && !ex.length) continue; lines.push(parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })); ex.forEach(function (x) { lines.push('  Exam: ' + x.s.name + ' ' + (x.p.label || '')); }); day.forEach(function (x) { var s = subOf(x.sub), t = s && (s.topics || []).filter(function (y) { return y.id === x.topic; })[0]; if (s) lines.push('  ' + s.name + (t ? ': ' + t.t : '') + ' (' + x.mins + ' min)' + (x.done ? ' done' : '')); }); }
-    try { navigator.clipboard.writeText(lines.join('\n') || 'Nothing planned yet').then(function () { UI.toast('Copied the next two weeks'); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
+    try { navigator.clipboard.writeText(lines.join('\n') || 'Nothing planned yet').then(function () { UI.toast('Next two weeks copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#st-wipe').onclick = function () { var was = JSON.stringify(S); S.subs = []; S.slots = {}; S.log = []; S.run = null; S.pp = []; S.hw = []; S.won = {}; S.ready = {}; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); Object.keys(o).forEach(function (k) { S[k] = o[k]; }); save(); renderAll(); } }); };
 

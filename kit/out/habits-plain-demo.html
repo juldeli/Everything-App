@@ -1360,7 +1360,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2314,7 +2314,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3175,7 +3175,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   function checkAwards() {
     var now = Date.now(), got = null;
     AWARDS.forEach(function (a) { if (!S.ach[a[0]] && a[4]()) { S.ach[a[0]] = now; got = got || a[1]; } });
-    if (got) { save(); UI.toast('New award: ' + got); }
+    if (got) { save(); UI.toast('You earned a badge: ' + got); }
   }
 
   /* ---------- today ---------- */
@@ -3259,7 +3259,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   }
   function act(h, k, row) {
     if (!h) return;
-    if (skipped(h, k)) { setAmt(h, k, 0); save(); renderHome(); UI.toast('Back on for ' + (k === today() ? 'today' : nice(k))); return; }
+    if (skipped(h, k)) { setAmt(h, k, 0); save(); renderHome(); UI.toast('Skip removed'); return; }
     if (done(h, k) && h.type !== 'check') { openLog(h, k); return; }
     if (h.type === 'time' && !done(h, k)) { openTimer(h, k); return; }
     var was = raw(h, k), before = streak(h);
@@ -3268,8 +3268,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#day-t'); }
     var r = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (r && done(h, k)) { r.classList.add('pop'); try { if (host && host.haptic) host.haptic('light'); } catch (e) { /* fine */ } }
     var undo = function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[k]; else d[k] = was; save(); renderHome(); };
-    if (h.type === 'count') UI.toast(done(h, k) ? h.name + ': goal reached. ' + num(amt(h, k)) + ' ' + unitOf(h) + '.' : num(amt(h, k)) + ' of ' + num(goalOf(h)) + ' ' + unitOf(h), { undo: undo });
-    else if (done(h, k)) { var st = streak(h); if (st > before && st > 1) UI.toast(st + ' ' + (h.freq === 'weekly' ? 'weeks' : 'days') + ' in a row. Keep it going.', { undo: undo }); }
+    if (h.type === 'count') UI.toast(done(h, k) ? 'You reached your goal: ' + num(amt(h, k)) + ' ' + unitOf(h) : num(amt(h, k)) + ' of ' + num(goalOf(h)) + ' ' + unitOf(h), { undo: undo });
+    else if (done(h, k)) { var st = streak(h); if (st > before && st > 1) UI.toast(st + ' ' + (h.freq === 'weekly' ? 'weeks' : 'days') + ' in a row', { undo: undo }); }
   }
   function renderPopular() {
     $('#popular').innerHTML = POPULAR.filter(function (p) { return p.kind === 'build' || UI.on('quit'); }).map(function (p, i) {
@@ -3280,7 +3280,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   function addHabit(p) {
     var h = { id: uid(), kind: 'build', name: p.name, icon: p.icon, color: p.color, type: p.type || 'check', goal: p.goal || 1, unit: p.unit || '', step: p.step || 1, freq: p.freq || 'daily', days: [1, 2, 3, 4, 5], n: p.n || 3, part: p.part || 'any', start: today(), made: Date.now(), order: S.habits.length };
     S.habits.push(h); S.done[h.id] = {}; save(); renderHome();
-    UI.toast('Added ' + h.name, { undo: function () { S.habits.splice(S.habits.indexOf(h), 1); delete S.done[h.id]; save(); renderHome(); } });
+    UI.toast(h.name + ' added', { undo: function () { S.habits.splice(S.habits.indexOf(h), 1); delete S.done[h.id]; save(); renderHome(); } });
   }
   function renderQuits() {
     var qs = quits(), sec = $('#quit-sec'); sec.hidden = !qs.length || !UI.on('quit') || partOn !== 'all'; if (sec.hidden) return;
@@ -3318,7 +3318,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     $$('#o-wk [data-wk]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-wk').split('|'), h = hById(p[0]); if (h.type !== 'check' || skipped(h, p[1])) { openLog(h, p[1]); return; } setAmt(h, p[1], done(h, p[1]) ? 0 : 1); save(); renderOver(); }; });
     $('#o-arch-sec').hidden = !arch.length; $('#o-arch-n').textContent = arch.length ? plural(arch.length, 'habit') : '';
     $('#o-arch').innerHTML = arch.map(function (h) { return '<div class="ui-row" style="' + tone(h) + '"><span class="hb-ic" style="width:32px;height:32px;border-radius:10px">' + icon(h.icon) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(h.name) + '</span><span class="ui-row-sub">' + plural(total(h), 'day') + ' done</span></span><button class="ui-btn sm tinted" type="button" data-unarch="' + h.id + '">Bring back</button></div>'; }).join('');
-    $$('#o-arch [data-unarch]').forEach(function (b) { b.onclick = function () { var h = hById(b.getAttribute('data-unarch')); h.archived = false; save(); renderOver(); UI.toast(h.name + ' is back on Today'); }; });
+    $$('#o-arch [data-unarch]').forEach(function (b) { b.onclick = function () { var h = hById(b.getAttribute('data-unarch')); h.archived = false; save(); renderOver(); UI.toast(h.name + ' moved to Today'); }; });
   }
 
   /* ---------- progress ---------- */
@@ -3375,12 +3375,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       '<div class="hb-sec hb-notes"><div class="hb-sechead"><h2>Notes</h2><span>' + (nk.length ? plural(nk.length, 'note') : '') + '</span></div><div class="ui-list" style="margin:0 var(--side);border-radius:22px;box-shadow:var(--lift);overflow:hidden">' + nk.slice(0, 20).map(function (k) { return '<button class="ui-row" type="button" data-note="' + k + '"><span class="ui-row-main"><span class="ui-row-title">' + nice(k, { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><span class="ui-row-sub">' + esc(notes[k]) + '</span></span></button>'; }).join('') + '<button class="ui-row" type="button" id="d-note"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">' + (notes[t] ? 'Change today\'s note' : 'Add a note for today') + '</span></span></button></div></div>';
     body.innerHTML = html;
     if (!wk) UI.dots($('#d-dots'), r, { icon: 'flame' });
-    UI.calendar($('#d-cal'), { month: dMonth || new Date(), mark: function (k) { if (k < h.start || k > t) return ''; return done(h, k) ? 'done' : skipped(h, k) ? 'skip' : amt(h, k) > 0 ? 'part' : r.state && r.state(k) === 'freeze' ? 'frz' : ''; }, onTap: function (k) { if (k < h.start) { UI.toast('That\'s before you started this habit.'); return; } openLog(h, k); } });
+    UI.calendar($('#d-cal'), { month: dMonth || new Date(), mark: function (k) { if (k < h.start || k > t) return ''; return done(h, k) ? 'done' : skipped(h, k) ? 'skip' : amt(h, k) > 0 ? 'part' : r.state && r.state(k) === 'freeze' ? 'frz' : ''; }, onTap: function (k) { if (k < h.start) { UI.toast('Select a day after you started this habit'); return; } openLog(h, k); } });
     if ($('#d-amt')) { var it = []; for (var i = 13; i >= 0; i--) { var k = add(t, -i); it.push({ label: nice(k, { weekday: 'narrow' }), v: amt(h, k), cls: done(h, k) ? '' : 'low' }); } UI.bars($('#d-amt'), { items: it, goal: goalOf(h), goalLabel: 'Goal', height: 130, fmt: function (v) { return num(v); } }); }
     var wdc = [0, 0, 0, 0, 0, 0, 0]; Object.keys(S.done[h.id] || {}).forEach(function (k) { if (done(h, k)) wdc[wd(k) - 1]++; });
     UI.bars($('#d-wd'), { items: WDN.map(function (n, i) { return { label: n, v: wdc[i] }; }), height: 110 });
     $('#d-log').onclick = function () { if (h.type === 'check') { act(h, t); } else if (h.type === 'time' && !tdn) openTimer(h, t); else openLog(h, t); };
-    $('#d-skip').onclick = function () { var was = raw(h, t); setAmt(h, t, tsk ? 0 : 's'); save(); renderHabit(); renderHome(); UI.toast(tsk ? 'Back on for today' : 'Skipped today. Your run is safe.', { undo: function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[t]; else d[t] = was; save(); renderHabit(); renderHome(); } }); };
+    $('#d-skip').onclick = function () { var was = raw(h, t); setAmt(h, t, tsk ? 0 : 's'); save(); renderHabit(); renderHome(); UI.toast(tsk ? 'Skip removed' : 'Skipped. This won’t break your streak', { undo: function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[t]; else d[t] = was; save(); renderHabit(); renderHome(); } }); };
     $$('#d-body [data-note]').forEach(function (b) { b.onclick = function () { openNote(h, b.getAttribute('data-note')); }; });
     $('#d-note').onclick = function () { openNote(h, t); };
   }
@@ -3415,11 +3415,11 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   function renderQuitClock() { var ls = lastStart(curQ), ms = Date.now() - ls; $('#q-clock').textContent = 'and ' + plural(Math.floor(ms / 36e5) % 24, 'hour') + ', ' + plural(Math.floor(ms / 6e4) % 60, 'minute'); if (String(daysFree(curQ)) !== $('#q-days').getAttribute('data-n')) renderQuit(); }
   $('#q-urge').onclick = function () {
     var a = S.urges[curQ.id] || (S.urges[curQ.id] = []); a.push(Date.now()); save(); renderQuit(); renderHome();
-    UI.toast('Well done. ' + plural(a.length, 'urge') + ' ridden out.', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); } });
+    UI.toast(plural(a.length, 'urge') + ' resisted', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); } });
   };
   $('#q-slip').onclick = function () {
     var a = S.slips[curQ.id] || (S.slips[curQ.id] = []), before = daysFree(curQ); a.push(Date.now()); save(); renderQuit(); renderHome();
-    UI.toast(before ? 'Logged. Your ' + plural(before, 'day') + ' still count. Starting again.' : 'Logged. Starting again.', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); }, ms: 5000 });
+    UI.toast(before ? 'Saved. You reached ' + plural(before, 'day') : 'Saved. Counting from now', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); }, ms: 5000 });
   };
   $('#q-edit').onclick = function () { if (curQ) openEdit(curQ); };
 
@@ -3440,7 +3440,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   $('#s-copy').onclick = function () {
     var lines = ['Date,Habit,Amount,Done,Note'];
     S.habits.forEach(function (h) { var d = S.done[h.id] || {}, nt = S.notes[h.id] || {}; Object.keys(d).sort().forEach(function (k) { lines.push([k, '"' + h.name.replace(/"/g, '""') + '"', d[k] === 's' ? 'skipped' : num(amt(h, k)), done(h, k) ? 'yes' : 'no', '"' + String(nt[k] || '').replace(/"/g, '""') + '"'].join(',')); }); });
-    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('Copied. Paste it into a spreadsheet.'); }, function () { UI.toast('Couldn\'t copy here'); }); } catch (e) { UI.toast('Couldn\'t copy here'); }
+    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('Copied. Paste it into a spreadsheet'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#s-wipe').onclick = function () {
     var old = JSON.parse(JSON.stringify(S));
@@ -3524,18 +3524,18 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     } else { if (since != null && (isNew || since !== h.since)) { h.since = since; h.exact = E.when === 'now'; } h.cost = Math.max(0, parseFloat($('#e-cost').value) || 0); h.type = 'check'; h.part = 'any'; }
     if (isNew) { S.habits.push(h); S.done[h.id] = S.done[h.id] || {}; }
     save(); UI.close('edit'); renderAll();
-    if (isNew) UI.toast(E.kind === 'quit' ? 'Counting the days. You\'ve got this.' : 'Added ' + h.name, { undo: function () { S.habits.splice(S.habits.indexOf(h), 1); delete S.done[h.id]; save(); renderAll(); } });
-    else UI.toast('Saved');
+    if (isNew) UI.toast(h.name + ' added', { undo: function () { S.habits.splice(S.habits.indexOf(h), 1); delete S.done[h.id]; save(); renderAll(); } });
+    else {}
   };
   $('#e-arch').onclick = function () {
     var h = E.h; if (!h) return; h.archived = true; save(); UI.close('edit'); if (UI.top() === 'habit' || UI.top() === 'quit') UI.pop(); renderAll();
-    UI.toast(h.name + ' archived. Find it under Your habits.', { undo: function () { h.archived = false; save(); renderAll(); } });
+    UI.toast(h.name + ' archived', { undo: function () { h.archived = false; save(); renderAll(); } });
   };
   $('#e-del').setAttribute('data-confirm', 'This habit, and every day you ticked it. You can undo it straight after.');
   $('#e-del').onclick = function () {
     var h = E.h; if (!h) return; var i = S.habits.indexOf(h), d = S.done[h.id], nt = S.notes[h.id];
     S.habits.splice(i, 1); delete S.done[h.id]; delete S.notes[h.id]; save(); UI.close('edit'); if (UI.top() === 'habit' || UI.top() === 'quit') UI.pop(); renderAll();
-    UI.toast('Deleted ' + h.name, { undo: function () { S.habits.splice(i, 0, h); S.done[h.id] = d; if (nt) S.notes[h.id] = nt; save(); renderAll(); } });
+    UI.toast(h.name + ' deleted', { undo: function () { S.habits.splice(i, 0, h); S.done[h.id] = d; if (nt) S.notes[h.id] = nt; save(); renderAll(); } });
   };
 
   /* ---------- a day: an amount, a tick, a note ---------- */
@@ -3567,13 +3567,13 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   }
   function logTo(v) {
     var h = L.h, k = L.k, wasDone = done(h, k); setAmt(h, k, v); save(); paintLog(); renderAll(true);
-    if (!wasDone && done(h, k)) { var st = streak(h); UI.toast(h.name + ' done' + (st > 1 ? '. ' + st + ' in a row.' : '.')); }
+    if (!wasDone && done(h, k)) { var st = streak(h); UI.toast(h.name + ' completed' + (st > 1 ? '. ' + st + ' in a row' : '')); }
   }
   $('#l-m').innerHTML = icon('minus'); $('#l-p').innerHTML = icon('add');
   $('#l-m').onclick = function () { logTo(Math.max(0, amt(L.h, L.k) - stepOf(L.h))); };
   $('#l-p').onclick = function () { logTo(amt(L.h, L.k) + stepOf(L.h)); };
   $('#l-tick').onclick = function () { logTo(done(L.h, L.k) ? 0 : 1); };
-  $('#l-skip').onclick = function () { var h = L.h, k = L.k, sk = skipped(h, k); setAmt(h, k, sk ? 0 : 's'); save(); paintLog(); renderAll(true); UI.toast(sk ? 'Back on' : 'Skipped. Your run is safe.'); };
+  $('#l-skip').onclick = function () { var h = L.h, k = L.k, sk = skipped(h, k); setAmt(h, k, sk ? 0 : 's'); save(); paintLog(); renderAll(true); UI.toast(sk ? 'Skip removed' : 'Skipped. This won’t break your streak'); };
   $('#l-more').onclick = function () { var h = L.h; UI.close('log'); setTimeout(function () { if (UI.top() === 'habit' && cur === h) return; openHabit(h.id); }, 240); };
   $('#l-ok').onclick = function () { UI.close('log'); };
   function keepNote() {
@@ -3601,7 +3601,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   function chime() { try { var A = window.AudioContext || window.webkitAudioContext, c = new A(); [660, 880].forEach(function (f, i) { var o = c.createOscillator(), gn = c.createGain(); o.frequency.value = f; gn.gain.setValueAtTime(.0001, c.currentTime + i * .22); gn.gain.exponentialRampToValueAtTime(.25, c.currentTime + i * .22 + .02); gn.gain.exponentialRampToValueAtTime(.0001, c.currentTime + i * .22 + .5); o.connect(gn); gn.connect(c.destination); o.start(c.currentTime + i * .22); o.stop(c.currentTime + i * .22 + .55); }); } catch (e) { /* no sound here */ } }
   function finishTimer() {
     clearInterval(T.tick); T.run = false; T.left = 0; setAmt(T.h, T.k, goalOf(T.h)); save(); renderAll(true); chime();
-    UI.close('timer'); var st = streak(T.h); UI.toast(T.h.name + ' done' + (st > 1 ? '. ' + st + ' in a row.' : '. Well done.'));
+    UI.close('timer'); var st = streak(T.h); UI.toast(T.h.name + ' completed' + (st > 1 ? '. ' + st + ' in a row' : ''));
   }
   function pauseTimer() {
     if (!T.h) return; clearInterval(T.tick);
@@ -3614,8 +3614,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     if (T.left <= 0) T.left = Math.max(0, (goalOf(T.h) - amt(T.h, T.k)) * 6e4) || goalOf(T.h) * 6e4;
     T.end = Date.now() + T.left; T.run = true; clearInterval(T.tick); T.tick = setInterval(paintTimer, 250); paintTimer();
   };
-  $('#t-reset').onclick = function () { clearInterval(T.tick); T.run = false; T.base = amt(T.h, T.k); T.left = Math.max(0, (goalOf(T.h) - T.base) * 6e4); if (!T.left) T.left = goalOf(T.h) * 6e4; paintTimer(); UI.toast('Ready when you are'); };
-  $('#t-done').onclick = function () { clearInterval(T.tick); T.run = false; setAmt(T.h, T.k, goalOf(T.h)); save(); UI.close('timer'); renderAll(true); UI.toast(T.h.name + ' done'); };
+  $('#t-reset').onclick = function () { clearInterval(T.tick); T.run = false; T.base = amt(T.h, T.k); T.left = Math.max(0, (goalOf(T.h) - T.base) * 6e4); if (!T.left) T.left = goalOf(T.h) * 6e4; paintTimer(); UI.toast('Timer reset'); };
+  $('#t-done').onclick = function () { clearInterval(T.tick); T.run = false; setAmt(T.h, T.k, goalOf(T.h)); save(); UI.close('timer'); renderAll(true); UI.toast(T.h.name + ' completed'); };
   $('#t-close').onclick = function () { UI.close('timer'); };
 
   /* ---------- a note ---------- */

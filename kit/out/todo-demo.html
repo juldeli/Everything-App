@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -2973,14 +2973,14 @@ html.kb .td-adbar { visibility: hidden; }
       save(); if (rowEl) rowEl.classList.add('done');
       setTimeout(function () { renderAll(); }, 380);
       var dt = (dueTxt(t) || { t: next }).t; dt = /^(Today|Tomorrow)/.test(dt) ? dt.charAt(0).toLowerCase() + dt.slice(1) : 'on ' + dt;
-      UI.toast('Done. Next one ' + dt, { undo: function () { t.due = was; S.log.pop(); save(); renderAll(); } });
+      UI.toast('Task completed. Next one ' + dt, { undo: function () { t.due = was; S.log.pop(); save(); renderAll(); } });
       return;
     }
     t.done = Date.now(); save();
     if (rowEl) { rowEl.classList.add('done'); setTimeout(function () { rowEl.classList.add('gone'); }, 420); }
     setTimeout(function () { renderAll(); }, 680);
     var left = goalLeft();
-    UI.toast(left === 0 ? 'Daily goal reached' : 'Done', { undo: function () { t.done = null; S.log.pop(); save(); renderAll(); } });
+    UI.toast(left === 0 ? 'You reached your daily goal' : 'Task completed', { undo: function () { t.done = null; S.log.pop(); save(); renderAll(); } });
   }
   function delTask(id) {
     var i = -1; S.tasks.forEach(function (t, k) { if (t.id === id) i = k; }); if (i < 0) return;
@@ -3176,7 +3176,7 @@ html.kb .td-adbar { visibility: hidden; }
   $('#sc-save').onclick = function () {
     var n = $('#sc-n').value.trim().slice(0, 30); if (!n) { UI.need('#sc-n', 'Give the section a name'); return; }
     if (SC.sc) SC.sc.name = n; else SC.l.secs.push({ id: uid(), name: n });
-    save(); UI.close('sh-sec'); renderList(); UI.toast(SC.sc ? 'Renamed' : n + ' added');
+    save(); UI.close('sh-sec'); renderList(); UI.toast(SC.sc ? 'Section renamed' : n + ' added');
   };
   $('#sc-n').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#sc-save').click(); } };
   function delSec(l, sc) {
@@ -3374,12 +3374,12 @@ html.kb .td-adbar { visibility: hidden; }
     $$('#tk-body [data-pr]').forEach(function (b) { b.onclick = function () { t.pri = +b.getAttribute('data-pr'); save(); drawTask(); }; });
     $('#tk-list').onclick = function () { menu('Move to', [{ i: 'import', t: 'Inbox', on2: !t.list, now: true, on: function () { t.list = null; t.sec = null; save(); drawTask(); } }].concat(S.lists.map(function (l2) { return { i: l2.ic || 'list', color: lcol(l2.col), t: l2.name, on2: t.list === l2.id, now: true, on: function () { if (t.list !== l2.id) t.sec = null; t.list = l2.id; save(); drawTask(); } }; }))); };
     var ts = $('#tk-sec'); if (ts) ts.onclick = function () { menu('Section', [{ i: 'list', t: 'No section', on2: !t.sec, now: true, on: function () { t.sec = null; save(); drawTask(); } }].concat(l.secs.map(function (x) { return { i: 'list', t: x.name, on2: t.sec === x.id, now: true, on: function () { t.sec = x.id; save(); drawTask(); } }; }))); };
-    var pa = $('#tk-phadd'); if (pa) pa.onclick = async function () { var ph = null; try { ph = await host.photo(); } catch (e) { ph = null; } if (!ph || !ph.thumb) return; var used = S.tasks.reduce(function (a, x) { return a + (x.photos || []).reduce(function (b, u) { return b + u.length; }, 0); }, 0); if (used + ph.thumb.length > 1800000) { UI.toast('Photos are full. Remove one from another task first.'); return; } t.photos = (t.photos || []).concat([ph.thumb]).slice(0, 3); save(); drawTask(); };
+    var pa = $('#tk-phadd'); if (pa) pa.onclick = async function () { var ph = null; try { ph = await host.photo(); } catch (e) { ph = null; } if (!ph || !ph.thumb) return; var used = S.tasks.reduce(function (a, x) { return a + (x.photos || []).reduce(function (b, u) { return b + u.length; }, 0); }, 0); if (used + ph.thumb.length > 1800000) { UI.toast('Can’t add more photos. Remove one from another task first'); return; } t.photos = (t.photos || []).concat([ph.thumb]).slice(0, 3); save(); drawTask(); };
     $$('#tk-body [data-phv]').forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-phv'); menu('Photo', [{ i: 'delete', t: 'Remove photo', danger: true, now: true, on: function () { var u = t.photos.splice(i, 1)[0]; save(); drawTask(); UI.toast('Photo removed', { undo: function () { t.photos.splice(i, 0, u); save(); drawTask(); } }); } }]); }; });
     $$('#tk-subs [data-sk]').forEach(function (b) { b.onclick = function () { var x = t.subs[+b.getAttribute('data-sk')]; x.done = !x.done; save(); drawTask(); }; });
     $$('#tk-subs [data-sx]').forEach(function (b) { b.onclick = function () { t.subs.splice(+b.getAttribute('data-sx'), 1); save(); drawTask(); }; });
     var sub = $('#tk-sub'); sub.onkeydown = function (e) { if (e.key === 'Enter') { var v = sub.value.trim(); if (!v) return; t.subs = t.subs || []; t.subs.push({ id: uid(), t: v.slice(0, 120), done: false }); save(); drawTask(); setTimeout(function () { var x = $('#tk-sub'); if (x) x.focus(); }, 30); } };
-    $('#tk-more').onclick = function () { menu(t.t, [{ i: t.star ? 'starfill' : 'star', t: t.star ? 'Unstar' : 'Star', now: true, on: function () { t.star = !t.star; save(); drawTask(); } }, { i: 'copy', t: 'Duplicate', on: function () { var c = clone(t); c.id = uid(); c.at = Date.now(); c.done = null; S.tasks.push(c); save(); UI.toast('Duplicated'); } }, { i: 'delete', t: 'Delete task', danger: true, on: function () { delTask(t.id); } }]); };
+    $('#tk-more').onclick = function () { menu(t.t, [{ i: t.star ? 'starfill' : 'star', t: t.star ? 'Unstar' : 'Star', now: true, on: function () { t.star = !t.star; save(); drawTask(); } }, { i: 'copy', t: 'Duplicate', on: function () { var c = clone(t); c.id = uid(); c.at = Date.now(); c.done = null; S.tasks.push(c); save(); UI.toast('Task duplicated'); } }, { i: 'delete', t: 'Delete task', danger: true, on: function () { delTask(t.id); } }]); };
   }
 
   /* ---------- Settings ---------- */
@@ -3403,9 +3403,9 @@ html.kb .td-adbar { visibility: hidden; }
       groups.forEach(function (g) { var ts = S.tasks.filter(function (t) { return open(t) && g.f(t); }).sort(sortTasks); if (!ts.length) return; lines.push(g.n); ts.forEach(function (t) { var d = dueTxt(t); lines.push('- [ ] ' + t.t + (d ? ' (' + d.t + ')' : '') + (t.pri < 4 ? ' p' + t.pri : '')); (t.subs || []).forEach(function (x) { lines.push('    - [' + (x.done ? 'x' : ' ') + '] ' + x.t); }); }); lines.push(''); });
       $('#tx-text').value = lines.join('\n') || 'No tasks yet.'; UI.sheet('sh-text');
     };
-    $('#s-wipe').onclick = function () { menu('Delete every task and list?', [{ i: 'delete', t: 'Delete everything', danger: true, sub: 'You can undo it straight after', on: function () { var keep = clone(S); S.tasks = []; S.lists = []; S.log = []; save(); renderAll(); UI.toast('Deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 }); } }]); };
+    $('#s-wipe').onclick = function () { menu('Delete every task and list?', [{ i: 'delete', t: 'Delete everything', danger: true, sub: 'You can undo it straight after', on: function () { var keep = clone(S); S.tasks = []; S.lists = []; S.log = []; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 }); } }]); };
   }
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- bringing tasks in ---------- */
   var canImport = function () { return !!(host && typeof host.importRows === 'function'); };
@@ -3435,9 +3435,9 @@ html.kb .td-adbar { visibility: hidden; }
   async function importTasks() {
     var r = null; try { r = await host.importRows({ what: 'your tasks', from: 'In your to-do app, look for a way to save your tasks as a file (a CSV), or copy the rows from a spreadsheet, with one task on each row. Choose the file here, or paste them.', fields: FIELDS }); } catch (e) { r = null; }
     if (!r || !Array.isArray(r.rows)) return;
-    var n = addRows(r.rows); save(); renderAll(); UI.toast(n ? plural(n, 'task') + ' brought in' : 'Nothing new to bring in');
+    var n = addRows(r.rows); save(); renderAll(); UI.toast(n ? plural(n, 'task') + ' added' : 'Nothing new to add');
   }
-  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) setTimeout(function () { UI.toast(plural(n, 'task') + ' brought in'); }, 600); }
+  function bringIn() { var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0; lists.forEach(function (l) { n += addRows(l && l.rows); }); if (n) setTimeout(function () { UI.toast(plural(n, 'task') + ' added'); }, 600); }
 
   /* ---------- example tasks, only for a preview ---------- */
   function demo() {

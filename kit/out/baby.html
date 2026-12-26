@@ -1360,7 +1360,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2314,7 +2314,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3142,7 +3142,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       if (!F.e) delete S.run.breast;
     }
     save(); UI.close('sh-feed'); renderHome(); startTick();
-    UI.toast(F.e ? 'Feed changed' : 'Feed saved');
+    UI.toast(F.e ? 'Feed updated' : 'Feed saved');
   };
   function removeQuiet(e) { var i = S.ev.indexOf(e); if (i >= 0) S.ev.splice(i, 1); }
 
@@ -3176,7 +3176,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     e.t = a; e.end = Math.min(b, Date.now());
     if (running) delete S.run.sleep;
     save(); UI.close('sh-sleep'); renderHome(); startTick();
-    UI.toast('Slept ' + dur(e.end - e.t));
+    UI.toast('Sleep saved: ' + dur(e.end - e.t));
   }
   $('#sl-save').onclick = finishSleep;
 
@@ -3247,7 +3247,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var e = LG.e; if (!e) { e = { id: uid(), k: k }; S.ev.push(e); }
     Object.keys(d).forEach(function (x) { e[x] = d[x]; }); e.t = when;
     save(); UI.close('sh-log'); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow();
-    UI.toast(KIND[k].name + (LG.e ? ' changed' : ' logged'));
+    UI.toast(KIND[k].name + (LG.e ? ' updated' : ' saved'));
     var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(ts[0] + '. The NHS says to get medical help straight away.', { ms: 9000 }); }, 600);
     if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast('Swelling or trouble breathing: call 999 now', { ms: 9000 }); }, 600);
   };
@@ -3265,7 +3265,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var n = $('#f-name').value.trim().slice(0, 24), b = $('#f-born').value;
     if (!n) { UI.need('#f-name', 'Add their name'); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b)) { UI.need('#f-born', 'Add the day they were born'); return; }
-    S.baby = { name: n, born: b, sex: FSEX || null }; save(); renderHome(); UI.toast('Welcome, ' + n);
+    S.baby = { name: n, born: b, sex: FSEX || null }; save(); renderHome(); {}
   };
 
   /* ---------- insights ---------- */
@@ -3305,10 +3305,10 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#s-name').value = S.baby ? S.baby.name : ''; $('#s-born').value = S.baby ? S.baby.born : ''; $('#s-born').max = ymd();
     $$('#s-vol [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.vol); b.onclick = function () { S.set.vol = b.getAttribute('data-v'); save(); renderSet(); }; });
     $$('#s-wt [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.wt); b.onclick = function () { S.set.wt = b.getAttribute('data-v'); save(); renderSet(); }; });
-    $$('#s-sex [data-v]').forEach(function (b) { b.classList.toggle('on', !!S.baby && b.getAttribute('data-v') === S.baby.sex); b.onclick = function () { S.baby = S.baby || { name: 'Baby', born: ymd() }; S.baby.sex = b.getAttribute('data-v'); save(); renderSet(); UI.toast('Saved'); }; });
+    $$('#s-sex [data-v]').forEach(function (b) { b.classList.toggle('on', !!S.baby && b.getAttribute('data-v') === S.baby.sex); b.onclick = function () { S.baby = S.baby || { name: 'Baby', born: ymd() }; S.baby.sex = b.getAttribute('data-v'); save(); renderSet(); {} }; });
   }
-  $('#s-name').addEventListener('change', function () { var v = this.value.trim().slice(0, 24); if (!v) { this.value = S.baby ? S.baby.name : ''; return; } S.baby = S.baby || { born: ymd() }; S.baby.name = v; save(); UI.toast('Saved'); });
-  $('#s-born').addEventListener('change', function () { if (!/^\d{4}-\d{2}-\d{2}$/.test(this.value)) return; S.baby = S.baby || { name: 'Baby' }; S.baby.born = this.value; save(); UI.toast('Saved'); });
+  $('#s-name').addEventListener('change', function () { var v = this.value.trim().slice(0, 24); if (!v) { this.value = S.baby ? S.baby.name : ''; return; } S.baby = S.baby || { born: ymd() }; S.baby.name = v; save(); {} });
+  $('#s-born').addEventListener('change', function () { if (!/^\d{4}-\d{2}-\d{2}$/.test(this.value)) return; S.baby = S.baby || { name: 'Baby' }; S.baby.born = this.value; save(); {} });
   $('#s-copy').onclick = function () {
     var rows = ['When,What,Details'].concat(sorted().map(function (e) { var d = new Date(e.t); return ymd(d) + ' ' + hm(e.t) + ',' + KIND[e.k].name + ',"' + detail(e).replace(/"/g, "'") + '"'; }));
     UI.copy(rows.join('\n'), 'Copied ' + plural(S.ev.length, 'entry').replace('entrys', 'entries'));
@@ -3324,7 +3324,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   function nightLight(on, quiet) {
     S.set.night = !!on; root.setAttribute('data-mood', on ? 'dark' : baseMood); root.classList.toggle('bb-night', !!on); UI.theme();
     var b = $('#night'); if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.innerHTML = icon(on ? 'sun' : 'moon'); b.setAttribute('aria-label', on ? 'Turn the night light off' : 'Night light'); }
-    if (!quiet) { save(); UI.toast(on ? 'Night light on: dimmer and darker for night feeds' : 'Night light off'); }
+    if (!quiet) { save(); UI.toast(on ? 'Night light on' : 'Night light off'); }
   }
   $('#night').onclick = function () { nightLight(!S.set.night); };
 
@@ -3421,7 +3421,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       return g;
     },
     label: ' against the growth charts',
-    saved: 'Saved. The charts now match',
+    saved: 'Charts updated',
     warn: function (p) { return p != null && (p < 0.4 || p > 99.6) ? '<div class="bb-warn">This is outside the lines on the chart. Show it to your health visitor or GP, who can measure again.</div>' : ''; },
     note: 'An estimate from the WHO growth standards, which the red book’s charts are based on. The bands run from the 2nd to the 98th centile, and make no allowance for being born early. The NHS says a baby may go up or down by one centile line, and to talk to your health visitor if they cross two. ',
     ask: function () { return '<div class="bb-gsex"><p>Is ' + esc(S.baby ? S.baby.name : 'your baby') + ' a girl or a boy? The charts are different for each.</p><div class="ui-seg" id="gr-sex"><button type="button" data-v="girl">Girl</button><button type="button" data-v="boy">Boy</button></div></div>'; }
@@ -3468,7 +3468,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       h += '<div class="bb-glist">' + list.map(function (e) { var p = placeOf(GV.k, e[K.key], e.t), mo = monthsOld(e.t); return '<button type="button" class="bb-grow" data-g="' + e.id + '"><b>' + esc(K.fmt(e[K.key])) + '</b><small class="r">' + esc(p != null ? cenTxt(p).replace(/^around the /, '') : mo != null && mo > 24 ? 'Over 2 years' : '') + '</small><small>' + esc(new Date(e.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })) + '</small><small class="r">' + esc(mo != null && mo >= 0 ? (mo < 1 ? plural(Math.max(0, Math.round(mo * 30.4375 / 7)), 'week') : plural(Math.floor(mo), 'month')) : '') + '</small></button>'; }).join('') + '</div>';
     }
     $('#gr-body').innerHTML = h;
-    $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); UI.toast(LINES ? LINES.saved : 'Saved'); }; });
+    $$('#gr-sex [data-v]').forEach(function (b) { b.onclick = function () { S.baby.sex = b.getAttribute('data-v'); save(); renderGrow(); { if (LINES) UI.toast(LINES.saved); } }; });
     $$('#gr-body [data-srcs]').forEach(function (b) { b.onclick = openSources; });
     var gf = $('#gr-first'); if (gf) gf.onclick = function () { openLog('grow', null); };
     $$('#gr-body [data-g]').forEach(function (b) { b.onclick = function () { var e = S.ev.filter(function (x) { return x.id === b.getAttribute('data-g'); })[0]; if (e) openLog('grow', e); }; });
@@ -3522,7 +3522,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
       (FI.img ? '<div class="bb-fimg"><img src="' + esc(FI.img) + '" alt="The photo"></div><button class="ui-btn gray block" type="button" id="fi-noph" style="margin-top:10px">Remove the photo</button>' : canPhoto ? '<button class="ui-btn gray block" type="button" id="fi-ph" style="margin-top:16px">' + icon('camera') + ' Add a photo</button>' : '') +
       (FI.x ? '<button class="ui-btn gray block" type="button" id="fi-del" style="margin-top:10px;color:var(--bad)">Delete</button>' : '') + '<div style="height:18px"></div>';
     var keep = function () { var t = $('#fi-title'); if (t) FI.title = t.value; FI.d = $('#fi-d').value || FI.d; FI.note = $('#fi-note').value; };
-    var ph = $('#fi-ph'); if (ph) ph.onclick = async function () { keep(); var room = S.firsts.reduce(function (n, y) { return n + (y.img || '').length; }, 0); if (room > 1200000) { UI.toast('No room for more photos. Remove one first.'); return; } var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { FI.img = r.thumb; paintFirst(); } };
+    var ph = $('#fi-ph'); if (ph) ph.onclick = async function () { keep(); var room = S.firsts.reduce(function (n, y) { return n + (y.img || '').length; }, 0); if (room > 1200000) { UI.toast('Can’t add more photos. Remove one first'); return; } var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { FI.img = r.thumb; paintFirst(); } };
     var np = $('#fi-noph'); if (np) np.onclick = function () { keep(); FI.img = ''; paintFirst(); };
     var del = $('#fi-del'); if (del) del.onclick = function () { var x = FI.x, i = S.firsts.indexOf(x); if (i < 0) return; S.firsts.splice(i, 1); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + ' deleted', { undo: function () { S.firsts.splice(i, 0, x); save(); afterFirst(); } }); };
   }
@@ -3532,7 +3532,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (t && !title) { UI.need(t, 'What was the first?'); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > ymd()) { UI.need('#fi-d', 'Pick the day it happened'); return; }
     var x = FI.x || { id: uid() }; x.key = FI.key || ''; if (!x.key) x.title = title; x.d = d; x.note = $('#fi-note').value.trim().slice(0, 80); if (FI.img) x.img = FI.img; else delete x.img;
-    if (!FI.x) S.firsts.push(x); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + (FI.x ? ' saved' : ', ' + (ageAt(d) || 'saved')));
+    if (!FI.x) S.firsts.push(x); save(); UI.close('sh-first'); afterFirst(); UI.toast(fTitle(x) + (FI.x ? ' updated' : ' saved'));
   };
   $('#fs-add').innerHTML = icon('add'); $('#fs-add').onclick = function () { openFirst(null, ''); };
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });

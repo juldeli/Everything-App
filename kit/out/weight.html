@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3135,7 +3135,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var inputs = $$('#lg-body .val input');
     if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st == null || lb == null) { UI.need(inputs[0]); return; } LG.kg = (st * 14 + lb) / LB; }
     else { var v = num($('#lg-w').value); if (v == null) { UI.need(inputs[0]); return; } LG.kg = U() === 'kg' ? v : v / LB; }
-    if (!(LG.kg >= 20 && LG.kg <= 400)) { var b = $('.wt-big'); b.classList.remove('ui-shake'); void b.offsetWidth; b.classList.add('ui-shake'); UI.toast('That weight looks wrong'); return; }
+    if (!(LG.kg >= 20 && LG.kg <= 400)) { var b = $('.wt-big'); b.classList.remove('ui-shake'); void b.offsetWidth; b.classList.add('ui-shake'); UI.toast('Weight must be between ' + show(20) + ' and ' + show(400)); return; }
     LG.note = ($('#lg-note').value || '').trim().slice(0, 140); keepLog();
   }
   function keepLog() {
@@ -3144,7 +3144,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     S.log.push({ d: LG.d, kg: Math.round(LG.kg * 1000) / 1000, note: LG.note });
     save(); UI.close('sh-log'); renderAll();
     var t = T[T.length - 1].t;
-    UI.toast('Logged ' + show(LG.kg) + (trendWas != null ? '. Trend ' + show(t) + (Math.abs(t - trendWas) >= 0.05 ? ', ' + (t < trendWas ? 'down ' : 'up ') + delta(Math.abs(t - trendWas), { sign: false }) : '') : ''));
+    UI.toast('Weight saved: ' + show(LG.kg) + (trendWas != null ? '. Trend ' + show(t) + (Math.abs(t - trendWas) >= 0.05 ? ', ' + (t < trendWas ? 'down ' : 'up ') + delta(Math.abs(t - trendWas), { sign: false }) : '') : ''));
     checkMile();
   }
   function delDay(d) {
@@ -3204,12 +3204,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   var mileOr = function (m) { return m || (U() === 'kg' ? 2 : 5 / LB); };
   $('#gl-save').onclick = function () {
-    if (GL.adult == null) { var a = $('#gl-adult'); a.classList.remove('ui-shake'); void a.offsetWidth; a.classList.add('ui-shake'); UI.toast('Tell us if you are 18 or over'); return; }
+    if (GL.adult == null) { var a = $('#gl-adult'); a.classList.remove('ui-shake'); void a.offsetWidth; a.classList.add('ui-shake'); UI.toast('Select if you are 18 or over'); return; }
     GL.keep();
     if (GL.adult === false) { S.set.adult = false; S.set.goal = null; save(); UI.close('sh-goal'); renderAll(); return; }
-    if (GL.goal != null && !(GL.goal > 25 && GL.goal < 350)) { UI.toast('That goal looks wrong'); return; }
+    if (GL.goal != null && !(GL.goal > 25 && GL.goal < 350)) { UI.toast('Goal must be between ' + show(25) + ' and ' + show(350)); return; }
     if (GL.goal != null && GL.start && GL.goal < GL.start.kg) {
-      if (!GL.h) { UI.toast('Add your height, so the goal can be checked against it'); return; }
+      if (!GL.h) { UI.toast('Enter your height to check the goal against it'); return; }
       var floor = 18.5 * Math.pow(GL.h / 100, 2);
       if (GL.goal < floor - 0.05) { UI.toast('That is a BMI under 18.5 for your height, which the NHS links with not getting enough. The lowest goal here is ' + show(floor)); return; }
     }
@@ -3218,7 +3218,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     S.set.start = GL.start; S.set.pace = losing ? Math.min(1, GL.pace) : Math.min(0.5, GL.pace); S.set.mile = GL.mile || null; S.set.by = GL.by || null;
     refresh(); var oo = now(); S.seenMile = oo.goal ? (oo.done ? oo.miles : oo.mdone) : 0;
     if (S.set.goal && S.set.rate !== 'recent' && S.set.rate !== 'overall') S.set.rate = 'pace';
-    save(); UI.close('sh-goal'); renderAll(); UI.toast(S.set.goal ? 'Goal saved: ' + show(S.set.goal) : 'Saved');
+    save(); UI.close('sh-goal'); renderAll(); UI.toast(S.set.goal ? 'Goal saved: ' + show(S.set.goal) : 'Goal removed');
   };
 
   /* ---------- events: a date that matters, and what you are likely to weigh by then ---------- */
@@ -3236,7 +3236,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#ev-save').onclick = function () {
     var n = ($('#ev-n').value || '').trim().slice(0, 32), d = $('#ev-d').value;
     if (!n) { UI.need('#ev-n'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= today()) { $('#ev-d').focus(); UI.toast('Pick a day after today'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= today()) { $('#ev-d').focus(); UI.toast('Goal date must be after today'); return; }
     if (EV) { EV.name = n; EV.d = d; } else S.events.push({ id: uid(), name: n, d: d });
     save(); UI.close('sh-event'); renderAll(); UI.toast(n + ' saved');
   };
@@ -3351,11 +3351,11 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#s-wipe').onclick = function () {
       ask({ t: 'Delete everything?', p: 'Every weigh-in, measurement and photo, your goal and your events. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
         var keep = clone(S); S.log = []; S.events = []; S.body = []; S.photos = []; S.set.goal = null; S.set.start = null; S.set.by = null; save(); renderAll();
-        UI.toast('Deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
+        UI.toast('Everything deleted', { undo: function () { S = keep; save(); renderAll(); }, ms: 6000 });
       } });
     };
   }
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { if (!ok) UI.toast('Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
   /* ---------- bringing weights in from another app or a spreadsheet ---------- */
   var canImport = function () { return !!(host && typeof host.importRows === 'function'); };
@@ -3391,13 +3391,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     try { r = await host.importRows({ what: 'your weights', from: 'Save your weights from your scale app or a spreadsheet as a CSV, or copy the rows, with the date and the weight. Choose the file here, or paste them.', fields: FIELDS }); } catch (e) { r = null; }
     if (!r || !Array.isArray(r.rows)) return;
     var n = addRows(r.rows); save(); renderAll();
-    UI.toast(n ? plural(n, 'weigh-in') + ' brought in' : 'Nothing new to bring in');
+    UI.toast(n ? plural(n, 'weigh-in') + ' added' : 'Nothing new to add');
   }
   // weights brought in while the app was being made
   function bringIn() {
     var lists = host && Array.isArray(host.imported) ? host.imported : [], n = 0;
     lists.forEach(function (l) { n += addRows(l && l.rows); });
-    if (n) setTimeout(function () { UI.toast(plural(n, 'weigh-in') + ' brought in'); }, 600);
+    if (n) setTimeout(function () { UI.toast(plural(n, 'weigh-in') + ' added'); }, 600);
   }
 
   /* ---------- four months of example weigh-ins, only for a preview ---------- */
@@ -3616,7 +3616,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   var PA = null;
   async function addPhoto(pose, d) {
     if (!hasPhoto()) return;
-    if (!roomForPhoto()) { UI.toast('No room for more photos. Delete a few first.'); return; }
+    if (!roomForPhoto()) { UI.toast('Can’t add more photos. Delete a few first'); return; }
     var r = null; try { r = await host.photo(); } catch (e) { r = null; }
     if (!r || !r.thumb) return;
     PA = { img: r.thumb, pose: pose || PH.pose || 'front', d: d && d <= today() ? d : today() };

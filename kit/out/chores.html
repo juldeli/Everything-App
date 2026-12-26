@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3262,7 +3262,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     }).join('') + '</div>';
     $$('#t-checkw [data-ok]').forEach(function (b) { b.onclick = function () { var x = items[+b.getAttribute('data-ok')]; delete x.e.st; save(); renderAll(); badges(x.kd.id); UI.toast('+' + x.e.s + (x.e.s === 1 ? ' star' : ' stars') + ' for ' + x.kd.name, { undo: function () { x.e.st = 'wait'; save(); renderAll(); } }); }; });
     $$('#t-checkw [data-no]').forEach(function (b) { b.onclick = function () { var x = items[+b.getAttribute('data-no')], was = x.e; delete S.done[x.k][x.key]; save(); renderAll(); UI.toast('Sent back to ' + x.kd.name, { undo: function () { S.done[x.k][x.key] = was; save(); renderAll(); } }); }; });
-    var all = $('#c-all'); if (all) all.onclick = function () { items.forEach(function (x) { delete x.e.st; }); save(); renderAll(); items.forEach(function (x) { badges(x.kd.id); }); UI.toast(items.length + ' jobs checked', { undo: function () { items.forEach(function (x) { x.e.st = 'wait'; }); save(); renderAll(); } }); };
+    var all = $('#c-all'); if (all) all.onclick = function () { items.forEach(function (x) { delete x.e.st; }); save(); renderAll(); items.forEach(function (x) { badges(x.kd.id); }); UI.toast(items.length + (items.length === 1 ? ' job' : ' jobs') + ' checked', { undo: function () { items.forEach(function (x) { x.e.st = 'wait'; }); save(); renderAll(); } }); };
   }
   // a child at the top of their jobs: the animal, the name, their stars and how far they have got
   function me(kd, name, how) { return '<span class="av">' + avatar(kd) + '</span>' + name + '<span class="st">' + (earnedStars(kd.id) ? thing('glowing-star') + starsOf(kd.id) + ' · ' : '') + how + '</span>'; }
@@ -3317,25 +3317,25 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     if ($('#t-ideas')) $('#t-ideas').onclick = function () { openIdeas(); };
     if ($('#t-star')) $('#t-star').onclick = function () { openStar(SEL); };
     if ($('#t-board')) $('#t-board').onclick = function () { openBoard(SEL); };
-    if ($('#t-offend')) $('#t-offend').onclick = function () { var was = S.off; S.off = null; save(); renderAll(); UI.toast('Back to normal', { undo: function () { S.off = was; save(); renderAll(); } }); };
+    if ($('#t-offend')) $('#t-offend').onclick = function () { var was = S.off; S.off = null; save(); renderAll(); UI.toast('Days off removed', { undo: function () { S.off = was; save(); renderAll(); } }); };
   }
   // A tick by a grown-up counts at once; a tick on a child's own board waits for a check when that is switched on.
   async function tick(jid, kid, k, el, own) {
     var j = jobOf(jid), kd = kidOf(kid); if (!j || !kd) return; var key = jid + '_' + kid, day = (S.done[k] = S.done[k] || {});
     if (day[key]) {
-      if (own && day[key].st !== 'wait') { UI.toast('Already done. Ask a grown-up to untick it'); return; }
+      if (own && day[key].st !== 'wait') { UI.toast('Already checked. Ask a grown-up to untick it'); return; }
       if (!own && day[key].st === 'wait') {
         // a grown-up tapping a job that waits for a check says it's done
         var w0 = day[key]; delete w0.st; save(); if (el) burst(el); renderAll(); var nb0 = badges(kid);
         UI.toast('+' + (w0.s || 0) + ((w0.s || 0) === 1 ? ' star' : ' stars') + ' for ' + kd.name + (nb0 ? ' · new badge: ' + nb0 : ''), { undo: function () { w0.st = 'wait'; save(); renderAll(); } }); return;
       }
       var was = day[key]; delete day[key]; save(); renderAll(); if (own) renderBoard();
-      UI.toast(own ? 'Unticked' : 'Unticked for ' + kd.name, { undo: function () { (S.done[k] = S.done[k] || {})[key] = was; save(); renderAll(); if (own) renderBoard(); } }); return;
+      UI.toast(own ? 'Marked as not done' : 'Marked as not done for ' + kd.name, { undo: function () { (S.done[k] = S.done[k] || {})[key] = was; save(); renderAll(); if (own) renderBoard(); } }); return;
     }
     var e = { at: Date.now(), s: j.stars, m: S.money ? (j.m || 0) : 0 };
     if (own && j.photo && UI.on('photo') && host && typeof host.photo === 'function') {
       var p = null; try { p = await host.photo(); } catch (x) { p = null; }
-      if (!p || !p.thumb) { UI.toast('Take a photo to tick it off'); return; }
+      if (!p || !p.thumb) { UI.toast('Take a photo to finish this job'); return; }
       e.ph = p.thumb;
     }
     if (own && S.check) e.st = 'wait';
@@ -3344,14 +3344,14 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) { /* fine */ }
     renderAll(); if (own) renderBoard();
     var o = dayOf(kid, k);
-    if (e.st === 'wait') { UI.toast('Done. A grown-up will check it'); return; }
+    if (e.st === 'wait') { UI.toast('Job done. A grown-up will check it'); return; }
     var nb = badges(kid);
     if (o.due && o.done === o.due && k === today()) UI.reached('.ch-hero .tx b');
     UI.toast(o.due && o.done === o.due && k === today() ? 'All done today, ' + kd.name : '+' + j.stars + (j.stars === 1 ? ' star' : ' stars') + ' for ' + kd.name + (nb ? ' · new badge: ' + nb : ''));
   }
   async function grab(jid, k, el, own) {
     var j = jobOf(jid); if (!j) return; var by = grabber(j, k);
-    if (by) { var key = jid + '_' + by, was = S.done[k][key], kd = kidOf(by); if (own && was.st !== 'wait') { UI.toast((kd ? kd.name : 'Someone') + ' did this one'); return; } delete S.done[k][key]; save(); renderAll(); if (own) renderBoard(); UI.toast('Up for grabs again', { undo: function () { S.done[k][key] = was; save(); renderAll(); if (own) renderBoard(); } }); return; }
+    if (by) { var key = jid + '_' + by, was = S.done[k][key], kd = kidOf(by); if (own && was.st !== 'wait') { UI.toast((kd ? kd.name : 'Someone') + ' has already done this one'); return; } delete S.done[k][key]; save(); renderAll(); if (own) renderBoard(); UI.toast('Job is free to take again', { undo: function () { S.done[k][key] = was; save(); renderAll(); if (own) renderBoard(); } }); return; }
     if (own) { tick(jid, BK, k, el, true); return; }
     if (S.kids.length === 1) { tick(jid, S.kids[0].id, k, el, false); return; }
     if (SEL && SEL !== 'all') { tick(jid, SEL, k, el, false); return; }
@@ -3399,7 +3399,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     // back to the grown-up view takes a long press, so a child does not leave it by accident
     var x = $('#km-x'), t0 = 0, tm = null;
     x.addEventListener('pointerdown', function () { t0 = Date.now(); tm = setTimeout(function () { tm = null; t0 = 0; closeBoard(); }, 650); });
-    var up = function () { if (tm) { clearTimeout(tm); tm = null; if (t0) UI.toast('Hold to go back to the grown-ups'); } t0 = 0; };
+    var up = function () { if (tm) { clearTimeout(tm); tm = null; if (t0) UI.toast('Hold to go back to the grown-ups’ side'); } t0 = 0; };
     x.addEventListener('pointerup', up); x.addEventListener('pointercancel', function () { if (tm) clearTimeout(tm); tm = null; t0 = 0; });
     x.onclick = function (ev) { if (!ev.isTrusted || ev.detail === 0) closeBoard(); };
   }
@@ -3576,7 +3576,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
         UI.toast(kd.name + ' swapped ' + r.cost + ' stars for ' + r.t.toLowerCase(), { undo: function () { S.spent = S.spent.filter(function (x) { return x !== s; }); kd.goal = wasGoal; save(); renderAll(); } });
       };
     });
-    $$('#r-body [data-pin]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-pin'); kd.goal = kd.goal === id ? null : id; save(); renderRew(); UI.toast(kd.goal ? kd.name + ' is saving up for ' + rewOf(id).t.toLowerCase() : 'No goal for now'); }; });
+    $$('#r-body [data-pin]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-pin'); kd.goal = kd.goal === id ? null : id; save(); renderRew(); UI.toast(kd.goal ? kd.name + '’s goal: ' + rewOf(id).t : 'Goal removed'); }; });
     $$('#r-body [data-re]').forEach(function (b) { b.onclick = function () { openRew(rewOf(b.getAttribute('data-re'))); }; });
     if ($('#r-goal')) $('#r-goal').onclick = function () { var el = $('[data-buy="' + g.id + '"]'); if (el) { try { el.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); } catch (e) { /* fine */ } var t = el.closest('.ch-rt'); if (t && t.animate && !still()) t.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 420, delay: 250 }); } };
     if ($('#r-new')) $('#r-new').onclick = function () { openRew(null); };
@@ -3607,7 +3607,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     $$('#r-body [data-jadd]').forEach(function (b) {
       b.onclick = function () {
         var j = S.jars.filter(function (x) { return x.id === b.getAttribute('data-jadd'); })[0]; if (!j) return; var s = inJar(j);
-        if (s >= j.target) { var e = { id: uid(), kid: kd.id, at: Date.now(), amt: 0, k: 'spend', t: 'Bought ' + j.t, jar: j.id }; j.done = Date.now(); S.led.push(e); save(); renderRew(); celebrate(b); UI.toast(kd.name + ' saved up for ' + j.t.toLowerCase(), { undo: function () { delete j.done; S.led = S.led.filter(function (x) { return x !== e; }); save(); renderRew(); } }); return; }
+        if (s >= j.target) { var e = { id: uid(), kid: kd.id, at: Date.now(), amt: 0, k: 'spend', t: 'Bought ' + j.t, jar: j.id }; j.done = Date.now(); S.led.push(e); save(); renderRew(); celebrate(b); UI.toast(kd.name + ' reached a goal: ' + j.t, { undo: function () { delete j.done; S.led = S.led.filter(function (x) { return x !== e; }); save(); renderRew(); } }); return; }
         openJar(j, kd.id, true);
       };
     });
@@ -3622,7 +3622,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     var inn = rows.filter(function (r) { return r.amt > 0; }).reduce(function (a, r) { return a + r.amt; }, 0), out = rows.filter(function (r) { return r.amt < 0 && r.k !== 'jar'; }).reduce(function (a, r) { return a + r.amt; }, 0);
     $('#l-body').innerHTML = '<div class="ch-wsum" style="margin-top:6px"><div><b>' + money(inn) + '</b><small>came in</small></div><div><b>' + money(-out) + '</b><small>spent or paid</small></div><div><b>' + money(S.jars.filter(function (j) { return j.kid === kid && !j.done; }).reduce(function (a, j) { return a + inJar(j); }, 0)) + '</b><small>in jars</small></div></div>' +
       '<div class="ch-sec"><div class="ch-led"><div class="ui-list" style="margin:0">' + (rows.length ? rows.map(function (r) { return r.id ? '<div class="ui-swipe" data-l="' + r.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row">' + ledRow(r) + '</div></div>' : ledRow(r); }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Nothing yet</span></span></div>') + '</div></div></div><p class="ui-footnote" style="padding:12px var(--side) 0">Money from jobs is added up by week. Swipe a payment to delete it.</p>';
-    $$('#l-body [data-l]').forEach(function (w) { UI.swipeRow(w, function () { var i = S.led.findIndex(function (l) { return l.id === w.getAttribute('data-l'); }); if (i < 0) return; var x = S.led.splice(i, 1)[0]; save(); renderLed(kid); UI.toast('Deleted', { undo: function () { S.led.splice(i, 0, x); save(); renderLed(kid); } }); }); });
+    $$('#l-body [data-l]').forEach(function (w) { UI.swipeRow(w, function () { var i = S.led.findIndex(function (l) { return l.id === w.getAttribute('data-l'); }); if (i < 0) return; var x = S.led.splice(i, 1)[0]; save(); renderLed(kid); UI.toast('Payment deleted', { undo: function () { S.led.splice(i, 0, x); save(); renderLed(kid); } }); }); });
   }
 
   /* ---------- money in, spent or paid out ---------- */
@@ -3661,10 +3661,10 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   $('#a-prop').onclick = function () { AS.prop = !AS.prop; paintAllow(); };
   $('#a-save').onclick = function () {
     var v = readAmt($('#a-amt').value), was = S.allow[AS.kid];
-    if (!v) { delete S.allow[AS.kid]; save(); UI.close('sh-allow'); renderAll(); renderSet(); UI.toast('No pocket money each week'); return; }
+    if (!v) { delete S.allow[AS.kid]; save(); UI.close('sh-allow'); renderAll(); renderSet(); UI.toast('Pocket money off'); return; }
     S.allow[AS.kid] = { amt: v, day: AS.day, prop: AS.prop, from: was && was.from ? was.from : today() };
     save(); UI.close('sh-allow'); renderAll(); renderSet();
-    UI.toast(money(v) + ' every ' + DAYN[AS.day], { undo: function () { if (was) S.allow[AS.kid] = was; else delete S.allow[AS.kid]; save(); renderAll(); renderSet(); } });
+    UI.toast('Pocket money: ' + money(v) + ' every ' + DAYN[AS.day], { undo: function () { if (was) S.allow[AS.kid] = was; else delete S.allow[AS.kid]; save(); renderAll(); renderSet(); } });
   };
 
   /* ---------- a saving jar ---------- */
@@ -3677,7 +3677,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
         var inn = b.hasAttribute('data-in'), v = +(b.getAttribute(inn ? 'data-in' : 'data-out')), kd = kidOf(kid);
         var e = { id: uid(), kid: kid, at: Date.now(), amt: inn ? -v : v, k: 'jar', jar: j.id, t: (inn ? 'Saved in ' : 'Taken from ') + j.t };
         S.led.push(e); save(); UI.close('sh-jar'); renderAll();
-        UI.toast(money(v) + (inn ? ' saved in ' : ' taken from ') + j.t, { undo: function () { S.led = S.led.filter(function (x) { return x !== e; }); save(); renderAll(); } });
+        UI.toast(money(v) + (inn ? ' added to ' : ' taken from ') + j.t, { undo: function () { S.led = S.led.filter(function (x) { return x !== e; }); save(); renderAll(); } });
       };
     });
     UI.sheet('sh-jar');
@@ -3687,13 +3687,13 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     var n = $('#b-name').value.trim(), v = readAmt($('#b-amt').value);
     if (!n) { UI.need('#b-name', 'What are they saving for?'); return; } if (!v) { UI.need('#b-amt', 'How much does it cost?'); return; }
     if (BJ.j) { BJ.j.t = n.slice(0, 24); BJ.j.target = v; } else S.jars.push({ id: uid(), kid: BJ.kid, t: n.slice(0, 24), target: v, ic: 'gift' });
-    save(); UI.close('sh-jar'); renderAll(); UI.toast(BJ.j ? 'Saved' : 'A jar for ' + n.toLowerCase());
+    save(); UI.close('sh-jar'); renderAll(); { if (!BJ.j) UI.toast(n + ' jar created'); }
   };
   $('#b-del').onclick = function () {
     var j = BJ.j; if (!j) return; var i = S.jars.indexOf(j), s = inJar(j), e = null;
     if (s > 0) { e = { id: uid(), kid: j.kid, at: Date.now(), amt: s, k: 'jar', jar: j.id, t: 'Taken from ' + j.t }; S.led.push(e); }
     S.jars.splice(i, 1); save(); UI.close('sh-jar'); renderAll();
-    UI.toast(j.t + ' deleted' + (s > 0 ? ', ' + money(s) + ' back to spend' : ''), { undo: function () { S.jars.splice(i, 0, j); if (e) S.led = S.led.filter(function (x) { return x !== e; }); save(); renderAll(); } });
+    UI.toast(j.t + ' deleted' + (s > 0 ? '. ' + money(s) + ' back to spend' : ''), { undo: function () { S.jars.splice(i, 0, j); if (e) S.led = S.led.filter(function (x) { return x !== e; }); save(); renderAll(); } });
   };
 
   /* ---------- a child ---------- */
@@ -3717,7 +3717,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     var n = $('#k-name').value.trim(); if (!n) { UI.need('#k-name', 'Type their name'); return; }
     if (KE) { KE.name = n.slice(0, 20); KE.face = KF.face; KE.photo = KF.photo; KE.col = KF.col; }
     else { var k = { id: uid(), name: n.slice(0, 20), face: KF.face, photo: KF.photo, col: KF.col }; S.kids.push(k); SEL = k.id; }
-    save(); UI.close('sh-kid'); renderAll(); renderSet(); UI.toast(KE ? 'Saved' : n + ' added');
+    save(); UI.close('sh-kid'); renderAll(); renderSet(); { if (!KE) UI.toast(n + ' added'); }
   };
   $('#k-del').onclick = function () {
     var k = KE, i = S.kids.indexOf(k); if (i < 0) return;
@@ -3748,12 +3748,12 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     if (JF.who === 'turns') {
       var tk = JF.turn.kids.filter(function (id) { return kidOf(id); });
       $('#j-turnw').innerHTML = '<div class="ch-turns"><p>Turns go in this order. Tap to leave someone out.</p><div class="ch-pick" id="j-tk">' + S.kids.map(function (k) { var i = tk.indexOf(k.id); return '<button type="button" data-t="' + k.id + '"' + (i >= 0 ? ' class="on"' : '') + ' aria-pressed="' + (i >= 0) + '">' + (i >= 0 ? (i + 1) + '. ' : '') + esc(k.name) + '</button>'; }).join('') + '</div><div class="ui-seg" id="j-every" style="margin-top:10px"><button type="button" data-e="day">Each time</button><button type="button" data-e="week">Each week</button></div></div>';
-      $$('#j-tk [data-t]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-t'), i = JF.turn.kids.indexOf(id); if (i >= 0) { if (JF.turn.kids.filter(function (x) { return kidOf(x); }).length > 2) JF.turn.kids.splice(i, 1); else UI.toast('Turns need two children'); } else JF.turn.kids.push(id); paintJob(); }; });
+      $$('#j-tk [data-t]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-t'), i = JF.turn.kids.indexOf(id); if (i >= 0) { if (JF.turn.kids.filter(function (x) { return kidOf(x); }).length > 2) JF.turn.kids.splice(i, 1); else UI.toast('Select at least two children to take turns'); } else JF.turn.kids.push(id); paintJob(); }; });
       $$('#j-every [data-e]').forEach(function (b) { var on = b.getAttribute('data-e') === (JF.turn.every || 'day'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { JF.turn.every = b.getAttribute('data-e'); paintJob(); }; });
     } else $('#j-turnw').innerHTML = '';
     var W = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], WD = [1, 2, 3, 4, 5, 6, 0];
     $('#j-days').innerHTML = WD.map(function (d, i) { var on = JF.days.indexOf(d) >= 0; return '<button type="button" data-d="' + d + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '" aria-label="' + DAYN[d] + 's">' + W[i] + '</button>'; }).join('');
-    $$('#j-days [data-d]').forEach(function (b) { b.onclick = function () { var d = +b.getAttribute('data-d'), i = JF.days.indexOf(d); if (i >= 0) { if (JF.days.length > 1) JF.days.splice(i, 1); else UI.toast('At least one day'); } else JF.days.push(d); paintJob(); }; });
+    $$('#j-days [data-d]').forEach(function (b) { b.onclick = function () { var d = +b.getAttribute('data-d'), i = JF.days.indexOf(d); if (i >= 0) { if (JF.days.length > 1) JF.days.splice(i, 1); else UI.toast('Select at least one day'); } else JF.days.push(d); paintJob(); }; });
     $$('#j-when [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === JF.when; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { JF.when = b.getAttribute('data-v'); paintJob(); }; });
     $('#j-stars').innerHTML = [1, 2, 3, 5].map(function (n) { var on = JF.stars === n; return '<button type="button" data-s="' + n + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + n + STAR + '</button>'; }).join('');
     $$('#j-stars [data-s]').forEach(function (b) { b.onclick = function () { JF.stars = +b.getAttribute('data-s'); paintJob(); }; });
@@ -3767,11 +3767,11 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   $('#j-cancel').onclick = function () { UI.close('sh-job'); };
   $('#j-save').onclick = function () {
     var n = $('#j-name').value.trim(); if (!n) { UI.need('#j-name', 'What’s the chore?'); return; }
-    if (JF.who === 'turns' && JF.turn.kids.filter(function (x) { return kidOf(x); }).length < 2) { UI.toast('Turns need two children'); return; }
+    if (JF.who === 'turns' && JF.turn.kids.filter(function (x) { return kidOf(x); }).length < 2) { UI.toast('Select at least two children to take turns'); return; }
     var o = JE || { id: uid(), made: today() };
     o.t = n.slice(0, 30); o.ic = JF.ic; o.who = JF.who; o.days = JF.days.slice(); o.when = JF.when; o.stars = JF.stars; o.m = JF.m; o.photo = JF.photo;
     if (JF.who === 'turns') o.turn = { kids: JF.turn.kids.filter(function (x) { return kidOf(x); }), every: JF.turn.every || 'day', from: (JE && JE.turn && JE.turn.from) || today() }; else delete o.turn;
-    if (!JE) S.jobs.push(o); TURNC = {}; save(); UI.close('sh-job'); renderAll(); renderSet(); UI.toast(JE ? 'Saved' : n + ' added');
+    if (!JE) S.jobs.push(o); TURNC = {}; save(); UI.close('sh-job'); renderAll(); renderSet(); { if (!JE) UI.toast(n + ' added'); }
   };
   $('#j-del').onclick = function () { var j = JE, i = S.jobs.indexOf(j); if (i < 0) return; S.jobs.splice(i, 1); TURNC = {}; save(); UI.close('sh-job'); renderAll(); renderSet(); UI.toast(j.t + ' deleted', { undo: function () { S.jobs.splice(i, 0, j); TURNC = {}; save(); renderAll(); renderSet(); } }); };
 
@@ -3802,7 +3802,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     $$('#w-who [data-w]').forEach(function (b) { b.onclick = function () { RF.who = b.getAttribute('data-w'); paintRew(); }; });
   }
   $('#w-cancel').onclick = function () { UI.close('sh-rew'); };
-  $('#w-save').onclick = function () { var n = $('#w-name').value.trim(); if (!n) { UI.need('#w-name', 'What’s the reward?'); return; } var o = RE || { id: uid() }; o.t = n.slice(0, 30); o.cost = RF.cost; o.ic = RF.ic; o.who = RF.who; if (!RE) S.rews.push(o); save(); UI.close('sh-rew'); renderAll(); UI.toast(RE ? 'Saved' : n + ' added'); };
+  $('#w-save').onclick = function () { var n = $('#w-name').value.trim(); if (!n) { UI.need('#w-name', 'What’s the reward?'); return; } var o = RE || { id: uid() }; o.t = n.slice(0, 30); o.cost = RF.cost; o.ic = RF.ic; o.who = RF.who; if (!RE) S.rews.push(o); save(); UI.close('sh-rew'); renderAll(); { if (!RE) UI.toast(n + ' added'); } };
   $('#w-del').onclick = function () { var r = RE, i = S.rews.indexOf(r); if (i < 0) return; var goals = S.kids.filter(function (k) { return k.goal === r.id; }); S.rews.splice(i, 1); goals.forEach(function (k) { k.goal = null; }); save(); UI.close('sh-rew'); renderAll(); UI.toast(r.t + ' deleted', { undo: function () { S.rews.splice(i, 0, r); goals.forEach(function (k) { k.goal = r.id; }); save(); renderAll(); } }); };
 
   /* ---------- days off ---------- */
@@ -3812,8 +3812,8 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     $$('#o-quick [data-q]').forEach(function (b) { b.onclick = function () { var q = +b.getAttribute('data-q'), f = today(), t = f; if (q < 0) { var d = parse(f); var sat = (6 - d.getDay() + 7) % 7; f = add(f, sat); t = add(f, 1); } else t = add(f, q); $('#o-from').value = f; $('#o-to').value = t; $$('#o-quick button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     UI.sheet('sh-off');
   }
-  $('#o-save').onclick = function () { var f = $('#o-from').value, t = $('#o-to').value || f; if (!f) { UI.need('#o-from', 'Pick the first day off'); return; } if (t < f) { var x = f; f = t; t = x; } var was = S.off; S.off = { from: f, to: t }; TURNC = {}; save(); UI.close('sh-off'); renderAll(); renderSet(); UI.toast(f === t ? 'A day off on ' + nice(f, { weekday: 'long' }) : 'Days off until ' + nice(t, { weekday: 'long', day: 'numeric', month: 'short' }), { undo: function () { S.off = was; TURNC = {}; save(); renderAll(); renderSet(); } }); };
-  $('#o-clear').onclick = function () { var was = S.off; S.off = null; TURNC = {}; save(); UI.close('sh-off'); renderAll(); renderSet(); UI.toast('No days off', { undo: function () { S.off = was; TURNC = {}; save(); renderAll(); renderSet(); } }); };
+  $('#o-save').onclick = function () { var f = $('#o-from').value, t = $('#o-to').value || f; if (!f) { UI.need('#o-from', 'Pick the first day off'); return; } if (t < f) { var x = f; f = t; t = x; } var was = S.off; S.off = { from: f, to: t }; TURNC = {}; save(); UI.close('sh-off'); renderAll(); renderSet(); UI.toast(f === t ? 'Day off: ' + nice(f, { weekday: 'long' }) : 'Days off until ' + nice(t, { weekday: 'long', day: 'numeric', month: 'short' }), { undo: function () { S.off = was; TURNC = {}; save(); renderAll(); renderSet(); } }); };
+  $('#o-clear').onclick = function () { var was = S.off; S.off = null; TURNC = {}; save(); UI.close('sh-off'); renderAll(); renderSet(); UI.toast('Days off removed', { undo: function () { S.off = was; TURNC = {}; save(); renderAll(); renderSet(); } }); };
 
   /* ---------- settings ---------- */
   function renderSet() {
@@ -3833,13 +3833,13 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   $('#st-check').onclick = function () {
     S.check = !S.check;
     if (!S.check) Object.keys(S.done).forEach(function (k) { Object.keys(S.done[k]).forEach(function (key) { delete S.done[k][key].st; }); });
-    save(); renderSet(); renderAll(); UI.toast(S.check ? 'Jobs ticked on their own board will wait for you' : 'Their ticks count straight away');
+    save(); renderSet(); renderAll(); UI.toast(S.check ? 'You’ll check jobs before they count' : 'Jobs count straight away');
   };
   $('#st-off').onclick = function () { openOff(); };
   $('#st-copy').onclick = function () {
     var ws = weekOf(today()), lines = ['Chores, week of ' + nice(ws, { day: 'numeric', month: 'long' }), ''];
     S.kids.forEach(function (k) { lines.push(k.name + ' · ' + starsOf(k.id) + ' stars'); S.jobs.filter(function (j) { return j.who === 'all' || j.who === k.id || (j.who === 'turns' && j.turn && j.turn.kids.indexOf(k.id) >= 0); }).forEach(function (j) { var row = ''; for (var i = 0; i < 7; i++) { var d = add(ws, i); row += !dueOn(j, d) || (j.who === 'turns' && turnOf(j, d) !== k.id) ? ' . ' : isDone(j, k.id, d) ? ' * ' : ' - '; } lines.push('  ' + j.t + ':' + row); }); lines.push(''); });
-    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('Copied this week'); }, function () { UI.toast('Couldn’t copy here'); }); } catch (e) { UI.toast('Couldn’t copy here'); }
+    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('This week copied'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#st-wipe').onclick = function () { var was = JSON.stringify(S); S.kids = []; S.jobs = []; S.done = {}; S.rews = []; S.spent = []; S.bonus = []; S.led = []; S.jars = []; S.allow = {}; S.won = {}; S.off = null; SEL = null; TURNC = {}; save(); renderAll(); renderSet(); UI.toast('Everything deleted', { undo: function () { var o = JSON.parse(was); Object.keys(o).forEach(function (k) { S[k] = o[k]; }); SEL = S.kids[0] ? S.kids[0].id : null; TURNC = {}; save(); renderAll(); renderSet(); } }); };
 

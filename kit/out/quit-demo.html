@@ -1359,7 +1359,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -2313,7 +2313,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -3759,7 +3759,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('#set-goal button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === S.goal); });
     $$('#set-cur button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.money); });
   }
-  $$('#set-goal button').forEach(function (b) { b.onclick = function () { S.goal = +b.getAttribute('data-v'); save(); renderSet(); UI.toast('Your goal is now ' + b.textContent.toLowerCase() + '.'); }; });
+  $$('#set-goal button').forEach(function (b) { b.onclick = function () { S.goal = +b.getAttribute('data-v'); save(); renderSet(); UI.toast('Goal: ' + b.textContent.toLowerCase()); }; });
   $$('#set-cur button').forEach(function (b) { b.onclick = function () { S.money = b.getAttribute('data-v'); save(); renderSet(); $('#e-cost-l').textContent = 'Money (' + S.money + ')'; $('#g-price-l').textContent = 'Price (' + S.money + ')'; }; });
   $('#set-help').onclick = function () { openHelp(); };
   $('#set-copy').onclick = function () {
@@ -3769,7 +3769,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       urges(it).forEach(function (u) { lines.push([new Date(u.t).toISOString(), it.name + ': urge, ' + (u.out === 'slip' ? 'gave in' : 'rode it out'), u.lvl || '', (u.trig || []).join('; '), (u.note || '').replace(/[\n,]/g, ' ')].join(',')); });
       uses(it).forEach(function (u) { lines.push([new Date(u.t).toISOString(), it.name + ': had one', '', '', ''].join(',')); });
     });
-    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('Copied. Paste it into a spreadsheet.'); }, function () { UI.toast('Couldn\'t copy here'); }); } catch (e) { UI.toast('Couldn\'t copy here'); }
+    try { navigator.clipboard.writeText(lines.join('\n')).then(function () { UI.toast('Copied. Paste it into a spreadsheet'); }, function () { UI.toast('Couldn’t copy'); }); } catch (e) { UI.toast('Couldn’t copy'); }
   };
   $('#set-wipe').onclick = function () {
     var old = JSON.parse(JSON.stringify(S));
@@ -3846,20 +3846,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     UI.close('edit'); weekEnd = '';
     if (UI.top() === 'set') renderSet();
     renderHome();
-    UI.toast(E.it ? 'Saved' : it.mode === 'cut' ? 'Counting what you have. You\'ve got this.' : 'Counting from ' + (at > now - 9e4 ? 'now' : nice(at) + ', ' + clock(at)) + '. You\'ve got this.');
+    { if (!E.it) UI.toast(it.mode === 'cut' ? 'Counting what you have' : 'Counting from ' + (at > now - 9e4 ? 'now' : nice(at) + ', ' + clock(at))); }
   };
   $('#e-del').onclick = function () {
     var it = E.it; if (!it) return; var i = S.items.indexOf(it);
     S.items.splice(i, 1); if (S.cur === it.id) S.cur = S.items[0] ? S.items[0].id : ''; save();
     UI.close('edit'); if (UI.top() === 'set') renderSet(); renderHome();
-    UI.toast('Stopped counting ' + it.name, { undo: function () { S.items.splice(i, 0, it); S.cur = it.id; save(); if (UI.top() === 'set') renderSet(); renderHome(); } });
+    UI.toast(it.name + ' removed', { undo: function () { S.items.splice(i, 0, it); S.cur = it.id; save(); if (UI.top() === 'set') renderSet(); renderHome(); } });
   };
 
   /* ---------- cutting down: one more ---------- */
   function logUse(it, t) {
     var u = { t: t, n: 1 }; uses(it).push(u); save(); renderHome();
     var used = usedNow(it), lim = it.limit || 1;
-    UI.toast(used > lim ? 'Logged. That\'s ' + (used - lim) + ' over your limit. Tomorrow is a fresh start.' : 'Logged. ' + used + ' of ' + lim + (it.limitPer === 'week' ? ' this week.' : ' today.'), { undo: function () { var a = uses(it), i = a.indexOf(u); if (i >= 0) a.splice(i, 1); save(); renderHome(); } });
+    UI.toast(used > lim ? 'Saved. ' + (used - lim) + ' over your limit' : 'Saved. ' + used + ' of ' + lim + (it.limitPer === 'week' ? ' this week' : ' today'), { undo: function () { var a = uses(it), i = a.indexOf(u); if (i >= 0) a.splice(i, 1); save(); renderHome(); } });
   }
 
   /* ---------- an urge, right now ---------- */
@@ -3897,7 +3897,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var b = $('#sosb .ui-sheet-body'); if (b) b.scrollTop = 0;
     renderHome();
   };
-  $('#s-fin').onclick = function () { UI.close('sosb'); if (UI.top() === 'urges') renderUrges(); UI.toast('Saved. Well ridden.'); };
+  $('#s-fin').onclick = function () { UI.close('sosb'); if (UI.top() === 'urges') renderUrges(); UI.toast('Urge saved'); };
   /*lines>*/
   $('#s-talk').onclick = function () { openCoach('I\'m having an urge right now.'); };
   /*<lines*/
@@ -3954,7 +3954,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (U.out === 'slip') { if (cut(it)) uses(it).push({ t: t, n: 1 }); else slips(it).push({ t: t, trig: U.trig.slice(), note: note }); }
     }
     save(); UI.close('ulog'); renderHome(); if (UI.top() === 'urges') renderUrges();
-    UI.toast(fresh ? (U.out === 'slip' ? (cut(it) ? 'Logged, with the one you had.' : 'Logged, with the slip. Your days before it still count.') : 'Urge logged. Well ridden.') : 'Saved');
+    UI.toast(fresh ? (U.out === 'slip' ? (cut(it) ? 'Urge saved, with the one you had' : 'Urge saved, with the slip') : 'Urge saved') : 'Urge updated');
   };
   $('#u-del').onclick = function () { var it = item(), u = U.u; UI.close('ulog'); if (u) delUrge(it, u); renderHome(); };
 
@@ -3981,15 +3981,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (t < it.start) { UI.need('#l-date', 'That\'s before you started counting.'); return; }
     var before = Math.floor((t - sinceOf(it)) / DAY), s = { t: t, trig: L.trig.slice(), note: $('#l-note').value.trim().slice(0, 400) };
     slips(it).push(s); S.seen[it.id] = passed(it); save(); UI.close('slip'); weekEnd = ''; render(UI.top());
-    UI.toast(before >= 1 && t >= sinceOf(it) ? plural(before, 'day') + ' still count. Day 1 starts now.' : 'Logged. You kept going.', { undo: function () { var a = slips(it), i = a.indexOf(s); if (i >= 0) a.splice(i, 1); S.seen[it.id] = passed(it); save(); render(UI.top()); } });
+    UI.toast(before >= 1 && t >= sinceOf(it) ? 'You reached ' + plural(before, 'day') + '. Day 1 starts now' : 'Slip saved', { undo: function () { var a = slips(it), i = a.indexOf(s); if (i >= 0) a.splice(i, 1); S.seen[it.id] = passed(it); save(); render(UI.top()); } });
   };
 
   /* ---------- pledge and check in ---------- */
   $('#pledge').onclick = function () {
     var k = ymd(), was = S.pledges[k];
-    if (was) { UI.toast('You pledged at ' + clock(was) + '. Just today, that\'s all.'); return; }
+    if (was) { UI.toast('You pledged today at ' + clock(was)); return; }
     S.pledges[k] = Date.now(); save(); renderActs(item());
-    UI.toast('Pledged. Just today, that\'s all.', { undo: function () { delete S.pledges[k]; save(); renderActs(item()); } });
+    UI.toast('Pledge saved for today', { undo: function () { delete S.pledges[k]; save(); renderActs(item()); } });
   };
   var C = null;
   function openCheck() {
@@ -4016,7 +4016,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var it = item(), k = ymd(); S.checks[k] = { how: C.how, mood: C.mood, note: $('#c-note').value.trim().slice(0, 600) }; save();
     UI.close('chk'); renderActs(it); if (UI.top() === 'prog') renderProg();
     if (C.how === 'slip') { setTimeout(function () { openSlip('earlier'); }, 300); return; }
-    UI.toast(C.how === 'free' || C.how === 'under' ? 'Another good day. Well done.' : C.how === 'urge' ? 'You felt it and kept going. That counts double.' : 'Thanks for being honest. Tomorrow is a fresh start.');
+    UI.toast('Check-in saved');
   };
   $('#sos').onclick = startSos;
 
@@ -4031,7 +4031,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   $('#why-add').onclick = function () { openWhy(null); };
   $('#w-cancel').onclick = function () { UI.close('why-s'); };
   $('#w-photo').onclick = async function () {
-    if (!host || typeof host.photo !== 'function') { UI.toast('Photos can be added in the app on your phone.'); return; }
+    if (!host || typeof host.photo !== 'function') { UI.toast('Open the app on your phone to add photos'); return; }
     var p = null; try { p = await host.photo(); } catch (e) { p = null; }
     if (p && p.thumb) { W.photo = p.thumb; paintPhoto(); }
   };
@@ -4084,12 +4084,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var it = item(), n = stepNo(it), d = stepsDone(it);
     if (n > 30) {
       var old = { from: it.stepFrom, d: d }; it.stepFrom = Date.now(); S.steps[it.id] = {}; save(); UI.close('step-s'); renderStep(it);
-      UI.toast('Starting the steps again', { undo: function () { it.stepFrom = old.from; S.steps[it.id] = old.d; save(); renderStep(it); } });
+      UI.toast('Steps started again', { undo: function () { it.stepFrom = old.from; S.steps[it.id] = old.d; save(); renderStep(it); } });
       return;
     }
     if (d[n]) delete d[n]; else d[n] = Date.now();
     save(); renderStep(it); UI.close('step-s');
-    if (d[n]) UI.toast(n === 30 ? 'All the way to step 30. That\'s something.' : 'Step ' + n + ' done. A new one tomorrow.');
+    if (d[n]) UI.toast(n === 30 ? 'You completed all 30 steps' : 'Step ' + n + ' completed. The next one opens tomorrow');
   };
 
   /*lines>*/
@@ -4196,7 +4196,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       };
       if ($('#d-unslip')) $('#d-unslip').onclick = function () {
         var a = slips(it), gone = sl.slice(); gone.forEach(function (s) { a.splice(a.indexOf(s), 1); }); S.seen[it.id] = passed(it); save(); UI.close('day-s'); render(UI.top());
-        UI.toast('Slip removed', { undo: function () { gone.forEach(function (s) { a.push(s); }); S.seen[it.id] = passed(it); save(); render(UI.top()); } });
+        UI.toast('Slip deleted', { undo: function () { gone.forEach(function (s) { a.push(s); }); S.seen[it.id] = passed(it); save(); render(UI.top()); } });
       };
     }
     $('#d-list').innerHTML = rows.length ? rows.map(function (r) { return '<div class="ui-row"><span class="ui-row-icon">' + icon(r[0]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(r[1]) + '</span><span class="ui-row-sub">' + esc(r[2]) + '</span></span></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Nothing logged</span><span class="ui-row-sub">' + (k === ymd() ? 'The day is still going.' : 'A quiet day.') + '</span></span></div>';
