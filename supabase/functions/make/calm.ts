@@ -91,7 +91,15 @@ Say what happened, in the form published apps use. The thing first, then what ha
 - Something needed first: "Enter a name", "Select a day", "Weight must be between 20 and 400 kg".
 - Full: "Can't add more than 6 goals. Delete one first". There already: "Milk is already on your list".
 - A goal: "You reached your goal: 8 glasses", "12 days in a row". The number is the praise: no "Well done", no exclamation mark.
-- Say nothing at all when the screen already shows the change.`;
+- Say nothing at all when the screen already shows the change.
+
+WORDS ON A SCREEN
+Say what it is and what a tap does.
+- A sentence has 25 words at most. If it has more, split it.
+- A button says what happens: "Add goal", "Delete 12 days". Never "OK", "Yes" or "Submit".
+- An empty page says what will be here and gives the one button that starts it.
+- "for example" and "that is", never "e.g." or "i.e."; "tap", never "click". British spelling.
+- No advertising words (seamless, effortless, unlock, supercharge) and no praise with nothing in it ("Nice work"): give the number.`;
 
 const OWN = `ITS OWN APP, NOT THE USUAL ONE
 - What makes this app nobody else's is its shape, its colour, its letters and its words, never decoration. The usual generated app is a title, a card with a big number, two stat tiles, a wide button and four tabs. If yours reads like that, choose another shape.
