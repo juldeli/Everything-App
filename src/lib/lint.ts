@@ -4,7 +4,7 @@
 // screen for the faults that make an app look generated. Each fault comes back as one plain instruction, and the
 // journey sends them as one edit before the app is opened. Nothing here costs anything unless a fault is found.
 
-import { peekDoc, conceptOf, type Brought } from './make';
+import { peekDoc, type Brought } from './make';
 import { walkApp } from './walk';
 import type { AppFont } from './fonts';
 import { FUSSY_JS } from './fussy';
@@ -148,30 +148,6 @@ export function lintDoc(html: string, setup?: Record<string, unknown>, brought?:
   return peekDoc(calmOf(html) ? html.replace(/<html\b/i, '<html data-calm') : html, {}, setup, brought, font, accent).replace(/<\/body>(?![\s\S]*<\/body>)/i, () => SCRIPT + '</body>');
 }
 
-/** The colours every generated app falls back to: a deep navy page with an orange or gold accent. */
-export function defaultPalette(html: string): Fault | null {
-  const cs = conceptOf(html).colours;
-  const hsl = (hex: string) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-    if (!m) return null;
-    const v = parseInt(m[1], 16);
-    const r = (v >> 16) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-    if (!d) return { h: 0, s: 0, l };
-    const s = d / (1 - Math.abs(2 * l - 1));
-    const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return { h: h * 60, s, l };
-  };
-  const bg = cs[0] ? hsl(cs[0]) : null;
-  const acc = cs[1] ? hsl(cs[1]) : null;
-  if (!bg || !acc) return null;
-  const navy = bg.l < 0.25 && bg.h >= 200 && bg.h <= 250 && bg.s > 0.15;
-  const orange = acc.h >= 15 && acc.h <= 50 && acc.s > 0.5;
-  return navy && orange
-    ? { id: 'navy_orange', say: 'The colours are the dark navy with an orange or gold accent that nearly every generated app uses. Change the page, surfaces and accent to colours taken from the subject\'s own world (keep the meaning of each colour), so it looks like no other app.' }
-    : null;
-}
-
 /**
  * Opens the app unseen and measures it. Resolves to the faults found (an empty list when it is clean, or when it cannot
  * be measured in time: the check never holds an app back).
@@ -227,8 +203,7 @@ function standApp(html: string, setup?: Record<string, unknown>, brought?: Broug
       removeEventListener('message', on);
       clearTimeout(t);
       f.remove();
-      const pal = defaultPalette(html);
-      done([...faults.filter((x) => x && typeof x.id === 'string' && x.say), ...(pal ? [pal] : [])]);
+      done([...faults.filter((x) => x && typeof x.id === 'string' && x.say)]);
     };
     const on = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || !e.data || e.data.__lint !== 1) return;

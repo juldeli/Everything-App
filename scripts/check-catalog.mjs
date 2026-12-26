@@ -409,6 +409,11 @@ try {
     // The journey: what the first step sends is read line by line and trusted for nothing.
     {
       const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText, scriptsParse, newDupIds } = await server.ssrLoadModule('/src/lib/make.ts');
+      // A look that is the navy and gold of every generated app leads with its other colour, before anybody sees it (26 December 2026).
+      const dye = readBrief(JSON.stringify({ t: 'look', id: 'l1', name: 'Indigo Dye Pot', line: 'x', bg: '#1e2b55', card: '#2a3969', ink: '#f3f5fc', acc: '#ffb43a', acc2: '#9db4ee', font: 'grotesk', corner: 'soft' }) + '\n', true).looks[0];
+      same('a navy and gold look leads with its other colour', [dye.bg, dye.acc, dye.acc2], ['#1e2b55', '#9db4ee', '#ffb43a']);
+      const leaf = readBrief(JSON.stringify({ t: 'look', id: 'l1', name: 'Leaf', line: 'x', bg: '#20382f', card: '#2c4a3f', ink: '#f5f6ee', acc: '#ffb43a', acc2: '#a9cdb4', font: 'grotesk', corner: 'soft' }) + '\n', true).looks[0];
+      same('any other look keeps its own', leaf.acc, '#ffb43a');
       const lines = [
         '{"t":"app","name":"Tally","kind":"tap counter","like":""}',
         '{"t":"look","id":"x","name":"Deep purple","line":"Dark","bg":"#110033","card":"#221155","ink":"#FFFFFF","acc":"#ffcc00","acc2":"oops","font":"comic","corner":"pill"}',

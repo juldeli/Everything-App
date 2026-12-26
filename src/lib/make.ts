@@ -659,6 +659,10 @@ export function readBrief(text: string, ended: boolean, most = MOST_QS): Brief {
       const name = clip(o.name, 24);
       if (!name) continue;
       const bg = hex(o.bg, '#ffffff');
+      // Never the navy page with an orange or gold accent that every generated app has: the look's second colour leads instead. It is put
+      // right here, before anybody sees it. It used to be found in the finished page and repaired there, so a picked indigo came back
+      // green and pink (a knitting app, 26 December 2026).
+      if (navyGold(bg, hex(o.acc, '')) && !navyGold(bg, hex(o.acc2, '')) && hex(o.acc2, '')) [o.acc, o.acc2] = [o.acc2, o.acc];
       // Every look reads, whatever the AI wrote (13 December, night): text at 7 to 1 on its page, the accent at 3 to 1
       // (a bright orange on cream was 2.4). The second accent is left alone: it is for fills and highlights.
       out.looks.push({
@@ -1266,6 +1270,21 @@ export function renameApp(html: string, from: string, to: string): string {
     .split(/(<script\b[^>]*>[\s\S]*?<\/script>)/i)
     .map((part, i) => pairs.reduce((p, [x, y]) => (i % 2 ? swap(code(x) === x ? p : swap(p, code(x), code(y)), x, code(y)) : swap(p, x, y)), part))
     .join('');
+}
+
+/** The colours every generated app falls back to: a deep navy page with an orange or gold accent. */
+export function navyGold(bg: string, acc: string): boolean {
+  const hsl = (c: string) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (!m) return null;
+    const v = parseInt(m[1], 16);
+    const r = (v >> 16) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return { h: 0, s: 0, l };
+    return { h: (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60, s: d / (1 - Math.abs(2 * l - 1)), l };
+  };
+  const p = hsl(bg), a = hsl(acc);
+  return !!p && !!a && p.l < 0.25 && p.h >= 200 && p.h <= 250 && p.s > 0.15 && a.h >= 15 && a.h <= 50 && a.s > 0.5;
 }
 
 const toHsl = (hex: string): [number, number, number] => {

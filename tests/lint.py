@@ -68,6 +68,12 @@ with sync_playwright() as p:
     red = spg.evaluate("(()=>getComputedStyle(document.getElementById('redb')).color+' '+getComputedStyle(document.getElementById('redc')).backgroundColor)()")
     if not red.startswith('rgb(255, 255, 255) rgb(2') or '218, 65, 46' in red: problems.append('white words on red should stay white, on a slightly deeper red: ' + red)
     spg.evaluate("document.getElementById('redc').remove();document.documentElement.removeAttribute('data-ai')")
+    # A chosen chip on a band in the app's own colour can be seen (26 December 2026).
+    spg.evaluate("document.documentElement.setAttribute('data-ai','');document.body.insertAdjacentHTML('beforeend', '<div id=bandc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;background:#1b47b0;--accent:#1b47b0;--accent-ink:#fff\"><div class=ui-chips><button class=ui-chip>10</button><button class=\"ui-chip on\">20</button></div></div>')")
+    spg.wait_for_timeout(1200)
+    band = spg.evaluate("getComputedStyle(document.querySelector('#bandc .on')).backgroundColor")
+    if band != 'rgb(255, 255, 255)': problems.append('the chosen chip on a band of its own colour should be white: ' + band)
+    spg.evaluate("document.getElementById('bandc').remove();document.documentElement.removeAttribute('data-ai')")
     # UI.panes given the picker and not its panes (26 December 2026): the picker's second button vanished.
     if not spg.evaluate("(UI.panes(document.getElementById('who'), 1), [...document.querySelectorAll('#who > button')].every(b => !b.hidden) && document.querySelectorAll('#who > button')[1].classList.contains('on') && document.querySelector('#whop').children[0].hidden && !document.querySelector('#whop').children[1].hidden)"):
         problems.append('kit: UI.panes given a picker put one of its buttons away instead of moving its panes')
