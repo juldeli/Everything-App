@@ -2128,8 +2128,9 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   if (worry && !worry.over) return <Care say="" change="Change what I typed" onChange={() => (setTyping(worry.at), setWorry({ ...worry, over: true }))} onBack={() => setWorry(null)} />;
 
   // Until they have said yes to the AI nothing is sent. So behind that question nothing says that anything is being read or made: no line, no
-  // bar and no clock (22 December 2026; it said "Reading what you asked for. It is being made while you choose").
-  if (!agreed.current)
+  // bar and no clock (22 December 2026; it said "Reading what you asked for. It is being made while you choose"). One of our own kinds needs no
+  // such yes, as nothing is sent: held back here, "water tracker" as the first thing on a new iPhone was this empty page for good (26 December 2026).
+  if (!agreed.current && !(ask.current.state === 'done' && !!brief.model && ask.current.text === oursAsBrief(brief.model)))
     return (
       <div className="scr mk jn">
         <div className="scr-top">

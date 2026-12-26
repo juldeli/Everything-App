@@ -23,9 +23,10 @@ export const AI_PHOTOS = true;
 
 /** Every app; only our own, with nothing of the AI's in them; or only these of our own. */
 export type Who = 'any' | 'ours' | readonly ModelId[];
-/** How the person is asked: each time, the first time for each app (made: only an app made with AI asks), each time the app is
+/** How the person is asked: each time (hand: only an app made with AI asks, since 26 December 2026), once and then the first time for
+ *  each app made with AI (first), the first time for those alone (made), each time the app is
  *  opened, or by the phone itself. '' when there is nothing to ask. */
-export type Asked = '' | 'each' | 'first' | 'made' | 'open' | 'phone';
+export type Asked = '' | 'each' | 'hand' | 'first' | 'made' | 'open' | 'phone';
 export type HostRow = {
   op: string;
   /** What it is, in a few words. */
@@ -49,7 +50,8 @@ export type HostRow = {
 export const ASKED: Record<Asked, string> = {
   '': '',
   each: 'You are asked each time.',
-  first: 'You are asked the first time, for each app.',
+  hand: 'An app made with AI asks you each time.',
+  first: 'You are asked once, and again by each app made with AI.',
   made: 'An app made with AI asks you the first time.',
   open: 'You are asked each time you open it.',
   phone: 'Your phone asks before anything is called or sent.',
@@ -58,7 +60,7 @@ export const ASKED: Record<Asked, string> = {
 export const HOST: readonly HostRow[] = [
   { op: 'set', part: 'use', icon: 'lock', who: 'any', ask: '', name: 'Keep what you put in it', say: 'On this phone, in a space of its own.', can: 'what you save in it' },
   { op: 'get', part: 'use', icon: 'folder', who: 'any', ask: '', name: 'Read back what it kept', say: 'Only its own. No app can see what is in another.' },
-  { op: 'photo', part: 'use', icon: 'camera', who: AI_PHOTOS ? 'any' : 'ours', ask: 'each', name: 'A photo', say: 'Only the one you take or choose, each time.', can: 'photos you hand it', by: /\bhost\.photo\b/ },
+  { op: 'photo', part: 'use', icon: 'camera', who: AI_PHOTOS ? 'any' : 'ours', ask: 'hand', name: 'A photo', say: 'Only the one you take or choose, each time.', can: 'photos you hand it', by: /\bhost\.photo\b/ },
   { op: 'web', part: 'use', icon: 'globe', who: 'any', ask: 'made', name: 'Look something up', say: 'Through our server, like the weather or a food. Only what it searches for is sent.', can: 'look-ups', by: /\bhost\.web\b/ },
   { op: 'ai', part: 'use', icon: 'sparkle', who: 'any', ask: 'first', name: 'Ask Claude', say: 'An AI made by Anthropic. Your question goes to it, with what it needs to answer, and only soon after a tap.', can: 'Claude', by: /\bhost\.(?:ai|food)\b/ },
   { op: 'food', part: 'use', icon: 'food', who: 'any', ask: 'first', name: 'Read a meal', say: 'Claude reads it from your words or your photo, and only soon after a tap.' },

@@ -1145,6 +1145,9 @@ try {
     for (const op of listed) if (!answered.has(op)) problems.add(`lib/host.ts lists "${op}" and AppFrame.tsx does not answer it: the page "How your apps are kept safe" would say something untrue`);
     if (new Set(listed).size !== listed.length) problems.add('lib/host.ts lists something twice');
     for (const r of HOST) if (!r.name || !r.say || !(r.ask in ASKED) || (r.part === 'use' && !r.icon)) problems.add(`the row "${r.op}" in lib/host.ts is missing its words or its icon`);
+    // The page about safety says who asks. Our own unchanged apps open the camera and ask Claude with no sheet of their own (AppFrame.tsx, `straight`),
+    // and 0.100.0 went out with the page still saying "each time" and "for each app" (26 December 2026).
+    for (const op of ['photo', 'ai', 'food']) if (!/made with AI/.test(ASKED[HOST.find((r) => r.op === op)?.ask] || '')) problems.add(`the page about safety says "${op}" is asked for by every app; only the ones made with AI ask (lib/host.ts)`);
     for (const op of ['adult', 'remind', 'loc']) if (HOST.find((r) => r.op === op)?.who === 'any') problems.add(`"${op}" must stay for our own apps only (lib/host.ts)`);
 
     // What the meal planner says is right (22 December 2026): the laws only ever measured how it looks. Every step of every recipe lists

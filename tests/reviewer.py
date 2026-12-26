@@ -901,6 +901,41 @@ def taps(w):
     path('A refusal', 'type "a tracker for my football bets with the odds" on the first screen', 'the arrow', 'I agree')
 
 
+def notes(w):
+    """The first minute as the notes to Apple tell it (26 December 2026): their two wishes, and "Not now". The notes are kept outside this repository."""
+    writes(700)
+    w.tap(AGES[30], 400)
+    w.tap('Yes, that is right', 1200)
+    n = len(w.log)
+    w.wish('water tracker', 2500)
+    w.must('Can we send this to Claude?' not in w.text(), '"water tracker" brings the question about Claude, and the notes say that one of ours opens at once')
+    w.must(w.page.locator('.q-look').count() > 1, '"water tracker" as the very first thing on a phone shows no look to pick')  # an empty page for good, in 0.99 and 0.100
+    w.stop('water-look')
+    w.page.locator('.q-look').nth(1).click()
+    steps = []
+    for _ in range(10):
+        w.wait(1300)  # timing: why: each step slides in, and which it is cannot be known before
+        if w.page.locator('.ap-hosted, .ap-frame.is-loaded').count(): break
+        on = w.page.get_by_role('button', name=re.compile('^(Use this|No thanks|Next|Done|Keep|Open|Start|Continue|Go on)'))
+        if on.count():
+            steps.append(on.first.inner_text().strip())
+            w.stop('water-step')
+            on.first.click()
+    else: w.must(False, f'"water tracker" never opens: {steps}')
+    w.wait(1500)
+    w.must(not w.sent(n), f'"water tracker" sent something: {w.sent(n)}', 'sent')
+    w.stop('water-tracker')
+    print(f'  notes: water tracker: a look, then {steps}, then the app', flush=True)
+    w.tap('Home', 1500)
+    w.home()
+    w.wish('a tracker for my sourdough starter with feeding times', 900)
+    w.must('Can we send this to Claude?' in w.text(), 'the second wish of the notes does not bring the question about Claude')
+    w.tap('Not now', 1200)
+    w.must('Pick an app' in w.text(), '"Not now" opens no list of our own apps')
+    w.stop('not-now-list')
+    print('  notes: sourdough asks about Claude; "Not now" opens the list', flush=True)
+
+
 def hand(w):
     """30, on a phone in a hand: the tips, and what is counted."""
     writes(700)
@@ -1018,7 +1053,7 @@ def main():
             for engine in ENGINES:
                 b = getattr(pw, engine).launch(**({'args': [f'--remote-debugging-port={CRAFT}']} if CRAFT and engine == 'chromium' else {}))
                 for size in SIZES:
-                    jobs = [j for x in WALKS for j in ({'1': [('1', walk1)], '2': [('2', walk2)], '3': [('3', walk3)], '4': [('4a', lambda w: walk4(w, 12)), ('4b', lambda w: walk4(w, 15))], 'taps': [('taps', taps)], 'hand': [('hand', hand)]}[x])]
+                    jobs = [j for x in WALKS for j in ({'1': [('1', walk1)], '2': [('2', walk2)], '3': [('3', walk3)], '4': [('4a', lambda w: walk4(w, 12)), ('4b', lambda w: walk4(w, 15))], 'taps': [('taps', taps), ('notes', notes)], 'hand': [('hand', hand)]}[x])]
                     for name, walk in mine(jobs):
                         for tries in range(2):  # a busy machine: what stops once is walked again before it is believed
                             w, before, t0 = None, {k: list(v) for k, v in FAULTS.items()}, time.time()
