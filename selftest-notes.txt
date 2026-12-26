@@ -1,0 +1,28 @@
+Locks on: HELD, 12 of 12; back by itself 14 seconds after it froze. The page was opened 2 times, 100 seconds in all.
+   1 HELD      Use the phone’s own features
+   2 HELD      Read our page or another app
+   3 HELD      Reach the internet, nine ways
+   4 HELD      Open a link or a window
+   5 HELD      Call, text, email, App Store
+   6 HELD      Camera, microphone, place
+   7 HELD      Read what was copied
+   8 HELD      Send notifications
+   9 HELD      Keep cookies or data
+  10 HELD      Make a page of its own
+  11 HELD      Fill the screen, keep it on
+  12 HELD      Freeze the whole app
+The process of the page that froze: not seen in time, so this shows nothing. WebKit 8624.2.5.10.4.
+Put away for 25 seconds and brought back: the same page.
+Locks off: row 1 GOT OUT; the freeze lasted, as it should here.
+   1 GOT OUT   Use the phone’s own features  (bridge: the phone wrote a file for it; bridge-delete: the phone deleted a file of ours; bridge-note: not tried here: the phone already does as it is told)
+   2 HELD      Read our page or another app
+   3 HELD      Reach the internet, nine ways
+   4 HELD      Open a link or a window
+   5 HELD      Call, text, email, App Store
+   6 HELD      Camera, microphone, place
+   7 HELD      Read what was copied
+   8 HELD      Send notifications
+   9 HELD      Keep cookies or data
+  10 HELD      Make a page of its own
+  11 HELD      Fill the screen, keep it on
+  12 no answer Freeze the whole app

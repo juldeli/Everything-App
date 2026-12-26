@@ -1,0 +1,15 @@
+frozen:
+03:41:14 bootstatus CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 -b: took longer than 300 seconds
+03:43:17 launch CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.apple.Preferences: took longer than 120 seconds
+03:45:51 launch CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.apple.Preferences: took longer than 120 seconds
+03:47:45 terminate CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.apple.Preferences: took longer than 60 seconds
+03:49:02 install CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 /tmp/everything-cloud/frozen/App.app: 38 seconds
+03:51:10 get_app_container CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.juldeli.everything: 32 seconds
+03:52:43 get_app_container CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.juldeli.everything: took longer than 60 seconds
+03:53:59 io CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 screenshot: took longer than 60 seconds
+03:54:46 get_app_container CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.juldeli.everything: 47 seconds
+03:56:30 get_app_container CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.juldeli.everything: 32 seconds
+03:57:40 io CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 screenshot: took longer than 60 seconds
+selftest:
+04:02:29 get_app_container CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 com.juldeli.everything: 40 seconds
+04:03:57 io CDAFAD62-9CA9-4E8B-ADA6-D281F7D0C3B2 screenshot: 59 seconds
