@@ -407,3 +407,5 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 26 Dec | A dog walk log: a 40 point disc lay against the words of every row | The kit's place for it grows with it; law `touching`, tests/laws.py "words touch the disc beside them" |
 | 26 Dec | A pub log: the second half of a picker vanished when the app moved its panes | `UI.panes` takes the picker too; tests/lint/stack.html |
 | 26 Dec | Money owed at home: a person's page said "Paid up" and not whose page it was | The kit shows the page's name in the header unless the page says it itself |
+| 26 Dec | A shared boat's diary: the second button on its blue card had black words. The kit made them read by turning white to black | The kit thins the pale wash behind them instead, and deepens a strong colour a little; `python3 tests/lint.py`, "white words on a white wash" |
+| 26 Dec | Dots and boxes: "Red's go" went black on red. A colour a page wrote on the element itself was wiped on the kit's second pass, in every app | The kit puts the page's own colour back; `python3 tests/lint.py`, "white words on red" |

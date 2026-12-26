@@ -56,6 +56,18 @@ with sync_playwright() as p:
     spg.wait_for_timeout(300)
     spg.click('#go'); spg.wait_for_timeout(600)
     spg.click('#back'); spg.wait_for_timeout(700)
+    # White words on a thin white wash over a strong colour stay white: the wash is thinned, the words never turn black (26 December 2026).
+    spg.evaluate("document.body.insertAdjacentHTML('beforeend', '<style>#washb{background:rgba(255,255,255,.17);color:#fff}</style><div id=washc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;background:#1a5fae\"><button id=washb style=\"font:600 15px sans-serif;border:0;padding:12px 20px\">Log fuel</button></div>')")
+    spg.wait_for_timeout(1200)
+    wash = spg.evaluate("(()=>{const c=getComputedStyle(document.getElementById('washb'));return c.color+' '+c.backgroundColor})()")
+    if not wash.startswith('rgb(255, 255, 255) rgba(255, 255, 255, 0.1'): problems.append('white words on a white wash over blue should stay white, on a thinner wash: ' + wash)
+    spg.evaluate("document.getElementById('washc').remove()")
+    # And on a strong red they nearly read on, in an app the AI wrote: the red goes a little deeper ("Red's go", 26 December 2026).
+    spg.evaluate("document.documentElement.setAttribute('data-ai','');document.body.insertAdjacentHTML('beforeend', '<style>#redc{background:#da412e;color:#fff}</style><div id=redc style=\"position:fixed;top:120px;left:20px;z-index:99;padding:20px;font:600 14px sans-serif\"><span id=redb style=\"color:inherit\">Next go</span></div>')")
+    spg.wait_for_timeout(1200)
+    red = spg.evaluate("(()=>getComputedStyle(document.getElementById('redb')).color+' '+getComputedStyle(document.getElementById('redc')).backgroundColor)()")
+    if not red.startswith('rgb(255, 255, 255) rgb(2') or '218, 65, 46' in red: problems.append('white words on red should stay white, on a slightly deeper red: ' + red)
+    spg.evaluate("document.getElementById('redc').remove();document.documentElement.removeAttribute('data-ai')")
     # UI.panes given the picker and not its panes (26 December 2026): the picker's second button vanished.
     if not spg.evaluate("(UI.panes(document.getElementById('who'), 1), [...document.querySelectorAll('#who > button')].every(b => !b.hidden) && document.querySelectorAll('#who > button')[1].classList.contains('on') && document.querySelector('#whop').children[0].hidden && !document.querySelector('#whop').children[1].hidden)"):
         problems.append('kit: UI.panes given a picker put one of its buttons away instead of moving its panes')

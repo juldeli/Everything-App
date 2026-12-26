@@ -77,8 +77,9 @@ ${SHAPES.map(shapeLine).join('\n')}
 - When SHAPES USED LATELY is given, those are the person's last apps. Take another shape, unless this wish plainly needs the same one; then lay it out another way (the big thing on a band instead of the ground, a grid instead of rows, no tab bar) and with other letters.
 - Take the shape, never anything a stranger would recognise as that app's own: not its name, words, colours, artwork, or a control only it has.
 - Rows of one kind stand on one surface together, a hairline between them that starts at the text; never each row in a box of its own. A thing that is opened by itself (an order, a booking, a set) may be a card. Never a card round a heading, a tip or one number.
-- Two to four figures that belong together stand side by side in one row, a hairline between them, never each in a tile.
-- The other screens are quieter than the first: a large title, then rows, a grid or one chart. Each tab has its own job.`;
+- Two to four figures that belong together stand side by side in one row, a hairline between them, never each in a tile. Each has a label of one or two short words, so that all the labels stand on one line.
+- The other screens are quieter than the first: a large title, then rows, a grid or one chart. Each tab has its own job, and its title stands at the same height as on the first.
+- Two small controls side by side (icons in a header, chips by a field) have 44 points from the middle of one to the middle of the next.`;
 
 const OWN = `ITS OWN APP, NOT THE USUAL ONE
 - What makes this app nobody else's is its shape, its colour, its letters and its words, never decoration. The usual generated app is a title, a card with a big number, two stat tiles, a wide button and four tabs. If yours reads like that, choose another shape.
@@ -89,6 +90,7 @@ const OWN = `ITS OWN APP, NOT THE USUAL ONE
 
 const PLAY = `A GAME, IF IT IS ONE
 - A game fills the screen: the board or the field as wide as the phone, one large score, a way to pause, and nothing else. No title page, no rules box and no scene behind it: it starts to play at the first touch, and the first move is plain from the thing itself.
+- The score, the pause and every button keep var(--side) from the edges of the phone, whatever the field does. Pieces are never the colour of the ground, white ones on a pale ground least of all. A count reads right: "1 point", "2 points".
 - It is made of simple flat shapes in three to five colours on one plain ground, or of the objects in the list under PICTURES. Never drawn characters or places.
 - It runs at 60 frames a second on a canvas scaled for the phone's pixels, or in plain elements where nothing flies. What is dragged follows the finger exactly. A hit, a catch or a match answers within 100ms (a small burst, a short squash). After losing, one tap starts again in under a second. The best score is kept.
 - It gets harder in small steps, it can always be won or carried on, and the first round lasts at least half a minute for somebody who has never played.`;
