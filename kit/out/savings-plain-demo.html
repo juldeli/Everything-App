@@ -2449,7 +2449,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
 
   var bitmapMapper = (function (skipTransform, map) {
-    // see https://github.com/catdad/canvas-confetti/issues/209
+    // see its issue 209
     // creating canvases is actually pretty expensive, so we should create a
     // 1:1 map for bitmap:canvas, so that we can animate the confetti in
     // a performant manner, but also not store them forever so that we don't
@@ -3130,7 +3130,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     t1.addPath(path2d, new DOMMatrix(pathMatrix));
 
     var t2 = new Path2D();
-    // see https://developer.mozilla.org/en-US/docs/Web/API/DOMMatrix/DOMMatrix
+    // see MDN, DOMMatrix
     t2.addPath(t1, new DOMMatrix([
       Math.cos(rotation) * scaleX,
       Math.sin(rotation) * scaleX,
@@ -3207,7 +3207,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var text,
         scalar = 1,
         color = '#000000',
-        // see https://nolanlawson.com/2022/04/08/the-struggle-of-using-native-emoji-on-the-web/
+        // see Nolan Lawson, the struggle of using native emoji on the web
         fontFamily = '"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", "Twemoji Mozilla", "system emoji", sans-serif';
 
     if (typeof textData === 'string') {

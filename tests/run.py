@@ -1458,7 +1458,7 @@ def ai_builder(browser, tag, width, height, dark):
     assert page.locator('.h-chip.is-wild', has_text='with a cat beside me').count() == 1, 'then a surprise among the twists: ' + page.locator('.h-chips').inner_text()
     page.locator('.h-chip', has_text='with a cat beside me').click(); page.wait_for_timeout(250)
     assert page.locator('.h-box').input_value() == 'timer for studying with a cat beside me', 'a twist should finish the sentence'
-    assert page.locator('.h-card[data-d="0"]').get_attribute('data-key') == 'cat1', 'the example that matches the words should come to the front and stay'
+    assert page.locator('.h-card[data-d="0"]').get_attribute('data-key') == 'kit-focus', 'the example that matches the words should come to the front and stay'
     r.check('first screen with words and twists', shot=True)
     page.locator('.h-box').fill('tim'); page.wait_for_timeout(120)
     assert page.locator('.h-chip').first.inner_text().strip() == 'Timer', 'a word being typed should be finished by a button'

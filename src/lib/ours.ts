@@ -33,7 +33,7 @@ const SAID: Partial<Record<ModelId, string>> = {
   baby: 'baby, baby log, newborn, baby feeds, my baby, baby feeds and nappies, my babys feeds, feeds and nappies, nappies and feeds, log nappies and sleep for the baby, baby sleep and feeds',
   fasting: 'fasting, fasting timer, intermittent fasting, fasts, 16:8 fasting, 16:8',
   water: 'water, water intake, hydration, drink water, drink more water, water reminder, how much water i drink, enough water, drink enough water, how much i drink water',
-  running: 'running, running plan, runs, run log, couch to 5k, start running, my running',
+  running: 'running, running plan, runs, run log, start running, my running',
   countdown: 'countdown, countdowns, days until, how many days until, days to go, countdown to a date',
   pregnancy: 'pregnancy, pregnancy week by week, how many weeks pregnant am i, baby size week by week, week by week pregnancy, how far along i am',
   meditate: 'meditation, meditate, mindfulness, guided meditation, meditation timer, learn to meditate',

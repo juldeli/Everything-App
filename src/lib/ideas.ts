@@ -136,8 +136,9 @@ export const IDEAS: readonly Idea[] = [
   // use 3: as the running coach; it is a run log, with company.
   // pay 5: as the running coach. Judgement on the zombies themselves: no figure for them.
   {
-    key: 'zombies', kind: 'running', words: 'running log where zombies chase me', area: 'body', also: ['fun'], form: 'game', use: 3, pay: 5, wild: true,
-    tags: ['zombie', 'zombies'], glow: '#f08a5d', pic: 'first',
+    key: 'bike', kind: 'bike', words: 'bike log for when parts wear out', area: 'body', also: ['fun'], form: 'log', use: 2, pay: 2, wild: true,
+    tags: ['bike parts', 'bike log', 'bike service', 'bike maintenance'], hint: ['bike', 'cycling', 'cyclist'],
+    near: ['running', 'car', 'workouts'], glow: '#9fd9c0', pic: 'first',
   },
   // use 3: judgement. Once for each session at home.
   // pay 2: judgement. Timers are sold for one small payment, and none of the names we know is among Adapty's earners.
@@ -207,10 +208,16 @@ export const IDEAS: readonly Idea[] = [
   // use 2: judgement. A walk or two a week, typed in.
   // pay 2: step counters take $100,000 to $500,000 a month [A], but by counting steps, which no app here can do. A challenge that crosses a country earns under $1,000 there; it sells medals.
   {
-    key: 'walk', kind: 'walk', words: 'walking log that crosses Britain', area: 'body', also: ['fun'], form: 'challenge', use: 2, pay: 2, wild: true,
+    key: 'walk', kind: 'walk', words: 'walking log that crosses Britain', area: 'body', also: ['fun'], form: 'challenge', use: 2, pay: 2,
     tags: ['walking', 'walks', 'my steps', 'daily steps', 'step goal', 'hiking', 'hikes'], hint: ['walk', 'hike', 'ramble', 'footpath'],
     near: ['running', 'workouts', 'birds', 'water'],
-    ends: { coach: 'for walking' }, glow: '#9fc4a0', pic: 'first',
+    ends: { coach: 'for walking' }, glow: '#9fc4a0',
+  },
+  // use 3, pay 2: judgement. Row counters are small one-off sales.
+  {
+    key: 'knit', kind: 'knit', words: 'row counter for my knitting', area: 'fun', also: ['home'], form: 'tracker', use: 3, pay: 2, wild: true,
+    tags: ['row counter', 'knitting', 'crochet'], hint: ['knit', 'knitting', 'crochet', 'wool', 'yarn'],
+    near: ['books', 'films'], glow: '#efa3b8', pic: 'first',
   },
 
   // ---------- mind and sleep ----------
@@ -226,8 +233,9 @@ export const IDEAS: readonly Idea[] = [
   // use 3: as the sleep tracker; it is one, with company.
   // pay 3: as the sleep tracker.
   {
-    key: 'sleepy', kind: 'sleep', words: 'sleep tracker with sleepy animals', area: 'mind', form: 'tracker', use: 3, pay: 3, wild: true,
-    tags: ['sleepy animals'], glow: '#8990d2', pic: 'first',
+    key: 'choir', kind: 'choir', words: 'choir songs to learn by heart', area: 'mind', also: ['fun'], form: 'cards', use: 3, pay: 1, wild: true,
+    tags: ['choir', 'song words', 'learn a song', 'learn songs'], hint: ['choir', 'singing', 'singer'],
+    near: ['practice', 'flashcards'], glow: '#7f9cf0', pic: 'first',
   },
   // use 2: diaries and mood trackers: 6.3% opened on any one day, 6.1% still there on day 30 [B].
   // pay 3: Day One about $100,000 a month, Daylio $50,000 [A]; 119,000 ratings, and Apple gives one away, with 356,000 [S].
@@ -292,8 +300,9 @@ export const IDEAS: readonly Idea[] = [
   // use 3: as the study timer.
   // pay 3: as the study timer. A drawn creature that is not to be disturbed is exactly what Focus Friend is [A].
   {
-    key: 'cat1', kind: 'focus', words: 'study timer with a cat', area: 'study', form: 'timer', use: 3, pay: 3, wild: true,
-    tags: ['cat timer', 'timer with a cat', 'study timer with a cat'], glow: '#edc16e', pic: 'first',
+    key: 'van', kind: 'van', words: 'puzzle about packing a van', area: 'fun', form: 'game', use: 2, pay: 1, wild: true,
+    tags: ['packing puzzle', 'packing game', 'block puzzle'], hint: ['puzzle', 'puzzles'],
+    near: ['sudoku', 'wordsearch', 'patience'], glow: '#c9ab7c', pic: 'first',
   },
   // use 4: judgement. Every day in the weeks before exams, then not until the next ones.
   // pay 1: no leader: the best known exam planner has 1,700 ratings [S]. Schools and exam boards give timetables away.
@@ -445,8 +454,9 @@ export const IDEAS: readonly Idea[] = [
   // use 4: as the morning brief; judgement.
   // pay 3: this very thing sells: CARROT, the weather from a rude robot, about $100,000 a month [A], 88,000 ratings [S].
   {
-    key: 'grumpy', kind: 'brief', words: 'weather with a grumpy robot', area: 'plan', also: ['fun'], form: 'daily', use: 4, pay: 3, wild: true,
-    tags: ['grumpy robot'], glow: '#f2a541', pic: 'first',
+    key: 'swim', kind: 'swim', words: 'swim log for the lido', area: 'body', also: ['fun'], form: 'log', use: 3, pay: 2, wild: true,
+    tags: ['swimming log', 'swim log', 'swim tracker', 'swimming tracker'], hint: ['swim', 'swimming', 'swimmer', 'lido'],
+    near: ['running', 'workouts', 'water'], glow: '#7fb0f2', pic: 'first',
   },
   // use 1: judgement. A glance now and then, until the day comes.
   // pay 1: under $1,000 a month [A], though two of them have 217,000 and 196,000 ratings [S]: people like them and do not pay.
@@ -578,7 +588,7 @@ export const IDEAS: readonly Idea[] = [
     key: 'game-hoop', kind: 'hoop', words: 'basketball flap game', area: 'fun', form: 'game', use: 2, pay: 1,
     tags: ['basketball', 'hoop', 'flap game'], hint: ['arcade', 'high score', 'bored'],
     near: ['football', 'quizgame', 'sudoku'],
-    ends: { game: 'with a basketball' }, glow: '#f0a24a', pic: 'card',
+    ends: { game: 'with a basketball' }, glow: '#f0a24a',
   },
   // use 2: judgement. A match a week.
   // pay 1: judgement. No leader for a player's own log; clubs pay for the big ones.

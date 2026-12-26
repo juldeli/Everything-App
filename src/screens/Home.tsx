@@ -1309,7 +1309,7 @@ export function useIdeas(picks: Card[], rows: number, list: React.RefObject<HTML
 export const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** What an idea is called on its card: one name, three words at most. */
-const NAMES: Record<string, string> = { grumpy: 'Grumpy weather', zombies: 'Zombie run', sleepy: 'Sleepy animals', cat1: 'Cat timer', walk: 'Walking game', 'game-hoop': 'Basketball', 'kit-skincare': 'Skincare', 'kit-golf': 'Golf', 'kit-savings': 'Savings', 'kit-periods': 'Periods' };
+const NAMES: Record<string, string> = { van: 'Pack the van', bike: 'Bike parts', swim: 'Swim log', knit: 'Row counter', choir: 'Song words', 'kit-skincare': 'Skincare', 'kit-golf': 'Golf', 'kit-savings': 'Savings', 'kit-periods': 'Periods' };
 const ideaName = (e: Card): string => NAMES[e.key] || (e.model ? MODEL_CARD[e.model].name : cap(e.words));
 
 // ?feel=back (order H, 22 December 2026): after three days or more away, "4 days later", and their own apps wake one at a time. It is

@@ -1,0 +1,659 @@
+<!doctype html>
+<!--
+NAME: Choir Words
+IDEA: Your choir songs learnt one line at a time, each line a pane of glass that fills with colour as you know it by heart.
+SHORT: Learn lyrics line by line
+PALETTE: #e8eef8, #2449b5, #ffffff, #152044, #d99a1e
+MODEL: Memorize By Heart and ChoirMate: a light library of saved texts leads with the thing to practise and one clear button, and each text opens its own page without needing a tab bar.
+KIND: learning
+STYLE: pale cool ground, cobalt window of line panes on top, no tab bar, wide gold button, hairline rows
+SHAPE: learn (Quizlet)
+-->
+<html data-ai="1" lang="en-GB" data-kit="1" data-seed="#2449b5" data-mood="light" data-corners="sharp" data-density="regular" data-pin="bg:#e8eef8;surface:#ffffff;surface2:#ffffff;ink:#152044" data-ai="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Choir Words</title>
+<!--KIT-->
+<style>
+:root{--cw-gold:#d99a1e;--cw-goldink:#152044}
+.cw-band{background:var(--accent);color:var(--accent-ink);padding:22px var(--side) 24px;position:relative}
+.cw-set{position:absolute;right:10px;top:10px;color:var(--accent-ink)}
+.cw-band h1{margin:0;max-width:300px;font:700 34px/38px var(--ui-display);letter-spacing:-.03em;text-wrap:balance}
+.cw-band p{margin:8px 0 0;max-width:320px;opacity:.9;font-size:15px;line-height:21px}
+.cw-window{display:grid;grid-template-columns:repeat(8,1fr);grid-auto-rows:30px;gap:3px;margin:20px 0;padding:3px;background:var(--ink);border-radius:4px}
+.cw-window i{background:color-mix(in srgb,var(--accent) 70%,#fff);border-radius:1px}
+.cw-window i:nth-child(3n){background:color-mix(in srgb,var(--accent) 55%,#fff)}
+.cw-window i:nth-child(4n+1){background:color-mix(in srgb,var(--accent) 82%,#fff)}
+.cw-window i.l{background:var(--cw-gold)}
+.cw-window i.k{background:#fff}
+.cw-actions{display:flex;gap:10px}
+.cw-actions button{height:52px;border:0;border-radius:6px;font:650 17px/22px var(--ui-font);touch-action:manipulation;transition:transform .15s}
+.cw-actions button:active{transform:scale(.97);transition-duration:0s}
+.cw-gold{flex:1;background:var(--cw-gold);color:var(--cw-goldink)}
+.cw-ghost{padding:0 18px;background:color-mix(in srgb,#fff 16%,transparent);color:var(--accent-ink)}
+.cw-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 var(--side);margin:24px 0 8px}
+.cw-head h2{margin:0}
+.cw-link{border:0;background:none;color:var(--accent);font:600 15px/20px var(--ui-font);padding:12px 0;margin:-12px 0}
+.cw-mark{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr 1fr;gap:2px;width:32px;height:40px;padding:2px;background:var(--ink);border-radius:3px}
+.cw-mark i{background:var(--accent)}
+.cw-mark i:nth-child(2),.cw-mark i:nth-child(5){background:color-mix(in srgb,var(--accent) 45%,#fff)}
+.cw-mark i:nth-child(3){background:var(--cw-gold)}
+.cw-plus{color:var(--accent)}
+.cw-foot{padding:14px var(--side) 28px;color:var(--ink2)}
+.cw-strip{display:flex;gap:2px;height:8px;margin-top:8px}
+.cw-strip i{flex:1;background:var(--fill2);border-radius:1px}
+.cw-strip i.l,.cw-num.l{background:var(--cw-gold);color:var(--cw-goldink)}
+.cw-strip i.k,.cw-num.k{background:var(--accent);color:var(--accent-ink)}
+.cw-songhead{padding:8px var(--side) 16px}
+.cw-songhead h1{margin:0 0 4px}
+.cw-verse{margin:22px var(--side) 6px;color:var(--ink2);font:700 15px/20px var(--ui-font)}
+.cw-num{display:grid;place-items:center;width:28px;height:34px;border-radius:2px;background:var(--fill);font:700 13px/1 var(--ui-font);font-variant-numeric:tabular-nums}
+.cw-text{white-space:normal}
+.cw-stage{display:flex;flex-direction:column;min-height:100%;padding:8px var(--side) 20px;box-sizing:border-box}
+.cw-glass{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:24px 20px;background:var(--surface);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.cw-prev{margin:0;color:var(--ink3);font-size:17px;line-height:24px}
+.cw-line{display:flex;flex-wrap:wrap;gap:8px 9px;font:700 34px/42px var(--ui-display);letter-spacing:-.025em}
+.cw-word{border:0;background:none;padding:0;font:inherit;color:var(--ink);border-radius:2px}
+.cw-word.hide{background:var(--accent-soft);color:transparent;box-shadow:inset 0 -4px var(--accent)}
+.cw-word.first{background:var(--accent-soft);color:transparent}
+.cw-word.first::first-letter{color:var(--accent)}
+.cw-word.miss{background:var(--bad-soft);color:var(--bad)}
+.cw-under{display:flex;flex-direction:column;gap:12px;padding-top:16px}
+.cw-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cw-area{width:100%;min-height:220px;box-sizing:border-box;resize:none;line-height:24px;padding-top:12px}
+.cw-done{text-align:center;padding:32px var(--side)}
+.cw-done .cw-window{animation:cw-in .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes cw-in{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.cw-done .cw-window{animation:none}.cw-actions button:active{transform:none}}
+</style>
+</head>
+
+<body>
+<div class="ui-app">
+<section class="ui-screen" id="home">
+<div class="ui-scroll">
+<div class="cw-band" id="hero">
+<button class="ui-iconbtn bare cw-set" type="button" aria-label="Settings"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button>
+<div id="heroIn">
+<h1>Which song are you learning?</h1>
+<p>Paste in the words. Each line gets its own pane, filled as you learn it.</p>
+<div class="cw-window" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="cw-actions"><button class="cw-gold" type="button" id="paste">Paste in words</button><button class="cw-ghost" type="button" id="type">Type them</button></div>
+</div>
+</div>
+<div class="cw-head"><h2 class="ui-title3" id="listHead">Or start with one you know</h2><button class="cw-link" type="button" id="addMore" hidden>Add song</button></div>
+<div id="songs"></div>
+<div class="ui-list ui-plain" id="starts"></div>
+<div class="ui-section" id="more" hidden><div class="ui-list" id="moreList"></div></div>
+<p class="cw-foot ui-footnote" id="foot">Leave a blank line between verses when you paste.</p>
+</div>
+</section>
+
+<section class="ui-screen" id="song" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-back>Back</button></div><div class="ui-nav-title">Song</div><div class="ui-nav-r"><button class="ui-navbtn" id="editSong">Edit</button></div></header>
+<div class="ui-scroll" id="songBody"></div>
+</section>
+
+<section class="ui-screen" id="prac" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-back>Back</button></div><div class="ui-nav-title" id="pracTitle">Practise</div><div class="ui-nav-r"><button class="ui-iconbtn bare" id="opts" aria-label="Practice options"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-sliders"/></svg></button></div></header>
+<div class="ui-scroll" id="pracBody"></div>
+</section>
+
+<section class="ui-screen" id="run" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-back>Back</button></div><div class="ui-nav-title">Run through</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<div class="ui-pad"><div class="ui-seg" id="hideSeg"><button>Words</button><button>Some</button><button>Letters</button><button>Hidden</button></div>
+<div class="cw-tools" id="runTools"></div></div>
+<div id="runBody"></div>
+</div>
+</section>
+
+<section class="ui-screen" id="prog" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-back>Back</button></div><div class="ui-nav-title">Progress</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll" id="progBody"></div>
+</section>
+
+<section class="ui-screen ui-settings" id="set" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-back>Back</button></div><div class="ui-nav-title"></div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-footnote">Size of the words</h2></div><div class="ui-pad"><div class="ui-seg" id="sizeSeg"><button>Regular</button><button>Large</button><button>Extra large</button></div></div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-footnote">Reading aloud speed</h2></div><div class="ui-pad"><div class="ui-seg" id="rateSeg"><button>Slow</button><button>Steady</button><button>Normal</button><button>Quick</button></div></div></div>
+<div class="ui-section"><div class="ui-list">
+<button class="ui-row" id="dateRow"><span class="ui-row-main"><span class="ui-row-title">Concert date</span></span><span class="ui-row-value" id="dateVal"></span></button>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">New lines a day</span><span class="ui-row-sub" id="goalSub"></span></span><div class="ui-stepper"><button id="gm" aria-label="Fewer">−</button><span id="goalVal"></span><button id="gp" aria-label="More">+</button></div></div>
+<button class="ui-row" id="goalAuto"><span class="ui-row-main"><span class="ui-row-title">Set the pace from the concert date</span></span></button>
+</div></div>
+<div class="ui-section"><div class="ui-list">
+<button class="ui-row" id="setAdd"><span class="ui-row-main"><span class="ui-row-title">Add a song</span></span></button>
+<button class="ui-row" id="setImport"><span class="ui-row-main"><span class="ui-row-title">Import song words</span></span></button>
+</div></div>
+</div>
+</section>
+</div>
+
+<div class="ui-sheet" id="addSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-close="addSheet">Cancel</button><h2 id="addH">Add a song</h2><button class="ui-navbtn strong" id="saveSong">Save</button></div><div class="ui-sheet-body"><div class="ui-pad cw-form">
+<input class="ui-input" id="fTitle" placeholder="Song title" autocomplete="off">
+<textarea class="ui-input cw-area" id="fWords" placeholder="Paste or type the words, one line of the song on each line. Leave a blank line between verses."></textarea>
+<div id="addExtra"></div>
+</div></div></div>
+
+<div class="ui-sheet" id="lineSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-close="lineSheet">Cancel</button><h2>Line</h2><button class="ui-navbtn strong" id="saveLine">Save</button></div><div class="ui-sheet-body"><div class="ui-pad cw-form">
+<input class="ui-input" id="lText" autocomplete="off">
+<div class="cw-tools" id="lineTools"></div>
+<div class="ui-list cw-flush">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">A new verse starts here</span></span><button class="ui-switch" role="switch" aria-checked="false" id="lBreak"></button></div>
+<button class="ui-row" data-l="learn"><span class="ui-row-main"><span class="ui-row-title">Practise this line</span></span></button>
+<button class="ui-row" data-l="up"><span class="ui-row-main"><span class="ui-row-title">Move up</span></span></button>
+<button class="ui-row" data-l="down"><span class="ui-row-main"><span class="ui-row-title">Move down</span></span></button>
+<button class="ui-row" data-l="add"><span class="ui-row-main"><span class="ui-row-title">Add a line after this one</span></span></button>
+</div>
+<button class="ui-btn danger block" data-l="del">Delete line</button>
+</div></div></div>
+
+<div class="ui-sheet" id="optSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-close="optSheet">Close</button><h2>Practice options</h2><span></span></div><div class="ui-sheet-body"><div class="ui-pad cw-form">
+<p class="ui-footnote">Lines in a round of line starts and reviews</p>
+<div class="ui-seg" id="nSeg"><button>5</button><button>10</button><button>20</button><button>All</button></div>
+<input class="ui-input" id="nOwn" inputmode="numeric" placeholder="Or your own number" autocomplete="off">
+<div class="ui-list cw-flush"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Read the line before aloud</span></span><button class="ui-switch" role="switch" aria-checked="false" id="cueSw"></button></div></div>
+</div></div></div>
+
+<div class="ui-sheet" id="dateSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-close="dateSheet">Cancel</button><h2>Concert date</h2><button class="ui-navbtn strong" id="saveDate">Save</button></div><div class="ui-sheet-body"><div class="ui-pad cw-form">
+<input class="ui-input" type="date" id="fDate">
+<p class="ui-footnote">Your daily pace aims to have every line by heart a few days before.</p>
+</div></div></div>
+
+<style>
+.cw-form{display:flex;flex-direction:column;gap:12px;padding-bottom:24px}
+.cw-form p{margin:0;color:var(--ink2)}
+.cw-flush{margin:0}
+.cw-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.cw-lr{display:flex;align-items:center;column-gap:12px;padding-right:8px;border-bottom:1px solid var(--line)}
+.cw-lr .ui-row{flex:1;min-width:0}
+.cw-lr .ui-iconbtn{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;color:var(--accent)}
+.cw-lr .ui-iconbtn.on{background:var(--bad-soft);color:var(--bad)}
+.cw-lr [hidden]{display:none}
+.cw-window i.n{opacity:.85}
+.cw-today{margin:-8px 0 16px;font-size:15px;font-variant-numeric:tabular-nums}
+.cw-sub{display:block}
+#home .cw-strip{height:6px}
+.cw-songhead{display:flex;flex-direction:column;gap:10px}
+.cw-songhead p{margin:0;color:var(--ink2)}
+.cw-line{font-size:44px;line-height:54px}
+[data-sz="1"] .cw-line{font-size:52px;line-height:62px}
+[data-sz="2"] .cw-line{font-size:60px;line-height:70px}
+.cw-rl{display:flex;flex-wrap:wrap;gap:4px 7px;padding:10px var(--side);font:600 32px/42px var(--ui-font);border-radius:4px}
+[data-sz="1"] .cw-rl{font-size:38px;line-height:48px}
+[data-sz="2"] .cw-rl{font-size:44px;line-height:56px}
+.cw-rl.on{background:var(--accent-soft)}
+.ui-row .cw-text{font-size:24px;line-height:31px}
+[data-sz="1"] .ui-row .cw-text{font-size:28px;line-height:36px}
+[data-sz="2"] .ui-row .cw-text{font-size:32px;line-height:41px}
+.cw-glass{padding:24px 14px}
+.cw-prev{font-size:24px;line-height:32px}
+[data-sz="1"] .cw-prev{font-size:28px;line-height:36px}
+[data-sz="2"] .cw-prev{font-size:32px;line-height:41px}
+.cw-word{max-width:100%;overflow-wrap:anywhere}
+#ans,#lText{font-size:22px}
+#fWords{font-size:22px;line-height:30px}
+.cw-word{cursor:pointer;box-sizing:border-box;min-width:44px;min-height:44px;padding:0 10px;text-align:center;touch-action:manipulation}
+.cw-line{column-gap:2px;margin:0 -10px}
+.cw-line,.cw-rl{row-gap:8px}
+.cw-rl{column-gap:0;padding-left:calc(var(--side) - 10px);padding-right:calc(var(--side) - 10px)}
+.cw-prev b{color:var(--ink)}
+.cw-tag{margin:0;font:600 15px/20px var(--ui-font);color:var(--accent)}
+.cw-under .cw-tools{margin:0}
+.cw-three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.cw-three .ui-btn{padding:0 4px}
+.cw-enter{animation:cw-slide .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes cw-slide{from{opacity:0;transform:translateX(24px)}}
+@media (prefers-reduced-motion:reduce){.cw-enter{animation:none}}
+</style>
+<script>
+(async()=>{
+document.addEventListener('touchstart',()=>{},{passive:true});
+const H=window.host,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>UI.ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return UI.ymd(d)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ic=n=>UI.icon(n);
+const btn=(a,label,cls='gray sm',i)=>`<button class="ui-btn ${cls}" type="button" data-a="${a}">${i?ic(i)+' ':''}${label}</button>`;
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const STARTS=[['Amazing Grace',"Amazing grace, how sweet the sound\nThat saved a wretch like me\nI once was lost, but now am found\nWas blind, but now I see\n\n'Twas grace that taught my heart to fear\nAnd grace my fears relieved\nHow precious did that grace appear\nThe hour I first believed"],
+['Jerusalem',"And did those feet in ancient time\nWalk upon England's mountains green?\nAnd was the holy Lamb of God\nOn England's pleasant pastures seen?\n\nAnd did the Countenance Divine\nShine forth upon our clouded hills?\nAnd was Jerusalem builded here\nAmong these dark Satanic mills?"],
+['Silent Night',"Silent night, holy night\nAll is calm, all is bright\nRound yon virgin mother and child\nHoly infant, so tender and mild\nSleep in heavenly peace\nSleep in heavenly peace"],
+['Abide with Me',"Abide with me; fast falls the eventide\nThe darkness deepens; Lord with me abide\nWhen other helpers fail and comforts flee\nHelp of the helpless, O abide with me"],
+['Auld Lang Syne',"Should auld acquaintance be forgot\nAnd never brought to mind?\nShould auld acquaintance be forgot\nAnd auld lang syne?\n\nChorus\nFor auld lang syne, my dear\nFor auld lang syne\nWe'll take a cup of kindness yet\nFor auld lang syne"]];
+
+let S={songs:[],log:{},set:{}};
+let cur=null,ses=null,editing=null,lineId=null,peeked=false;
+const DEF={size:0,rate:1,date:'',goal:0,n:'10',cue:false,hide:0};
+
+function parse(text){
+  const out=[];let br=false,label='';
+  String(text).split(/\r?\n/).forEach(r=>{
+    const t=r.trim();
+    if(!t){br=true;return}
+    const m=t.match(/^\[?((verse|chorus|bridge|refrain|coda)\s*\d*)\]?:?$/i);
+    if(m){br=true;label=m[1];return}
+    out.push({id:uid(),t,b:out.length?br:true,h:label,s:0,due:'',miss:0});br=false;label='';
+  });
+  return out;
+}
+const toText=s=>s.lines.map((l,i)=>(i&&l.b?'\n':'')+(l.h?l.h+'\n':'')+l.t).join('\n');
+function verses(s){const v=[];s.lines.forEach((l,i)=>{if(!i||l.b)v.push({name:l.h||'',lines:[]});v[v.length-1].lines.push(l)});v.forEach((x,i)=>x.name=x.name||'Verse '+(i+1));return v}
+const known=l=>l.s>=3;
+const nKnown=a=>a.filter(known).length;
+const all=()=>S.songs.flatMap(s=>s.lines);
+const isDue=l=>l.s>0&&l.due&&l.due<=today();
+const songOf=id=>S.songs.find(s=>s.id===id);
+const cls=l=>known(l)?'k':l.s?'l':'';
+const strip=a=>`<span class="cw-strip">${a.map(l=>`<i class="${cls(l)}"></i>`).join('')}</span>`;
+const daysTo=()=>S.set.date?Math.round((new Date(S.set.date+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
+const dayLog=()=>S.log[today()]||(S.log[today()]={n:0,got:[]});
+function autoGoal(){const left=all().filter(l=>!known(l)).length+((S.log[today()]||{}).got||[]).length;const d=daysTo();return Math.max(1,Math.ceil(left/Math.max(1,d===null||d<0?28:d-3)))}
+const goal=()=>S.set.goal||autoGoal();
+const streak=()=>UI.streak(Object.keys(S.log).filter(k=>S.log[k].n));
+function ensureDate(){if(!S.set.date&&S.songs.length)S.set.date=addDays(42)}
+const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Not set';
+async function save(){ensureDate();renderHome();if(cur&&songOf(cur))renderSong();try{await H.set('cw',S)}catch(e){}}
+
+function addSong(title,text,lines){
+  const l=lines||parse(text);if(!l.length)return null;
+  const s={id:uid(),title:title||l[0].t.slice(0,40),lines:l};S.songs.push(s);return s;
+}
+function takeImport(r){
+  if(!r||!r.rows)return 0;
+  const g={};r.rows.forEach(x=>{const t=String(x.song||r.name||'My song').trim();if(x.line)(g[t]=g[t]||[]).push(String(x.line))});
+  let n=0;Object.keys(g).forEach(t=>{const l=parse(g[t].join('\n'));const old=S.songs.find(s=>s.title.toLowerCase()===t.toLowerCase());
+    if(old){const have=new Set(old.lines.map(a=>a.t));l.filter(a=>!have.has(a.t)).forEach(a=>{a.b=false;old.lines.push(a);n++})}
+    else if(addSong(t,'',l))n+=l.length});
+  return n;
+}
+async function doImport(){
+  const r=await H.importRows({what:'your song words',from:'Copy the words from your choir’s email, document or website, or choose a spreadsheet with a song title and a line on each row.',fields:[{id:'song',label:'Song title',type:'text',hints:['song','title','song title','piece','name']},{id:'line',label:'Line of words',type:'text',need:true,hints:['line','words','lyrics','text','lyric']}]});
+  if(!r)return;const n=takeImport(r);UI.close('addSheet');save();UI.toast(n?plural(n,'line')+' brought in':'Those lines are already here');
+}
+
+/* reading aloud */
+const canSpeak=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+let speaking=0;
+function hush(){speaking++;if(canSpeak)speechSynthesis.cancel();$$('.cw-rl.on').forEach(e=>e.classList.remove('on'))}
+function speak(texts,each){
+  if(!canSpeak){UI.toast('Reading aloud isn’t available on this phone');return}
+  hush();const me=speaking;let i=0;
+  const next=()=>{if(me!==speaking)return;if(each)each(i<texts.length?i:-1);if(i>=texts.length)return;const u=new SpeechSynthesisUtterance(texts[i]);u.lang='en-GB';u.rate=[.65,.8,1,1.15][S.set.rate];u.onend=()=>{i++;next()};speechSynthesis.speak(u)};
+  next();
+}
+/* recording: each one saved on the phone */
+const recs={};let rec=null,player=null,asking=false;
+function paintRec(){
+  $$('[data-mic]').forEach(b=>{const k=b.dataset.mic,on=!!(rec&&rec.key===k);b.classList.toggle('on',on);b.innerHTML=ic(on?'pause':'mic');b.setAttribute('aria-label',on?'Stop recording':recs[k]?'Record this line again':'Record this line')});
+  $$('[data-hear]').forEach(b=>{const k=b.dataset.hear;b.hidden=!recs[k]||!!(rec&&rec.key===k)});
+}
+function keepRec(key,blob){
+  const f=new FileReader();
+  f.onload=async()=>{try{await H.set('cwrec_'+key,f.result);S.rec=S.rec||{};S.rec[key]=1;await H.set('cw',S)}catch(e){UI.toast('Couldn’t save the recording. It stays until you close the app')}};
+  f.readAsDataURL(blob);
+}
+async function loadRecs(){
+  await Promise.all(Object.keys(S.rec||{}).map(async k=>{try{const v=await H.get('cwrec_'+k);if(v&&!recs[k])recs[k]=v}catch(e){}}));
+  paintRec();
+}
+function stopPlay(){if(player){player.pause();player=null}}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
+async function toggleRec(key,redraw){
+  if(rec){stopRec();return}
+  if(asking)return;asking=true;
+  hush();stopPlay();
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    const parts=[],r=new MediaRecorder(st,{audioBitsPerSecond:24000});rec=r;r.key=key;
+    r.ondataavailable=e=>parts.push(e.data);
+    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const blob=new Blob(parts,{type:r.mimeType});recs[key]=URL.createObjectURL(blob);rec=null;keepRec(key,blob);redraw();paintRec()};
+    r.start();redraw();paintRec();
+  }catch(e){rec=null;UI.toast('The microphone isn’t available. Check it is allowed, then try again')}
+  asking=false;
+}
+const recBtns=key=>(rec&&rec.key===key?btn('rec','Stop recording','sm','pause'):btn('rec',recs[key]?'Record again':'Record me','gray sm','mic'))+(recs[key]&&!(rec&&rec.key===key)?btn('play','Play me back','tinted sm','play'):'');
+function playRec(key){hush();stopPlay();player=new Audio(recs[key]);player.play().catch(()=>UI.toast('That recording would not play'))}
+function quiet(){hush();stopPlay();stopRec()}
+
+/* home */
+function nextSong(){return S.songs.find(s=>s.lines.some(isDue))||S.songs.find(s=>s.lines.some(l=>!known(l)))||S.songs[0]}
+function renderHome(){
+  const has=S.songs.length>0;
+  $('#starts').hidden=has;$('#foot').hidden=has;$('#more').hidden=!has;$('#addMore').hidden=!has;
+  $('#listHead').textContent=has?'Your songs':'Or start with one you know';
+  const h=$('#heroIn');
+  if(!has){h.innerHTML=FIRST;$('#songs').innerHTML='';return}
+  const s=nextSong(),due=all().filter(isDue).length,nx=s.lines.findIndex(l=>!known(l)),g=goal(),got=((S.log[today()]||{}).got||[]).length;
+  let t,a,label;
+  if(due){t=plural(due,'line')+' to go over';a='due';label='Go over '+(due===1?'it':'them')}
+  else if(nx>=0){t=`Line ${nx+1} of ${esc(s.title)}`;a='learn';label='Learn this line'}
+  else{t='Every line is by heart';a='joins';label='Practise line starts'}
+  const d=daysTo(),at=Math.max(0,Math.min(nx<0?0:Math.floor(nx/8)*8-8,s.lines.length-32));
+  h.innerHTML=`<h1>${t}</h1><p>${d===null?'':d>0?plural(d,'day')+' to the concert':d===0?'The concert is today':'Set your next concert date below'}</p>
+  <div class="cw-window" aria-label="${nKnown(s.lines)} of ${s.lines.length} lines by heart in ${esc(s.title)}">${s.lines.slice(at,at+40).map(l=>`<i class="${cls(l)}"></i>`).join('')}</div>
+  <p class="cw-today" id="todayNum">${got} of ${g} new ${g===1?'line':'lines'} learnt today</p>
+  <div class="cw-actions"><button class="cw-gold" type="button" id="go" data-go="${a}" data-s="${s.id}">${label}</button><button class="cw-ghost" type="button" data-go="joins" data-s="${a==='joins'?'':s.id}">Line starts</button></div>`;
+  $('#songs').innerHTML='<div class="ui-list ui-plain">'+S.songs.map(s=>`<div class="ui-swipe" data-id="${s.id}"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="ui-row has-icon" type="button" data-song="${s.id}"><span class="ui-row-icon"><span class="cw-mark"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="ui-row-main"><span class="ui-row-title">${esc(s.title)}</span><span class="ui-row-sub">${nKnown(s.lines)} of ${s.lines.length} lines by heart</span>${strip(s.lines)}</span></button></div></div>`).join('')+'</div>';
+  $$('#songs .ui-swipe').forEach(w=>UI.swipeRow(w,()=>delSong(w.dataset.id)));
+  const st=streak();
+  $('#moreList').innerHTML=`<button class="ui-row has-icon" data-go="date"><span class="ui-row-icon">${ic('calendar')}</span><span class="ui-row-main"><span class="ui-row-title">Concert</span><span class="ui-row-sub">Tap to change the date</span></span><span class="ui-row-value">${fmtDate(S.set.date)}</span></button>
+  <button class="ui-row has-icon" data-go="prog"><span class="ui-row-icon">${ic('chart')}</span><span class="ui-row-main"><span class="ui-row-title">Progress</span><span class="ui-row-sub">By song and verse</span></span><span class="ui-row-value">${st.n?plural(st.n,'day'):''}</span></button>`;
+}
+function delSong(id){
+  const i=S.songs.findIndex(s=>s.id===id);if(i<0)return;const [s]=S.songs.splice(i,1);save();
+  UI.toast('Song deleted',{undo:()=>{S.songs.splice(i,0,s);save()}});
+}
+
+/* song page */
+function openSong(id){cur=id;renderSong();UI.push('song')}
+function renderSong(){
+  const s=songOf(cur);if(!s)return;
+  const nx=s.lines.findIndex(l=>!known(l));let n=0;
+  $('#songBody').innerHTML=`<div class="cw-songhead"><h1 class="ui-title1">${esc(s.title)}</h1><p>${nKnown(s.lines)} of ${s.lines.length} lines by heart</p>${strip(s.lines)}
+  <button class="ui-btn block" data-go="${nx<0?'joins':'learn'}" data-s="${s.id}" id="learnBtn">${nx<0?'Practise line starts':'Learn line '+(nx+1)}</button>
+  <div class="cw-pair">${nx<0?'':`<button class="ui-btn tinted" data-go="joins" data-s="${s.id}">Line starts</button>`}<button class="ui-btn tinted" data-go="run">Run through</button></div></div>
+  ${verses(s).map(v=>`<h3 class="cw-verse">${esc(v.name)} · ${nKnown(v.lines)}/${v.lines.length}</h3><div class="ui-list ui-plain">${v.lines.map(l=>{n++;return`<div class="cw-lr"><button class="ui-row has-icon" data-line="${l.id}"><span class="ui-row-icon"><span class="cw-num ${cls(l)}">${n}</span></span><span class="ui-row-main"><span class="ui-row-title cw-text">${esc(l.t)}</span>${l.miss>1?`<span class="ui-row-sub">Stumbled ${l.miss} times</span>`:''}</span></button><button class="ui-iconbtn bare" type="button" data-hear="${l.id}" aria-label="Play my recording" hidden>${ic('play')}</button><button class="ui-iconbtn bare" type="button" data-mic="${l.id}"></button></div>`}).join('')}</div>`).join('')}<p class="cw-foot ui-footnote">Tap the microphone to record yourself singing a line, and again to stop. Tap the words to change them. Gold panes are being learnt, blue are by heart.</p>`.replace(/(\d+)\/(\d+)<\/h3>/g,'$1 of $2</h3>').replace(/ · (?=\d+ of)/g,', ');
+  paintRec();
+}
+$('#songBody').addEventListener('click',e=>{
+  const m=e.target.closest('[data-mic]'),p=e.target.closest('[data-hear]');
+  if(m)toggleRec(m.dataset.mic,paintRec);else if(p)playRec(p.dataset.hear);
+});
+
+/* words */
+function words(t,mode,miss){
+  return t.split(/\s+/).map((w,i)=>{
+    let c='';if(mode===1&&i%3===0||mode===1&&i%5===2)c='hide';else if(mode===2)c='first';else if(mode===3)c='hide';
+    if(miss&&miss.has(i))c='miss';
+    return`<button type="button" class="cw-word ${c}" data-w="${c}">${esc(w)}</button>`}).join(' ');
+}
+function peek(e){
+  const w=e.target.closest('.cw-word');if(!w||!w.dataset.w||w.dataset.w==='miss')return false;
+  w.classList.toggle(w.dataset.w);return true;
+}
+
+/* practice */
+function limit(a){return S.set.n==='All'?a:a.slice(0,Math.max(1,parseInt(S.set.n)||10))}
+function start(kind,sid,only){
+  let q=[],title='';const s=songOf(sid);
+  if(kind==='learn'){
+    const i=only?s.lines.findIndex(l=>l.id===only):s.lines.findIndex(l=>!known(l));if(i<0)return start('joins',sid);
+    const l=s.lines[i];q=[0,1,2,3].map(lv=>({s:sid,id:l.id,lv,tag:['Read it and sing it through','Some words are hidden','First letters only','Now the whole line'][lv]}));
+    let a=i;while(a>0&&!s.lines[a].b)a--;
+    if(i>a)s.lines.slice(a,i+1).forEach(x=>q.push({s:sid,id:x.id,lv:3,tag:'Add it on: from the top of the verse'}));
+    else if(i>0)q.push({s:sid,id:l.id,lv:3,tag:'Now come in from the line before'});
+    title='Learn';
+  }else{
+    let p=(s?[s]:S.songs).flatMap(x=>x.lines.map((l,i)=>({x,l,i})));
+    if(kind==='due'){p=p.filter(o=>isDue(o.l));title='Go over'}
+    else{const st=p.filter(o=>o.l.s>0&&o.i>0);p=st.length?st:p.filter(o=>o.i>0);if(!p.length)p=(s?[s]:S.songs).flatMap(x=>x.lines.map((l,i)=>({x,l,i})));title='Line starts'}
+    p.sort((a,b)=>b.l.miss-a.l.miss||(a.l.due||'9').localeCompare(b.l.due||'9'));
+    q=limit(p).map(o=>({s:o.x.id,id:o.l.id,lv:3,tag:kind==='due'?'Sing it from memory':'How does the next line start?'}));
+  }
+  if(!q.length){UI.toast('Nothing to practise yet');return}
+  ses={kind,sid,q,i:0,got:0,stum:new Set(),done:new Set()};
+  $('#pracTitle').textContent=title;card();if(UI.top()!=='prac'&&UI.top().id!=='prac')UI.push('prac');
+}
+function find(c){const s=songOf(c.s);if(!s)return null;const i=s.lines.findIndex(l=>l.id===c.id);return i<0?null:{s,i,l:s.lines[i],prev:s.lines[i-1]}}
+function card(){
+  quiet();peeked=false;
+  while(ses.i<ses.q.length&&!find(ses.q[ses.i]))ses.i++;
+  if(ses.i>=ses.q.length)return finish();
+  const c=ses.q[ses.i],{s,i,l,prev}=find(c);
+  ses.mode=c.lv;ses.shown=c.lv===0;ses.miss=null;ses.typing=false;ses.first=false;
+  $('#pracBody').innerHTML=`<div class="cw-stage"><div class="ui-progress"><i style="width:${ses.i/ses.q.length*100}%"></i></div>
+  <p class="ui-footnote">${esc(s.title)}, line ${i+1} of ${s.lines.length}</p>
+  <div class="cw-glass cw-enter"><p class="cw-tag">${c.tag}</p><p class="cw-prev">${prev?lead(prev.t):'This line opens the song.'}</p><div class="cw-line" id="cl"></div></div>
+  <div class="cw-under" id="under"></div></div>`;
+  drawLine();under();
+  if(S.set.cue&&prev&&canSpeak)speak([prev.t]);
+}
+function lead(t){const w=t.split(/\s+/),k=Math.max(0,w.length-3);return esc(w.slice(0,k).join(' '))+' <b>'+esc(w.slice(k).join(' '))+'</b>'}
+function drawLine(){
+  const {l}=find(ses.q[ses.i]);
+  $('#cl').innerHTML=words(l.t,ses.shown?(ses.q[ses.i].lv===3?0:ses.mode):ses.mode,ses.miss);
+  if(ses.first){const w=$('#cl .cw-word');w.classList.remove('hide','first');w.dataset.w=''}
+}
+function under(){
+  const c=ses.q[ses.i],key=c.id,u=$('#under');
+  const tools=`<div class="cw-tools">${canSpeak?btn('say','Hear it','gray sm','speaker'):''}${recBtns(key)}</div>`;
+  if(c.lv===0)u.innerHTML=tools+btn('next','I’ve read it','block');
+  else if(ses.shown)u.innerHTML=tools+`<div class="cw-three">${btn('m0','Stumbled','danger')}${btn('m1','Nearly','gray')}${btn('m2','Got it','')}</div>`;
+  else if(ses.typing)u.innerHTML=`<input class="ui-input" id="ans" autocomplete="off" placeholder="Type the line">${btn('check','Check','block')}`;
+  else u.innerHTML=`<div class="cw-tools">${ses.first?'':btn('first','Give me the first word')}${btn('type','Type it instead')}${recBtns(key)}</div>${btn('show','Show the line','block')}`;
+}
+function mark(m){
+  const c=ses.q[ses.i],{l}=find(c),d=dayLog(),before=d.got.length,g=goal();
+  d.n++;
+  if(m===2){
+    ses.got++;
+    if(ses.kind==='learn'&&c.lv<3){l.s=Math.max(l.s,c.lv);if(!l.due)l.due=today()}
+    else if(!ses.done.has(l.id)&&!ses.stum.has(l.id)){
+      ses.done.add(l.id);
+      const was=l.s;l.s=was<3?3:(isDue(l)?Math.min(6,was+1):was);
+      l.due=addDays([0,0,0,1,3,7,14][l.s]);
+      if(was<3&&!d.got.includes(l.id))d.got.push(l.id);
+    }
+  }else if(m===1){l.due=today()<l.due?l.due:addDays(1);if(!l.s)l.s=1}
+  else{
+    l.miss++;ses.stum.add(l.id);l.s=Math.max(1,Math.min(l.s,3)-1);l.due=today();
+    if((c.again||0)<2)ses.q.splice(Math.min(ses.q.length,ses.i+3),0,{...c,lv:Math.max(1,c.lv-1),again:(c.again||0)+1,tag:'Once more, with a little help'},{...c,lv:3,again:(c.again||0)+1,tag:'And from memory'});
+  }
+  save();
+  if(before<g&&d.got.length>=g&&S.reached!==today()){S.reached=today();ses.hit=true;save()}
+  ses.i++;card();
+}
+function finish(){
+  const s=songOf(ses.sid),g=goal(),got=((S.log[today()]||{}).got||[]).length;
+  const ls=s?s.lines:all(),st=streak();
+  const bad=ses.stum.size;
+  const more=s&&s.lines.some(l=>!known(l));
+  $('#pracBody').innerHTML=`<div class="cw-done cw-enter"><h2 class="ui-title1">Round done</h2>
+  <div class="cw-window">${ls.slice(0,40).map(l=>`<i class="${cls(l)||'n'}" style="${cls(l)?'':'background:var(--surface2)'}"></i>`).join('')}</div>
+  <p class="ui-headline" id="doneNum">${got} of ${g} new lines learnt today</p>
+  <p class="ui-subhead">${bad?plural(bad,'line')+' will come back first next time.':'No stumbles this round.'} ${st.n>1?st.n+' days in a row.':''}</p>
+  <div class="cw-form">${more?btn('more','Learn the next line','block'):''}${bad?btn('bad','Go over the stumbles again',more?'tinted block':'block'):''}${btn('joins','Practise line starts','tinted block')}${btn('home','Done','plain block')}</div></div>`;
+  if(ses.hit){ses.hit=false;UI.reached('#doneNum')}
+}
+function check(){
+  const {l}=find(ses.q[ses.i]),n=w=>w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const a=l.t.split(/\s+/).map(n),b=$('#ans').value.split(/\s+/).map(n).filter(Boolean);
+  if(!b.length){UI.need($('#ans'),'Type what you remember first');return}
+  const L=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const miss=new Set();let i=0,j=0;
+  while(i<a.length){if(j<b.length&&a[i]===b[j]){i++;j++}else if(j>=b.length||L[i+1][j]>=L[i][j+1]){if(a[i])miss.add(i);i++}else j++}
+  ses.shown=true;ses.mode=0;ses.miss=miss;drawLine();under();
+  UI.toast(miss.size?plural(miss.size,'word')+' to look at, marked in red':'Every word right');
+}
+$('#pracBody').addEventListener('click',e=>{
+  if(!ses)return;if(e.target.closest('.cw-word')){peek(e);return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='home'){quiet();UI.pop();return}
+  if(a==='more')return start('learn',ses.sid);
+  if(a==='joins')return start('joins',ses.sid);
+  if(a==='bad'){const q=[...ses.stum].map(id=>({s:S.songs.find(s=>s.lines.some(l=>l.id===id)).id,id,lv:3,tag:'Sing it from memory'}));ses={...ses,kind:'due',q,i:0,stum:new Set(),done:new Set()};return card()}
+  const c=ses.q[ses.i],f=find(c);if(!f)return;
+  if(a==='next'){ses.i++;card()}
+  else if(a==='say')speak([f.l.t]);
+  else if(a==='rec')toggleRec(c.id,()=>{if(ses.q[ses.i]===c)under()});
+  else if(a==='play')playRec(c.id);
+  else if(a==='first'){ses.first=true;drawLine();under()}
+  else if(a==='type'){ses.typing=true;under();$('#ans').focus()}
+  else if(a==='check')check();
+  else if(a==='show'){stopRec();ses.shown=true;ses.mode=0;drawLine();under()}
+  else if(a[0]==='m')mark(+a[1]);
+});
+
+/* run through */
+function openRun(){UI.sw;drawRun();runTools();$$('#hideSeg button').forEach((b,i)=>b.classList.toggle('on',i===S.set.hide));UI.push('run')}
+function drawRun(){
+  const s=songOf(cur);
+  $('#runBody').innerHTML=verses(s).map(v=>`<h3 class="cw-verse">${esc(v.name)}</h3>`+v.lines.map(l=>`<div class="cw-rl">${words(l.t,S.set.hide)}</div>`).join('')).join('')+'<p class="cw-foot ui-footnote">Tap a hidden word to peek. Tap a shown line to hear it.</p>';
+}
+function runTools(){$('#runTools').innerHTML=(canSpeak?btn('all','Hear the song','gray sm','speaker')+btn('stop','Stop','gray sm'):'')+recBtns('run'+cur)}
+$('#runTools').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,s=songOf(cur);
+  if(a==='all'){const els=$$('.cw-rl');speak(s.lines.map(l=>l.t),i=>{els.forEach((x,j)=>x.classList.toggle('on',i===j));if(i>=0)els[i].scrollIntoView({block:'nearest',behavior:'smooth'})})}
+  else if(a==='stop'){hush();stopPlay()}
+  else if(a==='rec')toggleRec('run'+cur,runTools);
+  else playRec('run'+cur);
+});
+$('#runBody').addEventListener('click',e=>{
+  if(peek(e))return;const r=e.target.closest('.cw-rl');if(r&&canSpeak)speak([r.textContent]);
+});
+
+/* progress */
+function openProg(){
+  const st=streak(),g=goal();
+  $('#progBody').innerHTML=`<div class="ui-pad"><div id="wk"></div></div>
+  <div class="ui-figures"><div class="ui-figure"><b>${nKnown(all())}</b><span>by heart</span></div><div class="ui-figure"><b>${st.n}</b><span>days in a row</span></div><div class="ui-figure"><b>${st.best}</b><span>best run</span></div></div>
+  <p class="ui-pad ui-footnote">${st.note||'One missed day a week is covered.'}</p>
+  <div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Lines practised</h2></div><div class="ui-pad" id="bars"></div></div>
+  ${S.songs.map(s=>`<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">${esc(s.title)}</h2></div><div class="ui-pad">${verses(s).map(v=>`<p class="ui-subhead">${esc(v.name)}, ${nKnown(v.lines)} of ${v.lines.length}</p>${strip(v.lines)}`).join('')}</div></div>`).join('')}
+  ${(()=>{const h=all().filter(l=>l.miss).sort((a,b)=>b.miss-a.miss).slice(0,5);return h.length?`<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">Trickiest lines</h2></div><div class="ui-list ui-plain">${h.map(l=>`<button class="ui-row" data-hard="${l.id}"><span class="ui-row-main"><span class="ui-row-title cw-text">${esc(l.t)}</span></span><span class="ui-row-value">${l.miss}</span></button>`).join('')}</div></div>`:''})()}<div class="cw-foot"></div>`;
+  UI.week($('#wk'),{sel:today(),frac:d=>S.log[d]?Math.min(1,S.log[d].got.length/g||(S.log[d].n?.15:0)):null,run:st,onTap:d=>UI.toast(S.log[d]?plural(S.log[d].n,'line')+' practised, '+S.log[d].got.length+' newly by heart':'No practice that day')});
+  const items=[];for(let i=-6;i<=0;i++){const d=addDays(i);items.push({label:new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short'}),v:(S.log[d]||{}).n||0})}
+  UI.bars($('#bars'),{items,height:140,fmt:v=>String(Math.round(v))});
+  UI.push('prog');
+}
+$('#progBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-hard]');if(!b)return;const s=S.songs.find(s=>s.lines.some(l=>l.id===b.dataset.hard));start('learn',s.id,b.dataset.hard);
+});
+
+/* add and edit songs */
+function openAdd(id,focus){
+  editing=id||null;const s=id&&songOf(id);
+  $('#addH').textContent=s?'Edit song':'Add a song';
+  $('#fTitle').value=s?s.title:'';$('#fWords').value=s?toText(s):'';
+  let x='';
+  if(s)x=`<p class="ui-footnote">Move, change or delete lines and verses in the box above.</p><div class="cw-pair">${btn('sup','Move song up','gray')}${btn('sdown','Move song down','gray')}</div>${btn('sdel','Delete song','danger block')}`;
+  else{
+    if(typeof H.photo==='function'&&typeof H.ai==='function')x+=btn('photo','Read a photo of a song sheet with AI','tinted block','camera');
+    if(typeof H.importRows==='function')x+=btn('imp','Import','tinted block','import');
+    x+=`<div class="ui-chips">${STARTS.map((a,i)=>`<button class="ui-chip" type="button" data-start="${i}">${a[0]}</button>`).join('')}</div>`;
+  }
+  $('#addExtra').className='cw-form';$('#addExtra').innerHTML=x;
+  UI.sheet('addSheet');
+  if(focus)setTimeout(()=>$(focus).focus(),350);
+}
+$('#addExtra').addEventListener('click',async e=>{
+  const st=e.target.closest('[data-start]');
+  if(st){const a=STARTS[+st.dataset.start];$('#fTitle').value=a[0];$('#fWords').value=a[1];return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='imp')doImport();
+  else if(a==='photo'){
+    const p=await H.photo();if(!p)return;const old=b.innerHTML;b.disabled=true;b.textContent='Reading the sheet…';
+    const r=await H.ai('Transcribe the sung words printed on this song sheet. Put each sung line on its own line, a blank line between verses, join syllables split by hyphens, no chords or notes. Return JSON {"title":"","words":""}',{photo:p.id,json:true});
+    b.disabled=false;b.innerHTML=old;
+    if(r&&r.words){$('#fTitle').value=$('#fTitle').value||r.title||'';$('#fWords').value=r.words;UI.toast('Read by AI, so check the words before saving')}
+    else UI.toast('Couldn’t read it. Try again, or type the words');
+  }else if(a==='sdel'){const id=editing;UI.close('addSheet');UI.pop();delSong(id)}
+  else{const i=S.songs.findIndex(s=>s.id===editing),j=i+(a==='sup'?-1:1);if(j<0||j>=S.songs.length){UI.toast('It is already at the end');return}[S.songs[i],S.songs[j]]=[S.songs[j],S.songs[i]];save();UI.toast('Moved')}
+});
+$('#saveSong').onclick=()=>{
+  const t=$('#fTitle').value.trim(),lines=parse($('#fWords').value);
+  if(!lines.length){UI.need($('#fWords'),'Add the words first');return}
+  if(editing){
+    const s=songOf(editing),old=[...s.lines];
+    s.lines=lines.map(l=>{const k=old.findIndex(o=>o&&o.t===l.t);if(k<0)return l;const o=old[k];old[k]=null;return{...o,b:l.b,h:l.h}});
+    s.title=t||s.title;UI.close('addSheet');save();UI.saved('Saved');
+  }else{
+    const s=addSong(t,'',lines);UI.close('addSheet');save();UI.saved('Song added');cur=s.id;openSong(s.id);
+  }
+};
+
+/* one line */
+function openLine(id){
+  const s=songOf(cur),i=s.lines.findIndex(l=>l.id===id),l=s.lines[i];if(!l)return;lineId=id;quiet();
+  $('#lText').value=l.t;UI.sw($('#lBreak'),!!l.b);lineTools();UI.sheet('lineSheet',{onClose:quiet});
+}
+function lineTools(){$('#lineTools').innerHTML=(canSpeak?btn('say','Hear it','gray sm','speaker'):'')+recBtns(lineId)}
+$('#lineTools').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='say')speak([$('#lText').value]);else if(a==='rec')toggleRec(lineId,lineTools);else playRec(lineId);
+});
+$('#lBreak').onclick=e=>{const b=e.currentTarget;UI.sw(b,b.getAttribute('aria-checked')!=='true')};
+function commitLine(){
+  const s=songOf(cur),i=s.lines.findIndex(l=>l.id===lineId),l=s.lines[i],t=$('#lText').value.trim();
+  if(!t){UI.need($('#lText'),'Add the words first');return null}
+  l.t=t;l.b=!i||$('#lBreak').getAttribute('aria-checked')==='true';if(!l.b)l.h='';
+  return{s,i,l};
+}
+$('#saveLine').onclick=()=>{if(commitLine()){quiet();UI.close('lineSheet');save()}};
+$('#lineSheet').addEventListener('click',e=>{
+  const b=e.target.closest('[data-l]');if(!b)return;const a=b.dataset.l,s=songOf(cur),i=s.lines.findIndex(l=>l.id===lineId);
+  if(a==='del'){
+    const before=JSON.stringify(s.lines);s.lines.splice(i,1);if(s.lines[0])s.lines[0].b=true;
+    quiet();UI.close('lineSheet');save();UI.toast('Line deleted',{undo:()=>{s.lines=JSON.parse(before);save()}});return;
+  }
+  const c=commitLine();if(!c)return;
+  if(a==='learn'){quiet();UI.close('lineSheet');save();start('learn',s.id,lineId)}
+  else if(a==='add'){const n={id:uid(),t:'New line',b:false,h:'',s:0,due:'',miss:0};s.lines.splice(i+1,0,n);save();lineId=n.id;$('#lText').value='';UI.sw($('#lBreak'),false);lineTools();$('#lText').focus()}
+  else{const j=i+(a==='up'?-1:1);if(j<0||j>=s.lines.length){UI.toast('It is already at the end');return}
+    const x=s.lines[i],y=s.lines[j],bx=x.b,hx=x.h;x.b=y.b;x.h=y.h;y.b=bx;y.h=hx;s.lines[i]=y;s.lines[j]=x;UI.sw($('#lBreak'),!!x.b);save();UI.toast('Moved to line '+(j+1))}
+});
+
+/* options and settings */
+const segOn=(id,i)=>$$(id+' button').forEach((b,j)=>b.classList.toggle('on',i===j));
+const NS=['5','10','20','All'];
+$('#opts').onclick=()=>{segOn('#nSeg',NS.indexOf(S.set.n));$('#nOwn').value=NS.includes(S.set.n)?'':S.set.n;UI.sw($('#cueSw'),S.set.cue);$('#cueSw').closest('.ui-list').hidden=!canSpeak;UI.sheet('optSheet')};
+$('#nSeg').addEventListener('change',e=>{S.set.n=NS[e.detail.index];$('#nOwn').value='';save()});
+$('#nOwn').oninput=e=>{const n=parseInt(e.target.value);if(n>0){S.set.n=String(n);segOn('#nSeg',-1);save()}};
+$('#cueSw').onclick=()=>{S.set.cue=!S.set.cue;UI.sw($('#cueSw'),S.set.cue);save()};
+function applySize(){document.documentElement.dataset.sz=S.set.size}
+function renderSet(){
+  segOn('#sizeSeg',S.set.size);segOn('#rateSeg',S.set.rate);
+  $('#dateVal').textContent=fmtDate(S.set.date);$('#goalVal').textContent=goal();
+  $('#goalSub').textContent=S.set.goal?'Your own number':'Worked out from the date';
+  $('#setImport').hidden=typeof H.importRows!=='function';
+}
+$('#sizeSeg').addEventListener('change',e=>{S.set.size=e.detail.index;applySize();save()});
+$('#rateSeg').addEventListener('change',e=>{S.set.rate=e.detail.index;save();speak(['This is how I will read your lines'])});
+$('#gm').onclick=()=>{S.set.goal=Math.max(1,goal()-1);renderSet();save()};
+$('#gp').onclick=()=>{S.set.goal=goal()+1;renderSet();save()};
+$('#goalAuto').onclick=()=>{S.set.goal=0;renderSet();save();UI.toast('Pace follows the concert date')};
+const openDate=()=>{$('#fDate').value=S.set.date||addDays(42);UI.sheet('dateSheet')};
+$('#dateRow').onclick=openDate;
+$('#saveDate').onclick=()=>{if(!$('#fDate').value){UI.need($('#fDate'),'Pick a date first');return}S.set.date=$('#fDate').value;UI.close('dateSheet');save();renderSet()};
+$('#setAdd').onclick=()=>openAdd();
+$('#setImport').onclick=doImport;
+$('#hideSeg').addEventListener('change',e=>{S.set.hide=e.detail.index;drawRun();save()});
+
+/* taps */
+$$('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='lineSheet')quiet();UI.close(b.dataset.close)});
+$$('[data-back]').forEach(b=>b.onclick=()=>{quiet();UI.pop()});
+$('#editSong').onclick=()=>openAdd(cur);
+$('#addMore').onclick=()=>openAdd();
+$('[aria-label="Settings"]').onclick=()=>{renderSet();UI.push('set')};
+$('.ui-app').addEventListener('click',e=>{
+  const t=e.target.closest('#paste,#type,[data-song],[data-go],[data-line],[data-start]');if(!t)return;
+  if(t.id==='paste')openAdd(null,'#fWords');
+  else if(t.id==='type')openAdd(null,'#fTitle');
+  else if(t.dataset.start){const a=STARTS[+t.dataset.start],s=addSong(a[0],a[1]);save();openSong(s.id)}
+  else if(t.dataset.song)openSong(t.dataset.song);
+  else if(t.dataset.line)openLine(t.dataset.line);
+  else{const g=t.dataset.go,id=t.dataset.s;
+    if(g==='run')openRun();else if(g==='prog')openProg();else if(g==='date')openDate();
+    else start(g,id)}
+});
+
+const FIRST=$('#heroIn').innerHTML;
+$('#starts').innerHTML=STARTS.map((a,i)=>`<button class="ui-row has-icon" type="button" data-start="${i}"><span class="ui-row-icon"><span class="cw-mark"><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="ui-row-main"><span class="ui-row-title">${a[0]}</span><span class="ui-row-sub">${esc(a[1].split('\n')[0])}</span></span><span class="ui-row-value cw-plus">${ic('add')}</span></button>`).join('');
+try{
+  const v=await H.get('cw');
+  if(v&&v.songs)S=v;
+  S.log=S.log||{};S.set={...DEF,...S.set};
+  if(!v&&H.imported){const list=Array.isArray(H.imported)?H.imported:[H.imported];list.forEach(takeImport);if(S.songs.length)save()}
+}catch(e){S={songs:[],log:{},set:{...DEF}}}
+ensureDate();applySize();renderHome();loadRecs();
+})();
+</script>
+<!--TOUR: [{"sel":"#paste","say":"Tap to paste in the words of your first song."},{"sel":"#starts .ui-row","say":"Or tap a song here to try it without typing."},{"sel":"#learnBtn","say":"Tap to learn the song's next line, a step at a time."}]-->
+<!--IDEAS: Voice part: Tag each song with your voice part | Concert set: Star the songs for this concert | Entry cues: Add a "come in after" note to lines | Last words: Show only the last word before yours-->
+</body></html>

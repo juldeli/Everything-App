@@ -802,7 +802,7 @@ export function extrasText(b: Brief, ans: Record<string, Answer>, about = ''): s
   if (about) parts.unshift(`Before anything was asked, in their own words:\n- ${about.slice(0, 420)}`);
   if (!parts.length) return '';
   const lead =
-    'While their app was being made they told us this. Make it fit them: add each thing they asked for that the app does not do yet, built the way the rest of the app is built, and set sensible defaults from the rest (their subject, their level). Change nothing else.\n\n';
+    'While their app was being made they told us this. Make it fit them: add each thing they asked for that the app does not do yet, built the way the rest of the app is built, and set sensible defaults from the rest (their subject, their level). When what they first asked for names one part of this app (pocket money, in a chore chart), that part comes first: its page is the one that opens, and what an empty first page says is about it. Change nothing else.\n\n';
   return (lead + parts.join('\n\n')).slice(0, 990);
 }
 /** The things they picked from the questions that ask for several (what they wish it did), as short ideas to tap later. */
