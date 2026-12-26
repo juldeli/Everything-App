@@ -78,7 +78,7 @@ ${SHAPES.map(shapeLine).join('\n')}
 - Take the shape, never anything a stranger would recognise as that app's own: not its name, words, colours, artwork, or a control only it has.
 - Rows of one kind stand on one surface together, a hairline between them that starts at the text; never each row in a box of its own. A thing that is opened by itself (an order, a booking, a set) may be a card. Never a card round a heading, a tip or one number.
 - Two to four figures that belong together stand side by side in one row, a hairline between them, never each in a tile. Each has a label of one or two short words, so that all the labels stand on one line.
-- The other screens are quieter than the first: a large title, then rows, a grid or one chart. Each tab has its own job, and its title has the same class, in the same place, as the first tab's title. A month or date with arrows beside it is short (Dec 2026) or on a line of its own: words never run on under an arrow.
+- The other screens are quieter than the first: a large title, then rows, a grid or one chart. Each tab has its own job, and its title has the same class, in the same place, as the first tab's title. A month or date with arrows beside it is short (Dec 2026) or on a line of its own: words never run on under an arrow. A day still to come in a week or a calendar is disabled, never a button that does nothing.
 - Two small controls side by side (icons in a header, chips by a field) have 44 points from the middle of one to the middle of the next.
 
 SHORT MESSAGES (toasts)
