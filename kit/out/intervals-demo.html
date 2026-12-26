@@ -177,7 +177,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
-html[data-ai] .ui-pad > .ui-largetitle + .ui-btn, html[data-ai] .ui-pad > .ui-largetitle + .ui-input, html[data-ai] .ui-pad > .ui-title1 + .ui-btn { margin-top: 14px; } /* a page's title never sits on the button under it (26 December 2026) */
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -4182,7 +4182,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   function renderMine() {
     $('#h-mine-n').textContent = S.timers.length > 1 ? S.timers.length + ' timers' : '';
     if (!S.timers.length) {
-      $('#h-mine').innerHTML = '<div class="iv-none"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="6" y="12" width="48" height="10" rx="5" fill="#ff5a36"/><rect x="6" y="26" width="34" height="10" rx="5" fill="#1fa67a"/><rect x="6" y="40" width="42" height="10" rx="5" fill="#8e4ec6"/><circle cx="50" cy="45" r="9" fill="var(--ink)"/><path d="M50 40.5v9M45.5 45h9" style="stroke:var(--surface)" stroke-width="2.6" stroke-linecap="round"/></svg><div><p><b>Your own timers</b>Name each step and give it any length: a circuit, a stretch or your morning routine.</p><button class="ui-btn sm" type="button" id="h-first">Make one</button></div></div>';
+      $('#h-mine').innerHTML = '<div class="iv-none"><svg viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M224,104v48H48V104Z" opacity="0.2"/><path d="M224,96H184V56a8,8,0,0,0-8-8H56V40a8,8,0,0,0-16,0V216a8,8,0,0,0,16,0v-8h88a8,8,0,0,0,8-8V160h72a8,8,0,0,0,8-8V104A8,8,0,0,0,224,96ZM168,64V96H56V64ZM136,192H56V160h80Zm80-48H56V112H216Z"/></svg><div><p><b>Your own timers</b>Name each step and give it any length: a circuit, a stretch or your morning routine.</p><button class="ui-btn sm" type="button" id="h-first">Make one</button></div></div>';
       $('#h-first').onclick = function () { openEdit(null, false); };
       return;
     }

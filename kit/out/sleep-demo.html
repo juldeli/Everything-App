@@ -184,7 +184,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
-html[data-ai] .ui-pad > .ui-largetitle + .ui-btn, html[data-ai] .ui-pad > .ui-largetitle + .ui-input, html[data-ai] .ui-pad > .ui-title1 + .ui-btn { margin-top: 14px; } /* a page's title never sits on the button under it (26 December 2026) */
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -3001,11 +3001,7 @@ button.sl-md:active { transform: scale(.92); }
 
   /* ---------- drawings (our own) ---------- */
   var MOON = '<svg class="moon" viewBox="0 0 74 74" aria-hidden="true">' + UI.obj3('moon', 74, 74, 1) + '</svg>';
-  function feelFace(v) {
-    var mouth = v >= 5 ? 'M10 18.5c2.6 3 7.4 3 10 0' : v === 4 ? 'M10.5 19c2.3 2 6.7 2 9 0' : v === 3 ? 'M11 19.5h8' : v === 2 ? 'M10.5 20.5c2.3-1.8 6.7-1.8 9 0' : 'M10 21c2.6-3 7.4-3 10 0';
-    var eyes = v <= 1 ? '<path d="M9.5 13.5h4M16.5 13.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : v === 2 ? '<path d="M9.5 13.8c1.2-.9 2.8-.9 4 0M16.5 13.8c1.2-.9 2.8-.9 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<circle cx="11.5" cy="13.2" r="1.7" fill="currentColor"/><circle cx="18.5" cy="13.2" r="1.7" fill="currentColor"/>';
-    return '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="2"/>' + eyes + '<path d="' + mouth + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  }
+  function feelFace(v) { return UI.face(v); }
   function ringSvg(frac, size, width, col) {
     var r = (size - width) / 2, C = 2 * Math.PI * r;
     return '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" style="stroke:var(--fill2)" stroke-width="' + width + '"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" style="stroke:' + col + '" stroke-width="' + width + '" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2) + '"/></svg>';
@@ -3539,18 +3535,9 @@ button.sl-md:active { transform: scale(.92); }
   var lineSecs = function (l) { return Math.max(2.5, l[0].split(/\s+/).length * .46) + l[1]; };
   GUIDES.forEach(function (g) { g.secs = g.lines.reduce(function (s, l) { return s + lineSecs(l); }, 0); });
   function guideArt(id, big) {
-    var W = big ? 110 : 64, ox = big ? 23 : 0, gid = 'gsk' + id + (big ? 'b' : ''), st = '', f = function (v) { return (Math.round(v * 10) / 10).toString(); }, r = id.length * 7 + 3, rnd = function () { r = (r * 16807) % 2147483647; return (r - 1) / 2147483646; };
-    for (var i = 0; i < (big ? 22 : 6); i++) { var x = rnd() * W, y = 3 + rnd() * 28; st += '<circle' + (big && i % 3 === 0 ? ' class="ui-twinkle" style="animation-delay:-' + (i * .4).toFixed(1) + 's"' : '') + ' cx="' + f(x) + '" cy="' + f(y) + '" r="' + (i % 4 ? .45 : .7) + '" fill="#fff" opacity="' + (.35 + (i % 5) * .1).toFixed(2) + '"/>'; }
-    var sky = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2045"/><stop offset="1" stop-color="#3b3d7e"/></linearGradient></defs><rect width="' + W + '" height="64" fill="url(#' + gid + ')"/>', art = '';
-    if (id === 'letgo') {
-      art = '<circle cx="' + (ox + 40) + '" cy="18" r="7" fill="#f6d9a6"/><path d="M0 38C' + f(W * .16) + ' 33 ' + f(W * .31) + ' 32 ' + f(W * .47) + ' 35S' + f(W * .81) + ' 38 ' + W + ' 34V42H0z" fill="#1f2650"/><rect y="38" width="' + W + '" height="26" fill="#172045"/>' +
-        [[34, 44, 12], [36, 49, 8], [38, 54, 4]].map(function (r) { return '<path d="M' + (ox + r[0]) + ' ' + r[1] + 'h' + r[2] + '" stroke="#f6d9a6" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>'; }).join('');
-    } else if (id === 'count') {
-      art = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (i) { var t = i / 9; return '<circle cx="' + f(ox + 8 + t * 48) + '" cy="' + f(14 + Math.pow(t, 1.4) * 38) + '" r="' + f(3.2 - t * 2) + '" fill="' + (i < 5 ? '#f2a85b' : '#a69af8') + '" opacity="' + (1 - t * .45).toFixed(2) + '"/>'; }).join('');
-    } else {
-      art = '<path d="M' + (ox + 47) + ' 10a11 11 0 1 0 8 18 12 12 0 0 1-8-18z" fill="#f2a85b"/><path d="M0 46C' + f(W * .19) + ' 38 ' + f(W * .38) + ' 37 ' + f(W * .56) + ' 42S' + f(W * .88) + ' 46 ' + W + ' 40V64H0z" fill="#3a3f7a"/><path d="M0 54C' + f(W * .22) + ' 48 ' + f(W * .44) + ' 48 ' + f(W * .66) + ' 52S' + f(W * .9) + ' 54 ' + W + ' 52V64H0z" fill="#161d38"/>';
-    }
-    return '<svg viewBox="0 0 ' + W + ' 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + sky + st + art + '</svg>';
+    // a CC0 photograph each (Poly Haven and others, see kit3d/ph-CREDITS.txt), dimmed for a dark room
+    var W = big ? 110 : 64, pic = { letgo: 'ph-sea', count: 'ph-pine' }[id] || 'ph-stars';
+    return '<svg viewBox="0 0 ' + W + ' 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="' + UI.asset(pic) + '" width="' + W + '" height="64" preserveAspectRatio="xMidYMid slice"/>' + (pic === 'ph-stars' ? '' : '<rect width="' + W + '" height="64" fill="#0b1030" opacity=".55"/>') + '</svg>';
   }
   /*lines>*/
   $('#s-coach').hidden = !canTalk();

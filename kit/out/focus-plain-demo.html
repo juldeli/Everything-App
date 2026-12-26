@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- NAME: Focus
-IDEA: Put your phone down and a pot takes shape on the wheel while you focus; leave early and it collapses. Tasks, calm sounds, and a shelf of the time you've put in.
+IDEA: Put your phone down and a pot comes up from its foot while you focus; leave early and it falls over. Tasks, calm sounds, and a shelf of the time you've put in.
 SHORT: Make a pot as you focus
 PALETTE: #131110, #f2a541, #211e1c, #f7f1ea, #c97f58
 MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
@@ -30,7 +30,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 {
 "id": "deep",
 "label": "Deep focus",
-"say": "Your plant wilts if you leave the app",
+"say": "Your pot falls over if you leave the app",
 "icon": "leaf",
 "hide": "#deep-wrap"
 },
@@ -191,7 +191,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
-html[data-ai] .ui-pad > .ui-largetitle + .ui-btn, html[data-ai] .ui-pad > .ui-largetitle + .ui-input, html[data-ai] .ui-pad > .ui-title1 + .ui-btn { margin-top: 14px; } /* a page's title never sits on the button under it (26 December 2026) */
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -2625,9 +2625,6 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 .fo-dial { width: min(312px, 82vw, 39vh); aspect-ratio: 300 / 262; margin-top: -26px; } /* only the tallest pots reach its top */
 .fo-dial > svg.ring { inset: auto 0 0; height: auto; transform: none; overflow: visible; }
 .fo-dial > svg.ring path, .fo-dial > svg.ring ellipse { stroke: none; }
-.fo-dial > svg.ring .top { fill: var(--wheel); }
-.fo-dial > svg.ring .rim { fill: var(--wheel2); }
-.fo-dial > svg.ring .legs { fill: color-mix(in srgb, var(--wheel2) 60%, var(--bg)); }
 .fo-dial > svg.ring .turn ellipse { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, var(--bg)); stroke-width: 1.4; stroke-dasharray: 17 5 24 9 11 4 22 8; opacity: .6; }
 .fo-dial > svg.ring .t { fill: none; stroke: none; }
 .fo-dial > svg.ring .b { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: butt; }
@@ -2646,8 +2643,8 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-display); } #home .fo-top { align-items: center; padding-right: 8px; } #home .fo-top p { display: none; } .fo-rbs { gap: 0; } .fo-rb { background: none; } .fo-rb.on { background: none; color: var(--accent); } .fo-rb svg.ui-i { width: 24px; height: 24px; }
 .fo-stage { padding-top: 22px; } .fo-dial { width: min(300px, 78vw, 40vh); aspect-ratio: 1; margin: 0; } .fo-dial > svg.ring { inset: 0; width: 100%; height: 100%; transform: none; overflow: visible; touch-action: none; } .fo-dial > svg.ring line { stroke: var(--fill2); stroke-width: 3; stroke-linecap: round; transition: stroke 200ms linear; } .fo-dial > svg.ring line:nth-child(5n + 1) { stroke-width: 4; } .fo-dial > svg.ring line.b { stroke: var(--accent); stroke-width: 3; transition: stroke 200ms linear; } .fo-dial > svg.ring line.b:nth-child(5n + 1) { stroke-width: 4; }
 .fo-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; } .fo-mid > * { flex: none; } .fo-time { margin: 0; font: 300 78px/80px var(--ui-display); letter-spacing: -.055em; } .fo-time.long { font-size: 58px; } .fo-sub { margin: 0; max-width: 210px; font: 400 16px/21px var(--ui-font); color: var(--ink2); text-wrap: balance; }
-.fo-dial .pl, :root[data-dark] .fo-dial .pl { position: static; width: 52px; height: 46px; margin: -8px 0 2px; pointer-events: auto; cursor: pointer; inset: auto; }
-@media (max-height: 700px) { .fo-stage { padding-top: 12px; } .fo-dial { width: min(250px, 72vw, 42vh); } .fo-time { font-size: 58px; line-height: 60px; } .fo-time.long { font-size: 44px; } .fo-dial .pl, :root[data-dark] .fo-dial .pl { width: 40px; height: 36px; } .fo-sub { font-size: 15px; line-height: 19px; max-width: 170px; } }
+.fo-dial .pl, :root[data-dark] .fo-dial .pl { position: static; width: 82px; height: 76px; margin: -20px 0 0; pointer-events: auto; cursor: pointer; inset: auto; }
+@media (max-height: 700px) { .fo-stage { padding-top: 12px; } .fo-dial { width: min(250px, 72vw, 42vh); } .fo-time { font-size: 58px; line-height: 60px; } .fo-time.long { font-size: 44px; } .fo-dial .pl, :root[data-dark] .fo-dial .pl { width: 58px; height: 54px; } .fo-sub { font-size: 15px; line-height: 19px; max-width: 170px; } }
 .fo-tag { height: 48px; margin-top: 20px; padding: 0 20px; border-radius: 24px; font: 600 17px/22px var(--ui-font); } .fo-lens { width: 100%; margin-top: 12px; } .fo-lens button { height: 44px; padding: 0 4px; border-radius: 22px; background: none; color: var(--ink2); font: 500 17px/22px var(--ui-font); } .fo-lens button.on { background: var(--surface); color: var(--ink); } .fo-go { width: 100%; margin-top: 14px; } .fo-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fo-pz { width: 52px; height: 52px; }
 .fo-day { display: flex; justify-content: space-between; width: 100%; margin-top: 20px; font: 400 16px/21px var(--ui-font); color: var(--ink2); } .fo-day b { font-weight: 600; color: var(--ink); } .fo-deep { width: 100%; justify-content: space-between; margin-top: 12px; min-height: 44px; font: 400 16px/21px var(--ui-font); }
 </style>
@@ -2669,7 +2666,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
           <div class="fo-go"><button class="fo-pz" type="button" id="pz" aria-label="Pause" hidden></button><button class="ui-btn block" type="button" id="go">Start</button></div>
           <button class="ui-btn plain fo-brk" type="button" id="brk-br" hidden>Breathe while you rest</button>
           <div class="fo-day"><span id="day-l"></span><span id="day-r"></span></div>
-          <label class="fo-deep" id="deep-wrap"><span>Collapses if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
+          <label class="fo-deep" id="deep-wrap"><span>Falls over if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
         </div>
         <div style="height:28px"></div>
       </div>
@@ -2850,10 +2847,11 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   var hm = function (m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + m % 60 + 'm' : '') : m + 'm'; };
   var mmss = function (ms) { var s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + s).slice(-2); };
   var COLORS = ['#3b7a6b', '#3f67b5', '#8a63f2', '#e5508a', '#f27a2b', '#d99a00', '#0fa3b5', '#7a6a5a'];
-  // What to make, opened up by total hours of focus: [id, name, hours, glaze, brushed band]. The ids are the old ones, so everything saved is still known
-  var PLANTS = [['sprout', 'Cup', 0, '#e9e4d8', '#2f4f9e'], ['fern', 'Bowl', 2, '#8fb3a0', ''], ['tulip', 'Bud vase', 5, '#33529f', ''], ['cactus', 'Mug', 10, '#d9a441', ''],
-    ['lavender', 'Bottle', 15, '#5d7f86', '#e9e4d8'], ['sunflower', 'Jug', 20, '#e9e4d8', '#33529f'], ['pine', 'Lidded jar', 30, '#7a3b36', ''], ['bonsai', 'Footed bowl', 40, '#a9bccb', ''],
-    ['rose', 'Moon jar', 55, '#f0ece4', ''], ['blossom', 'Two-handled vase', 70, '#4b7061', '#e2c07a'], ['maple', 'Gourd vase', 85, '#c26a45', ''], ['lemon', 'Teapot', 100, '#2f4576', '']];
+  // What to make, opened up by total hours of focus: [id, name, hours, where the pot starts and ends in its 480-pixel picture, and how wide it is]. The ids are the old ones,
+  // so everything saved is still known. The pictures are Poly Haven's models (CC0): kit3d/pot-CREDITS.txt.
+  var PLANTS = [['sprout', 'Flowerpot', 0, 49, 431, 425], ['fern', 'Wooden bowl', 2, 152, 331, 418], ['tulip', 'Milk jug', 5, 92, 392, 354], ['cactus', 'Brass urn', 10, 27, 460, 172],
+    ['lavender', 'Storage jar', 15, 23, 470, 296], ['sunflower', 'Brass jug', 20, 30, 461, 200], ['pine', 'Bottle', 30, 29, 459, 218], ['bonsai', 'Bud vase', 40, 28, 459, 210],
+    ['rose', 'Ewer', 55, 32, 454, 164], ['blossom', 'Tall vase', 70, 28, 448, 116], ['maple', 'Brass vase', 85, 27, 455, 138], ['lemon', 'Painted vase', 100, 25, 464, 242]];
 
   /* ---------- what is kept ---------- */
   var S = null;
@@ -2894,48 +2892,18 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function taskLine(t, st) { if (!t.est) return st.n ? st.n + (st.n === 1 ? ' session, ' : ' sessions, ') + hm(st.mins) : 'Not started'; return st.n <= t.est ? st.n + ' of ' + t.est + ' sessions' : st.n + ' sessions, ' + (st.n - t.est) + ' more than planned'; }
   var short = function (t, n) { return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; };
 
-  /* ---------- the plants, drawn for this app ---------- */
-  // Thrown on a wheel (22 December 2026): a session starts as a lump of clay and is drawn up into a pot as the time goes by; leave it and
-  // it falls in on itself. stage 0 to 4, and anything between: how far it has come. A finished pot is glazed, dipped from the top so the
-  // foot stays bare. dead: it collapsed. viewBox 200 by 200, standing at y 168. Each shape: how high, how wide from the foot to the rim.
-  var SHAPES = {
-    sprout: [74, [25, 33, 37, 39, 40, 40.500]], fern: [54, [20, 36, 50, 58, 62, 64]], tulip: [106, [24, 34, 33, 20, 12, 11, 17]], cactus: [84, [33, 37, 38, 38, 38, 39]],
-    lavender: [122, [29, 38, 40, 36, 20, 12, 12, 15]], sunflower: [112, [28, 42, 47, 41, 30, 26, 32]], pine: [92, [31, 45, 51, 50, 42, 33]], bonsai: [78, [27, 17, 20, 44, 58, 63]],
-    rose: [104, [23, 46, 58, 60, 50, 28, 23]], blossom: [122, [21, 34, 47, 48, 34, 21, 20, 28]], maple: [122, [25, 44, 47, 34, 24, 31, 30, 14, 15]], lemon: [74, [30, 47, 54, 52, 42, 25]] };
+  /* ---------- the pots ---------- */
+  // A pot comes up from its foot as the time goes by, over a faint picture of the whole. stage 0 to 4, and anything between. dead: the session
+  // was left, so it lies on its side without its colour. viewBox 200 by 200, standing at y 168. bare: for the shelves, inside another drawing.
   function plant(id, stage, dead, alive, bare) {
-    var p = plantOf(id), sh = SHAPES[p[0]], s = Math.max(0, Math.min(4, stage)), done = s === 4 && !dead, go = dead ? .62 : s / 4, up = 1 - Math.pow(1 - go, 1.700), N = 26, i, B = 168;
-    var clay = dead ? '#a98d7c' : done ? '#cf8d66' : '#b9775a', deep = shade(clay, -.18), lite = shade(clay, .2), n1 = function (v) { return v.toFixed(1); };
-    var H = 34 + (sh[0] - 34) * up, W = function (t) { // half its width at a height, from the lump to the pot
-      var r = sh[1], x = t * (r.length - 1), k = Math.min(r.length - 2, Math.floor(x)), f = x - k, g = function (n) { return r[Math.max(0, Math.min(r.length - 1, n))]; };
-      var a = g(k - 1), b = g(k), c = g(k + 1), d = g(k + 2), pot = b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
-      return (42 * Math.pow(1 - Math.pow(t, 2.600), .5)) * (1 - up) + pot * up; };
-    // a pot that fell in: the wall on one side sinks and the other folds over it
-    var X = function (t, side) { var w = W(t), lean = dead ? 20 * Math.pow(t, 1.600) : 0; return 100 + lean + side * w * (dead ? 1 + .28 * Math.sin(t * 5 + (side > 0 ? 0 : 1.700)) * t : 1); };
-    var Yt = function (t, side) { return B - H * t * (dead ? (side > 0 ? .5 : .78) : 1); };
-    var wall = function (from, to, a, b) { var o = ''; for (i = 0; i <= N; i++) { var t = from + (to - from) * i / N; o += (i ? 'L' : 'M') + n1(100 + (X(t, a < 0 ? -1 : 1) - 100) * Math.abs(a)) + ' ' + n1(Yt(t, a < 0 ? -1 : 1)); } for (i = N; i >= 0; i--) { var u = from + (to - from) * i / N; o += 'L' + n1(100 + (X(u, b < 0 ? -1 : 1) - 100) * Math.abs(b)) + ' ' + n1(Yt(u, b < 0 ? -1 : 1)); } return o + 'z'; };
-    var foot = 'M' + n1(X(0, -1)) + ' ' + B + 'Q100 ' + n1(B + W(0) * .24) + ' ' + n1(X(0, 1)) + ' ' + B + 'z', body = wall(0, 1, -1, 1), top = W(1), open = top > 7, g = '', gl = p[3], ed = p[4];
-    // what stands out from the wall goes behind it: a handle, two, a spout
-    var arm = function (d, w) { return '<path d="' + d + '" fill="none" stroke="' + (done ? gl : clay) + '" stroke-width="' + w + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#000" stroke-width="' + w + '" stroke-linecap="round" opacity=".1"/>'; };
-    if (go > .86 && !dead) {
-      if (id === 'cactus') g += arm('M136 104c28-6 30 42 -1 44', 9);
-      if (id === 'sunflower') g += arm('M128 72c34-6 36 40 12 58', 8.500);
-      if (id === 'blossom') g += arm('M80 60c-30-4-34 26-28 44', 7.500) + arm('M120 60c30-4 34 26 28 44', 7.500);
-      if (id === 'lemon') g += arm('M146 110c34-12 38 42 3 40', 8.500) + '<path d="M58 146C40 146 38 118 22 108l9-7c14 6 20 18 34 20z" fill="' + (done ? gl : clay) + '"/>';
-    }
-    g += '<path d="' + foot + '" fill="' + deep + '"/><path d="' + body + '" fill="' + clay + '"/>';
-    if (done) { // the glaze: down to a line that is never quite level, and a brushed band
-      var ln = .2, wave = 'M' + n1(X(ln, -1)) + ' ' + n1(Yt(ln) - 1.500) + 'L' + n1(X(ln, -1)) + ' ' + n1(Yt(ln)) + 'C' + n1(100 - W(ln) * .5) + ' ' + n1(Yt(ln) + 9) + ' ' + n1(100 + W(ln) * .1) + ' ' + n1(Yt(ln) + 2) + ' ' + n1(100 + W(ln) * .35) + ' ' + n1(Yt(ln) + 8) + 'S' + n1(X(ln, 1) - 3) + ' ' + n1(Yt(ln) + 5) + ' ' + n1(X(ln, 1)) + ' ' + n1(Yt(ln)) + 'V' + n1(Yt(ln) - 1.500) + 'z';
-      g += '<path d="' + wall(ln, 1, -1, 1) + '" fill="' + gl + '"/><path d="' + wave + '" fill="' + gl + '"/>';
-      if (ed) { var bt = .6, bh = .075, y1 = Yt(bt), c1 = W(bt) * .2, y2 = Yt(bt + bh), c2 = W(bt + bh) * .2; g += '<path d="M' + n1(X(bt, -1)) + ' ' + n1(y1) + 'Q100 ' + n1(y1 + c1 * 2) + ' ' + n1(X(bt, 1)) + ' ' + n1(y1) + 'L' + n1(X(bt + bh, 1)) + ' ' + n1(y2) + 'Q100 ' + n1(y2 + c2 * 2) + ' ' + n1(X(bt + bh, -1)) + ' ' + n1(y2) + 'z" fill="' + ed + '"/>'; }
-    } else for (i = 1; i < 7; i++) { var tr = i / 7, wr = W(tr) - 2; if (!dead) g += '<path d="M' + n1(100 - wr) + ' ' + n1(Yt(tr)) + 'Q100 ' + n1(Yt(tr) + wr * .4) + ' ' + n1(100 + wr) + ' ' + n1(Yt(tr)) + '" fill="none" stroke="' + deep + '" stroke-width="1.300" opacity="' + (.28 + .1 * (i % 3)) + '"/>'; }
-    g += '<path d="' + wall(.02, .98, .52, 1) + '" fill="#1c1410" opacity=".13"/><path d="' + wall(.1, .92, -.78, -.6) + '" fill="#fff" opacity="' + (done ? .34 : .16) + '"/>';
-    if (open) { var ry = top * .24, rx = (X(1, 1) - X(1, -1)) / 2, mx = (X(1, 1) + X(1, -1)) / 2, my = (Yt(1, 1) + Yt(1, -1)) / 2, tilt = dead ? Math.atan2(Yt(1, 1) - Yt(1, -1), rx * 2) * 57.300 : 0, el = function (k, c) { return '<ellipse cx="' + n1(mx) + '" cy="' + n1(my) + '" rx="' + n1(rx * k) + '" ry="' + n1(Math.max(1, ry * k - (k < 1 ? .6 : 0))) + '" fill="' + c + '"' + (tilt ? ' transform="rotate(' + n1(tilt) + ' ' + n1(mx) + ' ' + n1(my) + ')"' : '') + '/>'; };
-      g += el(1, done ? shade(gl, .2) : lite) + el(.87, done ? shade(gl, -.42) : shade(clay, -.38)); }
-    if (done && (id === 'pine' || id === 'lemon')) { var ly = Yt(1), lw = top + 3; g += '<path d="M' + n1(100 - lw) + ' ' + n1(ly + 1) + 'C' + n1(100 - lw * .8) + ' ' + n1(ly - 15) + ' ' + n1(100 + lw * .8) + ' ' + n1(ly - 15) + ' ' + n1(100 + lw) + ' ' + n1(ly + 1) + 'Q100 ' + n1(ly + lw * .42) + ' ' + n1(100 - lw) + ' ' + n1(ly + 1) + 'z" fill="' + shade(gl, .12) + '"/><circle cx="100" cy="' + n1(ly - 15) + '" r="6.500" fill="' + shade(gl, -.12) + '"/>'; }
+    var p = plantOf(id), no = ('0' + (PLANTS.indexOf(p) + 1)).slice(-2), k = 150 / 480, top = 168 - p[4] * k, go = dead ? 1 : Math.max(0, Math.min(4, stage)) / 4;
+    var pic = function (y, more) { return '<image href="' + UI.asset('pot-' + no) + '" x="25" y="' + y.toFixed(1) + '" width="150" height="150"' + (more || '') + '/>'; }, g;
+    if (dead) { var mid = top + (p[3] + p[4]) / 2 * k, lie = 168 - p[5] / 2 * k; g = '<g transform="translate(0 ' + (lie - mid).toFixed(1) + ') rotate(84 100 ' + mid.toFixed(1) + ')" style="filter:grayscale(1);opacity:.5">' + pic(top) + '</g>'; }
+    else if (go >= 1) g = pic(top);
+    else { var h = Math.max(3, (p[4] - p[3]) * k * go), y = 168 - h; g = pic(top, ' opacity=".14"') + '<svg x="0" y="' + y.toFixed(1) + '" width="200" height="' + h.toFixed(1) + '" viewBox="0 ' + y.toFixed(1) + ' 200 ' + h.toFixed(1) + '" style="width:200px;height:' + h.toFixed(1) + 'px;overflow:hidden">' + pic(top) + '</svg>'; }
     if (bare) return g;
-    return '<svg viewBox="14 18 176 164" aria-hidden="true">' + (alive ? '' : '<ellipse cx="102" cy="172" rx="' + n1(W(0) + 16) + '" ry="5.500" fill="#000" opacity=".09"/>') + g + '</svg>';
+    return '<svg viewBox="14 18 176 164" aria-hidden="true">' + g + '</svg>';
   }
-  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; var f = function (c) { return Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k); }; return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1); }
 
   /* ---------- the timer ---------- */
   var tick = 0;
@@ -2993,13 +2961,13 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       else if (S.mode === 'watch') { txt = mmss(el); frac = Math.min(1, el / (60 * MIN)); stage = Math.min(3.98, Math.round(el / (10 * MIN) * 25) / 25); sub = 'Taking shape. Finish whenever you like.'; }
       else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(3.98, Math.round(Math.max(0, frac) * 100) / 25); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Stay with it. Your ' + plantOf(id)[1].toLowerCase() + ' is taking shape.'; }
     }
-    if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it collapses.' : 'Paused. Tap play to carry on.';
+    if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it falls over.' : 'Paused. Tap play to carry on.';
     $('#time').textContent = txt; $('#time').classList.toggle('long', txt.length > 5); $('#sub').textContent = sub;
     $('#dial').classList.toggle('on', !!r && r.phase === 'focus' && !r.hold);
     // what is left lights up; with nothing running, how long it is going to be
     var lit = r ? (S.mode === 'watch' ? frac * 60 : (1 - Math.max(0, frac)) * 60) : S.mode === 'watch' ? 0 : Math.min(60, S.mode === 'pomo' ? S.pf : S.len);
     TICKS.forEach(function (t, n) { t.setAttribute('class', n < lit ? 'b' : ''); });
-    var key = id + stage + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
+    var key = id + (r ? stage : 4) + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
     if (r && r.hold && r.phase === 'focus' && S.deep && S.mode !== 'watch' && now - r.hold > HOLD) { finishSession(r, false, Math.max(1, Math.floor((r.hold - r.start) / MIN)), 'You paused for more than 5 minutes.'); return; }
     if (r && S.mode !== 'watch' && !r.paused && !r.hold && now >= r.end) finishPhase();
   }
@@ -3054,7 +3022,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function showDone(s, pomo, why) {
     var p = plantOf(s.plant), ok = s.ok;
     $('#d-art').innerHTML = plant(s.plant, ok ? 4 : 2, !ok);
-    $('#d-title').textContent = ok ? 'You made a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' collapsed.';
+    $('#d-title').textContent = ok ? 'You made a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' fell over.';
     var next = PLANTS.filter(function (x) { return !unlocked(x); })[0];
     var what = UI.on('tags') ? tagOf(s.tag).name.toLowerCase() : 'focus';
     $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine() + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more and you can make a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
@@ -3088,7 +3056,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app.'); return; }
     paint();
   });
-  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Leaving the app will collapse your pot' : 'Leaving the app won’t collapse your pot'); };
+  $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Your pot falls over if you leave the app' : 'Your pot stays up if you leave the app'); };
   $$('#mode [data-v]').forEach(function (b) { b.onclick = function () { if (R()) return; S.mode = b.getAttribute('data-v'); save(); renderHome(); }; });
   $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
   $('#n-cancel').onclick = function () { UI.close('len'); };
@@ -3264,12 +3232,12 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var was = perAt; perAt = ymd(shifted(-1)); var pr = range(); perAt = was;
     var pm = S.sessions.filter(function (s) { var k = ymd(new Date(s.t)); return s.ok && k >= pr[0] && k <= pr[1]; }).reduce(function (a, s) { return a + s.mins; }, 0), diff = mins - pm, word = { day: 'the day before', week: 'the week before', month: 'the month before', year: 'the year before' }[per];
     $('#g-cmp').textContent = !mins && !pm ? '' : diff === 0 ? 'Same as ' + word : hm(Math.abs(diff)) + (diff > 0 ? ' more than ' : ' less than ') + word;
-    $('#g-sub').textContent = Math.round(totalH() * 10) / 10 + ' hours at the wheel';
+    $('#g-sub').textContent = Math.round(totalH() * 10) / 10 + ' hours of focus';
     $('#g-garden').innerHTML = island(list.slice().sort(function (a, b) { return a.t - b.t; }));
     var wilted = list.length - ok.length, avg = ok.length ? mins / ok.length : 0, longest = ok.reduce(function (a, s) { return Math.max(a, s.mins); }, 0), byDay = {};
     ok.forEach(function (s) { var k = ymd(new Date(s.t)); byDay[k] = (byDay[k] || 0) + s.mins; });
     var best = Object.keys(byDay).reduce(function (a, k) { return Math.max(a, byDay[k]); }, 0), fd = Object.keys(byDay).length, at = ok.reduce(function (a, s) { return Math.min(a, s.t); }, Infinity);
-    $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'collapsed') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
+    $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'fell over') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
     var items = [], k, partsFor = function (ss, div) { if (!tON) return null; var by = {}; ss.forEach(function (s) { by[s.tag] = (by[s.tag] || 0) + s.mins; }); return S.tags.filter(function (t) { return by[t.id]; }).map(function (t) { return { v: by[t.id] / (div || 1), color: t.color }; }); }, sum = function (ss) { return ss.reduce(function (a, s) { return a + s.mins; }, 0); };
     if (per === 'day') { for (var h = 6; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
     else if (per === 'year') { for (var m = 0; m < 12; m++) { var mm = m, ss2 = ok.filter(function (s) { return new Date(s.t).getMonth() === mm; }); items.push({ label: 'JFMAMJJASOND'[m], v: sum(ss2) / 60, parts: partsFor(ss2, 60) }); } $('#g-bars-t').textContent = 'Each month'; }
@@ -3320,7 +3288,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     shown.forEach(function (s) {
       var d = ymd(new Date(s.t)); if (d !== last) { html += (last ? '</div>' : '') + '<div class="fo-dh' + (last ? '' : ' first') + '">' + esc(dayName(d)) + '</div><div class="fo-sday">'; last = d; }
       var st = new Date(s.t), en = new Date(s.t + s.mins * MIN), tk = kON && s.task ? taskOf(s.task) : null, tg = tagOf(s.tag), bits = [];
-      if (tON) bits.push(esc(tg.name)); if (tk) bits.push(esc(tk.title)); if (!s.ok) bits.push('collapsed');
+      if (tON) bits.push(esc(tg.name)); if (tk) bits.push(esc(tk.title)); if (!s.ok) bits.push('fell over');
       html += '<div class="ui-swipe" data-id="' + s.id + '"><button class="ui-swipe-act" type="button">Delete</button><button type="button" class="ui-swipe-row fo-srow" data-es="' + s.id + '"><span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span class="m"><b>' + hhmm(st) + '\u2013' + hhmm(en) + '</b>' + (bits.length ? '<small>' + (tON ? '<i style="background:' + tg.color + '"></i>' : '') + '<span>' + bits.join(' \u00b7 ') + '</span></small>' : '') + (s.note ? '<em>' + esc(s.note) + '</em>' : '') + '</span><span class="v">' + hm(s.mins) + '</span></button></div>';
     });
     html += '</div>' + (all.length > 40 ? '<p class="fo-note" style="margin-top:10px">The latest 40 of ' + all.length + '.</p>' : '');

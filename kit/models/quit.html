@@ -1047,10 +1047,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     [[30, 40, '#e5508a'], [168, 34, '#5b4bdb'], [22, 128, '#1f9d6b'], [178, 120, '#f27a2b'], [52, 18, '#0fa3b5'], [150, 156, '#e5508a'], [44, 160, '#d99a00'], [140, 14, '#1f9d6b']].forEach(function (p, i) { conf += '<rect class="ui-twinkle" style="animation-delay:-' + (i * .4).toFixed(1) + 's" x="' + p[0] + '" y="' + p[1] + '" width="7" height="12" rx="2" fill="' + p[2] + '" transform="rotate(' + (i * 37 % 90 - 45) + ' ' + (p[0] + 3) + ' ' + (p[1] + 6) + ')"/>'; });
     return '<svg class="big" viewBox="0 0 200 170" aria-hidden="true">' + UI.obj3('trophy', 200, 170, .7) + '</svg>';
   }
-  function badge() { // after riding out an urge: a wave that rose and broke
-    return '<svg class="badge" viewBox="0 0 120 112" aria-hidden="true"><circle cx="60" cy="56" r="50" style="fill:var(--accent-soft)"/>' +
-      '<path d="M14 74 C30 74 34 40 54 40 S78 70 106 70 V100 H14Z" style="fill:var(--accent)" opacity=".28"/><path d="M14 84 C34 84 42 62 60 62 S86 80 106 80 V100 H14Z" style="fill:var(--accent)" opacity=".55"/>' +
-      '<path d="M40 52l12 12 26-28" fill="none" style="stroke:var(--accent)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function badge() { // after riding out an urge
+    return '<svg class="badge" viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>';
   }
   function empty(kind) { // empty states: a small sky with the sun just coming up
     return '<svg viewBox="0 0 160 120" aria-hidden="true">' + UI.obj3('sunrise', 160, 120, .8) + '</svg>';

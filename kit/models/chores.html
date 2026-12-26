@@ -239,7 +239,9 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
 .ch-bal .btns button svg { width: 22px; height: 22px; color: var(--accent); }
 .ch-jars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .ch-jar { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); text-align: center; color: var(--ink); min-width: 0; }
-.ch-jar svg.j { width: 64px; height: 76px; }
+.ch-jar svg.j { width: 64px; height: 64px; }
+.ch-jar .jb { width: 100%; max-width: 120px; height: 6px; border-radius: 3px; background: var(--fill2); overflow: hidden; }
+.ch-jar .jb i { display: block; height: 100%; border-radius: 3px; }
 .ch-jar b { font: 700 16px/20px var(--ui-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-jar small { font: 600 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .ch-jar .add { height: 34px; padding: 0 14px; border-radius: 17px; background: color-mix(in srgb, var(--good) 16%, var(--surface)); color: color-mix(in srgb, var(--good) var(--deep), var(--mixk)); font: 700 14px/1 var(--ui-font); }
@@ -651,7 +653,6 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
 
   /* ---------- our own drawings ---------- */
   var STAR = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z"/></svg>';
-  var G = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
   // chores
   var ICONS = {
     bed: icon('bed'), tooth: '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M171,71.42,149.54,80,171,88.57A8,8,0,1,1,165,103.42L128,88.61,91,103.42A8,8,0,1,1,85,88.57L106.46,80,85,71.42A8,8,0,1,1,91,56.57l37,14.81,37-14.81A8,8,0,1,1,171,71.42Zm53,8.33c0,42.72-8,75.4-14.69,95.28-8.73,25.8-20.63,45.49-32.65,54a15.69,15.69,0,0,1-15.95,1.41,16.09,16.09,0,0,1-9.18-13.36C150.68,205.58,146.48,168,128,168s-22.68,37.59-23.53,49.11a16.09,16.09,0,0,1-16,14.9,15.67,15.67,0,0,1-9.13-2.95c-12-8.53-23.92-28.22-32.65-54C40,155.15,32,122.47,32,79.75A56,56,0,0,1,88,24h80A56,56,0,0,1,224,79.75Zm-16,0A40,40,0,0,0,168,40H88A40,40,0,0,0,48,79.76c0,40.55,7.51,71.4,13.85,90.14,11.05,32.66,23,43.37,26.61,46C91.57,174.67,105.59,152,128,152s36.45,22.71,39.49,63.94h0c3.6-2.59,15.57-13.26,26.66-46C200.49,151.16,208,120.31,208,79.76Z"/></svg>',
@@ -699,10 +700,10 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   function medal(c, ic, on) {
     return '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('medal', 64, 64, 1, !on) + '</svg>';
   }
-  // a saving jar that fills
+  // a saving jar (Fluent, MIT) with how full it is under it
   function jarSvg(frac, c) {
-    var f = Math.max(0, Math.min(1, frac || 0)), top = 30, bot = 72, y = bot - (bot - top) * f;
-    return '<svg class="j" viewBox="0 0 64 76" aria-hidden="true"><defs><clipPath id="jc' + Math.round(f * 1000) + c.replace('#', '') + '"><path d="M12 24h40v42a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z"/></clipPath></defs><rect x="16" y="12" width="32" height="10" rx="3" fill="' + c + '" opacity=".9"/><path d="M12 24h40v42a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z" style="fill:var(--fill)"/><g clip-path="url(#jc' + Math.round(f * 1000) + c.replace('#', '') + ')"><rect x="10" y="' + y.toFixed(1) + '" width="44" height="60" fill="' + c + '" opacity=".85"/><circle cx="24" cy="' + (y + 8).toFixed(1) + '" r="5" fill="#ffd166"/><circle cx="38" cy="' + (y + 12).toFixed(1) + '" r="5" fill="#ffc233"/><circle cx="31" cy="' + (y + 20).toFixed(1) + '" r="5" fill="#ffd166"/></g><path d="M12 24h40v42a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z" fill="none" style="stroke:var(--line)" stroke-width="2"/><path d="M18 30v26" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/></svg>';
+    var f = Math.max(0, Math.min(1, frac || 0));
+    return '<svg class="j" viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('jar', 64, 64, 1) + '</svg><i class="jb"><i style="width:' + (f * 100).toFixed(1) + '%;background:' + c + '"></i></i>';
   }
 
   /* ---------- chore ideas by age (from the chore lists parents share most) ---------- */

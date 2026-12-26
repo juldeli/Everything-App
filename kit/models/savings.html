@@ -721,7 +721,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   }
   // small drawings of each challenge
   function chalArt(k) {
-    if (k === 'w52') { var sq = ''; for (var i = 0; i < 18; i++) { var r = Math.floor(i / 6), c = i % 6; sq += '<rect x="' + (2 + c * 8.3) + '" y="' + (6 + r * 11.5) + '" width="6.8" height="9.5" rx="1.8" fill="' + (i < 8 ? '#e0a11b' : i === 8 ? '#fff' : '#e3e9e5') + '"' + (i === 8 ? ' stroke="#e0a11b" stroke-width="1.4"' : '') + '/>'; } return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + sq + '</svg>'; }
+    if (k === 'w52') return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('calendar', 52, 44, 1) + '</svg>';
     if (k === 'env') return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('envelope', 52, 44, 1) + '</svg>';
     return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('coin', 52, 44, 1) + '</svg>';
   }
@@ -876,8 +876,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
 
   /* ---------- challenge charts ---------- */
   function envSvg(on, col) {
-    return on ? '<svg viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><rect x=".75" y=".75" width="38.5" height="28.5" rx="4" fill="' + col + '"/><path d="M2.5 3.2L20 15 37.5 3.2" fill="none" stroke="' + inkOn(col) + '" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/></svg>'
-      : '<svg viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><rect x=".75" y=".75" width="38.5" height="28.5" rx="4" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="1.5"/><path d="M2.5 3.2L20 15 37.5 3.2" fill="none" style="stroke:var(--fill2)" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    return on ? '<svg viewBox="24 14 208 200" fill="' + col + '" aria-hidden="true"><path d="M228.44,89.34l-96-64a8,8,0,0,0-8.88,0l-96,64A8,8,0,0,0,24,96V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V96A8,8,0,0,0,228.44,89.34ZM96.72,152,40,192V111.53Zm16.37,8h29.82l56.63,40H56.46Zm46.19-8L216,111.53V192Z"/></svg>' : '<svg viewBox="24 48 208 160" style="fill:var(--ink3)" aria-hidden="true"><path d="M224,50H32a6,6,0,0,0-6,6V192a14,14,0,0,0,14,14H216a14,14,0,0,0,14-14V56A6,6,0,0,0,224,50Zm-96,85.86L47.42,62H208.58ZM101.67,128,38,186.36V69.64Zm8.88,8.14L124,148.42a6,6,0,0,0,8.1,0l13.4-12.28L208.58,194H47.43ZM154.33,128,218,69.64V186.36Z"/></svg>';
   }
   function chartHtml(g) {
     var t = today(), cs = 'style="--c:' + g.col + ';--ci:' + inkOn(g.col) + '"';

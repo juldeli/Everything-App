@@ -750,7 +750,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
     flame: '<svg viewBox="0 0 256 256" fill="#f26b1d" aria-hidden="true"><path d="M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z"/></svg>',
     flameDim: '<svg viewBox="0 0 256 256" style="fill:var(--fill2)" aria-hidden="true"><path d="M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z"/></svg>',
     plate: '<svg class="art" viewBox="0 0 96 84" aria-hidden="true">' + UI.obj3('meal', 96, 84, 1) + '</svg>',
-    scale: '<svg class="art" viewBox="0 0 70 70" aria-hidden="true"><rect x="8" y="10" width="54" height="52" rx="15" style="fill:var(--bg);stroke:var(--line)" stroke-width="1.5"/><path d="M20 30a15 15 0 0 1 30 0z" style="fill:var(--surface);stroke:var(--line)" stroke-width="1.5"/><path d="M25 30a10 10 0 0 1 20 0" stroke="#3fae5a" stroke-width="3" fill="none" stroke-dasharray="2 3"/><path d="M35 30l5.5-7" style="stroke:var(--ink)" stroke-width="2.4" stroke-linecap="round"/><circle cx="35" cy="30" r="2.4" style="fill:var(--ink)"/><rect x="18" y="40" width="13" height="15" rx="5" style="fill:var(--fill2)"/><rect x="39" y="40" width="13" height="15" rx="5" style="fill:var(--fill2)"/></svg>',
+    scale: '<svg class="art" viewBox="0 0 24 24" fill="none" style="stroke:var(--ink2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3m0 4a4 4 0 0 1 4 -4h10a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-10a4 4 0 0 1 -4 -4z"/><path d="M12 7c1.956 0 3.724 .802 5 2.095l-2.956 2.904a3 3 0 0 0 -2.038 -.799a3 3 0 0 0 -2.038 .798l-2.956 -2.903a6.979 6.979 0 0 1 5 -2.095z"/></svg>',
     pantry: '<svg class="art" viewBox="0 0 120 100" aria-hidden="true">' + UI.obj3('tin', 120, 100, .95) + '</svg>',
     snap: '<svg viewBox="0 0 256 256" fill="#c35a12" aria-hidden="true"><path d="M228,40V80a12,12,0,0,1-24,0V52H176a12,12,0,0,1,0-24h40A12,12,0,0,1,228,40ZM80,204H52V176a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H80a12,12,0,0,0,0-24Zm136-40a12,12,0,0,0-12,12v28H176a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V176A12,12,0,0,0,216,164ZM40,92A12,12,0,0,0,52,80V52H80a12,12,0,0,0,0-24H40A12,12,0,0,0,28,40V80A12,12,0,0,0,40,92ZM84,72h88a12,12,0,0,1,12,12v88a12,12,0,0,1-12,12H84a12,12,0,0,1-12-12V84A12,12,0,0,1,84,72Zm12,88h64V96H96Z"/></svg>',
     say: '<svg viewBox="0 0 256 256" fill="#3d86f0" aria-hidden="true"><path d="M216,48H40A16,16,0,0,0,24,64V224a15.84,15.84,0,0,0,9.25,14.5A16.05,16.05,0,0,0,40,240a15.89,15.89,0,0,0,10.25-3.78l.09-.07L83,208H216a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM160,152H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"/></svg>',
@@ -799,19 +799,18 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
     var rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     S.goal = { kcal: 1850, p: 130, c: 200, f: 60, how: 'worked' };
     S.prof = { sex: 'f', age: 29, cm: 168, kg: 71.8, act: 1.375, aim: 'lose', pace: 0.5, target: 66 };
-    var bowl = function (a, b, c) { return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92"><rect width="92" height="92" fill="' + a + '"/><circle cx="46" cy="50" r="34" fill="#fff"/><circle cx="46" cy="50" r="26" fill="' + b + '"/><circle cx="36" cy="44" r="7" fill="' + c + '"/><circle cx="55" cy="56" r="6" fill="#7cc36b"/><circle cx="54" cy="40" r="4.5" fill="#fff" opacity=".7"/></svg>'); };
     var F = [
-      ['b', 'Porridge with banana and honey', 380, 11, 68, 7, 'photo', bowl('#e9dcc5', '#e8d3a7', '#f5d76e')],
+      ['b', 'Porridge with banana and honey', 380, 11, 68, 7, 'photo', UI.asset('cereal')],
       ['b', 'Flat white', 110, 6, 9, 6, 'words'],
       ['b', 'Scrambled eggs on toast', 420, 22, 32, 22, 'words'],
       ['b', 'Greek yoghurt with berries', 190, 15, 18, 6, 'search'],
-      ['l', 'Chicken caesar wrap', 520, 34, 46, 21, 'photo', bowl('#dfe8d8', '#d9c9a3', '#f4a06b')],
+      ['l', 'Chicken caesar wrap', 520, 34, 46, 21, 'photo', UI.asset('burrito')],
       ['l', 'Tomato soup and a roll', 360, 10, 58, 9, 'words'],
       ['l', 'Prawn mayo sandwich', 450, 20, 40, 22, 'code'],
-      ['l', 'Tuna pasta salad', 480, 28, 52, 16, 'photo', bowl('#e6e0d4', '#f1d9a0', '#e5484d')],
-      ['d', 'Salmon, rice and broccoli', 620, 42, 64, 20, 'photo', bowl('#dde5ef', '#f4a06b', '#7cc36b')],
+      ['l', 'Tuna pasta salad', 480, 28, 52, 16, 'photo', UI.asset('salad')],
+      ['d', 'Salmon, rice and broccoli', 620, 42, 64, 20, 'photo', UI.asset('sushi')],
       ['d', 'Spaghetti bolognese', 680, 34, 82, 22, 'words'],
-      ['d', 'Chicken stir fry with noodles', 590, 38, 70, 15, 'photo', bowl('#efe2d6', '#e9b35a', '#e5484d')],
+      ['d', 'Chicken stir fry with noodles', 590, 38, 70, 15, 'photo', UI.asset('noodles')],
       ['d', 'Vegetable curry and rice', 610, 15, 96, 18, 'words'],
       ['s', 'Apple', 72, 0, 19, 0, 'search'],
       ['s', 'Chocolate bar', 210, 3, 25, 11, 'code'],

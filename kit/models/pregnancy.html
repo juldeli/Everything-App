@@ -908,13 +908,8 @@ a.pg-row { text-decoration: none; }
   $('#con-clear').onclick = function () { var was = S.con.slice(); S.con = []; save(); renderCon(); UI.toast('Contractions cleared', { undo: function () { S.con = was; save(); renderCon(); } }); };
 
   /* bump photos */
-  function bumpSvg(b) {
-    var bx = 72 + 16 * b, f = function (n) { return String(Math.round(n * 10) / 10); };
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e8de"/><stop offset="1" stop-color="#e8d4c5"/></linearGradient></defs>' +
-      '<rect width="120" height="160" fill="url(#w)"/><rect x="86" y="12" width="24" height="40" rx="3" fill="#fbf4ee" opacity=".85"/><rect y="138" width="120" height="22" fill="#dcc3b1"/><ellipse cx="58" cy="151" rx="16" ry="2.5" fill="#000" opacity=".08"/>' +
-      '<path d="M57 35C53 37 51 44 51 52C50 62 50 74 52 84C53 90 48 94 49 102C50 112 53 120 52 132L52 150L64 151L63 148L61 132C61 122 62 112 63 104C' + f(bx) + ' 102 ' + f(bx + 3) + ' 80 ' + f(bx - 5) + ' 70C' + f(bx - 9) + ' 66 68 66 68 62C69 56 66 52 64 48C63 44 62 40 61 35Z" fill="#c77d68"/>' +
-      '<path d="M56 43C55 52 56 60 58 66C' + f(bx - 12) + ' 72 ' + f(bx - 7) + ' 78 ' + f(bx - 6) + ' 84" stroke="#a9604e" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="60" cy="25" r="10" fill="#6f4f48"/><circle cx="50" cy="21" r="5" fill="#4a3330"/><path d="M51 21c2-8 14-10 18-2 1 3 0 5-2 6-3-4-9-5-16-4z" fill="#4a3330"/></svg>';
+  function bumpSvg() { // where a photo goes: Phosphor's image sign
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><rect width="120" height="160" fill="#f4e8de"/><g transform="translate(38 58) scale(.171875)" fill="#c9a58f"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM156,88a12,12,0,1,1-12,12A12,12,0,0,1,156,88Zm60,112H40V160.69l46.34-46.35a8,8,0,0,1,11.32,0h0L165,181.66a8,8,0,0,0,11.32-11.32l-17.66-17.65L173,138.34a8,8,0,0,1,11.31,0L216,170.07V200Z"/></g></svg>';
   }
   function bumpUrl(b) { return 'data:image/svg+xml;base64,' + btoa(bumpSvg(b)); }
   var BTIPS = [['sun', 'Same spot, same light', 'Near a window in daylight works well.'], ['person', 'Stand side on', 'Arms down or a hand under the bump, so its shape shows.'], ['shirt', 'Same top each time', 'Something fitted shows the shape best.'], ['calendar', 'Same day each week', 'So the weeks line up when you look back.']];

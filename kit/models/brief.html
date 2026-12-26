@@ -285,7 +285,11 @@ button.mb-off:active { background: var(--fill2); }
 .mb-wind b { display: block; font: 700 28px/32px var(--ui-display); font-variant-numeric: tabular-nums; }
 .mb-wind b small { font: 600 15px/20px var(--ui-font); color: var(--ink2); margin-left: 3px; }
 .mb-wind span { display: block; font: 500 14px/20px var(--ui-font); color: var(--ink2); }
-.mb-sunarc svg, .mb-moon svg { width: 100%; height: auto; display: block; overflow: visible; margin-top: 6px; }
+.mb-suntimes { display: grid; grid-template-columns: 44px 1fr 1fr; gap: 14px; align-items: center; margin: 10px 0 6px; }
+.mb-suntimes svg { width: 44px; height: 44px; margin: 0; color: var(--sun); }
+.mb-suntimes small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
+.mb-suntimes b { display: block; font: 700 22px/28px var(--ui-display); font-variant-numeric: tabular-nums; }
+.mb-moon svg { width: 100%; height: auto; display: block; overflow: visible; margin-top: 6px; }
 .mb-moon { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 8px; }
 .mb-moon svg { width: 64px; height: 64px; margin: 0; }
 .mb-moon b { display: block; font: 700 17px/22px var(--ui-font); }
@@ -615,7 +619,8 @@ button.mb-off:active { background: var(--fill2); }
     var cols = ['#c8102e', '#1d428a', '#00843d', '#6c1d45', '#f5a800', '#034694', '#241f20', '#d71920'], h = 0;
     for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
     var c = cols[h % cols.length], t = esc(String(short || name.slice(0, 3)).slice(0, 3).toUpperCase());
-    return '<svg viewBox="0 0 52 58" aria-hidden="true"><path d="M26 2 48 9v18c0 15-9 24-22 29C13 51 4 42 4 27V9z" fill="' + c + '"/><path d="M26 2 48 9v18c0 15-9 24-22 29z" fill="#fff" opacity=".12"/><path d="M8 12h36" stroke="#fff" stroke-width="2" opacity=".5"/><text x="26" y="35" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="13" font-weight="800" fill="#fff">' + t + '</text></svg>';
+    // the shield is Phosphor's (MIT); the letters are the club's own short name
+    return '<svg viewBox="28 32 200 212" aria-hidden="true"><g fill="' + c + '"><path d="M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z"/></g><text x="128" y="138" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="54" font-weight="800" fill="#fff">' + t + '</text></svg>';
   }
   /*<lines*/
   var ART_WHERE = '<svg class="art" viewBox="0 0 84 64" aria-hidden="true">' + UI.obj3('sun-cloud', 84, 64, 1) + '</svg>';
@@ -628,9 +633,9 @@ button.mb-off:active { background: var(--fill2); }
     return '<svg viewBox="0 0 150 150" aria-hidden="true">' + UI.obj3('headphones', 150, 150, .7) + '</svg>';
   }
   function moonSvg(age) {
-    var p = age / SYN, r = 26, waxing = p < 0.5, k = Math.cos(2 * Math.PI * p), rx = Math.abs(k) * r;
-    var so = waxing ? 1 : 0, si = waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
-    return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#2a3550"/><path d="M32 6A' + r + ' ' + r + ' 0 0 ' + so + ' 32 58A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + si + ' 32 6Z" fill="#f4eecb"/><circle cx="25" cy="24" r="3" fill="#000" opacity=".06"/><circle cx="38" cy="40" r="4" fill="#000" opacity=".06"/></svg>';
+    // the eight phases of Fluent Emoji (MIT), each shown for as long as moonName says its name
+    var n = moonName(age).toLowerCase().replace(' ', '-');
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3(n, 64, 64, 1) + '</svg>';
   }
 
   /* ---------- example content, for a look at it only ---------- */
@@ -1037,30 +1042,25 @@ button.mb-off:active { background: var(--fill2); }
     for (var i = 1; i < TCOL.length; i++) if (t <= TCOL[i][0] || i === TCOL.length - 1) { var a = TCOL[i - 1], b = TCOL[i], f = clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return 'rgb(' + a[1].map(function (x, j) { return Math.round(x + (b[1][j] - x) * f); }).join(',') + ')'; }
     return '#ccc';
   }
-  function compass(dir, spd) {
+  function compass(dir) {
     var t = ''; for (var a = 0; a < 360; a += 30) t += '<path d="M48 9v5" transform="rotate(' + a + ' 48 48)" style="stroke:var(--line)" stroke-width="2" stroke-linecap="round"/>';
     var L = function (x, y, s) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" style="font:700 10px var(--ui-font);fill:var(--ink3)">' + s + '</text>'; };
     return '<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" style="fill:var(--fill)"/>' + t + L(48, 25, 'N') + L(74, 52, 'E') + L(48, 79, 'S') + L(22, 52, 'W') +
-      (dir != null ? '<g transform="rotate(' + ((dir + 180) % 360) + ' 48 48)"><path d="M48 70V28M40 37l8-9 8 9" fill="none" style="stroke:var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>' : '') +
-      '<circle cx="48" cy="48" r="13" style="fill:var(--surface)"/><text x="48" y="52" text-anchor="middle" style="font:800 12px var(--ui-font);fill:var(--ink)">' + (spd != null ? spd : '–') + '</text></svg>';
+      // Phosphor's arrow-up (MIT), turned to where the wind goes
+      (dir != null ? '<g transform="rotate(' + ((dir + 180) % 360) + ' 48 48)"><g transform="translate(29 29) scale(.1484)" style="fill:var(--accent)"><path d="M208.49,120.49a12,12,0,0,1-17,0L140,69V216a12,12,0,0,1-24,0V69L64.49,120.49a12,12,0,0,1-17-17l72-72a12,12,0,0,1,17,0l72,72A12,12,0,0,1,208.49,120.49Z"/></g></g>' : '') +
+      '</svg>';
   }
   function sunArc(d0) {
     var sr = toH(d0.sunrise), ss = toH(d0.sunset); if (sr == null || ss == null) return '';
-    var n = new Date(), nh = n.getHours() + n.getMinutes() / 60, f = (nh - sr) / (ss - sr), up = f >= 0 && f <= 1;
-    var fc = clamp(f, 0, 1), x = 160 - 130 * Math.cos(Math.PI * fc), y = 76 - 58 * Math.sin(Math.PI * fc);
-    var sm = 'style="font:600 11px var(--ui-font);fill:var(--ink3)"';
-    return '<svg viewBox="0 0 320 96" aria-hidden="true"><path d="M30 76A130 58 0 0 1 290 76" fill="none" style="stroke:var(--line)" stroke-width="2" stroke-dasharray="4 5"/>' +
-      (up ? '<path d="M30 76A130 58 0 0 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" fill="none" style="stroke:var(--sun)" stroke-width="3" stroke-linecap="round"/>' : '') +
-      '<path d="M14 76.5H306" style="stroke:var(--ink3)" stroke-width="1.2" opacity=".5"/>' +
-      '<g' + (up ? ' class="ui-breathe"' : '') + '><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="13" style="fill:var(--sun)" opacity="' + (up ? 0.25 : 0.08) + '"/></g><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="7.5" style="fill:var(--sun)" opacity="' + (up ? 1 : 0.35) + '"/>' +
-      '<text x="30" y="92" text-anchor="middle" ' + sm + '>' + esc(d0.sunrise) + '</text><text x="290" y="92" text-anchor="middle" ' + sm + '>' + esc(d0.sunset) + '</text></svg>';
+    var sign = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M248,160a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H56.45a73.54,73.54,0,0,1-.45-8,72,72,0,0,1,144,0,73.54,73.54,0,0,1-.45,8H240A8,8,0,0,1,248,160Zm-40,32H48a8,8,0,0,0,0,16H208a8,8,0,0,0,0-16ZM80.84,59.58a8,8,0,0,0,14.32-7.16l-8-16a8,8,0,0,0-14.32,7.16ZM20.42,103.16l16,8a8,8,0,1,0,7.16-14.31l-16-8a8,8,0,1,0-7.16,14.31ZM216,112a8,8,0,0,0,3.57-.84l16-8a8,8,0,1,0-7.16-14.31l-16,8A8,8,0,0,0,216,112ZM164.42,63.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.32-7.16l-8,16A8,8,0,0,0,164.42,63.16Z"/></svg>';
+    return '<div class="mb-suntimes">' + sign + '<span><small>Sunrise</small><b>' + esc(d0.sunrise) + '</b></span><span><small>Sunset</small><b>' + esc(d0.sunset) + '</b></span></div>';
   }
   function tile(ic, h, body, wide) { return '<div class="mb-tile' + (wide ? ' wide' : '') + '"><h4>' + icon(ic) + h + '</h4>' + body + '</div>'; }
   function tiles(v) {
     var now = v.now || {}, d0 = (v.days || [])[0] || {}, d1 = (v.days || [])[1] || {}, air = v.air, out = [];
     // wind
     var f = force(now.wind);
-    out.push(tile('wind', 'Wind', '<div class="mb-wind">' + compass(now.dir, wsp(now.wind)) + '<div><b>' + (wsp(now.wind) != null ? wsp(now.wind) : '–') + '<small>' + wu() + '</small></b><span>' + (now.dir != null ? 'From the ' + dir8(now.dir) : '') + (now.gust != null ? '<br>Gusts up to ' + wsp(now.gust) + ' ' + wu() : '') + '</span></div></div><div class="mb-scale bf"><i style="left:' + (f / 12 * 100).toFixed(1) + '%"></i></div><p>Force ' + f + ', ' + BF_NAME[f].toLowerCase() + '</p>', true));
+    out.push(tile('wind', 'Wind', '<div class="mb-wind">' + compass(now.dir) + '<div><b>' + (wsp(now.wind) != null ? wsp(now.wind) : '–') + '<small>' + wu() + '</small></b><span>' + (now.dir != null ? 'From the ' + dir8(now.dir) : '') + (now.gust != null ? '<br>Gusts up to ' + wsp(now.gust) + ' ' + wu() : '') + '</span></div></div><div class="mb-scale bf"><i style="left:' + (f / 12 * 100).toFixed(1) + '%"></i></div><p>Force ' + f + ', ' + BF_NAME[f].toLowerCase() + '</p>', true));
     // feels like
     var diff = (now.feels != null && now.temp != null) ? now.feels - now.temp : 0;
     out.push(tile('thermo', 'Feels like', '<div class="v">' + tC(now.feels) + '°</div><p>' + (diff <= -1.5 ? 'The wind makes it feel colder than it is.' : diff >= 1.5 ? 'Damp air makes it feel warmer than it is.' : 'About the same as the real temperature.') + '</p>'));

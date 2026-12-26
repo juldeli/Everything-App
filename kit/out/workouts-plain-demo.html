@@ -191,7 +191,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
-html[data-ai] .ui-pad > .ui-largetitle + .ui-btn, html[data-ai] .ui-pad > .ui-largetitle + .ui-input, html[data-ai] .ui-pad > .ui-title1 + .ui-btn { margin-top: 14px; } /* a page's title never sits on the button under it (26 December 2026) */
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -3368,8 +3368,8 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     history: '<svg class="art" viewBox="0 0 128 100" aria-hidden="true">' + UI.obj3('calendar', 128, 100, 1) + '</svg>',
     trophy: '<svg class="wo-trophy" viewBox="0 0 160 150" aria-hidden="true">' + UI.obj3('trophy', 160, 150, .85) + '</svg>'
   };
-  // plate colours: the usual competition colours, our own drawing
-  var PLATE = { 25: ['#d8383a', 64, 15], 20: ['#2e6ad1', 64, 13], 15: ['#f0be26', 64, 11], 10: ['#2f9e52', 64, 9], 5: ['#f3f3f3', 46, 7], 2.5: ['#d8383a', 36, 6], 1.25: ['#b9bdc6', 30, 5], 45: ['#2e6ad1', 64, 14], 35: ['#f0be26', 64, 12], 0.5: ['#b9bdc6', 24, 4] };
+  // colours and sizes of competition discs (weightlifting's own rules: 10 kg and more are one height, only the width changes)
+  var PLATE = { 25: ['#d8383a', 64, 15], 20: ['#2e6ad1', 64, 13], 15: ['#f0be26', 64, 11], 10: ['#2f9e52', 64, 9], 5: ['#f3f3f3', 33, 7], 2.5: ['#d8383a', 30, 6], 1.25: ['#b9bdc6', 24, 5], 45: ['#2e6ad1', 64, 14], 35: ['#f0be26', 64, 12], 0.5: ['#f3f3f3', 19, 4] };
   function plateArt(list) {
     var s = '<svg class="wo-plates" viewBox="0 0 320 80" aria-hidden="true"><rect x="8" y="37" width="150" height="6" rx="3" style="fill:var(--fill2)"/><rect x="150" y="35" width="166" height="10" rx="4" style="fill:var(--ink3)"/><rect x="146" y="26" width="10" height="28" rx="3" style="fill:var(--ink2)"/>';
     var x = 160;
@@ -4554,11 +4554,8 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     return out;
   }
   function badgeArt(b) {
-    var col = { plate: ['#d8383a', '#ffe1df'], count: ['#2e6ad1', '#dde8fb'], weeks: ['#e8860f', '#fdebd3'], vol: ['#7c5cff', '#e8e0ff'] }[b.kind], c = col[0], t = String(b.n);
-    if (b.kind === 'plate') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><circle cx="32" cy="32" r="24" fill="' + c + '"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".35"/><circle cx="32" cy="32" r="6" fill="#fff" opacity=".9"/><circle cx="32" cy="32" r="3" fill="' + c + '"/><text x="32" y="22" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="800" fill="#fff">' + t + '</text><text x="32" y="49" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7" font-weight="700" fill="#fff" opacity=".85">' + (b.n === 1 ? 'PLATE' : 'PLATES') + '</text></svg>';
-    if (b.kind === 'weeks') return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="' + col[1] + '"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="' + c + '"/><text x="32" y="35.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="16" font-weight="800" fill="#fff">' + t + '</text><text x="32" y="44" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="7" font-weight="700" fill="#fff" opacity=".9">WEEKS</text></svg>';
-    if (b.kind === 'vol') return '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="' + col[1] + '"/><path d="M20 26h24l5 22H15z" fill="' + c + '"/><path d="M26 26a6 6 0 0 1 12 0" fill="none" stroke="' + c + '" stroke-width="4"/><text x="32" y="43" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 3 ? 8 : 10) + '" font-weight="800" fill="#fff">' + (b.n >= 1000 ? '1000' : t) + 't</text></svg>';
-    return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="' + col[1] + '"/><path d="M32 9l20 11.6v22.8L32 55 12 43.4V20.6z" fill="' + c + '"/><text x="32" y="' + (t.length > 2 ? 37 : 38.5) + '" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="' + (t.length > 2 ? 14 : 17) + '" font-weight="800" fill="#fff">' + t + '</text></svg>';
+    var n = { plate: 'medal', count: 'gold-medal', weeks: 'calendar', vol: 'trophy' }[b.kind] || 'medal';
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3(n, 64, 64, 1) + '</svg>';
   }
   // a badge the new way of counting weeks hands over is simply there: it is not announced after the next workout as if just earned
   badgeList().forEach(function (b) { if (b.kind === 'weeks' && b.got && !S.won[b.id]) S.won[b.id] = Date.now(); });
