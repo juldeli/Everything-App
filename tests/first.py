@@ -188,7 +188,7 @@ HEARD = [
     (['I', 'I want'], 'I want'),
     (['', '  '], ''),
 ]
-# What they said, and the parts of the ready-made app that were asked for in it: ticked before "Add any extras?" is asked.
+# What they said, and the parts of the ready-made app that were asked for in it: ticked before "Want any extras?" is asked.
 ASKED_FOR = [
     ('calories', 'An app that counts calories from a photo.', ['Snap your plate']),
     ('calories', 'I want to lose weight and I scan the barcode on everything', ['Scan barcodes', 'Progress and weight']),
@@ -621,7 +621,7 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
     """Taps through the whole build and checks that every step was sent everything they said, word for word."""
     p = s.p
     ticked = None
-    parts_up = lambda: p.locator('.q-opt').count() and 'Add any extras?' in p.locator('.jn').inner_text()
+    parts_up = lambda: p.locator('.q-opt').count() and 'Want any extras?' in p.locator('.jn').inner_text()
     s.agree()
     for _ in range(60):
         p.wait_for_timeout(300)

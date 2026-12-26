@@ -450,7 +450,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.goal = S.goal || 2000; S.unit = S.unit || 'ml'; S.drinks = Array.isArray(S.drinks) ? S.drinks : []; S.cups = Array.isArray(S.cups) && S.cups.length === 4 ? S.cups : [150, 250, 330, 500];
+  S.goal = S.goal || 2000; S.unit = S.unit || UI.units.local('ml', 'oz', 'ml'); S.drinks = Array.isArray(S.drinks) ? S.drinks : []; S.cups = Array.isArray(S.cups) && S.cups.length === 4 ? S.cups : [150, 250, 330, 500];
   S.boost = S.boost && typeof S.boost === 'object' ? S.boost : {}; S.ch = S.ch && typeof S.ch === 'object' ? S.ch : {}; S.won = Array.isArray(S.won) ? S.won : [];
   S.caff = typeof S.caff === 'number' ? S.caff : 400; S.prof = S.prof && typeof S.prof === 'object' ? S.prof : {};
   var IDX = null;

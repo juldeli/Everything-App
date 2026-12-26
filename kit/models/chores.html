@@ -580,7 +580,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     <div class="ui-seg" id="m-kind"><button type="button" data-k="add">Money in</button><button type="button" data-k="spend">Spent</button><button type="button" data-k="cash">Paid out</button></div>
     <p class="ui-muted" id="m-say" style="margin:10px 0 0;font:500 14px/19px var(--ui-font)"></p>
     <span class="ch-lab">How much</span>
-    <div class="ch-amt"><span>£</span><input enterkeyhint="done" id="m-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="How much"></div>
+    <div class="ch-amt"><span class="ch-cur">£</span><input enterkeyhint="done" id="m-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="How much"></div>
     <div class="ch-pick" id="m-chips" style="margin-top:10px"></div>
     <span class="ch-lab">What for</span>
     <input enterkeyhint="done" class="ui-input" id="m-note" type="text" maxlength="40" placeholder="Birthday money from Gran">
@@ -594,7 +594,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-allow">Cancel</button><h2 id="a-t">Pocket money</h2><button class="ui-navbtn strong" type="button" id="a-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
     <span class="ch-lab" style="margin-top:4px">Each week</span>
-    <div class="ch-amt"><span>£</span><input enterkeyhint="done" id="a-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Pocket money each week"></div>
+    <div class="ch-amt"><span class="ch-cur">£</span><input enterkeyhint="done" id="a-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Pocket money each week"></div>
     <div class="ch-pick" id="a-chips" style="margin-top:10px"></div>
     <span class="ch-lab">Paid on</span>
     <div class="ch-wd" id="a-day"></div>
@@ -610,7 +610,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   <div class="ui-sheet-body"><div class="ui-pad">
     <input enterkeyhint="done" class="ui-input" id="b-name" type="text" maxlength="24" placeholder="New bike, roller skates…">
     <span class="ch-lab">It costs</span>
-    <div class="ch-amt"><span>£</span><input enterkeyhint="done" id="b-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="It costs"></div>
+    <div class="ch-amt"><span class="ch-cur">£</span><input enterkeyhint="done" id="b-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="It costs"></div>
     <div id="b-movew"><span class="ch-lab">Put money in or take it out</span><div class="ch-pick" id="b-move"></div></div>
     <button class="ui-btn danger block" type="button" id="b-del" style="margin-top:20px">Delete this jar</button>
     <div style="height:18px"></div>
@@ -646,7 +646,8 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   var today = function () { return ymd(new Date()); };
   var between = function (a, b) { return Math.round((parse(b) - parse(a)) / DAY); };
   var weekOf = function (k) { var d = parse(k); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
-  var money = function (v) { var n = Math.round(Math.abs(v) * 100) / 100; return (v < -0.004 ? '−' : '') + '£' + n.toFixed(2); };
+  [].forEach.call(document.querySelectorAll('.ch-cur'), function (x) { x.textContent = UI.money.local(); });
+  var money = function (v) { var n = Math.round(Math.abs(v) * 100) / 100; return (v < -0.004 ? '−' : '') + UI.money.local() + n.toFixed(2); };
   var pence = function (v) { return v ? (v < 1 ? Math.round(v * 100) + 'p' : money(v)) : ''; };
   var nice = function (k, o) { return parse(k).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
   var DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -959,7 +960,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     }
     var e = { at: Date.now(), s: j.stars, m: S.money ? (j.m || 0) : 0 };
     if (own && j.photo && UI.on('photo') && host && typeof host.photo === 'function') {
-      var p = null; try { p = await host.photo(); } catch (x) { p = null; }
+      var p = null; try { p = await host.photo({ from: 'camera' }); } catch (x) { p = null; }
       if (!p || !p.thumb) { UI.toast('Take a photo to finish this job'); return; }
       e.ph = p.thumb;
     }
@@ -1257,7 +1258,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     $('#m-chips').innerHTML = [1, 2, 5, 10, 20].map(function (v) { return '<button type="button" data-v="' + v + '">' + money(v) + '</button>'; }).join('');
     $$('#m-chips [data-v]').forEach(function (b) { b.onclick = function () { $('#m-amt').value = (+b.getAttribute('data-v')).toFixed(2); }; });
   }
-  var readAmt = function (s) { var v = parseFloat(String(s || '').replace(/[£,\s]/g, '')); return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; };
+  var readAmt = function (s) { var v = parseFloat(String(s || '').replace(/[£$€,\s]/g, '')); return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; };
   $('#m-save').onclick = function () {
     var v = readAmt($('#m-amt').value); if (!v) { UI.need('#m-amt', 'How much?'); return; }
     var kd = kidOf(MS.kid); if (!kd) return;

@@ -545,7 +545,7 @@ button.mb-off:active { background: var(--fill2); }
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ temp: 'c', wind: 'mph', cur: 'GBP', carry: true, rate: 1 }, S.set || {});
+  S.set = Object.assign({ temp: UI.units.local('c', 'f'), wind: UI.units.local('kmh', 'mph', 'mph'), cur: ({ '$': 'USD', '€': 'EUR' })[UI.money.local()] || 'GBP', carry: true, rate: 1 }, S.set || {});
   // one place became several (the first is home)
   if (!Array.isArray(S.places)) S.places = S.place && typeof S.place === 'object' ? [S.place] : [];
   delete S.place;

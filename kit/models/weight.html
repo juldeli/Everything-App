@@ -483,7 +483,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   if (fresh) S = {};
   S.log = Array.isArray(S.log) ? S.log.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && e.kg > 20 && e.kg < 400; }) : [];
   S.events = Array.isArray(S.events) ? S.events : [];
-  S.set = Object.assign({ unit: 'kg', hunit: 'cm', h: null, goal: null, start: null, pace: 0.5, mile: null, adult: null, rate: 'pace', wday: null, by: null }, S.set || {});
+  S.set = Object.assign({ unit: UI.units.local('kg', 'lb', 'st'), hunit: UI.units.local('cm', 'ft', 'ft'), h: null, goal: null, start: null, pace: 0.5, mile: null, adult: null, rate: 'pace', wday: null, by: null }, S.set || {});
   S.body = Array.isArray(S.body) ? S.body.filter(function (e) { return e && /^\d{4}-\d{2}-\d{2}$/.test(e.d) && (e.waist > 0 || e.fat > 0); }) : [];
   S.photos = Array.isArray(S.photos) ? S.photos.filter(function (x) { return x && x.id && x.img && /^\d{4}-\d{2}-\d{2}$/.test(x.d); }) : [];
   var save = function () { UI.store.set(KEY, S); };
@@ -727,6 +727,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     LG = { d: d, kg: e ? e.kg : before ? before.kg : null, had: !!e, note: e ? e.note || '' : '' };
     renderLog(); UI.sheet('sh-log');
   }
+  var WUS = [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']];
   function renderLog() {
     var before = series().filter(function (x) { return x.d < LG.d; }).pop();
     var p = LG.kg != null ? parts(LG.kg) : { st: '', lb: '' };
@@ -736,7 +737,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       (U() === 'st' ? '<input enterkeyhint="done" class="st" id="lg-st" inputmode="numeric" placeholder="0" value="' + p.st + '" aria-label="Stones"><span>st</span><input enterkeyhint="done" id="lg-lb" inputmode="decimal" placeholder="0.0" value="' + (p.lb === '' ? '' : p.lb.toFixed(1)) + '" aria-label="Pounds" style="width:3.2ch"><span>lb</span>'
         : '<input enterkeyhint="done" id="lg-w" inputmode="decimal" placeholder="0.0" value="' + (LG.kg == null ? '' : (U() === 'kg' ? r1(LG.kg) : r1(LG.kg * LB)).toFixed(1)) + '" aria-label="Weight"><span>' + (U() === 'kg' ? 'kg' : 'lb') + '</span>') +
       '</div><button class="wt-step" type="button" id="lg-plus" aria-label="More">' + icon('add') + '</button></div>' +
-      '<p class="wt-was" id="lg-was"></p>' +
+      '<div id="lg-u"></div><p class="wt-was" id="lg-was"></p>' +
       '<div class="wt-sbody"><label class="lb" for="lg-note">Note</label><textarea class="ui-input" id="lg-note" maxlength="140" placeholder="Anything that might explain it, like a big dinner">' + esc(LG.note) + '</textarea></div>' +
       (UI.on('body') || (UI.on('photos') && hasPhoto()) ? '<div class="wt-lgx">' + (UI.on('body') ? '<button type="button" class="wt-lgb" id="lg-bdrow">' + icon('scale') + '<span><b>Waist and body fat</b><small>' + esc(bodyLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') +
         (UI.on('photos') && hasPhoto() ? '<button type="button" class="wt-lgb" id="lg-phrow">' + icon('camera') + '<span><b>Add a progress photo</b><small>' + esc(phLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') + '</div>' : '') +
@@ -750,6 +751,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     };
     var put = function () { var q = parts(LG.kg); if (U() === 'st') { $('#lg-st').value = q.st; $('#lg-lb').value = q.lb.toFixed(1); } else $('#lg-w').value = (U() === 'kg' ? r1(LG.kg) : r1(LG.kg * LB)).toFixed(1); was(); };
     $$('#lg-body input').forEach(function (i) { i.addEventListener('input', read); i.addEventListener('focus', function () { setTimeout(function () { try { i.select(); } catch (e) { /* fine */ } }, 30); }); });
+    UI.units.choose('lg-u', WUS, U(), function (v) { read(); LG.note = $('#lg-note').value; S.set.unit = v; S.set.mile = null; save(); renderAll(); renderLog(); });
     $('#lg-minus').onclick = function () { read(); if (LG.kg == null) return; LG.kg = Math.max(20, LG.kg - stepKg()); put(); };
     $('#lg-plus').onclick = function () { read(); if (LG.kg == null) return; LG.kg = Math.min(400, LG.kg + stepKg()); put(); };
     var go = function (n) { read(); LG.note = $('#lg-note').value; var d = addDays(LG.d, n); if (d > today()) return; var e = S.log.filter(function (x) { return x.d === d; })[0]; LG.d = d; LG.had = !!e; if (e) { LG.kg = e.kg; LG.note = e.note || ''; } renderLog(); };
@@ -807,7 +809,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       (GL.adult === false ? '<div class="wt-warn">' + icon('heart') + '<span>Goals and BMI here are for adults, as you are still growing. You can still log your weight. For advice, talk to your GP or school nurse.</span></div>' :
         '<label class="lb">Your height</label><div style="display:flex;gap:10px;margin-top:6px">' + (GL.hunit === 'cm' ? '<input enterkeyhint="done" class="ui-input" id="gl-cm" inputmode="numeric" placeholder="Centimetres" value="' + (h ? Math.round(h) : '') + '" style="flex:1">' : '<input enterkeyhint="done" class="ui-input" id="gl-ft" inputmode="numeric" placeholder="Feet" value="' + ft + '" style="flex:1"><input enterkeyhint="done" class="ui-input" id="gl-in" inputmode="numeric" placeholder="Inches" value="' + ins + '" style="flex:1">') +
         '<div class="ui-seg" id="gl-hu" style="width:120px;flex:none"><button type="button" data-v="cm"' + (GL.hunit === 'cm' ? ' class="on"' : '') + '>cm</button><button type="button" data-v="ft"' + (GL.hunit === 'ft' ? ' class="on"' : '') + '>ft</button></div></div>' +
-        '<label class="lb">Starting weight</label>' + wInputs('gl-s', GL.start && GL.start.kg) + '<input class="ui-input" id="gl-sd" type="date" value="' + (GL.start ? GL.start.d : today()) + '" max="' + today() + '" style="margin-top:8px" aria-label="Starting date">' +
+        '<div id="gl-u" style="margin-top:18px"></div><label class="lb" style="margin-top:0">Starting weight</label>' + wInputs('gl-s', GL.start && GL.start.kg) + '<input class="ui-input" id="gl-sd" type="date" value="' + (GL.start ? GL.start.d : today()) + '" max="' + today() + '" style="margin-top:8px" aria-label="Starting date">' +
         '<label class="lb">Goal weight</label>' + wInputs('gl-g', GL.goal) +
         '<label class="lb">Your pace</label><div class="ui-chips" id="gl-p" style="margin-top:8px">' + paces.map(function (v) { return '<button type="button" class="ui-chip' + (v === near ? ' on' : '') + '" data-v="' + v + '">' + esc(paceTxt(v)) + '</button>'; }).join('') + '</div>' +
         '<p class="wt-note">To lose weight, the NHS says to aim for 0.5 to 1 kg a week. Your pace is used for predictions, which are estimates.</p>' +
@@ -822,6 +824,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       var by = $('#gl-by'); GL.by = by && by.value > today() ? by.value : null;
     };
     $$('#gl-adult button').forEach(function (b) { b.onclick = function () { if (GL.adult !== false) keep(); GL.adult = b.getAttribute('data-v') === 'y'; renderGoal(); }; });
+    if ($('#gl-u')) UI.units.choose('gl-u', WUS, U(), function (v) { keep(); S.set.unit = v; S.set.mile = GL.mile = null; save(); renderAll(); renderGoal(); });
     $$('#gl-hu button').forEach(function (b) { b.onclick = function () { keep(); GL.hunit = b.getAttribute('data-v'); renderGoal(); }; });
     $$('#gl-p [data-v]').forEach(function (b) { b.onclick = function () { GL.pace = +b.getAttribute('data-v'); GL.by = null; var by = $('#gl-by'); if (by) by.value = ''; $$('#gl-p [data-v]').forEach(function (z) { z.classList.toggle('on', z === b); }); goalRes(); }; });
     var gby = $('#gl-by'); if (gby) gby.addEventListener('change', function () { GL.by = gby.value > today() ? gby.value : null; if (GL.by) $$('#gl-p [data-v]').forEach(function (z) { z.classList.remove('on'); }); goalRes(); });

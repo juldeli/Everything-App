@@ -97,7 +97,7 @@ import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti, toast } from '../u
 import { ImportSheet } from '../pieces/ImportSheet';
 import { AdultSheet } from '../pieces/AdultSheet';
 import { askPics } from '../lib/askpics';
-import { askable, leftOut } from '../lib/extras';
+import { askable, leftOut, wantedParts } from '../lib/extras';
 import { keep, standIn, standInRows } from '../lib/keep';
 import { lintApp, lintAsk } from '../lib/lint';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
@@ -906,19 +906,21 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         // Ours, and it could not be had: it is written for them after all, so the AI asks its questions first.
         if (!html && OURS && ask.current.text === oursAsBrief(m.id as ModelId)) return run('ask', ask.current, ASK);
         const parts = html ? askable(m.id, featuresOf(html)) : []; // only real extras (lib/extras.ts)
-        if (parts.length && !featQ.current && !leaderNamed(html, wish) && (where.current === 'look' || where.current === 'reading')) {
+        // The parts they asked for in their own words are in, and never asked about or shown as picked for them (26 December 2026). One left
+        // over is not worth a screen: it is in as well (lib/extras.ts).
+        const given = askedParts(wish, parts, m.id || '');
+        const left = parts.filter((f) => !given.includes(f.label));
+        if (left.length > 1 && !featQ.current && !leaderNamed(html, wish) && (where.current === 'look' || where.current === 'reading')) {
           featQ.current = {
             id: 'feat',
             when: 'design',
-            ask: 'Add any extras?',
+            ask: 'Want any extras?',
             pick: 'many',
-            opts: parts.map((f) => ({ i: f.icon, l: f.label, eg: f.say, sub: [] })),
+            opts: left.map((f) => ({ i: f.icon, l: f.label, eg: f.say, sub: [] })),
             hint: '',
-            none: 'No extras',
+            none: 'No thanks',
+            given,
           };
-          // From the new first screens (22 December 2026): the parts they asked for in their own words come ticked, never asked twice.
-          const asked = askedParts(wish, parts, m.id || '');
-          if (asked.length) setAns((was) => (was.feat ? was : { ...was, feat: { picks: asked, own: '' } }));
           track('app_journey', { step: 'parts', model: m.id, n: parts.length });
         }
         tick();
@@ -995,7 +997,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       // The parts they did not pick are switched off (Customise switches them back on in a tap).
       const fq = featQ.current;
       const parts = d.model && fq ? featuresOf(made.html) : [];
-      const picked = fq ? ans[fq.id]?.picks || [] : [];
+      const picked = wantedParts(fq, ans);
       const plain = parts.length ? withOff(made.html, leftOut(d.model || '', parts, picked).map((f) => f.id)) : made.html;
       // An app the AI wrote on the kit wears exactly the look they picked, whatever colours it wrote itself.
       // A copy of an app they named keeps the colours read from that app's own screens (its brief), not a look guessed for it.
@@ -1266,7 +1268,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     }
     const fq = featQ.current;
     const parts = d.model && fq ? featuresOf(d.text) : [];
-    const page = d.model ? retitle(parts.length ? withOff(d.text, leftOut(d.model || '', parts, ans[fq?.id || '']?.picks || []).map((f) => f.id)) : d.text, named || brief.name) : '';
+    const page = d.model ? retitle(parts.length ? withOff(d.text, leftOut(d.model || '', parts, wantedParts(fq, ans)).map((f) => f.id)) : d.text, named || brief.name) : '';
     const text = d.model ? '' : withPicks(pol.html);
     const html = d.model ? page : drawn(text);
     const given = (d.model ? '' : planName(pol.html)) || brief.name || 'My app';
@@ -1610,7 +1612,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   /** The wait with ?feel=wait: the time left is the biggest fact, their app rises from behind the board, and the ball is on its line. */
   function boardWait(going: string[], plan: boolean): ReactElement {
     const fq = featQ.current;
-    const on = fq ? ans[fq.id]?.picks || [] : [];
+    const on = wantedParts(fq, ans);
     const lines = [...new Set(going)];
     const has = d.model ? lines.filter((x) => !x.startsWith('Adding: ')).length : 0;
     const board = plan || lines.length ? onBoard(lines.map((say) => ({ say, own: /^(Adding|Putting in)\b/.test(say) || on.includes(say) })), has) : null;
@@ -2027,7 +2029,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const going = steps || (d.model
       ? [
           ...MODEL_HAS[d.model],
-          ...(model.current.html ? featuresOf(model.current.html) : []).filter((f, _i, all) => !fqw || !leftOut(d.model || '', all, ans[fqw.id]?.picks || []).includes(f)).map((f) => f.label),
+          ...(model.current.html ? featuresOf(model.current.html) : []).filter((f, _i, all) => !fqw || !leftOut(d.model || '', all, wantedParts(fqw, ans)).includes(f)).map((f) => f.label),
           ...(DESIGN === 'plan' ? [] : qs.filter((x) => x !== fqw && x.when === 'design').flatMap((x) => ans[x.id]?.picks || []).map((p) => `Adding: ${p}`)),
         ]
       : [

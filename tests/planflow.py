@@ -323,7 +323,7 @@ def part_own(b):
     pg.locator('.q-look').nth(3).wait_for()
     asking.take(pg, '.q-look', 2)
     pg.locator('.q-font').first.wait_for()
-    if pg.get_by_role('heading', name='Add any extras?').count(): fault('own', 'the habit tracker has no extras, and it asks for some')
+    if pg.get_by_role('heading', name='Want any extras?').count(): fault('own', 'the habit tracker has no extras, and it asks for some')
     if pg.get_by_text('Type your own').count(): fault('own', 'it asks for words of theirs, and nothing here can put them in')
     if pg.get_by_role('heading', name='Who is it for?').count(): fault('own', 'it asks a question whose answer goes nowhere')
     steps(p)

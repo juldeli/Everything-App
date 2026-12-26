@@ -712,6 +712,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
@@ -1039,6 +1044,53 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       mem[k] = v;
       try { if (window.host && host.set) return await host.set(k, v); } catch (e) { /* fall through */ }
       try { localStorage.setItem('ui:' + k, JSON.stringify(v)); } catch (e) { /* memory only */ }
+    }
+  };
+
+  /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
+  // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
+  // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
+  // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
+  var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
+  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
+  // what a box holds, in their unit; and back to the metric one that is saved
+  function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
+  function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
+  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
+  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  var units = {
+    // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
+    way: function () { return WAY; },
+    local: function (metric, us, uk) { return WAY === 'us' ? us : WAY === 'uk' && uk !== undefined ? uk : metric; },
+    name: function (kind) { return MEASURE[kind][other(kind) ? 1 : 0]; },
+    show: function (kind, v) {
+      if (v == null || v === '' || !isFinite(v)) return '';
+      if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      var n = shown(kind, v), m = MEASURE[kind];
+      return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
+    },
+    from: meant,
+    to: shown,
+    // a switch to put right where a measure is asked for. done: after the change, to draw the screen again
+    pick: function (el, kind, done) {
+      el = $(el); if (!el) return;
+      var m = MEASURE[kind], on = other(kind);
+      el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+    },
+    // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
+    choose: function (el, opts, cur, done) {
+      el = $(el); if (!el) return;
+      el.className = 'ui-seg ui-units ui-units-mid'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-v="' + esc(o[0]) + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o[1]) + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b) { b.onclick = function () {
+        var v = b.getAttribute('data-v'); if (v === cur) return;
+        store.set('ui:units', WAY = v === 'st' ? 'uk' : /^(lb|oz|ft|in|mi|f)$/.test(v) ? (WAY === 'uk' ? 'uk' : 'us') : 'metric');
+        units.choose(el, opts, v, done); done(v);
+      }; });
     }
   };
 
@@ -2394,6 +2446,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.measure) {
+        el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
+        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
+          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
+          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          m1.oninput = read; if (m2) m2.oninput = read;
+        };
+        draw();
       } else if (q.step) {
         if (v[key] == null) v[key] = q.step[0];
         el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
@@ -2438,7 +2500,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -3467,7 +3529,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var ck = $('#shelf-chk'); if (ck) ck.onclick = function () { openCheck(null); };
   }
   function prodRow(p) {
-    var e = expText(p), sub = p.status === 'done' ? 'Finished ' + nice(p.fin || today(), { day: 'numeric', month: 'short' }) + (p.price ? ' · £' + (p.price / Math.max(1, uses(p))).toFixed(2) + ' a use' : '') : p.status === 'new' ? 'Not opened yet' + (p.pao ? ' · lasts ' + p.pao + ' months once open' : '') : e ? '<span class="exp ' + e[0] + '">' + e[1] + '</span>' : esc(schedText(p));
+    var e = expText(p), sub = p.status === 'done' ? 'Finished ' + nice(p.fin || today(), { day: 'numeric', month: 'short' }) + (p.price ? ' · ' + UI.money.local() + (p.price / Math.max(1, uses(p))).toFixed(2) + ' a use' : '') : p.status === 'new' ? 'Not opened yet' + (p.pao ? ' · lasts ' + p.pao + ' months once open' : '') : e ? '<span class="exp ' + e[0] + '">' + e[1] + '</span>' : esc(schedText(p));
     return '<button type="button" class="sk-pr" data-p="' + p.id + '">' + bottle(p.type, p.col) + '<div><b>' + esc(p.name) + '</b><small>' + (p.brand ? esc(p.brand) + ' · ' : '') + sub + '</small></div>' + (p.status === 'use' ? '<span class="sk-when">' + (p.am ? '<i>' + si('sun') + '</i>' : '') + (p.pm ? '<i class="pm">' + si('moon') + '</i>' : '') + '</span>' : '') + '</button>';
   }
   $$('#sh-seg [data-v]').forEach(function (b) { b.onclick = function () { SEG = b.getAttribute('data-v'); renderShelf(); }; });
@@ -3495,7 +3557,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var life = between(p.opened, e), used = between(p.opened, today()), et = expText(p);
       html += '<div class="sk-sec" data-f="shelf"><div class="sk-sh"><h2>Since you opened it</h2></div><div class="sk-life"><div class="ui-progress"><i style="width:' + Math.max(2, Math.min(100, used / life * 100)) + '%;background:' + (et[0] === 'bad' ? 'var(--bad)' : et[0] === 'warn' ? 'var(--warn)' : 'var(--accent)') + '"></i></div><p><span>Opened ' + nice(p.opened, { day: 'numeric', month: 'short' }) + '</span><span>' + et[1] + '</span></p></div></div>';
     }
-    html += '<div class="sk-sec"><div class="ui-figures"><div class="ui-figure"><b>' + n + '</b><span>Times used</span></div>' + (p.price ? '<div class="ui-figure"><b>£' + (+p.price).toFixed(2) + '</b><span>It cost</span></div><div class="ui-figure"><b>£' + (p.price / Math.max(1, n)).toFixed(2) + '</b><span>A use</span></div>' : '<div class="ui-figure"><b>' + (p.opened ? between(p.opened, p.fin || today()) : 0) + '</b><span>Days open</span></div>') + '</div></div>';
+    html += '<div class="sk-sec"><div class="ui-figures"><div class="ui-figure"><b>' + n + '</b><span>Times used</span></div>' + (p.price ? '<div class="ui-figure"><b>' + UI.money.local() + (+p.price).toFixed(2) + '</b><span>It cost</span></div><div class="ui-figure"><b>' + UI.money.local() + (p.price / Math.max(1, n)).toFixed(2) + '</b><span>A use</span></div>' : '<div class="ui-figure"><b>' + (p.opened ? between(p.opened, p.fin || today()) : 0) + '</b><span>Days open</span></div>') + '</div></div>';
     if ((p.act || []).length) html += '<div class="sk-sec"><div class="sk-sh"><h2>' + (UI.on('shelf') && p.ing && p.ing.length ? 'Good to know' : 'What’s in it') + '</h2></div><div class="sk-alist">' + p.act.map(function (a) { var x = ACT.filter(function (q) { return q[0] === a; })[0]; return x ? '<div class="sk-ar"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div>' : ''; }).join('') + '</div></div>';
     html += '<div class="sk-act">' + (p.status === 'new' ? '<button class="ui-btn block" type="button" id="pd-open">Opened it today</button>' : '') + (p.status === 'use' ? '<button class="ui-btn gray block" type="button" id="pd-fin">I’ve finished it</button>' : '') + (p.status === 'done' ? '<button class="ui-btn block" type="button" id="pd-again">Using it again</button>' : '') + '<button class="ui-btn danger block" type="button" id="pd-del" data-confirm="This product, from your routine and your shelf. You can undo it straight after.">Delete it</button></div><div style="height:28px"></div>';
     $('#pd-body').innerHTML = html;
@@ -3535,7 +3597,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       (p.status !== 'new' && p.opened && p.opened !== today() ? '<input class="ui-input" type="date" id="pf-od" value="' + p.opened + '" max="' + today() + '" style="margin-top:10px">' : '') +
       '<div class="sk-lab">Use within, once open</div><div class="ui-chips" id="pf-pao">' + [3, 6, 12, 24].map(function (m) { return '<button type="button" class="ui-chip' + (p.pao === m ? ' on' : '') + '" data-pao="' + m + '">' + m + ' months</button>'; }).join('') + '<button type="button" class="ui-chip' + (!p.pao ? ' on' : '') + '" data-pao="0">Not sure</button></div>' +
       '<p class="sk-explain" style="margin:8px 0 0">It’s the little open jar on the pack, like 12M.</p>' +
-      '<div class="sk-lab">Price (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="£" value="' + (p.price == null ? '' : esc(p.price)) + '"></div>' +
+      '<div class="sk-lab">Price (if you like)</div><input enterkeyhint="done" class="ui-input" id="pf-price" type="text" inputmode="decimal" maxlength="7" placeholder="' + UI.money.local() + '" value="' + (p.price == null ? '' : esc(p.price)) + '"></div>' +
       (!p.isNew ? '<button class="ui-btn danger block" type="button" id="pf-del" style="margin-top:22px">Delete this product</button>' : '') + '<div style="height:20px"></div>';
     body.innerHTML = html; sc.scrollTop = y;
     $$('[data-ty]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-ty'), T = TYPES[k], was = TYPES[p.type]; if (!p.name || (was && p.name === was[0])) p.name = ''; p.type = k; if (p.isNew) { p.am = T[2] !== 'pm'; p.pm = T[2] !== 'am'; } renderPF(); }; });
@@ -3549,7 +3611,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $$('[data-op]', body).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-op'); if (v === 'new') { p.status = 'new'; p.opened = null; } else { if (p.status === 'new') p.status = 'use'; p.opened = v === 'today' ? today() : addDays(today(), -7); } renderPF(); }; });
     var od = $('#pf-od'); if (od) od.onchange = function () { if (od.value) p.opened = od.value > today() ? today() : od.value; };
     $$('[data-pao]', body).forEach(function (b) { b.onclick = function () { p.pao = +b.getAttribute('data-pao') || null; renderPF(); }; });
-    $('#pf-price').oninput = function () { var v = parseFloat(this.value.replace(/[£,\s]/g, '')); p.price = isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null; };
+    $('#pf-price').oninput = function () { var v = parseFloat(this.value.replace(/[£$€,\s]/g, '')); p.price = isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null; };
     var d = $('#pf-del'); if (d) d.onclick = function () { var real = S.prods.filter(function (x) { return x.id === p.id; })[0], i = S.prods.indexOf(real); if (i < 0) return; S.prods.splice(i, 1); save(); UI.close('sh-prod'); if (UI.top() === 'pd') UI.pop(); renderAll(); UI.toast(real.name + ' deleted', { undo: function () { S.prods.splice(i, 0, real); save(); renderAll(); } }); };
   }
   $('#pf-save').onclick = function () {
@@ -3850,7 +3912,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var sn = $('#ck-snap'); if (sn) sn.onclick = snapIngredients;
   }
   async function snapIngredients() {
-    var ph = null; try { ph = await host.photo(); } catch (e) { ph = null; } if (!ph) return;
+    var ph = null; try { ph = await host.photo({ read: true }); } catch (e) { ph = null; } if (!ph) return;
     CK.busy = true; renderCheckSheet();
     // the one named job that reads a list off a pack. What the product is called and what kind it is are the person's to say.
     var a = null; try { a = await host.ai('', { job: 'read', what: 'ingredients', photo: ph }); } catch (e) { a = null; }

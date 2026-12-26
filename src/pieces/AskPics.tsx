@@ -13,7 +13,7 @@ import { AnimatePresence, motion, MotionConfig, useIsPresent } from 'motion/reac
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../askpics.css';
 import { DESIGN } from '../config';
-import { leftOut } from '../lib/extras';
+import { leftOut, wantedParts } from '../lib/extras';
 import { featuresOf } from '../lib/features';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 import { forWhom } from '../lib/host';
@@ -217,7 +217,7 @@ export default function AskPics(o: Handed): ReactElement {
   const parts = useMemo(() => (o.model?.html ? featuresOf(o.model.html) : []), [o.model?.html]);
   const kind = o.model?.id || '';
   const partOf = (label: string) => parts.find((p) => p.label === label)?.id || '';
-  const off = o.feat ? leftOut(kind, parts, ans[o.feat.id]?.picks || []).map((p) => p.id).join(' ') : '';
+  const off = o.feat ? leftOut(kind, parts, wantedParts(o.feat, ans)).map((p) => p.id).join(' ') : '';
   // One of our own apps with its example things in, or the AI's design once all of it is there. In our kit it is loaded once and told what to wear;
   // any other page is dressed first and loaded again.
   const bare = o.model?.html || (o.ours ? o.page : '');
@@ -262,6 +262,13 @@ export default function AskPics(o: Handed): ReactElement {
       {words}
     </button>
   );
+  // Leaving it as it is: the big black button of every question, so it is the plainest thing to do (26 December 2026). It was a pale one, and Julian's
+  // dad, who wanted nothing added, did not see it as an answer. Nothing is ever picked for them.
+  const easyBtn = (words: string, act: () => void) => (
+    <button type="button" className="aq-go is-acc q-none" onClick={() => (sfx('pick'), void haptic('light'), act())}>
+      {words}
+    </button>
+  );
   const nextBtn = (words: string, act: () => void, className = '') => (
     <button type="button" className={cx('aq-go is-acc', className)} onClick={() => (sfx('pick'), void haptic('light'), act())}>
       {words}
@@ -298,7 +305,7 @@ export default function AskPics(o: Handed): ReactElement {
     const has = picked.length > 0 || !!a?.own;
     back = broad ? () => o.setSub(null) : o.at > o.floor ? () => o.setAt(o.at - 1) : null;
     ask = broad ? broad.l : ASK[q.id] || q.ask;
-    more = broad ? (q.pick === 'many' ? 'Tap every one that fits.' : 'Which one?') : q.id === 'feat' ? 'Everything it needs is in already. Tap every one you want as well.' : q.pick === 'many' ? 'Tap every one you want.' : q.pick === 'one' ? 'Tap one.' : 'Type it in.';
+    more = broad ? (q.pick === 'many' ? 'Tap every one that fits.' : 'Which one?') : q.pick === 'many' ? `Tap any you want, or ${noneOf(q).toLowerCase()}.` : q.pick === 'one' ? 'Tap one.' : 'Type it in.';
     const none = () => o.answer({ picks: [], own: '', auto: true, none: true });
     const words = noneOf(q);
     const isFeat = q.id === 'feat';
@@ -309,7 +316,7 @@ export default function AskPics(o: Handed): ReactElement {
           <LineIcon name="pencil" size={20} />
         </button>
       );
-      foot = a?.own ? nextBtn('Next', () => o.answer({ picks: [], own: a.own })) : quietBtn(words, none, !!a?.none);
+      foot = a?.own ? nextBtn('Next', () => o.answer({ picks: [], own: a.own })) : easyBtn(words, none);
     } else if (broad) {
       kindOf = 'is-chips';
       picks = broad.sub.map((x) => {
@@ -361,7 +368,7 @@ export default function AskPics(o: Handed): ReactElement {
         };
       });
       // An answer that is on its way does not change the button under a finger: it says Next only when they have come back to it.
-      foot = has && !now ? nextBtn('Next', () => o.answer({ picks: picked, own: a?.own || '' })) : quietBtn(words, none, !!a?.none);
+      foot = has && !now ? nextBtn('Next', () => o.answer({ picks: picked, own: a?.own || '' })) : easyBtn(words, none);
     }
   } else if (step === 'font') {
     const all = fontsFor(look ? look.font : 'grotesk').filter((f) => DESIGN !== 'plan' || planFonts().includes(f.id)).slice(0, 5);
@@ -411,7 +418,7 @@ export default function AskPics(o: Handed): ReactElement {
         soon(() => (track('app_journey', { step: 'name', n: i }), o.setNamed(x)));
       },
     }));
-    foot = quietBtn('Keep it', () => (track('app_journey', { step: 'name', n: 0 }), o.setNamed(all[0])));
+    foot = easyBtn('Keep it', () => (track('app_journey', { step: 'name', n: 0 }), o.setNamed(all[0])));
   } else if (step === 'first' || step === 'imp') {
     const first = step === 'first';
     const got = first ? o.rows : o.sets.map((x) => `${x.name}: ${x.n.toLocaleString()} ready`);

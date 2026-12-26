@@ -1694,7 +1694,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     long(); $('#nt-text').oninput = function () { N.text = this.value; long(); };
     $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; UI.need('#nt-own-n'); return; } N.n = +v; renderNotes(); }; });
     $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(60, x); };
-    var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo(); if (p) N.photo = p; renderNotes(); };
+    var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo({ read: true }); if (p) N.photo = p; renderNotes(); };
     $('#nt-go').onclick = makeFromNotes;
   }
   async function makeFromNotes() {

@@ -2343,10 +2343,10 @@ def ai_builder(browser, tag, width, height, dark):
             asking.take(page, '.q-look:not(.jn-ghost)', 2); continue
         if asking.quick(page): continue
         # What every app of the kind has is in; only real extras are asked about (lib/extras.ts, 24 December 2026).
-        if 'Add any extras?' in t and not parted and page.locator('.q-opt').count() >= 2:
+        if 'Want any extras?' in t and not parted and page.locator('.q-opt').count() >= 2:
             labels = [x.inner_text().split('\n')[0] for x in page.locator('.q-opt b').all()]
             assert labels == ['Match game', 'Cards from your notes'], 'the parts question should offer the real extras and nothing that every flashcards app has: ' + str(labels)
-            assert 'No extras' in page.locator('.q-none').inner_text(), 'the way past the extras says so, and never Skip'
+            assert 'No thanks' in page.locator('.q-none').inner_text(), 'the way past the extras says so, and never Skip'
             page.locator('.q-opt').nth(0).click(); parted = True
             page.wait_for_timeout(150); continue
         if 'What are you counting' in t and page.locator('.q-opt').count():

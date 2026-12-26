@@ -688,6 +688,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only

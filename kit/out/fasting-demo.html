@@ -741,6 +741,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
@@ -1068,6 +1073,53 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       mem[k] = v;
       try { if (window.host && host.set) return await host.set(k, v); } catch (e) { /* fall through */ }
       try { localStorage.setItem('ui:' + k, JSON.stringify(v)); } catch (e) { /* memory only */ }
+    }
+  };
+
+  /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
+  // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
+  // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
+  // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
+  var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
+  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
+  // what a box holds, in their unit; and back to the metric one that is saved
+  function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
+  function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
+  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
+  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  var units = {
+    // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
+    way: function () { return WAY; },
+    local: function (metric, us, uk) { return WAY === 'us' ? us : WAY === 'uk' && uk !== undefined ? uk : metric; },
+    name: function (kind) { return MEASURE[kind][other(kind) ? 1 : 0]; },
+    show: function (kind, v) {
+      if (v == null || v === '' || !isFinite(v)) return '';
+      if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      var n = shown(kind, v), m = MEASURE[kind];
+      return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
+    },
+    from: meant,
+    to: shown,
+    // a switch to put right where a measure is asked for. done: after the change, to draw the screen again
+    pick: function (el, kind, done) {
+      el = $(el); if (!el) return;
+      var m = MEASURE[kind], on = other(kind);
+      el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+    },
+    // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
+    choose: function (el, opts, cur, done) {
+      el = $(el); if (!el) return;
+      el.className = 'ui-seg ui-units ui-units-mid'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-v="' + esc(o[0]) + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o[1]) + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b) { b.onclick = function () {
+        var v = b.getAttribute('data-v'); if (v === cur) return;
+        store.set('ui:units', WAY = v === 'st' ? 'uk' : /^(lb|oz|ft|in|mi|f)$/.test(v) ? (WAY === 'uk' ? 'uk' : 'us') : 'metric');
+        units.choose(el, opts, v, done); done(v);
+      }; });
     }
   };
 
@@ -2423,6 +2475,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.measure) {
+        el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
+        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
+          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
+          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          m1.oninput = read; if (m2) m2.oninput = read;
+        };
+        draw();
       } else if (q.step) {
         if (v[key] == null) v[key] = q.step[0];
         el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
@@ -2467,7 +2529,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2713,7 +2775,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 <div class="ui-sheet" id="sh-wt" hidden role="dialog" aria-label="Log weight">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-wt">Cancel</button><h2 id="wt-t">Log weight</h2><button class="ui-navbtn strong" type="button" id="wt-save">Save</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><div class="fs-wtin" id="wt-in"></div><span class="fs-lab">When</span><input class="ui-input" id="wt-when" type="date"><div id="wt-del-w" hidden><button class="ui-btn danger block" type="button" id="wt-del" style="margin-top:16px">Delete this weight</button></div><div style="height:18px"></div></div></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><div class="fs-wtin" id="wt-in"></div><div id="wt-u"></div><span class="fs-lab">When</span><input class="ui-input" id="wt-when" type="date"><div id="wt-del-w" hidden><button class="ui-btn danger block" type="button" id="wt-del" style="margin-top:16px">Delete this weight</button></div><div style="height:18px"></div></div></div>
 </div>
 
 <!-- good to know -->
@@ -2787,7 +2849,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
   S.plan = S.plan || 16; S.run = S.run || null; S.fasts = Array.isArray(S.fasts) ? S.fasts : []; S.weekly = S.weekly || 5; S.sound = S.sound !== false;
-  S.water = S.water && typeof S.water === 'object' ? S.water : {}; S.weights = Array.isArray(S.weights) ? S.weights : []; S.unit = S.unit || 'kg';
+  S.water = S.water && typeof S.water === 'object' ? S.water : {}; S.weights = Array.isArray(S.weights) ? S.weights : []; S.unit = S.unit || UI.units.local('kg', 'lb', 'st');
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
@@ -3031,17 +3093,19 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     $$('#wt [data-w]').forEach(function (b) { b.onclick = function () { openWeight(S.weights.filter(function (x) { return x.id === b.getAttribute('data-w'); })[0]); }; });
   }
   var WT = null;
-  function openWeight(w) {
-    WT = w || null; var kg = w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
+  function wtRead() { var a = parseFloat($('#wt-a').value), b = $('#wt-b') ? parseFloat($('#wt-b').value) || 0 : 0; return S.unit === 'st' ? (a * 14 + b) / 2.20462 : S.unit === 'lb' ? a / 2.20462 : a; }
+  function openWeight(w, typed) {
+    WT = w || null; var kg = typed ? typed : w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
     $('#wt-t').textContent = w ? 'Edit weight' : 'Log weight';
     var lb = kg ? Math.round(kg * 2.20462 * 10) / 10 : '';
     $('#wt-in').innerHTML = S.unit === 'st' ? '<input enterkeyhint="done" class="small" id="wt-a" type="number" inputmode="numeric" min="3" max="50" value="' + (kg ? Math.floor(Math.round(lb) / 14) : '') + '"><span>st</span><input enterkeyhint="done" class="small" id="wt-b" type="number" inputmode="decimal" min="0" max="13.9" step="0.1" value="' + (kg ? Math.round(lb) % 14 : '') + '"><span>lb</span>'
       : '<input enterkeyhint="done" id="wt-a" type="number" inputmode="decimal" step="0.1" min="20" max="' + (S.unit === 'lb' ? 700 : 320) + '" value="' + (kg ? (S.unit === 'lb' ? lb : Math.round(kg * 10) / 10) : '') + '"><span>' + S.unit + '</span>';
+    UI.units.choose('wt-u', [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']], S.unit, function (v) { var had = wtRead(), on = $('#wt-when').value; S.unit = v; save(); renderWeight(); openWeight(WT, had); $('#wt-when').value = on; });
     $('#wt-when').value = ymd(w ? new Date(w.t) : new Date()); $('#wt-when').max = ymd(); $('#wt-del-w').hidden = !w;
     UI.sheet('sh-wt');
   }
   $('#wt-save').onclick = function () {
-    var a = parseFloat($('#wt-a').value), b = $('#wt-b') ? parseFloat($('#wt-b').value) || 0 : 0, kg = S.unit === 'st' ? (a * 14 + b) / 2.20462 : S.unit === 'lb' ? a / 2.20462 : a;
+    var kg = wtRead();
     if (!(kg >= 20 && kg <= 320)) { UI.need('#wt-a', 'Type your weight'); return; }
     var d = $('#wt-when').value, t = d ? new Date(d + 'T12:00').getTime() : Date.now(); if (!isFinite(t) || t > Date.now() + DAY) t = Date.now();
     if (WT) { WT.kg = Math.round(kg * 100) / 100; WT.t = t; } else S.weights.push({ id: uid(), t: t, kg: Math.round(kg * 100) / 100 });

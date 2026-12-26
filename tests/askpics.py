@@ -257,10 +257,10 @@ def part_extras(b):
         begin(p, 'something for my day')
         qs = walk(p, lambda n: None) if picks is None else None
         if picks is not None:
-            until(p, 'Pick its look'); tap(p, tile(p, 0)); tap(p, p.page.locator('.q-use')); until(p, 'Add any extras?')
-            if p.page.locator('.aq-go').inner_text() != 'No extras': fault('extras', 'the way out says ' + p.page.locator('.aq-go').inner_text())
+            until(p, 'Pick its look'); tap(p, tile(p, 0)); tap(p, p.page.locator('.q-use')); until(p, 'Want any extras?')
+            if p.page.locator('.aq-go').inner_text() != 'No thanks': fault('extras', 'the way out says ' + p.page.locator('.aq-go').inner_text())
             tap(p, tile(p, 0)); tap(p, p.page.locator('.aq-go.is-acc')); walk(p, lambda n: None, first='')
-        elif 'Add any extras?' in qs: fault('extras', f'{model} was asked: {qs}')
+        elif 'Want any extras?' in qs: fault('extras', f'{model} was asked: {qs}')
         p.page.locator('.ap-hosted').wait_for(timeout=30000)
         page = p.read('app:' + p.read('tools')[0]['id'])
         off = sorted((re.search(r'<html[^>]*data-off="([^"]*)"', page) or [0, ''])[1].split())
@@ -271,7 +271,7 @@ def part_extras(b):
 
 def part_live(b):
     """a tap: marked at once, and seen in the app itself on the phone, which stays where it is; and how long that took"""
-    p = ours(b); begin(p); until(p, 'Pick its look'); tap(p, tile(p, 0)); tap(p, p.page.locator('.q-use')); until(p, 'Add any extras?'); p.page.wait_for_timeout(700)
+    p = ours(b); begin(p); until(p, 'Pick its look'); tap(p, tile(p, 0)); tap(p, p.page.locator('.q-use')); until(p, 'Want any extras?'); p.page.wait_for_timeout(700)
     app = p.page.locator('.aq-screen iframe').last.element_handle().content_frame()
     p.page.evaluate("""() => { window.__t = {}; let t0 = 0; addEventListener('pointerup', () => { t0 = performance.now(); __t = {}; }, true);
       const see = () => { if (t0 && document.querySelector('.aq-pick.is-on') && !__t.mark) __t.mark = performance.now() - t0; requestAnimationFrame(see); }; see(); }""")
@@ -525,7 +525,7 @@ def part_known(b):
             head = p.page.locator('.q-ask, .scr h1').first
             steps.append(head.inner_text().strip() if head.count() else '')
             if OPT.get('to'): p.page.screenshot(path=f"{OPT['to']}/known-{name}-{len(steps)}.png")
-            on = p.page.get_by_role('button', name=re.compile('^(No extras|Next|Done|Use this name|Keep this name|Open|Open it|Start|Continue|Go on)', re.I))
+            on = p.page.get_by_role('button', name=re.compile('^(No thanks|Next|Done|Use this name|Keep this name|Open|Open it|Start|Continue|Go on)', re.I))
             on = on if on.count() else p.page.locator('.q-none:visible, .q-foot button:visible, .scr-body button:visible')
             on = on.first
             if on.count(): on.tap()

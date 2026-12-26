@@ -338,7 +338,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.subs = Array.isArray(S.subs) ? S.subs : []; S.cur = S.cur || '£'; S.per = S.per || 'm'; S.sort = S.sort || 'date';
+  S.subs = Array.isArray(S.subs) ? S.subs : []; S.cur = S.cur || UI.money.local(); S.per = S.per || 'm'; S.sort = S.sort || 'date';
   var save = function () { UI.store.set(KEY, S); };
   var money = function (v, whole) { var n = Math.abs(v), s = n.toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }); return (v < 0 ? '−' : '') + S.cur + s; };
 

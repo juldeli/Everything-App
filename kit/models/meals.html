@@ -592,7 +592,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   S.books = Array.isArray(S.books) ? S.books : [];
   S.plan = S.plan && typeof S.plan === 'object' ? S.plan : {};
   S.shop = Array.isArray(S.shop) ? S.shop : [];
-  S.set = Object.assign({ people: 2, diet: 'any', avoid: [], slots: { b: true, l: true, d: true, s: false }, kcal: true, week: 1, units: 'metric' }, S.set || {});
+  S.set = Object.assign({ people: 2, diet: 'any', avoid: [], slots: { b: true, l: true, d: true, s: false }, kcal: true, week: 1, units: UI.units.local('metric', 'us') }, S.set || {});
   var IMG = {};
   try { IMG = (await UI.store.get(IKEY)) || {}; } catch (e) { IMG = {}; }
   var save = function () { UI.store.set(KEY, S); };
@@ -1162,7 +1162,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   }
   async function snapRecipe() {
     if (!host || typeof host.photo !== 'function') return;
-    var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
+    var p = null; try { p = await host.photo({ read: true }); } catch (e) { p = null; } if (!p) return;
     $('#ps-body').innerHTML = '<div class="ml-busy"><i></i>Reading the recipe…</div>'; $('#ps-go').onclick = null; UI.sheet('sh-paste');
     var d = await readRecipe('', p); UI.close('sh-paste');
     setTimeout(function () { if (d && d.t) openEditor(null, d); else UI.toast(d && d.no || (d ? 'Couldn’t find a recipe in that photo. Try another one' : 'Couldn’t read that photo. Try again, or type it in'), { ms: 5000 }); }, 300);

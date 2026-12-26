@@ -654,7 +654,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
   S.groups = Array.isArray(S.groups) ? S.groups : [];
-  if (!S.code) S.code = ({ '£': 'GBP', '€': 'EUR', '$': 'USD' })[S.cur] || 'GBP';
+  if (!S.code) S.code = ({ '£': 'GBP', '€': 'EUR', '$': 'USD' })[S.cur || UI.money.local()] || 'GBP';
   S.me = S.me || 'You'; if (S.simp == null) S.simp = true;
   S.groups.forEach(function (g) {
     g.people = Array.isArray(g.people) ? g.people : []; g.items = Array.isArray(g.items) ? g.items : []; g.pays = Array.isArray(g.pays) ? g.pays : []; g.reps = Array.isArray(g.reps) ? g.reps : [];

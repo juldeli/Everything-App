@@ -921,7 +921,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   var fresh = !S || !Array.isArray(S.items);
   if (fresh) S = { items: [], cur: '' };
   ['slips', 'urges', 'uses', 'pledges', 'checks', 'goals', 'steps', 'seen'].forEach(function (k) { S[k] = S[k] || {}; });
-  S.reasons = S.reasons || []; S.goal = S.goal || 90; S.money = S.money || '£';
+  S.reasons = S.reasons || []; S.goal = S.goal || 90; S.money = S.money || UI.money.local();
   var save = function () { UI.store.set(KEY, S); };
   var money = function (n, whole) { n = Math.max(0, n || 0); return S.money + (whole || n >= 1000 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(2)); };
   // An older version kept urges as bare times, and counters without a kind or an aim.

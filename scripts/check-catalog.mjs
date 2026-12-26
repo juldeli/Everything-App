@@ -851,7 +851,7 @@ try {
           same('what is spelt wrong is still understood, and "to do" is the to-do list', Object.keys(right).filter((t) => first(t) !== right[t]).map((t) => `${t}: ${first(t)}`), []);
         }
         same('a copy is never named after the original', readBrief('{"t":"app","name":"Retro Bowl","alt":["Gridiron Manager","Pixel Football"],"kind":"game","sort":"game","copy":"Retro Bowl"}\n', true).name, 'Gridiron Manager');
-        same('never "Not sure yet"', [noneOf({ none: 'Not sure yet' }), noneOf({ none: '' }), noneOf({ none: 'Keep it as it is' })], ['You choose', 'You choose', 'Keep it as it is']);
+        same('never "Not sure yet"', [noneOf({ none: 'Not sure yet' }), noneOf({ none: '' }), noneOf({ none: 'Keep it as it is' }), noneOf({ none: '', pick: 'many' })], ['You choose', 'You choose', 'Keep it as it is', 'Keep it simple']);
       }
       same('an edit that gives a second element an id already used is caught; ids already shared before are not blamed', [newDupIds('<div id="burnday"></div><p id="x"></p><p id="x"></p>', '<div id="burnday"></div><div id="burnday" hidden></div><p id="x"></p><p id="x"></p>'), newDupIds('<a id="a"></a>', '<a id="a"></a><b id="b"></b>')], [['burnday'], []]);
       same('the line under a change is read, plain and short, and its edits still fit', [saidOf('x <!--SAID: Lyrics are bigger! Tap Learn — then see. -->', 'SAID'), saidOf('<!--CANNOT: No microphone here.-->', 'SAID'), saidOf('<!--CANNOT: No microphone here.-->', 'CANNOT'), applyEdits(pg, ed('<h1>A</h1>', '<h1>B</h1>') + '\n<!--SAID: The title says B.-->').ok], ['Lyrics are bigger. Tap Learn, then see.', '', 'No microphone here.', true]);

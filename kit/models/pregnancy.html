@@ -675,7 +675,7 @@ a.pg-row { text-decoration: none; }
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.due = typeof S.due === 'string' ? S.due : null; S.nick = S.nick || ''; S.units = S.units || 'metric';
+  S.due = typeof S.due === 'string' ? S.due : null; S.nick = S.nick || ''; S.units = S.units || UI.units.local('metric', 'imperial');
   ['mov', 'con', 'bumps', 'appts', 'own', 'ask', 'names'].forEach(function (k) { if (!Array.isArray(S[k])) S[k] = []; });
   S.bag = S.bag && typeof S.bag === 'object' ? S.bag : {};
   S.feel = S.feel && typeof S.feel === 'object' ? S.feel : {}; S.bp = Array.isArray(S.bp) ? S.bp : []; S.vit = S.vit && typeof S.vit === 'object' ? S.vit : {}; S.plan = S.plan && typeof S.plan === 'object' ? S.plan : {}; S.tipN = S.tipN || 0;

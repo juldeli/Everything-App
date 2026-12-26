@@ -290,7 +290,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 <div class="ui-sheet" id="sh-wt" hidden role="dialog" aria-label="Log weight">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-wt">Cancel</button><h2 id="wt-t">Log weight</h2><button class="ui-navbtn strong" type="button" id="wt-save">Save</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><div class="fs-wtin" id="wt-in"></div><span class="fs-lab">When</span><input class="ui-input" id="wt-when" type="date"><div id="wt-del-w" hidden><button class="ui-btn danger block" type="button" id="wt-del" style="margin-top:16px">Delete this weight</button></div><div style="height:18px"></div></div></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><div class="fs-wtin" id="wt-in"></div><div id="wt-u"></div><span class="fs-lab">When</span><input class="ui-input" id="wt-when" type="date"><div id="wt-del-w" hidden><button class="ui-btn danger block" type="button" id="wt-del" style="margin-top:16px">Delete this weight</button></div><div style="height:18px"></div></div></div>
 </div>
 
 <!-- good to know -->
@@ -364,7 +364,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
   S.plan = S.plan || 16; S.run = S.run || null; S.fasts = Array.isArray(S.fasts) ? S.fasts : []; S.weekly = S.weekly || 5; S.sound = S.sound !== false;
-  S.water = S.water && typeof S.water === 'object' ? S.water : {}; S.weights = Array.isArray(S.weights) ? S.weights : []; S.unit = S.unit || 'kg';
+  S.water = S.water && typeof S.water === 'object' ? S.water : {}; S.weights = Array.isArray(S.weights) ? S.weights : []; S.unit = S.unit || UI.units.local('kg', 'lb', 'st');
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
@@ -608,17 +608,19 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     $$('#wt [data-w]').forEach(function (b) { b.onclick = function () { openWeight(S.weights.filter(function (x) { return x.id === b.getAttribute('data-w'); })[0]); }; });
   }
   var WT = null;
-  function openWeight(w) {
-    WT = w || null; var kg = w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
+  function wtRead() { var a = parseFloat($('#wt-a').value), b = $('#wt-b') ? parseFloat($('#wt-b').value) || 0 : 0; return S.unit === 'st' ? (a * 14 + b) / 2.20462 : S.unit === 'lb' ? a / 2.20462 : a; }
+  function openWeight(w, typed) {
+    WT = w || null; var kg = typed ? typed : w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
     $('#wt-t').textContent = w ? 'Edit weight' : 'Log weight';
     var lb = kg ? Math.round(kg * 2.20462 * 10) / 10 : '';
     $('#wt-in').innerHTML = S.unit === 'st' ? '<input enterkeyhint="done" class="small" id="wt-a" type="number" inputmode="numeric" min="3" max="50" value="' + (kg ? Math.floor(Math.round(lb) / 14) : '') + '"><span>st</span><input enterkeyhint="done" class="small" id="wt-b" type="number" inputmode="decimal" min="0" max="13.9" step="0.1" value="' + (kg ? Math.round(lb) % 14 : '') + '"><span>lb</span>'
       : '<input enterkeyhint="done" id="wt-a" type="number" inputmode="decimal" step="0.1" min="20" max="' + (S.unit === 'lb' ? 700 : 320) + '" value="' + (kg ? (S.unit === 'lb' ? lb : Math.round(kg * 10) / 10) : '') + '"><span>' + S.unit + '</span>';
+    UI.units.choose('wt-u', [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']], S.unit, function (v) { var had = wtRead(), on = $('#wt-when').value; S.unit = v; save(); renderWeight(); openWeight(WT, had); $('#wt-when').value = on; });
     $('#wt-when').value = ymd(w ? new Date(w.t) : new Date()); $('#wt-when').max = ymd(); $('#wt-del-w').hidden = !w;
     UI.sheet('sh-wt');
   }
   $('#wt-save').onclick = function () {
-    var a = parseFloat($('#wt-a').value), b = $('#wt-b') ? parseFloat($('#wt-b').value) || 0 : 0, kg = S.unit === 'st' ? (a * 14 + b) / 2.20462 : S.unit === 'lb' ? a / 2.20462 : a;
+    var kg = wtRead();
     if (!(kg >= 20 && kg <= 320)) { UI.need('#wt-a', 'Type your weight'); return; }
     var d = $('#wt-when').value, t = d ? new Date(d + 'T12:00').getTime() : Date.now(); if (!isFinite(t) || t > Date.now() + DAY) t = Date.now();
     if (WT) { WT.kg = Math.round(kg * 100) / 100; WT.t = t; } else S.weights.push({ id: uid(), t: t, kg: Math.round(kg * 100) / 100 });

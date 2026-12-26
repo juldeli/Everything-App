@@ -573,7 +573,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   S.assign = S.assign && typeof S.assign === 'object' ? S.assign : {};
   S.tx = Array.isArray(S.tx) ? S.tx.filter(function (t) { return t && t.d && isFinite(t.amt); }) : [];
   S.bills = Array.isArray(S.bills) ? S.bills : [];
-  S.set = Object.assign({ cur: '£' }, S.set || {});
+  S.set = Object.assign({ cur: UI.money.local() }, S.set || {});
   S.fold = S.fold && typeof S.fold === 'object' ? S.fold : {};
   S.accs = Array.isArray(S.accs) ? S.accs.filter(function (a) { return a && a.id; }) : [];
   S.nw = S.nw && typeof S.nw === 'object' ? S.nw : {};

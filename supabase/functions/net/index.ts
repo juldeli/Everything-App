@@ -29,6 +29,7 @@ import { addressOf, countHere, countOf, crowded, dayOf, dayOver } from '../_shar
 // The App Store version (22 December 2026): who may ask, the named jobs, and what a lookup may look like.
 import { LOOKUP_AGES, ageOf, ageStop, isStore } from '../_shared/who.ts';
 import { ANSWER_SCHEMA, ANSWER_SYS, CARE_SAY, aboutMinors, answerSigns, askedSigns, jobAsk, jobOf, noAnswer, noSay, sayMinors } from './jobs.ts';
+import { FOOD_SCHEMA, FOOD_SYS } from './food.ts';
 import { noAddresses, notOurs, roughly, tooMuch } from './shape.ts';
 import { askedFor, bareWord, barred, foul, nothing, saysFoul, sifted } from './words.ts';
 import { signsText } from '../make/signs.ts';
@@ -730,34 +731,6 @@ const AI_SYS = `You answer for a small app on someone's phone. The app was made 
 const AGE_YOUNG = `- The person may be under 18. Keep everything suitable for them: nothing about drinking, betting, drugs or sex beyond cutting down, staying safe and plain health facts. Never rate, score or rank how they look, or compare them with other people, even when asked for a number: from a photo of their face or body, give kind, practical things to work on (skin, hair, grooming, posture, training, sleep), and leave any score field empty or null.`;
 const AGE_ADULT = `- The person has said they are 18 or over. Treat them as an adult: what the App Store allows adults (drinks, betting, dating, a log of their own cannabis use, intimacy as plain health facts) is fine. When the app asks you to rate how they look from a photo of their own face or body, do it the way the leading looks apps do: an honest score out of 10 overall and for each feature it asks about (such as jawline, cheekbones, eyes, skin, symmetry, hair), each with the most useful way to raise it, specific and never cruel. Never rate a photo the question says is of someone else.`;
 
-const FOOD_SYS = `You read what someone ate, from a photo of their food or from their own words, for their food diary.
-- List each food or drink you can see or they named, with a realistic amount in grams (millilitres count as grams for drinks) for what is shown or said, using a normal adult portion when nothing says otherwise, and its kcal, protein, carbs and fat in grams for that amount. Use typical UK values. Count cooking oil, butter and sauces you can see.
-- If the photo shows a nutrition label, read the label's own numbers and use them for the amount shown or said. If it shows a barcode, copy its digits into barcode, otherwise leave barcode empty.
-- name: plain short names a person would use ("Chicken tikka masala", "Basmati rice", "Semi-skimmed milk").
-- sure: "high" when the food and the amount are clear, "medium" when the amount is a fair guess, "low" when you are guessing what it is.
-- note: one short useful sentence, or empty. Never comment on whether they should eat it, never mention dieting, and never suggest eating less.
-- If there is no food or drink in it, return no items and say so in note.`;
-
-const FOOD_SCHEMA = {
-  type: 'object',
-  properties: {
-    items: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { name: { type: 'string' }, grams: { type: 'number' }, kcal: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } },
-        required: ['name', 'grams', 'kcal', 'protein', 'carbs', 'fat'],
-        additionalProperties: false,
-      },
-    },
-    sure: { type: 'string', enum: ['high', 'medium', 'low'] },
-    barcode: { type: 'string' },
-    note: { type: 'string' },
-  },
-  required: ['items', 'sure', 'barcode', 'note'],
-  additionalProperties: false,
-};
-
 /** A photo sent by the phone: a JPEG, PNG or WebP data URL of at most about 2 MB. */
 function imageOf(v: unknown): { media_type: string; data: string } | null | 'bad' {
   if (v === undefined || v === null || v === '') return null;
@@ -946,8 +919,10 @@ Deno.serve(sized(3_500_000, cors, async (req: Request) => {
     if (kind === 'food') {
       content.push({ type: 'text', text: words ? `What they ate, in their words: ${words}` : 'What is in this photo?' });
       body = {
-        max_tokens: 1500,
-        thinking: { type: 'disabled' },
+        // A photo is thought about first: on sixteen weighed meals that took the miss from 35 in a hundred to 31, and the whole from 15 in a hundred too little to
+        // 5 too much, for a twentieth of a cent more (26 December 2026, tests/food.md). Words are read well without.
+        max_tokens: image ? 4000 : 1500,
+        thinking: { type: image ? 'adaptive' : 'disabled' },
         output_config: { effort: 'medium', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
         system: [{ type: 'text', text: FOOD_SYS }],
         messages: [{ role: 'user', content }],

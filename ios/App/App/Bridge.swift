@@ -36,6 +36,11 @@ final class EverythingViewController: CAPBridgeViewController {
         if let capacitor { messages.add(OurPageOnly(next: capacitor), name: "bridge") }
         asks = OurAnswers(next: web.uiDelegate as? NSObject)
         web.uiDelegate = asks
+        // Pounds or kilos, as this phone is set (Settings, General, Language & Region): src/lib/units.ts. For our own page only, before it is read.
+        let system = Locale.current.measurementSystem
+        let way = system == .us ? "us" : system == .uk ? "uk" : "metric"
+        let money = Locale.current.currency?.identifier ?? ""
+        messages.addUserScript(WKUserScript(source: "window.phoneUnits='\(way)';window.phoneMoney='\(money)'", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         SignOfLife.shared.listen(to: web) // a page that stops answering is let go, and a new one opened (SignOfLife.swift)
     }
 

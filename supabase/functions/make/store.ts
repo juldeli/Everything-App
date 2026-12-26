@@ -208,7 +208,7 @@ const FIXES: Fix[] = [
   { at: '- Check every option against the has line', swap: [['If the original already does it', 'If the app already does it']] },
   {
     at: '- WRONG, for "make me a Quizlet"',
-    to: '- WRONG, for "flashcards for my exams": "How do you like to study?" with Flipping cards, Typing answers, Multiple choice, Beat the clock and Listening. Every one of those is in anyway, and asking makes it look as if some might be left out. RIGHT: "What do you wish flashcards did?" with real extras.',
+    to: '- WRONG, for "flashcards for my exams": "How do you like to study?" with Flipping cards, Typing answers, Multiple choice, Beat the clock and Listening. Every one of those is in anyway, and asking makes it look as if some might be left out. RIGHT: "Want any extras?" with real extras.',
   },
   { at: '- If they ask for a real person or a character', to: '- If the wish has a real person, a club, or a character from a game, film, TV or a book in it, never ask about them and never write the name of one: the app has its own made-up ones, or a box to type a name in. Ask about the spirit instead (the attitude, the place, the colours), in your own words.' },
   { at: '- What the apps can do: everything on the phone', swap: [['exchange rates, crypto prices, football and US sports scores and tables, news', 'exchange rates, news'], ['real photos of things such as a watch, a car or a plant', 'real photos of plants, animals, places and dishes']] },

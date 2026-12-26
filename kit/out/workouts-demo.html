@@ -748,6 +748,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-tick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ui-form-lab { display: block; margin: 16px 0 6px; }
 .ui-form-lab:first-child { margin-top: 4px; }
+/* a measure, its unit one tap away (UI.units) */
+.ui-measure { display: flex; gap: 8px; align-items: center; }
+.ui-measure .ui-input { flex: 1; min-width: 0; }
+.ui-units { width: 128px; flex: none; }
+.ui-units-mid { width: auto; min-width: 176px; max-width: 280px; margin: 8px auto 12px; }
 
 /* Raised (24 December 2026): the three levels that our nine redrawn apps have in common, as parts for the apps the AI writes (supabase/functions/make/
    raised.ts tells it when). A band of the app's own colour, a page that slides over its foot, and white surfaces above that, each a whole group. Only
@@ -1075,6 +1080,53 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       mem[k] = v;
       try { if (window.host && host.set) return await host.set(k, v); } catch (e) { /* fall through */ }
       try { localStorage.setItem('ui:' + k, JSON.stringify(v)); } catch (e) { /* memory only */ }
+    }
+  };
+
+  /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
+  // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
+  // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
+  // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
+  var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
+  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
+  // what a box holds, in their unit; and back to the metric one that is saved
+  function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
+  function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
+  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
+  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  var units = {
+    // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
+    way: function () { return WAY; },
+    local: function (metric, us, uk) { return WAY === 'us' ? us : WAY === 'uk' && uk !== undefined ? uk : metric; },
+    name: function (kind) { return MEASURE[kind][other(kind) ? 1 : 0]; },
+    show: function (kind, v) {
+      if (v == null || v === '' || !isFinite(v)) return '';
+      if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      var n = shown(kind, v), m = MEASURE[kind];
+      return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
+    },
+    from: meant,
+    to: shown,
+    // a switch to put right where a measure is asked for. done: after the change, to draw the screen again
+    pick: function (el, kind, done) {
+      el = $(el); if (!el) return;
+      var m = MEASURE[kind], on = other(kind);
+      el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+    },
+    // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
+    choose: function (el, opts, cur, done) {
+      el = $(el); if (!el) return;
+      el.className = 'ui-seg ui-units ui-units-mid'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
+      el.innerHTML = opts.map(function (o) { var on = o[0] === cur; return '<button type="button" data-v="' + esc(o[0]) + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o[1]) + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b) { b.onclick = function () {
+        var v = b.getAttribute('data-v'); if (v === cur) return;
+        store.set('ui:units', WAY = v === 'st' ? 'uk' : /^(lb|oz|ft|in|mi|f)$/.test(v) ? (WAY === 'uk' ? 'uk' : 'us') : 'metric');
+        units.choose(el, opts, v, done); done(v);
+      }; });
     }
   };
 
@@ -2430,6 +2482,16 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
+      } else if (q.measure) {
+        el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
+        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
+          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
+          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          m1.oninput = read; if (m2) m2.oninput = read;
+        };
+        draw();
       } else if (q.step) {
         if (v[key] == null) v[key] = q.step[0];
         el = doc.createElement('div'); el.className = 'ui-stepper'; el.innerHTML = '<button type="button" aria-label="Less">\u2212</button><span></span><button type="button" aria-label="More">+</button>'; box.appendChild(el);
@@ -2474,7 +2536,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -3344,7 +3406,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
   S.routines = Array.isArray(S.routines) ? S.routines.filter(function (r) { return r && Array.isArray(r.ex); }) : [];
   S.custom = S.custom && typeof S.custom === 'object' ? S.custom : {};
   S.body = Array.isArray(S.body) ? S.body : [];
-  S.set = Object.assign({ unit: 'kg', dist: 'km', rest: 90, sound: true, goal: 3, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], len: 'cm', eq: ['bb', 'db', 'm', 'c', 'kb', 'bw'] }, S.set || {});
+  S.set = Object.assign({ unit: UI.units.local('kg', 'lb'), dist: UI.units.local('km', 'mi', 'mi'), rest: 90, sound: true, goal: 3, bar: UI.units.local(20, 45), plates: UI.units.local([25, 20, 15, 10, 5, 2.5, 1.25], [45, 35, 25, 10, 5, 2.5]), len: UI.units.local('cm', 'in'), eq: ['bb', 'db', 'm', 'c', 'kb', 'bw'] }, S.set || {});
   S.meas = Array.isArray(S.meas) ? S.meas.filter(function (m) { return m && m.d; }) : [];
   S.won = S.won && typeof S.won === 'object' ? S.won : {};
   S.active = S.active && typeof S.active === 'object' && Array.isArray(S.active.ex) ? S.active : null;
@@ -4364,8 +4426,9 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
   $('#log-weight').onclick = function () {
     var last = S.body.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).pop(), day = today();
     var draw = function () {
-      $('#bw-body').innerHTML = '<div class="ui-bigfield"><input enterkeyhint="done" id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
+      $('#bw-body').innerHTML = '<div class="ui-bigfield"><input enterkeyhint="done" id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span></div><div id="bw-u"></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
         [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']].map(function (o) { return '<button class="ui-chip' + (day === o[0] ? ' on' : '') + '" type="button" data-bwd="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="wo-pnote">' + (last ? 'Last time: ' + wshow(last.kg) + ' ' + wu() + ', ' + esc(nice(parse(last.d).getTime(), { day: 'numeric', month: 'short' })) : 'Saved only on this phone.') + '</p>';
+      UI.units.choose('bw-u', [['kg', 'kg'], ['lb', 'lb']], S.set.unit, function (v) { var kg = wfrom($('#bw-in').value); setUnit(v); draw(); $('#bw-in').value = kg ? wshow(kg) : ''; });
       $$('#bw-body [data-bwd]').forEach(function (b) { b.onclick = function () { day = b.getAttribute('data-bwd'); var v = $('#bw-in').value; draw(); $('#bw-in').value = v; }; });
     };
     draw();
@@ -4392,6 +4455,12 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
   }
 
   /* ---------- Settings ---------- */
+  function setUnit(u) {
+    if (u === S.set.unit) return; var wasDefault = S.set.unit === 'kg' ? S.set.bar === 20 : S.set.bar === 45;
+    S.set.unit = u; S.set.plates = u === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
+    if (wasDefault) S.set.bar = u === 'lb' ? 45 : 20; else S.set.bar = Math.round(u === 'lb' ? S.set.bar * LB : S.set.bar / LB);
+    save(); renderAll();
+  }
   function renderSet() {
     var seg = function (id, opts, cur) { return '<div class="ui-seg" id="' + id + '" style="width:150px">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (o[0] === cur ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'; };
     $('#s-units').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Weight</span></span>' + seg('s-w', [['kg', 'kg'], ['lb', 'lb']], S.set.unit) + '</div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Distance</span></span>' + seg('s-d', [['km', 'km'], ['mi', 'miles']], S.set.dist) + '</div>';
@@ -4406,7 +4475,7 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     $('#s-mopen').onclick = openMeas;
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-csv"><span class="ui-row-main"><span class="ui-row-title">Copy your log</span><span class="ui-row-sub">Every set, ready for a spreadsheet</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span><span class="ui-row-sub">Where the facts here come from</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>'; $('#s-src').onclick = openSources;
     UI.sw($('#s-sound'), !!S.set.sound);
-    $$('#s-w button').forEach(function (b) { b.onclick = function () { var u = b.getAttribute('data-v'); if (u === S.set.unit) return; var wasDefault = S.set.unit === 'kg' ? S.set.bar === 20 : S.set.bar === 45; S.set.unit = u; S.set.plates = u === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]; if (wasDefault) S.set.bar = u === 'lb' ? 45 : 20; else S.set.bar = Math.round(u === 'lb' ? S.set.bar * LB : S.set.bar / LB); save(); renderSet(); renderAll(); }; });
+    $$('#s-w button').forEach(function (b) { b.onclick = function () { setUnit(b.getAttribute('data-v')); renderSet(); }; });
     $$('#s-d button').forEach(function (b) { b.onclick = function () { S.set.dist = b.getAttribute('data-v'); save(); renderSet(); renderAll(); }; });
     $('#s-rest').onclick = function () { restMenu(S.set.rest, function (v) { S.set.rest = v; save(); renderSet(); }); };
     $('#s-sound').onclick = function () { S.set.sound = !S.set.sound; UI.sw(this, S.set.sound); save(); if (S.set.sound) { unlockSound(); ding(); } };
@@ -4681,8 +4750,13 @@ window.UI.body = {"bodyFront":[["chest",["M272.91 422.84c-18.95-17.19-22-57-12.6
     var lastV = {}; MEAS.forEach(function (m) { var L = measPts(m[0]); if (L.length) lastV[m[0]] = L[L.length - 1][m[0]]; });
     var days = [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']];
     $('#mm-body').innerHTML = '<div class="wo-mmdays" id="mm-days">' + days.map(function (o) { var on = MM.d === o[0]; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-mmd="' + o[0] + '" aria-pressed="' + on + '">' + o[1] + '</button>'; }).join('') + '<input type="date" id="mm-date" value="' + MM.d + '" max="' + today() + '" aria-label="The day you measured"></div>' +
+      '<div id="mm-u"></div>' +
       '<div class="wo-mmgrid">' + MEAS.map(function (m) { return '<label class="wo-mmf"><span>' + m[1] + '</span><span class="in"><input enterkeyhint="done" inputmode="decimal" autocomplete="off" data-mm="' + m[0] + '" value="' + esc(MM.v[m[0]] || '') + '" placeholder="' + (lastV[m[0]] != null ? esc(mshow(m[0], lastV[m[0]])) : '0') + '"><em>' + munit(m[0]) + '</em></span></label>'; }).join('') + '</div>' +
       '<p class="wo-pnote">Fill in only what you measured. The grey numbers are your last ones.</p>';
+    UI.units.choose('mm-u', [['cm', 'cm'], ['in', 'inches']], S.set.len, function (v) {
+      var was = {}; MEAS.forEach(function (m) { if (MM.v[m[0]]) was[m[0]] = mfrom(m[0], MM.v[m[0]]); });
+      S.set.len = v; save(); Object.keys(was).forEach(function (k) { MM.v[k] = was[k] == null ? '' : mshow(k, was[k]); }); paintMeasLog(); renderMeas();
+    });
     $$('#mm-body [data-mm]').forEach(function (i) { i.oninput = function () { MM.v[i.getAttribute('data-mm')] = i.value; }; });
     $$('#mm-days [data-mmd]').forEach(function (b) { b.onclick = function () { MM.d = b.getAttribute('data-mmd'); paintMeasLog(); }; });
     $('#mm-date').onchange = function () { if (this.value && this.value <= today()) { MM.d = this.value; paintMeasLog(); } };

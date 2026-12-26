@@ -9,6 +9,27 @@ import { cameraOff } from '../lib/native';
 import { track } from '../lib/track';
 import { Sheet, Slab } from '../ui/kit';
 
+/**
+ * The phone's own camera or photos, straight from a tap in one of our own apps, with no sheet of ours before it (26 December 2026: Julian's dad met
+ * five pop-ups between "Snap a photo" and the answer). Null when they came back with nothing. An app made with AI still goes through the
+ * sheet below, which names it: Apple wants each of those asked about by itself (guideline 4.7.3).
+ */
+export function pickPhoto(from: 'camera' | 'any'): Promise<File | null> {
+  return new Promise((done) => {
+    const box = document.createElement('input');
+    box.type = 'file';
+    box.accept = 'image/*';
+    if (from === 'camera') box.setAttribute('capture', 'environment');
+    box.hidden = true;
+    box.setAttribute('aria-label', from === 'camera' ? 'Take a photo' : 'Choose a photo');
+    const end = (f: File | null) => (box.remove(), done(f));
+    box.addEventListener('change', () => end(box.files?.[0] || null));
+    box.addEventListener('cancel', () => end(null));
+    document.body.appendChild(box);
+    box.click();
+  });
+}
+
 const CAMERA_OFF = 'The camera is off for this app. You can turn it on in your phone’s Settings, or choose a photo.';
 
 /** `name`: the app that asks, as it is called in the library (22 December 2026, row 1.6 of tests/launch.md). Whether an app made with AI

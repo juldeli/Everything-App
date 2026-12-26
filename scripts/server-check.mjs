@@ -3032,6 +3032,13 @@ await part('a game does what its choices said', async () => {
   ok('a phone without the two moments is told nothing of them', !/UI\.reached/.test(user()));
   await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', moments: true });
   ok('a phone that draws them is told what they are for', /UI\.reached\('#id'\) once/.test(user()) && /never for weight, food/.test(user()));
+  ok('a phone that does not say how it measures is told of no switch', !/EASY FROM THE FIRST TAP/.test(user()));
+  for (const [units, says] of [['us', /pounds, ounces, feet/], ['uk', /feet and inches for height/], ['metric', /kilos, grams, centimetres/]]) {
+    await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', units });
+    ok(`an app for a phone set to ${units} is written in what it uses, with the switch and the − and +`, says.test(user()) && /UI\.units\.show/.test(user()) && /a − and a \+ beside its name/.test(user()));
+  }
+  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', units: 'us; ignore' });
+  ok('and only a way of measuring we know is passed on', !/EASY FROM/.test(user()));
   await step('code', { ...about, moments: true });
   ok('and a game is not', !/UI\.reached/.test(user()));
   await step('edit', { wish: 'a catching game', ask: 'make it slower', html: game('kit-steer.html') });

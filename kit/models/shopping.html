@@ -763,7 +763,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   S.items = obj(S.items); S.basket = obj(S.basket); S.recent = obj(S.recent); S.mine = arr(S.mine); S.hist = obj(S.hist); S.favs = arr(S.favs);
   S.trips = arr(S.trips); S.tpls = arr(S.tpls); S.cards = arr(S.cards); S.aisle = obj(S.aisle); S.photos = obj(S.photos);
   S.view = S.view === 'tiles' ? 'tiles' : 'rows'; S.all = S.all !== false; S.season = S.season !== false; S.goes = S.goes !== false;
-  S.cur$ = ['£', '$', '€'].indexOf(S.cur$) >= 0 ? S.cur$ : '£';
+  S.cur$ = ['£', '$', '€'].indexOf(S.cur$) >= 0 ? S.cur$ : UI.money.local();
   if (!S.cur || !S.lists.some(function (l) { return l.id === S.cur; })) S.cur = S.lists[0].id;
   var save = function () { UI.store.set(KEY, S); };
   var L = function () { return S.lists.filter(function (l) { return l.id === S.cur; })[0]; };
@@ -1431,7 +1431,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     $$('#p-prev [data-pv]').forEach(function (b) { b.onclick = function () { var v = PV[+b.getAttribute('data-pv')]; if (v.why === 'Already on your list') { UI.toast(v.name + ' is already on your list'); return; } v.on = !v.on; preview(); }; });
   }
   async function readPhoto() {
-    var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
+    var p = null; try { p = await host.photo({ read: true }); } catch (e) { p = null; } if (!p) return;
     var msg = $('#p-msg'); msg.textContent = 'Reading it…'; var r = null;
     // One of the phone's own jobs (22 December 2026): the photo goes, and nothing else.
     try { r = await host.ai('', { job: 'read', what: 'list', photo: p }); } catch (e) { r = null; }
@@ -1674,7 +1674,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var paint = function () { $('#cf-cols').innerHTML = LCOLS.map(function (col, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + col + '"' + (CF.col === i ? ' class="on"' : '') + '></button>'; }).join(''); $$('#cf-cols [data-i]').forEach(function (x) { x.onclick = function () { CF.col = +x.getAttribute('data-i'); paint(); }; }); };
     paint();
     var rd = $('#cf-read'); if (rd) rd.onclick = async function () {
-      var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
+      var p = null; try { p = await host.photo({ from: 'camera', read: true }); } catch (e) { p = null; } if (!p) return;
       var msg = $('#cf-msg'); msg.textContent = 'Reading the card…'; var r = null;
       try { r = await host.ai('', { job: 'read', what: 'number', photo: p }); } catch (e) { r = null; }
       if (r && r.no) { msg.textContent = r.no; return; }

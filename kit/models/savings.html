@@ -498,7 +498,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ cur: '£', fin: true, lay: 'list', sort: 'date' }, S.set || {});
+  S.set = Object.assign({ cur: UI.money.local(), fin: true, lay: 'list', sort: 'date' }, S.set || {});
   S.goals = Array.isArray(S.goals) ? S.goals : [];
   S.goals.forEach(function (g) {
     g.pays = Array.isArray(g.pays) ? g.pays : [];

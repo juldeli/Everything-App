@@ -556,7 +556,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     </div>
     <div id="e-quit" hidden>
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">When was the last time?</h3></div><div class="ui-pad"><div class="ui-chips" id="e-when"><button class="ui-chip" type="button" data-v="now">Just now</button><button class="ui-chip" type="button" data-v="y">Yesterday</button><button class="ui-chip" type="button" data-v="pick">Pick a day</button></div></div><div class="ui-pad" style="margin-top:10px" id="e-date-wrap" hidden><input class="ui-input" id="e-date" type="date"></div></div>
-      <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">What it cost you each day</h3><span class="ui-footnote">Optional</span></div><div class="hb-money"><span>£</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></div></div>
+      <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">What it cost you each day</h3><span class="ui-footnote">Optional</span></div><div class="hb-money"><span id="e-cur">£</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></div></div>
     </div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Icon</h3></div><div class="hb-icons" id="e-icons"></div></div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Colour</h3></div><div class="hb-colors" id="e-colors"></div></div>
@@ -619,7 +619,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var nice = function (k, o) { return parse(k).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
   var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
   var today = function () { return ymd(new Date()); };
-  var money = function (n) { return '£' + (n >= 100 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(2)); };
+  $('#e-cur').textContent = UI.money.local();
+  var money = function (n) { return UI.money.local() + (n >= 100 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(2)); };
   var num = function (v) { return (Math.round(v * 10) / 10).toLocaleString('en-GB'); }; // 8,000 steps, as the calorie app writes them
   var ICONS = ['book', 'walk', 'dumbbell', 'leaf', 'drop', 'bed', 'pen', 'pill', 'heart', 'sun', 'nosmoke', 'glass', 'phone', 'target', 'moon', 'flame', 'clock', 'timer', 'music', 'cup', 'fork', 'cart', 'wallet', 'people'];
   var COLORS = ['#1f9d6b', '#3b7bf0', '#8a63f2', '#e5508a', '#f27a2b', '#d99a00', '#0fa3b5', '#e5484d'];

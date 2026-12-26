@@ -855,7 +855,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   var qT = 0, lastQ = '';
   function openAdd() { $('#a-q').value = ''; lastQ = ''; $('#a-res').innerHTML = ''; $('#a-scan-w').hidden = !(host && host.photo && host.ai && host.web); $('#a-msg').textContent = host && host.web ? 'Search by title, author or ISBN.' : 'Type the title and author in.'; UI.sheet('add'); setTimeout(function () { $('#a-q').focus(); }, 360); }
   $('#a-scan').onclick = async function () {
-    var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (!p) return;
+    var p = null; try { p = await host.photo({ from: 'camera', read: true }); } catch (e) { p = null; } if (!p) return;
     $('#a-msg').textContent = 'Reading the barcode…'; var r = null;
     // One of the phone's own jobs (22 December 2026): the photo goes, and nothing else. isbn is how the answer came before.
     try { r = await host.ai('', { job: 'read', what: 'number', photo: p }); } catch (e) { r = null; }

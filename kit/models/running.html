@@ -448,7 +448,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     <p class="rn-donecap" id="sv-cap"></p>
     <div id="sv-when-w"><span class="rn-lab">When</span><input class="ui-input" id="sv-when" type="datetime-local"></div>
     <div class="rn-two" id="sv-time-w"><div><span class="rn-lab">Minutes</span><input enterkeyhint="done" class="ui-input" id="sv-min" type="number" inputmode="numeric" min="0" max="600" placeholder="30"></div><div><span class="rn-lab">Seconds</span><input enterkeyhint="done" class="ui-input" id="sv-sec" type="number" inputmode="numeric" min="0" max="59" placeholder="0"></div></div>
-    <div class="rn-labrow"><span class="rn-lab" id="sv-dist-l">How far? (if you know)</span><span class="rn-pace" id="sv-pace"></span></div><input enterkeyhint="done" class="ui-input" id="sv-dist" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Optional">
+    <div class="rn-labrow"><span class="rn-lab" id="sv-dist-l">How far? (if you know)</span><span class="rn-pace" id="sv-pace"></span></div><input enterkeyhint="done" class="ui-input" id="sv-dist" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Optional"><div id="sv-u"></div>
     <span class="rn-lab">How did it feel?</span>
     <div class="rn-feel" id="sv-feel"></div>
     <div id="sv-shoe-w" hidden><span class="rn-lab">Shoes</span><div class="rn-shoechips" id="sv-shoe"></div></div>
@@ -568,7 +568,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.plan = S.plan || null; S.runs = Array.isArray(S.runs) ? S.runs : []; S.unit = S.unit || 'km'; S.gps = S.gps !== false; S.voice = S.voice !== false; S.sound = S.sound !== false; S.noplan = !!S.noplan;
+  S.plan = S.plan || null; S.runs = Array.isArray(S.runs) ? S.runs : []; S.unit = S.unit || UI.units.local('km', 'mi', 'mi'); S.gps = S.gps !== false; S.voice = S.voice !== false; S.sound = S.sound !== false; S.noplan = !!S.noplan;
   S.shoes = Array.isArray(S.shoes) ? S.shoes : []; S.goal = S.goal && S.goal.v > 0 ? S.goal : null; S.seen = S.seen && typeof S.seen === 'object' ? S.seen : {};
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
@@ -853,6 +853,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     $('#sv-when-w').hidden = !!(SV.guided); $('#sv-when').value = local(r ? r.t : Date.now());
     $('#sv-time-w').hidden = !!SV.guided && !r; var s = r ? r.s : SV.secs || 0;
     $('#sv-min').value = s ? Math.floor(s / 60) : ''; $('#sv-sec').value = s ? s % 60 : '';
+    UI.units.choose('sv-u', DUS, S.unit, function (v) { var was = parseFloat(String($('#sv-dist').value).replace(',', '.')); S.unit = v; save(); if (was > 0) $('#sv-dist').value = +(v === 'mi' ? was / KM : was * KM).toFixed(2); $('#sv-dist').dispatchEvent(new Event('input')); if (!SV.km) $('#sv-dist-l').textContent = 'How far? In ' + (v === 'mi' ? 'miles' : 'km') + ', if you know'; renderAll(); });
     $('#sv-dist-l').textContent = 'How far? In ' + (S.unit === 'mi' ? 'miles' : 'km') + ', if you know';
     var kmv = r ? r.km : SV.km; $('#sv-dist').value = kmv ? +(S.unit === 'mi' ? kmv / KM : kmv).toFixed(2) : '';
     $('#sv-dist-l').textContent = SV.km ? 'How far (from GPS; change it if it is off)' : $('#sv-dist-l').textContent;
@@ -987,14 +988,15 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     $('#g-goal').innerHTML = '<div class="rn-goal"><div class="ui-ring" id="g-ring"><div><b style="font-size:20px">' + Math.min(100, Math.round(g.v / g.of * 100)) + '%</b></div></div><div><b>' + show(g.v) + ' of ' + show(g.of) + (unit || (g.of === 1 ? ' run' : ' runs')) + '</b><small>' + (g.done ? 'Done. Brilliant.' : show(rest) + (unit || (rest === 1 ? ' run' : ' runs')) + ' to go, ' + (left === 0 ? 'last day' : left + (left === 1 ? ' day' : ' days') + ' left')) + '</small></div></div>';
     UI.ring($('#g-ring'), Math.min(1, g.v / g.of), 96, 9, g.done ? 'var(--good)' : null);
   }
-  var GL = null;
+  var GL = null, DUS = [['km', 'km'], ['mi', 'miles']];
   function openGoalSheet() {
     GL = { kind: S.goal ? S.goal.kind : 'runs', v: S.goal ? S.goal.v : 0 };
     var paint = function () {
       var shown = GL.kind === 'km' && GL.v ? +(S.unit === 'mi' ? GL.v / KM : GL.v).toFixed(1) : GL.v || '', picks = GL.kind === 'km' ? (S.unit === 'mi' ? [10, 20, 30, 50] : [20, 30, 50, 100]) : [4, 8, 12, 16];
       $('#gl-body').innerHTML = '<div class="ui-seg" id="gl-k"><button type="button" data-v="runs"' + (GL.kind === 'runs' ? ' class="on"' : '') + '>Runs</button><button type="button" data-v="km"' + (GL.kind === 'km' ? ' class="on"' : '') + '>' + (S.unit === 'mi' ? 'Miles' : 'Kilometres') + '</button></div>' +
-        '<span class="rn-lab">How many each month?</span><div class="rn-shoechips" id="gl-p">' + picks.map(function (v) { var val = GL.kind === 'km' ? (S.unit === 'mi' ? v * KM : v) : v, on = Math.abs(val - GL.v) < 0.01; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-v="' + v + '" aria-pressed="' + on + '">' + v + '</button>'; }).join('') + '</div>' +
+        (GL.kind === 'km' ? '<div id="gl-u"></div>' : '') + '<span class="rn-lab">How many each month?</span><div class="rn-shoechips" id="gl-p">' + picks.map(function (v) { var val = GL.kind === 'km' ? (S.unit === 'mi' ? v * KM : v) : v, on = Math.abs(val - GL.v) < 0.01; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-v="' + v + '" aria-pressed="' + on + '">' + v + '</button>'; }).join('') + '</div>' +
         '<input enterkeyhint="done" class="ui-input" id="gl-n" inputmode="decimal" placeholder="Or your own number" value="' + shown + '" style="margin-top:10px">' + (S.goal ? '<button class="ui-btn danger block" type="button" id="gl-del" style="margin-top:16px">No goal</button>' : '') + '<div style="height:16px"></div>';
+      UI.units.choose('gl-u', DUS, S.unit, function (v) { S.unit = v; save(); renderAll(); paint(); });
       $$('#gl-k [data-v]').forEach(function (b) { b.onclick = function () { GL.kind = b.getAttribute('data-v'); GL.v = 0; paint(); }; });
       $$('#gl-p [data-v]').forEach(function (b) { b.onclick = function () { var v = +b.getAttribute('data-v'); GL.v = GL.kind === 'km' ? (S.unit === 'mi' ? v * KM : v) : v; paint(); }; });
       var dl = $('#gl-del'); if (dl) dl.onclick = function () { var was = S.goal; S.goal = null; save(); UI.close('sh-goal'); renderGoal(); UI.toast('Goal removed', { undo: function () { S.goal = was; save(); renderGoal(); } }); };
