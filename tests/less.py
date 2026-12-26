@@ -350,6 +350,11 @@ def main():
                     continue
                 got = w.sum()
                 cap = CAPS.get(name)
+                # A slow machine can read a screen before its words are on it (26 December, iphone-made: 374 in the cloud, 479 here), so a fall is walked again.
+                if cap and ENGINE == 'webkit' and got[:2] == cap[:2] and got[2] < cap[2] - SLACK:
+                    try: again = JOBS[name](b)
+                    except Exception: again = None
+                    if again and again.sum()[2] > got[2]: w, got = again, again.sum()
                 print(f'{name}: {got[0]} taps, {got[1]} questions, {got[2]} words on {len(w.screens)} screens' + (f'   (at most {cap[0]}, {cap[1]}, {cap[2]})' if cap else ''), flush=True)
                 if 'words' in OPT:
                     for n, c, q, t in w.screens: print(f'    {c:4} {"asks" if q else "    "} {n}: {t}')

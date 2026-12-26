@@ -567,12 +567,12 @@ def part_shows(browser):
 
     # 3. "Not now" to the AI question, from the first screen.
     p = Phone(browser, ping='on')
-    p.page.fill('.h-start .h-box', 'when is my next period')
+    p.page.fill('.h-start .h-box', 'when is my next period, for my sister')
     p.page.click('.h-send')
     p.page.click('.k-consent button:has-text("Not now")')
     p.shelf(7000)
     s = p.page.evaluate(STATE)
-    if s['ids'][:1] != ['periods'] or p.page.input_value('.rd-find input') != 'when is my next period': fault('Not now', f'shows {s} for their words')
+    if s['ids'][:1] != ['periods'] or p.page.input_value('.rd-find input') != 'when is my next period, for my sister': fault('Not now', f'shows {s} for their words')
     if [u for u in p.ours() if '/make' in u]: fault('Not now', 'their words were sent')
     if p.page.inner_text('.rd .scr-foot button') != 'Make it with AI': fault('Not now', 'no way back to making it with AI')
     p.tap('periods')
