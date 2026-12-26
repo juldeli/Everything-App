@@ -65,6 +65,8 @@ import { BRINGS, bringsLine } from '../../../src/lib/brings.ts'; // what may bri
 import { holding } from './hold.ts'; // HOLD
 import { sized } from '../_shared/sized.ts';
 import { raisedRules } from './raised.ts'; // LOOKS: depth, for every app
+import { calmRules, lately } from './calm.ts'; // LOOKS: the calm level, no drawn scenes
+import { exampleFor } from './examples.ts'; // LOOKS: the first screen of a finished app of ours, as the example
 import { askGame, codeGame, drawGame, gameKit, gameNote, isGame, onGameKit, missedOf, picksOf, placePlay, playAsk, playFix, playNote, withMissed } from './play.ts'; // PLAY: a game does what its choices said
 import { costOf, costSet, nearAsk, sharedBlocks, sharedEdit, trimmed } from './trim.ts'; // COST: each off until its own setting is there
 import { inParts } from './outline.ts'; // COST
@@ -1879,6 +1881,12 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   };
   if (cost.raised && b.raised === true && !pl && (['design', 'code', 'whole', 'build'].includes(kind) || html.includes('ui-band'))) for (const k of new Set([kind, 'design'])) plan[k].system = raisedRules(plan[k].system); // LOOKS: three levels of depth (raised.ts)
   if (cost.trim && !pl) for (const k of new Set([kind, 'design'])) plan[k].system = trimmed(k, plan[k].system, html); // COST: the rules without what is measured anyway
+  // LOOKS: the calm level (calm.ts). A change to an app that was not written at it keeps the rules it was written by, or it would lose its drawings.
+  const calm = cost.calm && b.calm === true && !pl && (['ask', 'design', 'code', 'whole', 'build'].includes(kind) || /\nSHAPE:/.test(html.slice(0, 3000)));
+  if (calm) {
+    for (const k of new Set([kind, 'design'])) plan[k].system = calmRules(plan[k].system);
+    if (kind === 'design' || kind === 'whole') plan[kind].user += ['', lately(b.lately), exampleFor(b.near, wish)].filter((x, i) => !i || x).join('\n\n');
+  }
   if (pl) plan[kind] = planStep(kind as 'plan' | 'replan', pl, { wish, ask, app, look, row: setup, answers, must, imp, brief: pl.brief || brief }, store);
   const max = turn.max(plan[kind].max); // LIMITS
   const ai = cost.asker && kind === 'ask' && !pl ? { model: ASKER, ...HAIKU_PRICE } : cost.next ? { model: NEXT, ...PRICE } : pl ? PLAN_AI : { model: TODAY, ...PRICE }; // plan.ts may be given another AI
