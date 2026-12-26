@@ -909,7 +909,7 @@ def shots(b, out):
             n[0] += 1
             pg.screenshot(path=str(out / f'{size[0]}-{"dark" if dark else "light"}-{n[0]:02}-{name}.png'))
         p.go('make?k=shots')
-        pg.locator('.mk-box textarea').fill(f"something for {P['name'].lower()}")
+        pg.locator('.mk-box textarea').fill(f"something for {P['name'].lower()} for my dad")
         pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
         pg.locator('.jn-look').nth(3).wait_for()
         shot('looks')
