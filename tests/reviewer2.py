@@ -88,7 +88,7 @@ LOOK = r"""(words) => { const out = { words: '', controls: [], small: [], unname
     const r = { left: Math.min(...rs.map((q) => q.left)), right: Math.max(...rs.map((q) => q.right)), top: Math.min(...rs.map((q) => q.top)), bottom: Math.max(...rs.map((q) => q.bottom)) };
     if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
     all.push(t);
-    if (e.closest('[aria-hidden=true]')) continue;
+    if (e.closest('[aria-hidden=true], .aq-say')) continue;  // (.aq-say is for a screen reader alone)
     if (r.right > W + 1 || r.left < -1) { let s = e; while (s && !(s.scrollWidth > s.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(s).overflowX))) s = s.parentElement; if (!s) out.cut.push('past the side: ' + t.slice(0, 60)); }
     for (let b = e, i = 0; b && i < 3; b = b.parentElement, i++) { const s = getComputedStyle(b); if (b.clientWidth <= 1 && b.clientHeight <= 1) break;  /* for a screen reader alone, as .sr-only is */ if (/hidden|clip/.test(s.overflowX) && b.scrollWidth > b.clientWidth + 1 && b.clientWidth > 0) { const q = b.getBoundingClientRect(); if (r.right > q.right + 1) { out.cut.push((s.textOverflow === 'ellipsis' ? 'ends in dots: ' : 'cut off: ') + t.slice(0, 60)); break; } } } }
   out.words = all.join(' ').replace(/\s+/g, ' ');
