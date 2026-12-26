@@ -306,3 +306,14 @@ A speech bubble in the strip over every open app and beside the library's bar, a
 - A page further down stands so that no line of words is cut in two under the island or the app's own bar (`place` in `show-run.js`).
 - With no signal the line under the top says so (`.aq-cut`), and a long wait gets a way out. The classes that begin with `q-` are hooks for the tests, on both sets of questions; they style nothing.
 Measured by `tests/stage.py` (every part of the 32 apps, the phone's place and shape, apps the AI writes) and `tests/askpics.py`.
+
+## Easy for somebody who has never seen it (26 December 2026)
+
+Julian sat down with his dad and the calorie app. What went wrong there is a principle for every app, ours and written ones (`tests/ease.py`):
+
+- **Nothing is picked for them**, and the black button always means "leave it as it is" (`easyBtn`, `src/pieces/AskPics.tsx`). A part they asked for in the wish is put in and never asked about (`wantedParts`).
+- **Words a five-year-old reads:** `tooHard()` in `src/lib/make.ts` leaves a long or hard question out. The server's `EASY` rule says the same to the AI.
+- **Units:** `src/lib/units.ts` reads what the phone uses (the iPhone app puts `phoneUnits` and `phoneMoney` on the page). In an app: `UI.units.local(metric, us, uk)` for the start, `UI.units.choose` for the switch where it asks, `UI.money.local()` for the sign. A pick in one app starts the next. What is saved stays in kilos, centimetres and millilitres.
+- **Who to call:** text written for the UK goes through `UI.sos()`: 911 and "your doctor" on a phone from the United States or Canada.
+- **How much:** a − and a + beside the name on a result, before anything else (Cal AI has the same).
+- **Pop-ups before a photo:** two at most and once each, Claude's question and the phone's own for the camera. One of our own unchanged apps opens the camera straight from the tap (`pickPhoto`); our sheet comes only when the camera is off. An app made with AI keeps the sheet and its own yes: Apple wants each asked about by itself (4.7.3).
