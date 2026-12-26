@@ -85,7 +85,7 @@ def tap(p, at, wait=0):
     if wait: p.page.wait_for_timeout(wait)
 
 
-def tile(p, n): return p.page.locator('.aq-new .aq-tile, .aq-new .aq-chip').nth(n)
+def tile(p, n): return p.page.locator('.aq-new .aq-pick').nth(n)
 def asked(p): return p.page.evaluate("() => { const h = document.querySelector('.aq-new .aq-ask'); return h ? h.firstChild.textContent : ''; }")
 
 
@@ -115,7 +115,7 @@ def walk(p, see, first='Pick its look', look=0):
         if many:
             tap(p, tile(p, 1), 1000)
             see(f'{n:02d}-{slug(q)}-two')
-            tap(p, pg.locator('.aq-go.is-acc'))
+        if many or pg.locator('.q-use').count(): tap(p, pg.locator('.aq-go.is-acc'))
     return seen
 
 

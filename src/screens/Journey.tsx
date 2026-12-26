@@ -96,7 +96,7 @@ import { LineIcon } from '../ui/icons';
 import { I, IconBtn, Sheet, Slab, TextSheet, appEl, confetti, toast } from '../ui/kit';
 import { ImportSheet } from '../pieces/ImportSheet';
 import { AdultSheet } from '../pieces/AdultSheet';
-import { askPics, QS } from '../lib/askpics';
+import { askPics } from '../lib/askpics';
 import { askable, leftOut } from '../lib/extras';
 import { keep, standIn, standInRows } from '../lib/keep';
 import { lintApp, lintAsk } from '../lib/lint';
@@ -2144,8 +2144,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     );
 
   if (!waiting) since.current = 0;
-  // ?qs=1 or 2 (23 December 2026): the same questions, each choice a picture under their own app (pieces/AskPics.tsx). Else null.
-  const pics = waiting ? null : askPics({ stays: (c.state === 'fail' && !d.model) || (!!brief.which && askIn), brief, st, asked: ask.current.state === 'done', look, qs, q, at, floor, ans, sub: openSub, allDone, feat: featQ.current, model: model.current.state === 'ready' && model.current.id ? model.current : null, page: d.model ? (d.state === 'done' ? d.text : '') : thumb, ours: !!d.model, plan: planDoc, font, accent, named, impDone, rows: brief.first ? (brought[0]?.rows || []).map((x) => rowLine(brief.first as FirstSpec, x)) : [], sets: brought.map((x) => ({ name: x.name, n: x.rows.length })), pct, says: status.split(' · ')[0], cut, way: slow ? shelfLink : null, answer, toggle, pickSub, setAt, setSub: setOpenSub, setLook, setFont, setAccent, setNamed, type: setTyping, addFirst: () => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true)), bringIn: () => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true)), noMore: () => (track('app_journey', brief.first ? { step: 'first', rows: brought[0]?.rows.length || 0 } : { step: 'imp', sets: brought.length, rows: brought.reduce((t, x) => t + x.rows.length, 0) }), setImpDone(true)), stop: onBack });
+  // The questions as everybody has them (pieces/AskPics.tsx, 26 December 2026); null with ?qs=0, and on the steps that keep a screen of their own.
+  const pics = waiting ? null : askPics({ stays: (c.state === 'fail' && !d.model) || (!!brief.which && askIn), brief, st, asked: ask.current.state === 'done', look, qs, q, at, floor, ans, sub: openSub, allDone, feat: featQ.current, model: model.current.state === 'ready' && model.current.id ? model.current : null, coming: !!brief.model && (model.current.state === 'idle' || model.current.state === 'loading'), page: d.model ? (d.state === 'done' ? d.text : '') : thumb, whole: d.state === 'done' && thumb.length === d.text.length, ours: !!d.model, plan: planDoc, font, accent, named, impDone, rows: brief.first ? (brought[0]?.rows || []).map((x) => rowLine(brief.first as FirstSpec, x)) : [], sets: brought.map((x) => ({ name: x.name, n: x.rows.length })), pct, says: status.split(' · ')[0], cut, way: slow ? shelfLink : null, answer, toggle, pickSub, setAt, setSub: setOpenSub, setLook, setFont, setNamed, type: setTyping, addFirst: () => (track('app_journey', { step: 'first', open: true }), setFirstOpen(true)), bringIn: () => (track('app_journey', { step: 'imp', open: true }), setImpOpen(true)), noMore: () => (track('app_journey', brief.first ? { step: 'first', rows: brought[0]?.rows.length || 0 } : { step: 'imp', sets: brought.length, rows: brought.reduce((t, x) => t + x.rows.length, 0) }), setImpDone(true)), stop: onBack });
 
   return (
     <div
