@@ -231,7 +231,15 @@ export default function AskPics(o: Handed): ReactElement {
     [o.plan, base, kit, ...(kit ? [] : [called, font?.id, accent])], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const wear = useMemo(() => (kit ? wears(kitAccent(themeModel(base, !bare && brief.named ? null : seen, true), accent), font, off.split(' ').filter(Boolean), called) : null), [kit, base, seen.id, seen.bg, accent, font?.id, called, off]); // eslint-disable-line react-hooks/exhaustive-deps
-  const staged = !!doc && step !== 'read';
+  // It rises once the app stands on it, never with an empty screen; and in two seconds whatever happens.
+  const has = !!doc && step !== 'read';
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!has || ready) return;
+    const t = window.setTimeout(() => setReady(true), 2000);
+    return () => window.clearTimeout(t);
+  }, [has, ready]);
+  const staged = has && ready;
   const met = useRef(''); // the question their app was first seen on
   if (staged && !met.current) met.current = id;
   const [go, setGo] = useState<Go | null>(null);
@@ -502,8 +510,8 @@ export default function AskPics(o: Handed): ReactElement {
   );
   // While it rises nothing on it can be pressed: a finger on its way to an answer on the page would land on something else.
   const [rising, setRising] = useState(false);
-  const rise = still() ? { opacity: 0 } : { y: '100%' };
-  const risen = still() ? { opacity: 1 } : { y: 0 };
+  const rise = still() ? { opacity: 0 } : { y: '100vh' };
+  const risen = still() ? { opacity: 1 } : { y: '0vh' };
   return (
     <MotionConfig reducedMotion="never">
       <div className={cx('aq q-step', staged ? 'is-stage' : 'is-page', 'st-' + step)} style={{ ['--stage' as string]: stageOf(seen, accent) } as CSSProperties}>
@@ -512,17 +520,17 @@ export default function AskPics(o: Handed): ReactElement {
         </span>
         <AnimatePresence initial={false}>{staged && <motion.div key="back" className="aq-back" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} />}</AnimatePresence>
         {top}
-        {staged ? (
-          <>
-            <div className="aq-stage">
-              <motion.div key="phone" className="aq-lift" initial={rise} animate={risen} transition={still() ? { duration: 0.2 } : RISES}>
-                <ShowPhone doc={doc} wear={wear} go={go} bg={seen.bg} />
-              </motion.div>
-            </div>
-            <motion.div key="tray" className="aq-tray" inert={rising} initial={rise} animate={risen} transition={still() ? { duration: 0.2 } : RISES} onAnimationStart={() => setRising(true)} onAnimationComplete={() => setRising(false)}>
-              {question}
+        {has && (
+          <div className="aq-stage">
+            <motion.div className="aq-lift" initial={rise} animate={staged ? risen : rise} transition={still() ? { duration: 0.2 } : RISES}>
+              <ShowPhone doc={doc} wear={wear} go={go} bg={seen.bg} onUp={() => setReady(true)} />
             </motion.div>
-          </>
+          </div>
+        )}
+        {staged ? (
+          <motion.div className="aq-tray" inert={rising} initial={rise} animate={risen} transition={still() ? { duration: 0.2 } : RISES} onAnimationStart={() => setRising(true)} onAnimationComplete={() => setRising(false)}>
+            {question}
+          </motion.div>
         ) : (
           <div className="aq-page-in">{question}</div>
         )}

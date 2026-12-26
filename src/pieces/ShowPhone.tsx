@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import RUN from '../lib/show-run.js?raw';
 import { type AppFont, fontCss } from '../lib/fonts';
 import { peekDoc } from '../lib/make';
+import { cx } from '../lib/util';
 
 export type Wear = { set: Record<string, string | null>; css: string; off: string[]; name: string };
 /** Where to be. `n` is new for each: the same place asked for twice is gone to twice. */
@@ -28,14 +29,14 @@ const WIDE = 390; // the page is laid out as on a phone and shrunk
 /** Of the phone, from its top, at the most: the rest is under the tray (the room it stands in, askpics.css). */
 const SIGHT = 0.6;
 
-export function ShowPhone({ doc, wear, go, bg }: { /** The page, with show-run.js in it when `wear` is given. */ doc: string; wear: Wear | null; go: Go | null; bg: string }) {
+export function ShowPhone({ doc, wear, go, bg, onUp }: { /** The page, with show-run.js in it when `wear` is given. */ doc: string; wear: Wear | null; go: Go | null; bg: string; onUp: () => void }) {
   const box = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // The page that stands, and the one that is on its way in over it.
   const [pages, setPages] = useState<{ key: number; doc: string; up: boolean }[]>([{ key: 0, doc, up: false }]);
   const els = useRef(new Map<number, HTMLIFrameElement>());
-  const now = useRef({ wear, go });
-  now.current = { wear, go };
+  const now = useRef({ wear, go, onUp });
+  now.current = { wear, go, onUp };
   useEffect(() => {
     setPages((l) => (l[l.length - 1].doc === doc ? l : [...l.filter((p) => p.up).slice(-1), { key: l[l.length - 1].key + 1, doc, up: false }]));
   }, [doc]);
@@ -48,7 +49,10 @@ export function ShowPhone({ doc, wear, go, bg }: { /** The page, with show-run.j
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const stand = (key: number) => setPages((l) => (l.some((p) => p.key === key && !p.up) ? l.map((p) => (p.key === key ? { ...p, up: true } : p)) : l));
+  const stand = (key: number) => {
+    now.current.onUp();
+    setPages((l) => (l.some((p) => p.key === key && !p.up) ? l.map((p) => (p.key === key ? { ...p, up: true } : p)) : l));
+  };
   const post = (key: number, to?: Go | null) => els.current.get(key)?.contentWindow?.postMessage({ aqs: 1, wear: now.current.wear, k: to?.n || 0, go: to?.go, id: to?.id, part: SIGHT }, '*');
   useEffect(() => {
     const on = (e: MessageEvent) => {
@@ -81,7 +85,7 @@ export function ShowPhone({ doc, wear, go, bg }: { /** The page, with show-run.j
             <iframe
               key={p.key}
               ref={(el) => void (el ? els.current.set(p.key, el) : els.current.delete(p.key))}
-              className={p.up ? 'is-up' : undefined}
+              className={cx(p.up && 'is-up', p.key === 0 && 'is-first') || undefined}
               title=""
               tabIndex={-1}
               sandbox="allow-scripts"
