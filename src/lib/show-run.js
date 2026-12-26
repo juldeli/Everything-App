@@ -22,6 +22,8 @@
   var on = function (l) { return Math.max(0, l.findIndex(function (t) { return t.classList.contains('on'); })); };
   var open = function (t) { if (!t || t.classList.contains('on')) return Promise.resolve(); t.click(); return wait(30); };
   var find = function (id) { return all(features[id]).filter(function (e) { return shown(e) && !e.closest('.ui-tabbar') && box(e).height > 11 && box(e).width > 11; })[0]; };
+  /** Safari gives a text kept to three lines the places of the lines it hides as well, over whatever stands below it: only those in its box count. */
+  var inside = function (e, l) { if (getComputedStyle(e).overflowY !== 'hidden') return l; var low = box(e).bottom - 4; return l.filter(function (w) { return w.top < low; }); };
   /** The screen that has a part of theirs on it, with the part where it can be seen. */
   var part = async function (id, sight) {
     if (!features[id]) return false;
@@ -39,7 +41,7 @@
       var b = box(e), need = Math.min(b.bottom - low, b.top - top), most = b.top - top;
       // Every line of words by itself, wherever it stands: "Today" beside a smaller "135 min to go" is a line too.
       var words = all('img,svg,canvas', s).map(box).filter(function (w) { return w.height < 100; }), walk = document.createTreeWalker(s, 4), r = document.createRange();
-      while (walk.nextNode()) if (walk.currentNode.nodeValue.trim()) { r.selectNodeContents(walk.currentNode); words = words.concat([].slice.call(r.getClientRects())); }
+      while (walk.nextNode()) if (walk.currentNode.nodeValue.trim()) { r.selectNodeContents(walk.currentNode); words = words.concat(inside(walk.currentNode.parentElement, [].slice.call(r.getClientRects()))); }
       words = words.filter(function (w) { return w.height && w.width; });
       var far = s.scrollHeight - s.clientHeight;
       var cap = Math.min(most, far), least = Math.min(need, cap);

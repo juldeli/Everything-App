@@ -175,7 +175,7 @@ def part_photo(b):
             if first: shot(p.page, 'photo-question'); p.page.click('.k-sheet button:has-text("I agree")')
         got.value.set_files(face)
         try: g.wait_for_selector('#est-up', timeout=12000)
-        except Exception: return fault('photo', f'no answer came. The app says: {re.sub(r"[ \\n]+", " ", g.inner_text("body"))[:300]!r}; ours: {re.sub(r"[ \\n]+", " ", p.page.inner_text("body"))[-200:]!r}; sent: {[(k, str(v)[:60]) for k, v in p.sent][-3:]}')
+        except Exception: return fault('photo', f'no answer came. The app says: {re.sub(r"\s+", " ", g.inner_text("body"))[:300]!r}; ours: {re.sub(r"\s+", " ", p.page.inner_text("body"))[-200:]!r}; sent: {[(k, str(v)[:60]) for k, v in p.sent][-3:]}')
 
     snap(True)
     same('photo', 'the pop-ups of ours before the first answer', p.page.evaluate('() => __met'), ['Can we send this to Claude?'])

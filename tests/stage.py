@@ -33,7 +33,7 @@ SEE = r"""(low) => {
   const sc = [...document.querySelectorAll('*')].some((e) => e.scrollTop > 8) || scrollY > 8;
   while (w.nextNode()) { const e = w.currentNode.parentElement; if (!w.currentNode.nodeValue.trim() || /SCRIPT|STYLE/.test(e.tagName) || !seen(e)) continue; words++;
     const g = document.createRange(); g.selectNodeContents(w.currentNode);
-    if (sc && !(bar && bar.contains(e)) && [...g.getClientRects()].some((r) => r.top < edge - 5 && r.bottom > edge + 5)) out.push('cut in two at the top: ' + w.currentNode.nodeValue.trim().slice(0, 30)); }
+    if (sc && !(bar && bar.contains(e)) && [...g.getClientRects()].some((r) => r.top < edge - 5 && r.bottom > edge + 5 && (getComputedStyle(e).overflowY !== 'hidden' || r.top < e.getBoundingClientRect().bottom - 4))) out.push('cut in two at the top: ' + w.currentNode.nodeValue.trim().slice(0, 30)); }
   return { out: out.slice(0, 4), words }; }"""
 
 
