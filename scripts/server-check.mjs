@@ -1955,6 +1955,12 @@ await part('the scan: how code is read', async () => {
   same('a pattern is not text, and a sum is not a pattern', code("a=b/2/c;d=/['\"]/g.test(e)"), 'a=b/2/c;d=PATTERN.test(e)');
   same('notes are put aside', [code('a//b\nc/*d*/e'), Page.plain('a//b\nc/*d*/e').notes], ['a c e', ['b', 'd']]);
   same('a clean page breaks nothing', Page.scanPage(APP()), []);
+  // One of our own pictures (thing:apple) is put in by the phone, so it is no address. A freezer app was refused three times for it (26 December 2026).
+  const photo = "function pic(n,p){box.innerHTML=p?`<img class=\"ui-thing\" src=\"thing:${n}\" alt=\"\" width=\"44\" height=\"44\">`:'<img src=\\'thing:'+n+'\\'>'}";
+  same('our own pictures load nothing, written whole, in halves or set by the script', [APP(photo), APP("i.src='thing:apple'"), APP().replace('</body>', '<img class="ui-thing" src="thing:apple" alt=""></body>')].map((h) => Page.scanPage(h).map((f) => f.id)), [[], [], []]);
+  // The app that failed kept where a date came from under the name src (item.src = 'own'): one bare word is nobody's address.
+  same('a word kept under the name src is no address', Page.scanPage(APP("it.src='own';if(it.src==='pack')n++")), []);
+  ok('and any other address still is one', ["i.src='own'+n", "i.src='own.png'", "i.src='//own'", "i.src='a/b'", "i.src='thingy:'+n", "i.src='https:'+n", "b.innerHTML='<img src=\"pic:'+n+'\">'", "b.innerHTML='<script src=\"thing:x\"></scr'+'ipt>'"].every((js) => Page.scanPage(APP(js)).some((f) => f.id === 'load')));
   for (const [id, js, more] of [['net', "window['fet'+'ch'](u)"], ['go', 'location.href=u'], ['reach', "window['to'+'p'].x"], ['scramble', "setTimeout('go()',9)"], ['endless', 'while(true){n++}'], ['raw', "async function f(){var r=await host.web('food',{q:'x'});l.innerHTML='<b>'+r.items[0].name+'</b>'}"], ['chat', 'host.ai(q.value)'], ['link', '', { markup: '<a href="//x.test">x</a>' }]]) same(`${id}`, Page.scanPage(APP(js, more)).map((f) => f.id).includes(id), true);
   // After a property called of, in or new, a slash divides. Read as the start of a pattern it hid the rest of its line (22 December 2026).
   for (const word of ['of', 'in', 'new', 'case', 'delete', 'return']) same(`a division after a.${word} hides nothing`, ['net', 'scramble'].filter((id) => Page.scanPage(APP(`var b=a.${word}/2;eval(a.z);fetch(a.z);var c=b/1;`)).some((f) => f.id === id)), ['net', 'scramble']);

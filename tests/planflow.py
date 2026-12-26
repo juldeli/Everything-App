@@ -186,7 +186,7 @@ def part_make(b):
             p.sent.clear()
             look, font = LOOKS[i % 4], i % 3
             try:
-                wish(p, f'something for {k}', look=i % 4, font=font, name=1)
+                wish(p, f'something for {k} for my dad', look=i % 4, font=font, name=1)
                 id, f = opened(p)
             except Exception as x:
                 fault(at, 'it never opened: ' + str(x).split('\n')[0][:160])
@@ -229,7 +229,7 @@ NOTED = json.dumps({**PLAN['sleep'], 'screens': [{**PLAN['sleep']['screens'][0],
 
 
 def part_back(b):
-    def one(name, answers, words='something for sleep', ends='app', wish_app=None, **more):
+    def one(name, answers, words='something for sleep for my dad', ends='app', wish_app=None, **more):
         """answers: what the AI sends, in turn. ends: 'app', 'own' (one of our own), or the words on the screen."""
         got = iter(answers)
         plan = lambda q: next(got, 'nothing more')
@@ -302,7 +302,7 @@ def part_back(b):
         real(route)
     p.ctx.unroute(re.compile(r'^(?!' + re.escape(S.BASE) + ')'))
     p.ctx.route(re.compile(r'^(?!' + re.escape(S.BASE) + ')'), patchy)
-    wish(p, 'something for sleep')
+    wish(p, 'something for sleep for my dad')
     opened(p)
     if lost[0] != 2 or len(tries) != 1: fault('no signal', f'lost {lost[0]} times, written {len(tries)} times')
     p.done('no signal')
@@ -362,7 +362,7 @@ def part_wait(b):
     p = phone(b, make={'ask': ask_of(PLAN['christmas']), 'plan': TEXT['christmas']})
     p.page.evaluate("""() => { window.__w = { from: 0, to: 0, words: new Set(), game: false, real: false }; new MutationObserver(() => { const w = document.querySelector('.jn-waiting'), s = window.__w;
       if (!w && s.from && !s.to) s.to = performance.now(); if (w) { s.from = s.from || performance.now(); w.querySelectorAll('.un-text,.un-what b').forEach((x) => s.words.add(x.innerText)); if (w.querySelector('.kp')) s.game = true; if (w.querySelector('.un-win iframe')) s.real = true } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true }) }""")
-    wish(p, 'saving for Christmas')
+    wish(p, 'saving for Christmas with my dad')
     opened(p)
     w = p.page.evaluate('() => ({ ...window.__w, words: [...window.__w.words] })')
     if w['to'] - w['from'] < 2300: fault('wait', f"it was on the screen for {w['to'] - w['from']:.0f} thousandths of a second")
@@ -373,7 +373,7 @@ def part_wait(b):
     # It takes fourteen seconds: what is said is what has come, and how far it is goes up. (The seconds left and the game went with the old
     # wait, 23 December 2026: a percentage of what has really come stands in their place, with a bar for each step.)
     p = phone(b, make={'ask': ask_of(PLAN['christmas']), 'plan': TEXT['christmas']}, slow=14000)
-    wish(p, 'saving for Christmas')
+    wish(p, 'saving for Christmas with my dad')
     lines, ns, bars, says = [], [], [], []
     for _ in range(120):
         got = p.page.evaluate("""() => { const w = document.querySelector('.jn-waiting .un'); return w && { n: w.querySelector('number-flow')?.value, line: [...w.querySelectorAll('.un-what b')].pop()?.innerText, say: [...w.querySelectorAll('.un-text')].pop()?.innerText, bar: w.querySelectorAll('.un-bars .is-done').length, game: !!w.querySelector('.kp'), of: [...w.querySelectorAll('.un-what > span')].pop()?.innerText, all: w.innerText, head: w.querySelector('h2').textContent } }""")
@@ -417,7 +417,7 @@ def part_bring(b):
 
     # The list for them is the second one the app keeps (on the engine as it was, they went to the first and were gone).
     p = phone(b, make={'ask': ask_of(PLAN['christmas'], also=[FIRST]), 'plan': TEXT['christmas']})
-    wish(p, 'saving for Christmas', bring=type_them)
+    wish(p, 'saving for Christmas with my dad', bring=type_them)
     id, f = opened(p)
     p.page.wait_for_timeout(700)
     rows = (p.read('d:' + id) or {}).get('plan', {}).get('e', {})
@@ -433,7 +433,7 @@ def part_bring(b):
     p = phone(b, make={'ask': ask_of(PLAN['sleep'], also=[FIRST]), 'plan': TEXT['sleep']})
     # Every line that is said, as it is said: a slow machine looked after it had gone (25 December 2026).
     p.page.evaluate("() => { window.__said = ''; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { window.__said += ' ' + (n.textContent || ''); }))).observe(document.body, { childList: true, subtree: true }); }")
-    wish(p, 'something for sleep', bring=type_them)
+    wish(p, 'something for sleep for my dad', bring=type_them)
     opened(p)
     asked = p.to('make', 'plan')
     if len(asked) != 2 or 'name, budget' not in asked[1]['back']['why']: fault('bring', f'an app with no list for them was not sent back: {len(asked)} requests')
@@ -596,7 +596,7 @@ def part_closed(b):
     better = json.loads(TEXT[k])
     better['screens'][0]['blocks'].insert(0, {'say': 'Every pound counts'})
     p = phone(b, make={'ask': ask_of(PLAN[k]), 'plan': TEXT[k], 'replan': json.dumps(better)}, slow=12000)
-    wish(p, 'saving for Christmas', font=3, typed='Tin of Joy')
+    wish(p, 'saving for Christmas with my dad', font=3, typed='Tin of Joy')
     p.page.wait_for_selector('.jn-waiting')
     p.page.wait_for_timeout(1500)
     p.page.reload()
@@ -615,7 +615,7 @@ def part_closed(b):
     p.done('closed')
     # Begun this way and opened again with the switch the other way: its look and answers stand, and it is written as the other way writes.
     p = phone(b, make={'ask': ask_of(PLAN[k]), 'plan': TEXT[k]}, slow=20000)
-    wish(p, 'saving for Christmas')
+    wish(p, 'saving for Christmas with my dad')
     p.page.wait_for_selector('.jn-waiting')
     at = p.page.evaluate('location.hash')
     p.sent.clear()
@@ -651,7 +651,7 @@ def part_dress(b):
     first = next(iter(spelt['art']))
     spelt['art'][first]['draw'].append(f'circle 20 20 6 {LOOKS[2][4]}')
     p = phone(b, make={'ask': ask_of(PLAN[k]), 'plan': json.dumps(spelt)})
-    wish(p, 'saving for Christmas', look=2, font=3, typed='Tin of Joy')
+    wish(p, 'saving for Christmas with my dad', look=2, font=3, typed='Tin of Joy')
     id, f = opened(p)
     kept = kept_plan(p, id)
     if kept['look']['font'] != 'youngserif' or p.read('app-font:' + id) != 'youngserif': fault('dress', f"the font picked is not in it: {kept['look']['font']}")
@@ -670,7 +670,7 @@ def part_send(b):
                                       fault(where, f"the name in it is {json.loads(body)['name']}") if str(body).startswith('{') and json.loads(body)['name'] != name else None)
     helper = {'invite': 't-secret', 'seen': True, 'help': 'yes', 'track': False, 'sound': False, 'age': ''}
     p = phone(b, make={'ask': ask_of(PLAN[k]), 'plan': TEXT[k], 'replan': json.dumps({**PLAN[k], 'foot': 'A small thing to say.'})}, things={'settings': helper})
-    wish(p, 'saving for Christmas', typed='Tin of Joy')
+    wish(p, 'saving for Christmas with my dad', typed='Tin of Joy')
     id, f = opened(p)
     f.get_by_role('button', name='Put money in').click()
     p.page.wait_for_timeout(600)
@@ -693,7 +693,7 @@ def part_send(b):
     p.done('send')
     # Not asked yet whether they help: nothing goes, and what waits is only which app it was.
     p = phone(b, make={'ask': ask_of(PLAN[k]), 'plan': TEXT[k]}, things={'settings': {**helper, 'help': ''}})
-    wish(p, 'saving for Christmas')
+    wish(p, 'saving for Christmas with my dad')
     opened(p)
     held = p.read('keep-held') or []
     if p.to('keep') or not any(x.get('kind') == 'app' and not x.get('html') for x in held): fault('send', f'before they were asked: {len(p.to("keep"))} sent, held {[(x.get("kind"), len(x.get("html") or "")) for x in held]}')
@@ -854,7 +854,7 @@ def part_store(b):
         asks = {'ask': '{"t":"pass","pass":"wish-pass"}\n' + ask_of(PLAN[k])}
         # Passed: it opens. The pass that came with the wish goes with the request for the app, and with the reading of it.
         p = phone(b, make={**asks, 'plan': TEXT[k], 'check': passed}, query=query, at=at, things=age)
-        wish(p, 'saving for Christmas')
+        wish(p, 'saving for Christmas with my dad')
         id, f = opened(p)
         none_of(p, name)
         if [q.get('pass') for q in p.to('make') if q['kind'] in ('plan', 'check')] != ['wish-pass'] * 2: fault(name, f"the pass did not go with it: {[(q['kind'], q.get('pass')) for q in p.to('make')]}")
@@ -870,7 +870,7 @@ def part_store(b):
         # Stopped for one thing: put right once, in our server's own words and with its own pass, then read again.
         reads = iter([stopped, passed])
         p = phone(b, make={**asks, 'plan': lucky, 'check': lambda q: next(reads), 'replan': TEXT[k]}, query=query, at=at, things=age)
-        wish(p, 'saving for Christmas')
+        wish(p, 'saving for Christmas with my dad')
         id, f = opened(p)
         fix = p.to('make', 'replan')
         if len(fix) != 1 or fix[0]['ask'] != stopped['fix'] or fix[0]['pass'] != 'signed-by-us' or 'races' not in fix[0]['plan']: fault(name, f'it was not put right the one way agreed: {[(q.get("ask"), q.get("pass")) for q in fix]}')
@@ -884,7 +884,7 @@ def part_store(b):
         p.done(name)
         # Stopped twice: it never opens.
         p = phone(b, make={**asks, 'plan': lucky, 'check': stopped, 'replan': lucky}, query=query, at=at, things=age)
-        wish(p, 'saving for Christmas')
+        wish(p, 'saving for Christmas with my dad')
         p.page.wait_for_function("() => /Not this one|could not (write|make) it/.test(document.body.innerText)", timeout=15000)
         if len(p.to('make', 'replan')) != 1 or [x for x in keys_of(p) if x.startswith('app-plan:')]: fault(name, 'an app that was stopped twice is on the phone, or was tried again')
         p.done(name)
