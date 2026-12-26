@@ -24,11 +24,12 @@ import { holds, seeThrough } from './hold';
 import { intoHead, seal } from './seal';
 import { keepPast, noLongerOurs, pastOf, sameApp, sameName, stubOf, tooLong, undone, wishSince } from './remake';
 import { type Lost, careId, limitsFor } from './care';
+import { mayRemind } from './host';
 import { appBack, edgeSwipe, footInset, showBox, tapAway, toTop } from './native';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
 /** left: the line about a part that was left out, in the App Store version (lib/pass.ts). how: 'plan' when html is a description (lib/plans.ts). */
-export type Made = { ok: true; html: string; how?: 'edit' | 'page' | 'plan'; left?: string } | { ok: false; why: string };
+export type Made = { ok: true; html: string; how?: 'edit' | 'page' | 'plan'; left?: string; /** What changed and where it is, in one line (saidOf). */ say?: string } | { ok: false; why: string };
 
 /** Strips the code fences a model sometimes wraps its answer in. */
 export const tidy = (t: string): string =>
@@ -375,10 +376,21 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
  * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
  * or the AI says the change needs the page written again, the whole page is written as before.
  */
+let cannot = '';
+/** Why a change can't be made at all, in the AI's own line (the failure "cannot"). */
+export const whyCannot = (): string => cannot;
+/**
+ * The line under a change: what is different and where to find it (26 December 2026: "make the words way bigger" was made on a page two taps
+ * away, and the page they stood on said nothing). `kind`: SAID for a change made, CANNOT for one a page in our frame can't do.
+ */
+export function saidOf(text: string, kind: 'SAID' | 'CANNOT'): string {
+  const m = [...text.matchAll(new RegExp(`<!--\\s*${kind}:\\s*([^<>]{8,220}?)\\s*-->`, 'g'))].pop();
+  return m ? m[1].replace(/\s+/g, ' ').replace(/\s*[—–]\s*/g, ', ').replace(/!+/g, '.').trim().slice(0, 160) : '';
+}
 async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; anew?: boolean; again?: string; /** The faults of our own check, and nothing anybody asked for. */ fix?: boolean }, signal?: AbortSignal, retried = false, onText: (soFar: string) => void = () => undefined): Promise<Made> {
   // anew: this phone can have the app made again whole, so our server may say "rewrite" sooner (EDIT_ANEW in make/index.ts). again: why the
   // same edit did not fit a moment ago.
-  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass, anew: ask.anew || undefined, again: ask.again, fix: ask.fix || undefined }, onText, signal);
+  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass, anew: ask.anew || undefined, again: ask.again, fix: ask.fix || undefined, said: ask.fix ? undefined : true, bell: (NATIVE && !ask.fix && mayRemind(ask.html)) || undefined }, onText, signal);
   if (!r.ok) return r;
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
@@ -387,6 +399,8 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; 
   if (said) heardNo(t);
   if (said) return { ok: false, why: said[1] ? 'declined_care' : 'declined' };
   if (/<!--\s*rewrite\s*-->/i.test(lead)) return { ok: false, why: 'rewrite' };
+  cannot = ask.fix || t.includes('<<<<<<< SEARCH') ? '' : saidOf(t, 'CANNOT');
+  if (cannot) return { ok: false, why: 'cannot' };
   const e = applyEdits(ask.html, t);
   if (!e.ok || !whole(e.html)) return { ok: false, why: 'edits' };
   // Edits that fit can still break the code: then the whole page is written instead, as for edits that do not fit.
@@ -398,7 +412,7 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; 
     if (retried) return { ok: false, why: 'edits_broke' };
     return editApp({ ...ask, ask: ask.ask + '\n\nYour last try gave the id ' + dup.map((d) => '"' + d + '"').join(', ') + ' to a second element, which breaks the page: every id must be used once only. Pick new ids that the page does not already use.' }, signal, true, onText);
   }
-  return { ok: true, html: e.html, how: 'edit', left: r.left };
+  return { ok: true, html: e.html, how: 'edit', left: r.left, say: ask.fix ? '' : saidOf(t.slice(t.lastIndexOf('>>>>>>> REPLACE')), 'SAID') };
 }
 
 /** Ids that the edited page gives to two or more elements while the page before gave them to one at most. */
@@ -451,7 +465,7 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
     if (!quick.ok && quick.why === 'edits' && kept && !kept.noEdits) quick = await editApp({ ...ask, again: 'edits' }, signal, false, onText);
     if (quick.ok && hand) return { ...quick, html: sameName(page, quick.html) };
     // unread: nobody could read the change (the App Store version), and a whole page would only be asked about again.
-    if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
+    if (quick.ok || quick.why === 'cannot' || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
     if (NO_FIT.includes(quick.why)) kept?.unfit?.();
     if (kept && (hand || tooLong(page))) return NO_FIT.includes(quick.why) ? remakeApp(ask, kept, onText, signal) : quick;
     if (hand) return quick;

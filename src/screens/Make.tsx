@@ -7,7 +7,7 @@ import { keepAwake } from '../lib/awake';
 import { useMaking } from '../lib/making';
 import { heldBuild, heldChange, holdChange, leaveBuild, lineDown, makingHere } from '../lib/hold';
 import { BigPhone, Journey, useCalmFrame } from './Journey';
-import { beforePlans, appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, clearApp, conceptOf, fixLook, holdAsk, holdWish, nameOf, peekDoc, peekWish, renameApp, saveAppHtml, seeApp, takeAsk, takeWish, writeApp, type Made } from '../lib/make';
+import { beforePlans, appAccent, appBrought, appFontId, appHtml, appSetup, checkApp, clearApp, conceptOf, fixLook, holdAsk, holdWish, nameOf, peekDoc, peekWish, renameApp, saveAppHtml, seeApp, takeAsk, takeWish, whyCannot, writeApp, type Made } from '../lib/make';
 import { changePlan, clearPlan, isPlan, keptAs, namePlan, planMade, planName, planShare, savePlan } from '../lib/plans';
 import { lintApp, lintAsk } from '../lib/lint';
 import { opensWith, pastOf, unseen } from '../lib/remake';
@@ -308,7 +308,7 @@ export function Make({ route }: { route: Route }) {
         else saveAppHtml(old.id, withoutPlace(r.html), wish, r.how === 'page');
         leaveBuild(); // done: a phone switched off this moment must not do it twice
         if (STORE && r.left) saveLeft(old.id, [r.left]);
-        toast('Changed. Undo is in the menu'); // and at the top of Customise, while that is open
+        toast(r.say || 'Changed. Undo is in the menu'); // and at the top of Customise, while that is open
         return go('t/' + old.id, undefined, true);
       }
       if (!CODE_WAY) return;
@@ -527,7 +527,7 @@ export function Make({ route }: { route: Route }) {
           <div className="k-empty">
             <div>
               {/* "For over-18s" would tell a recording how they answered the age question, which stays on this phone. */}
-              <p data-private={why === 'adult' || undefined}>{(why === 'declined' && (byPlan || (!old && DESIGN === 'plan')) && lastNo().say) || (passes(why) ? whyNow(why, old ? 'change' : 'wish', spent) : FAIL[why] || FAIL.ai)}</p>
+              <p data-private={why === 'adult' || undefined}>{(why === 'declined' && (byPlan || (!old && DESIGN === 'plan')) && lastNo().say) || (why === 'cannot' && whyCannot()) || (passes(why) ? whyNow(why, old ? 'change' : 'wish', spent) : FAIL[why] || FAIL.ai)}</p>
             </div>
           </div>
         </div>

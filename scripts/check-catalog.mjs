@@ -408,7 +408,7 @@ try {
     if (!/<script/i.test(live)) problems.add('an open app must carry the lock');
     // The journey: what the first step sends is read line by line and trusted for nothing.
     {
-      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, impText, scriptsParse, newDupIds } = await server.ssrLoadModule('/src/lib/make.ts');
+      const { readBrief, joinApp, setupValues, answersText, setupText, lookLine, designOf, applyEdits, saidOf, impText, scriptsParse, newDupIds } = await server.ssrLoadModule('/src/lib/make.ts');
       // A look that is the navy and gold of every generated app leads with its other colour, before anybody sees it (26 December 2026).
       const dye = readBrief(JSON.stringify({ t: 'look', id: 'l1', name: 'Indigo Dye Pot', line: 'x', bg: '#1e2b55', card: '#2a3969', ink: '#f3f5fc', acc: '#ffb43a', acc2: '#9db4ee', font: 'grotesk', corner: 'soft' }) + '\n', true).looks[0];
       same('a navy and gold look leads with its other colour', [dye.bg, dye.acc, dye.acc2], ['#1e2b55', '#9db4ee', '#ffb43a']);
@@ -854,6 +854,7 @@ try {
         same('never "Not sure yet"', [noneOf({ none: 'Not sure yet' }), noneOf({ none: '' }), noneOf({ none: 'Keep it as it is' })], ['You choose', 'You choose', 'Keep it as it is']);
       }
       same('an edit that gives a second element an id already used is caught; ids already shared before are not blamed', [newDupIds('<div id="burnday"></div><p id="x"></p><p id="x"></p>', '<div id="burnday"></div><div id="burnday" hidden></div><p id="x"></p><p id="x"></p>'), newDupIds('<a id="a"></a>', '<a id="a"></a><b id="b"></b>')], [['burnday'], []]);
+      same('the line under a change is read, plain and short, and its edits still fit', [saidOf('x <!--SAID: Lyrics are bigger! Tap Learn — then see. -->', 'SAID'), saidOf('<!--CANNOT: No microphone here.-->', 'SAID'), saidOf('<!--CANNOT: No microphone here.-->', 'CANNOT'), applyEdits(pg, ed('<h1>A</h1>', '<h1>B</h1>') + '\n<!--SAID: The title says B.-->').ok], ['Lyrics are bigger. Tap Learn, then see.', '', 'No microphone here.', true]);
       same('an edit that is not in the page, or is there twice, applies nothing', [applyEdits(pg, ed('<h2>', 'x')).ok, applyEdits(pg, ed('<p>two</p>', 'x')).ok, applyEdits(pg, 'no edits at all').ok], [false, false, false]);
       // Indented code copied with the wrong spaces still fits (0.17.2), but only when found exactly once and long enough.
       const fn = 'function f() {\n\tlet total = 0;\n\treturn total;\n}\nS.cur={id:1,fin:false};S.next=2;';
