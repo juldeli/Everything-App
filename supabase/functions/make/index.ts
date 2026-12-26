@@ -66,6 +66,7 @@ import { holding } from './hold.ts'; // HOLD
 import { sized } from '../_shared/sized.ts';
 import { raisedRules } from './raised.ts'; // LOOKS: depth, for every app
 import { calmRules, lately } from './calm.ts'; // LOOKS: the calm level, no drawn scenes
+import { GAME_ART, gameCode, gameLook, wayOf } from './games.ts'; // PLAY: a finished game to build from
 import { exampleFor } from './examples.ts'; // LOOKS: the first screen of a finished app of ours, as the example
 import { askGame, codeGame, drawGame, gameKit, gameKitCarry, gameNote, isGame, onGameKit, missedOf, picksOf, placePlay, playAsk, playFix, playNote, withMissed } from './play.ts'; // PLAY: a game does what its choices said
 import { costOf, costSet, nearAsk, sharedBlocks, sharedEdit, trimmed } from './trim.ts'; // COST: each off until its own setting is there
@@ -1889,13 +1890,15 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     draw: { system: DRAW_SYS, user: drawAsk(wish, app, look, art), max: 16000 },
     repair: { system: onKit(html) ? SYSTEM_KIT : SYSTEM, user: repairAsk(wish, html, err || 'It shows a blank screen.'), max: 52000 },
   };
+  // PLAY: a game, and only a game, is told what its choices may say, and each one picked is a line it has to meet (play.ts).
+  const play = !pl && ['ask', 'design', 'code', 'whole'].includes(kind) && (isGame(wish, app) || ready?.read?.sort === 'game' || /^games$/i.test(named0?.app.genre || ''));
   if (cost.raised && b.raised === true && !pl && (['design', 'code', 'whole', 'build'].includes(kind) || html.includes('ui-band'))) for (const k of new Set([kind, 'design'])) plan[k].system = raisedRules(plan[k].system); // LOOKS: three levels of depth (raised.ts)
   if (cost.trim && !pl) for (const k of new Set([kind, 'design'])) plan[k].system = trimmed(k, plan[k].system, html); // COST: the rules without what is measured anyway
   // LOOKS: the calm level (calm.ts). A change to an app that was not written at it keeps the rules it was written by, or it would lose its drawings.
   const calm = cost.calm && b.calm === true && !pl && (['ask', 'design', 'code', 'whole', 'build'].includes(kind) || /\nSHAPE:/.test(html.slice(0, 3000)));
   if (calm) {
     for (const k of new Set([kind, 'design'])) plan[k].system = calmRules(plan[k].system);
-    if (kind === 'design' || kind === 'whole') plan[kind].user += ['', lately(b.lately), exampleFor(b.near, wish)].filter((x, i) => !i || x).join('\n\n');
+    if (kind === 'design' || kind === 'whole') plan[kind].user += ['', lately(b.lately), play && b.gameart === true ? gameLook(wayOf(wish, app)) : exampleFor(b.near, wish)].filter((x, i) => !i || x).join('\n\n');
   }
   if (pl) plan[kind] = planStep(kind as 'plan' | 'replan', pl, { wish, ask, app, look, row: setup, answers, must, imp, brief: pl.brief || brief }, store);
   const max = turn.max(plan[kind].max); // LIMITS
@@ -1905,10 +1908,8 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   // COST: the questions with the nearest ready-made apps only, for a phone that says which they are.
   const close = cost.near && kind === 'ask' && Array.isArray(b.near) ? nearAsk(whole, b.near.slice(0, 5).map((x) => str(x, 20))) : null;
   const system = close ? close.system : whole;
-  // PLAY: a game, and only a game, is told what its choices may say, and each one picked is a line it has to meet (play.ts).
-  const play = !pl && ['ask', 'design', 'code', 'whole'].includes(kind) && (isGame(wish, app) || ready?.read?.sort === 'game' || /^games$/i.test(named0?.app.genre || ''));
   const picks = play && (kind === 'code' || kind === 'whole') ? picksOf(answers) : [];
-  if (play) plan[kind].user += kind === 'ask' ? askGame : kind === 'design' ? drawGame : '\n\n' + codeGame(picks) + (b.gamekit === true ? '\n\n' + (b.carry === true ? gameKitCarry : gameKit) : '');
+  if (play) plan[kind].user += kind === 'ask' ? askGame : kind === 'design' ? drawGame : '\n\n' + codeGame(picks) + (b.gamekit === true ? '\n\n' + (b.carry === true ? gameKitCarry : gameKit) + (b.gameart === true ? '\n' + GAME_ART + '\n\n' + gameCode(wayOf(wish, app)) : '') : '');
   // MOMENTS: two short drawings our own page does for an app, for a phone that has them (0.96, `moments`; an older phone's kit has neither).
   if (!pl && !play && b.moments === true && (kind === 'code' || kind === 'whole')) plan[kind].user += '\n\n' + MOMENTS;
   const user = [plan[kind].user, close?.more, ready?.leave, does].filter(Boolean).join('\n\n');
