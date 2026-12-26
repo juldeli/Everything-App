@@ -20,6 +20,8 @@
 // WHAT IS KEPT, AND FOR HOW LONG. A row holds what the AI wrote for one step of one app, and nothing anybody saved in an app. It goes
 // when the phone has it, and a job of the database takes away anything over an hour old (supabase/migrations/20261222_9b_builds_old.sql).
 
+import { after, chain, forget, markOf } from './chain.ts';
+
 type Json = Record<string, unknown>;
 // The database client, as far as it is used here. (Its own types come with the function that hands it over.)
 // deno-lint-ignore no-explicit-any
@@ -64,6 +66,12 @@ export const holding =
     const b = (await req.clone().json().catch(() => null)) as Json | null;
     const kind = String(b?.kind || '');
     const picks = kind === 'pick-up' || kind === 'drop';
+    const fn = new URL(req.url).pathname.split('/').pop() || 'make';
+    if (b && ['next', 'back', 'mind'].includes(kind)) {
+      const d = String(b.device || '').slice(0, 40).replace(/[^A-Za-z0-9_-]/g, '');
+      const r = await chain(db, b, d, fn, keepAlive);
+      if (r) return new Response(JSON.stringify(r.body), { status: r.status || 200, headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     if (!picks && (!b?.job || !HELD.includes(kind))) return step(req);
     const job = typeof b?.job === 'string' && NAME.test(b.job) ? b.job : '';
     const device = String(b?.device || '').slice(0, 40).replace(/[^A-Za-z0-9_-]/g, '');
@@ -75,6 +83,7 @@ export const holding =
     }
     if (kind === 'drop') {
       const { error } = await db.from('builds').delete().eq('job', job).eq('device', device);
+      await forget(db, job, device); // what was still to come after it (chain.ts)
       return error ? say({ ok: false, why: 'server' }, 500) : say({ ok: true });
     }
 
@@ -118,6 +127,13 @@ export const holding =
 
     let res: Response;
     try {
+      // A step that our own server began for a phone that is away: the address it comes from is ours, and stands for nobody.
+      const ours = req.headers.get('x-chain');
+      if (ours && ours === (await markOf(job))) {
+        const plain = new Headers(req.headers);
+        plain.delete('cf-connecting-ip');
+        req = new Request(req.url, { method: 'POST', headers: plain, body: await req.text() });
+      }
       res = await step(req);
     } catch (e) {
       end();
@@ -167,6 +183,7 @@ export const holding =
         /* it had gone */
       }
       for (let i = 1; i < 4 && !kept && !stopped; i += 1) kept = (await wait(500 * i), await save(last));
+      if (kept && !stopped && last === 'done') await after(db, device, fn); // and what comes after it, when the phone has gone (chain.ts)
       if (stopped) await wait(3000); // the step is still writing down what it cost
       over();
     })();
