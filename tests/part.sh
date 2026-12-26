@@ -187,8 +187,11 @@ case "$name" in
   keepy) built; PORT=9411 python3 tests/keepy.py $engine ;;
   moves) built; PORT=9421 python3 tests/moves.py screens over steps made remove $engine ;;
   change) known whole 1-2 2-2; built; SHARE="$share" WEB="$WEB" PORT=9401 python3 tests/change.py $engine ;;
-  opts) built; PORT=9471 python3 tests/opts.py ;;
-  opts-[1-6]-6) built; mapfile -t kinds < <(ls kit/models/*.html | grep -v -- -draw | xargs -n1 basename | sed 's/.html$//' | sort); n=${name#opts-}; n=$((${n%-6} - 1)); mine=(); for i in "${!kinds[@]}"; do [ $((i % 6)) = "$n" ] && mine+=("${kinds[$i]}"); done; PORT=9471 python3 tests/opts.py "${mine[@]}" && ENGINE=webkit PORT=9472 python3 tests/opts.py "${mine[@]:0:2}" ;;
+  opts) # a share is every sixth kind, and its first two again on the iPhone's engine
+    known whole 1-6 2-6 3-6 4-6 5-6 6-6; built
+    mapfile -t kinds < <(ls kit/models/*.html | grep -v -- -draw | xargs -n1 basename | sed 's/.html$//' | sort | awk -v n="${share%-*}" -v of="${share#*-}" 'n == "" || (NR - 1) % of == n - 1')
+    PORT=9471 python3 tests/opts.py "${kinds[@]}" && ENGINE=webkit PORT=9472 python3 tests/opts.py "${kinds[@]:0:2}"
+    ;;
   less) built; phone; DIST="$WEB" IOS="$IOS" PORT=9461 python3 tests/less.py $engine ;;
   # The microphone in the iPhone app's own boxes, with Apple's half of it stood in for (23 December 2026).
   listen) built; phone; PORT=9481 python3 tests/first.py listen --iphone="$IOS" $engine ;;

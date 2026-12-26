@@ -254,7 +254,10 @@ let said: Map<string, ModelId> | null = null;
 export function plainly(wish: string): ModelId | null {
   if (!said) {
     said = new Map();
-    for (const [id, list] of Object.entries(SAID) as [ModelId, string][]) for (const w of [MODEL_CARD[id].ask, MODEL_CARD[id].name, ...list.split(', ')]) said.set(core(w), id);
+    for (const [id, list] of Object.entries(SAID) as [ModelId, string][]) {
+      if (!MODEL_CARD[id]) continue; // not in this build (NO_HEALTH in config.ts)
+      for (const w of [MODEL_CARD[id].ask, MODEL_CARD[id].name, ...list.split(', ')]) said.set(core(w), id);
+    }
     said.delete('');
   }
   const t = wish.trim();
