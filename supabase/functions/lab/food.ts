@@ -35,11 +35,12 @@ Deno.serve(async (req) => {
   const think = b.think === true || model !== 'claude-haiku-5-5';
   const old = b.old === true;
   const one = async (dish: string) => {
-    const words = !/^\d+$/.test(dish);
+    const link = /^https:\/\/(?:thumb|upload)\.wikimedia\.org\/[\w%./()&,-]+$/.test(dish);
+    const words = !link && !/^\d+$/.test(dish);
     const content = words
       ? [{ type: 'text', text: `What they ate, in their words: ${dish}` }]
       : [
-          { type: 'image', source: { type: 'url', url: `https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/imagery/realsense_overhead/dish_${dish}/rgb.png` } },
+          { type: 'image', source: { type: 'url', url: link ? dish : `https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/imagery/realsense_overhead/dish_${dish}/rgb.png` } },
           { type: 'text', text: 'What is in this photo?' },
         ];
     const t0 = Date.now();
