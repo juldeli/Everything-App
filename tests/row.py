@@ -32,8 +32,17 @@ SEE = r"""() => {
   let words = 0; const all = []; const w = document.createTreeWalker(document.body, 4); while (w.nextNode()) if (w.currentNode.nodeValue.trim() && !/SCRIPT|STYLE/.test(w.currentNode.parentElement.tagName) && seen(w.currentNode.parentElement)) { words++; all.push(w.currentNode.nodeValue.trim()); }
   const narrow = [...document.querySelectorAll('.ui-screen:not([hidden]) *')].filter((e) => !e.children.length && e.innerText && e.innerText.trim().length > 4 && seen(e) && e.offsetWidth < 14).map(say);
   if (narrow.length) out.push('words squeezed into a column: ' + narrow[0]);
+  // Drawn up under a bar that is not there: the first words of a screen are cut by the top edge (Split, 26 December 2026).
+  const cut = scrollY || [...document.querySelectorAll('*')].some((e) => e.scrollTop > 0) ? null : [...document.querySelectorAll('.ui-screen:not([hidden]) *')].find((e) => !e.children.length && e.textContent.trim() && seen(e) && e.getBoundingClientRect().top < -2);
+  if (cut) out.push('words cut off at the top: ' + say(cut));
+  // A white bar with nothing on it (Flashcards), a needle with no ruler (Weight).
+  for (const e of document.querySelectorAll('.ui-screen:not([hidden]) :is(div,label,section)')) if (e.children.length && seen(e) && !e.innerText.trim() && [...e.children].every((c) => !c.offsetWidth || !c.offsetHeight) && e.offsetHeight > 16 && e.offsetWidth > 60 && !/^(rgba\(.*, 0\)|transparent)$/.test(getComputedStyle(e).backgroundColor)) { out.push('a box with nothing in it: ' + String(e.className).slice(0, 40)); break; }
   return { out: out.slice(0, 6), words, title: all.slice(0, 40).join('|') };
 }"""
+
+
+# Where an empty picture stands, for whoever reads the fault without the engine at hand.
+WHERE = "() => JSON.stringify([...document.querySelectorAll('*')].filter((e) => e.scrollTop > 0 || e.hasAttribute('data-aqend')).map((e) => [e.className, e.scrollTop, e.scrollHeight, e.clientHeight, getComputedStyle(e).paddingBottom]))"
 
 
 def part_pages(b):
@@ -63,7 +72,7 @@ def part_pages(b):
                 p.wait_for_timeout(200); got = p.evaluate(SEE)  # timing: why — looked at again, two seconds at the most
             if OPT.get('pictures'): pathlib.Path(OPT['pictures']).mkdir(parents=True, exist_ok=True); p.screenshot(path=f"{OPT['pictures']}/{id}-{k}.png")
             for x in got['out']: fault('pages', f'{id}, picture {k + 1}: {x}')
-            if got['words'] < 5: fault('pages', f"{id}, picture {k + 1}: next to nothing on it ({got['words']} words)")
+            if got['words'] < 5: fault('pages', f"{id}, picture {k + 1}: next to nothing on it ({got['words']} words), at {p.evaluate(WHERE)}")
             if got['title'] in said: fault('pages', f'{id}, picture {k + 1}: the same as one before it')
             said.append(got['title'])
             n += 1

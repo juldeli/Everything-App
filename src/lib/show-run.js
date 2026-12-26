@@ -46,6 +46,11 @@
     all('svg', here).forEach(function (e) { var u = e.querySelector('use'); if (u && ARROW.test(u.getAttribute('href') || '')) x(e); });
     // One of a set goes the way of the others: a day in a week with nothing on it is still a day.
     all('[data-aqx]', here).filter(function (e) { return e.matches(PRESS) && typeof e.className === 'string' && e.className && [].some.call(e.parentNode.children, function (o) { return o !== e && typeof o.className === 'string' && o.className.split(' ')[0] === e.className.split(' ')[0] && !o.hasAttribute('data-aqx') && o.innerText.trim() && !o.matches('.ui-btn'); }); }).forEach(function (e) { if (e.textContent.trim()) e.removeAttribute('data-aqx'); });
+    // A month between two arrows stays in the middle once the arrows are gone.
+    all('.ui-iconbtn,.ui-navbtn,.ui-roundbtn', here).forEach(function (e) {
+      var p = e.parentElement, left = [].filter.call(p.children, function (o) { return !o.matches(OUT); });
+      if (left.length === 1 && getComputedStyle(p).display === 'flex' && getComputedStyle(left[0]).textAlign === 'center') p.style.justifyContent = 'center';
+    });
     var small = [];
     // A few small ones side by side are a choice (£5, £10, £20); seven are the days of a week.
     all(PRESS, here).filter(shown).forEach(function (e) {
@@ -53,6 +58,11 @@
       if (set.length > 1 && set.length < 7 && box(e).height <= 60 && !/\n/.test(e.innerText.trim()) && box(e).width < innerWidth * 0.55 && e.innerText.trim().length < 16) small.push(e);
     });
     small.forEach(x);
+    // A strip of numbers alone that runs off the side (the weeks of a pregnancy) is a way to somewhere, not something the app says.
+    all('div,nav', here).filter(shown).forEach(function (e) {
+      var k = [].filter.call(e.children, function (o) { return o.matches(PRESS) && /^\d{1,3}$/.test(o.textContent.trim()); });
+      if (k.length > 7 && k.length === e.children.length && box(k[k.length - 1]).right > innerWidth + 40) x(e);
+    });
     // A bar that stands over the foot of the screen.
     all('div,nav,footer,button,section', here).forEach(function (e) {
       var st = getComputedStyle(e), b = box(e);
@@ -68,11 +78,18 @@
       else if (!e.children.length && /\b(tap|swipe|drag|press and hold|hold down)\b/i.test(t)) x(e);
     });
     // What held nothing else goes with them, or a gap would stand there.
-    for (var i = 0; i < 4; i++) all('div,span,header,section,p,ul,li,h2,h3', here).filter(function (e) { return e.children.length && !e.hasAttribute('data-aqx') && e.querySelector('[data-aqx]') && !e.innerText.trim() && !all('svg,img,canvas', e).some(shown); }).forEach(x);
+    var empty = function () {
+      for (var i = 0; i < 4; i++) all('div,span,label,header,section,p,ul,li,h2,h3', here).filter(function (e) { return e.children.length && !e.hasAttribute('data-aqx') && e.querySelector('[data-aqx],' + OUT) && !e.innerText.trim() && !all('svg,img,canvas', e).some(shown); }).forEach(x);
+    };
+    empty();
     // A heading with nothing left under it: the next one of its size follows at once.
     ['h2', 'h3'].forEach(function (t) {
       all(t, here).filter(shown).forEach(function (e, i, l) { var n = l[i + 1]; if (n && Math.abs(box(n).left - box(e).left) < 3 && box(n).top - box(e).bottom >= 0 && box(n).top - box(e).bottom < 44) x(e); });
     });
+    empty();
+    // A top that was drawn up under the bar, now that the bar has gone.
+    var head = all('*', here).filter(function (e) { return !e.children.length && e.textContent.trim() && shown(e) && box(e).left >= 0 && box(e).left < innerWidth; }).reduce(function (a, e) { return Math.min(a, box(e).top); }, 99);
+    if (head < 8) { var up = scroller(); if (!up.scrollTop) up.style.paddingTop = (parseFloat(getComputedStyle(up).paddingTop) || 0) + 24 - head + 'px'; }
   };
 
   /* ---------- which screen it is a picture of ---------- */
@@ -95,7 +112,7 @@
     if (l[N]) { var id = l[N].getAttribute('data-tab'); if (!l[N].classList.contains('on')) l[N].click(); where = id; }
     var s = scroller();
     s.scrollTop = 0;
-    if (l.length < 2 && N) { var y = stops()[N] || 0; if (y) { s.style.paddingBottom = innerHeight + 'px'; s.scrollTop = y; } }
+    if (l.length < 2 && N) { var y = stops()[N] || 0; if (y) { s.setAttribute('data-aqend', ''); s.scrollTop = y; } }
   };
   // An app of one screen: the next picture is further down it, from the top of a part, and there is one only while there is something new on it.
   var stops = function () {
@@ -109,10 +126,12 @@
     };
     look(s === document.scrollingElement ? all('.ui-screen').filter(shown).pop() || document.body : s);
     kids.forEach(function (e) { var f = e; while (f.firstElementChild && clear(getComputedStyle(f).backgroundColor) && all(':scope > *', f).filter(shown)[0]) f = all(':scope > *', f).filter(shown)[0]; var y = Math.round(box(f).top - top + y0 - 18), last = out[out.length - 1]; if (y > last + room * 0.62 && end - y > room * 0.5 && out.length < 3) out.push(y); });
-    return out;
+    // Only where there is something to read: on the iPhone's engine one of baby's stood past the end of its page.
+    var said = all('*', s).filter(function (e) { return !e.children.length && e.textContent.trim() && shown(e); }).map(function (e) { return box(e).top - top + y0; });
+    return out.filter(function (y) { return !y || said.filter(function (t) { return t > y && t < y + room - 20; }).length >= 5; });
   };
   var hide = document.createElement('style'), type = document.createElement('style'), css = document.createElement('style');
-  css.textContent = OUT + ',[data-aqx=""]{display:none!important}[data-aqx=keep]{visibility:hidden!important}*{caret-color:transparent!important;-webkit-tap-highlight-color:transparent!important}html,body,.ui-scroll{overflow:hidden!important;scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}.has-tabbar{padding-bottom:0!important}';
+  css.textContent = OUT + ',[data-aqx=""]{display:none!important}[data-aqx=keep]{visibility:hidden!important}[data-aqend]{padding-bottom:100vh!important}*{caret-color:transparent!important;-webkit-tap-highlight-color:transparent!important}html,body,.ui-scroll{overflow:hidden!important;scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}.has-tabbar{padding-bottom:0!important}';
   /** What it wears: its look, its letters, its name and which parts are in. */
   var wear = function (d) {
     var say = function () { return ['data-seed', 'data-pin', 'data-pin-dark', 'data-mood', 'data-corners'].map(function (k) { return root.getAttribute(k); }).join(); }, was = say();
