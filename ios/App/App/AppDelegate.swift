@@ -17,6 +17,17 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         return configuration
     }
 
+    /// Woken because the app somebody left to be made is ready (Bell, in Feel.swift).
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        guard identifier == Bell.name else { return completionHandler() }
+        Bell.shared.asleep = completionHandler
+        Bell.shared.wake()
+    }
+
     func application(
         _ application: UIApplication,
         supportedInterfaceOrientationsFor window: UIWindow?

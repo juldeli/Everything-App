@@ -84,7 +84,7 @@ import { type BallAt, Keepy } from '../ui/keepy';
 import { useWhole } from '../ui/whole';
 import { go } from '../lib/router';
 import { keepAwake } from '../lib/awake';
-import { ClockInk, haptic } from '../lib/native';
+import { askToTell, ClockInk, haptic, hushBell, mayTell, ringWhenReady } from '../lib/native';
 import { feels } from '../lib/feel';
 import { sfx } from '../lib/sound';
 import { getTools, saveTool } from '../lib/tools';
@@ -613,6 +613,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const [accent, setAccent] = useState<string | null | undefined>(from ? from.accent : undefined);
   const [named, setNamed] = useState<string | undefined>(from ? from.named : undefined);
   const [secs, setSecs] = useState(0);
+  const [tell, setTell] = useState<'yes' | 'ask' | 'no'>('no'); // whether the phone may say when it is ready (iPhone app)
+  useEffect(() => void (NATIVE && mayTell().then(setTell)), []);
   const [lost, setLost] = useState(''); // why the server could not be used, when the shelf is offered beside it
   const agreed = useRef(0); // when they had said yes to the AI: a slow answer is counted from then
   const stop = useRef(new AbortController());
@@ -811,12 +813,14 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const id = handOn(asked, wholeOf, c.state === 'idle' && (open.length || at < firstBuild) ? 60 : 0);
     if (!id) return;
     gaveOn.current = asked.length > 1 ? { id, ans: filled, at: Math.max(at, firstBuild) } : { id, ans, at };
+    if (asked.length > 1) ringWhenReady(id, named || brief.name || 'Your app');
     holdNow();
   };
   const back = () => {
     const was = gaveOn.current;
     if (!was || backing.current || ended.current) return;
     backing.current = true;
+    hushBell();
     void takeBack(was.id, stop.current.signal).then((begun) => {
       backing.current = false;
       if (ended.current) return;
@@ -2065,8 +2069,18 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         {(DESIGN !== 'plan' || waited.current.game) && <Keepy ink={appInk || '#1d1d1f'} acc={appAcc || '#ff5a3c'} ball={REVEAL ? ballAt : undefined} />}
       </div>
     );
-    foot =
-      at > floor ? (
+    const tells = NATIVE && !d.model && DESIGN !== 'plan' && tell !== 'no' && at <= floor;
+    foot = tells ? (
+      tell === 'ask' ? (
+        <div className="jn-foot">
+          <Slab size="lg" onClick={() => (track('app_journey', { step: 'tell' }), void askToTell().then(setTell))}>
+            Tell me when it’s ready
+          </Slab>
+        </div>
+      ) : (
+        <p className="jn-tell small muted">You can leave. We’ll tell you when it’s ready.</p>
+      )
+    ) : at > floor ? (
         <div className="jn-foot">
           <Slab size="lg" sound="back" onClick={() => setAt(qs.length)}>
             Change my last answers

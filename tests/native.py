@@ -53,8 +53,8 @@ PHONE = r"""(() => {
     'Filesystem.readFile': async (o) => { window.__together = Math.max(window.__together, ++reading); await wait(4); reading--; const n = o.path.split('/').pop(), a = all(); if (!(n in a)) throw new Error('no file'); return { data: a[n] }; },
     'Filesystem.writeFile': (o) => { const a = all(); a[o.path.split('/').pop()] = o.data; put(a); return { uri: o.path }; },
     'Filesystem.deleteFile': (o) => { const a = all(); delete a[o.path.split('/').pop()]; put(a); return {}; },
-    'LocalNotifications.checkPermissions': () => ({ display: window.__may === false ? 'denied' : 'granted' }),
-    'LocalNotifications.requestPermissions': () => ({ display: window.__may === false ? 'denied' : 'granted' }),
+    'LocalNotifications.checkPermissions': () => ({ display: window.__may === false ? 'denied' : localStorage.getItem('__unasked') ? 'prompt' : 'granted' }), // (__unasked: a phone that has never been asked)
+    'LocalNotifications.requestPermissions': () => (localStorage.removeItem('__unasked'), { display: window.__may === false ? 'denied' : 'granted' }),
     'LocalNotifications.getPending': () => ({ notifications: [] }),
     'EverythingAllows.camera': () => ({ off: window.__may === false }),
   };
@@ -62,7 +62,7 @@ PHONE = r"""(() => {
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
     PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
-      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover')],
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover'), P('EverythingBell', 'ring hush')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
       calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);

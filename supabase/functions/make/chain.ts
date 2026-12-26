@@ -8,6 +8,7 @@
 //                     the step before. `wait`: seconds until the first NEW step may begin (a question was left open, so they get a minute).
 //   { kind: 'back', id, device }   somebody is looking again. Answers { ok, started }: true when the last step has begun, so the
 //                     answers are settled; false when nothing had, and then nothing will: the phone goes on by itself.
+//   { kind: 'bell', id, device }   for an iPhone that wants to say "it's ready": a line that is quiet until it is (below).
 //   { kind: 'mind' }  the minder, from the database once a minute while there is something to do (20261226_1_chains.sql). It starts what is
 //                     due and what has stopped, and it can start nothing else, so it needs no key.
 //
@@ -130,6 +131,38 @@ const clean = (v: unknown): Link[] | null => {
   const good = all.every((x) => x && typeof x === 'object' && NAME.test(String(x.job)) && x.body && typeof x.body === 'object' && MAY.includes(String(x.body.kind)));
   return good && new Set(all.map((x) => x.job)).size === all.length ? all.map((x) => ({ job: x.job, body: x.body })) : null;
 };
+
+/** Until this long after it was asked a bell keeps its line: a worker lives 400 seconds. */
+const RINGS = 370_000;
+/**
+ * An iPhone lets a download go on while our app sleeps, and wakes it when that is over (Bell, in ios/App/App/Feel.swift). This is one: it says
+ * nothing until the app is written, and then one word: done, off (nothing will come of it), or writing (ask again). A space now and then
+ * keeps the line, which ends after 150 silent seconds. It carries nothing of the app.
+ */
+export function bell(db: Db, id: string, device: string): ReadableStream<Uint8Array> {
+  const enc = new TextEncoder();
+  let gone = false;
+  return new ReadableStream({
+    async start(c) {
+      const t0 = Date.now();
+      let state = 'writing';
+      let last = t0;
+      while (!gone && Date.now() - t0 < RINGS) {
+        const { data, error } = await db.from('chains').select('state').eq('id', id).eq('device', device).maybeSingle();
+        // Handed over this very second, it may not be there yet.
+        if (!error) state = data ? (data as { state: string }).state : Date.now() - t0 < 10_000 ? 'writing' : 'off';
+        if (state === 'done' || state === 'off') break;
+        state = 'writing';
+        await new Promise((ok) => setTimeout(ok, 3000));
+        if (!gone && Date.now() - last > 20_000) (last = Date.now()), c.enqueue(enc.encode(' '));
+      }
+      if (gone) return;
+      c.enqueue(enc.encode(JSON.stringify({ ok: true, state })));
+      c.close();
+    },
+    cancel: () => void (gone = true),
+  });
+}
 
 /** The three questions above. Null when it is none of them. */
 export async function chain(db: Db, b: Json, device: string, fn: string, stay: (p: Promise<unknown>) => void): Promise<{ body: Json; status?: number } | null> {

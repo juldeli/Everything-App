@@ -505,6 +505,36 @@ def t_theirs(b, e):
     return w
 
 
+def t_tell(b, e):
+    """In the iPhone app: asked once, by a tap, whether to say when it is ready. Left, the phone is given a bell for that very app; back, it is quiet."""
+    fresh(takes=1200)
+    w = Phone(b, e, ios=True)
+    w.page.evaluate("localStorage.setItem('__unasked', '1')")
+    w.start()
+    w.drive('opt')
+    w.wait(1500)  # timing: why: the drawing ends before the code is made slow
+    server({'takes': 9000})
+    w.drive('wait')
+    w.shot('tell-1')
+    ok(not w.page.evaluate("__calls.some((c) => c[0] === 'LocalNotifications.requestPermissions')"), 'the phone was asked without a tap')
+    w.page.click('text=Tell me when it’s ready')
+    w.page.wait_for_selector('text=We’ll tell you when it’s ready')
+    w.shot('tell-2')
+    w.page.evaluate('__put(true)')
+    calls = lambda k: w.page.evaluate("(k) => __calls.filter((c) => c[0] === 'EverythingBell.' + k).map((c) => c[1])", k)
+    ok(until(lambda: calls('ring'), 4000), 'the phone was given no bell')
+    ring = calls('ring')[0]
+    ok(ring['title'] == 'Tally is ready' and json.loads(ring['body'])['kind'] == 'bell' and 'Tally' not in ring['body'], f'the bell: {ring}')
+    rung = json.loads(urllib.request.urlopen(urllib.request.Request(ring['url'].replace('https://wzlxbzkpatcvcgdozpmt.supabase.co', OURS), data=ring['body'].encode()), timeout=40).read())
+    ok(rung == {'ok': True, 'state': 'done'} and any(x[:2] == ['code', 'done'] for x in server()['builds']), f'it rang before the app was written: {rung} {server()["builds"]}')
+    w.page.evaluate('__put(false)')
+    ok(until(lambda: calls('hush'), 4000), 'it still rings although they are back')
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+    w.clean('after a bell')
+    return w
+
+
 # ---------- a real Stop, an older server, and a change to an app ----------
 
 def t_stop(b, e):
