@@ -709,7 +709,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ name: '', idx: null, units: 'yd', putts: true, fw: true, sand: true, pen: true, ap: true, fp: false, fmt: 'stroke', per: 10, vs: null }, S.set || {});
+  S.set = Object.assign({ name: '', idx: null, units: UI.units.local('m', 'yd', 'yd'), putts: true, fw: true, sand: true, pen: true, ap: true, fp: false, fmt: 'stroke', per: 10, vs: null }, S.set || {});
   S.courses = Array.isArray(S.courses) ? S.courses : [];
   S.rounds = Array.isArray(S.rounds) ? S.rounds : [];
   S.shots = Array.isArray(S.shots) ? S.shots : [];

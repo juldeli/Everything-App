@@ -392,7 +392,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 <div class="ui-sheet" id="sh-cups" hidden role="dialog" aria-label="Your cups">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="cp-cancel">Cancel</button><h2>Your cups</h2><button class="ui-navbtn strong" type="button" id="cp-save">Save</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><p class="ui-footnote" style="margin:0 0 12px">The sizes you drink most, in ml. One tap on Today adds one.</p><div id="cp-list"></div><div style="height:18px"></div></div></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><p class="ui-footnote" style="margin:0 0 12px">The sizes you drink most. One tap on Today adds one.</p><div id="cp-list"></div><div style="height:18px"></div></div></div>
 </div>
 
 <script type="application/json" id="ui-sources">
@@ -450,7 +450,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.goal = S.goal || 2000; S.unit = S.unit || UI.units.local('ml', 'oz', 'ml'); S.drinks = Array.isArray(S.drinks) ? S.drinks : []; S.cups = Array.isArray(S.cups) && S.cups.length === 4 ? S.cups : [150, 250, 330, 500];
+  S.unit = S.unit || UI.units.local('ml', 'oz', 'ml'); S.goal = S.goal || (S.unit === 'oz' ? 1893 : 2000); S.drinks = Array.isArray(S.drinks) ? S.drinks : []; S.cups = Array.isArray(S.cups) && S.cups.length === 4 ? S.cups : S.unit === 'oz' ? [177, 237, 355, 473] : [150, 250, 330, 500];
   S.boost = S.boost && typeof S.boost === 'object' ? S.boost : {}; S.ch = S.ch && typeof S.ch === 'object' ? S.ch : {}; S.won = Array.isArray(S.won) ? S.won : [];
   S.caff = typeof S.caff === 'number' ? S.caff : 400; S.prof = S.prof && typeof S.prof === 'object' ? S.prof : {};
   var IDX = null;
@@ -477,7 +477,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   function drinksOn(k) { return idx()[k] || []; }
   function dayTotal(k) { return drinksOn(k).reduce(function (s, d) { return s + d.ml; }, 0); }
   // today's goal rises on a hot day or after exercise (500 ml is our own round number: settings says so)
-  function goalFor(k) { var b = S.boost[k] || {}; return S.goal + (b.hot ? 500 : 0) + (b.ex ? 500 : 0); }
+  var MORE = function () { return S.unit === 'oz' ? 473 : 500; };
+  function goalFor(k) { var b = S.boost[k] || {}; return S.goal + (b.hot ? MORE() : 0) + (b.ex ? MORE() : 0); }
   function caffeineOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).caf * d.ml / 100; }, 0)); }
   function sugarOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).sug * d.ml / 100; }, 0)); }
   // days in a row with a drink logged; the kit gives one missed day a week a freeze (22 December 2026)
@@ -508,7 +509,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 var big = amtN(tot || goal);
     $('#num').innerHTML = !tot ? '<span>Today\'s goal</span><b>' + big + '</b><span>' + unitL() + ', tap a glass to start</span>' : '<b>' + big + '</b><span>' + unitL() + ', ' + (left > 0 ? amtN(left) + ' to go' : 'goal reached') + '</span>';
     if (big.length > 5) $('#num b').classList.add('long');
-    $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(500) + '</small></button>'; }).join('');
+    $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(MORE()) + '</small></button>'; }).join('');
     $$('#boost [data-b]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-b'), cur = Object.assign({}, S.boost[k] || {}); if (cur[id]) delete cur[id]; else cur[id] = 1; if (Object.keys(cur).length) S.boost[k] = cur; else delete S.boost[k]; save(); renderHome(); UI.toast('Today\'s goal: ' + amt(goalFor(k))); }; });
     paintGlass();
     $('#cups').innerHTML = S.cups.map(function (ml, i) { return '<button class="wa-cup c' + i + '" type="button" data-cup="' + i + '">' + shape(['mug', 'glass', 'bottle', 'big'][i]) + '<b>' + amtN(ml) + '</b><small>' + unitL() + '</small></button>'; }).join('');
@@ -728,7 +729,7 @@ var big = amtN(tot || goal);
   $('#s-goal').onclick = function () { GL = S.goal; paintGoal(); UI.sheet('sh-goal'); };
   function paintGoal() {
     $('#gl-amt').innerHTML = amtN(GL) + '<small>' + unitL() + '</small>';
-    $('#gl-pre').innerHTML = [1500, 2000, 2500, 3000].map(function (v) { return '<button class="ui-chip' + (GL === v ? ' on' : '') + '" type="button" data-g="' + v + '">' + amt(v) + '</button>'; }).join('');
+    $('#gl-pre').innerHTML = (S.unit === 'oz' ? [1420, 1893, 2366, 2839] : [1500, 2000, 2500, 3000]).map(function (v) { return '<button class="ui-chip' + (GL === v ? ' on' : '') + '" type="button" data-g="' + v + '">' + amt(v) + '</button>'; }).join('');
     $$('#gl-pre [data-g]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-g'); paintGoal(); }; });
     $('#gl-adv').innerHTML = ADVISED.map(function (x) { return '<button class="ui-chip' + (GL === x[1] ? ' on' : '') + '" type="button" data-adv="' + x[1] + '">' + x[0] + ', ' + amt(x[1]) + '</button>'; }).join('');
     $$('#gl-adv [data-adv]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-adv'); paintGoal(); }; });
@@ -744,13 +745,13 @@ var big = amtN(tot || goal);
   $('#gl-cancel').onclick = function () { UI.close('sh-goal'); };
   $('#gl-save').onclick = function () { S.goal = GL; save(); UI.close('sh-goal'); renderSet(); renderHome(); UI.toast('Goal: ' + amt(GL)); };
   $('#s-cups').onclick = function () {
-    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ml</span><input enterkeyhint="done" class="ui-input" type="number" inputmode="numeric" min="25" max="2000" data-cp="' + i + '" value="' + Math.round(ml) + '">'; }).join('');
+    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ' + unitL() + '</span><input enterkeyhint="done" class="ui-input" type="number" inputmode="decimal" min="1" max="2000" data-cp="' + i + '" value="' + (S.unit === 'oz' ? Math.round(ml / OZ * 10) / 10 : Math.round(ml)) + '">'; }).join('');
     UI.sheet('sh-cups');
   };
   $('#cp-cancel').onclick = function () { UI.close('sh-cups'); };
   $('#cp-save').onclick = function () {
-    var vals = $$('#cp-list [data-cp]').map(function (i) { return parseInt(i.value, 10); }), bad = vals.findIndex(function (v) { return !(v >= 25 && v <= 2000); });
-    if (bad >= 0) { UI.need($$('#cp-list [data-cp]')[bad], 'Each cup is 25 to 2,000 ml'); return; }
+    var vals = $$('#cp-list [data-cp]').map(function (i) { return Math.round(parseFloat(i.value) * (S.unit === 'oz' ? OZ : 1)); }), bad = vals.findIndex(function (v) { return !(v >= 25 && v <= 2000); });
+    if (bad >= 0) { UI.need($$('#cp-list [data-cp]')[bad], 'Each cup is ' + amt(25) + ' to ' + amt(2000)); return; }
     S.cups = vals.sort(function (a, b) { return a - b; }); save(); UI.close('sh-cups'); renderSet(); renderHome(); UI.toast('Cups saved');
   };
   $('#s-copy').onclick = function () {

@@ -347,11 +347,11 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-choice small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); margin-top: 1px; }
 .cl-choice .tag { margin-left: auto; flex: none; }
 .cl-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cl-fields label, .cl-field1 { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--bg); font: 600 12px/16px var(--ui-font); color: var(--ink2); }
-:root[data-dark] .cl-fields label, :root[data-dark] .cl-field1 { background: var(--fill); }
+.cl-fields label, .cl-field1 { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--fill); font: 600 12px/16px var(--ui-font); color: var(--ink2); }
 .cl-fields input, .cl-field1 input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: 700 20px/26px var(--ui-font); color: var(--ink); font-variant-numeric: tabular-nums; padding: 0; }
 .cl-fields .two { display: flex; align-items: baseline; gap: 4px; }
-.cl-fields .two input { width: 3ch; flex: 1; }
+.cl-fields .two input { width: 2.9ch; flex: none; }
+.cl-fields .two input:only-of-type { width: 5ch; }
 .cl-fields .two em { font-style: normal; font-weight: 600; color: var(--ink3); font-size: 14px; }
 .cl-full { grid-column: 1 / -1; }
 .cl-result { text-align: center; padding: 10px 0 0; }

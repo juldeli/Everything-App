@@ -494,7 +494,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   S.logs = S.logs && typeof S.logs === 'object' ? S.logs : {};
   // Guessed days of the egg are off until somebody switches them on in Settings (22 December 2026). Whoever had them keeps them: what is
   // saved says so, and a save from before that was kept had them on.
-  S.set = Object.assign({ cycle: 28, len: 5, luteal: 14, temp: 'c', fert: !fresh, bbt: false }, S.set || {});
+  S.set = Object.assign({ cycle: 28, len: 5, luteal: 14, temp: UI.units.local('c', 'f', 'c'), fert: !fresh, bbt: false }, S.set || {});
   S.set.track = Object.assign({ sym: true, mood: true, dis: true, energy: true, sleep: true, skin: false, crave: false, gut: false, tests: false, pill: false }, S.set.track || {});
   // The App Store version guesses none of them (row R13 of the server's rules.ts, 22 December 2026): there the part is off for good (DEAD in
   // src/lib/features.ts), and what stands between two marks like these is not in the iPhone app at all (vite.config.ts).

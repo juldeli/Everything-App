@@ -1097,6 +1097,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
   // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
   var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
+  function sos(t) {
+    if (!window.host || host.sos !== '911') return t;
+    return String(t).replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
+      .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '');
+  }
   var units = {
     // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
     way: function () { return WAY; },
@@ -2537,7 +2543,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { units: units, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -3340,7 +3346,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#lg-body').innerHTML = h; $('#lg-when').value = local(e ? e.t : Date.now()); $('#lg-del-w').hidden = !e; $('#lg-warn').innerHTML = '';
     LG.react = v.react || ''; LG.al = (v.al || []).slice(); LG.rx = v.rx || '';
     $$('#lg-al [data-al]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-al'), i = LG.al.indexOf(a); if (i >= 0) LG.al.splice(i, 1); else LG.al.push(a); var on = i < 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; });
-    var rxw = function () { var w = $('#lg-rxw'); if (w) w.innerHTML = LG.rx === 'help' ? '<div class="bb-warn"><b>If their lips, tongue or throat swell, or they struggle to breathe, call 999 now.</b> For anything else, call your GP or NHS 111.</div>' : LG.rx === 'mild' ? '<div class="bb-warn" style="background:var(--fill)">Stop giving that food, and talk to your GP before trying it again.</div>' : ''; };
+    var rxw = function () { var w = $('#lg-rxw'); if (w) w.innerHTML = LG.rx === 'help' ? UI.sos('<div class="bb-warn"><b>If their lips, tongue or throat swell, or they struggle to breathe, call 999 now.</b> For anything else, call your GP or NHS 111.</div>') : LG.rx === 'mild' ? '<div class="bb-warn" style="background:var(--fill)">Stop giving that food, and talk to your GP before trying it again.</div>' : ''; };
     $$('#lg-rx [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.rx); b.onclick = function () { LG.rx = b.getAttribute('data-v'); $$('#lg-rx [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); rxw(); }; });
     rxw();
     $$('#lg-react [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === LG.react); b.onclick = function () { LG.react = b.getAttribute('data-v'); $$('#lg-react [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
@@ -3361,7 +3367,9 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     if (c > 0 && c < 36) return ['Under 36 °C', 'The NHS says this can be a sign of serious illness in babies and young children. Check twice more within 10 minutes. If it is still that low, call 999 or go to A&E.'];
     return null;
   }
-  function tempWarn() { var s = tempSay(readC()); $('#lg-warn').innerHTML = s ? '<div class="bb-warn"><b>' + s[0] + '.</b> ' + s[1] + '</div>' : ''; }
+  function tempWarn() { var s = tempSay(readC()); $('#lg-warn').innerHTML = s ? UI.sos(heatIn('<div class="bb-warn"><b>' + s[0] + '.</b> ' + s[1] + '</div>')) : ''; }
+  // the NHS's own numbers, in Fahrenheit for somebody whose thermometer reads that
+  function heatIn(t) { return S.set.tf ? t.replace(/(\d+) °C/g, function (m, n) { return (n * 9 / 5 + 32).toFixed(1).replace('.0', '') + ' °F'; }) : t; }
   $('#lg-cancel').onclick = function () { UI.close('sh-log'); };
   $('#lg-del').onclick = function () { var id = LG.e.id; UI.close('sh-log'); removeEv(id); };
   $('#lg-save').onclick = function () {
@@ -3375,8 +3383,8 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     Object.keys(d).forEach(function (x) { e[x] = d[x]; }); e.t = when;
     save(); UI.close('sh-log'); renderHome(); if (UI.top() === 'ins') renderIns(); if (UI.top() === 'grow') renderGrow();
     UI.toast(KIND[k].name + (LG.e ? ' updated' : ' saved'));
-    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(ts[0] + '. The NHS says to get medical help straight away.', { ms: 9000 }); }, 600);
-    if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast('Swelling or trouble breathing: call 999 now', { ms: 9000 }); }, 600);
+    var ts = k === 'temp' ? tempSay(d.c) : null; if (ts && (d.c < 36 || (d.c >= 38 && weeksOld() < 13) || (d.c >= 39 && weeksOld() < 26))) setTimeout(function () { UI.toast(heatIn(ts[0]) + '. The NHS says to get medical help straight away.', { ms: 9000 }); }, 600);
+    if (k === 'solid' && d.rx === 'help') setTimeout(function () { UI.toast(UI.sos('Swelling or trouble breathing: call 999 now'), { ms: 9000 }); }, 600);
   };
 
   function openMore() {
@@ -3470,7 +3478,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#np-cols').innerHTML = Object.keys(COL).map(function (k) { var on = NPC === k; return '<button type="button" data-c="' + k + '" style="--c:' + COL[k][1] + '"' + (k === 'pale' || k === 'yellow' ? ' class="light"' : '') + ' aria-pressed="' + on + '" aria-label="' + COL[k][0] + '">' + icon('check') + '</button>'; }).join('');
     var n = $('#np-note'), c = COL[NPC];
     if (!c) n.innerHTML = '';
-    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(w) + '</span>' : esc(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : '')); }
+    else { var w = c[3](); n.innerHTML = w ? '<span class="bb-warn" style="display:block;margin:0"><b>' + esc(c[0]) + ':</b> ' + esc(UI.sos(w)) + '</span>' : esc(c[2] || (NPC === 'black' ? 'A baby’s first poo is sticky and greenish-black, says the NHS.' : '')); }
     $$('#np-cols [data-c]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-c'); NPC = NPC === k ? '' : k; paintCols(); }; });
   }
 

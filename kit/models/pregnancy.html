@@ -664,7 +664,7 @@ a.pg-row { text-decoration: none; }
     { w: 41, t: 'Membrane sweep and induction', d: 'If labour hasn’t started by 41 weeks, you’ll be offered induction, and a membrane sweep first. It’s your choice.', ic: 'heart', c: '#d9587a' }
   ];
   // when to call, as the NHS has it on its pages about each of these (Sources)
-  var CALL = '<b>Call your midwife or maternity unit straight away if</b>you’re bleeding, your waters break, your baby is moving less than usual, you have a very bad headache, trouble with your sight or sudden swelling, tummy pain that is severe or doesn’t go away, or very itchy palms or soles. The NHS says not to wait until the next day. If you can’t reach them, call 111. In an emergency, call 999. Outside the UK, call your local emergency number.';
+  var CALL = UI.sos('<b>Call your midwife or maternity unit straight away if</b>you’re bleeding, your waters break, your baby is moving less than usual, you have a very bad headache, trouble with your sight or sudden swelling, tummy pain that is severe or doesn’t go away, or very itchy palms or soles. The NHS says not to wait until the next day. If you can’t reach them, call 111. In an emergency, call 999. Outside the UK, call your local emergency number.');
 
   /* ---------- our own drawings of fruit and veg ---------- */
   var gid = 0;
@@ -892,7 +892,7 @@ a.pg-row { text-decoration: none; }
     var gaps = []; for (var i = 1; i < hour.length; i++) gaps.push(hour[i].s - hour[i - 1].s);
     var avgGap = gaps.length ? gaps.reduce(function (s, x) { return s + x; }, 0) / gaps.length : 0;
     $('#con-figs').innerHTML = '<div class="pg-fig"><b>' + hour.length + '</b><span>in the last hour</span></div><div class="pg-fig"><b>' + (avgLen ? mmss(avgLen) : '–') + '</b><span>long, on average</span></div><div class="pg-fig"><b>' + (avgGap ? mmss(avgGap) : '–') + '</b><span>apart, on average</span></div>';
-    $('#con-call').innerHTML = '<b>When to call, says the NHS</b>Call your midwife or maternity unit when contractions are regular and come every 5 minutes or more often. Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes. If you can’t reach them, call 111. If you think the baby is coming now, call 999. This timer only counts: go by how you feel. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'; $('#con-call [data-srcs]').onclick = openSources;
+    $('#con-call').innerHTML = UI.sos('<b>When to call, says the NHS</b>Call your midwife or maternity unit when contractions are regular and come every 5 minutes or more often. Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes. If you can’t reach them, call 111. If you think the baby is coming now, call 999. This timer only counts: go by how you feel. <button type="button" data-srcs style="font-weight:600;text-decoration:underline">Sources</button>'); $('#con-call [data-srcs]').onclick = openSources;
   }
   function paintCon() {
     var b = $('#con-btn');
@@ -1056,7 +1056,7 @@ a.pg-row { text-decoration: none; }
     if (has('vomit')) a.push(['', '<b>If you can’t keep food or drink down,</b> the NHS says to tell your midwife or doctor as soon as you can.']);
     if (has('low')) a.push(['calm', '<b>Feeling low?</b> If you’re worried about how you feel, talk to your midwife or GP. There is help.']);
     if (!a.length && sel.length) a.push(['calm', '<b>Noted.</b> If anything worries you, ask your midwife.']);
-    return a.map(function (x) { return '<div class="pg-adv ' + x[0] + '">' + x[1] + '</div>'; }).join('');
+    return a.map(function (x) { return '<div class="pg-adv ' + x[0] + '">' + UI.sos(x[1]) + '</div>'; }).join('');
   }
   // the NHS's two lines for pregnancy, said as theirs, and nothing said about a reading under them: a log can't tell anyone they are fine
   function bpSay(sv, dv) { return sv >= 160 || dv >= 110 ? ['', '<b>The NHS counts 160/110 or more as severe high blood pressure in pregnancy, which needs treatment.</b> Call your maternity unit now, or 111 if you can’t reach them.'] : sv >= 140 || dv >= 90 ? ['', '<b>The NHS counts 140/90 or more as high blood pressure in pregnancy.</b> Tell your midwife or maternity unit today.'] : null; }
@@ -1086,7 +1086,7 @@ a.pg-row { text-decoration: none; }
       if (!(sv >= 60 && sv <= 250)) { UI.need('#bp-s', 'Put in the top number, like 120.'); return; }
       if (!(dv >= 30 && dv <= 160) || dv >= sv) { UI.need('#bp-d', 'Put in the bottom number, like 80.'); return; }
       S.bp.push({ id: uid(), t: Date.now(), s: sv, d: dv }); save(); renderHealth();
-      var w = bpSay(sv, dv); if (w) { $('#bp-adv').innerHTML = '<div class="pg-adv">' + w[1] + '</div>'; UI.toast(sv + '/' + dv + ': call your midwife or maternity unit', { ms: 9000 }); } else UI.toast(sv + '/' + dv + ' saved');
+      var w = bpSay(sv, dv); if (w) { $('#bp-adv').innerHTML = '<div class="pg-adv">' + UI.sos(w[1]) + '</div>'; UI.toast(sv + '/' + dv + ': call your midwife or maternity unit', { ms: 9000 }); } else UI.toast(sv + '/' + dv + ' saved');
     };
     $$('#health-body [data-bp]').forEach(function (w) { UI.swipeRow(w, function () { var i = S.bp.findIndex(function (x) { return x.id === w.getAttribute('data-bp'); }); if (i < 0) return; var r = S.bp.splice(i, 1)[0]; save(); renderHealth(); UI.toast('Reading deleted', { undo: function () { S.bp.splice(i, 0, r); save(); renderHealth(); } }); }); });
   }

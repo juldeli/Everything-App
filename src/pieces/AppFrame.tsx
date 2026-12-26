@@ -38,7 +38,7 @@ import { LeftLine } from './Left';
 import { Sheet, Slab, toast } from '../ui/kit';
 import { cameraOff, coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
 import { askEach } from '../lib/ask';
-import { agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
+import { agreeAtOnce, agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
 import { followAlerts } from '../lib/alerts';
 import { keepAwake } from '../lib/awake';
 import { aiKitOf, gameOf } from '../lib/kit';
@@ -389,7 +389,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       // After a no, only a tap in the app asks again: one that looks things up by itself would bring the question straight back.
       if (saidNo.current && !(tapIn.current > saidNo.current && Date.now() - tapIn.current < 5000)) return Promise.resolve(false);
       const ask = async (): Promise<boolean> => {
-        if (!(await (look ? agreeToLook() : agreeToAi()))) return false;
+        const asked = STORE && !both && Date.now() - tapIn.current < 3000; // in one of our own, and they have just tapped for it
+        if (!(await (look ? agreeToLook() : asked ? agreeAtOnce() : agreeToAi()))) return false;
         // One of our own apps, as we wrote it: that yes covers it ("If an app reads a photo or answers a question, that is sent too"), so it is not
         // asked a second time by name (26 December 2026). Apple asks for a yes for each app only where the app is not part of ours (4.7.3).
         if (STORE && !both) return true;

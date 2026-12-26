@@ -3,7 +3,7 @@
 // The answer arrives as it is written, so the screen can show the app taking shape. What comes back is a web page
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
-import { type Units, moneyHere, unitsHere } from './units';
+import { type Units, callsHere, moneyHere, unitsHere } from './units';
 import { kit3dBase } from './depth';
 import { CODE_WAY, MAKE_URL, NATIVE, PLAN_WAY, STORE } from '../config';
 import { heardWhy } from './ai';
@@ -1054,7 +1054,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   // The answers to the set-up questions are written into the page as data: every < is escaped, so nothing in them can end the script.
   const given = live
     ? // Under 13 an app has nothing to ask with, so it hides the parts that would (22 December 2026): their buttons did nothing. From 13 to 17 it has look-ups and no AI.
-      `<script>${silent() || tooYoung() ? 'delete window.host.ai;delete window.host.food;' : ''}${silent() ? 'delete window.host.web;' : ''}window.host.units='${units || unitsHere()}';window.host.money='${moneyHere()}';window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
+      `<script>${silent() || tooYoung() ? 'delete window.host.ai;delete window.host.food;' : ''}${silent() ? 'delete window.host.web;' : ''}window.host.units='${units || unitsHere()}';window.host.money='${moneyHere()}';window.host.sos='${callsHere()}';window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
     : '';
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
   // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
