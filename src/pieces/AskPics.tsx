@@ -10,7 +10,7 @@
 // What is asked, when, and what an answer does is still Journey.tsx's. This is only how it looks, so nothing in lib/kinds.ts, in the care check on
 // typed words or in what is sent to the AI is any different with it.
 import { AnimatePresence, motion, MotionConfig, useIsPresent } from 'motion/react';
-import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../askpics.css';
 import { DESIGN } from '../config';
 import { leftOut } from '../lib/extras';
@@ -159,10 +159,7 @@ function Called({ children, style }: { children: string; style?: CSSProperties }
 }
 /** A look as its two colours, one over the other. */
 const Discs = ({ look }: { look: Look }) => (
-  <span className="aq-discs" data-laws-skip>
-    <i style={{ background: look.bg }} />
-    <i style={{ background: look.acc }} />
-  </span>
+  <span className="aq-discs" style={{ '--one': look.bg, '--two': look.acc } as CSSProperties} />
 );
 
 /** An answer: a tile in the tray, a row on a page of its own. */
@@ -510,6 +507,24 @@ export default function AskPics(o: Handed): ReactElement {
   );
   // While it rises nothing on it can be pressed: a finger on its way to an answer on the page would land on something else.
   const [rising, setRising] = useState(false);
+  // The page they were reading fades under the phone and the tray, or the screen stood empty for a tenth of a second before they came.
+  const page = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const old = page.current;
+    const all = document.querySelector('.aq');
+    if (!staged || !old || !all) return;
+    const left = document.createElement('div');
+    left.className = 'aq-left is-page';
+    left.inert = true;
+    left.ariaHidden = 'true';
+    left.append(old.cloneNode(true));
+    for (const e of left.querySelectorAll('[class]')) e.setAttribute('class', (e.getAttribute('class') || '').split(' ').filter((c) => !/^(q-|aq-new)/.test(c)).join(' '));
+    all.querySelector('.aq-top')?.before(left);
+    const gone = () => left.remove();
+    left.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(gone, gone);
+    page.current = null;
+    return gone;
+  }, [staged]);
   const rise = still() ? { opacity: 0 } : { y: '100vh' };
   const risen = still() ? { opacity: 1 } : { y: '0vh' };
   return (
@@ -532,7 +547,9 @@ export default function AskPics(o: Handed): ReactElement {
             {question}
           </motion.div>
         ) : (
-          <div className="aq-page-in">{question}</div>
+          <div className="aq-page-in" ref={(e) => void (e && (page.current = e))}>
+            {question}
+          </div>
         )}
       </div>
     </MotionConfig>

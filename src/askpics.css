@@ -35,6 +35,8 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
 /* the tray: always as high, so that the phone never moves */
 .aq-tray { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: var(--tray); display: flex; flex-direction: column; background: var(--paper); border-radius: 24px 24px 0 0; padding-bottom: max(calc(var(--sb) + 4px), 16px); }
 .aq-page-in { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: max(calc(var(--sb) + 4px), 16px); }
+/* the page that was there, on its way out under the phone */
+.aq-left { position: absolute; inset: calc(max(var(--st), 8px) + 52px) 0 0; display: flex; flex-direction: column; pointer-events: none; }
 .aq-leaves { position: relative; flex: 1; min-height: 0; }
 .aq-leaf { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px 16px; }
 .aq-old { pointer-events: none; }
@@ -61,8 +63,8 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
 .is-stage .aq-pick.is-on, .aq-picks.is-tiles .aq-pick.is-on { background: color-mix(in srgb, var(--stage) 40%, var(--paper)); box-shadow: inset 0 0 0 2px var(--aq-ink); }
 .aq-pick.is-more::after { content: ''; position: absolute; right: 12px; bottom: 12px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: .5; }
 .aq-discs { flex: none; display: flex; }
-.aq-discs i { width: 42px; height: 42px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .28); }
-.aq-discs i + i { margin-left: -12px; }
+.aq-discs::before, .aq-discs::after { content: ''; background: var(--one); width: 42px; height: 42px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .28); }
+.aq-discs::after { background: var(--two); margin-left: -12px; }
 .aq-aa { font-size: 36px; line-height: 40px; font-weight: 700; }
 .aq-picks.is-chips { overflow-y: auto; grid-auto-rows: minmax(50px, 64px); }
 .aq-pick .aq-called { display: block; max-width: 100%; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; }
