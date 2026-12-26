@@ -72,8 +72,6 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   background: radial-gradient(120% 80% at 85% 0%, color-mix(in srgb, var(--peach) 55%, transparent) 0%, transparent 60%), linear-gradient(165deg, color-mix(in srgb, var(--accent) 16%, var(--surface)) 0%, color-mix(in srgb, var(--accent) 7%, var(--surface)) 100%); box-shadow: var(--lift); }
 .pg-hero-art { width: 150px; height: 150px; margin: -4px auto 4px; display: block; }
 .pg-hero-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
-@media (prefers-reduced-motion: no-preference) { .pg-hero-art svg { animation: pg-float 5s ease-in-out infinite; } }
-@keyframes pg-float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
 .pg-wk { text-align: center; }
 .pg-wk b { display: block; font: 800 40px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .pg-wk span { display: block; margin-top: 6px; font: 600 17px/22px var(--ui-font); }
@@ -170,8 +168,6 @@ a.pg-row { text-decoration: none; }
 .pg-bigbtn.on { background: radial-gradient(circle at 35% 30%, #ff9a7a, #e0445a); }
 .pg-bigbtn.pop { animation: pg-pop var(--m-bouncy); }
 @keyframes pg-pop { from { transform: scale(.9); } }
-@media (prefers-reduced-motion: no-preference) { .pg-bigbtn.on { animation: pg-breathe 2.4s ease-in-out infinite; } }
-@keyframes pg-breathe { 50% { box-shadow: 0 18px 36px -14px rgba(0, 0, 0, .4), inset 0 -6px 0 rgba(0, 0, 0, .08); } }
 .pg-live { text-align: center; font: 600 15px/20px var(--ui-font); color: var(--ink2); min-height: 20px; }
 .pg-live b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .pg-acts { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
@@ -1012,7 +1008,7 @@ a.pg-row { text-decoration: none; }
   /* questions for the midwife */
   function renderAsk() {
     var list = S.ask.slice().sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
-    $('#ask-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (q) { return '<div class="ui-swipe pg-sw" data-id="' + q.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row' + (q.done ? ' done' : '') + '" type="button" data-q="' + q.id + '"><span class="pg-check' + (q.done ? ' on' : '') + '">' + icon('check') + '</span><span class="m"><b>' + esc(q.text) + '</b></span></button></div>'; }).join('') + '</div>' : '<div class="pg-none">No questions yet.</div>';
+    $('#ask-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (q) { return '<div class="ui-swipe pg-sw" data-id="' + q.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row' + (q.done ? ' done' : '') + '" type="button" data-q="' + q.id + '"><span class="pg-check' + (q.done ? ' on' : '') + '">' + icon('check') + '</span><span class="m"><b>' + esc(q.text) + '</b></span></button></div>'; }).join('') + '</div>' : '<div class="pg-none">No questions yet. Write one down for your next appointment.</div>';
     $$('#ask-list [data-q]').forEach(function (b) { b.onclick = function () { var q = S.ask.filter(function (x) { return x.id === b.getAttribute('data-q'); })[0]; if (q) { q.done = !q.done; save(); renderAsk(); } }; });
     $$('#ask-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.ask.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var q = S.ask.splice(i, 1)[0]; save(); renderAsk(); UI.toast('Question deleted', { undo: function () { S.ask.splice(i, 0, q); save(); renderAsk(); } }); }); });
     // questions people often take to their midwife, one tap to add (the screen never ends on a short list and a blank)
@@ -1029,7 +1025,7 @@ a.pg-row { text-decoration: none; }
   function renderNames() {
     $$('#nm-filter [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === NF); b.onclick = function () { NF = b.getAttribute('data-v'); renderNames(); }; });
     var list = S.names.filter(function (n) { return NF === 'all' || (NF === 'fav' ? n.fav : n.g === NF || n.g === 'either'); }).sort(function (a, b) { return (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name); });
-    $('#nm-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (n) { return '<div class="ui-swipe pg-sw" data-id="' + n.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="m"><b>' + esc(n.name) + '<span class="pg-gtag">' + (n.g === 'girl' ? 'Girl' : n.g === 'boy' ? 'Boy' : 'Either') + '</span></b></span><button class="pg-star' + (n.fav ? ' on' : '') + '" type="button" data-f="' + n.id + '" aria-label="' + (n.fav ? 'Unfavourite ' : 'Favourite ') + esc(n.name) + '">' + icon(n.fav ? 'starfill' : 'star') + '</button></div></div>'; }).join('') + '</div>' : '<div class="pg-none">' + (S.names.length ? 'None here yet.' : 'Names you both like go here. Tap + to add one.') + '</div>';
+    $('#nm-list').innerHTML = list.length ? '<div class="pg-list">' + list.map(function (n) { return '<div class="ui-swipe pg-sw" data-id="' + n.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="m"><b>' + esc(n.name) + '<span class="pg-gtag">' + (n.g === 'girl' ? 'Girl' : n.g === 'boy' ? 'Boy' : 'Either') + '</span></b></span><button class="pg-star' + (n.fav ? ' on' : '') + '" type="button" data-f="' + n.id + '" aria-label="' + (n.fav ? 'Unfavourite ' : 'Favourite ') + esc(n.name) + '">' + icon(n.fav ? 'starfill' : 'star') + '</button></div></div>'; }).join('') + '</div>' : '<div class="pg-none">' + (S.names.length ? 'No names here yet. Tap + to add one.' : 'Names you both like go here. Tap + to add one.') + '</div>';
     $$('#nm-list [data-f]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var n = S.names.filter(function (x) { return x.id === b.getAttribute('data-f'); })[0]; if (n) { n.fav = !n.fav; save(); renderNames(); } }; });
     $$('#nm-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.names.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var n = S.names.splice(i, 1)[0]; save(); renderNames(); UI.toast(n.name + ' deleted', { undo: function () { S.names.push(n); save(); renderNames(); } }); }); });
     // names to try, for the filter chosen, one tap to add

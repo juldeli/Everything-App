@@ -636,7 +636,7 @@ var big = amtN(tot || goal);
     if (anyCaf) { UI.bars($('#h-caf'), { items: cafItems, goal: S.caff || 0, goalLabel: S.caff ? S.caff + ' mg' : '', fmt: function (v) { return Math.round(v) + ' mg'; }, height: 110 }); $('#h-caf-s').textContent = 'About ' + Math.round(cafItems.reduce(function (s, x) { return s + x.v; }, 0) / 7) + ' mg a day'; }
     var mix = {}, tot = 0; all.forEach(function (x) { if (Date.now() - x.t < 30 * DAY) { mix[x.k] = (mix[x.k] || 0) + x.ml; tot += x.ml; } });
     var ks = Object.keys(mix).sort(function (a, b) { return mix[b] - mix[a]; });
-    $('#h-mix').innerHTML = ks.length ? ks.map(function (k) { var T = kind(k); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(mix[k]) + '</small></span><time>' + Math.round(mix[k] / tot * 100) + '%</time></div>'; }).join('') : '<div class="wa-none">Nothing in the last 30 days.</div>';
+    $('#h-mix').innerHTML = ks.length ? ks.map(function (k) { var T = kind(k); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(mix[k]) + '</small></span><time>' + Math.round(mix[k] / tot * 100) + '%</time></div>'; }).join('') : '<div class="wa-none">No drinks in the last 30 days. Add one from Today.</div>';
   }
   $$('#h-seg [data-n]').forEach(function (b) { b.onclick = function () { HV.n = +b.getAttribute('data-n'); $$('#h-seg [data-n]').forEach(function (c) { var on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }); $('#h7-t').textContent = HV.n === 7 ? 'Last 7 days' : 'Last 30 days'; renderHist(); }; });
   function renderCal(days) {

@@ -136,10 +136,6 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
 .cd-wait b { font: 700 16px/21px var(--ui-font); }
 .cd-wait small { display: block; font: 500 14px/19px var(--ui-font); color: rgba(255, 255, 255, .85); margin-top: 8px; }
 .cd-note { margin: 12px var(--side) 0; padding: 16px; border-radius: 20px; background: rgba(255, 255, 255, .16); font: 400 16px/22px var(--ui-font); white-space: pre-wrap; }
-.cd-party { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.cd-party i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: cd-fall 2.6s cubic-bezier(.3, .6, .5, 1) forwards; }
-@keyframes cd-fall { to { transform: translateY(105vh) rotate(540deg); opacity: .8; } }
-@media (prefers-reduced-motion: reduce) { .cd-party { display: none; } }
 
 /* the month */
 .cd-cal { margin: 14px var(--side) 0; border-radius: 22px; background: var(--surface); padding: 12px; box-shadow: 0 0 0 .5px var(--line); }
@@ -362,7 +358,6 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   <section class="ui-screen" id="one" hidden>
     <div class="cd-bg" id="o-bg" hidden></div>
     <div class="ui-scroll" style="position:relative">
-      <div class="cd-party" id="party"></div>
       <div class="cd-in">
         <div class="cd-otop"><button type="button" id="o-back" aria-label="Back"></button><div class="r"><button type="button" id="o-share" aria-label="Copy it to send"></button><button type="button" id="o-pin" aria-label="Pin it to the top"></button><button type="button" id="o-edit">Edit</button></div></div>
         <div class="cd-hero"><div class="big-ic" id="o-ic"></div><h2 id="o-t"></h2><p id="o-d"></p></div>
@@ -656,7 +651,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     if (top) list = list.slice(1);
     // a short list never leaves half the screen empty (15 December): something new to count down to, one tap each
     var few = !q && list.length + (top ? 1 : 0) + upl.length < 4;
-    $('#list').innerHTML = (list.length ? list.map(row).join('') : top ? '' : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'Nothing called that.' : mode === 'past' ? 'Nothing has gone by yet.' : 'Nothing coming up here.') + '</div>') + (few && !upl.length ? moreTiles(list.length + (top ? 1 : 0)) : '');
+    $('#list').innerHTML = (list.length ? list.map(row).join('') : top ? '' : '<div class="cd-empty" style="padding-top:18px">' + (q ? 'No results for “' + esc($('#srch').value.trim()) + '”. Check the spelling or try a new search.' : mode === 'past' ? 'No past countdowns yet. One comes here once its day has gone.' : 'No countdowns here yet. Add one with +.') + '</div>') + (few && !upl.length ? moreTiles(list.length + (top ? 1 : 0)) : '');
     $('#list').hidden = !$('#list').innerHTML;
     $('#ups').innerHTML = upl.length ? '<div class="cd-sec">Counting up<span>' + upl.length + '</span></div><div class="cd-list">' + upl.map(row).join('') + '</div>' + (few ? moreTiles(1) : '') : '';
     wire('#next'); wire('#list'); wire('#ups'); wireMore();
@@ -694,7 +689,6 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     $('#o-ic').innerHTML = thing(it.ic); $('#o-t').textContent = it.n; $('#o-d').textContent = dateLine(it) + (ph && it.phc ? ' · Photo: ' + it.phc : '');
     $('#o-note').hidden = !it.note; $('#o-note').textContent = it.note || '';
     $('#o-pin').classList.toggle('on', !!it.pin); $('#o-pin').setAttribute('aria-pressed', !!it.pin); $('#o-pin').innerHTML = icon(it.pin ? 'starfill' : 'star');
-    $('#party').innerHTML = '';
     UI.push('one'); tick(); clearInterval(tickT); tickT = setInterval(tick, 1000);
     paintDots(); paintMiles(); fitOne();
     if (left(it).now) party();
@@ -750,10 +744,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   }
   $('#o-share').onclick = function () { if (!open) return; var text = shareText(open); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
   $('#o-pin').onclick = function () { if (!open) return; open.pin = !open.pin; save(); $('#o-pin').classList.toggle('on', open.pin); $('#o-pin').setAttribute('aria-pressed', open.pin); $('#o-pin').innerHTML = icon(open.pin ? 'starfill' : 'star'); UI.toast(open.pin ? 'Pinned to the top' : 'Unpinned'); };
-  function party() {
-    var h = ''; for (var i = 0; i < 40; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + ['#fff', '#f5b301', '#ffd1dc', '#9be7ff'][i % 4] + ';animation-delay:' + (Math.random() * .8).toFixed(2) + 's;transform:rotate(' + Math.round(Math.random() * 180) + 'deg)"></i>';
-    $('#party').innerHTML = h;
-  }
+  function party() { if (UI.confetti) UI.confetti(); }
   $('#o-back').onclick = function () { clearInterval(tickT); open = null; UI.pop(); renderAll(); };
   $('#o-edit').onclick = function () { if (open) openEd(open); };
 

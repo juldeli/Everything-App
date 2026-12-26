@@ -1226,7 +1226,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var cards = []; S.sets.forEach(function (s) { s.cards.forEach(function (c) { if (hit(c.t) || hit(c.d)) cards.push([s, c]); }); });
     $('#results').innerHTML = (sets.length ? '<div class="fc-sec" style="margin-top:22px"><div class="fc-sechead"><h2>Sets</h2></div><div class="fc-sets">' + sets.map(function (s) { return '<button class="fc-rcard" type="button" data-set="' + s.id + '"><b>' + esc(s.title) + '</b><span>' + plural(s.cards.length, 'card') + '</span></button>'; }).join('') + '</div></div>' : '') +
       (cards.length ? '<div class="fc-sec" style="margin-top:22px"><div class="fc-sechead"><h2>Cards</h2></div><div class="fc-sets">' + cards.slice(0, 60).map(function (p) { return '<button class="fc-rcard" type="button" data-set="' + p[0].id + '"><b>' + esc(p[1].t) + '</b><span>' + esc(p[1].d) + '</span><em>' + esc(p[0].title) + '</em></button>'; }).join('') + '</div></div>' : '') +
-      (!sets.length && !cards.length ? '<div class="fc-empty"><h3>Nothing found</h3><p>No set or card has “' + esc(sIn.value.trim()) + '” in it.</p></div>' : '');
+      (!sets.length && !cards.length ? '<div class="fc-empty"><h3>No results for “' + esc(sIn.value.trim()) + '”</h3><p>Check the spelling or try a new search.</p></div>' : '');
     $$('#results [data-set]').forEach(function (b) { b.onclick = function () { openSet(b.getAttribute('data-set')); }; });
   };
   $('#search-clr').onclick = function () { sIn.value = ''; sIn.oninput(); sIn.focus(); };
@@ -1267,7 +1267,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (sortBy === 'learning') list = list.filter(function (c) { return stateOf(c) === 'learning'; });
     $('#terms').innerHTML = list.length ? list.map(function (c) {
       return '<div class="fc-term"><div style="min-width:0"><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div><div class="acts"><button class="fc-ibtn' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button>' + (UI.canSay() ? '<button class="fc-ibtn" type="button" data-say="' + c.id + '" aria-label="Read aloud">' + icon('speaker') + '</button>' : '') + '</div></div>';
-    }).join('') : '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : 'Nothing here yet.') + '</p></div>';
+    }).join('') : '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : 'Add a card and it shows here.') + '</p></div>';
     $$('#terms [data-star]').forEach(function (b) { b.onclick = function () { var c = cur.cards.find(function (x) { return x.id === b.getAttribute('data-star'); }); c.star = !c.star; save(); b.classList.toggle('on', c.star); b.innerHTML = icon(c.star ? 'starfill' : 'star'); }; });
     $$('#terms [data-say]').forEach(function (b) { b.onclick = function () { var c = cur.cards.find(function (x) { return x.id === b.getAttribute('data-say'); }); UI.say(c.t, cur.tl); }; });
   }

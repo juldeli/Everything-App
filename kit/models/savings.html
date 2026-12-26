@@ -252,11 +252,6 @@ MODEL: Money Goals, Loot, Piggy Goals, 52 Week Money Saving Challenge, Moneybox,
 .sv-ch b { display: block; font: 700 16px/21px var(--ui-font); }
 .sv-ch small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 .sv-ch > svg.ui-i { width: 18px; height: 18px; color: var(--ink3); flex: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .sv-drop { animation: sv-drop 3.4s cubic-bezier(.45, 0, .7, .4) infinite; }
-  @keyframes sv-drop { 0% { transform: translateY(-16px); opacity: 0; } 18% { opacity: 1; } 62% { transform: translateY(22px); opacity: 1; } 74%, 100% { transform: translateY(30px); opacity: 0; } }
-}
-html.ui-still .sv-drop { animation: none !important; }
 
 /* overview */
 .sv-ovtop { margin: 4px var(--side) 0; }
@@ -276,14 +271,6 @@ html.ui-still .sv-drop { animation: none !important; }
 .sv-yay p { margin: 0 auto; max-width: 320px; font: 400 16px/22px var(--ui-font); color: var(--ink2); }
 .sv-yay .big { font: 800 40px/1.1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 10px; }
 .sv-yay .acts { display: grid; gap: 10px; margin-top: 22px; }
-.sv-conf { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.sv-yay > :not(.sv-conf) { position: relative; z-index: 1; }
-.sv-conf i { position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 2px; opacity: .95; }
-@media (prefers-reduced-motion: no-preference) {
-  .sv-conf i { animation: sv-fall var(--d, 2.8s) linear var(--w, 0s) infinite; }
-  @keyframes sv-fall { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(560px) rotate(var(--r, 540deg)); } }
-}
-html.ui-still .sv-conf i { animation: none !important; top: var(--y, 20%); }
 
 /* an envelope, opened */
 .sv-open { text-align: center; padding: 8px 0 4px; }
@@ -1094,12 +1081,11 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (g.reg && g.reg.on) { g.reg.on = false; regPaused = true; save(); }
     var first = g.pays.map(function (p) { return p.d; }).sort()[0], took = first ? between(first, g.fin || today()) : 0;
     var dur = took >= 60 ? Math.round(took / 30.44) + ' months' : took >= 14 ? Math.round(took / 7) + ' weeks' : took > 1 ? took + ' days' : '';
-    var conf = '', cols = [g.col, '#f3b23c', '#e0603a', '#2f6fd6', '#8a55d6', '#1b9aaa'], R = rng(g.id + 'y');
-    for (var i = 0; i < 34; i++) conf += '<i style="left:' + (R() * 100).toFixed(1) + '%;background:' + cols[i % cols.length] + ';--d:' + (2.2 + R() * 1.8).toFixed(2) + 's;--w:' + (R() * 2.2).toFixed(2) + 's;--r:' + Math.round(200 + R() * 600) + 'deg;--y:' + (R() * 90).toFixed(0) + '%;transform:rotate(' + Math.round(R() * 180) + 'deg);width:' + (5 + R() * 5).toFixed(1) + 'px"></i>';
-    $('#yy-body').innerHTML = '<div class="sv-yay"><div class="sv-conf" aria-hidden="true">' + conf + '</div>' + thing(g) + '<h2>Goal reached</h2><div class="big">' + money(saved(g)) + '</div><p>saved for ' + esc(g.name) + (dur ? ', in ' + dur : '') + '.</p>' +
+    
+    $('#yy-body').innerHTML = '<div class="sv-yay">' + thing(g) + '<h2>Goal reached</h2><div class="big">' + money(saved(g)) + '</div><p>saved for ' + esc(g.name) + (dur ? ', in ' + dur : '') + '.</p>' +
       (regPaused ? '<p class="sv-note" style="text-align:left">Its regular payment has stopped here. If you set up a standing order with your bank, remember to stop that too.</p>' : '') +
       '<div class="acts"><button class="ui-btn block" type="button" id="yy-new">Start a new goal</button><button class="ui-btn gray block" type="button" id="yy-more">Keep saving into it</button><button class="ui-btn plain block" type="button" id="yy-ok">Done</button></div></div>';
-    UI.sheet('sh-yay');
+    UI.sheet('sh-yay'); if (UI.confetti) UI.confetti();
     $('#yy-new').onclick = function () { UI.close('sh-yay'); setTimeout(function () { openGoalForm(null); }, 280); };
     $('#yy-more').onclick = function () { UI.close('sh-yay'); setTimeout(function () { openGoalForm(g.id, null, 'target'); }, 280); };
     $('#yy-ok').onclick = function () { UI.close('sh-yay'); };

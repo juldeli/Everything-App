@@ -367,10 +367,6 @@ button.mb-off:active { background: var(--fill2); }
 .mb-read .sk { height: 14px; border-radius: 7px; margin-top: 12px; background: var(--fill); }
 .mb-read .sk:first-of-type { margin-top: 16px; }
 @media (prefers-reduced-motion: reduce) { .mb-skel { animation: none; } }
-@keyframes mb-fall { 0% { transform: translateY(-3px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
-.mb-drop { animation: mb-fall 1.3s linear infinite; }
-html.ui-still .mb-drop { animation: none; }
-@media (prefers-reduced-motion: reduce) { .mb-drop { animation: none; } }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): today's sky as a photograph, then the day and the news as a plain page ---------- */
 .mb-sky { position: relative; color: #fff; padding: calc(var(--safe-top) + 10px) 0 18px; background: #24507e 50% 60% / cover no-repeat; }

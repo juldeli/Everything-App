@@ -126,11 +126,6 @@ html[data-dark] { --mixk: #fff; --deep: 70%; }
 .ch-job.wait .ch-tick { background: color-mix(in srgb, var(--warn) 30%, var(--surface)); box-shadow: none; color: color-mix(in srgb, var(--warn) var(--deep), var(--mixk)); }
 .ch-job.grab { box-shadow: none; background: transparent; outline: 2px dashed color-mix(in srgb, var(--c) 45%, transparent); outline-offset: -2px; }
 .ch-job.grab.done { outline: 0; background: color-mix(in srgb, var(--good) 10%, var(--surface)); }
-.ch-burst { position: fixed; pointer-events: none; z-index: 60; width: 0; height: 0; }
-.ch-burst i { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; color: var(--star); animation: ch-fly 700ms cubic-bezier(.2, .7, .3, 1) forwards; }
-.ch-burst i svg { width: 100%; height: 100%; }
-@keyframes ch-fly { 0% { transform: translate(0, 0) scale(.4); opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(1); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ch-burst { display: none; } }
 .ch-all { margin: 0 var(--side); padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--good) 14%, var(--surface)); text-align: center; }
 .ch-all b { display: block; font: 800 22px/28px var(--ui-display); }
 .ch-all p { margin: 4px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
@@ -987,12 +982,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     GRAB = { j: jid, k: k }; openStar(null, true);
   }
   var GRAB = null;
-  function burst(el) {
-    if (still()) return; var t = el.querySelector('.ch-tick, .tk') || el;
-    var r = t.getBoundingClientRect(), b = document.createElement('div'); b.className = 'ch-burst'; b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top + r.height / 2) + 'px';
-    for (var i = 0; i < 7; i++) { var a = (i / 7) * Math.PI * 2 - Math.PI / 2, d = 46 + (i % 2) * 14, s = document.createElement('i'); s.innerHTML = STAR; s.style.setProperty('--x', (Math.cos(a) * d).toFixed(1) + 'px'); s.style.setProperty('--y', (Math.sin(a) * d).toFixed(1) + 'px'); s.style.animationDelay = (i * 18) + 'ms'; b.appendChild(s); }
-    document.body.appendChild(b); setTimeout(function () { b.remove(); }, 900);
-  }
+  function burst(el) { if (UI.confetti) UI.confetti({ kind: 'stars', from: el.querySelector('.ch-tick, .tk') || el }); }
 
   /* ---------- their own board ---------- */
   var BK = null;

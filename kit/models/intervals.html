@@ -383,11 +383,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 .iv-dsplits .iv-split:last-child { border-bottom: 0; }
 .iv-dsplits .iv-split em.up { color: #ffe0de; }
 .iv-dsplits .iv-split em.down { color: #d8ffe9; }
-.iv-conf { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.iv-conf i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: iv-fall 2.6s cubic-bezier(.25, .6, .5, 1) forwards; }
-@keyframes iv-fall { 0% { transform: translate3d(0, -20px, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx, 0), 105vh, 0) rotate(var(--rot, 540deg)); opacity: .9; } }
-html.ui-still .iv-conf { display: none; }
-@media (prefers-reduced-motion: reduce) { .iv-big.pop, .iv-count.bump { animation: none; } .iv-run { transition: none; } .iv-conf { display: none; } }
+@media (prefers-reduced-motion: reduce) { .iv-big.pop, .iv-count.bump { animation: none; } .iv-run { transition: none; } }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): one colour from edge to edge, one enormous number, three rows under it ---------- */
 :root { --hot: color-mix(in srgb, var(--accent) 96%, #ff2a1a); } #home > .ui-scroll { background: linear-gradient(var(--hot) 0 50%, var(--bg) 50%); } #home .iv-sec, #home .iv-end { position: relative; background: var(--bg); margin: 0; padding-top: 26px; }
@@ -1390,9 +1386,7 @@ html.ui-still .iv-conf { display: none; }
   // the end: confetti, what was done, the week so far, and how it felt
   function showDone(h, secs, dp) {
     R.done = true; $('#run').style.setProperty('--pc', COL.rest);
-    var on = UI.on('hist'), wk = thisWeek().length, conf = '';
-    var CC = ['#ffd23f', '#ffffff', '#ff8fab', '#7bdff2', '#b8f2a6', '#ffb347'];
-    if (!still()) for (var i = 0; i < 26; i++) conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + CC[i % CC.length] + ';--dx:' + ((Math.random() - .5) * 160).toFixed(0) + 'px;--rot:' + (360 + Math.random() * 540).toFixed(0) + 'deg;animation-delay:' + (Math.random() * .5).toFixed(2) + 's"></i>';
+    var on = UI.on('hist'), wk = thisWeek().length;
     var wodm = R.mode !== 'steps';
     var figs = wodm
       ? (R.mode === 'amrap' ? '<div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div><div><b>' + mmss(secs - R.prep) + '</b><small>time</small></div>' : '<div><b>' + mmss(Math.max(0, secs - R.prep)) + '</b><small>your time</small></div><div><b>' + R.splits.length + '</b><small>' + (R.splits.length === 1 ? 'round' : 'rounds') + '</small></div>')
@@ -1400,8 +1394,9 @@ html.ui-still .iv-conf { display: none; }
     figs += '<div><b>' + wk + (on && S.goal ? ' of ' + S.goal : '') + '</b><small>this week</small></div>';
     var splits = wodm && R.splits.length ? '<div class="iv-dsplits">' + splitRows(R.splits) + '</div>' : '';
     $('#r-up').innerHTML = ''; $('#r-bar').hidden = true; $('#r-left').textContent = '';
-    $('#r-mid').innerHTML = '<div class="iv-conf" aria-hidden="true">' + conf + '</div><div class="iv-done"><svg viewBox="0 0 120 120" style="width:min(30vw,16vh,120px);height:auto;margin:0 auto 12px;display:block" aria-hidden="true">' + UI.obj3('trophy', 120, 120, 1) + '</svg><h2>' + (wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div>' + splits +
+    $('#r-mid').innerHTML = '<div class="iv-done"><svg viewBox="0 0 120 120" style="width:min(30vw,16vh,120px);height:auto;margin:0 auto 12px;display:block" aria-hidden="true">' + UI.obj3('trophy', 120, 120, 1) + '</svg><h2>' + (wodm ? 'Workout done' : 'Done') + '</h2><p>' + esc(h ? h.name : (R.t && R.t.name) || '') + '</p><div class="iv-dfigs">' + figs + '</div>' + splits +
       (on && h ? '<div class="iv-dfeel"><p>How did it feel?</p><div class="iv-feel" id="r-feel"></div><input enterkeyhint="done" type="text" id="r-note" maxlength="200" placeholder="Add a note" value="' + esc(h.note || '') + '"></div>' : '') + '</div>';
+    if (UI.confetti) UI.confetti();
     if (on && h) {
       feelRow('#r-feel', h.feel || 0, function (v) { if (v) h.feel = v; else delete h.feel; save(); });
       $('#r-note').oninput = function () { var v = this.value.trim(); if (v) h.note = v; else delete h.note; save(); };

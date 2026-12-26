@@ -81,8 +81,6 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-dial.done .sub b { color: color-mix(in oklab, var(--eat) 66%, var(--ink)); }
 .fs-dial .flame { width: 34px; height: 34px; margin: 0 auto 2px; color: var(--accent); }
 .fs-dial.eat .flame { color: var(--eat); }
-@media (prefers-reduced-motion: no-preference) { .fs-dial.on .flame { animation: fs-flick 2.2s ease-in-out infinite; transform-origin: 50% 90%; } }
-@keyframes fs-flick { 50% { transform: scale(1.08) rotate(-2deg); } }
 
 .fs-se { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px var(--side) 0; }
 .fs-se button { text-align: left; padding: 12px 14px; border-radius: 18px; background: var(--surface); color: var(--ink); }

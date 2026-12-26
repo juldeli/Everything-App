@@ -42,6 +42,8 @@ def build(src: str, demo: bool = False, version: str = 'v1', plain: bool = False
         extra += '\n<script data-kit-game>\n' + mjs + '\n' + gjs + '\n</script>'
     if re.search(r'\bUI\.body\b', src):  # the body map's shapes, as src/lib/kit.ts writes them in
         extra += '\n<script data-kit-body>\n' + open(os.path.join(here, version, 'body.js'), encoding='utf-8').read() + '\n</script>'
+    if re.search(r'\bUI\.confetti\b', src):  # canvas-confetti, for a page that throws it
+        extra += '\n<script data-kit-confetti>\n' + open(os.path.join(here, version, 'vendor', 'confetti-1.9.4.js'), encoding='utf-8').read() + '\n' + open(os.path.join(here, version, 'confetti.js'), encoding='utf-8').read() + '\n</script>'
     out = src.replace('<!--KIT-->', '<style data-kit>\n' + css + '\n</style>\n<script data-kit>\n' + js + '\n</script>' + extra, 1)
     if demo:
         out = re.sub(r'<html([^>]*)>', lambda m: '<html' + m.group(1) + ' data-demo="1">', out, count=1)

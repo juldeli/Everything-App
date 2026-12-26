@@ -11,6 +11,7 @@ const OURS = [
   ['Designs of the ready-made screens', 'kit/plan/LICENSES-designs.txt'],
   ['The body map', 'kit/models/LICENSE-body.txt'],
   ['Matter.js, how things fall and bounce in games', 'kit/v1/vendor/matter-LICENSE.txt'],
+  ['Confetti (canvas-confetti)', 'kit/v1/vendor/confetti-LICENSE.txt'],
   ['3D pictures', 'public/kit3d/LICENSE.txt'],
   ['Fonts', 'public/fonts/LICENSE.txt'],
   ['Pictures of the choices', 'public/choices/LICENSE.txt'],

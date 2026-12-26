@@ -1625,7 +1625,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       var rec = recentIds(6).map(exOf);
       if (rec.length) h += '<div class="wo-letter">Recent</div>' + listRows(rec, PK.sel, 'pick') + '<div class="wo-letter">All exercises</div>';
     }
-    h += xs.length ? listRows(xs, PK.sel, 'pick') : '<div class="wo-empty"><h3>No exercise called that</h3><p>Make it yourself. It takes a few seconds.</p><button class="ui-btn" type="button" id="add-make">Create "' + esc(PK.q.slice(0, 30)) + '"</button></div>';
+    h += xs.length ? listRows(xs, PK.sel, 'pick') : '<div class="wo-empty"><h3>No results for “' + esc(PK.q.slice(0, 30)) + '”</h3><p>Check the spelling, or make it yourself.</p><button class="ui-btn" type="button" id="add-make">Create "' + esc(PK.q.slice(0, 30)) + '"</button></div>';
     $('#add-list').innerHTML = h;
     $$('#add-list [data-ex]').forEach(function (b) {
       b.onclick = function () {
@@ -1795,7 +1795,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var xs = filterEx(EXV.q, EXV.g), h = '', letter = '';
     if (!EXV.q && EXV.g === 'all') { var rec = recentIds(5).map(exOf); if (rec.length) h += '<div class="wo-letter">Recent</div>' + listRows(rec, null, 'list'); }
     xs.forEach(function (x) { var l = x.name.charAt(0).toUpperCase(); if (l !== letter) { letter = l; h += '<div class="wo-letter">' + esc(l) + '</div>'; } h += listRows([x], null, 'list'); });
-    if (!xs.length) h = '<div class="wo-empty"><h3>No exercise called that</h3><p>Make your own and it\'s here for good.</p><button class="ui-btn" type="button" id="ex-make">Create "' + esc(EXV.q.slice(0, 30)) + '"</button></div>';
+    if (!xs.length) h = '<div class="wo-empty"><h3>No results for “' + esc(EXV.q.slice(0, 30)) + '”</h3><p>Check the spelling, or make it yourself.</p><button class="ui-btn" type="button" id="ex-make">Create "' + esc(EXV.q.slice(0, 30)) + '"</button></div>';
     $('#ex-list').innerHTML = h;
     $$('#ex-list [data-ex]').forEach(function (b) { b.onclick = function () { openExercise(b.getAttribute('data-ex')); }; });
     var mk = $('#ex-make'); if (mk) mk.onclick = function () { newExercise(EXV.q, function () { renderExs(); }); };

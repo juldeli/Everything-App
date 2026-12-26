@@ -1828,9 +1828,6 @@ function SendArrow({ size }: { size: number }) {
   );
   return (
     <span className="h-arrows">
-      {a('h-ar h-ar-t3')}
-      {a('h-ar h-ar-t2')}
-      {a('h-ar h-ar-t1')}
       {a('h-ar h-ar-go')}
       {a('h-ar h-ar-back')}
     </span>
@@ -1846,8 +1843,8 @@ export function launch(btn: Element | null | undefined, then: () => void) {
   if (btn.classList.contains('is-launch')) return;
   btn.classList.add('is-launch');
   if (NATIVE) void haptic('light');
-  window.setTimeout(then, 430);
-  window.setTimeout(() => btn.classList.remove('is-launch'), 900);
+  window.setTimeout(then, 600); // the arrow has left the button by then
+  window.setTimeout(() => btn.classList.remove('is-launch'), 1300);
 }
 
 /** A written app's tile, after Wabi: an icon in the app's own colours and font, its first letter as the mark. */

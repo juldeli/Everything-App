@@ -6,9 +6,9 @@
    other and the bare page showed through both. The one behind is whole all the way now; the one in front comes or goes in the first
    moment, less than a tenth of a second. */
 html[data-vt='open']::view-transition-old(root) { animation-name: vt-back; }
-html[data-vt='open']::view-transition-new(root) { animation-name: vt-size, vt-seen; animation-duration: 0.34s, 0.07s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
+html[data-vt='open']::view-transition-new(root) { animation-name: vt-size, vt-seen; animation-duration: 0.54s, 0.07s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
 html[data-vt='close']::view-transition-new(root) { animation-name: vt-forth; }
-html[data-vt='close']::view-transition-old(root) { animation-name: vt-less, vt-unseen; animation-duration: 0.32s, 0.08s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
+html[data-vt='close']::view-transition-old(root) { animation-name: vt-less, vt-unseen; animation-duration: 0.54s, 0.08s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1), linear; }
 /* One page turning into the other, in its place: the new one comes over the old one, which stays. */
 html[data-vt='fade']::view-transition-old(root) { animation-name: vt-stay; }
 html[data-vt='fade']::view-transition-new(root) { animation-name: vt-seen; animation-timing-function: linear; }

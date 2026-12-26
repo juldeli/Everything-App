@@ -2,6 +2,11 @@
    Anything you can press is a slab with a hard bottom edge that sinks. Nothing else has depth.
    Every view fits one phone screen: a top bar, one body, one bottom bar. Nothing scrolls. */
 
+/* Apple's two springs, written out by Motion 15.0.3 (MIT): the same as the kit's. */
+:root {
+  --m-smooth: 900ms linear(0, .0426, .1386, .255, .3732, .4831, .5803, .6633, .7326, .7894, .8352, .8718, .9008, .9236, .9413, .9551, .9658, .974, .9803, .9851, .9887, .9915, .9936, .9952, .9964, .9973, .998, .9985, .9989, 1);
+  --m-bouncy: 850ms linear(0, .0465, .158, .3009, .4514, .5935, .7182, .821, .9013, .9605, 1.0011, 1.0267, 1.0405, 1.0457, 1.045, 1.0407, 1.0345, 1.0276, 1.0209, 1.0148, 1.0097, 1.0057, 1.0027, 1.0005, .9991, .9983, 1, 1);
+}
 :root {
   color-scheme: light;
   --paper0: #f2f3f8;
@@ -187,8 +192,6 @@ h1, h2, h3, p { margin: 0; }
 .k-blob.sh5 { border-radius: 38% 62% 44% 56% / 60% 52% 48% 40%; }
 .k-blob.sh6 { border-radius: 55% 45% 50% 50% / 38% 62% 38% 62%; }
 .k-blob.sh7 { border-radius: 48% 52% 60% 40% / 62% 38% 62% 38%; }
-.k-blob.is-pulse { animation: k-pulse 0.9s ease-in-out infinite; }
-@keyframes k-pulse { 50% { transform: scale(1.08) rotate(4deg); } }
 
 /* ---------- sheet ---------- */
 .k-sheet-wrap { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(8, 10, 28, 0.5); animation: k-fade 0.15s; }
@@ -281,11 +284,9 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .h-plus { background: transparent; border: 2.5px dashed var(--edge); color: var(--ink2); font-weight: 500; }
 .h-hero { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .h-hero-blobs { display: flex; align-items: flex-end; gap: 10px; height: 96px; }
-.h-hero-blobs .k-blob { animation: h-bob 3.2s ease-in-out infinite; }
 .h-hero-blobs .k-blob:nth-child(2) { animation-delay: -0.8s; }
 .h-hero-blobs .k-blob:nth-child(3) { animation-delay: -1.6s; }
 .h-hero-blobs .k-blob:nth-child(4) { animation-delay: -2.4s; }
-@keyframes h-bob { 50% { transform: translateY(-7px) rotate(-3deg); } }
 .h-hero .h1 { font-size: 40px; }
 .h-notice { font-size: 12.5px; line-height: 1.3; color: var(--ink2); font-weight: 500; text-align: center; }
 .h-notice button, .linkish { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); font-weight: 680; text-decoration: underline; text-underline-offset: 2px; }
@@ -299,9 +300,9 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .b-seg.is-done { background: var(--acc); }
 .b-seg.is-gap { margin-left: 5px; }
 .b-head { flex: none; padding: 10px 0 14px; display: flex; flex-direction: column; gap: 6px; }
-.b-q { animation: b-squash 0.32s cubic-bezier(.22, 1, .36, 1); transform-origin: left center; }
+.b-q { animation: b-squash var(--m-smooth); transform-origin: left center; }
 .b-notthis { align-self: flex-start; }
-@keyframes b-squash { from { font-stretch: 75%; opacity: 0; transform: translateX(-6px); } }
+@keyframes b-squash { from { opacity: 0; transform: translateX(-6px); } }
 .b-grid { flex: 1; min-height: 0; display: grid; gap: 10px; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); max-height: calc(var(--rows) * var(--rowmax, 84px) + (var(--rows) - 1) * 10px); padding-bottom: 5px; }
 .b-opt { container-type: size; padding: 0; height: auto; border-radius: 18px; justify-content: flex-start; text-align: left; }
 .b-opt-in { width: 100%; height: 100%; display: flex; align-items: center; gap: 11px; padding: 0 14px; min-width: 0; }
@@ -332,7 +333,8 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .b-em { padding: 0; height: auto; border-radius: 22px; font-size: 30px; }
 .b-em.is-sel { background: var(--acc); box-shadow: 0 4px 0 var(--acc-deep); }
 .b-note { flex: none; height: 26px; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink2); }
-.b-note i { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); flex: none; animation: k-pulse 1.2s infinite; }
+.b-note i { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); flex: none; animation: k-ping 1s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes k-ping { 75%, 100% { transform: scale(2); opacity: 0; } }
 .b-rev-row { flex: none; height: 46px; display: flex; align-items: center; gap: 10px; width: 100%; appearance: none; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; text-align: left; padding: 0 2px; }
 .b-rev-row b { font-weight: 700; min-width: 0; flex: 1; text-align: right; }
 .b-rev-row span { color: var(--ink2); font-size: 14px; font-weight: 560; flex: none; max-width: 48%; }
@@ -528,7 +530,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .br-story > *:not(.br-tap) { position: relative; z-index: 1; pointer-events: none; }
 .br-story a, .br-story button.k-slab { pointer-events: auto; }
 .br-state { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 0 28px; }
-.br-spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--acc); animation: br-spin 0.8s linear infinite; }
+.br-spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--acc); animation: br-spin 1s linear infinite; }
 @keyframes br-spin { to { transform: rotate(360deg); } }
 
 /* ---------- log: a tool made of blocks ---------- */
@@ -624,7 +626,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .ap-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
 .ap-frame { flex: 1; width: 100%; height: 100%; border: 0; background: #fff; display: block; }
 .ap-mend { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px; text-align: center; background: color-mix(in oklab, var(--paper) 92%, transparent); }
-.ap-spin { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--acc); animation: ap-spin 0.9s linear infinite; }
+.ap-spin { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--acc); animation: ap-spin 1s linear infinite; }
 @keyframes ap-spin { to { transform: rotate(360deg); } }
 .mk-ask { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .mk-text { flex: none; height: 150px; padding: 12px 14px; font-size: 17px; line-height: 1.3; resize: none; }
@@ -633,14 +635,14 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 /* The app as it is written, in a whole real phone as big as the stage allows (the phone is .jn-bigphone.is-whole). */
 .mk-stage { position: relative; flex: 1 1 0; min-height: 120px; display: grid; place-items: center; container-type: size; overflow: hidden; }
 .mk-frame { background: #fff; }
-.mk-wait { flex: 1; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.6s linear infinite; }
+.mk-wait { flex: 1; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.5s ease-in-out infinite; }
 @keyframes mk-wait { to { background-position: -220% 0; } }
 .mk-status { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 4px 4px; }
 .mk .scr-body { display: flex; flex-direction: column; }
 @media (prefers-reduced-motion: reduce) { .ap-spin, .mk-wait { animation: none; } }
 
 .mk-idea-card { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 28px 24px; border-radius: 22px; background: var(--card); color: var(--ink); box-shadow: 0 4px 0 var(--edge); overflow: hidden; transition: background 0.6s, color 0.6s; }
-.mk-idea-card.blank { background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.6s linear infinite; }
+.mk-idea-card.blank { background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.5s ease-in-out infinite; }
 .mk-idea-name { font-size: 40px; line-height: 1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .mk-idea-text { margin: 0; font-size: 18px; line-height: 1.35; opacity: 0.92; }
 .mk-swatches { display: flex; gap: 8px; }
@@ -678,7 +680,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .jn-mock-row { flex: none; display: flex; gap: 6px; }
 .jn-mock-row u { display: block; flex: 1; height: 12px; box-shadow: 0 1px 0 rgb(0 0 0 / 0.1); }
 .jn-look-line { flex: none; font-size: 12.5px; line-height: 1.2; color: var(--muted, var(--ink)); opacity: 0.85; height: 32px; overflow: hidden; } /* two lines at 13 points are 31.2: at 30 a "g" lost its tail */
-.jn-ghost { border-radius: 16px; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.6s linear infinite; }
+.jn-ghost { border-radius: 16px; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.5s ease-in-out infinite; }
 .jn-opts { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 9px; }
 .jn-opt { appearance: none; border: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 12px; border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; text-align: left; overflow: hidden; box-shadow: 0 3px 0 var(--edge); transition: transform 0.1s, box-shadow 0.1s, background 0.1s; }
 .jn-opt:active { transform: scale(0.97); }
@@ -781,7 +783,7 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 .jn-field .muted { font-weight: 400; }
 .jn-firstbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .jn-going { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-.jn-going li { position: relative; padding: 9px 0 9px 26px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.3; animation: jn-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.jn-going li { position: relative; padding: 9px 0 9px 26px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.3; animation: jn-in var(--m-smooth) both; }
 .jn-going li::before { content: ''; position: absolute; left: 4px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }
 .jn-going li.jn-more { color: var(--ink2); font-size: 13px; animation: none; }
 .jn-going li.jn-more::before { background: var(--line); }
@@ -1321,18 +1323,14 @@ html:not([data-dark='1']) .h-glow > span { --s: 13%; }
 .h-send { overflow: visible; }
 .h-arrows { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
 .h-ar { grid-area: 1 / 1; }
-.h-ar-t1, .h-ar-t2, .h-ar-t3, .h-ar-back { opacity: 0; }
-.h-send.is-launch { animation: h-dip 0.42s cubic-bezier(0.3, 0, 0.2, 1); }
-.h-send.is-launch::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--h-coral); animation: h-ring 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.08s both; pointer-events: none; }
-.h-send.is-launch .h-ar-go { animation: h-fly 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) both; }
-.h-send.is-launch .h-ar-t1 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.04s both; --o: 0.45; }
-.h-send.is-launch .h-ar-t2 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.08s both; --o: 0.28; }
-.h-send.is-launch .h-ar-t3 { animation: h-trail 0.4s cubic-bezier(0.55, 0, 0.8, 0.2) 0.12s both; --o: 0.14; }
-.h-send.is-launch .h-ar-back { animation: h-back 0.42s cubic-bezier(.22, 1, .36, 1) 0.36s both; }
-@keyframes h-dip { 0% { transform: scale(1); } 20% { transform: scale(0.88) translateY(2px); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }
-@keyframes h-fly { 0% { transform: translateY(0); opacity: 1; } 18% { transform: translateY(4px); opacity: 1; } 100% { transform: translateY(-84px) scaleY(1.25); opacity: 0; } }
-@keyframes h-trail { 0% { transform: translateY(0); opacity: 0; } 18% { transform: translateY(4px); opacity: var(--o); } 100% { transform: translateY(-70px); opacity: 0; } }
-@keyframes h-ring { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(2.1); opacity: 0; } }
+.h-ar-back { opacity: 0; }
+.h-send.is-launch { animation: h-dip var(--m-bouncy); }
+.h-send.is-launch::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--h-coral); animation: h-ring 1s cubic-bezier(0, 0, .2, 1) both; pointer-events: none; }
+.h-send.is-launch .h-ar-go { animation: h-fly 0.75s both; }
+.h-send.is-launch .h-ar-back { animation: h-back var(--m-smooth) 0.36s both; }
+@keyframes h-dip { from { transform: scale(.9); } }
+@keyframes h-fly { 20% { transform: translate3d(0, -2px, 0); } 40%, 45% { opacity: 1; transform: translate3d(0, 4px, 0); } to { opacity: 0; transform: translate3d(0, -100vh, 0); } }
+@keyframes h-ring { 75%, 100% { transform: scale(2); opacity: 0; } }
 @keyframes h-back { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
 .h-send.is-launch .h-ar-go ~ .h-ar-back { }
 @media (prefers-reduced-motion: reduce) { .h-send.is-launch, .h-send.is-launch * { animation: none !important; } }
@@ -1407,21 +1405,21 @@ html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-tran
    buttons spring out under it one after another with a small overshoot; leaving reverses it, quicker. A press shows at
    once: the app sinks slightly while the finger is held. */
 .h-item.is-pressing { transform: scale(0.97); transition: transform 380ms cubic-bezier(.2, .8, .2, 1); }
-.h-hold { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--paper, #fff) 40%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); animation: h-hold-in 240ms ease-out both; }
+.h-hold { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--paper, #fff) 40%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); animation: h-hold-in var(--m-smooth) both; }
 html[data-dark='1'] .h-hold { background: rgba(0, 0, 0, .45); }
-.h-hold.is-out { animation: h-hold-out 180ms ease-in both; }
+.h-hold.is-out { animation: h-hold-out 180ms cubic-bezier(.4, 0, 1, 1) both; }
 @keyframes h-hold-in { from { opacity: 0; } }
 @keyframes h-hold-out { to { opacity: 0; } }
-.h-hold-lift { position: fixed; pointer-events: none; animation: h-lift-in 320ms cubic-bezier(.22, 1, .36, 1) both; transform-origin: 50% 50%; }
+.h-hold-lift { position: fixed; pointer-events: none; animation: h-lift-in var(--m-smooth) both; transform-origin: 50% 50%; }
 .h-hold-lift > .h-item { width: 100%; height: 100%; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .12); }
 .h-hold-lift.is-icon > .h-item { box-shadow: none; }
 .h-hold-lift.is-icon .h-icon2-tile { box-shadow: 0 18px 34px -12px rgba(0, 0, 0, .5); }
-.h-hold.is-out .h-hold-lift { animation: h-lift-out 180ms ease-in both; }
+.h-hold.is-out .h-hold-lift { animation: h-lift-out 180ms cubic-bezier(.4, 0, 1, 1) both; }
 @keyframes h-lift-in { from { transform: scale(1); } to { transform: scale(1.035); } }
 @keyframes h-lift-out { from { transform: scale(1.035); } to { transform: scale(1); } }
 .h-hold-acts { position: fixed; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; }
-.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; animation: h-pop 420ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); -webkit-tap-highlight-color: transparent; }
-.h-hold.is-out .h-hold-act { animation: h-pop-out 160ms ease-in both; animation-delay: 0ms; }
+.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; animation: h-pop var(--m-bouncy) both; animation-delay: calc(var(--i) * 45ms + 60ms); -webkit-tap-highlight-color: transparent; }
+.h-hold.is-out .h-hold-act { animation: h-pop-out 160ms cubic-bezier(.4, 0, 1, 1) both; animation-delay: 0ms; }
 @keyframes h-pop { from { opacity: 0; transform: translateY(-14px) scale(.4); } 60% { opacity: 1; } }
 @keyframes h-pop-out { to { opacity: 0; transform: translateY(-8px) scale(.6); } }
 .h-hold-dot { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--paper, #fff); color: var(--ink, #000); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 10px 24px -10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .6); transition: transform 140ms ease, background-color 200ms ease, color 200ms ease; }
@@ -1430,8 +1428,8 @@ html[data-dark='1'] .h-hold-dot { background: #2c2c2e; box-shadow: 0 0 0 .5px rg
 .h-hold-act:active .h-hold-dot { transform: scale(.9); }
 .h-hold-act.is-danger { color: #ff3b30; }
 .h-hold-act.is-danger .h-hold-dot { color: #ff3b30; }
-.h-hold-act.is-sure .h-hold-dot { background: #ff3b30; color: #fff; animation: h-shake 320ms ease; }
-@keyframes h-shake { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.h-hold-act.is-sure .h-hold-dot { background: #ff3b30; color: #fff; animation: h-shake 1s ease-in-out; }
+@keyframes h-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 .h-hold-lab { white-space: nowrap; font-weight: 600; text-shadow: 0 1px 0 color-mix(in srgb, var(--paper, #fff) 60%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   .h-hold, .h-hold-lift, .h-hold-act, .h-hold.is-out, .h-hold.is-out .h-hold-act, .h-hold.is-out .h-hold-lift { animation-duration: 120ms; animation-name: h-hold-in; animation-delay: 0ms; }
@@ -1560,9 +1558,9 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 /* The library's motion (0.44): the hold menu's gaps let taps through to close it; a new name fades in; the cards rise in one after another when the library opens. */
 .h-hold-acts { pointer-events: none; }
 .h-hold-act { pointer-events: auto; }
-.h-rename { display: inline; animation: h-name-in 240ms ease both; } /* a plain fade: letter by letter, each with a blur of its own, stopped the page dead in WebKit three times out of three (23 December 2026) */
+.h-rename { display: inline; animation: h-name-in var(--m-smooth) both; } /* a plain fade: letter by letter, each with a blur of its own, stopped the page dead in WebKit three times out of three (23 December 2026) */
 @keyframes h-name-in { from { opacity: 0; } }
-.h-bans > .h-ban { animation: h-card-in 520ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms); }
+.h-bans > .h-ban { animation: h-card-in var(--m-smooth) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms); }
 @keyframes h-card-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .h-rename, .h-bans > .h-ban { animation: none; } }
 
@@ -1618,7 +1616,7 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 .h-bans > .h-ban.is-landing { transition-duration: 220ms; transition-timing-function: ease-out; }
 
 /* Make another: things they could make next, under a short library. */
-.h-next { flex: none; margin-top: 8px; animation: h-card-in 520ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms + 80ms); }
+.h-next { flex: none; margin-top: 8px; animation: h-card-in var(--m-smooth) both; animation-delay: calc(min(var(--n, 0), 5) * 55ms + 80ms); }
 .h-next-head { font: 600 15px/20px -apple-system, system-ui, sans-serif; color: var(--ink2); margin: 0 2px 10px; }
 @media (prefers-reduced-motion: reduce) { .h-next { animation: none; } }
 /* When an app goes and the rest can be bigger, they grow into it smoothly rather than jumping. */
@@ -1764,21 +1762,17 @@ html[data-dark='1'] .ap-parts-list { background: #2c2c2e; }
 .emark { display: block; overflow: visible; flex: none; }
 .emark rect { fill: currentColor; transform-box: fill-box; }
 .emark .ed { fill: var(--coral, #ff5a3c); transform-box: fill-box; transform-origin: 50% 100%; }
-.emark .e1 { transform-origin: 50% 100%; animation: em-rise 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.emark .e2, .emark .e3, .emark .e4 { transform-origin: 0 50%; animation: em-bar 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.emark .e1 { transform-origin: 50% 100%; animation: em-rise var(--m-smooth) both; }
+.emark .e2, .emark .e3, .emark .e4 { transform-origin: 0 50%; animation: em-bar var(--m-smooth) both; }
 .emark .e2 { animation-delay: 220ms; }
 .emark .e3 { animation-delay: 290ms; }
 .emark .e4 { animation-delay: 360ms; }
-.emark .ed { animation: em-drop 640ms 520ms linear both; }
-.emark.loop .ed { animation: em-drop 640ms 520ms linear both, em-hop 1.5s 1.4s infinite; }
+.emark .ed { animation: em-drop 1s 520ms both; }
+.emark.loop .ed { animation: em-drop 1s 520ms both, em-hop 1s 1.6s infinite; }
 @keyframes em-rise { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes em-bar { from { transform: scaleX(0); } to { transform: none; } }
-@keyframes em-drop { 0% { transform: translateY(-320%); opacity: 0; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); } 20% { opacity: 1; } 58% { transform: none; animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); } 78% { transform: translateY(-22%); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); } 100% { transform: none; opacity: 1; } }
-@keyframes em-hop {
-  0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
-  28% { transform: translateY(-115%); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
-  52%, 100% { transform: none; }
-}
+@keyframes em-drop { from, 60%, 75%, 90%, to { animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); } 0% { opacity: 0; transform: translate3d(0, -320%, 0); } 60% { opacity: 1; transform: translate3d(0, 25%, 0); } 75% { transform: translate3d(0, -10%, 0); } 90% { transform: translate3d(0, 5%, 0); } to { transform: none; } }
+@keyframes em-hop { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(0, 0, .2, 1); } 50% { transform: translateY(-115%); animation-timing-function: cubic-bezier(.8, 0, 1, 1); } }
 @media (prefers-reduced-motion: reduce) { .emark rect, .emark .ed, .emark.loop .ed { animation: none; } }
 .jn-head { display: flex; align-items: center; gap: 12px; }
 .jn-head .emark { color: var(--ink); margin-top: 2px; }
@@ -1912,7 +1906,7 @@ html[data-dark='1'] .pw-card { background: #1c1c1e; }
 .pw-wish-phone > span > i { position: absolute; left: 0; right: 0; top: 20px; bottom: 0; background: top center / 100% auto no-repeat; }
 /* The look step waits calmly, then shows all four looks at once (20 Dec 2026). */
 .jn-reading { align-items: center; justify-content: center; text-align: center; gap: 14px; min-height: 220px; }
-.jn-looks-in .jn-look { animation: jn-look-in 320ms cubic-bezier(.2, .8, .2, 1) both; }
+.jn-looks-in .jn-look { animation: jn-look-in var(--m-smooth) both; }
 .jn-looks-in .jn-look:nth-child(2) { animation-delay: 40ms; }
 .jn-looks-in .jn-look:nth-child(3) { animation-delay: 80ms; }
 .jn-looks-in .jn-look:nth-child(4) { animation-delay: 120ms; }
@@ -2049,7 +2043,7 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .jn.jn-waiting { --ink: var(--wink); --ink2: color-mix(in srgb, var(--wink) 68%, var(--wbg)); --card: color-mix(in srgb, var(--wink) 10%, var(--wbg));
   color: var(--wink); position: relative; isolation: isolate; }
 /* The app's colours wash in over Everything's paper instead of arriving in one frame (21 Dec). */
-.jn.jn-waiting::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; animation: jn-wash .6s cubic-bezier(.2,.8,.2,1) both; background: radial-gradient(130% 60% at 50% 34%, color-mix(in srgb, var(--wacc) 30%, var(--wbg)) 0%, transparent 70%), linear-gradient(180deg, var(--wbg), color-mix(in srgb, var(--wacc) 12%, var(--wbg))); }
+.jn.jn-waiting::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; animation: jn-wash var(--m-smooth) both; background: radial-gradient(130% 60% at 50% 34%, color-mix(in srgb, var(--wacc) 30%, var(--wbg)) 0%, transparent 70%), linear-gradient(180deg, var(--wbg), color-mix(in srgb, var(--wacc) 12%, var(--wbg))); }
 @keyframes jn-wash { from { opacity: 0; } }
 .jn-waiting .jn-strip { display: none; }
 .jn-waiting .scr-top .t-name { opacity: 0; }
@@ -2063,15 +2057,14 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .jn-stage { position: relative; flex: 1 1 0; min-height: 120px; margin-top: 6px; display: grid; place-items: start center; container-type: size; overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 .jn-stage::before { content: ''; position: absolute; left: 50%; top: 50%; width: 70cqh; height: 70cqh; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--wacc) 40%, transparent), transparent); pointer-events: none; }
-.jn-bigphone { position: relative; flex: none; margin-top: 10px; width: min(calc(100cqw - 24px), clamp(calc((100cqh - 10px) / 2.0923 / 0.85), min(64cqw, 250px), calc((100cqh - 10px) / 2.0923 / 0.45))); height: auto; aspect-ratio: var(--phone-ar); border-radius: 32px 32px 0 0; border: 5px solid #0b0b0c; border-bottom: 0; overflow: hidden; background: var(--card); box-shadow: 0 22px 40px -14px rgba(0, 0, 0, .32), 0 6px 12px -4px rgba(0, 0, 0, .14); animation: jn-float 5s ease-in-out infinite; }
+.jn-bigphone { position: relative; flex: none; margin-top: 10px; width: min(calc(100cqw - 24px), clamp(calc((100cqh - 10px) / 2.0923 / 0.85), min(64cqw, 250px), calc((100cqh - 10px) / 2.0923 / 0.45))); height: auto; aspect-ratio: var(--phone-ar); border-radius: 32px 32px 0 0; border: 5px solid #0b0b0c; border-bottom: 0; overflow: hidden; background: var(--card); box-shadow: 0 22px 40px -14px rgba(0, 0, 0, .32), 0 6px 12px -4px rgba(0, 0, 0, .14); }
 /* A whole phone, four corners, as big as its stage allows: where the stage is tall and narrow, and where an app is written again. */
 .jn-bigphone.is-whole { width: auto; height: min(calc(100cqh - 16px), calc((100cqw - 24px) * 2.0923)); margin: 8px 0; border-bottom: 5px solid #0b0b0c; border-radius: 32px; }
 /* A stage taller than 16 by 9 would show almost all of a phone as wide as it can be, flat end and all: there it is shown
    whole, above the stage's fade. */
 @container (max-aspect-ratio: 9/16) { .jn-bigphone:not(.is-whole) { width: auto; height: min(calc(100cqh - 56px), calc((100cqw - 24px) * 2.0923)); border-bottom: 5px solid #0b0b0c; border-radius: 32px; } }
 .jn-bigphone iframe { position: absolute; left: 0; top: 0; width: 390px; height: 846px; border: 0; transform-origin: 0 0; transform: scale(calc(var(--bw, 180) / 390)); pointer-events: none; }
-@keyframes jn-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-.jn-tick { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--wink) 8%, transparent); font-size: 15px; line-height: 1.25; animation: jn-look-in .32s ease-out both; }
+.jn-tick { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--wink) 8%, transparent); font-size: 15px; line-height: 1.25; animation: jn-look-in var(--m-smooth) both; }
 .jn-tick svg { flex: none; color: var(--wacc); }
 .jn-tick span { flex: 1; min-width: 0; }
 .jn-tick em { flex: none; font-style: normal; font-size: 13px; color: var(--ink2); }
@@ -2081,9 +2074,9 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .kp::before { content: ''; position: absolute; inset: 0 -20px; }
 .kp-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kp-score { position: absolute; top: 4px; left: 4px; display: flex; align-items: baseline; gap: 10px; pointer-events: none; }
-.kp-score b { display: inline-block; font: 700 34px/1 var(--display); animation: kp-pop .22s ease-out; }
+.kp-score b { display: inline-block; font: 700 34px/1 var(--display); animation: kp-pop var(--m-bouncy); }
 .kp-score span { font-size: 13px; opacity: .7; }
-@keyframes kp-pop { from { transform: scale(1.3); } to { transform: none; } }
+@keyframes kp-pop { from { transform: scale(.9); } to { transform: none; } }
 .kp-hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 15px; opacity: .75; pointer-events: none; }
 @media (max-height: 700px) { .jn-wait { gap: 10px; } .jn-wait-head .jn-ask { font-size: 24px; } .jn-tick { min-height: 36px; padding: 6px 12px; } }
 @media (prefers-reduced-motion: reduce) { .jn-bigphone, .kp-score b { animation: none; } }
@@ -2162,7 +2155,7 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 @media (max-height: 700px) { .h-ban .h-peek, .h-bans .h-ban .h-peek { top: max(14px, calc(100cqh + 28px - var(--pw) * 1.2135)) !important; } }
 
 /* ---------- Journey steps move in (21 Dec 2026) ---------- */
-.jn-step { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: jn-step .26s cubic-bezier(.2,.8,.2,1) both; }
+.jn-step { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: jn-step var(--m-smooth) both; }
 @keyframes jn-step { from { opacity: 0; transform: scale(0.985); } }
 @media (prefers-reduced-motion: reduce) { .jn-step { animation-duration: .12s; } .jn-step { animation-name: jn-fade; } .jn.jn-waiting::before { animation-duration: .15s; } }
 @keyframes jn-fade { from { opacity: 0; } }

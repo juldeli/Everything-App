@@ -294,10 +294,11 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 .sk-reading { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 0 18px; text-align: center; }
 .sk-reading b { font: 700 17px/22px var(--ui-font); }
 .sk-reading small { font: 400 14px/19px var(--ui-font); color: var(--ink2); }
-.sk-busy { display: inline-flex; gap: 6px; align-items: center; height: 18px; }
-.sk-busy i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); opacity: .3; animation: sk-dot 1s ease-in-out infinite; }
-.sk-busy i:nth-child(2) { animation-delay: .15s; } .sk-busy i:nth-child(3) { animation-delay: .3s; }
-@keyframes sk-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+.sk-busy { display: block; position: relative; overflow: hidden; width: 140px; height: 18px; border-radius: 4px; background: var(--fill); }
+.sk-busy i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--surface), transparent); transform: translateX(-100%); animation: sk-dot 1.5s ease-in-out infinite; }
+.sk-busy i + i { display: none; }
+@keyframes sk-dot { 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk-busy i { animation: none; } }
 
 /* a skin check's result */
 .sk-map { display: block; width: 100%; height: auto; }
