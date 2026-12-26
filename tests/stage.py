@@ -60,8 +60,8 @@ def part_pages(b):
             p.wait_for_timeout(60)  # timing: why — the page has drawn what it stands on
             got = p.evaluate(SEE, round(847 * SIGHT))
             for _ in range(5):
-                if got['words'] >= 5: break
-                p.wait_for_timeout(200); got = p.evaluate(SEE, round(847 * SIGHT))  # timing: why — looked at again, a second at the most
+                if got['words'] >= 5 and not got['out']: break
+                p.wait_for_timeout(200); got = p.evaluate(SEE, round(847 * SIGHT))  # timing: why — its own bar is still coming down, or it is still drawing: a second at the most
             if OPT.get('pictures'): pathlib.Path(OPT['pictures']).mkdir(parents=True, exist_ok=True); p.screenshot(path=f"{OPT['pictures']}/{id}-{k:02d}-{go}-{part}.png", clip={'x': 0, 'y': 0, 'width': 390, 'height': round(847 * SIGHT)})
             for x in got['out']: fault('pages', f'{id}, {go} {part}: {x}')
             if got['words'] < 3: fault('pages', f"{id}, {go} {part}: next to nothing in sight ({got['words']} words)")

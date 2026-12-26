@@ -506,7 +506,7 @@ export default function AskPics(o: Handed): ReactElement {
     </>
   );
   // While it rises nothing on it can be pressed: a finger on its way to an answer on the page would land on something else.
-  const [rising, setRising] = useState(false);
+  const [rising, setRising] = useState(true);
   // The page they were reading fades under the phone and the tray, or the screen stood empty for a tenth of a second before they came.
   const page = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
