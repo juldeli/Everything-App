@@ -486,7 +486,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     startGuided(Object.assign({}, g, { t: c.t + ', day ' + (n + 1), lines: [[d[1], .8]].concat(g.lines), course: c.id, cday: n }));
   }
   function renderCourses() {
-    return '<div class="md-sh"><h2>Courses</h2><span>A day at a time</span></div><div class="md-list">' + COURSES.map(function (c) { var st = S.course[c.id], n = st ? st.done : 0; return '<button class="md-row" type="button" data-course="' + c.id + '"><span class="th">' + scene(c.scene, c.c[0], c.c[1]) + '</span><span class="m"><b>' + esc(c.t) + '</b><small>' + (n >= c.days.length ? 'Finished. Well done.' : n ? 'Day ' + (n + 1) + ' of ' + c.days.length + ' next' : c.days.length + ' days · ' + esc(c.sub)) + '</small></span><span class="play">' + icon('forward') + '</span></button>'; }).join('') + '</div><div id="course-days"></div>';
+    return '<div class="md-sh"><h2>Courses</h2><span>A day at a time</span></div><div class="md-list">' + COURSES.map(function (c) { var st = S.course[c.id], n = st ? st.done : 0; return '<button class="md-row" type="button" data-course="' + c.id + '"><span class="th">' + scene(c.scene, c.c[0], c.c[1]) + '</span><span class="m"><b>' + esc(c.t) + '</b><small>' + (n >= c.days.length ? 'Finished' : n ? 'Day ' + (n + 1) + ' of ' + c.days.length + ' next' : c.days.length + ' days · ' + esc(c.sub)) + '</small></span><span class="play">' + icon('forward') + '</span></button>'; }).join('') + '</div><div id="course-days"></div>';
   }
   var CD = null;
   function renderCourseDays() {
@@ -646,7 +646,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     if (P.secs < 20) { close(); return; }
     bell(false);
     var mins = Math.max(1, Math.round(P.secs / 60)), mood = 0;
-    $('#pl-mid').innerHTML = '<div class="md-end"><h2>' + (early ? 'Nice, ' + mins + ' min' : 'Well done') + '</h2><p>' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of calm. How do you feel now?</p><div class="md-faces" id="faces">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-v="' + v + '" aria-label="' + ['Worse', 'A bit low', 'The same', 'Calmer', 'Much calmer'][v - 1] + '">' + face(v) + '</button>'; }).join('') + '</div></div>';
+    $('#pl-mid').innerHTML = '<div class="md-end"><h2>' + (early ? 'Session ended' : 'Session finished') + '</h2><p>' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of calm. How do you feel now?</p><div class="md-faces" id="faces">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-v="' + v + '" aria-label="' + ['Worse', 'A bit low', 'The same', 'Calmer', 'Much calmer'][v - 1] + '">' + face(v) + '</button>'; }).join('') + '</div></div>';
     $('#pl-bot').innerHTML = '<button type="button" class="main" id="pl-done">Done</button>';
     $$('#faces [data-v]').forEach(function (b) { b.onclick = function () { mood = +b.getAttribute('data-v'); $$('#faces [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     $('#pl-done').onclick = function () {

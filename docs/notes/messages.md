@@ -6,7 +6,7 @@
 ## Files
 - `messages.csv`: one row for each piece of text. `old_text` stands in the file exactly `times` times, `new_text` replaces it. Also the kind, the source app, its own words, the link and the licence.
 - `apply.py`: `python3 -I apply.py /repo` looks only; add `--write` to write; `--only=GONE,SAVED` does some kinds alone. It refuses any row whose old text no longer matches.
-- `words-check.mjs`: flags messages that break the patterns. For the test, the lock on a release, and apps the AI writes. Before: 115 found; after: only the two old `-v1` pages.
+- `message-words.mjs`: flags messages that break the patterns. For the test, the lock on a release, and apps the AI writes. Before: 115 found; after: only the two old `-v1` pages.
 - `messages-guide.txt`: the same patterns, short, for the AI that writes apps.
 
 ## The kinds

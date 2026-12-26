@@ -1073,14 +1073,14 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     var pad2 = (hi - lo) * 0.05; lo -= pad2; hi += pad2;
     var X = function (mm) { return pl + (mm - x0) / (x1 - x0) * (W - pl - pr); }, Y = function (v) { return pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb); }, g = '';
     var conv = function (v) { return k === 'w' && S.set.wt === 'lb' ? v * 2.2046 : v; }, span = conv(hi) - conv(lo), st = span > 40 ? 10 : span > 16 ? 4 : span > 8 ? 2 : span > 4 ? 1 : 0.5;
-    for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(k === 'w' && S.set.wt === 'lb' ? gv / 2.2046 : gv); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="9" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
+    for (var gv = Math.ceil(conv(lo) / st) * st; gv <= conv(hi); gv += st) { var yy = Y(k === 'w' && S.set.wt === 'lb' ? gv / 2.2046 : gv); g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (pl - 6) + '" y="' + (yy + 3).toFixed(1) + '" font-size="12" text-anchor="end" fill="var(--ink3)" font-family="system-ui">' + (Math.round(gv * 10) / 10) + '</text>'; }
     if (tb) {
       g += LINES.draw(tb, x0, x1, X, Y, W - pr);
     }
     var stepM = x1 <= 6 ? 1 : x1 <= 12 ? 2 : 3;
     for (var mx = 0; mx <= x1; mx += stepM) g += '<text x="' + X(mx).toFixed(1) + '" y="' + (H - 6) + '" font-size="9" text-anchor="middle" fill="var(--ink3)" font-family="system-ui">' + (mx === 0 ? 'Birth' : mx + 'm') + '</text>';
     if (pts.length > 1) g += '<path d="' + pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.m).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join('') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-    pts.forEach(function (p, i) { g += '<circle cx="' + X(p.m).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 4.5 : 3.2) + '" fill="' + (i === pts.length - 1 ? 'var(--ink)' : 'var(--surface)') + '" stroke="var(--ink)" stroke-width="2"/>'; });
+    pts.forEach(function (p, i) { g += '<circle cx="' + X(p.m).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 4 : 3) + '" fill="' + (i === pts.length - 1 ? 'var(--ink)' : 'var(--surface)') + '" stroke="var(--ink)" stroke-width="2"/>'; });
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(K.name) + (tb ? LINES.label : ' as you typed it') + '">' + g + '</svg>';
   }
   function renderGrow() {

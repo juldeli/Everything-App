@@ -918,7 +918,7 @@ a.pg-row { text-decoration: none; }
     var thisWeek = wk && S.bumps.some(function (b) { return b.wk === wk; }), lab = function (b) { return b.wk ? 'Week ' + b.wk : dayName(b.t); };
     var h = '';
     if (!list.length) {
-      h += '<div class="pg-bempty"><img src="' + bumpUrl(.55) + '" alt=""><div><b>Watch your bump grow</b><small>One photo a week, kept on this phone. Side by side, the change is amazing.</small>' + (has ? '<button class="ui-btn" type="button" id="bump-add">' + icon('camera') + (wk ? 'Week ' + wk + '’s photo' : 'Take the first one') + '</button>' : '<small style="margin-top:10px">Photos work inside Everything.</small>') + '</div></div>';
+      h += '<div class="pg-bempty"><img src="' + bumpUrl(.55) + '" alt=""><div><b>Watch your bump grow</b><small>One photo a week, kept on this phone. Compare any two side by side.</small>' + (has ? '<button class="ui-btn" type="button" id="bump-add">' + icon('camera') + (wk ? 'Week ' + wk + '’s photo' : 'Take the first one') + '</button>' : '<small style="margin-top:10px">Photos work inside Everything.</small>') + '</div></div>';
     } else {
       if (list.length > 1) {
         var first = list[list.length - 1], last = list[0], gap = first.wk && last.wk ? last.wk - first.wk : Math.round((last.t - first.t) / (7 * DAY));

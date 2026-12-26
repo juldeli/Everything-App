@@ -362,7 +362,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   }
   $('#q-urge').onclick = function () {
     var a = S.urges[curQ.id] || (S.urges[curQ.id] = []); a.push(Date.now()); save(); renderQuit(); renderHome();
-    UI.toast('Well done. ' + plural(a.length, 'urge') + ' ridden out.', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); } });
+    UI.toast(plural(a.length, 'urge') + ' ridden out', { undo: function () { a.pop(); save(); renderQuit(); renderHome(); } });
   };
   $('#q-slip').onclick = function () {
     var a = S.slips[curQ.id] || (S.slips[curQ.id] = []), before = daysFree(curQ); a.push(Date.now()); save(); renderQuit(); renderHome();

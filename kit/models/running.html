@@ -764,7 +764,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + ((q[1] * k - x0) * sc + ox).toFixed(1) + ' ' + ((y1 - q[0]) * sc + oy).toFixed(1); }).join(' ');
     var e = pts[pts.length - 1], s0 = pts[0];
     var grid = small ? '' : '<path d="M0 50H300M0 100H300M75 0V150M150 0V150M225 0V150" stroke="#fff" stroke-opacity=".05"/>';
-    return '<svg class="rn-route' + (small ? ' small' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + grid + '<path d="' + d + '" fill="none" stroke="#b79dff" stroke-width="' + (small ? 22 : 5) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+    return '<svg class="rn-route' + (small ? ' small' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + grid + '<path d="' + d + '" fill="none" stroke="#b79dff" stroke-width="' + (small ? 14 : 3) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
       (small ? '' : '<circle cx="' + ((s0[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - s0[0]) * sc + oy).toFixed(1) + '" r="6" fill="#34d27b" stroke="#190f33" stroke-width="2"/><circle cx="' + ((e[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - e[0]) * sc + oy).toFixed(1) + '" r="6" fill="#fff" stroke="#190f33" stroke-width="2"/>') + '</svg>';
   }
 
@@ -836,7 +836,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function stopGuided() { UI.awake(false); clearInterval(tickT); trackStop(); G = null; try { speechSynthesis.cancel(); } catch (e) { /* fine */ } }
   function finishGuided(all) {
     var secs = Math.round(elapsed()), n = G.n, km = G.km, route = G.pts.length > 1 ? simplify(G.pts) : null; stopGuided();
-    if (all) { beep(true); speak('Well done. That is the run finished.'); }
+    if (all) { beep(true); speak('Run finished.'); }
     var planRun = n && n.w != null;
     UI.pop(); setTimeout(function () { openSave({ plan: planRun && (all || secs >= total(n.segs) * .75) ? n : null, secs: secs, guided: true, partOf: planRun ? n : null, beyond: n && n.title ? n : null, km: km > .02 ? km : 0, route: route }); }, 260);
   }

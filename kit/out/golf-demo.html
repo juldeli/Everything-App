@@ -455,28 +455,27 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; min-height: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
 .ui-bars-col.dim > i { opacity: .45; }
-.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); z-index: 1; pointer-events: none; }
+.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink3); z-index: 1; pointer-events: none; }
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
-.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 /* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
 .ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
-.ui-line text { fill: var(--ink3); font: 500 11px var(--ui-font); font-variant-numeric: tabular-nums; }
-.ui-line .goal { stroke: var(--ink3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ui-line text { fill: var(--ink3); font: 500 12px var(--ui-font); font-variant-numeric: tabular-nums; }
+.ui-line .goal { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 4 4; }
 .ui-line text.goal { fill: var(--ink2); stroke: none; font-weight: 600; }
-.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ui-line .pt { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; }
-.ui-line .halo { fill: currentColor; opacity: .16; }
+.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-line .pt { fill: currentColor; }
 .ui-line .end { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
 
 /* ---------- empty screen ---------- */
@@ -1564,18 +1563,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
     if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
-    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
+    // the numbers of shadcn's bar chart (MIT): corners of 8, a fifth of the room left between bars, no bar wider than 40
+    var gap = (20 / Math.max(1, items.length - .2)).toFixed(2) + '%';
+    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + gap + '">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
-    html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
+    html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars'); el.innerHTML = html;
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
   }
 
+  // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
   // round figures for the axis, in the units shown (per: how many of them one v is, 2.2 for kilos shown in pounds): steps of
   // 1, 2 or 5 and their tens, two to four of them, far enough apart to read and never the same twice (22 December 2026: a
@@ -1607,10 +1609,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
     var xy = pts.map(function (p) { return [X(p.t), Y(p.v)]; }), d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
-    for (var i = 1; i < xy.length; i++) {
-      var a = xy[i - 2] || xy[i - 1], b = xy[i - 1], c2 = xy[i], e = xy[i + 1] || c2;
-      d += ' C' + (b[0] + (c2[0] - a[0]) / 6).toFixed(1) + ' ' + (b[1] + (c2[1] - a[1]) / 6).toFixed(1) + ' ' + (c2[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + (c2[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1);
-    }
+    for (var i = 1; i < xy.length; i++) d += ' L' + xy[i][0].toFixed(1) + ' ' + xy[i][1].toFixed(1); // straight from point to point: a bent line showed a score nobody had
     var last = xy[xy.length - 1], gid = 'ui-lg' + Math.random().toString(36).slice(2, 7), grid = '';
     axis.forEach(function (v) { grid += (o.goal != null && Math.abs(Y(v) - Y(o.goal)) < 4 ? '' : '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>') + '<text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
     var goal = o.goal != null ? '<line class="goal" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '"/><text class="goal" x="6" y="' + (Y(o.goal) - 6).toFixed(1) + '">' + esc(o.goalLabel || ('Goal ' + fmt(o.goal))) + '</text>' : '';
@@ -1618,8 +1617,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     el.classList.add('ui-line');
     el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img"><defs><linearGradient id="' + gid + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
       grid + goal + (xy.length > 1 ? '<path class="area" fill="url(#' + gid + ')" d="' + d + ' L' + last[0].toFixed(1) + ' ' + (H - padB) + ' L' + xy[0][0].toFixed(1) + ' ' + (H - padB) + 'Z"/>' : '') +
-      '<path class="ln" d="' + d + '"/>' + (xy.length < 40 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6"/>'; }).join('') : '') +
-      '<circle class="halo" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="9"/><circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
+      '<path class="ln" d="' + d + '"/>' + (xy.length < 9 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3"/>'; }).join('') : '') +
+      '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
     if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -2604,7 +2603,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .gf-fwd b { display: block; font: 800 30px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .gf-fwd span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 4px; }
 .gf-fwd .mid b { color: var(--accent); font-size: 40px; }
-.gf-fwart { display: block; width: calc(100% - 2 * var(--side)); height: 70px; margin: 10px var(--side) 0; }
+.gf-cb { margin: 12px var(--side) 0; }
 .gf-rings { margin: 0 var(--side); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; }
 .gf-rings .ui-ring { margin: 0 auto; }
 .gf-rings .ui-ring > div { position: absolute; inset: 0; display: grid; place-items: center; font: 700 19px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
@@ -2721,13 +2720,6 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-ap button.hit.on { background: var(--accent); color: #fff; }
 .gf-fpm button { font: 600 13px/1.1 var(--ui-font); padding: 0 2px; }
 .gf-drw { flex-wrap: wrap; row-gap: 8px; } .gf-drw .gf-dl { width: 100%; }
-.gf-tgt { position: relative; margin: 0 var(--side); }
-.gf-tgt svg { display: block; width: 100%; height: auto; }
-.gf-tgt b { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 800 18px/1.1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.gf-tgt b small { display: block; font: 600 11px/14px var(--ui-font); color: var(--ink2); }
-.gf-tgt .t-long { left: 50%; top: 15%; } .gf-tgt .t-short { left: 50%; top: 85%; } .gf-tgt .t-left { left: 10%; top: 50%; } .gf-tgt .t-right { left: 90%; top: 50%; }
-.gf-tgt .t-hit { left: 50%; top: 66%; color: #0f4d2f; font-size: 22px; }
-.gf-tgt .t-hit small { color: #2d6a48; }
 .gf-fpr { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; font: 500 15px/20px var(--ui-font); }
 .gf-fpr + .gf-fpr { border-top: 1px solid var(--line); }
 .gf-fpr small { display: block; font: 400 12px/16px var(--ui-font); color: var(--ink2); }
@@ -3884,7 +3876,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (o.fw.n) {
         var L = pct(o.fw.left, o.fw.n), Hh = pct(o.fw.hit, o.fw.n), Rr = pct(o.fw.right, o.fw.n);
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Off the tee</h2><span>' + o.fw.n + ' tee shots</span></div><div class="gf-fwd"><div><b>' + L + '%</b><span>Missed left</span></div><div class="mid"><b>' + Hh + '%</b><span>Fairways hit</span></div><div><b>' + Rr + '%</b><span>Missed right</span></div></div>' +
-          '<svg class="gf-fwart" viewBox="0 0 340 70" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="70" rx="14" fill="#cfe7d6"/><path d="M110 70C120 40 118 20 128 0h84c10 20 8 40 18 70z" fill="#9fd3b0"/><rect x="0" y="0" width="' + Math.round(340 * L / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><rect x="' + (340 - Math.round(340 * Rr / 100 * 0.9)) + '" y="0" width="' + Math.round(340 * Rr / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><circle cx="170" cy="36" r="5" fill="#fff" stroke="#1c6b45" stroke-width="1.5"/></svg></div>';
+          '<div class="gf-cb" data-cb="Left,' + L + ',Fairway,' + Hh + ',Right,' + Rr + '"></div></div>';
       }
       if (o.girN) {
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Around the green</h2></div><div class="gf-rings">' +
@@ -3899,8 +3891,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     }
     if (UI.on('detail') && o.ap.n) {
       var A = o.ap, ap = function (k) { return pct(A[k], A.n); }, miss = ['short', 'long', 'left', 'right'].sort(function (x, y) { return A[y] - A[x]; })[0], mN = A.n - A.hit;
-      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-tgt"><svg viewBox="0 0 320 196" aria-hidden="true"><rect width="320" height="196" rx="20" fill="var(--fill)"/><ellipse cx="160" cy="98" rx="150" ry="88" fill="color-mix(in srgb, var(--accent) 9%, var(--surface))"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="#a9dbb8"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="none" stroke="#7fc596" stroke-width="2"/><path d="M160 98V60" stroke="#14201a" stroke-width="2" stroke-linecap="round"/><path d="M161 61l16 5-16 5.4z" fill="#e0a400"/><ellipse cx="160" cy="99" rx="3.4" ry="1.6" fill="#14201a"/></svg>' +
-        '<b class="t-long">' + ap('long') + '%<small>Long</small></b><b class="t-short">' + ap('short') + '%<small>Short</small></b><b class="t-left">' + ap('left') + '%<small>Left</small></b><b class="t-right">' + ap('right') + '%<small>Right</small></b><b class="t-hit">' + ap('hit') + '%<small>On the green</small></b></div>' +
+      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-cb" data-cb="' + ['Short', 'Left', 'Green', 'Right', 'Long'].map(function (w) { return w + ' ' + ap(w === 'Green' ? 'hit' : w.toLowerCase()) + '%,' + ap(w === 'Green' ? 'hit' : w.toLowerCase()); }).join(',') + '"></div>' +
         (mN >= 3 && A[miss] ? '<p class="gf-explain">' + (A[miss] / mN >= 0.45 ? 'Most of your misses are ' + miss + ': ' + (miss === 'short' ? 'take one more club when in doubt.' : miss === 'long' ? 'one less club, or a smoother swing.' : 'check your aim and the ball position.') : 'Your misses are spread around: no one side stands out.') + '</p>' : '') + '</div>';
     }
     if (UI.on('stats')) html += vsHtml(o) + pracHtml(o);
@@ -3924,6 +3915,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $$('[data-ring]', el).forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 92, 9, 'var(--accent)'); });
     var aw = $('#st-aw'); if (aw) aw.onclick = function () { AWO = !AWO; renderStats(); };
     wireVs(el); wirePrac(el); var sb = $('#st-bag'); if (sb) sb.onclick = openBag;
+    $$('.gf-cb').forEach(function (e) { var a = e.getAttribute('data-cb').split(','), it = []; for (var bi = 0; bi < a.length; bi += 2) it.push({ label: a[bi], v: +a[bi + 1], cls: /^(Fairway|Green)/.test(a[bi]) ? '' : 'dim' }); UI.bars(e, { items: it, height: 120, every: 1, fmt: function (v) { return v + '%'; } }); });
     var mo = $('#st-months'); if (mo) { var yr = new Date().getFullYear(), cnt = []; for (var mi = 0; mi < 12; mi++) cnt.push(0); all.forEach(function (r) { var d = new Date(r.date + 'T12:00'); if (d.getFullYear() === yr) cnt[d.getMonth()]++; }); UI.bars(mo, { items: cnt.map(function (v, i) { return { label: 'JFMAMJJASOND'[i], v: v }; }), height: 110, fmt: function (v) { return v + (v === 1 ? ' round' : ' rounds'); } }); }
     var ln = $('#st-line'); if (ln) UI.line(ln, { points: g.slice().reverse().map(function (x) { return { t: new Date(x.r.date + 'T12:00').getTime(), v: x.g }; }), height: 150, fmt: function (v) { return Math.round(v); } });
   }

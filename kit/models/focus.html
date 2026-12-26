@@ -772,7 +772,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function openBreathe() { UI.sheet('br', { onClose: stopBreathe }); BR.t0 = Date.now(); $('#br-o').classList.add('go'); clearInterval(BR.iv); BR.iv = setInterval(paintBreathe, 250); paintBreathe(); }
   function paintBreathe() {
     var e = (Date.now() - BR.t0) / 1000, left = 60 - e;
-    if (left <= 0) { $('#br-say').textContent = 'Well done'; $('#br-left').textContent = 'Ready when you are.'; $('#br-o').classList.remove('go'); clearInterval(BR.iv); return; }
+    if (left <= 0) { $('#br-say').textContent = 'Finished'; $('#br-left').textContent = 'Ready when you are.'; $('#br-o').classList.remove('go'); clearInterval(BR.iv); return; }
     $('#br-say').textContent = e % 10 < 5 ? 'Breathe in' : 'Breathe out'; $('#br-left').textContent = Math.ceil(left) + ' seconds left';
   }
   function stopBreathe() { clearInterval(BR.iv); $('#br-o').classList.remove('go'); }

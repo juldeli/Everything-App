@@ -963,7 +963,7 @@ button.sl-md:active { transform: scale(.92); }
       if (bm < 720) bm += 1440; wm += 1440; if (wm <= bm) wm += 1440;
       bm = Math.max(1200, Math.min(2160, bm)); wm = Math.max(1200, Math.min(2160, wm));
       var bw = Math.max(3, Math.min(16, cw * 0.62)), xx = L + j * cw + (cw - bw) / 2;
-      svg += '<rect x="' + xx.toFixed(1) + '" y="' + y(bm).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y(wm) - y(bm)).toFixed(1) + '" rx="' + (bw / 2).toFixed(1) + '" style="fill:var(--deep)"/>';
+      svg += '<rect x="' + xx.toFixed(1) + '" y="' + y(bm).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y(wm) - y(bm)).toFixed(1) + '" rx="' + Math.min(8, bw / 2).toFixed(1) + '" style="fill:var(--deep)"/>';
     });
     $('#tr-when').innerHTML = got.length ? svg + '</svg>' : '<p class="sl-pnote" style="margin:4px">Each night shows here as a bar from bed to waking.</p>';
     $('#tr-reg').textContent = beds.length > 2 ? 'Bedtime varies ±' + Math.round(sd) + ' min' : '';
@@ -1237,7 +1237,7 @@ button.sl-md:active { transform: scale(.92); }
     var next = function () {
       if (!BR.run) return;
       if (i >= steps.length) { i = 0; round++; }
-      if (round >= BR.rounds) { stopBreath(); $('#br-say').textContent = 'Well done'; $('#br-left').textContent = 'Now, lights off'; return; }
+      if (round >= BR.rounds) { stopBreath(); $('#br-say').textContent = 'Finished'; $('#br-left').textContent = 'Now, lights off'; return; }
       var st = steps[i]; i++;
       $('#br-say').textContent = st[0]; $('#br-left').textContent = 'Round ' + (round + 1) + ' of ' + BR.rounds;
       o.style.transitionDuration = (reduce ? 0.3 : st[1]) + 's';

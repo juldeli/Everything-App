@@ -1916,7 +1916,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var lo = Math.min.apply(null, pts.map(function (p) { return p.v; })), hi = Math.max.apply(null, pts.map(function (p) { return p.v; })), sp = hi - lo || 1;
     var xy = pts.map(function (p, i) { return [(i / (pts.length - 1)) * 92 + 2, 36 - ((p.v - lo) / sp) * 30]; });
     var d = xy.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' '), l = xy[xy.length - 1];
-    return '<svg viewBox="0 0 96 40" aria-hidden="true"><path d="' + d + ' L94 40 L2 40 Z" style="fill:var(--accent)" opacity=".1"/><path d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="3.2" style="fill:var(--accent);stroke:var(--surface)" stroke-width="1.5"/></svg>';
+    return '<svg viewBox="0 0 96 40" aria-hidden="true"><path d="' + d + ' L94 40 L2 40 Z" style="fill:var(--accent)" opacity=".1"/><path d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + l[0].toFixed(1) + '" cy="' + l[1].toFixed(1) + '" r="3.2" style="fill:var(--accent);stroke:var(--surface)" stroke-width="1.5"/></svg>';
   }
   $$('#p-seg button').forEach(function (b) { b.onclick = function () { PV.m = b.getAttribute('data-v'); $$('#p-seg button').forEach(function (c) { c.classList.toggle('on', c === b); }); renderProg(); }; });
   $$('#m-seg button').forEach(function (b) { b.onclick = function () { PV.days = +b.getAttribute('data-v'); $$('#m-seg button').forEach(function (c) { c.classList.toggle('on', c === b); }); renderProg(); }; });

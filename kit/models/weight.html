@@ -659,7 +659,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       [hi, (hi + lo) / 2, lo].map(function (v) { return '<line x1="0" x2="' + (U() === 'st' ? 296 : 304) + '" y1="' + y(v) + '" y2="' + y(v) + '" style="stroke:var(--line)"/><text x="' + W + '" text-anchor="end" y="' + (y(v) + 4) + '">' + word(v) + '</text>'; }).join('') +
       '<path d="' + d + 'L' + e[0] + ' ' + y1 + 'L' + P[0][0] + ' ' + y1 + 'Z" style="fill:var(--accent)" opacity=".09"/>' +
       pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg * K).toFixed(1) + '" r="2" style="fill:var(--accent)" opacity=".38"/>'; }).join('') +
-      '<path class="ln" d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + e[0] + '" cy="' + e[1] + '" r="7" style="fill:var(--accent);stroke:var(--surface)" stroke-width="3"/>' +
+      '<path class="ln" d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + e[0] + '" cy="' + e[1] + '" r="4.5" style="fill:var(--accent);stroke:var(--surface)" stroke-width="2"/>' +
       [from, addDays(from, Math.round(len / 2)), end].map(function (q, i) { return '<text x="' + [4, 152, 304][i] + '" y="158" text-anchor="' + ['start', 'middle', 'end'][i] + '">' + esc(nice(q)) + '</text>'; }).join('') + '</svg>';
     statTiles(pts);
   }
@@ -945,8 +945,8 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     var labs = '', n = 4; for (var i = 0; i <= n; i++) { var dd = addDays(d0, Math.round(span * i / n)); labs += '<text class="wt-ax" x="' + x(dd).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + (i === 0 ? 'start' : i === n ? 'end' : 'middle') + '">' + esc(nice(dd, span > 200 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' })) + '</text>'; }
     var tr = pts.map(function (p, k) { return (k ? 'L' : 'M') + x(p.d).toFixed(1) + ' ' + y(p.t).toFixed(1); }).join(' ');
     var dots = pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg).toFixed(1) + '" r="' + (pts.length > 120 ? 1.6 : 2.4) + '" style="fill:var(--raw)"/>'; }).join('');
-    var goal = showGoal ? '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(o.goal).toFixed(1) + '" y2="' + y(o.goal).toFixed(1) + '" style="stroke:var(--mid)" stroke-width="2" stroke-dasharray="5 4"/>' : '';
-    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="Your weight over time">' + grid + goal + dots + '<path d="' + tr + '" fill="none" style="stroke:var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' + labs + '</svg>';
+    var goal = showGoal ? '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(o.goal).toFixed(1) + '" y2="' + y(o.goal).toFixed(1) + '" style="stroke:var(--mid)" stroke-width="1" stroke-dasharray="4 4"/>' : '';
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="Your weight over time">' + grid + goal + dots + '<path d="' + tr + '" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' + labs + '</svg>';
   }
   function niceStep(raw) { var p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-6)))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
   $$('#rng button').forEach(function (b) { b.onclick = function () { RV.days = +b.getAttribute('data-v'); $$('#rng button').forEach(function (z) { z.classList.toggle('on', z === b); }); renderReports(); }; });

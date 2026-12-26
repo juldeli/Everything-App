@@ -234,7 +234,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-fwd b { display: block; font: 800 30px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .gf-fwd span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 4px; }
 .gf-fwd .mid b { color: var(--accent); font-size: 40px; }
-.gf-fwart { display: block; width: calc(100% - 2 * var(--side)); height: 70px; margin: 10px var(--side) 0; }
+.gf-cb { margin: 12px var(--side) 0; }
 .gf-rings { margin: 0 var(--side); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; }
 .gf-rings .ui-ring { margin: 0 auto; }
 .gf-rings .ui-ring > div { position: absolute; inset: 0; display: grid; place-items: center; font: 700 19px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
@@ -351,13 +351,6 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-ap button.hit.on { background: var(--accent); color: #fff; }
 .gf-fpm button { font: 600 13px/1.1 var(--ui-font); padding: 0 2px; }
 .gf-drw { flex-wrap: wrap; row-gap: 8px; } .gf-drw .gf-dl { width: 100%; }
-.gf-tgt { position: relative; margin: 0 var(--side); }
-.gf-tgt svg { display: block; width: 100%; height: auto; }
-.gf-tgt b { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 800 18px/1.1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.gf-tgt b small { display: block; font: 600 11px/14px var(--ui-font); color: var(--ink2); }
-.gf-tgt .t-long { left: 50%; top: 15%; } .gf-tgt .t-short { left: 50%; top: 85%; } .gf-tgt .t-left { left: 10%; top: 50%; } .gf-tgt .t-right { left: 90%; top: 50%; }
-.gf-tgt .t-hit { left: 50%; top: 66%; color: #0f4d2f; font-size: 22px; }
-.gf-tgt .t-hit small { color: #2d6a48; }
 .gf-fpr { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; font: 500 15px/20px var(--ui-font); }
 .gf-fpr + .gf-fpr { border-top: 1px solid var(--line); }
 .gf-fpr small { display: block; font: 400 12px/16px var(--ui-font); color: var(--ink2); }
@@ -1514,7 +1507,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (o.fw.n) {
         var L = pct(o.fw.left, o.fw.n), Hh = pct(o.fw.hit, o.fw.n), Rr = pct(o.fw.right, o.fw.n);
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Off the tee</h2><span>' + o.fw.n + ' tee shots</span></div><div class="gf-fwd"><div><b>' + L + '%</b><span>Missed left</span></div><div class="mid"><b>' + Hh + '%</b><span>Fairways hit</span></div><div><b>' + Rr + '%</b><span>Missed right</span></div></div>' +
-          '<svg class="gf-fwart" viewBox="0 0 340 70" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="70" rx="14" fill="#cfe7d6"/><path d="M110 70C120 40 118 20 128 0h84c10 20 8 40 18 70z" fill="#9fd3b0"/><rect x="0" y="0" width="' + Math.round(340 * L / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><rect x="' + (340 - Math.round(340 * Rr / 100 * 0.9)) + '" y="0" width="' + Math.round(340 * Rr / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><circle cx="170" cy="36" r="5" fill="#fff" stroke="#1c6b45" stroke-width="1.5"/></svg></div>';
+          '<div class="gf-cb" data-cb="Left,' + L + ',Fairway,' + Hh + ',Right,' + Rr + '"></div></div>';
       }
       if (o.girN) {
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Around the green</h2></div><div class="gf-rings">' +
@@ -1529,8 +1522,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     }
     if (UI.on('detail') && o.ap.n) {
       var A = o.ap, ap = function (k) { return pct(A[k], A.n); }, miss = ['short', 'long', 'left', 'right'].sort(function (x, y) { return A[y] - A[x]; })[0], mN = A.n - A.hit;
-      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-tgt"><svg viewBox="0 0 320 196" aria-hidden="true"><rect width="320" height="196" rx="20" fill="var(--fill)"/><ellipse cx="160" cy="98" rx="150" ry="88" fill="color-mix(in srgb, var(--accent) 9%, var(--surface))"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="#a9dbb8"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="none" stroke="#7fc596" stroke-width="2"/><path d="M160 98V60" stroke="#14201a" stroke-width="2" stroke-linecap="round"/><path d="M161 61l16 5-16 5.4z" fill="#e0a400"/><ellipse cx="160" cy="99" rx="3.4" ry="1.6" fill="#14201a"/></svg>' +
-        '<b class="t-long">' + ap('long') + '%<small>Long</small></b><b class="t-short">' + ap('short') + '%<small>Short</small></b><b class="t-left">' + ap('left') + '%<small>Left</small></b><b class="t-right">' + ap('right') + '%<small>Right</small></b><b class="t-hit">' + ap('hit') + '%<small>On the green</small></b></div>' +
+      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-cb" data-cb="' + ['Short', 'Left', 'Green', 'Right', 'Long'].map(function (w) { return w + ' ' + ap(w === 'Green' ? 'hit' : w.toLowerCase()) + '%,' + ap(w === 'Green' ? 'hit' : w.toLowerCase()); }).join(',') + '"></div>' +
         (mN >= 3 && A[miss] ? '<p class="gf-explain">' + (A[miss] / mN >= 0.45 ? 'Most of your misses are ' + miss + ': ' + (miss === 'short' ? 'take one more club when in doubt.' : miss === 'long' ? 'one less club, or a smoother swing.' : 'check your aim and the ball position.') : 'Your misses are spread around: no one side stands out.') + '</p>' : '') + '</div>';
     }
     if (UI.on('stats')) html += vsHtml(o) + pracHtml(o);
@@ -1554,6 +1546,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $$('[data-ring]', el).forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 92, 9, 'var(--accent)'); });
     var aw = $('#st-aw'); if (aw) aw.onclick = function () { AWO = !AWO; renderStats(); };
     wireVs(el); wirePrac(el); var sb = $('#st-bag'); if (sb) sb.onclick = openBag;
+    $$('.gf-cb').forEach(function (e) { var a = e.getAttribute('data-cb').split(','), it = []; for (var bi = 0; bi < a.length; bi += 2) it.push({ label: a[bi], v: +a[bi + 1], cls: /^(Fairway|Green)/.test(a[bi]) ? '' : 'dim' }); UI.bars(e, { items: it, height: 120, every: 1, fmt: function (v) { return v + '%'; } }); });
     var mo = $('#st-months'); if (mo) { var yr = new Date().getFullYear(), cnt = []; for (var mi = 0; mi < 12; mi++) cnt.push(0); all.forEach(function (r) { var d = new Date(r.date + 'T12:00'); if (d.getFullYear() === yr) cnt[d.getMonth()]++; }); UI.bars(mo, { items: cnt.map(function (v, i) { return { label: 'JFMAMJJASOND'[i], v: v }; }), height: 110, fmt: function (v) { return v + (v === 1 ? ' round' : ' rounds'); } }); }
     var ln = $('#st-line'); if (ln) UI.line(ln, { points: g.slice().reverse().map(function (x) { return { t: new Date(x.r.date + 'T12:00').getTime(), v: x.g }; }), height: 150, fmt: function (v) { return Math.round(v); } });
   }

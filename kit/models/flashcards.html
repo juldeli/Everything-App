@@ -950,6 +950,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     ['hundred', '100 cards known', 'Know 100 cards across your sets.']
   ];
   function donut(parts, size, w, inner) {
+    w = size * .2; // a hole three fifths across, as in shadcn's chart (MIT)
     var r = (size - w) / 2, c = 2 * Math.PI * r, total = parts.reduce(function (n, p) { return n + p.v; }, 0) || 1, at = 0;
     var arcs = parts.map(function (p) { var len = c * p.v / total, s = '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + p.c + '" stroke-width="' + w + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (c - len).toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '"/>'; at += len; return p.v ? s : ''; }).join('');
     return '<div style="position:relative;width:' + size + 'px;height:' + size + 'px;flex:none"><svg width="' + size + '" height="' + size + '" style="transform:rotate(-90deg)"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--fill)" stroke-width="' + w + '"/>' + arcs + '</svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center">' + (inner || '') + '</div></div>';
@@ -1341,7 +1342,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function flashDone() {
     var n = F.cards.length, left = F.cards.filter(function (c) { return prog(c).k === 0; }), seen = F.know + F.learn;
     $('#fl-line').style.width = '100%';
-    $('#fl-done').innerHTML = ART.cheer() + '<h2>' + (seen && F.know === seen ? 'You know every card' : 'Nice work, keep going') + '</h2><p>' + (left.length ? 'Go through the ' + plural(left.length, 'card') + ' you are still learning while they are fresh.' : 'Learn will keep them there, or try a practice test.') + '</p>' +
+    $('#fl-done').innerHTML = ART.cheer() + '<h2>' + (seen && F.know === seen ? 'You know every card' : F.know + ' of ' + plural(n, 'card') + ' known') + '</h2><p>' + (left.length ? 'Go through the ' + plural(left.length, 'card') + ' you are still learning while they are fresh.' : 'Learn will keep them there, or try a practice test.') + '</p>' +
       '<div class="fc-sumrow">' + donut([{ v: F.know, c: 'var(--good)' }, { v: F.learn, c: 'var(--warn)' }, { v: Math.max(0, n - seen), c: 'var(--fill2)' }], 96, 12, '<b style="font:800 20px/1 var(--ui-display)">' + (seen ? Math.round(F.know / seen * 100) : 0) + '%</b>') +
       '<ul><li><span class="fc-dot" style="background:var(--good)"></span>Know<b>' + F.know + '</b></li><li><span class="fc-dot" style="background:var(--warn)"></span>Still learning<b>' + F.learn + '</b></li>' + (n - seen ? '<li><span class="fc-dot" style="background:var(--fill2)"></span>Played through<b>' + (n - seen) + '</b></li>' : '') + '</ul></div>' +
       '<div class="acts">' + (left.length ? '<button class="ui-btn block" type="button" id="fd-left">Keep reviewing ' + plural(left.length, 'card') + '</button>' : '') + '<button class="ui-btn block ' + (left.length ? 'tinted' : '') + '" type="button" id="fd-learn">Practise with questions</button><button class="ui-btn block gray" type="button" id="fd-again">Restart Flashcards</button></div>';
@@ -1428,7 +1429,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     studied(); cur.studied = Date.now(); save(); learnBar();
     var label = $('#ln-label');
     label.className = 'fc-anslabel ' + (right ? 'good' : 'bad');
-    label.textContent = right ? (close ? 'Close enough. Watch the spelling' : ['Nice work', 'You’ve got this', 'Exactly right', 'Brilliant'][Math.floor(Math.random() * 4)]) : 'Not quite, you’re still learning';
+    label.textContent = right ? (close ? 'Close enough. Watch the spelling' : 'Correct') : 'Not quite, you’re still learning';
     if (kind === 'wr') {
       var said = typed && typed.trim();
       var box = (!right && said ? '<div class="fc-box bad"><small>Your answer</small><div>' + esc(said) + '</div></div>' : '') + '<div class="fc-box good"><small>' + (right ? 'Answer' : 'Correct answer') + '</small><div>' + esc(back(c)) + '</div></div>' + (!right && said ? '<button class="fc-dk" type="button" id="ln-over">Override: I was right</button>' : '');
@@ -1623,11 +1624,11 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
         '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
         '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
     }).join('');
-    $$('#ed-cards input').forEach(function (inp) { inp.oninput = function () { var c = E.cards.find(function (x) { return x.id === inp.closest('[data-c]').getAttribute('data-c'); }); c[inp.getAttribute('data-f')] = inp.value; }; });
-    $$('#ed-cards [data-del]').forEach(function (b) { b.onclick = function () { var i = E.cards.findIndex(function (x) { return x.id === b.getAttribute('data-del'); }); var gone = E.cards.splice(i, 1)[0]; renderEditCards(); UI.toast('Card deleted', { undo: function () { E.cards.splice(i, 0, gone); renderEditCards(); } }); }; });
-    $$('#ed-cards [data-img]').forEach(function (b) { b.onclick = function () { openPic(E.cards.find(function (x) { return x.id === b.getAttribute('data-img'); })); }; });
+    $$('#ed-cards input').forEach(function (inp) { inp.oninput = function () { if (!E) return; var c = E.cards.find(function (x) { return x.id === inp.closest('[data-c]').getAttribute('data-c'); }); c[inp.getAttribute('data-f')] = inp.value; }; });
+    $$('#ed-cards [data-del]').forEach(function (b) { b.onclick = function () { if (!E) return; var i = E.cards.findIndex(function (x) { return x.id === b.getAttribute('data-del'); }); var gone = E.cards.splice(i, 1)[0]; renderEditCards(); UI.toast('Card deleted', { undo: function () { E.cards.splice(i, 0, gone); renderEditCards(); } }); }; });
+    $$('#ed-cards [data-img]').forEach(function (b) { b.onclick = function () { if (!E) return; openPic(E.cards.find(function (x) { return x.id === b.getAttribute('data-img'); })); }; });
   }
-  $('#ed-add').onclick = function () { E.cards.push({ id: uid(), t: '', d: '' }); renderEditCards(); var all = $$('#ed-cards [data-f="t"]'); var last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { last.focus({ preventScroll: true }); }, 260); } };
+  $('#ed-add').onclick = function () { if (!E) return; E.cards.push({ id: uid(), t: '', d: '' }); renderEditCards(); var all = $$('#ed-cards [data-f="t"]'); var last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { last.focus({ preventScroll: true }); }, 260); } };
   $('#ed-cancel').onclick = function () { UI.pop(); };
   $('#ed-done').onclick = function () {
     var cards = E.cards.filter(function (c) { return c.t.trim() && c.d.trim(); }).map(function (c) { return { id: c.id, t: c.t.trim(), d: c.d.trim(), star: !!c.star, img: c.img || undefined, cr: c.img && c.cr ? c.cr : undefined }; });

@@ -1062,7 +1062,7 @@ html.kb .td-adbar { visibility: hidden; }
     return n;
   }
   async function importTasks() {
-    var r = null; try { r = await host.importRows({ what: 'your tasks', from: 'In your to-do app, look for a way to save your tasks as a file (a CSV), or copy the rows from a spreadsheet, with one task on each row. Choose the file here, or paste them.', fields: FIELDS }); } catch (e) { r = null; }
+    var r = null; try { r = await host.importRows({ what: 'your tasks', from: 'In your to-do app, look for a way to save your tasks as a file (a CSV). Or copy the rows from a spreadsheet, with one task on each row. Choose the file here, or paste them.', fields: FIELDS }); } catch (e) { r = null; }
     if (!r || !Array.isArray(r.rows)) return;
     var n = addRows(r.rows); save(); renderAll(); UI.toast(n ? plural(n, 'task') + ' added' : 'Nothing new to add');
   }
