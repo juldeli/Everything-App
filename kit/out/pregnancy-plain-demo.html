@@ -2,13 +2,14 @@
 <!-- NAME: Pregnancy
 IDEA: Your pregnancy week by week: how big your baby is, what is coming up, movements, contractions, bump photos and the hospital bag.
 SHORT: Week by week to your due date
-PALETTE: #fff6f3, #d9587a, #ffffff, #2d1b26, #ffb48a
+PALETTE: #ffffff, #46765a, #f5f6f1, #203027, #e09a76
 MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
-<html lang="en" data-seed="#d9587a" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1" data-demo="1" data-off="mov con bump appt bag names">
+<html lang="en" data-seed="#46765a" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#ffffff;surface:#f5f6f1;surface2:#ffffff;ink:#203027;ink2:#59695f;ink3:#87938c;line:#e2e4e3;fill:#eff1f0;fill2:#e4e6e5;accent:#3f6d52;accent-soft:#dde4dc;accent-ink:#ffffff" data-demo="1" data-off="mov con bump appt bag names">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff6f3">
+<meta name="theme-color" content="#ffffff">
 <title>Pregnancy</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +75,10 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +87,7 @@ MODEL: Pregnancy+, BabyCentre, Emma's Diary, What to Expect, Sprout -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2378,7 +2387,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 <style>
 /* Only what is this app's own; everything else is the kit. */
 :root { --peach: #ffb48a; --lift: 0 1px 2px rgba(45, 27, 38, .05), 0 10px 26px rgba(45, 27, 38, .08); }
-:root:not([data-dark]) { --bg: #fff6f3; }
 .pg-in { max-width: 720px; margin: 0 auto; }
 .pg-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .pg-top h1 { margin: 0; }
@@ -2588,6 +2596,35 @@ a.pg-row { text-decoration: none; }
 .pg-btip .ic svg { width: 19px; height: 19px; }
 .pg-btip b { display: block; font: 600 15px/20px var(--ui-font); }
 .pg-btip small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the week in a serif, the thing as big as the baby in a pale round, the weeks to slide through, plain words under it ---------- */
+:root { --lift: none; --pg-serif: ui-serif, "New York", Georgia, serif; }
+#home .pg-top h1 { font: 550 17px/22px var(--ui-font); letter-spacing: 0; color: var(--ink); }
+#home .pg-top p { font: 400 15px/20px var(--ui-font); }
+.pg-ended #home .pg-top h1 { font: 450 34px/40px var(--pg-serif); }
+.pg-top .ui-roundbtn { background: none; box-shadow: none; width: 44px; height: 44px; margin-right: -8px; }
+.pg-hero { margin: 4px var(--side) 0; padding: 0; background: none; border-radius: 0; overflow: visible; text-align: center; box-shadow: none; }
+.pg-hero .pg-wk { margin: 0; font: 450 40px/44px var(--pg-serif); letter-spacing: -0.02em; }
+.pg-hero p { margin: 2px 0 0; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
+.pg-hero-art { width: 264px; height: 264px; margin: 16px auto 14px; border-radius: 50%; background: #eaf1e0; display: grid; place-items: center; }
+:root[data-dark] .pg-hero-art { background: var(--surface); }
+.pg-hero-art img { width: 178px; height: 178px; object-fit: contain; }
+.pg-hero h3 { margin: 0; font: 600 21px/27px var(--ui-font); letter-spacing: -0.02em; text-wrap: balance; }
+.pg-hero small { display: block; margin-top: 2px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.pg-wks { display: flex; gap: 4px; overflow-x: auto; margin: 18px 0; padding: 0 calc(50% - 26px); scrollbar-width: none; position: relative; }
+.pg-wks::-webkit-scrollbar { display: none; }
+.pg-wks button { flex: 0 0 52px; height: 52px; border-radius: 50%; font: 550 18px/1 var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.pg-wks .now { color: var(--accent); font-weight: 700; }
+.pg-wks .on { background: var(--accent); color: var(--accent-ink); }
+.pg-k { margin: 0 var(--side) 10px; padding: 16px 18px; border-radius: 24px; background: var(--surface); }
+.pg-k b { font: 650 18px/24px var(--ui-font); }
+.pg-k p { margin: 3px 0 0; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
+.pg-more { display: block; margin: 0 auto; }
+.pg-sh h2 { font: 650 20px/26px var(--ui-font); }
+.pg-row .ic, .pg-tip .ic, .pg-tool .ic { background: none; color: var(--accent); }
+.pg-row .ic svg, .pg-tip .ic svg { width: 24px; height: 24px; }
+.pg-wart img, .pg-first .art img, .pg-wrow .a img { width: 100%; height: 100%; object-fit: contain; }
+.pg-wrow .a { background: var(--surface); }
 </style>
 </head>
 <body>
@@ -2602,7 +2639,7 @@ a.pg-row { text-decoration: none; }
         
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="heart"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="weeks"><span data-ti="calendar"></span>Weeks</button>
       <button class="ui-tab" type="button" data-tab="tools"><span data-ti="list"></span>Tools</button>
@@ -2618,7 +2655,7 @@ a.pg-row { text-decoration: none; }
         
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="heart"></span>Today</button>
       <button class="ui-tab on" type="button" data-tab="weeks"><span data-ti="calendar"></span>Weeks</button>
       <button class="ui-tab" type="button" data-tab="tools"><span data-ti="list"></span>Tools</button>
@@ -2635,7 +2672,7 @@ a.pg-row { text-decoration: none; }
         
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="heart"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="weeks"><span data-ti="calendar"></span>Weeks</button>
       <button class="ui-tab on" type="button" data-tab="tools"><span data-ti="list"></span>Tools</button>
@@ -2890,17 +2927,18 @@ a.pg-row { text-decoration: none; }
 
   /* ---------- sizes, week by week: the lengths are the NHS's, from its page for each week (head to bottom until 19 weeks, head to
      heel from 20, and none given after 40), checked on 22 December 2026. What each is about the size of is ours. ---------- */
+  // the lengths are the NHS's; the comparisons are everyday things, each with its picture
   var SIZE = {
-    4: [0.2, 'poppy', 'a poppy seed'], 5: [0.2, 'sesame', 'a sesame seed'], 6: [0.6, 'lentil', 'a lentil'], 7: [1, 'blueberry', 'a blueberry'],
-    8: [1.6, 'raspberry', 'a raspberry'], 9: [2.2, 'cherry', 'a cherry'], 10: [3, 'strawberry', 'a strawberry'], 11: [4.1, 'fig', 'a fig'],
-    12: [5.4, 'lime', 'a lime'], 13: [7.4, 'lemon', 'a lemon'], 14: [8.5, 'peach', 'a peach'], 15: [10.1, 'apple', 'an apple'],
+    4: [0.2, 'seedling', 'a poppy seed'], 5: [0.2, 'seedling', 'a sesame seed'], 6: [0.6, 'peas', 'a small pea'], 7: [1, 'blueberry', 'a blueberry'],
+    8: [1.6, 'grapes', 'a grape'], 9: [2.2, 'cherries', 'a cherry'], 10: [3, 'strawberry', 'a strawberry'], 11: [4.1, 'garlic', 'a bulb of garlic'],
+    12: [5.4, 'egg', 'an egg'], 13: [7.4, 'lemon', 'a lemon'], 14: [8.5, 'peach', 'a peach'], 15: [10.1, 'apple', 'an apple'],
     16: [11.6, 'avocado', 'an avocado'], 17: [12, 'pear', 'a pear'], 18: [14.2, 'pepper', 'a pepper'], 19: [15.3, 'mango', 'a mango'],
-    20: [25.6, 'banana', 'a banana'], 21: [26.7, 'carrot', 'a carrot'], 22: [27.8, 'papaya', 'a papaya'], 23: [28.9, 'grapefruit', 'a grapefruit'],
-    24: [30, 'corn', 'a corn on the cob'], 25: [34.6, 'cauliflower', 'a cauliflower'], 26: [35.6, 'lettuce', 'an iceberg lettuce'], 27: [36.6, 'cabbage', 'a cabbage'],
-    28: [37.6, 'aubergine', 'an aubergine'], 29: [38.6, 'squash', 'a butternut squash'], 30: [39.9, 'cucumber', 'a cucumber'], 31: [41.1, 'coconut', 'a coconut'],
-    32: [42.4, 'pineapple', 'a pineapple'], 33: [43.7, 'melon', 'a cantaloupe melon'], 34: [45, 'honeydew', 'a honeydew melon'], 35: [46.2, 'romaine', 'a romaine lettuce'],
-    36: [47.4, 'chard', 'a bunch of chard'], 37: [48.6, 'leek', 'a leek'], 38: [49.8, 'rhubarb', 'a bunch of rhubarb'], 39: [50.7, 'watermelon', 'a small watermelon'],
-    40: [51.2, 'pumpkin', 'a pumpkin'], 41: [0, 'pumpkin', 'a big pumpkin'], 42: [0, 'watermelon', 'a big watermelon']
+    20: [25.6, 'banana', 'a banana'], 21: [26.7, 'carrot', 'a carrot'], 22: [27.8, 'coconut', 'a coconut'], 23: [28.9, 'mango', 'a big mango'],
+    24: [30, 'corn', 'a corn on the cob'], 25: [34.6, 'broccoli', 'a head of broccoli'], 26: [35.6, 'greens', 'a head of lettuce'], 27: [36.6, 'greens', 'a big head of lettuce'],
+    28: [37.6, 'sweet-potato', 'a big sweet potato'], 29: [38.6, 'bread', 'a loaf of bread'], 30: [39.9, 'banana', 'a bunch of bananas'], 31: [41.1, 'coconut', 'a big coconut'],
+    32: [42.4, 'pineapple', 'a pineapple'], 33: [43.7, 'melon', 'a melon'], 34: [45, 'potato', 'a bag of potatoes'], 35: [46.2, 'melon', 'a big melon'],
+    36: [47.4, 'pineapple', 'a big pineapple'], 37: [48.6, 'watermelon', 'a small watermelon'], 38: [49.8, 'watermelon', 'a small watermelon'], 39: [50.7, 'watermelon', 'a watermelon'],
+    40: [51.2, 'watermelon', 'a watermelon'], 41: [0, 'watermelon', 'a big watermelon'], 42: [0, 'watermelon', 'a big watermelon']
   };
   // what is happening, in our own shorter words, from the NHS's page for that week
   var BABY = {
@@ -2960,58 +2998,7 @@ a.pg-row { text-decoration: none; }
 
   /* ---------- our own drawings of fruit and veg ---------- */
   var gid = 0;
-  function art(key, live) {
-    var n = ++gid, g = function (id, a, b) { return '<radialGradient id="' + id + n + '" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></radialGradient>'; };
-    var L = function (id) { return 'url(#' + id + n + ')'; };
-    var shadow = '<ellipse cx="60" cy="108" rx="34" ry="5" fill="#2d1b26" opacity=".08"/>';
-    var hi = function (x, y, rx, ry) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#fff" opacity=".45" transform="rotate(-25 ' + x + ' ' + y + ')"/>'; };
-    var leaf = function (x, y, r, c) { return '<path d="M' + x + ' ' + y + 'c8-12 22-14 30-10-6 10-18 16-30 10z" fill="' + (c || '#4caf50') + '" transform="rotate(' + r + ' ' + x + ' ' + y + ')"/>'; };
-    var stem = function (x, y, h, c) { return '<path d="M' + x + ' ' + y + 'c1-' + h / 2 + ' 3-' + h + ' 6-' + h + '" stroke="' + (c || '#6b4a2b') + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>'; };
-    var lens = function (inner) { return '<circle cx="54" cy="54" r="34" fill="#fff" stroke="color-mix(in srgb, var(--accent) 40%, #ccc)" stroke-width="4"/><path d="M78 78l20 20" stroke="color-mix(in srgb, var(--accent) 55%, #999)" stroke-width="8" stroke-linecap="round"/>' + inner + '<ellipse cx="44" cy="40" rx="10" ry="5" fill="#fff" opacity=".7" transform="rotate(-35 44 40)"/>'; };
-    var d = '', defs = '';
-    switch (key) {
-      case 'poppy': d = lens('<circle cx="54" cy="54" r="2.6" fill="#2d2533"/>'); break;
-      case 'sesame': d = lens('<ellipse cx="54" cy="54" rx="2.6" ry="4" fill="#e6cf9c" stroke="#b9975a" stroke-width="1"/>'); break;
-      case 'lentil': d = lens('<ellipse cx="54" cy="54" rx="6" ry="5" fill="#e88b43"/><ellipse cx="52.5" cy="52.5" rx="2" ry="1.4" fill="#fff" opacity=".5"/>'); break;
-      case 'blueberry': defs = g('a', '#8fa0f0', '#3b4a9e'); d = shadow + '<circle cx="60" cy="64" r="28" fill="' + L('a') + '"/><path d="M52 40l8-6 8 6-3 7h-10z" fill="#2a3470"/>' + hi(50, 56, 8, 4); break;
-      case 'raspberry': defs = g('a', '#ff7a95', '#b81d44'); d = shadow; [[48, 50], [60, 47], [72, 50], [43, 62], [55, 60], [67, 60], [78, 62], [48, 73], [60, 72], [72, 73], [54, 84], [66, 84], [60, 94]].forEach(function (p) { d += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="8.5" fill="' + L('a') + '"/><circle cx="' + (p[0] - 2.5) + '" cy="' + (p[1] - 2.5) + '" r="2" fill="#fff" opacity=".45"/>'; }); d += '<path d="M46 40c6 6 22 6 28 0-4-8-24-8-28 0z" fill="#4caf50"/>'; break;
-      case 'cherry': defs = g('a', '#ff6b7d', '#9e1028'); d = shadow + stem(58, 44, 30, '#5a7a2f') + leaf(62, 18, 20, '#6abf4b') + '<circle cx="58" cy="70" r="26" fill="' + L('a') + '"/>' + hi(48, 62, 8, 4); break;
-      case 'strawberry': defs = g('a', '#ff6b6b', '#c81d3a'); d = shadow + '<path d="M60 102C36 88 28 66 34 52c6-12 46-12 52 0 6 14-2 36-26 50z" fill="' + L('a') + '"/>'; [[46, 62], [60, 58], [74, 62], [52, 74], [68, 74], [60, 86], [44, 76], [76, 76]].forEach(function (p) { d += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="1.6" ry="2.4" fill="#ffe07a"/>'; }); d += '<path d="M40 50c8 0 12-6 20-12 8 6 12 12 20 12-6 6-14 6-20 2-6 4-14 4-20-2z" fill="#3fa34d"/>'; break;
-      case 'fig': defs = g('a', '#b77fbd', '#5a2a5e'); d = shadow + '<path d="M60 30c6 0 6 8 10 14 14 18 20 34 10 48-8 12-32 12-40 0-10-14-4-30 10-48 4-6 4-14 10-14z" fill="' + L('a') + '"/>' + stem(60, 30, 10, '#6b4a2b') + hi(50, 64, 7, 4); break;
-      case 'lime': defs = g('a', '#b9ef7a', '#4f9a2c'); d = shadow + '<ellipse cx="60" cy="66" rx="34" ry="28" fill="' + L('a') + '"/><circle cx="95" cy="66" r="3" fill="#4f9a2c"/>' + hi(48, 56, 10, 5); break;
-      case 'lemon': defs = g('a', '#fff08a', '#f2b705'); d = shadow + '<ellipse cx="60" cy="66" rx="38" ry="28" fill="' + L('a') + '" transform="rotate(-12 60 66)"/><path d="M95 56l6-3-2 7z" fill="#e0a800"/>' + hi(46, 56, 11, 5) + leaf(28, 50, -150, '#5cae3e'); break;
-      case 'peach': defs = g('a', '#ffd3a1', '#f2785c'); d = shadow + '<circle cx="60" cy="68" r="32" fill="' + L('a') + '"/><path d="M60 38c-6 12-6 40 0 62" stroke="#e3634a" stroke-width="2.5" fill="none" opacity=".5"/>' + leaf(60, 38, -30, '#5cae3e') + hi(46, 58, 9, 5); break;
-      case 'apple': defs = g('a', '#ff8a7a', '#c8233a'); d = shadow + '<path d="M60 44c-10-8-34-6-36 18-2 22 14 40 26 40 4 0 6-2 10-2s6 2 10 2c12 0 28-18 26-40-2-24-26-26-36-18z" fill="' + L('a') + '"/>' + stem(59, 46, 16) + leaf(62, 32, -10, '#5cae3e') + hi(42, 62, 8, 5); break;
-      case 'avocado': defs = g('a', '#5f8a3a', '#2f4f1c') + g('b', '#f0f4a0', '#b9d36a'); d = shadow + '<path d="M60 22c14 0 18 18 24 34 8 20 6 46-24 46S28 76 36 56c6-16 10-34 24-34z" fill="' + L('a') + '"/><path d="M60 30c10 0 13 14 18 28 6 16 4 36-18 36S36 74 42 58c5-14 8-28 18-28z" fill="' + L('b') + '"/><circle cx="60" cy="72" r="13" fill="#8a5a33"/><circle cx="56" cy="68" r="3.5" fill="#fff" opacity=".35"/>'; break;
-      case 'pear': defs = g('a', '#e6f08a', '#9bb73a'); d = shadow + '<path d="M60 30c8 0 10 10 12 18 2 10 16 18 16 34 0 14-12 22-28 22s-28-8-28-22c0-16 14-24 16-34 2-8 4-18 12-18z" fill="' + L('a') + '"/>' + stem(60, 32, 12) + leaf(63, 22, -20, '#5cae3e') + hi(48, 76, 7, 5); break;
-      case 'pepper': defs = g('a', '#ff7a5c', '#c8231f'); d = shadow + '<path d="M60 40c-10-4-30-2-30 20 0 20 10 40 20 42 6 1 8-4 10-4s4 5 10 4c10-2 20-22 20-42 0-22-20-24-30-20z" fill="' + L('a') + '"/><path d="M54 40c0-8 6-10 8-16" stroke="#3f8a2e" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M48 42c8-4 16-4 24 0" stroke="#3f8a2e" stroke-width="5" fill="none" stroke-linecap="round"/>' + hi(44, 60, 6, 9); break;
-      case 'mango': defs = g('a', '#ffe07a', '#f2603d'); d = shadow + '<path d="M38 46c14-18 50-14 52 12 2 26-18 44-36 42-18-2-30-30-16-54z" fill="' + L('a') + '"/>' + leaf(62, 34, -40, '#4caf50') + hi(50, 58, 9, 5); break;
-      case 'banana': defs = g('a', '#fff08a', '#f5b82e'); d = shadow + '<path d="M24 40c4 30 24 52 58 50 10 0 16-4 16-8-26 4-50-12-60-46-2-6-14-4-14 4z" fill="' + L('a') + '"/><path d="M22 40c0-4 4-6 8-5" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round"/><circle cx="97" cy="83" r="3" fill="#6b4a2b"/>'; break;
-      case 'carrot': defs = g('a', '#ffb05c', '#e8641c'); d = shadow + '<path d="M44 34c10-4 26 0 28 8L64 100c-2 4-6 4-7 0L42 44c-1-4 0-8 2-10z" fill="' + L('a') + '" transform="rotate(14 60 66)"/><path d="M52 34c-6-12-14-14-18-10M58 32c0-14 4-20 10-20M62 34c6-10 14-12 20-8" stroke="#3fa34d" stroke-width="5" fill="none" stroke-linecap="round" transform="rotate(14 60 66)"/>'; break;
-      case 'papaya': defs = g('a', '#ffd27a', '#e87b2a'); d = shadow + '<ellipse cx="60" cy="66" rx="24" ry="38" fill="' + L('a') + '" transform="rotate(-30 60 66)"/><path d="M40 52c10-10 30-14 40-8" stroke="#8fbf4a" stroke-width="4" fill="none" opacity=".5"/>' + hi(48, 56, 7, 12); break;
-      case 'grapefruit': defs = g('a', '#ffc59e', '#f26d5b'); d = shadow + '<circle cx="60" cy="66" r="36" fill="' + L('a') + '"/>' + hi(46, 52, 11, 6); break;
-      case 'corn': defs = g('a', '#ffe27a', '#f0b429'); d = shadow + '<g transform="rotate(-28 60 64)"><path d="M44 34c-6 18-6 44 16 60 22-16 22-42 16-60-6-10-26-10-32 0z" fill="' + L('a') + '"/>'; for (var r = 0; r < 6; r++) for (var c = 0; c < 4; c++) d += '<circle cx="' + (50 + c * 7) + '" cy="' + (38 + r * 9) + '" r="2.4" fill="#fff" opacity=".35"/>'; d += '<path d="M60 98C40 86 34 66 38 50c8 16 14 30 22 48zM60 98c20-12 26-32 22-48-8 16-14 30-22 48z" fill="#5cae3e"/></g>'; break;
-      case 'cauliflower': d = shadow + '<path d="M22 74c4-16 20-20 38-20s34 4 38 20c-8 18-28 24-38 24S30 92 22 74z" fill="#5cae3e"/>'; [[44, 56], [60, 50], [76, 56], [50, 66], [70, 66], [60, 60], [40, 66], [80, 66]].forEach(function (p) { d += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="#fbf6e4" stroke="#e8dfc0" stroke-width="1.5"/>'; }); break;
-      case 'lettuce': defs = g('a', '#c9ef8a', '#5cae3e'); d = shadow + '<circle cx="60" cy="66" r="36" fill="' + L('a') + '"/><path d="M30 60c10-14 50-14 60 0M34 74c10-10 42-10 52 0M60 34c-6 20-6 44 0 66" stroke="#fff" stroke-width="2.5" fill="none" opacity=".45"/>'; break;
-      case 'cabbage': defs = g('a', '#d9f2b0', '#7dbb52'); d = shadow + '<circle cx="60" cy="66" r="36" fill="' + L('a') + '"/><path d="M60 32c-14 16-14 52 0 68M60 32c14 16 14 52 0 68M28 64c16 6 48 6 64 0" stroke="#5f9e3a" stroke-width="2" fill="none" opacity=".55"/>' + hi(46, 50, 10, 5); break;
-      case 'aubergine': defs = g('a', '#9a6ad6', '#3d1f5e'); d = shadow + '<path d="M78 34c10 6 14 20 6 34-10 20-30 36-46 30-10-4-10-18 2-28 12-10 18-20 22-30 4-8 10-10 16-6z" fill="' + L('a') + '"/><path d="M72 30c4-6 12-8 16-4-2 8-8 10-14 10z" fill="#3fa34d"/><path d="M82 30c2-6 6-10 10-10" stroke="#3fa34d" stroke-width="4" stroke-linecap="round"/>' + hi(56, 70, 10, 4); break;
-      case 'squash': defs = g('a', '#ffe0a3', '#e8a44c'); d = shadow + '<path d="M54 30c8-2 14 2 14 12 0 12 22 20 22 40 0 16-14 22-30 22s-30-6-30-22c0-18 20-26 20-40 0-8 0-10 4-12z" fill="' + L('a') + '"/>' + stem(60, 32, 10, '#8a6a3a') + hi(46, 80, 8, 6); break;
-      case 'cucumber': defs = g('a', '#7fc96a', '#2f6e2a'); d = shadow + '<rect x="22" y="54" width="76" height="26" rx="13" fill="' + L('a') + '" transform="rotate(-24 60 66)"/>'; [[38, 74], [52, 66], [66, 60], [80, 54], [46, 80], [72, 66]].forEach(function (p) { d += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.6" fill="#d9f2b0"/>'; }); break;
-      case 'coconut': defs = g('a', '#a5774f', '#5a3a22'); d = shadow + '<circle cx="60" cy="66" r="34" fill="' + L('a') + '"/><path d="M34 52c10-4 20 4 30 0M40 80c12 2 24-6 38-2M30 66c14 4 30-4 58 2" stroke="#3d2716" stroke-width="2" fill="none" opacity=".45"/><circle cx="54" cy="48" r="3" fill="#2e1d10"/><circle cx="64" cy="48" r="3" fill="#2e1d10"/><circle cx="59" cy="56" r="3" fill="#2e1d10"/>'; break;
-      case 'pineapple': defs = g('a', '#ffd25c', '#e0902a'); d = shadow + '<ellipse cx="60" cy="74" rx="26" ry="30" fill="' + L('a') + '"/><path d="M38 60l44 30M38 76l38 26M46 50l38 26M82 60L38 90M82 76L44 102M74 50L36 76" stroke="#b86a14" stroke-width="1.6" opacity=".45"/><path d="M60 46c-8-8-14-20-10-30 6 6 8 14 10 22 2-10 4-18 10-22 2 10-2 22-10 30zM60 46c-12-4-20-10-22-18 8 2 16 6 22 14 6-8 14-12 22-14-2 8-10 14-22 18z" fill="#3fa34d"/>'; break;
-      case 'melon': defs = g('a', '#ffd9a8', '#d9a066'); d = shadow + '<circle cx="60" cy="66" r="36" fill="' + L('a') + '"/><path d="M30 50l60 32M28 70l50 26M40 36l52 30M90 50L30 82M92 70L44 96M80 36L28 66" stroke="#fff6e3" stroke-width="2" opacity=".6"/>'; break;
-      case 'honeydew': defs = g('a', '#eaf7c4', '#a8d67a'); d = shadow + '<ellipse cx="60" cy="66" rx="38" ry="34" fill="' + L('a') + '"/>' + hi(46, 52, 12, 6); break;
-      case 'romaine': d = shadow + '<g transform="rotate(-18 60 64)"><path d="M48 104c-14-20-16-60 0-80 6 20 8 56 0 80z" fill="#7dc35a"/><path d="M60 104c-10-26-10-64 0-86 10 22 10 60 0 86z" fill="#9bd86f"/><path d="M72 104c14-20 16-60 0-80-6 20-8 56 0 80z" fill="#6ab44a"/><path d="M60 100V30" stroke="#e8f5c8" stroke-width="3"/></g>'; break;
-      case 'chard': d = shadow + '<g transform="rotate(-10 60 64)"><path d="M48 104L50 60M60 104V54M72 104l-2-44" stroke-width="6" stroke-linecap="round" stroke="#e8455a"/><path d="M60 104V54" stroke="#f5b82e" stroke-width="6" stroke-linecap="round"/><ellipse cx="46" cy="46" rx="14" ry="22" fill="#3f8a3a" transform="rotate(-20 46 46)"/><ellipse cx="60" cy="38" rx="14" ry="24" fill="#4fa24a"/><ellipse cx="74" cy="46" rx="14" ry="22" fill="#3f8a3a" transform="rotate(20 74 46)"/></g>'; break;
-      case 'leek': d = shadow + '<g transform="rotate(-30 60 64)"><rect x="52" y="54" width="16" height="50" rx="8" fill="#f3f7e6"/><rect x="52" y="54" width="16" height="16" fill="#c9e59a"/><path d="M52 58c-10-16-8-30-2-44 4 14 6 30 6 44zM68 58c10-16 8-30 2-44-4 14-6 30-6 44zM58 58c-2-18 0-32 4-46 4 14 4 30 2 46z" fill="#3f8a3a"/><path d="M54 104h12" stroke="#d9cfb0" stroke-width="3" stroke-linecap="round"/></g>'; break;
-      case 'rhubarb': d = shadow + '<g transform="rotate(-12 60 64)"><path d="M46 104l4-48M58 104V52M70 104l-2-48" stroke="#e0445a" stroke-width="7" stroke-linecap="round"/><path d="M50 56c-16-6-22-22-14-32 10 4 16 18 14 32zM58 52c-6-14 0-30 12-32 4 12-2 26-12 32zM68 56c10-12 24-14 30-6-8 8-20 10-30 6z" fill="#4fa24a"/></g>'; break;
-      case 'watermelon': defs = g('a', '#7fd06a', '#2f7a2a'); d = shadow + '<ellipse cx="60" cy="66" rx="42" ry="34" fill="' + L('a') + '"/><path d="M26 56c12 4 18 20 14 32M44 36c10 10 12 36 4 62M64 32c8 12 8 46 0 68M84 38c6 12 4 40-6 58M96 54c4 10 2 24-8 32" stroke="#1f5a1c" stroke-width="5" fill="none" opacity=".55" stroke-linecap="round"/>' + hi(42, 48, 12, 5); break;
-      case 'pumpkin': defs = g('a', '#ffb35c', '#e0661c'); d = shadow + '<ellipse cx="40" cy="70" rx="20" ry="30" fill="' + L('a') + '"/><ellipse cx="80" cy="70" rx="20" ry="30" fill="' + L('a') + '"/><ellipse cx="60" cy="70" rx="22" ry="32" fill="' + L('a') + '"/><path d="M60 40c0-8 2-12 8-16" stroke="#5a7a2f" stroke-width="6" fill="none" stroke-linecap="round"/>' + hi(54, 56, 6, 10); break;
-      default: d = '<circle cx="60" cy="64" r="30" fill="var(--accent)"/>';
-    }
-    if (live && d.indexOf(shadow) === 0) d = shadow + '<g class="ui-bob">' + d.slice(shadow.length) + '</g>';
-    return '<svg viewBox="0 0 120 120" aria-hidden="true"><defs>' + defs + '</defs>' + d + '</svg>';
-  }
+  function art(kind) { return '<img src="' + UI.asset(kind) + '" alt="" loading="lazy">'; } // the Fluent set, MIT
 
   /* ---------- what is kept ---------- */
   var S;
@@ -3058,32 +3045,31 @@ a.pg-row { text-decoration: none; }
 
   /* ---------- today ---------- */
   var timer = null;
+  var SEE = null; // the week that is looked at, while it is not this one
   function renderHome() {
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var I = info(), b = $('#home-body');
-    $$('.ui-tabbar').forEach(function (n) { n.hidden = !!S.over; }); $('#home').classList.toggle('has-tabbar', !S.over); $('#app').classList.toggle('pg-ended', !!S.over); $('#home .ui-largetitle').textContent = S.over ? 'Your diary' : 'Today';
+    $$('.ui-tabbar').forEach(function (n) { n.hidden = !!S.over; }); $('#home').classList.toggle('has-tabbar', !S.over); $('#app').classList.toggle('pg-ended', !!S.over); $('#home .ui-largetitle').textContent = S.over ? 'Your diary' : info() ? 'Due ' + new Date(info().due).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : 'Pregnancy';
     if (S.over) { overHome(b); return; }
     if (!I) { b.innerHTML = firstHtml(); wireFirst(); return; }
-    var sz = SIZE[I.cw], prog = Math.max(0, Math.min(1, I.days / 280));
-    var h = '<div class="pg-hero"><span class="pg-tri">' + ['1st', '2nd', '3rd'][I.tri - 1] + ' trimester</span>' +
-      '<div class="pg-hero-art">' + art(sz[1], true) + '</div>' +
-      '<div class="pg-wk"><b>' + (I.w < 4 ? 'Early days' : I.w > 42 ? '42 weeks +' : 'Week ' + I.w) + '</b><span>' + esc(Name()) + ' is about the size of ' + sz[2] + '</span><small>' + (I.w >= 0 ? weekText(I) + ' pregnant' : '') + '</small></div>' +
-      (sz[0] ? '<div class="pg-sizes"><div><b>' + len(sz[0]) + '</b><span>' + (I.cw < 20 ? 'head to bottom' : 'head to heel') + ', on average</span></div></div>' : '') + '</div>';
-    h += '<div class="pg-track"><div class="pg-track-bar"><i style="width:' + (prog * 100).toFixed(1) + '%"></i><em style="left:' + (13 / 40 * 100) + '%"></em><em style="left:' + (27 / 40 * 100) + '%"></em></div>' +
-      '<div class="pg-track-lab"><span>' + (I.left > 0 ? '<b>' + I.left + '</b> ' + (I.left === 1 ? 'day' : 'days') + ' to go' : I.left === 0 ? '<b>Today’s the day</b>' : '<b>' + (-I.left) + '</b> days past your due date') + '</span><span>Due ' + longDay(S.due) + '</span></div></div>';
-    h += '<div class="pg-sec"><div class="pg-sh"><h2>This week</h2><button type="button" id="home-wk">Week ' + I.cw + '</button></div><div class="pg-say">' +
-      '<div><span class="ic" style="--dc:var(--accent)">' + icon('heart') + '</span><span><b>' + esc(Name()) + '</b><p>' + esc(BABY[I.cw]) + '</p></span></div>' +
-      '<div><span class="ic" style="--dc:#e08a2f">' + icon('person') + '</span><span><b>You</b><p>' + esc(youLine(I.cw)) + '</p></span></div></div></div>';
+    var W = SEE && SEE.now === I.cw ? SEE.w : I.cw, sz = SIZE[W], now = W === I.cw;
+    var togo = I.left > 0 ? (I.left < 14 ? I.left + (I.left === 1 ? ' day' : ' days') : Math.floor(I.left / 7) + ' weeks') + ' to go' : I.left === 0 ? 'Today’s the day' : -I.left + ' days past your due date';
+    var h = '<div class="pg-hero"><h2 class="pg-wk">' + (now && I.w < 4 ? 'Early days' : now && I.w > 42 ? '42 weeks and more' : W + ' weeks') + '</h2><p>' + (now ? (I.d ? 'and ' + I.d + (I.d === 1 ? ' day' : ' days') + ', ' : '') + togo : ['First', 'Second', 'Third'][(W < 13 ? 1 : W < 27 ? 2 : 3) - 1] + ' trimester') + '</p>' +
+      '<div class="pg-hero-art">' + art(sz[1]) + '</div><h3>About as big as ' + sz[2] + '</h3>' + (sz[0] ? '<small>' + len(sz[0]) + ' ' + (W < 20 ? 'head to bottom' : 'head to heel') + ', on average</small>' : '') + '</div>';
+    h += '<div class="pg-wks" id="wks">'; for (var q = 4; q <= 42; q++) h += '<button type="button" data-see="' + q + '" class="' + (q === W ? 'on' : '') + (q === I.cw ? ' now' : '') + '" aria-label="Week ' + q + '">' + q + '</button>'; h += '</div>';
+    h += '<div class="pg-k"><b>' + esc(Name()) + '</b><p>' + esc(BABY[W]) + '</p></div><div class="pg-k"><b>You</b><p>' + esc(youLine(W)) + '</p></div><button class="ui-btn plain pg-more" type="button" id="home-wk">More about week ' + W + '</button>';
     var up = nextMiles(I.w).slice(0, 3), appts = S.appts.filter(function (a) { return a.t >= Date.now() - 2 * 36e5; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 2);
     h += '<div class="pg-sec"><div class="pg-sh"><h2>Coming up</h2></div><div class="pg-list">';
-    appts.forEach(function (a) { h += '<button class="pg-row" type="button" data-appt="' + a.id + '"><span class="ic" style="--dc:#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + esc(dayName(a.t) + ', ' + hm(a.t) + (a.where ? ' · ' + a.where : '')) + '</small></span><span class="v soon">' + inDays(a.t) + '</span></button>'; });
-    up.forEach(function (m) { h += '<button class="pg-row" type="button" data-wk="' + Math.max(4, m.w) + '"><span class="ic" style="--dc:' + m.c + '">' + icon(m.ic) + '</span><span class="m"><b>' + esc(m.t) + '</b><small>' + (m.to ? 'Weeks ' + m.w + ' to ' + m.to : 'Week ' + m.w) + '</small></span><span class="v' + (m.w <= I.w ? ' soon' : '') + '">' + (m.w <= I.w ? 'Now' : 'In ' + (m.w - I.w) + (m.w - I.w === 1 ? ' week' : ' weeks')) + '</span></button>'; });
+    appts.forEach(function (a) { h += '<button class="pg-row" type="button" data-appt="' + a.id + '"><span class="ic" data-dc="#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + esc(dayName(a.t) + ', ' + hm(a.t) + (a.where ? ' · ' + a.where : '')) + '</small></span><span class="v soon">' + inDays(a.t) + '</span></button>'; });
+    up.forEach(function (m) { h += '<button class="pg-row" type="button" data-wk="' + Math.max(4, m.w) + '"><span class="ic" data-dc="' + m.c + '">' + icon(m.ic) + '</span><span class="m"><b>' + esc(m.t) + '</b><small>' + (m.to ? 'Weeks ' + m.w + ' to ' + m.to : 'Week ' + m.w) + '</small></span><span class="v' + (m.w <= I.w ? ' soon' : '') + '">' + (m.w <= I.w ? 'Now' : 'In ' + (m.w - I.w) + (m.w - I.w === 1 ? ' week' : ' weeks')) + '</span></button>'; });
     if (!appts.length && !up.length) h += '<div class="pg-none">Nothing more planned. Your midwife will guide you from here.</div>';
     h += '</div></div>';
     h += tipHtml(I);
-    h += '<div class="pg-sec"><div class="pg-sh"><h2>Tools</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.part || t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="pg-sec"><div class="pg-sh"><h2>Tools</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.part || t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
     b.innerHTML = h;
-    $('#home-wk').onclick = function () { openWeek(I.cw); };
+    $('#home-wk').onclick = function () { openWeek(W); };
+    var row = $('#wks'), on = $('#wks .on'); if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
+    $$('#wks [data-see]').forEach(function (x) { x.onclick = function () { SEE = { w: +x.getAttribute('data-see'), now: I.cw }; var y = $('#home .ui-scroll').scrollTop, from = row.scrollLeft; renderHome(); $('#home .ui-scroll').scrollTop = y; var r = $('#wks'), to = r.scrollLeft; r.scrollLeft = from; r.scrollTo({ left: to, behavior: 'smooth' }); var im = $('.pg-hero-art img'); if (im.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) im.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.3, 1.4, .5, 1)' }); }; });
     var tn = $('#tip-next'); if (tn) tn.onclick = function () { S.tipN = (S.tipN || 0) + 1; save(); var t = tipFor(I); $('#tip-txt').textContent = t; };
     $$('#home-body [data-wk]').forEach(function (x) { x.onclick = function () { openWeek(+x.getAttribute('data-wk')); }; });
     $$('#home-body [data-appt]').forEach(function (x) { x.onclick = function () { openAppt(S.appts.filter(function (a) { return a.id === x.getAttribute('data-appt'); })[0]); }; });
@@ -3095,7 +3081,7 @@ a.pg-row { text-decoration: none; }
     var call = function (link, no, who, when) { return '<a class="pg-row" ' + link + '><span class="m"><b>' + who + '</b><small>' + when + '</small></span><span class="v" style="color:var(--accent)">' + no + '</span></a>'; };
     b.innerHTML = '<div class="pg-sec"><p style="margin:0;padding:0 var(--side);font:500 17px/25px var(--ui-font)">The weeks have stopped, and so has the daily reminder. If you have lost your baby, we are so sorry. Many people find it helps to talk to somebody, whenever that is right for them.</p></div>' +
       '<div class="pg-sec"><div class="pg-sh"><h2>Someone to talk to</h2></div><div class="pg-list">' + call('href="tel:03030036464"', '0303 003 6464', 'Miscarriage Association', 'Weekdays from 9am') + call('href="tel:08000147800"', '0800 0147 800', 'Tommy’s midwives', 'Weekdays, 9am to 5pm') + '</div></div>' +
-      (kept.length ? '<div class="pg-sec"><div class="pg-sh"><h2>What you saved</h2></div><div class="pg-list">' + kept.map(function (t) { return '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b></span><span class="chev">' + icon('forward') + '</span></button>'; }).join('') + '</div></div>' : '');
+      (kept.length ? '<div class="pg-sec"><div class="pg-sh"><h2>What you saved</h2></div><div class="pg-list">' + kept.map(function (t) { return '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b></span><span class="chev">' + icon('forward') + '</span></button>'; }).join('') + '</div></div>' : '');
     $$('#home-body [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
   }
   function inDays(t) { var n = Math.round((midnight(t) - midnight(Date.now())) / DAY); return n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'In ' + n + ' days'; }
@@ -3128,7 +3114,7 @@ a.pg-row { text-decoration: none; }
   }
   function firstHtml() {
     return '<div class="pg-first"><div class="art">' + art('peach', true) + '</div><h2>When is your baby due?</h2><p>Then you’ll see your baby grow, week by week.</p>' + dueForm('f') + '<button class="ui-btn block" type="button" id="f-go" style="margin-top:16px">Start</button></div>' +
-      '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
+      '<div class="pg-sec"><div class="pg-sh"><h2>Tools you can use now</h2></div><div class="pg-tools">' + TOOLS.filter(function (t) { return UI.on(t.id); }).slice(0, 4).map(function (t) { return '<button class="pg-tool" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span>' + esc(t.short) + '</button>'; }).join('') + '</div></div>';
   }
   function wireFirst() {
     wireForm('f');
@@ -3191,7 +3177,7 @@ a.pg-row { text-decoration: none; }
   function renderTools() {
     $('#tools-list').innerHTML = TOOLS.map(function (t) {
       var v = t.id === 'bag' ? soFar(bagCount().n, bagCount().all, '', ' things') : t.id === 'appt' ? (S.appts.filter(function (a) { return a.t >= Date.now(); }).length || '') : t.id === 'bump' ? (S.bumps.length || '') : t.id === 'ask' ? (S.ask.filter(function (a) { return !a.done; }).length || '') : t.id === 'names' ? (S.names.length || '') : t.id === 'plan' ? soFar(planCount(), PLAN.length, '', ' parts') : t.id === 'health' ? (S.feel[ymd()] && S.feel[ymd()].s.length ? 'Today' : '') : '';
-      return !UI.on(t.part || t.id) ? '' : '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" style="--dc:' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></span><span class="v">' + v + '</span><span class="chev">' + icon('forward') + '</span></button>';
+      return !UI.on(t.part || t.id) ? '' : '<button class="pg-row" type="button" data-tool="' + t.id + '"><span class="ic" data-dc="' + t.c + '">' + icon(t.ic) + '</span><span class="m"><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></span><span class="v">' + v + '</span><span class="chev">' + icon('forward') + '</span></button>';
     }).join('');
     $$('#tools-list [data-tool]').forEach(function (x) { x.onclick = function () { openTool(x.getAttribute('data-tool')); }; });
     $('#tools-call').innerHTML = CALL;
@@ -3229,7 +3215,7 @@ a.pg-row { text-decoration: none; }
     paintCon();
     var list = S.con.slice().sort(function (a, b) { return b.s - a.s; });
     $('#con-clear').hidden = !list.length;
-    $('#con-list').innerHTML = list.length ? '<div class="pg-list">' + list.slice(0, 40).map(function (c, i) { var prev = list[i + 1], gap = prev ? c.s - prev.s : 0; return '<div class="ui-swipe pg-sw" data-id="' + c.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic" style="--dc:#e08a2f">' + icon('timer') + '</span><span class="m"><b>' + mmss(c.e - c.s) + ' long</b><small>' + hm(c.s) + (gap && gap < 2 * 36e5 ? ' · ' + mmss(gap) + ' after the last one started' : '') + '</small></span></div></div>'; }).join('') + '</div>' : '<div class="pg-none">Tap the button when a contraction starts, and again when it stops.</div>';
+    $('#con-list').innerHTML = list.length ? '<div class="pg-list">' + list.slice(0, 40).map(function (c, i) { var prev = list[i + 1], gap = prev ? c.s - prev.s : 0; return '<div class="ui-swipe pg-sw" data-id="' + c.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row pg-row"><span class="ic" data-dc="#e08a2f">' + icon('timer') + '</span><span class="m"><b>' + mmss(c.e - c.s) + ' long</b><small>' + hm(c.s) + (gap && gap < 2 * 36e5 ? ' · ' + mmss(gap) + ' after the last one started' : '') + '</small></span></div></div>'; }).join('') + '</div>' : '<div class="pg-none">Tap the button when a contraction starts, and again when it stops.</div>';
     $$('#con-list .pg-sw').forEach(function (w) { UI.swipeRow(w, function () { var i = S.con.findIndex(function (x) { return x.id === w.getAttribute('data-id'); }); if (i < 0) return; var c = S.con.splice(i, 1)[0]; save(); renderCon(); UI.toast('Deleted', { undo: function () { S.con.push(c); save(); renderCon(); } }); }); });
     var hour = S.con.filter(function (c) { return c.s > Date.now() - 36e5; }).sort(function (a, b) { return a.s - b.s; });
     var avgLen = hour.length ? hour.reduce(function (s, c) { return s + (c.e - c.s); }, 0) / hour.length : 0;
@@ -3296,7 +3282,7 @@ a.pg-row { text-decoration: none; }
   var AP = null;
   function renderAppt() {
     var now = Date.now(), up = S.appts.filter(function (a) { return a.t >= now - 2 * 36e5; }).sort(function (a, b) { return a.t - b.t; }), past = S.appts.filter(function (a) { return a.t < now - 2 * 36e5; }).sort(function (a, b) { return b.t - a.t; });
-    var row = function (a, soon) { return '<div class="ui-swipe pg-sw" data-id="' + a.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row" type="button" data-a="' + a.id + '"><span class="ic" style="--dc:#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + esc(dayName(a.t) + ', ' + hm(a.t) + (a.where ? ' · ' + a.where : '') + (a.note ? ' · ' + a.note : '')) + '</small></span>' + (soon ? '<span class="v soon">' + inDays(a.t) + '</span>' : '') + '</button></div>'; };
+    var row = function (a, soon) { return '<div class="ui-swipe pg-sw" data-id="' + a.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row pg-row" type="button" data-a="' + a.id + '"><span class="ic" data-dc="#2b8fd6">' + icon('calendar') + '</span><span class="m"><b>' + esc(a.what) + '</b><small>' + esc(dayName(a.t) + ', ' + hm(a.t) + (a.where ? ' · ' + a.where : '') + (a.note ? ' · ' + a.note : '')) + '</small></span>' + (soon ? '<span class="v soon">' + inDays(a.t) + '</span>' : '') + '</button></div>'; };
     $('#appt-next').innerHTML = up.length ? '<div class="pg-list">' + up.map(function (a) { return row(a, true); }).join('') + '</div>' : '<div class="pg-none">Nothing booked. Tap + to add a scan, a check or a class.</div>';
     $('#appt-past').innerHTML = past.length ? '<div class="pg-list">' + past.map(function (a) { return row(a, false); }).join('') + '</div>' : '<div class="pg-none">Appointments you’ve been to show here.</div>';
     $$('#appt [data-a]').forEach(function (x) { x.onclick = function () { openAppt(S.appts.filter(function (a) { return a.id === x.getAttribute('data-a'); })[0]); }; });

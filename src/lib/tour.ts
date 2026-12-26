@@ -90,7 +90,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   budget: {
     tips: [
       { sel: '#start-in', say: 'Type the money you have now, then tap Start my budget.' },
-      { sel: '.ui-fab[data-add]', say: 'Tap + to add something you spent or were paid.' },
+      { sel: '#wallet [data-add]', say: 'Tap here to add something you spent or were paid.' },
       { sel: '.bg-cat', say: 'Tap a category to give it money or see what you spent.' },
       { sel: '#auto', say: 'Tap Share it out to fill your bills and targets first.' },
     ],
@@ -113,7 +113,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   },
   todo: {
     tips: [
-      { sel: '.ui-fab[data-add]', say: "Tap + and type a task, like 'call Mum tomorrow 6pm'." },
+      { sel: '.td-adbar', say: "Tap here and type a task, like 'call Mum tomorrow 6pm'." },
       { sel: '[data-tab=up]', say: "Upcoming shows what's due on the days ahead." },
       { sel: '.td-ck', say: 'Tap the circle to tick a task off.' },
       { sel: '#td-sug', say: 'Tap the sun to plan today from what is waiting.', need: '.td-ck' },
@@ -210,7 +210,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#e-add', say: 'Tap to add something you pay for, like music or the gym.' },
       { sel: '#h-total', say: 'Tap to switch between a month and a year.' },
       { sel: '#h-view', say: "See what's due, a calendar, or where your money goes." },
-      { sel: '.sb-card .sb-cyc', say: 'The line round each one fills up as its next payment gets closer.', need: '.sb-cyc' },
+      { sel: '.sb-cal-g .due', say: 'A coloured day has something to pay. Tap it to see what.', need: '.sb-cal-g .due' },
     ],
   },
   revision: {
@@ -224,7 +224,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   shopping: {
     tips: [
       { sel: '#h-in', say: 'Type what you need. Add a few at once with commas.' },
-      { sel: '#h-tobuy .sp-tile', say: "Tap a thing once it's in your basket." },
+      { sel: '#h-tobuy .sp-row', say: "Tap a thing once it's in your basket." },
       { sel: '.sp-bkh .ui-btn', say: 'Finish the shop here once you have paid.', need: '.sp-bkh' },
       { sel: '.sp-tools', say: 'Paste a whole list or a recipe from here.' },
     ],

@@ -2,13 +2,14 @@
 <!-- NAME: Revision
 IDEA: A revision timetable made from your exam dates: what to revise each day, a timer for every session, topics rated red, amber or green, past papers with your marks, homework, and a countdown to every paper.
 SHORT: Your revision, day by day
-PALETTE: #f6f7f9, #0b7a75, #ffffff, #17202b, #ffd43b
+PALETTE: #ffffff, #0f7c5c, #f3f5f8, #111a2c, #ffd43b
 MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
-<html lang="en" data-seed="#0b7a75" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1">
+<html lang="en" data-seed="#0f7c5c" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#ffffff;surface:#f3f5f8;surface2:#ffffff;ink:#111a2c;ink2:#566072;ink3:#858d99;line:#e0e1e4;fill:#eeeff0;fill2:#e2e4e6;accent:#0f7c5c;accent-soft:#d5e5e4;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f7f9">
+<meta name="theme-color" content="#ffffff">
 <title>Revision</title>
 <script type="application/json" id="ui-features">
 [
@@ -235,6 +236,38 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 .rv-gseg button.on { background: var(--accent); color: var(--accent-ink); }
 .rv-saved { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 14px; background: color-mix(in srgb, var(--t) 14%, transparent); font: 600 14px/18px var(--ui-font); }
 .rv-saved svg { width: 15px; height: 15px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the exams as cards in their colours, the week in blocks, today as plain rows with one button each ---------- */
+:root { --lift: none; }
+.rv-top h1 { font: 700 34px/41px var(--ui-font); letter-spacing: -0.03em; }
+.rv-top .ui-roundbtn { background: var(--surface); box-shadow: none; }
+.rv-ex { display: flex; gap: 10px; overflow-x: auto; margin-top: 14px; padding: 0 var(--side); scrollbar-width: none; }
+.rv-ex::-webkit-scrollbar { display: none; }
+.rv-ex button { flex: 0 0 132px; height: 136px; border-radius: 24px; background: var(--c); color: var(--t); padding: 14px 16px 12px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; }
+.rv-ex button:active { transform: scale(.97); transition-duration: 60ms; }
+.rv-ex b { font: 750 44px/44px var(--ui-font); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; } .rv-ex b.now { font-size: 30px; letter-spacing: -0.03em; }
+.rv-ex span, .rv-ex small { font: 400 15px/19px var(--ui-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-ex em { margin-top: auto; font: 650 17px/21px var(--ui-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-sh h2 { font: 650 20px/26px var(--ui-font); letter-spacing: -0.01em; }
+.rv-sh h2 span { margin-left: 8px; } .rv-sh span { font-weight: 400; }
+#t-week { margin-top: 26px; }
+.rv-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; padding: 0 var(--side); }
+.rv-grid button { display: flex; flex-direction: column; gap: 5px; min-height: 86px; text-align: center; border-radius: 10px; }
+.rv-grid span { font: 550 14px/20px var(--ui-font); color: var(--ink2); } .rv-grid .t span { color: var(--ink); font-weight: 750; }
+.rv-grid i { height: 26px; border-radius: 8px; background: var(--c); } .rv-grid i.x { opacity: .28; }
+.rv-list { gap: 0; }
+.rv-ses, .rv-ses.done { gap: 14px; padding: 12px 14px; min-height: 68px; border-radius: 0; background: var(--surface); }
+.rv-list:has(> .rv-ses) { margin-left: var(--side); margin-right: var(--side); padding: 0; border-radius: 24px; overflow: hidden; }
+.rv-ses + .rv-ses { box-shadow: inset 0 .5px 0 var(--line); }
+.rv-line { flex: none; width: 8px; height: 42px; border-radius: 4px; background: var(--c); }
+.rv-ses .m b { font: 550 17px/22px var(--ui-font); } .rv-ses .m small { font: 400 15px/20px var(--ui-font); } .rv-ses .m small .rv-dot { margin: 0 0 0 7px; }
+.rv-go, .rv-go.tick { background: var(--surface2); color: var(--accent); }
+.rv-list:has(> .rv-xc), .rv-list:has(> .rv-exam) { gap: 8px; }
+.rv-day.now { box-shadow: 0 0 0 2px var(--accent); }
+.rv-band::before { display: none; }
+
+.rv-ex button { height: 152px; } .rv-ex button > * { flex: none; } .rv-ex button > em { white-space: normal; }
+.rv-band button, .rv-band button * { color: var(--t); }
 </style>
 </head>
 <body>
@@ -243,8 +276,9 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   <!-- Today -->
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="rv-in">
-      <div class="rv-top"><div><h1 class="ui-largetitle">Today</h1><p id="t-date"></p></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings" style="margin-bottom:2px"></button></div>
-      <div id="t-week" style="margin-top:14px"></div>
+      <div class="rv-top"><div><h1 class="ui-largetitle">Revision</h1></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings" style="margin-bottom:2px"></button></div>
+      <div id="t-next"></div>
+      <div id="t-week"></div>
       <div id="t-body"></div>
       <div style="height:30px"></div>
     </div></div>
@@ -452,7 +486,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   var add = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var gap = function (a, b) { return Math.round((parse(b) - parse(a)) / DAY); };
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
-  var COLS = ['#4263eb', '#7048e8', '#2f9e44', '#e8590c', '#d6336c', '#1098ad', '#f08c00', '#c2255c', '#5c940d', '#0b7285', '#862e9c', '#495057'];
+  var COLS = ['#3a57c4', '#6b47c0', '#0f7c5c', '#b0461d', '#b02a5b', '#0f7284', '#8a5a00', '#9c1f4a', '#4b7010', '#0b5f73', '#76307f', '#495057']; // the same twelve, deep enough for white words
   var PICK = ['Maths', 'English Language', 'English Literature', 'Biology', 'Chemistry', 'Physics', 'Combined Science', 'History', 'Geography', 'French', 'Spanish', 'German', 'Computer Science', 'Religious Studies', 'Business', 'Economics', 'Psychology', 'Sociology', 'Art', 'Music', 'PE', 'Drama', 'Further Maths', 'Politics'];
   function inkOn(hex) { var h = hex.replace('#', ''), r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255; var L = function (c) { return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }; var l = .2126 * L(r) + .7152 * L(g) + .0722 * L(b); return 1.05 / (l + .05) >= 3 ? '#ffffff' : '#17202b'; }
 
@@ -516,20 +550,20 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 
   /* ---------- today ---------- */
   var ART = '<svg class="art" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('pencil', 320, 120, .85) + '</svg>';
+  var PLAY = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>'; // Phosphor, MIT
   function sesCard(x, k) {
     var s = subOf(x.sub); if (!s) return '';
     var c = col(s), tp = (s.topics || []).filter(function (t) { return t.id === x.topic; })[0];
-    return '<div class="rv-ses' + (x.done ? ' done' : '') + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><span class="rv-tile">' + esc(s.name.charAt(0).toUpperCase()) + '</span><button type="button" class="m" data-ses="' + k + '|' + x.id + '" style="text-align:left;color:inherit"><b>' + esc(s.name) + '</b><small>' + (tp ? '<em class="rv-dot" style="background:' + ['var(--ink3)', 'var(--red)', 'var(--amber)', 'var(--green)'][tp.r || 0] + '"></em><span>' + esc(tp.t) + '</span> · ' : '<span>Any topic</span> · ') + x.mins + ' min</small></button>' +
-      (x.done ? '<button class="rv-go tick" type="button" data-undo="' + k + '|' + x.id + '" aria-label="Done. Tap to undo">' + icon('check') + '</button>' : '<button class="rv-go" type="button" data-start="' + k + '|' + x.id + '" aria-label="Start ' + esc(s.name) + '">' + icon('play') + '</button>') + '</div>';
+    return '<div class="rv-ses' + (x.done ? ' done' : '') + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><i class="rv-line"></i><button type="button" class="m" data-ses="' + k + '|' + x.id + '" style="text-align:left;color:inherit"><b>' + (tp ? esc(tp.t) : esc(s.name)) + '</b><small>' + (tp ? esc(s.name) : 'Any topic') + ', ' + x.mins + ' min' + (tp && tp.r ? '<em class="rv-dot" style="background:' + ['', 'var(--red)', 'var(--amber)', 'var(--green)'][tp.r] + '"></em>' : '') + '</small></button>' +
+      (x.done ? '<button class="rv-go tick" type="button" data-undo="' + k + '|' + x.id + '" aria-label="Done. Tap to undo">' + icon('check') + '</button>' : '<button class="rv-go" type="button" data-start="' + k + '|' + x.id + '" aria-label="Start ' + esc(s.name) + '">' + PLAY + '</button>') + '</div>';
   }
   function renderHome() {
     var td = today();
-    $('#t-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = '';
     var ps = allPapers().filter(function (x) { return x.p.date >= td; });
     var wk = $('#t-week');
     if (!S.subs.length || !ps.length) {
-      wk.hidden = true;
+      wk.hidden = true; $('#t-next').innerHTML = '';
       h += '<div class="rv-start">' + ART + '<b>' + (S.subs.length ? 'Add your next exam' : 'When are your exams?') + '</b><p>Add each subject with its exam dates. Your timetable is made from them, with the subjects you’re least sure of coming up most.</p><div class="rv-chips" id="t-pick">' + PICK.slice(0, 9).map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + icon('add') + esc(n) + '</button>'; }).join('') + '</div><button class="ui-btn block" type="button" id="t-add" style="margin-top:16px">' + icon('add') + ' Add an exam</button></div>';
       if (on('homework') && S.hw.some(function (w) { return !w.done; })) h += hwHtml(S.hw.filter(function (w) { return !w.done; }).sort(byDue), 't-hw', '');
       $('#t-body').innerHTML = h; bindHw('#t-hw');
@@ -537,21 +571,23 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
       $('#t-add').onclick = function () { openExam(null, null); };
       return;
     }
-    var nx = ps[0], c = col(nx.s), dn = gap(td, nx.p.date), then = ps.filter(function (x) { return x !== nx; })[0];
-    h += '<button class="rv-next" type="button" data-subj="' + nx.s.id + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><small>Next exam</small><b>' + esc(nx.s.name) + '</b><span>' + esc(nx.p.label || 'Paper') + ' · ' + parse(nx.p.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (nx.p.time ? ', ' + (nx.p.time < '12' ? 'morning' : 'afternoon') : '') + '</span>' + (then ? '<span style="margin-top:6px;font-size:14px">Then ' + esc(then.s.name) + ' in ' + plural(gap(td, then.p.date), 'day') + '</span>' : '') + '<span class="days"><em>' + (dn === 0 ? 'Today' : dn) + '</em>' + (dn === 0 ? '' : '<i>' + (dn === 1 ? 'day to go' : 'days to go') + '</i>') + '</span></button>';
+    $('#t-next').innerHTML = '<div class="rv-ex">' + ps.slice(0, 8).map(function (x) { var c = col(x.s), n = gap(td, x.p.date); return '<button type="button" data-subj="' + x.s.id + '" style="--c:' + c + ';--t:' + inkOn(c) + '" aria-label="' + esc(x.s.name) + ' ' + esc(x.p.label || '') + (n ? ', in ' + plural(n, 'day') : ', today') + '"><b' + (n ? '' : ' class="now"') + '>' + (n || 'Today') + '</b>' + (n ? '<span>' + (n === 1 ? 'day' : 'days') + '</span>' : '') + '<em>' + esc(x.s.name) + '</em><small>' + esc(x.p.label || 'Paper') + '</small></button>'; }).join('') + '</div>';
     h += readyHtml(td, ps);
     var day = S.slots[td] || [], done = day.filter(function (x) { return x.done; }).length;
-    if (day.length) h += '<div class="rv-prog"><div class="ui-ring" id="t-ring"></div><div><b>' + (done ? done + ' of ' + day.length + ' done' : plural(day.length, 'session') + ' today') + '</b><span>' + (done === day.length ? 'All done for today' : (done ? plural(day.length - done, 'session') + ' to go · about ' : 'About ') + ((day.length - done) * S.set.mins) + ' min') + '</span></div></div>';
-    h += '<div class="rv-sec"><div class="rv-sh"><h2>Today’s sessions</h2><button type="button" id="t-extra">Add one</button></div>' + (day.length ? '<div class="rv-list">' + day.map(function (x) { return sesCard(x, td); }).join('') + '</div>' : '<p class="rv-quiet">' + (S.set.off.indexOf(new Date().getDay()) >= 0 ? 'A day off. Rest counts too.' : 'Nothing planned today.') + ' Tap Add one to fit in a session.</p>') + '</div>';
+    var left = (day.length - done) * S.set.mins;
+    h += '<div class="rv-sec"><div class="rv-sh"><h2>Today' + (day.length ? '<span>' + (left ? left + ' min to go' : 'All done') + '</span>' : '') + '</h2><button type="button" id="t-extra">Add one</button></div>' + (day.length ? '<div class="rv-list">' + day.map(function (x) { return sesCard(x, td); }).join('') + '</div>' : '<p class="rv-quiet">' + (S.set.off.indexOf(new Date().getDay()) >= 0 ? 'A day off. Rest counts too.' : 'Nothing planned today.') + ' Tap Add one to fit in a session.</p>') + '</div>';
     if (on('homework')) { var hw = S.hw.filter(function (w) { return !w.done && w.due <= add(td, 7); }).sort(byDue), later = S.hw.filter(function (w) { return !w.done && w.due > add(td, 7); }).length; h += hwHtml(hw, 't-hw', 'Nothing due this week.' + (later ? ' ' + plural(later, 'piece') + ' due after that.' : ' Tap Add when you’re set some.')); }
     var tm = add(td, 1), tmr = S.slots[tm] || [];
     if (tmr.length) h += '<div class="rv-sec" data-f="tomorrow"><div class="rv-sh"><h2>Tomorrow</h2><span>' + plural(tmr.length, 'session') + '</span></div><div class="rv-pills" style="padding:0 var(--side)">' + tmr.map(function (x) { var s = subOf(x.sub); if (!s) return ''; var cc = col(s); return '<span class="rv-pill" style="--c:' + cc + ';--t:' + inkOn(cc) + '"><span>' + esc(s.name) + '</span></span>'; }).join('') + '</div></div>';
     $('#t-body').innerHTML = h;
-    if ($('#t-ring')) UI.ring($('#t-ring'), day.length ? done / day.length : 0, 58, 7);
     $('#t-extra').onclick = function () { addExtra(td); };
     bindSes('#t-body'); bindHw('#t-hw'); bindReady();
     wk.hidden = false;
-    UI.week(wk, { sel: td, frac: function (k) { var d = S.slots[k] || []; return d.length ? d.filter(function (x) { return x.done; }).length / d.length : null; }, onTap: function (k) { openDay(k); } });
+var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(ws, n); }), all = [].concat.apply([], W.map(function (k) { return S.slots[k] || []; }));
+    // the week in blocks, each in its subject's colour; what is done or gone by is pale
+    wk.innerHTML = '<div class="rv-sh"><h2>This week</h2><span>' + (all.length ? all.filter(function (x) { return x.done; }).length + ' of ' + plural(all.length, 'session') + ' done' : 'Nothing planned') + '</span></div><div class="rv-grid">' + W.map(function (k) { var d = S.slots[k] || []; return '<button type="button" data-wk="' + k + '"' + (k === td ? ' class="t"' : '') + ' aria-label="' + parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + plural(d.length, 'session') + '"><span>' + parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</span>' + d.slice(0, 4).map(function (x) { var s = subOf(x.sub); return s ? '<i' + (x.done || k < td ? ' class="x"' : '') + ' style="--c:' + col(s) + '"></i>' : ''; }).join('') + '</button>'; }).join('') + '</div>';
+    $$('#t-week [data-wk]').forEach(function (b) { b.onclick = function () { openDay(b.getAttribute('data-wk')); }; });
+    bindSes('#t-next');
   }
   function bindSes(scope) {
     $$(scope + ' [data-subj]').forEach(function (b) { b.onclick = function () { openSubj(b.getAttribute('data-subj')); }; });
@@ -857,13 +893,18 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     var s = CS; if (!s) return; var c = col(s), td = today(), np = nextPaper(s, td), r = ragOf(s), mins = S.log.filter(function (l) { return l.sub === s.id; }).reduce(function (a, l) { return a + l.mins; }, 0), sess = S.log.filter(function (l) { return l.sub === s.id; }).length, n = (s.topics || []).length;
     $('#j-nt').textContent = s.name;
     var wa = workingAt(s), gtx = s.tg || wa ? (s.tg ? 'Target ' + esc(s.tg) : 'No target yet') + (wa ? ' · working at ' + esc(wa.g) : '') : 'Set a target grade';
-    var h = '<div class="rv-band" style="--c:' + c + ';--t:' + inkOn(c) + '"><h2>' + esc(s.name) + '</h2><p>' + (np ? (np.label || 'Paper') + ' in ' + plural(gap(td, np.date), 'day') + ', ' + parse(np.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No exams coming up') + '</p><button class="rv-gl" type="button" id="j-gr" data-f="grades">' + icon('target') + gtx + '</button><div class="figs"><div><b>' + sess + '</b><small>sessions</small></div><div><b>' + (mins >= 60 ? (Math.round(mins / 6) / 10) + ' h' : mins + 'm') + '</b><small>revised</small></div><div><b>' + (n ? Math.round(r[3] / n * 100) + '%' : '–') + '</b><small>topics green</small></div></div></div>';
+    var h = '<div class="rv-band" style="--c:' + c + ';--t:' + inkOn(c) + '"><h2>' + esc(s.name) + '</h2><p>' + (np ? (np.label || 'Paper') + ' in ' + plural(gap(td, np.date), 'day') + ', ' + parse(np.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No exams coming up') + '</p><button class="rv-gl" type="button" id="j-gr" data-f="grades">' + icon('target') + gtx + '</button><div class="figs"><div><b>' + sess + '</b><small>sessions</small></div><div><b>' + (mins >= 60 ? (Math.round(mins / 6) / 10) + ' h' : mins + 'm') + '</b><small>revised</small></div><div data-f="topics"><b>' + (n ? Math.round(r[3] / n * 100) + '%' : '–') + '</b><small>topics green</small></div></div></div>';
     h += '<div class="rv-sec" style="margin-top:20px"><div class="rv-sh"><h2>Papers</h2><button type="button" id="j-addp">Add</button></div><div class="ui-list" style="margin:0 var(--side)">' + ((s.papers || []).length ? s.papers.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (p) { var g = gap(td, p.date); return '<button class="ui-row" type="button" data-p="' + p.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(p.label || 'Paper') + '</span><span class="ui-row-sub">' + parse(p.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }) + '</span></span><span class="ui-row-value">' + (g < 0 ? 'Done' : g === 0 ? 'Today' : plural(g, 'day')) + '</span></button>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">No papers yet</span></span></div>') + '</div></div>';
     if (on('papers')) {
       var pps = ppsOf(s.id);
       h += '<div class="rv-sec" id="j-pp" data-f="papers"><div class="rv-sh"><h2>Past papers</h2><button type="button" id="j-addpp">Log one</button></div>' + (pps.length >= 2 ? '<div id="j-ppl" style="padding:0 var(--side);margin-bottom:12px"></div>' : '') + (pps.length ? '<div class="ui-list" style="margin:0 var(--side)">' + pps.slice().reverse().map(function (p) { return '<button class="ui-row" type="button" data-pp="' + p.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(p.name) + '</span><span class="ui-row-sub">' + p.got + ' out of ' + p.of + ' · ' + parse(p.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</span></span><span class="ui-row-value"><b style="color:var(--ink)">' + pct(p) + '%</b>' + (p.grade && on('grades') ? '<span class="rv-gbadge">' + esc(p.grade) + '</span>' : '') + '</span></button>'; }).join('') + '</div>' : '<p class="rv-quiet">Past papers are the closest thing to the real exam. Log each one with your mark to see how you’re doing.</p>') + '</div>';
     }
     if (on('homework')) h += hwHtml(S.hw.filter(function (w) { return w.sub === s.id && !w.done; }).sort(byDue), 'j-hw', 'No homework for ' + esc(s.name) + '.');
+    /* with no topics to rate, what was done here is the list (the plain version was a card, one row and an empty page) */
+    if (!on('topics')) {
+      var done = S.log.filter(function (l) { return l.sub === s.id; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 8);
+      h += '<div class="rv-sec"><div class="rv-sh"><h2>Sessions</h2></div><div class="ui-list" style="margin:0 var(--side)">' + (done.length ? done.map(function (l) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + new Date(l.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }) + '</span></span><span class="ui-row-value">' + fmtM(l.mins) + '</span></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">Nothing done yet. Finish a session and it shows here.</span></span></div>') + '</div></div>';
+    }
     var LS = listFor(s), miss = LS ? LS[2].filter(function (t) { return !(s.topics || []).some(function (x) { return x.t.toLowerCase() === t.toLowerCase(); }); }) : [];
     h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + (n ? r[1] + ' red · ' + r[2] + ' amber · ' + r[3] + ' green' : 'Rate each one') + '</span></div><div style="display:flex;gap:8px;padding:0 var(--side);margin-bottom:10px"><input enterkeyhint="done" class="ui-input" id="j-new" type="text" maxlength="60" placeholder="Add a topic, like Cell biology" style="flex:1"><button class="ui-btn" type="button" id="j-addt" aria-label="Add the topic">' + icon('add') + '</button></div>';
     if (miss.length) h += '<div style="padding:0 var(--side) 12px"><button class="ui-btn tinted block" type="button" id="j-list">' + icon('add') + ' ' + (miss.length === LS[2].length ? 'Add ' + LS[1] : 'Add the ' + plural(miss.length, 'missing topic')) + '</button><p class="ui-footnote" style="margin:6px 0 0">' + LS[3] + '</p></div>';

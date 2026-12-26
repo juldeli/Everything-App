@@ -2,14 +2,14 @@
 <!-- NAME: Golf Scorecard
 IDEA: Every round scored hole by hole, alone or with friends at stroke play, Stableford, match play or skins; your putts, fairways, greens and approaches; a handicap index worked out from your rounds; how far you hit each club; and the stats that show where your shots go, with drills to practise.
 SHORT: Every round, hole by hole
-PALETTE: #f2f5f1, #1c6b45, #ffffff, #14201a, #e0a400
+PALETTE: #f2f5ef, #14532d, #ffffff, #10231a, #e0a400
 MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook -->
-<html lang="en" data-seed="#1c6b45" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1"
-  data-pin="bg:#f2f5f1;surface:#ffffff;surface2:#ffffff;ink:#14201a;ink2:#5b6a61;ink3:#96a29a;line:#e0e7e2;fill:#e9eeea;fill2:#dbe3dd;accent:#1c6b45;accent-soft:#e0eee6;accent-ink:#ffffff" data-demo="1">
+<html lang="en" data-seed="#14532d" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1"
+  data-pin="bg:#f2f5ef;surface:#ffffff;surface2:#ffffff;ink:#10231a;ink2:#5a6b60;ink3:#859288;line:#d5dad3;fill:#e2e6e0;fill2:#d7dcd5;accent:#14532d;accent-soft:#e0e9e4;accent-ink:#ffffff" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1c6b45">
+<meta name="theme-color" content="#f2f5ef">
 <title>Golf Scorecard</title>
 <script type="application/json" id="ui-features">
 [
@@ -39,9 +39,10 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -50,7 +51,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -164,7 +165,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -202,7 +203,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -225,16 +226,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -248,7 +249,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -292,7 +293,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -319,7 +320,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -335,7 +336,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -561,7 +563,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -585,13 +586,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -599,7 +598,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -618,7 +616,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -744,6 +742,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1252,7 +1252,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1813,6 +1813,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2333,7 +2339,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2442,7 +2450,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .gf-hinfo b { font: 700 20px/25px var(--ui-display); }
 .gf-hinfo span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .gf-hinfo .gf-word { align-self: flex-start; color: #fff; font: 700 13px/16px var(--ui-font); margin-top: 3px; }
-.gf-hart { width: 64px; height: 84px; flex: none; }
 .gf-pls { margin-top: 10px; }
 .gf-pl { padding: 12px var(--side) 14px; }
 .gf-pl + .gf-pl { border-top: 1px solid var(--line); }
@@ -2747,6 +2754,60 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-hcard button.on small { color: var(--accent); }
 .gf-mbars { margin: 0 var(--side); }
 @media (prefers-reduced-motion: reduce) { .gf-from-r, .gf-from-l { animation: none; } }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): a deep green panel with the ball, large plain figures, white hole buttons ---------- */
+:root { --deep: var(--accent); } :root[data-dark] { --deep: color-mix(in srgb, var(--surface) 45%, #17593a); }
+.gf-band { background: var(--deep); border-radius: 0 0 30px 30px; padding-bottom: 20px; }
+.gf-ball { position: absolute; right: 22px; top: calc(var(--safe-top) + 72px); width: 92px; height: 92px; pointer-events: none; }
+.gf-idx b { font-weight: 750; font-size: 72px; }
+.gf-play { min-height: 60px; box-shadow: none; }
+.gf-last { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.gf-score strong { font-size: 44px; }
+.gf-tabbar { left: 0; right: 0; bottom: 0; }
+/* a hole */
+#play .ui-nav { background: var(--deep); color: #fff; border: 0; box-shadow: none; }
+#play .ui-nav .ui-navbtn, #play .ui-nav-title { color: #fff; }
+#play .ui-nav::before, #play .ui-nav::after { display: none; }
+.gf-hh { position: relative; background: var(--deep); color: #fff; border-radius: 0 0 30px 30px; padding: 10px var(--side) 22px; gap: 14px; align-items: flex-end; }
+.gf-hh img { width: 64px; height: 64px; flex: none; align-self: center; }
+.gf-hno { flex: 1; }
+.gf-hno small, .gf-hinfo span { color: #cfe0d4; font-size: 15px; }
+.gf-hno b { font-weight: 750; font-size: 72px; }
+.gf-hinfo { flex: none; text-align: right; align-items: flex-end; }
+.gf-hinfo b { font-size: 24px; line-height: 30px; }
+.gf-hinfo .gf-word { align-self: flex-end; color: #fff; }
+.gf-pls { margin-top: 6px; }
+.gf-pl-top > b { font-size: 19px; line-height: 24px; white-space: normal; }
+.gf-pl-top > b em { display: block; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.gf-big { width: 58px; height: 58px; background: none; font-size: 30px; border-radius: 12px; }
+.gf-big.d-b { border: 2.5px solid var(--accent); border-radius: 50%; }
+.gf-big.d-e { border: 2.5px solid var(--gold); border-radius: 50%; }
+.gf-big.d-o, .gf-big.d-d { border: 2.5px solid #a87400; }
+.gf-nums button { background: var(--surface); }
+.gf-nums button.gf-step { background: transparent; color: var(--ink); }
+.gf-det { background: none; box-shadow: none; padding: 4px 0 12px; border-top: 1px solid var(--line); border-radius: 0; }
+.gf-mini button, .gf-fw button, .gf-ap button, .gf-tog, .gf-pick { background: var(--surface); }
+.gf-mini button.on, .gf-fw button.on, .gf-ap button.on { background: var(--accent); color: var(--accent-ink); }
+#pl-strip { background: none; border: 0; padding: 12px var(--side) 4px; gap: 6px; }
+.gf-sth { flex: 0 0 46px; height: 66px; border-radius: 14px; background: var(--surface); }
+.gf-sth small { font-size: 13px; line-height: 16px; }
+.gf-sth b { background: none; font-size: 18px; }
+.gf-sth b.empty { box-shadow: none; width: 8px; height: 8px; margin: 8px 0; border-radius: 50%; background: var(--fill2); }
+.gf-sth.cur { background: var(--accent); color: var(--accent-ink); }
+.gf-sth.cur b { color: var(--accent-ink); }
+.gf-sth.cur b.empty { box-shadow: none; background: var(--accent-ink); }
+.gf-plbar { background: var(--bg); box-shadow: none; }
+
+.gf-plbar { flex-wrap: wrap; padding-top: 0; }
+#play .ui-scroll { padding-bottom: calc(172px + var(--safe-bottom)); }
+#pl-strip { flex: 0 0 100%; margin: 0 calc(-1 * var(--side)); padding: 8px var(--side); flex-basis: calc(100% + 2 * var(--side)); }
+.gf-prev { background: var(--surface); }
+.gf-nums button.on, .gf-nums button.on.d-b, .gf-nums button.on.d-e, .gf-nums button.on.d-o, .gf-nums button.on.d-d { background: var(--accent); }
+.gf-cc { display: flex; align-items: center; gap: 12px; padding: 14px 16px; box-shadow: none; }
+.gf-cc-art { width: 58px; height: 58px; flex: none; }
+.gf-cc-b { flex: 1; min-width: 0; padding: 0; }
+.gf-rlist, .gf-hello { box-shadow: none; }
+.gf-hero2 b { font-size: 72px; } .gf-fwd .mid b { font-size: 44px; } .gf-fwd b { font-size: 24px; }
 </style>
 </head>
 <body>
@@ -2755,7 +2816,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="gf-in">
       <div class="gf-band" id="band">
-        <svg class="gf-band-art" viewBox="0 0 196 150" aria-hidden="true"><path d="M-10 132C40 110 70 118 112 98s70-34 110-26v90H-10z" fill="#fff" fill-opacity=".07"/><path d="M20 150c34-30 70-30 104-46s54-24 86-22v68z" fill="#fff" fill-opacity=".08"/><ellipse cx="128" cy="92" rx="42" ry="15" fill="#fff" fill-opacity=".14"/><ellipse cx="136" cy="93" rx="4.5" ry="2" fill="#0d3321" fill-opacity=".5"/><path d="M136 93V30" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M137 31l30 9-30 10z" fill="#e0a400"/></svg>
+        <img class="gf-ball" id="b-ball" alt="">
         <div class="gf-band-top"><span id="b-date"></span><button class="gf-gl" type="button" data-settings aria-label="Settings"></button></div>
         <button class="gf-idx" type="button" id="b-idx"></button>
         <button class="gf-play" type="button" id="b-play"></button>
@@ -2848,9 +2909,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   <!-- the round being played -->
   <section class="ui-screen" id="play" hidden>
     <header class="ui-nav show-title"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" id="pl-back"></button></div><div class="ui-nav-title" id="pl-title"></div><div class="ui-nav-r"><button class="ui-navbtn" type="button" id="pl-meas" data-f="gps" aria-label="Measure a shot"></button><button class="ui-navbtn" type="button" id="pl-card" aria-label="Scorecard"></button></div></header>
-    <div class="gf-strip" id="pl-strip"></div>
     <div class="ui-scroll" id="pl-scroll"><div class="gf-in" id="pl-hole"></div></div>
-    <div class="gf-plbar"><button class="gf-prev" type="button" id="pl-prev" aria-label="Previous hole"></button><button class="ui-btn gf-next" type="button" id="pl-next"></button></div>
+    <div class="gf-plbar"><div class="gf-strip" id="pl-strip"></div><button class="gf-prev" type="button" id="pl-prev" aria-label="Previous hole"></button><button class="ui-btn gf-next" type="button" id="pl-next"></button></div>
   </section>
 
   <!-- a round -->
@@ -2976,16 +3036,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   };
   function gi(n) { return '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (GI[n] || '') + '</svg>'; }
   // a hole seen from above: the tee at the foot, the green and its flag at the top
-  function holeArt(par) {
-    var p = par === 3 ? 'M32 74C32 60 32 34 32 22' : par === 5 ? 'M30 76C16 62 44 50 34 36S22 18 34 14' : 'M30 76C30 58 26 44 36 30S38 18 34 16';
-    var g = par === 3 ? [32, 20] : par === 5 ? [34, 13] : [34, 15];
-    return '<svg class="gf-hart" viewBox="0 0 64 84" aria-hidden="true"><path d="' + p + '" stroke="#bfe0c9" stroke-width="16" stroke-linecap="round" fill="none"/><path d="' + p + '" stroke="#9ccfae" stroke-width="7" stroke-linecap="round" fill="none" stroke-dasharray="1 0"/><ellipse cx="' + g[0] + '" cy="' + g[1] + '" rx="11" ry="8" fill="#7fc596"/><circle cx="' + (g[0] + 9) + '" cy="' + (g[1] + 8) + '" r="3.4" fill="#ecd9a8"/><path d="M' + (g[0] + 1) + ' ' + g[1] + 'V' + (g[1] - 14) + '" stroke="#14201a" stroke-width="1.6" stroke-linecap="round"/><path d="M' + (g[0] + 1.6) + ' ' + (g[1] - 14) + 'l9 3-9 3z" fill="#e0a400"/><rect x="25" y="75" width="12" height="6" rx="2" fill="#9ccfae"/></svg>';
-  }
-  function courseArt(c, seed) {
-    var s = 0, i; for (i = 0; i < (c.name || '').length; i++) s = (s * 31 + c.name.charCodeAt(i)) % 997; s += seed || 0;
-    var w1 = 20 + s % 24, w2 = 16 + (s * 7) % 30, gx = 220 + (s * 13) % 120;
-    return '<svg class="gf-cc-art" viewBox="0 0 400 92" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="92" fill="#1f7a4f"/><path d="M0 70C70 ' + (50 + w1) + ' 140 ' + (40 + w2) + ' 220 56S340 78 400 52V92H0z" fill="#2a8c5c"/><path d="M0 84C90 66 170 72 250 74S350 64 400 70V92H0z" fill="#23784f"/><path d="M40 92C90 72 150 60 ' + gx + ' 46" stroke="#5fb07f" stroke-width="22" stroke-linecap="round" fill="none" opacity=".85"/><ellipse cx="' + (gx + 12) + '" cy="42" rx="26" ry="10" fill="#8fd1a4"/><ellipse cx="' + (gx + 44) + '" cy="52" rx="9" ry="4.5" fill="#ecd9a8"/><path d="M' + (gx + 14) + ' 42V16" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M' + (gx + 15) + ' 16l13 4-13 4.4z" fill="#e0a400"/><circle cx="' + (60 + s % 40) + '" cy="30" r="14" fill="#196b43"/><circle cx="' + (80 + s % 40) + '" cy="36" r="11" fill="#196b43"/></svg>';
-  }
+  function courseArt() { return '<svg class="gf-cc-art" viewBox="0 0 92 92" aria-hidden="true">' + UI.obj3('golf', 92, 92, .9) + '</svg>'; }
 
   /* ---------- what is kept ---------- */
   var S;
@@ -3206,6 +3257,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function pct(a, b) { return b ? Math.round(a / b * 100) : null; }
 
   /* ---------- home ---------- */
+  $('#b-ball').src = UI.asset('golf-ball');
   function renderHome() {
     $('#b-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var cur = rById(S.cur), done = doneRounds().sort(byDateDesc), ix = $('#b-idx');
@@ -3419,21 +3471,22 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   }
   function renderStrip(r) {
     var s = r.sc[r.players[0].id] || [];
-    $('#pl-strip').innerHTML = r.holes.map(function (H, h) { var v = s[h]; return '<button type="button" class="gf-sth' + (h === P.h ? ' cur' : '') + '" data-h="' + h + '"><small>' + H.no + '</small><b class="' + (v == null ? 'empty' : '') + '"' + (v > 0 && v - H.par < 0 ? ' style="background:' + (v - H.par <= -2 ? 'var(--gold)' : 'var(--birdie)') + ';color:#fff;border-radius:50%"' : v > 0 && v - H.par >= 2 ? ' style="background:var(--double);color:#fff"' : '') + '>' + (v == null ? '' : v === 0 ? '–' : v) + '</b></button>'; }).join('');
+    $('#pl-strip').innerHTML = r.holes.map(function (H, h) { var v = s[h]; return '<button type="button" class="gf-sth' + (h === P.h ? ' cur' : '') + '" data-h="' + h + '"><small>' + H.no + '</small><b class="' + (v == null ? 'empty' : '') + '"' + '>' + (v == null ? '' : v === 0 ? '–' : v) + '</b></button>'; }).join('');
     $$('#pl-strip [data-h]').forEach(function (b) { b.onclick = function () { var to = +b.getAttribute('data-h'); if (to !== P.h) { var d = to > P.h ? 1 : -1; P.h = to; renderPlay(d); centreStrip(); } }; });
   }
   function centreStrip() { var st = $('#pl-strip'), c = $('#pl-strip .cur'); if (!st || !c) return; st.scrollTo({ left: c.offsetLeft - st.clientWidth / 2 + c.offsetWidth / 2, behavior: 'smooth' }); }
+  function soFar(r, p) { var t = tally(r, p); return t.n ? toPar(t.gross - t.par) + ' so far' : 'Not started'; }
   function holeHtml(r, h) {
     var H = r.holes[h], stab = r.fmt === 'stab', me = r.players[0], v = (r.sc[me.id] || [])[h], d = v > 0 ? v - H.par : null;
     var flag = d != null && d < 0 ? '<span class="gf-word ' + dkey(d) + '">' + (v === 1 ? 'Hole in one' : word(d)) + '</span>' : '';
-    var html = '<div class="gf-hh"><div class="gf-hno"><small>Hole</small><b>' + H.no + '</b></div><div class="gf-hinfo"><b>Par ' + H.par + '</b>' + (H.yd ? '<span>' + dist(H.yd) + '</span>' : '') + (H.si ? '<span>Stroke index ' + H.si + '</span>' : '') + flag + '</div>' + holeArt(H.par) + '</div>';
+    var html = '<div class="gf-hh"><img src="' + UI.asset('golf-ball') + '" alt=""><div class="gf-hno"><small>Hole</small><b>' + H.no + '</b></div><div class="gf-hinfo"><b>Par ' + H.par + '</b>' + (H.yd ? '<span>' + dist(H.yd) + '</span>' : '') + (H.si ? '<span>Index ' + H.si + '</span>' : '') + flag + '</div></div>';
     html += '<div class="gf-pls">' + r.players.map(function (p, i) {
       var rc = recv(r, p)[h], x = (r.sc[p.id] || [])[h], lo = H.par === 5 ? H.par - 2 : H.par - 1, nums = [];
       for (var k = lo; k < lo + 6; k++) nums.push(k);
       if (r.fmt === 'match') { var msh = matchShots(r); rc = msh ? msh[i][h] : 0; }
       var shots = rc > 0 ? '<span class="gf-shots">' + rc + ' shot' + (rc === 1 ? '' : 's') + '</span>' : rc < 0 ? '<span class="gf-shots">Gives a shot</span>' : '';
       var pts = stab && x != null ? '<em class="gf-pts">' + holePts(r, p, h, recv(r, p)) + ' pts</em>' : '';
-      return '<div class="gf-pl" data-p="' + p.id + '"><div class="gf-pl-top"><i class="gf-av">' + esc(initial(p)) + '</i><b>' + esc(nameOf(p)) + '</b>' + (stab || r.players.length > 1 ? shots : '') + '<span class="gf-sp"></span>' + pts + '<span class="gf-big' + (x == null ? ' none' : '') + '">' + (x == null ? '–' : x === 0 ? 'P' : x) + '</span></div>' +
+      return '<div class="gf-pl" data-p="' + p.id + '"><div class="gf-pl-top"><b>' + esc(nameOf(p)) + '<em>' + soFar(r, p) + '</em></b>' + (stab || r.players.length > 1 ? shots : '') + '<span class="gf-sp"></span>' + pts + '<span class="gf-big' + (x == null ? ' none' : x > 0 ? ' ' + dkey(x - H.par) : '') + '">' + (x == null ? '–' : x === 0 ? 'P' : x) + '</span></div>' +
         '<div class="gf-nums' + (i === 0 ? ' labels' : '') + '"><button type="button" class="gf-step" data-d="-1" aria-label="One fewer">' + icon('minus') + '</button>' + nums.map(function (n) { return '<button type="button" class="gf-n ' + dkey(n - H.par) + (x === n ? ' on' : '') + '" data-n="' + n + '">' + n + (i === 0 ? '<small>' + word(n - H.par) + '</small>' : '') + '</button>'; }).join('') + '<button type="button" class="gf-step" data-d="1" aria-label="One more">' + icon('add') + '</button></div>' +
         (stab || r.fmt === 'match' || r.fmt === 'skins' ? '<button type="button" class="gf-pick' + (x === 0 ? ' on' : '') + '" data-pick>Picked up</button>' : '') + '</div>';
     }).join('') + '</div>';
@@ -3889,7 +3942,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var avgH = c.holes.map(function () { return [0, 0]; });
     mine.forEach(function (r) { r.holes.forEach(function (H, h) { var v = r.sc.me[h]; if (v > 0) { avgH[H.no - 1][0] += v; avgH[H.no - 1][1]++; } }); });
     var par = c.holes.reduce(function (a, H) { return a + H.par; }, 0), yd = c.holes.reduce(function (a, H) { return a + (H.yd || 0); }, 0), ix = myIndex();
-    var html = '<div style="margin:0 var(--side);border-radius:22px;overflow:hidden">' + courseArt(c, 3).replace('class="gf-cc-art"', 'class="gf-cc-art" style="height:120px"') + '</div><div class="ui-head" style="margin-top:14px"><h1 class="ui-largetitle">' + esc(c.name) + '</h1>' + (c.place ? '<p class="ui-subhead">' + esc(c.place) + '</p>' : '') + '</div>';
+    var html = '<div class="ui-head" style="margin-top:14px"><h1 class="ui-largetitle">' + esc(c.name) + '</h1>' + (c.place ? '<p class="ui-subhead">' + esc(c.place) + '</p>' : '') + '</div>';
     html += '<div class="gf-sec" style="margin-top:18px"><div class="ui-figures"><div class="ui-figure"><b>' + par + '</b><span>Par</span></div><div class="ui-figure"><b>' + c.n + '</b><span>Holes</span></div>' + (yd ? '<div class="ui-figure"><b>' + (S.set.units === 'm' ? Math.round(yd * 0.9144).toLocaleString('en-GB') : yd.toLocaleString('en-GB')) + '</b><span>' + (S.set.units === 'm' ? 'Metres' : 'Yards') + '</span></div>' : '') + '</div></div>';
     html += '<div class="gf-act" style="margin-top:20px"><button class="ui-btn block" type="button" id="cs-play">' + gi('flag') + 'Play here</button></div>';
     if (c.tees && c.tees.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Tees</h2></div><div class="gf-dlist">' + c.tees.map(function (t) { var q = { slope: t.slope, rating: t.rating, cpar: par, cn: c.n, holes: c.holes }; var ch = ix == null ? null : courseHcp(ix, q); return '<div class="gf-dr2"><span style="display:flex;align-items:center;gap:10px"><i class="gf-tdot" style="width:14px;height:14px;background:' + esc(t.col) + '"></i><span>' + esc(t.name) + '<small>' + (t.rating ? 'Rating ' + t.rating + ' · slope ' + (t.slope || 113) : 'No rating yet') + '</small></span></span><span></span><b style="font-size:15px;font-weight:600;color:var(--ink2)">' + (ch == null ? '' : ch + ' shots') + '</b></div>'; }).join('') + '</div>' + (ix != null ? '<p class="gf-explain" data-f="hcp">The shots you get from each tee, from your index of ' + hcpText(ix) + '.</p>' : '') + '</div>';

@@ -2,14 +2,14 @@
 <!-- NAME: Weight
 IDEA: See the trend behind the daily ups and downs, and when you'll reach your goal.
 SHORT: Your trend towards your goal
-PALETTE: #f6f4ef, #0f8b7d, #ffffff, #1d1b16, #e8a33d
+PALETTE: #f3f8f7, #0a7f78, #ffffff, #0b2b2a, #e8a33d
 MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
-<html lang="en" data-seed="#0f8b7d" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
-  data-pin="bg:#f6f4ef;surface:#ffffff;surface2:#ffffff;ink:#1d1b16;ink2:#6b665c;ink3:#a39d92;line:#e7e3da;fill:#efece5;fill2:#e3dfd5;accent:#0f8b7d;accent-soft:#dcf0ec;accent-ink:#ffffff">
+<html lang="en" data-seed="#0a7f78" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
+  data-pin="bg:#f3f8f7;surface:#ffffff;surface2:#ffffff;ink:#0b2b2a;ink2:#526f6d;ink3:#7f9594;line:#d5dddc;fill:#e3eae9;fill2:#d7dfde;accent:#0a7f78;accent-soft:#dfeeed;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#f3f8f7">
 <title>Weight</title>
 <script type="application/json" id="ui-features">
 [
@@ -257,6 +257,29 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-cel h3 { margin: 0; font: 800 26px/32px var(--ui-display); letter-spacing: -0.02em; }
 .wt-cel p { margin: 8px auto 0; max-width: 300px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 .wt-cel .ui-btn { margin-top: 20px; height: 50px; width: 100%; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): today's number, a ruler to set it, one line under it ---------- */
+#su .wt-top { min-height: 44px; padding-top: calc(var(--safe-top) + 8px); } #su .wt-top h1 { font: 600 17px/24px var(--ui-font); letter-spacing: 0; }
+.wt-now { display: block; width: 100%; padding: 0 var(--side); text-align: left; font: 750 74px/78px var(--ui-display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.wt-now em { font: 650 24px/1 var(--ui-display); letter-spacing: -.02em; color: var(--ink2); margin-left: 5px; }
+.wt-now.st { font-size: 54px; letter-spacing: -.05em; }
+.wt-dn { display: flex; justify-content: space-between; gap: 12px; margin: 2px var(--side) 14px; font: 400 17px/22px var(--ui-font); color: var(--ink2); } .wt-dn b { font-weight: 650; color: var(--accent); } .wt-dn span + span { white-space: nowrap; }
+.wt-ru { position: relative; height: 92px; margin-bottom: 12px; overflow: hidden; }
+.wt-ru > div { height: 112px; overflow-x: scroll; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; outline: none; touch-action: pan-x; } .wt-ru > div::-webkit-scrollbar { display: none; }
+.wt-ru p { position: relative; margin: 0 0 0 50%; height: 92px; box-sizing: content-box; padding-right: 50%; }
+.wt-ru p::before { content: ""; display: block; height: 100%; width: 100%; background: repeating-linear-gradient(90deg, var(--tk) 0 2px, transparent 2px 12px) 0 0 / 100% 28px no-repeat; margin-left: -1px; }
+.wt-ru i { position: absolute; top: 0; width: 2px; height: 44px; margin-left: -1px; background: var(--ink2); font-style: normal; }
+.wt-ru i::after { content: attr(data-v); position: absolute; top: 54px; left: -39px; width: 80px; text-align: center; font: 650 16px/20px var(--ui-font); color: var(--ink2); }
+.wt-ru u { position: absolute; left: 50%; top: 0; width: 4px; margin-left: -2px; height: 52px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+:root { --tk: color-mix(in srgb, var(--ink2) 48%, var(--bg)); }
+.wt-save { margin: 0 var(--side); width: calc(100% - 2 * var(--side)); } .wt-save.ok { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.wt-card { box-shadow: none; } .wt-ln { margin-top: 22px; padding: 14px; }
+.wt-ln svg { display: block; width: 100%; height: auto; margin-top: 12px; overflow: visible; } .wt-ln text { font: 500 11.5px var(--ui-font); fill: var(--ink2); }
+.wt-ln .wt-stat { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; gap: 0; } .wt-ln .wt-stat div { padding: 0; background: none; } .wt-ln .wt-stat small { color: var(--ink2) !important; font-weight: 500; }
+.wt-to { font: 400 17px/22px var(--ui-font); color: var(--ink2); margin: 0; } .wt-to b { font-weight: 650; color: var(--ink); }
+.wt-bar { height: 10px; margin: 12px 0 0; border-radius: 5px; background: var(--fill); overflow: hidden; } .wt-bar i { display: block; height: 100%; min-width: 10px; border-radius: 5px; background: var(--accent); }
+#su .wt-mlab { text-align: left; font-weight: 400; font-size: 15px; line-height: 20px; }
+.wt-empty .ic { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 26px; background: var(--accent-soft); color: var(--accent); } .wt-empty .ic svg.ui-i { width: 44px; height: 44px; }
 </style>
 </head>
 <body>
@@ -267,7 +290,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Weight</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle"><span data-appname>Weight</span></h1><div class="acts"></div></div>
+        <div class="wt-top"><h1 id="su-d"></h1><div class="acts"></div></div>
         <div id="su-body"></div>
         <div style="height:28px"></div>
       </div>
@@ -537,7 +560,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   function rowB(ic, t, id, o) { o = o || {}; return '<button type="button" class="ui-row" id="' + id + '"><span class="ui-row-icon"' + (o.danger ? ' style="color:var(--bad)"' : '') + '>' + icon(ic) + '</span><span class="ui-row-main"><span class="ui-row-title"' + (o.danger ? ' style="color:var(--bad)"' : '') + '>' + esc(t) + '</span>' + (o.sub ? '<span class="ui-row-sub">' + esc(o.sub) + '</span>' : '') + '</span>' + (o.value ? '<span class="ui-row-value">' + esc(o.value) + '</span>' : '') + (o.danger ? '' : icon('forward', 'ui-chev')) + '</button>'; }
 
   /* ---------- drawings (our own) ---------- */
-  var ART = '<svg class="art" viewBox="0 0 170 130" aria-hidden="true"><ellipse cx="85" cy="120" rx="62" ry="6" style="fill:var(--fill2)"/><rect x="25" y="34" width="120" height="82" rx="26" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="3"/><rect x="47" y="48" width="76" height="34" rx="10" style="fill:var(--ink)"/><text x="85" y="71" text-anchor="middle" style="fill:var(--accent);font:800 17px var(--ui-display)">00.0</text><circle cx="62" cy="99" r="6" style="fill:var(--fill2)"/><circle cx="108" cy="99" r="6" style="fill:var(--fill2)"/><path d="M118 20c6 0 10 4 10 10" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round"/><path d="M124 10c10 1 16 8 17 18" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>';
+  var ART = '<span class="ic">' + icon('scale') + '</span>';
   var pol = function (cx, cy, r, a) { var t = a * Math.PI / 180; return (cx + r * Math.cos(t)).toFixed(2) + ' ' + (cy + r * Math.sin(t)).toFixed(2); };
   var arc = function (cx, cy, r, a0, a1) { return 'M' + pol(cx, cy, r, a0) + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + pol(cx, cy, r, a1); };
 
@@ -545,29 +568,26 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   function renderSummary() {
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Weight'; });
     refresh();
+    $('#su-d').textContent = nice(today(), { weekday: 'long', day: 'numeric', month: 'long' });
     var o = now(), html = '';
     if (!o.last) {
       $('#su-body').innerHTML = '<div class="wt-empty">' + ART + '<h3>Step on, then tap here</h3><p>Weigh yourself at the same time each day, ideally in the morning. The trend line smooths out the daily ups and downs.</p><button class="ui-btn" type="button" data-log2>Log your first weight</button>' +
         (canImport() ? '<div><button class="ui-btn plain" type="button" data-import style="margin-top:2px;height:44px">Bring in your weights</button></div>' : '') + '</div>';
       wireCommon('#su-body'); return;
     }
-    // progress towards the goal, as an arc
-    html += '<div class="wt-card"><div class="wt-ch"><h2>' + (o.goal ? (o.dir < 0 ? 'Weight loss progress' : 'Weight gain progress') : 'Your trend') + '</h2><button type="button" id="go-goal">' + (o.goal ? 'Goal' : 'Set a goal') + '</button></div>';
-    var a0 = 150, a1 = 390, f = o.goal ? o.frac : 0;
-    var ticks = '';
-    if (o.goal && o.miles > 1 && o.miles <= 20) for (var k = 1; k < o.miles; k++) { var a = a0 + (a1 - a0) * Math.min(1, k * mileKg() / o.total); ticks += '<path d="M' + pol(135, 128, 104, a) + ' L' + pol(135, 128, 112, a) + '" style="stroke:var(--surface)" stroke-width="3"/>'; }
-    html += '<div class="wt-prog"><svg viewBox="0 0 270 200" aria-hidden="true"><path d="' + arc(135, 128, 108, a0, a1) + '" fill="none" style="stroke:var(--fill)" stroke-width="14" stroke-linecap="round"/>' +
-      (f > 0.004 ? '<path id="pg-arc" d="' + arc(135, 128, 108, a0, a1) + '" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>' : '') + ticks + '</svg>' +
-      '<div class="mid"><small>' + (o.goal ? (o.done ? 'Goal reached' : 'Milestone ' + Math.min(o.miles, o.mdone + 1)) : 'Trend weight') + '</small><b>' + big(o.t) + '</b><span>' + esc(nice(o.last.d, { weekday: 'short', day: 'numeric', month: 'short' })) + '</span></div></div>';
-    html += '<div class="wt-trio"><div><b>' + esc(short(o.last.kg)) + '</b><small>' + (o.last.d === today() ? 'Today' : 'Last weigh-in') + '</small></div>' +
-      (o.goal ? '<div><b>' + Math.round(o.frac * 100) + '%</b><small>Complete</small></div><div><b>' + esc(delta(o.left, { sign: false, unit: false })) + '</b><small>To go</small></div>'
-        : (T.length < 2 ? '<div><b>' + esc(nice(T[0].d)) + '</b><small>Started</small></div>' : '<div><b>' + esc(o.start ? delta(o.t - o.start.kg, { unit: false }) : '–') + '</b><small>Since ' + esc(o.start ? nice(o.start.d) : 'the start') + '</small></div>') + '<div><b>' + T.length + '</b><small>' + (T.length === 1 ? 'Weigh-in' : 'Weigh-ins') + '</small></div>') + '</div>';
-    if (o.goal) {
-      var dots = ''; for (var m = 1; m <= Math.min(o.miles, 12); m++) dots += '<i class="' + (m <= o.mdone ? 'on' : '') + '"></i>';
-      if (o.miles <= 12) html += '<div class="wt-miles" style="--done:' + (o.miles > 1 ? Math.min(100, (o.mdone - 1) / (o.miles - 1) * 100) : 0) + '%">' + dots + '</div>';
-      html += '<div class="wt-mlab">' + (o.done ? 'You reached your goal' : o.mdone + ' of ' + plural(o.miles, 'milestone') + ' done') + '</div>';
-    }
-    html += '</div>';
+    // today's number, set on a ruler
+    var sd = o.start && o.start.d, ch = o.start ? o.t - o.start.kg : 0, e0 = S.log.filter(function (x) { return x.d === today(); })[0];
+    html += '<button type="button" class="wt-now' + (U() === 'st' ? ' st' : '') + '" id="wt-now" aria-label="Type your weight">' + big(o.last.kg) + '</button>' +
+      '<div class="wt-dn"><span>' + (!sd || daysBetween(sd, o.last.d) < 2 ? 'Your first weigh-in' : Math.abs(ch) < 0.05 ? 'Steady since ' + since(sd) : '<b>' + esc(delta(ch, { sign: false })) + (ch < 0 ? ' down' : ' up') + '</b> since ' + since(sd)) + '</span><span>' + (e0 ? '' : 'Last on ' + esc(nice(o.last.d))) + '</span></div>' +
+      '<div class="wt-ru"><div id="wt-ru" tabindex="0" role="slider" aria-label="Your weight today"></div><u></u></div>' +
+      '<button type="button" class="ui-btn wt-save" id="wt-save"></button>';
+    // the line, over a week, a month or three
+    html += '<div class="wt-card wt-ln"><div class="ui-seg" id="ln-s">' + [[7, 'Week'], [30, 'Month'], [90, '3 months']].map(function (p) { return '<button type="button" data-n="' + p[0] + '"' + ((S.set.span || 30) === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div><div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div>';
+    // the goal
+    if (!o.goal) html += '<div class="wt-card"><div class="wt-ch" style="margin:0"><h2>No goal yet</h2><button type="button" id="go-goal">Set a goal</button></div></div>';
+    else html += '<div class="wt-card"><div class="wt-ch"><h2>' + (o.done ? 'Goal reached' : 'Goal ' + esc(show(o.goal))) + '</h2><button type="button" id="go-goal">Change</button></div>' +
+      '<p class="wt-to">' + (o.done ? 'You reached <b>' + esc(show(o.goal)) + '</b>' : '<b>' + esc(delta(o.left, { sign: false })) + '</b> to go, ' + Math.round(o.frac * 100) + '% there') + '</p><div class="wt-bar"><i style="width:' + (o.frac * 100).toFixed(1) + '%"></i></div>' +
+      (o.miles > 1 ? '<div class="wt-mlab">' + o.mdone + ' of ' + plural(o.miles, 'milestone') + ' done</div>' : '') + '</div>';
     html += nextHtml(o);
     // changes: the trend now against the trend so many days ago. One weigh-in showed five changes of 0.0, and ten days of them a
     // change "in 90 days" (22 December 2026): a stretch nobody has logged for yet has a dash
@@ -580,8 +600,6 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
       var good = c.v != null && Math.abs(c.v) >= 0.05 && Math.sign(c.v) === want;
       return '<div class="' + (good ? 'good' : '') + '"><b>' + esc(c.v == null ? '–' : delta(c.v, { unit: false })) + '</b><small>' + esc(c.l) + '</small></div>';
     }).join('') + '</div>' + rateHtml() + '</div>';
-    // the last two weeks
-    html += '<div class="wt-card"><div class="wt-ch"><h2>Recent</h2><span>Last 14 days</span></div><div class="wt-recent"><div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div></div>';
     // progress photos
     if (UI.on('photos')) html += photoCard();
     // predictions
@@ -591,7 +609,8 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     // waist and body fat
     if (UI.on('body')) html += bodyHtml();
     $('#su-body').innerHTML = html;
-    var pa = $('#pg-arc'); if (pa) requestAnimationFrame(function () { requestAnimationFrame(function () { pa.style.transition = 'stroke-dasharray 900ms var(--ease)'; pa.setAttribute('stroke-dasharray', Math.max(0.5, f * 100).toFixed(2) + ' 100'); }); });
+    ruler(o);
+    $$('#ln-s button').forEach(function (b) { b.onclick = function () { S.set.span = +b.getAttribute('data-n'); save(); $$('#ln-s button').forEach(function (x) { x.classList.toggle('on', x === b); }); recent(); }; });
     recent();
     wirePred(o);
     $('#go-goal').onclick = openGoal;
@@ -605,28 +624,43 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     $$(scope + ' [data-import]').forEach(function (b) { b.onclick = importWeights; });
   }
 
-  /* ---------- the last two weeks: weights as dots, the trend as a line, high and low marked ---------- */
+  var since = function (d) { return daysBetween(d, today()) > 45 ? nice(d, parse(d).getFullYear() === parse(today()).getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }) : nice(d, { day: 'numeric', month: 'long' }); };
+
+  /* ---------- the ruler: a tenth of a kilo or a pound for each mark, the browser's own scrolling ---------- */
+  function ruler(o) {
+    var r = $('#wt-ru'), kg = U() === 'kg', G = 12, u = kg ? o.last.kg : o.last.kg * LB, span = kg ? 15 : 30, c = Math.round(u), lo = Math.max(kg ? 20 : 45, c - span), hi = Math.min(kg ? 400 : 880, c + span), v = Math.round(u * 10) / 10, first = v, ready = false;
+    var ks = ''; for (var k = lo; k <= hi; k++) ks += '<i style="left:' + ((k - lo) * 10 * G) + 'px" data-v="' + (U() === 'st' && k % 14 === 0 ? k / 14 + ' st' : U() === 'st' ? k % 14 : k) + '"></i>';
+    r.innerHTML = '<p style="width:' + ((hi - lo) * 10 * G + 2) + 'px">' + ks + '</p>';
+    var kgOf = function () { return v === first ? o.last.kg : kg ? v : v / LB; };
+    var e = S.log.filter(function (x) { return x.d === today(); })[0], b = $('#wt-save');
+    var words = function () { var same = e && v === first; b.textContent = same ? 'Saved today' : e ? 'Change today' : 'Save today'; b.classList.toggle('ok', !!same); r.setAttribute('aria-valuenow', v); r.setAttribute('aria-valuemin', lo); r.setAttribute('aria-valuemax', hi); r.setAttribute('aria-valuetext', show(kgOf())); };
+    var put = function () { ready = false; r.scrollLeft = (v - lo) * 10 * G; requestAnimationFrame(function () { requestAnimationFrame(function () { ready = r.clientWidth > 0; }); }); };
+    r.addEventListener('scroll', function () { if (!ready || !r.clientWidth) return; var n = Math.max(lo, Math.min(hi, Math.round(lo * 10 + r.scrollLeft / G) / 10)); if (n !== v) { v = n; $('#wt-now').innerHTML = big(kgOf()); words(); } }, { passive: true });
+    r.onkeydown = function (ev) { var s = ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : 0; if (!s) return; ev.preventDefault(); r.scrollLeft = (v - lo) * 10 * G + s * G; };
+    if (window.ResizeObserver) new ResizeObserver(put).observe(r); else put();
+    b.onclick = function () { if (e && v === first) { openLog(today()); return; } LG = { d: today(), kg: kgOf(), had: !!e, note: e ? e.note || '' : '' }; keepLog(); };
+    $('#wt-now').onclick = function () { openLog(today()); if (v !== first) { LG.kg = kgOf(); renderLog(); } };
+    words();
+  }
+
+  /* ---------- the line: each weigh-in a dot, the trend through them ---------- */
   function recent() {
     var el = $('#rc-chart'); if (!el) return;
-    var W = Math.max(160, Math.round(el.clientWidth || 220)), H = 190, pl = 6, pr = 6, pt = 12, pb = 20;
-    var end = T[T.length - 1].d, from = addDays(end, -13), pts = T.filter(function (p) { return p.d >= from; });
-    if (pts.length < 3) { el.innerHTML = '<p class="wt-note" style="margin:6px 0 0">Weigh in on a few more days and your last two weeks show here, with the trend through them.</p>'; }
-    var vals = []; pts.forEach(function (p) { vals.push(p.kg, p.t); });
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals); if (hi - lo < 0.8) { var mid = (hi + lo) / 2; lo = mid - 0.4; hi = mid + 0.4; }
-    var x = function (d) { return pl + (W - pl - pr) * (daysBetween(from, d) / 13); }, y = function (v) { return pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo)); };
-    if (pts.length < 3) { statTiles(pts); return; }
-    var raw = pts.map(function (p) { return x(p.d).toFixed(1) + ',' + y(p.kg).toFixed(1); }).join(' ');
-    var tr = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p.d).toFixed(1) + ' ' + y(p.t).toFixed(1); }).join(' ');
-    var area = pts.length > 1 ? tr + ' L' + x(pts[pts.length - 1].d).toFixed(1) + ' ' + (H - pb) + ' L' + x(pts[0].d).toFixed(1) + ' ' + (H - pb) + ' Z' : '';
-    var maxP = pts.reduce(function (a, p) { return !a || p.kg > a.kg ? p : a; }, null), minP = pts.reduce(function (a, p) { return !a || p.kg < a.kg ? p : a; }, null);
-    var labs = ''; for (var i = 0; i <= 13; i++) { var dd = addDays(from, i); labs += '<text class="wt-ax" x="' + x(dd).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + 'MTWTFSS'.charAt((parse(dd).getDay() + 6) % 7) + '</text>'; }
-    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="Weights over the last 14 days">' +
-      '<line x1="0" x2="' + W + '" y1="' + y(maxP.kg).toFixed(1) + '" y2="' + y(maxP.kg).toFixed(1) + '" style="stroke:var(--hi)" stroke-width="1.5" opacity=".8"/>' +
-      '<line x1="0" x2="' + W + '" y1="' + y(minP.kg).toFixed(1) + '" y2="' + y(minP.kg).toFixed(1) + '" style="stroke:var(--lo)" stroke-width="1.5" opacity=".8"/>' +
-      (area ? '<path d="' + area + '" style="fill:var(--accent)" opacity=".1"/>' : '') +
-      '<polyline points="' + raw + '" fill="none" style="stroke:var(--raw)" stroke-width="1.5" stroke-linejoin="round"/>' +
-      pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg).toFixed(1) + '" r="2.6" style="fill:var(--surface);stroke:var(--raw)" stroke-width="1.5"/>'; }).join('') +
-      '<path d="' + tr + '" fill="none" style="stroke:var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' + labs + '</svg>';
+    var N = S.set.span || 30, W = 340, x0 = 8, x1 = 300, y0 = 10, y1 = 132, end = T[T.length - 1].d, from = addDays(end, -(N - 1)), pts = T.filter(function (p) { return p.d >= from; });
+    if (pts.length < 3) { el.innerHTML = '<p class="wt-note" style="margin:14px 0 0">Weigh in on ' + (3 - pts.length === 1 ? 'one more day' : 'two more days') + ' and your line shows here.</p>'; statTiles(pts); return; }
+    if (T[0].d > from) from = pts[0].d;
+    var K = U() === 'kg' ? 1 : LB, len = Math.max(1, daysBetween(from, end)), vals = []; pts.forEach(function (p) { vals.push(p.kg * K, p.t * K); });
+    var lo = Math.floor(Math.min.apply(null, vals)), hi = Math.ceil(Math.max.apply(null, vals)); if (hi - lo < 2) hi = lo + 2; if ((hi - lo) % 2) lo--;
+    var x = function (d) { return x0 + (x1 - x0) * daysBetween(from, d) / len; }, y = function (v) { return y0 + (y1 - y0) * (hi - v) / (hi - lo); };
+    var P = pts.map(function (p) { return [x(p.d), y(p.t * K)]; }), d = 'M' + P[0][0].toFixed(1) + ' ' + P[0][1].toFixed(1);
+    for (var i = 1; i < P.length; i++) { var m = ((P[i - 1][0] + P[i][0]) / 2).toFixed(1); d += 'C' + m + ' ' + P[i - 1][1].toFixed(1) + ' ' + m + ' ' + P[i][1].toFixed(1) + ' ' + P[i][0].toFixed(1) + ' ' + P[i][1].toFixed(1); }
+    var e = P[P.length - 1], word = function (v) { return U() === 'st' ? Math.floor(v / 14) + ' st ' + v % 14 : v; };
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' 168" role="img" aria-label="Your weight over ' + (N === 7 ? 'a week' : N === 30 ? 'a month' : 'three months') + '">' +
+      [hi, (hi + lo) / 2, lo].map(function (v) { return '<line x1="0" x2="' + (U() === 'st' ? 296 : 304) + '" y1="' + y(v) + '" y2="' + y(v) + '" style="stroke:var(--line)"/><text x="' + W + '" text-anchor="end" y="' + (y(v) + 4) + '">' + word(v) + '</text>'; }).join('') +
+      '<path d="' + d + 'L' + e[0] + ' ' + y1 + 'L' + P[0][0] + ' ' + y1 + 'Z" style="fill:var(--accent)" opacity=".09"/>' +
+      pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg * K).toFixed(1) + '" r="2" style="fill:var(--accent)" opacity=".38"/>'; }).join('') +
+      '<path class="ln" d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + e[0] + '" cy="' + e[1] + '" r="7" style="fill:var(--accent);stroke:var(--surface)" stroke-width="3"/>' +
+      [from, addDays(from, Math.round(len / 2)), end].map(function (q, i) { return '<text x="' + [4, 152, 304][i] + '" y="158" text-anchor="' + ['start', 'middle', 'end'][i] + '">' + esc(nice(q)) + '</text>'; }).join('') + '</svg>';
     statTiles(pts);
   }
   function statTiles(pts) {
@@ -682,7 +716,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     var m = (S.set.h / 100).toFixed(2);
     return '<div class="wt-card"><div class="wt-ch"><h2>Body mass index</h2><span>' + esc(heightTxt()) + '</span></div>' +
       '<div class="wt-one"><b>' + bmiOf(o.t).toFixed(1) + '</b><small>An estimate</small></div>' +
-      '<p class="wt-note">Your trend in kilos divided by your height in metres, twice: ' + r1(o.t).toFixed(1) + ' ÷ ' + m + ' ÷ ' + m + '. It doesn’t fit everybody: it can’t tell muscle from fat, and the NHS goes by lower figures for people of some backgrounds. Not medical advice: ask your GP what is right for you.</p><button class="wt-srcb" type="button" data-srcs>Sources</button></div>';
+      '<p class="wt-note">Your trend in kilos divided by your height in metres, twice: ' + r1(o.t).toFixed(1) + ' ÷ ' + m + ' ÷ ' + m + '. It doesn’t fit everybody: it can’t tell muscle from fat, and the NHS goes by lower figures for people of some backgrounds. Not medical advice: ask your GP what is right for you.</p><button class="wt-srcb" type="button" data-srcs>See the sources</button></div>';
   }
   function heightTxt() { var h = S.set.h; if (!h) return ''; if (S.set.hunit === 'cm') return Math.round(h) + ' cm'; var inch = h / 2.54, ft = Math.floor(inch / 12), i = Math.round(inch - ft * 12); if (i === 12) { ft++; i = 0; } return ft + ' ft ' + i + ' in'; }
 
@@ -731,9 +765,12 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st == null || lb == null) { UI.need(inputs[0]); return; } LG.kg = (st * 14 + lb) / LB; }
     else { var v = num($('#lg-w').value); if (v == null) { UI.need(inputs[0]); return; } LG.kg = U() === 'kg' ? v : v / LB; }
     if (!(LG.kg >= 20 && LG.kg <= 400)) { var b = $('.wt-big'); b.classList.remove('ui-shake'); void b.offsetWidth; b.classList.add('ui-shake'); UI.toast('That weight looks wrong'); return; }
+    LG.note = ($('#lg-note').value || '').trim().slice(0, 140); keepLog();
+  }
+  function keepLog() {
     var trendWas = T.length ? T[T.length - 1].t : null;
     S.log = S.log.filter(function (x) { return x.d !== LG.d; });
-    S.log.push({ d: LG.d, kg: Math.round(LG.kg * 1000) / 1000, note: ($('#lg-note').value || '').trim().slice(0, 140) });
+    S.log.push({ d: LG.d, kg: Math.round(LG.kg * 1000) / 1000, note: LG.note });
     save(); UI.close('sh-log'); renderAll();
     var t = T[T.length - 1].t;
     UI.toast('Logged ' + show(LG.kg) + (trendWas != null ? '. Trend ' + show(t) + (Math.abs(t - trendWas) >= 0.05 ? ', ' + (t < trendWas ? 'down ' : 'up ') + delta(Math.abs(t - trendWas), { sign: false }) : '') : ''));
@@ -1096,7 +1133,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   }
   // your waist as a part of your height: the plain number, how it is worked out, and what the NHS says (22 December 2026: no bands)
   function whrHtml(cm) {
-    return '<div class="wt-whr"><p>Your waist is <b>' + (cm / S.set.h).toFixed(2) + '</b> of your height, an estimate: ' + r1(cm) + ' cm ÷ ' + Math.round(S.set.h) + ' cm. The NHS says to try to keep your waist to less than half your height, which is 0.5. It isn’t meant for everybody, for example if you are pregnant.</p><button class="wt-srcb" type="button" data-srcs>Sources</button></div>';
+    return '<div class="wt-whr"><p>Your waist is <b>' + (cm / S.set.h).toFixed(2) + '</b> of your height, an estimate: ' + r1(cm) + ' cm ÷ ' + Math.round(S.set.h) + ' cm. The NHS says to try to keep your waist to less than half your height, which is 0.5. It isn’t meant for everybody, for example if you are pregnant.</p><button class="wt-srcb" type="button" data-srcs>See the sources</button></div>';
   }
   var BD = null;
   function openBody(d) { var e = bodyOn(d); BD = { d: d, waist: e ? e.waist : null, fat: e ? e.fat : null, had: !!e }; renderBody(); UI.sheet('sh-body'); }

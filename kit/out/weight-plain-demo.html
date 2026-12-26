@@ -2,14 +2,14 @@
 <!-- NAME: Weight
 IDEA: See the trend behind the daily ups and downs, and when you'll reach your goal.
 SHORT: Your trend towards your goal
-PALETTE: #f6f4ef, #0f8b7d, #ffffff, #1d1b16, #e8a33d
+PALETTE: #f3f8f7, #0a7f78, #ffffff, #0b2b2a, #e8a33d
 MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
-<html lang="en" data-seed="#0f8b7d" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
-  data-pin="bg:#f6f4ef;surface:#ffffff;surface2:#ffffff;ink:#1d1b16;ink2:#6b665c;ink3:#a39d92;line:#e7e3da;fill:#efece5;fill2:#e3dfd5;accent:#0f8b7d;accent-soft:#dcf0ec;accent-ink:#ffffff" data-demo="1" data-off="trends pred bmi rp photos body">
+<html lang="en" data-seed="#0a7f78" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
+  data-pin="bg:#f3f8f7;surface:#ffffff;surface2:#ffffff;ink:#0b2b2a;ink2:#526f6d;ink3:#7f9594;line:#d5dddc;fill:#e3eae9;fill2:#d7dfde;accent:#0a7f78;accent-soft:#dfeeed;accent-ink:#ffffff" data-demo="1" data-off="trends pred bmi rp photos body">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#f3f8f7">
 <title>Weight</title>
 <script type="application/json" id="ui-features">
 [
@@ -75,9 +75,10 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -86,7 +87,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -200,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -238,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -261,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -284,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -328,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -355,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -371,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -597,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -621,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -635,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -654,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -780,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1288,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1849,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2369,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2575,6 +2583,29 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .wt-cel h3 { margin: 0; font: 800 26px/32px var(--ui-display); letter-spacing: -0.02em; }
 .wt-cel p { margin: 8px auto 0; max-width: 300px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 .wt-cel .ui-btn { margin-top: 20px; height: 50px; width: 100%; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): today's number, a ruler to set it, one line under it ---------- */
+#su .wt-top { min-height: 44px; padding-top: calc(var(--safe-top) + 8px); } #su .wt-top h1 { font: 600 17px/24px var(--ui-font); letter-spacing: 0; }
+.wt-now { display: block; width: 100%; padding: 0 var(--side); text-align: left; font: 750 74px/78px var(--ui-display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.wt-now em { font: 650 24px/1 var(--ui-display); letter-spacing: -.02em; color: var(--ink2); margin-left: 5px; }
+.wt-now.st { font-size: 54px; letter-spacing: -.05em; }
+.wt-dn { display: flex; justify-content: space-between; gap: 12px; margin: 2px var(--side) 14px; font: 400 17px/22px var(--ui-font); color: var(--ink2); } .wt-dn b { font-weight: 650; color: var(--accent); } .wt-dn span + span { white-space: nowrap; }
+.wt-ru { position: relative; height: 92px; margin-bottom: 12px; overflow: hidden; }
+.wt-ru > div { height: 112px; overflow-x: scroll; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; outline: none; touch-action: pan-x; } .wt-ru > div::-webkit-scrollbar { display: none; }
+.wt-ru p { position: relative; margin: 0 0 0 50%; height: 92px; box-sizing: content-box; padding-right: 50%; }
+.wt-ru p::before { content: ""; display: block; height: 100%; width: 100%; background: repeating-linear-gradient(90deg, var(--tk) 0 2px, transparent 2px 12px) 0 0 / 100% 28px no-repeat; margin-left: -1px; }
+.wt-ru i { position: absolute; top: 0; width: 2px; height: 44px; margin-left: -1px; background: var(--ink2); font-style: normal; }
+.wt-ru i::after { content: attr(data-v); position: absolute; top: 54px; left: -39px; width: 80px; text-align: center; font: 650 16px/20px var(--ui-font); color: var(--ink2); }
+.wt-ru u { position: absolute; left: 50%; top: 0; width: 4px; margin-left: -2px; height: 52px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+:root { --tk: color-mix(in srgb, var(--ink2) 48%, var(--bg)); }
+.wt-save { margin: 0 var(--side); width: calc(100% - 2 * var(--side)); } .wt-save.ok { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.wt-card { box-shadow: none; } .wt-ln { margin-top: 22px; padding: 14px; }
+.wt-ln svg { display: block; width: 100%; height: auto; margin-top: 12px; overflow: visible; } .wt-ln text { font: 500 11.5px var(--ui-font); fill: var(--ink2); }
+.wt-ln .wt-stat { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; gap: 0; } .wt-ln .wt-stat div { padding: 0; background: none; } .wt-ln .wt-stat small { color: var(--ink2) !important; font-weight: 500; }
+.wt-to { font: 400 17px/22px var(--ui-font); color: var(--ink2); margin: 0; } .wt-to b { font-weight: 650; color: var(--ink); }
+.wt-bar { height: 10px; margin: 12px 0 0; border-radius: 5px; background: var(--fill); overflow: hidden; } .wt-bar i { display: block; height: 100%; min-width: 10px; border-radius: 5px; background: var(--accent); }
+#su .wt-mlab { text-align: left; font-weight: 400; font-size: 15px; line-height: 20px; }
+.wt-empty .ic { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 26px; background: var(--accent-soft); color: var(--accent); } .wt-empty .ic svg.ui-i { width: 44px; height: 44px; }
 </style>
 </head>
 <body>
@@ -2585,7 +2616,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Weight</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wt-in">
-        <div class="wt-top"><h1 class="ui-largetitle"><span data-appname>Weight</span></h1><div class="acts"></div></div>
+        <div class="wt-top"><h1 id="su-d"></h1><div class="acts"></div></div>
         <div id="su-body"></div>
         <div style="height:28px"></div>
       </div>
@@ -2855,7 +2886,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function rowB(ic, t, id, o) { o = o || {}; return '<button type="button" class="ui-row" id="' + id + '"><span class="ui-row-icon"' + (o.danger ? ' style="color:var(--bad)"' : '') + '>' + icon(ic) + '</span><span class="ui-row-main"><span class="ui-row-title"' + (o.danger ? ' style="color:var(--bad)"' : '') + '>' + esc(t) + '</span>' + (o.sub ? '<span class="ui-row-sub">' + esc(o.sub) + '</span>' : '') + '</span>' + (o.value ? '<span class="ui-row-value">' + esc(o.value) + '</span>' : '') + (o.danger ? '' : icon('forward', 'ui-chev')) + '</button>'; }
 
   /* ---------- drawings (our own) ---------- */
-  var ART = '<svg class="art" viewBox="0 0 170 130" aria-hidden="true"><ellipse cx="85" cy="120" rx="62" ry="6" style="fill:var(--fill2)"/><rect x="25" y="34" width="120" height="82" rx="26" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="3"/><rect x="47" y="48" width="76" height="34" rx="10" style="fill:var(--ink)"/><text x="85" y="71" text-anchor="middle" style="fill:var(--accent);font:800 17px var(--ui-display)">00.0</text><circle cx="62" cy="99" r="6" style="fill:var(--fill2)"/><circle cx="108" cy="99" r="6" style="fill:var(--fill2)"/><path d="M118 20c6 0 10 4 10 10" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round"/><path d="M124 10c10 1 16 8 17 18" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>';
+  var ART = '<span class="ic">' + icon('scale') + '</span>';
   var pol = function (cx, cy, r, a) { var t = a * Math.PI / 180; return (cx + r * Math.cos(t)).toFixed(2) + ' ' + (cy + r * Math.sin(t)).toFixed(2); };
   var arc = function (cx, cy, r, a0, a1) { return 'M' + pol(cx, cy, r, a0) + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + pol(cx, cy, r, a1); };
 
@@ -2863,29 +2894,26 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function renderSummary() {
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Weight'; });
     refresh();
+    $('#su-d').textContent = nice(today(), { weekday: 'long', day: 'numeric', month: 'long' });
     var o = now(), html = '';
     if (!o.last) {
       $('#su-body').innerHTML = '<div class="wt-empty">' + ART + '<h3>Step on, then tap here</h3><p>Weigh yourself at the same time each day, ideally in the morning. The trend line smooths out the daily ups and downs.</p><button class="ui-btn" type="button" data-log2>Log your first weight</button>' +
         (canImport() ? '<div><button class="ui-btn plain" type="button" data-import style="margin-top:2px;height:44px">Bring in your weights</button></div>' : '') + '</div>';
       wireCommon('#su-body'); return;
     }
-    // progress towards the goal, as an arc
-    html += '<div class="wt-card"><div class="wt-ch"><h2>' + (o.goal ? (o.dir < 0 ? 'Weight loss progress' : 'Weight gain progress') : 'Your trend') + '</h2><button type="button" id="go-goal">' + (o.goal ? 'Goal' : 'Set a goal') + '</button></div>';
-    var a0 = 150, a1 = 390, f = o.goal ? o.frac : 0;
-    var ticks = '';
-    if (o.goal && o.miles > 1 && o.miles <= 20) for (var k = 1; k < o.miles; k++) { var a = a0 + (a1 - a0) * Math.min(1, k * mileKg() / o.total); ticks += '<path d="M' + pol(135, 128, 104, a) + ' L' + pol(135, 128, 112, a) + '" style="stroke:var(--surface)" stroke-width="3"/>'; }
-    html += '<div class="wt-prog"><svg viewBox="0 0 270 200" aria-hidden="true"><path d="' + arc(135, 128, 108, a0, a1) + '" fill="none" style="stroke:var(--fill)" stroke-width="14" stroke-linecap="round"/>' +
-      (f > 0.004 ? '<path id="pg-arc" d="' + arc(135, 128, 108, a0, a1) + '" fill="none" style="stroke:var(--accent)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>' : '') + ticks + '</svg>' +
-      '<div class="mid"><small>' + (o.goal ? (o.done ? 'Goal reached' : 'Milestone ' + Math.min(o.miles, o.mdone + 1)) : 'Trend weight') + '</small><b>' + big(o.t) + '</b><span>' + esc(nice(o.last.d, { weekday: 'short', day: 'numeric', month: 'short' })) + '</span></div></div>';
-    html += '<div class="wt-trio"><div><b>' + esc(short(o.last.kg)) + '</b><small>' + (o.last.d === today() ? 'Today' : 'Last weigh-in') + '</small></div>' +
-      (o.goal ? '<div><b>' + Math.round(o.frac * 100) + '%</b><small>Complete</small></div><div><b>' + esc(delta(o.left, { sign: false, unit: false })) + '</b><small>To go</small></div>'
-        : (T.length < 2 ? '<div><b>' + esc(nice(T[0].d)) + '</b><small>Started</small></div>' : '<div><b>' + esc(o.start ? delta(o.t - o.start.kg, { unit: false }) : '–') + '</b><small>Since ' + esc(o.start ? nice(o.start.d) : 'the start') + '</small></div>') + '<div><b>' + T.length + '</b><small>' + (T.length === 1 ? 'Weigh-in' : 'Weigh-ins') + '</small></div>') + '</div>';
-    if (o.goal) {
-      var dots = ''; for (var m = 1; m <= Math.min(o.miles, 12); m++) dots += '<i class="' + (m <= o.mdone ? 'on' : '') + '"></i>';
-      if (o.miles <= 12) html += '<div class="wt-miles" style="--done:' + (o.miles > 1 ? Math.min(100, (o.mdone - 1) / (o.miles - 1) * 100) : 0) + '%">' + dots + '</div>';
-      html += '<div class="wt-mlab">' + (o.done ? 'You reached your goal' : o.mdone + ' of ' + plural(o.miles, 'milestone') + ' done') + '</div>';
-    }
-    html += '</div>';
+    // today's number, set on a ruler
+    var sd = o.start && o.start.d, ch = o.start ? o.t - o.start.kg : 0, e0 = S.log.filter(function (x) { return x.d === today(); })[0];
+    html += '<button type="button" class="wt-now' + (U() === 'st' ? ' st' : '') + '" id="wt-now" aria-label="Type your weight">' + big(o.last.kg) + '</button>' +
+      '<div class="wt-dn"><span>' + (!sd || daysBetween(sd, o.last.d) < 2 ? 'Your first weigh-in' : Math.abs(ch) < 0.05 ? 'Steady since ' + since(sd) : '<b>' + esc(delta(ch, { sign: false })) + (ch < 0 ? ' down' : ' up') + '</b> since ' + since(sd)) + '</span><span>' + (e0 ? '' : 'Last on ' + esc(nice(o.last.d))) + '</span></div>' +
+      '<div class="wt-ru"><div id="wt-ru" tabindex="0" role="slider" aria-label="Your weight today"></div><u></u></div>' +
+      '<button type="button" class="ui-btn wt-save" id="wt-save"></button>';
+    // the line, over a week, a month or three
+    html += '<div class="wt-card wt-ln"><div class="ui-seg" id="ln-s">' + [[7, 'Week'], [30, 'Month'], [90, '3 months']].map(function (p) { return '<button type="button" data-n="' + p[0] + '"' + ((S.set.span || 30) === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</div><div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div>';
+    // the goal
+    if (!o.goal) html += '<div class="wt-card"><div class="wt-ch" style="margin:0"><h2>No goal yet</h2><button type="button" id="go-goal">Set a goal</button></div></div>';
+    else html += '<div class="wt-card"><div class="wt-ch"><h2>' + (o.done ? 'Goal reached' : 'Goal ' + esc(show(o.goal))) + '</h2><button type="button" id="go-goal">Change</button></div>' +
+      '<p class="wt-to">' + (o.done ? 'You reached <b>' + esc(show(o.goal)) + '</b>' : '<b>' + esc(delta(o.left, { sign: false })) + '</b> to go, ' + Math.round(o.frac * 100) + '% there') + '</p><div class="wt-bar"><i style="width:' + (o.frac * 100).toFixed(1) + '%"></i></div>' +
+      (o.miles > 1 ? '<div class="wt-mlab">' + o.mdone + ' of ' + plural(o.miles, 'milestone') + ' done</div>' : '') + '</div>';
     html += nextHtml(o);
     // changes: the trend now against the trend so many days ago. One weigh-in showed five changes of 0.0, and ten days of them a
     // change "in 90 days" (22 December 2026): a stretch nobody has logged for yet has a dash
@@ -2898,8 +2926,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var good = c.v != null && Math.abs(c.v) >= 0.05 && Math.sign(c.v) === want;
       return '<div class="' + (good ? 'good' : '') + '"><b>' + esc(c.v == null ? '–' : delta(c.v, { unit: false })) + '</b><small>' + esc(c.l) + '</small></div>';
     }).join('') + '</div>' + rateHtml() + '</div>';
-    // the last two weeks
-    html += '<div class="wt-card"><div class="wt-ch"><h2>Recent</h2><span>Last 14 days</span></div><div class="wt-recent"><div id="rc-chart"></div><div class="wt-stat" id="rc-stat"></div></div></div>';
     // progress photos
     if (UI.on('photos')) html += photoCard();
     // predictions
@@ -2909,7 +2935,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     // waist and body fat
     if (UI.on('body')) html += bodyHtml();
     $('#su-body').innerHTML = html;
-    var pa = $('#pg-arc'); if (pa) requestAnimationFrame(function () { requestAnimationFrame(function () { pa.style.transition = 'stroke-dasharray 900ms var(--ease)'; pa.setAttribute('stroke-dasharray', Math.max(0.5, f * 100).toFixed(2) + ' 100'); }); });
+    ruler(o);
+    $$('#ln-s button').forEach(function (b) { b.onclick = function () { S.set.span = +b.getAttribute('data-n'); save(); $$('#ln-s button').forEach(function (x) { x.classList.toggle('on', x === b); }); recent(); }; });
     recent();
     wirePred(o);
     $('#go-goal').onclick = openGoal;
@@ -2923,28 +2950,43 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     $$(scope + ' [data-import]').forEach(function (b) { b.onclick = importWeights; });
   }
 
-  /* ---------- the last two weeks: weights as dots, the trend as a line, high and low marked ---------- */
+  var since = function (d) { return daysBetween(d, today()) > 45 ? nice(d, parse(d).getFullYear() === parse(today()).getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }) : nice(d, { day: 'numeric', month: 'long' }); };
+
+  /* ---------- the ruler: a tenth of a kilo or a pound for each mark, the browser's own scrolling ---------- */
+  function ruler(o) {
+    var r = $('#wt-ru'), kg = U() === 'kg', G = 12, u = kg ? o.last.kg : o.last.kg * LB, span = kg ? 15 : 30, c = Math.round(u), lo = Math.max(kg ? 20 : 45, c - span), hi = Math.min(kg ? 400 : 880, c + span), v = Math.round(u * 10) / 10, first = v, ready = false;
+    var ks = ''; for (var k = lo; k <= hi; k++) ks += '<i style="left:' + ((k - lo) * 10 * G) + 'px" data-v="' + (U() === 'st' && k % 14 === 0 ? k / 14 + ' st' : U() === 'st' ? k % 14 : k) + '"></i>';
+    r.innerHTML = '<p style="width:' + ((hi - lo) * 10 * G + 2) + 'px">' + ks + '</p>';
+    var kgOf = function () { return v === first ? o.last.kg : kg ? v : v / LB; };
+    var e = S.log.filter(function (x) { return x.d === today(); })[0], b = $('#wt-save');
+    var words = function () { var same = e && v === first; b.textContent = same ? 'Saved today' : e ? 'Change today' : 'Save today'; b.classList.toggle('ok', !!same); r.setAttribute('aria-valuenow', v); r.setAttribute('aria-valuemin', lo); r.setAttribute('aria-valuemax', hi); r.setAttribute('aria-valuetext', show(kgOf())); };
+    var put = function () { ready = false; r.scrollLeft = (v - lo) * 10 * G; requestAnimationFrame(function () { requestAnimationFrame(function () { ready = r.clientWidth > 0; }); }); };
+    r.addEventListener('scroll', function () { if (!ready || !r.clientWidth) return; var n = Math.max(lo, Math.min(hi, Math.round(lo * 10 + r.scrollLeft / G) / 10)); if (n !== v) { v = n; $('#wt-now').innerHTML = big(kgOf()); words(); } }, { passive: true });
+    r.onkeydown = function (ev) { var s = ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : 0; if (!s) return; ev.preventDefault(); r.scrollLeft = (v - lo) * 10 * G + s * G; };
+    if (window.ResizeObserver) new ResizeObserver(put).observe(r); else put();
+    b.onclick = function () { if (e && v === first) { openLog(today()); return; } LG = { d: today(), kg: kgOf(), had: !!e, note: e ? e.note || '' : '' }; keepLog(); };
+    $('#wt-now').onclick = function () { openLog(today()); if (v !== first) { LG.kg = kgOf(); renderLog(); } };
+    words();
+  }
+
+  /* ---------- the line: each weigh-in a dot, the trend through them ---------- */
   function recent() {
     var el = $('#rc-chart'); if (!el) return;
-    var W = Math.max(160, Math.round(el.clientWidth || 220)), H = 190, pl = 6, pr = 6, pt = 12, pb = 20;
-    var end = T[T.length - 1].d, from = addDays(end, -13), pts = T.filter(function (p) { return p.d >= from; });
-    if (pts.length < 3) { el.innerHTML = '<p class="wt-note" style="margin:6px 0 0">Weigh in on a few more days and your last two weeks show here, with the trend through them.</p>'; }
-    var vals = []; pts.forEach(function (p) { vals.push(p.kg, p.t); });
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals); if (hi - lo < 0.8) { var mid = (hi + lo) / 2; lo = mid - 0.4; hi = mid + 0.4; }
-    var x = function (d) { return pl + (W - pl - pr) * (daysBetween(from, d) / 13); }, y = function (v) { return pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo)); };
-    if (pts.length < 3) { statTiles(pts); return; }
-    var raw = pts.map(function (p) { return x(p.d).toFixed(1) + ',' + y(p.kg).toFixed(1); }).join(' ');
-    var tr = pts.map(function (p, i) { return (i ? 'L' : 'M') + x(p.d).toFixed(1) + ' ' + y(p.t).toFixed(1); }).join(' ');
-    var area = pts.length > 1 ? tr + ' L' + x(pts[pts.length - 1].d).toFixed(1) + ' ' + (H - pb) + ' L' + x(pts[0].d).toFixed(1) + ' ' + (H - pb) + ' Z' : '';
-    var maxP = pts.reduce(function (a, p) { return !a || p.kg > a.kg ? p : a; }, null), minP = pts.reduce(function (a, p) { return !a || p.kg < a.kg ? p : a; }, null);
-    var labs = ''; for (var i = 0; i <= 13; i++) { var dd = addDays(from, i); labs += '<text class="wt-ax" x="' + x(dd).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + 'MTWTFSS'.charAt((parse(dd).getDay() + 6) % 7) + '</text>'; }
-    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="Weights over the last 14 days">' +
-      '<line x1="0" x2="' + W + '" y1="' + y(maxP.kg).toFixed(1) + '" y2="' + y(maxP.kg).toFixed(1) + '" style="stroke:var(--hi)" stroke-width="1.5" opacity=".8"/>' +
-      '<line x1="0" x2="' + W + '" y1="' + y(minP.kg).toFixed(1) + '" y2="' + y(minP.kg).toFixed(1) + '" style="stroke:var(--lo)" stroke-width="1.5" opacity=".8"/>' +
-      (area ? '<path d="' + area + '" style="fill:var(--accent)" opacity=".1"/>' : '') +
-      '<polyline points="' + raw + '" fill="none" style="stroke:var(--raw)" stroke-width="1.5" stroke-linejoin="round"/>' +
-      pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg).toFixed(1) + '" r="2.6" style="fill:var(--surface);stroke:var(--raw)" stroke-width="1.5"/>'; }).join('') +
-      '<path d="' + tr + '" fill="none" style="stroke:var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' + labs + '</svg>';
+    var N = S.set.span || 30, W = 340, x0 = 8, x1 = 300, y0 = 10, y1 = 132, end = T[T.length - 1].d, from = addDays(end, -(N - 1)), pts = T.filter(function (p) { return p.d >= from; });
+    if (pts.length < 3) { el.innerHTML = '<p class="wt-note" style="margin:14px 0 0">Weigh in on ' + (3 - pts.length === 1 ? 'one more day' : 'two more days') + ' and your line shows here.</p>'; statTiles(pts); return; }
+    if (T[0].d > from) from = pts[0].d;
+    var K = U() === 'kg' ? 1 : LB, len = Math.max(1, daysBetween(from, end)), vals = []; pts.forEach(function (p) { vals.push(p.kg * K, p.t * K); });
+    var lo = Math.floor(Math.min.apply(null, vals)), hi = Math.ceil(Math.max.apply(null, vals)); if (hi - lo < 2) hi = lo + 2; if ((hi - lo) % 2) lo--;
+    var x = function (d) { return x0 + (x1 - x0) * daysBetween(from, d) / len; }, y = function (v) { return y0 + (y1 - y0) * (hi - v) / (hi - lo); };
+    var P = pts.map(function (p) { return [x(p.d), y(p.t * K)]; }), d = 'M' + P[0][0].toFixed(1) + ' ' + P[0][1].toFixed(1);
+    for (var i = 1; i < P.length; i++) { var m = ((P[i - 1][0] + P[i][0]) / 2).toFixed(1); d += 'C' + m + ' ' + P[i - 1][1].toFixed(1) + ' ' + m + ' ' + P[i][1].toFixed(1) + ' ' + P[i][0].toFixed(1) + ' ' + P[i][1].toFixed(1); }
+    var e = P[P.length - 1], word = function (v) { return U() === 'st' ? Math.floor(v / 14) + ' st ' + v % 14 : v; };
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' 168" role="img" aria-label="Your weight over ' + (N === 7 ? 'a week' : N === 30 ? 'a month' : 'three months') + '">' +
+      [hi, (hi + lo) / 2, lo].map(function (v) { return '<line x1="0" x2="' + (U() === 'st' ? 296 : 304) + '" y1="' + y(v) + '" y2="' + y(v) + '" style="stroke:var(--line)"/><text x="' + W + '" text-anchor="end" y="' + (y(v) + 4) + '">' + word(v) + '</text>'; }).join('') +
+      '<path d="' + d + 'L' + e[0] + ' ' + y1 + 'L' + P[0][0] + ' ' + y1 + 'Z" style="fill:var(--accent)" opacity=".09"/>' +
+      pts.map(function (p) { return '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.kg * K).toFixed(1) + '" r="2" style="fill:var(--accent)" opacity=".38"/>'; }).join('') +
+      '<path class="ln" d="' + d + '" fill="none" style="stroke:var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + e[0] + '" cy="' + e[1] + '" r="7" style="fill:var(--accent);stroke:var(--surface)" stroke-width="3"/>' +
+      [from, addDays(from, Math.round(len / 2)), end].map(function (q, i) { return '<text x="' + [4, 152, 304][i] + '" y="158" text-anchor="' + ['start', 'middle', 'end'][i] + '">' + esc(nice(q)) + '</text>'; }).join('') + '</svg>';
     statTiles(pts);
   }
   function statTiles(pts) {
@@ -3000,7 +3042,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var m = (S.set.h / 100).toFixed(2);
     return '<div class="wt-card"><div class="wt-ch"><h2>Body mass index</h2><span>' + esc(heightTxt()) + '</span></div>' +
       '<div class="wt-one"><b>' + bmiOf(o.t).toFixed(1) + '</b><small>An estimate</small></div>' +
-      '<p class="wt-note">Your trend in kilos divided by your height in metres, twice: ' + r1(o.t).toFixed(1) + ' ÷ ' + m + ' ÷ ' + m + '. It doesn’t fit everybody: it can’t tell muscle from fat, and the NHS goes by lower figures for people of some backgrounds. Not medical advice: ask your GP what is right for you.</p><button class="wt-srcb" type="button" data-srcs>Sources</button></div>';
+      '<p class="wt-note">Your trend in kilos divided by your height in metres, twice: ' + r1(o.t).toFixed(1) + ' ÷ ' + m + ' ÷ ' + m + '. It doesn’t fit everybody: it can’t tell muscle from fat, and the NHS goes by lower figures for people of some backgrounds. Not medical advice: ask your GP what is right for you.</p><button class="wt-srcb" type="button" data-srcs>See the sources</button></div>';
   }
   function heightTxt() { var h = S.set.h; if (!h) return ''; if (S.set.hunit === 'cm') return Math.round(h) + ' cm'; var inch = h / 2.54, ft = Math.floor(inch / 12), i = Math.round(inch - ft * 12); if (i === 12) { ft++; i = 0; } return ft + ' ft ' + i + ' in'; }
 
@@ -3049,9 +3091,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st == null || lb == null) { UI.need(inputs[0]); return; } LG.kg = (st * 14 + lb) / LB; }
     else { var v = num($('#lg-w').value); if (v == null) { UI.need(inputs[0]); return; } LG.kg = U() === 'kg' ? v : v / LB; }
     if (!(LG.kg >= 20 && LG.kg <= 400)) { var b = $('.wt-big'); b.classList.remove('ui-shake'); void b.offsetWidth; b.classList.add('ui-shake'); UI.toast('That weight looks wrong'); return; }
+    LG.note = ($('#lg-note').value || '').trim().slice(0, 140); keepLog();
+  }
+  function keepLog() {
     var trendWas = T.length ? T[T.length - 1].t : null;
     S.log = S.log.filter(function (x) { return x.d !== LG.d; });
-    S.log.push({ d: LG.d, kg: Math.round(LG.kg * 1000) / 1000, note: ($('#lg-note').value || '').trim().slice(0, 140) });
+    S.log.push({ d: LG.d, kg: Math.round(LG.kg * 1000) / 1000, note: LG.note });
     save(); UI.close('sh-log'); renderAll();
     var t = T[T.length - 1].t;
     UI.toast('Logged ' + show(LG.kg) + (trendWas != null ? '. Trend ' + show(t) + (Math.abs(t - trendWas) >= 0.05 ? ', ' + (t < trendWas ? 'down ' : 'up ') + delta(Math.abs(t - trendWas), { sign: false }) : '') : ''));
@@ -3414,7 +3459,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
   // your waist as a part of your height: the plain number, how it is worked out, and what the NHS says (22 December 2026: no bands)
   function whrHtml(cm) {
-    return '<div class="wt-whr"><p>Your waist is <b>' + (cm / S.set.h).toFixed(2) + '</b> of your height, an estimate: ' + r1(cm) + ' cm ÷ ' + Math.round(S.set.h) + ' cm. The NHS says to try to keep your waist to less than half your height, which is 0.5. It isn’t meant for everybody, for example if you are pregnant.</p><button class="wt-srcb" type="button" data-srcs>Sources</button></div>';
+    return '<div class="wt-whr"><p>Your waist is <b>' + (cm / S.set.h).toFixed(2) + '</b> of your height, an estimate: ' + r1(cm) + ' cm ÷ ' + Math.round(S.set.h) + ' cm. The NHS says to try to keep your waist to less than half your height, which is 0.5. It isn’t meant for everybody, for example if you are pregnant.</p><button class="wt-srcb" type="button" data-srcs>See the sources</button></div>';
   }
   var BD = null;
   function openBody(d) { var e = bodyOn(d); BD = { d: d, waist: e ? e.waist : null, fat: e ? e.fat : null, had: !!e }; renderBody(); UI.sheet('sh-body'); }

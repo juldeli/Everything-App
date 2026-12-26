@@ -294,3 +294,7 @@ Julian on the paper plane: "stuff like that ... is just the beginning, i want sh
 - **Waiting:** an hourglass beside "Making the change" in Customise. **A plan is back:** a padlock opens.
 - **The choices while an app is made** are drawings with a name under them, in the colour of their look, for everybody and in the iPhone app: the tiles of `?qs=1` without its large preview, which waits for its showcase.
 - **Tests:** `tests/sheets.py --only=moments`, `tests/uncover.py --only=end`.
+
+## Suggest an improvement (after 0.97.1, 25 December 2026)
+
+A speech bubble in the strip over every open app and beside the library's bar, always (`src/pieces/Idea.tsx`; App Store version). One box, typed or spoken, then the paper plane. It goes as a report does (`src/lib/post.ts`, `of: 'idea'`): in the table `reports` its `name` starts with "Idea, <version>" and the app's own name follows, never one they typed. Nothing on the server had to change. Under 13 there is no button. **No pop-up ever asks for suggestions** (Julian, 25 December, 17:48 UTC: "dont put any pop up for suggesting improvements, we dont wanna be irritating"). `tests/sheets.py --only=idea`. `public/privacy.html` says what goes; that page is on the web link, which is frozen, so its new line must go up before Apple gets this version.

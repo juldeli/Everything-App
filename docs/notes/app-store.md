@@ -148,3 +148,11 @@ He uses TestFlight only, and nothing goes to the web link any more. Under You, t
 - Anybody else invited to the internal group would see the row too. Today he is the only one.
 - You shows the real version there ("Version 0.97.1"); the App Store build says 1.0.
 - `VERSION` in `src/config.ts` has to be the version in `package.json` (`npm run check`). It stood still at 0.95.0 for two versions, and our own apps already on a phone kept their old pages, as `src/lib/renew.ts` goes by it.
+
+## The star review (after 0.97.1, 25 December 2026; Julian: "ok yes build the star review like that")
+
+- **When:** an app has been used on three different days (something in it was tapped), a goal in it has just been met, the person is an adult, and this version has not asked yet (`src/lib/stars.ts`). Then the win takes the whole screen in one of three looks that take turns (`src/pieces/Win.tsx`), stands still for two seconds, and Apple's own box is asked for with the win still there (`stars` in `Bridge.swift`). A tap on the win ends it and nothing is asked.
+- **Never a screen, word or button of ours about stars, ratings or reviews before it.** He asked for a screen that makes people think first. Apple's guideline 5.6.1: "we will disallow custom review prompts". Its own guide (https://developer.apple.com/documentation/storekit/requesting-app-store-reviews): not as the result of a user action, not at launch, once for each version, after a pause of two seconds on the finished screen. So the win does that job, and says nothing of reviews. Nothing may be given for a review either.
+- **TestFlight never shows Apple's box** ("this method has no effect in apps that you distribute for beta testing using TestFlight"). So under You, New designs, "See the star review" plays the win and says where the box would come.
+- This replaces "no rating request in version 1.0" in the plan of 21 December, which was about onboarding.
+- **Test:** `tests/native.py --only=stars`.

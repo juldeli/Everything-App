@@ -19,6 +19,9 @@ export function depthOn(html = ''): boolean {
 /** Whether a page is one of the apps that have depth without any switch. */
 export function depthByDefault(html: string): boolean {
   const s = String(html || '');
+  // The calm designs (25 December 2026) say on their own tag that they are finished as they are: shades and colours laid over them hid the words of
+  // a habit that was done. A calorie, habit or meal app somebody saved before then has no such mark, and keeps the depth it was made with.
+  if (/<html\b[^>]*\sdata-level\b/i.test(s.slice(0, 4000))) return false;
   return DEPTH_ON.some((k) => s.includes('KEY = ' + k) || s.includes('KEY=' + k));
 }
 

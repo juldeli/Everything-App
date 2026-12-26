@@ -40,6 +40,7 @@ import { MENUS } from '../lib/menus';
 import { AppMenu, menuColours } from '../pieces/AppMenu';
 import { AiMade, useAiMade } from '../pieces/AiMade';
 import { shred } from '../pieces/Moment';
+import { IdeaButton } from '../pieces/Idea';
 import { LeftNote } from '../pieces/Left';
 import { HiddenApp, ReportSheet } from '../pieces/Report';
 import { Lockable } from './Locked';
@@ -1013,6 +1014,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
               )}
             </button>
           )}
+          <IdeaButton tool={tool} className="hb-idea1" />
           <button
             type="button"
             className="hb-more hb-gear"

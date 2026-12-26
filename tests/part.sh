@@ -19,8 +19,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer another keepy moves change opts less tips listen game play menus askpics ends testers uncover)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan-{1..2}-2 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics ends testers uncover-{1..2}-2)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics ends testers uncover)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-a opts-b opts-c opts-d less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics ends testers uncover-{1..2}-2)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -116,9 +116,10 @@ case "$name" in
   # Apps made from descriptions (DESIGN in src/config.ts): the code that draws them by itself, then from the wish to the open app and
   # everything after, in the web build and in the iPhone app built to make apps that way.
   plan)
-    known whole 1-2 2-2; built
-    { [ "$share" = 2-2 ] || python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad; } &&
-      { [ "$share" = 1-2 ] || { python3 tests/plan.py --set=designs && python3 tests/plan.py --set=filled --part=open,laws,taps && python3 tests/designs.py && python3 tests/scene.py; }; }
+    known whole 1-3 2-3 3-3; built
+    case "$share" in '' | 1-3) python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad || exit 1 ;; esac
+    case "$share" in '' | 2-3) { python3 tests/plan.py --set=designs && python3 tests/plan.py --set=filled --part=open,laws,taps && python3 tests/designs.py; } || exit 1 ;; esac
+    case "$share" in '' | 3-3) python3 tests/scene.py || exit 1 ;; esac
     ;;
   planflow)
     known whole 1-2 2-2; built
@@ -164,6 +165,14 @@ case "$name" in
   # What a first reviewer stopped at, each measured (22 December 2026).
   fixwalks) built; phone; DIST="$WEB" IOS="$IOS" PORT=9041 python3 tests/fixwalks.py ;;
   reviewer) known whole 1-2 2-2; built; phone; SHARE="$share" IOS="$IOS" DIST="$IOS" OUT="${SHOTS:-/tmp/reviewer}" PORT=8931 python3 tests/reviewer.py $engine ;;
+  # The second half of that walk (in the cloud since 25 December 2026): signal and server trouble, every permission refused, the pay screens,
+  # everything under You, and the phone's largest text, dark mode and VoiceOver. The small iPhone in Chrome's engine, the large one in Safari's.
+  reviewer2)
+    known whole 1-4 2-4 3-4 4-4; built; phone
+    walk=5,6,7,8,9; case "$share" in 1-4) walk=5 ;; 2-4) walk=6,8 ;; 3-4) walk=7 ;; 4-4) walk=9 ;; esac
+    size=se; case "$engine" in *webkit) size=pro ;; esac
+    PORT=8935 python3 tests/reviewer2.py --walk=$walk --phone=$size --mode=light $engine --shots="${SHOTS:-/tmp/reviewer2}"
+    ;;
   # Apple's age question beside ours, an iPad's window, how many questions a wish gets, and the build without the four health apps.
   shell)
     built; phone

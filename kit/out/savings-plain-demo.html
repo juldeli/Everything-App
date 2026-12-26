@@ -1,15 +1,15 @@
 <!doctype html>
 <!-- NAME: Savings Goals
-IDEA: Each thing you're saving for as a jar that fills up with coins and notes, or with your own photo. How much to put in each week to get there by your date, regular payments that add themselves, challenges like the 52-week one and 100 envelopes, and the interest and ISA allowance on what you keep.
+IDEA: Each thing you're saving for with its picture, or your own photo, and what is in it. How much to put in each week to get there by your date, regular payments that add themselves, challenges like the 52-week one and 100 envelopes, and the interest and ISA allowance on what you keep.
 SHORT: Watch each goal fill up
-PALETTE: #f3f6f4, #12805c, #ffffff, #14211b, #f3b23c
+PALETTE: #fdeee6, #c4421f, #ffffff, #3a150c, #f3b23c
 MODEL: Money Goals, Loot, Piggy Goals, 52 Week Money Saving Challenge, Moneybox, Plum -->
-<html lang="en" data-seed="#12805c" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1"
-  data-pin="bg:#f3f6f4;surface:#ffffff;surface2:#ffffff;ink:#14211b;ink2:#5a6a62;ink3:#97a49d;line:#e1e8e4;fill:#e9efeb;fill2:#dbe4df;accent:#12805c;accent-soft:#dff1e9;accent-ink:#ffffff" data-demo="1" data-off="plan sched chal total miles isa">
+<html lang="en" data-seed="#c4421f" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#fdeee6;surface:#ffffff;surface2:#ffffff;ink:#3a150c;ink2:#7c5243;ink3:#a07e71;line:#e4d2ca;fill:#efdfd7;fill2:#e6d4cc;accent:#c4421f;accent-soft:#f7e6e2;accent-ink:#ffffff" data-demo="1" data-off="plan sched chal total miles isa">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3f6f4">
+<meta name="theme-color" content="#fdeee6">
 <title>Savings Goals</title>
 <script type="application/json" id="ui-features">
 [
@@ -39,9 +39,10 @@ MODEL: Money Goals, Loot, Piggy Goals, 52 Week Money Saving Challenge, Moneybox,
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -50,7 +51,7 @@ MODEL: Money Goals, Loot, Piggy Goals, 52 Week Money Saving Challenge, Moneybox,
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -164,7 +165,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -202,7 +203,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -225,16 +226,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -248,7 +249,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -292,7 +293,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -319,7 +320,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -335,7 +336,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -561,7 +563,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -585,13 +586,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -599,7 +598,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -618,7 +616,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -744,6 +742,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1252,7 +1252,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1813,6 +1813,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2333,7 +2339,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2355,8 +2363,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .sv-sh > button.lk svg { width: 17px; height: 17px; }
 .sv-card { margin: 0 var(--side); padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
 
-/* the jar */
-svg.jar { display: block; overflow: visible; }
 
 /* all goals together */
 .sv-total { margin: 14px var(--side) 0; padding: 18px 18px 16px; border-radius: 24px; color: #fff; background: linear-gradient(160deg, #18946b, #0f6e4f 60%, #0b5a40); position: relative; overflow: hidden; display: block; width: calc(100% - 2 * var(--side)); text-align: left; }
@@ -2392,7 +2398,6 @@ svg.jar { display: block; overflow: visible; }
 .sv-goals { margin: 0 var(--side); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .sv-g { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px 14px 10px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); text-align: left; color: var(--ink); width: 100%; }
 .sv-g:active, .sv-t:active { transform: scale(.99); }
-.sv-g svg.jar { width: 80px; height: 99px; }
 .sv-g .nm { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .sv-g .nm b { font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sv-g .nm span { flex: none; font: 600 13px/18px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
@@ -2409,7 +2414,6 @@ svg.jar { display: block; overflow: visible; }
 /* goals as jars, two to a row */
 .sv-tiles { margin: 0 var(--side); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .sv-t { display: flex; flex-direction: column; align-items: center; padding: 14px 10px 14px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); text-align: center; min-width: 0; }
-.sv-t svg.jar { width: 104px; height: 129px; }
 .sv-t b { display: block; max-width: 100%; margin-top: 8px; font: 700 15px/20px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sv-t strong { display: block; font: 800 22px/1.15 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .sv-t small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
@@ -2417,7 +2421,6 @@ svg.jar { display: block; overflow: visible; }
 
 /* a goal's own page */
 .sv-hero { margin: 4px var(--side) 0; padding: 18px 16px 18px; border-radius: 26px; text-align: center; position: relative; overflow: hidden; }
-.sv-hero svg.jar { width: 150px; height: 186px; margin: 0 auto; }
 .sv-hero h1 { margin: 8px 0 0; }
 .sv-hero .amt { font: 800 44px/1.05 var(--ui-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; margin-top: 6px; }
 .sv-hero p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
@@ -2595,7 +2598,6 @@ html.ui-still .sv-drop { animation: none !important; }
 
 /* the party when a goal is reached */
 .sv-yay { position: relative; text-align: center; padding: 6px 4px 4px; overflow: hidden; }
-.sv-yay svg.jar { width: 150px; height: 186px; margin: 6px auto 0; position: relative; }
 .sv-yay h2 { margin: 12px 0 4px; font: 800 30px/1.1 var(--ui-display); letter-spacing: -0.02em; }
 .sv-yay p { margin: 0 auto; max-width: 320px; font: 400 16px/22px var(--ui-font); color: var(--ink2); }
 .sv-yay .big { font: 800 40px/1.1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 10px; }
@@ -2659,13 +2661,36 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
 .sv-sum { margin-top: 16px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--gold) 16%, var(--surface)); }
 .sv-sum b { display: block; font: 800 26px/1.15 var(--ui-display); font-variant-numeric: tabular-nums; color: var(--gold-ink); }
 .sv-sum small { display: block; font: 400 14px/20px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): one goal at a time, the thing itself large, what is in it larger, and one tap to put money in ---------- */
+:root { --shadow: none; }
+.sv-top { align-items: flex-start; } .sv-top > div:first-child { min-width: 0; }
+.sv-top h1 { margin: 0; font: 650 26px/32px var(--ui-font); letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; } .sv-top p { margin: 2px 0 0; font: 400 16px/21px var(--ui-font); color: var(--ink2); } .sv-top p:empty { display: none; }
+.sv-top .ui-roundbtn { background: var(--surface); color: var(--ink); box-shadow: none; }
+.sv-front { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .sv-front::-webkit-scrollbar { display: none; }
+.sv-one { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; padding: 12px var(--side) 0; text-align: center; color: var(--ink); }
+.sv-thing { display: grid; place-items: center; } .sv-thing img { width: 100%; height: 100%; object-fit: contain; } .sv-thing.ph img { object-fit: cover; border-radius: 26%; }
+.sv-one .sv-thing { width: min(226px, 32vh); height: min(226px, 32vh); margin: 0 auto; }
+.sv-one .n { display: block; margin-top: 14px; font: 650 52px/56px var(--ui-font); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.sv-one > span:not(.sv-thing) { display: block; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
+.sv-one .bar { display: block; height: 8px; margin-top: 14px; border-radius: 4px; background: var(--fill2); overflow: hidden; } .sv-one .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width var(--t-row) var(--ease); }
+#fr-put { margin: 20px var(--side) 0; } .sv-am { display: flex; gap: 9px; margin-bottom: 14px; }
+.sv-am button { flex: 1; height: 60px; border-radius: 18px; background: var(--surface); font: 600 20px/1 var(--ui-font); color: var(--ink); } .sv-am button:active { transform: scale(.96); transition-duration: 60ms; } .sv-am .on { background: var(--accent); color: var(--accent-ink); }
+.sv-dots { display: flex; justify-content: center; gap: 7px; margin-top: 18px; } .sv-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 28%, var(--bg)); } .sv-dots .on { background: var(--accent); }
+.sv-total { margin-top: 0; background: var(--surface); color: var(--ink); } .sv-total small, .sv-total .sub { color: var(--ink2); opacity: 1; padding: 0; font: 400 15px/20px var(--ui-font); } .sv-total b { font: 650 36px/42px var(--ui-font); }
+.sv-total .bar { background: var(--fill); } .sv-total .bar i { background: var(--accent); } .sv-total .foot .pill { background: var(--fill); } .sv-total .foot .more { color: var(--accent); opacity: 1; }
+.sv-sh h2 { font: 650 20px/26px var(--ui-font); } .sv-wr .ic { background: none !important; width: 30px; } .sv-wr .ic svg { width: 26px; height: 26px; color: var(--accent); }
+.sv-g { grid-template-columns: 64px minmax(0, 1fr); padding: 14px 16px; } .sv-g .sv-thing { width: 64px; height: 64px; } .sv-g .nm b { font: 550 17px/22px var(--ui-font); } .sv-g strong { font: 650 24px/30px var(--ui-font); margin: 0; }
+.sv-g .hint { font-weight: 500; } .sv-t .sv-thing { width: 92px; height: 92px; } .sv-t strong { font: 650 22px/27px var(--ui-font); }
+.sv-hero { background: none; } .sv-hero .sv-thing, .sv-yay .sv-thing { width: 170px; height: 170px; margin: 0 auto; } .sv-hero .amt { font: 650 44px/50px var(--ui-font); }
+.sv-hero .bar, .sv-photo .bar { background: var(--fill2); }
 </style>
 </head>
 <body>
 <div class="ui-app" id="app">
   <section class="ui-screen" id="home">
     <div class="ui-scroll"><div class="sv-in">
-      <div class="sv-top"><h1 class="ui-largetitle">Your goals</h1><div class="acts"><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button><button class="ui-roundbtn fill" type="button" id="h-add" aria-label="New goal"></button></div></div>
+      <div class="sv-top"><div><h1 class="ui-largetitle" id="h-title">Savings</h1><p id="h-by"></p></div><div class="acts"><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button><button class="ui-roundbtn fill" type="button" id="h-add" aria-label="New goal"></button></div></div>
       <div id="h-body"></div>
     </div></div>
   </section>
@@ -2800,46 +2825,11 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function inkOn(hex) { var h = String(hex || '').replace('#', ''); if (h.length !== 6) return '#fff'; var c = [0, 2, 4].map(function (i) { var v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }), L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return 1.05 / (L + 0.05) >= 3 ? '#fff' : '#1d1a12'; }
   var COLS = ['#12805c', '#2f6fd6', '#e0603a', '#8a55d6', '#e0a11b', '#d6457a', '#1b9aaa', '#5f6b75'];
 
-  // a seeded random, so a goal's jar looks the same every time it is drawn
+  // a seeded random, so the paper falls the same way each time
   function rng(s) { var h = 2166136261 >>> 0; s = String(s || 'x'); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return function () { h = (h + 0x6D2B79F5) >>> 0; var t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  var JAR = 'M30 24H70C70 30 88 32 88 46V104Q88 118 74 118H26Q12 118 12 104V46C12 32 30 30 30 24Z';
-  var GOLD = ['#f6cd55', '#f1c040', '#eab531', '#f8d66a'];
-  function note(x, y, a, col) {
-    return '<g transform="rotate(' + a.toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"><rect x="' + (x - 12).toFixed(1) + '" y="' + (y - 5.5).toFixed(1) + '" width="24" height="11" rx="1.6" fill="' + col + '"/><rect x="' + (x - 10).toFixed(1) + '" y="' + (y - 3.6).toFixed(1) + '" width="20" height="7.2" rx="1" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.3" fill="#fff" fill-opacity=".6"/></g>';
-  }
-  // The jar: glass with a lid, filled up to how far along the goal is, with coins and notes in the goal's colour,
-  // or with their own photo, clear below the line and misted above it.
-  function jar(frac, col, cls, pid, photo, open) {
-    var f = Math.max(0, Math.min(1, frac || 0)), y = 116 - f * 82, id = 'j' + String(pid || 'x').replace(/[^a-z0-9]/gi, '') + Math.random().toString(36).slice(2, 6), R = rng(pid), inner = '';
-    if (photo) {
-      inner = '<image href="' + esc(photo) + '" x="12" y="22" width="76" height="96" preserveAspectRatio="xMidYMid slice"/>' +
-        (f < 1 ? '<rect x="0" y="0" width="100" height="' + y.toFixed(1) + '" fill="#fff" fill-opacity=".66"/>' : '') +
-        (f > 0 && f < 1 ? '<path d="M8 ' + y.toFixed(1) + 'H92" stroke="#fff" stroke-width="2.6"/><path d="M8 ' + (y + 1.7).toFixed(1) + 'H92" stroke="' + col + '" stroke-opacity=".6" stroke-width="1.3"/>' : '');
-    } else if (f > 0.005) {
-      var rows = [], yy = 113;
-      inner += '<path d="M6 ' + (y + 4).toFixed(1) + 'Q50 ' + (y - 3).toFixed(1) + ' 94 ' + (y + 4).toFixed(1) + 'V124H6Z" fill="#e9b334" fill-opacity=".32"/>';
-      while (yy > y + 1) { rows.push(yy); yy -= 6.4; }
-      if (!rows.length) rows.push(113);
-      rows.forEach(function (ry, ri) {
-        var n = 6 + (ri % 2), off = (ri % 2) ? 6 : 0, topRow = ri === rows.length - 1;
-        for (var i = 0; i < n; i++) {
-          var cx = 16 + off + i * 12.6 + (R() - 0.5) * 4, cy = ry + (topRow ? Math.abs(cx - 50) / 50 * 4.5 : 0) + (R() - 0.5) * 1.6;
-          if (cy < y + 1.5 && rows.length > 1) continue;
-          var rx = 6 + R() * 1.4, ryy = 2.4 + R() * 1.2, c = GOLD[Math.floor(R() * GOLD.length)];
-          inner += '<ellipse cx="' + cx.toFixed(1) + '" cy="' + (cy + 1.4).toFixed(1) + '" rx="' + rx.toFixed(1) + '" ry="' + ryy.toFixed(1) + '" fill="#b88717"/><ellipse cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" rx="' + rx.toFixed(1) + '" ry="' + ryy.toFixed(1) + '" fill="' + c + '"/><ellipse cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" rx="' + (rx * 0.6).toFixed(1) + '" ry="' + (ryy * 0.55).toFixed(1) + '" fill="none" stroke="#d29a22" stroke-width=".7"/>';
-        }
-        if (ri % 2 === 1 || (rows.length < 3 && topRow)) { var nx = 24 + R() * 52, ny = ry - 1 + (R() - 0.5) * 3; if (ny > y + 3 || rows.length < 2) inner += note(nx, ny, (R() - 0.5) * 50, col); }
-      });
-    }
-    return '<svg class="' + (cls || 'jar') + '" viewBox="0 0 100 124" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + JAR + '"/></clipPath></defs>' +
-      '<ellipse cx="50" cy="120.5" rx="34" ry="3.6" fill="#000" fill-opacity=".08"/>' +
-      '<path d="' + JAR + '" fill="' + col + '" fill-opacity=".07"/>' +
-      '<g clip-path="url(#' + id + ')">' + inner + '</g>' +
-      '<path d="' + JAR + '" fill="none" stroke="' + col + '" stroke-opacity=".5" stroke-width="2"/>' +
-      '<path d="M19 52C18 70 18 88 20 104" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"/><path d="M81 56v12" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>' +
-      (open ? '<path d="M30 24.5h40" stroke="' + col + '" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/>' : '<rect x="27" y="17" width="46" height="8" rx="2.5" fill="' + col + '" opacity=".6"/><rect x="24" y="5" width="52" height="14" rx="4.5" fill="' + col + '"/><path d="M33 8.5v7M41 8.5v7M50 8.5v7M59 8.5v7M67 8.5v7" stroke="#000" stroke-opacity=".14" stroke-width="1.4" stroke-linecap="round"/>') + '</svg>';
-  }
-  var bare = function (svg) { return svg.replace(/^<svg[^>]*>|<\/svg>$/g, ''); };
+  // what they are saving for: their own photo, or the Fluent picture of it (MIT)
+  var THING = { plane: 'beach', car: 'car', home: 'house', gift: 'gift', ring: 'ring', laptop: 'laptop', phone: 'phone', umbrella: 'umbrella', baby: 'baby-bottle', cap: 'graduation', paw: 'dog', bike: 'bicycle', music: 'guitar', star: 'glowing-star', coin: 'coin', trophy: 'trophy', tooth: 'tooth', ticket: 'ticket', piggy: 'pig', bank: 'money-bag' };
+  function thing(g) { return g.photo ? '<span class="sv-thing ph"><img src="' + esc(g.photo) + '" alt=""></span>' : '<span class="sv-thing"><img src="' + UI.asset(g.kind === 'env' ? 'envelope' : g.kind === 'p365' ? 'coin' : THING[g.pic] || 'glowing-star') + '" alt=""></span>'; }
 
   /* ---------- what is kept ---------- */
   var S;
@@ -2864,12 +2854,11 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   var parseAmt = function (s) { var v = parseFloat(String(s == null ? '' : s).replace(/[^0-9.,]/g, '').replace(',', '.')); return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null; };
 
   /* ---------- example content, for a look at it only ---------- */
-  var BEACH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4e8"/><stop offset="1" stop-color="#c9ecfb"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#138fbd"/><stop offset="1" stop-color="#40c4d3"/></linearGradient></defs><rect width="320" height="220" fill="url(#s)"/><circle cx="246" cy="50" r="22" fill="#fff6cf"/><path d="M0 108h320v44H0z" fill="url(#w)"/><path d="M28 120h46M120 128h60M214 118h52M60 140h40M250 138h44" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" stroke-linecap="round"/><path d="M0 52c18-4 30 2 40 10s16 22 30 30 18 20 22 34H0z" fill="#d79a5e"/><path d="M0 76c12 0 22 6 28 16s14 22 26 30H0z" fill="#c4834a"/><path d="M262 108c10-14 22-26 36-30s22-2 22 0v40h-58z" fill="#cf9157"/><path d="M0 150c60-12 130-10 190-2s90 8 130 2v70H0z" fill="#f3dcab"/><path d="M0 172c80-8 170-2 320-8v56H0z" fill="#ebcd92"/><path d="M178 192l26-50" stroke="#6b4f2e" stroke-width="3"/><path d="M168 148c10-16 38-22 58-6z" fill="#e2483f"/><path d="M188 138c6-2 12-2 18 0l-6 8h-6z" fill="#fff" fill-opacity=".85"/><ellipse cx="148" cy="190" rx="26" ry="6" fill="#2f6fd6" fill-opacity=".9"/></svg>');
   if (DEMO && !S.goals.length) {
     var t0 = today(), pays = function (start, n, every, amt, extra) { var list = []; for (var i = 0; i < n; i++) list.push(Object.assign({ id: uid(), d: addDays(start, i * every), v: typeof amt === 'function' ? amt(i) : amt, note: '' }, extra ? extra(i) : {})); return list; };
     var envs = [7, 64, 23, 91, 15, 38, 50, 2, 77, 12, 45, 30, 88, 5, 61, 19, 33, 70];
     S.goals = [
-      { id: 'g1', name: 'Summer in Portugal', pic: 'plane', col: COLS[1], photo: BEACH, target: 1800, date: addDays(t0, 196), freq: 'week', how: 'date', start: addDays(t0, -84), pays: pays(addDays(t0, -84), 12, 7, 45).concat([{ id: uid(), d: addDays(t0, -40), v: 150, note: 'Birthday money' }]) },
+      { id: 'g1', name: 'Summer in Portugal', pic: 'plane', col: COLS[1], target: 1800, date: addDays(t0, 196), freq: 'week', how: 'date', start: addDays(t0, -84), pays: pays(addDays(t0, -84), 12, 7, 45).concat([{ id: uid(), d: addDays(t0, -40), v: 150, note: 'Birthday money' }]) },
       { id: 'g2', name: 'Rainy day fund', pic: 'umbrella', col: COLS[0], target: 3000, date: null, freq: 'month', how: null, kept: 'cash', rate: 4.2, start: addDays(t0, -200), reg: { v: 250, every: 'month', next: addMonths(addDays(t0, -12), 1), on: true },
         pays: pays(addDays(t0, -195), 7, 30, 250, function () { return { note: 'Regular payment', k: 'auto' }; }).concat(pays(addDays(t0, -170), 6, 30, function (i) { return [0.84, 1.71, 2.52, 3.37, 4.25, 5.06][i]; }, function () { return { note: 'Interest', k: 'int' }; }), [{ id: uid(), d: addDays(t0, -23), v: -180, note: 'Boiler repair' }]) },
       { id: 'g3', name: 'First home', pic: 'home', col: COLS[3], target: 20000, date: addDays(t0, 1095), freq: 'month', how: 'date', kept: 'lisa', rate: 4.5, start: addDays(t0, -250), reg: { v: 300, every: 'month', next: addMonths(addDays(t0, -20), 1), on: true },
@@ -2983,11 +2972,12 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (!S.goals.length) {
       html += helloHtml(); first = false; html += chalHtml();
     } else {
-      if (UI.on('total')) html += totalHtml();
+      if (list.length) { html += frontHtml(list); first = false; }
       var dues = UI.on('sched') ? dueItems() : [];
       if (dues.length) { var sum = dues.reduce(function (a, x) { return a + (x.due || 0); }, 0); html += '<div class="sv-sec" data-f="sched" style="' + gap() + '"><div class="sv-sh"><h2>This week</h2>' + (sum ? '<span>' + money(sum, 2) + ' to put in</span>' : '') + '</div><div class="sv-week">' + dues.map(dueRow).join('') + '</div></div>'; }
-      var lay = '<div class="sv-lay" role="group" aria-label="How goals are shown"><button type="button" data-lay="list" aria-label="A list"' + (S.set.lay !== 'grid' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + pic('rows') + '</button><button type="button" data-lay="grid" aria-label="Jars"' + (S.set.lay === 'grid' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + pic('grid') + '</button></div>';
+      var lay = '<div class="sv-lay" role="group" aria-label="How goals are shown"><button type="button" data-lay="list" aria-label="A list"' + (S.set.lay !== 'grid' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + pic('rows') + '</button><button type="button" data-lay="grid" aria-label="Pictures"' + (S.set.lay === 'grid' ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + pic('grid') + '</button></div>';
       if (list.length) html += '<div class="sv-sec" style="' + gap() + '"><div class="sv-sh"><h2>Saving for</h2>' + lay + '</div>' + goalsHtml(list) + '</div>';
+      if (UI.on('total')) html += '<div style="' + gap() + '">' + totalHtml() + '</div>';
       if (fin.length && S.set.fin) html += '<div class="sv-sec" style="' + gap() + '"><div class="sv-sh"><h2>Reached</h2>' + (list.length ? '<span>' + fin.length + '</span>' : lay) + '</div>' + goalsHtml(fin) + '</div>';
       if (!S.goals.some(function (g) { return g.kind; })) html += chalHtml();
     }
@@ -2997,17 +2987,59 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $$('#h-body [data-chal]').forEach(function (b) { b.onclick = function () { openChal(b.getAttribute('data-chal')); }; });
     $$('#h-body [data-lay]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-lay'); if (S.set.lay === v) return; S.set.lay = v; save(); renderHome(); }; });
     $$('#h-body [data-due-g]').forEach(function (b) { b.onclick = function () { var g = gById(b.getAttribute('data-due-g')); if (!g) return; if (b.hasAttribute('data-auto')) { openGoal(g.id); return; } var n = b.getAttribute('data-n'); openMoney(g.id, 1, b.getAttribute('data-v'), today(), n != null ? { n: +n } : null); }; });
+    bindFront(list);
     var tb = $('#h-total'); if (tb) tb.onclick = function () { renderOv(); UI.push('ov'); };
+  }
+  /* the goals at the front, slid through one at a time, each with one tap to put money in */
+  var FR = null, AMT = 10;
+  function frontHtml(list) {
+    if (!list.some(function (g) { return g.id === FR; })) FR = (list.filter(function (g) { return !g.kind; })[0] || list[0]).id;
+    return '<div class="sv-front" id="fr">' + list.map(function (g) {
+      var f = frac(g);
+      return '<button type="button" class="sv-one" data-g="' + g.id + '" aria-label="' + esc(g.name) + '">' + thing(g) + '<b class="n">' + money(fresh(g) ? g.target : saved(g)) + '</b><span>' + (!g.target ? 'No limit' : fresh(g) ? 'to save' : 'of ' + money(g.target)) + '</span>' + (g.target ? '<i class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%"></i></i>' : '') + '</button>';
+    }).join('') + '</div><div id="fr-put"></div>' + (list.length > 1 && list.length < 13 ? '<div class="sv-dots" aria-hidden="true">' + list.map(function (g) { return '<i data-dot="' + g.id + '"></i>'; }).join('') + '</div>' : '');
+  }
+  function paintFront() { // what belongs to the goal in front: its name, its day and the button
+    var g = gById(FR); if (!g) return;
+    $('#h-title').textContent = g.name; $('#h-by').textContent = g.date && !g.kind && g.how === 'date' ? 'By ' + nice(g.date) : hint(g)[1];
+    $$('#h-body [data-dot]').forEach(function (d) { d.className = d.getAttribute('data-dot') === FR ? 'on' : ''; });
+    var c = g.kind && g.kind !== 'env' ? curPer(g) : null, owed = c && !isOk(c) ? Math.round((c.due - c.got) * 100) / 100 : 0;
+    $('#fr-put').innerHTML = g.kind ? '<button class="ui-btn block" type="button" id="fr-go">' + (g.kind === 'env' ? 'Pick an envelope' : owed ? 'Put in ' + m2(owed) : 'See the chart') + '</button>'
+      : '<div class="sv-am" role="group" aria-label="How much">' + [5, 10, 20, 50].map(function (v) { return '<button type="button" data-am="' + v + '"' + (v === AMT ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + money(v) + '</button>'; }).join('') + '</div><button class="ui-btn block" type="button" id="fr-go">Put in ' + money(AMT) + '</button>';
+    $$('#fr-put [data-am]').forEach(function (b) { b.onclick = function () { AMT = +b.getAttribute('data-am'); paintFront(); }; });
+    $('#fr-go').onclick = function () {
+      if (g.kind && !owed) { openGoal(g.id); return; }
+      if (g.kind) { openMoney(g.id, 1, owed, today(), { n: c.i }); return; }
+      quickPut(g, AMT);
+    };
+  }
+  function quickPut(g, v) {
+    var p = { id: uid(), d: today(), v: v, note: '' }, was = done(g), a = saved(g);
+    g.pays.push(p); if (!was && done(g)) g.fin = today(); save();
+    if (!was && done(g)) { renderHome(); celebrate(g); return; }
+    renderHome();
+    var el = $$('#fr .sv-one').filter(function (x) { return x.getAttribute('data-g') === g.id; })[0], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (el && !still) {
+      var img = el.querySelector('.sv-thing'), n = el.querySelector('.n'), t0 = performance.now(), b = saved(g);
+      if (img.animate) img.animate([{ transform: 'none' }, { transform: 'translateY(-9px) rotate(-1.5deg)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
+      (function step(t) { var k = Math.min(1, (t - t0) / 500); n.textContent = money(k < 1 ? Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))) : b); if (k < 1 && n.isConnected) requestAnimationFrame(step); })(t0);
+    }
+    UI.toast('+' + money(v) + ' to ' + g.name, { undo: function () { g.pays = g.pays.filter(function (x) { return x !== p; }); save(); renderHome(); } });
+  }
+  function bindFront(list) {
+    var fr = $('#fr'); if (!fr) { $('#h-title').textContent = S.goals.length ? 'Your goals' : 'Savings'; $('#h-by').textContent = ''; return; }
+    var ids = list.map(function (g) { return g.id; }); paintFront(); fr.scrollLeft = ids.indexOf(FR) * fr.clientWidth;
+    fr.onscroll = function () { var id = ids[Math.max(0, Math.min(ids.length - 1, Math.round(fr.scrollLeft / (fr.clientWidth || 1))))]; if (id !== FR) { FR = id; paintFront(); } };
   }
   function dueRow(x) {
     return '<button type="button" class="sv-wr' + (x.auto ? ' auto' : '') + '" data-due-g="' + x.g.id + '"' + (x.auto ? ' data-auto' : ' data-v="' + x.due + '"') + (x.n != null ? ' data-n="' + x.n + '"' : '') + '><span class="ic" style="background:' + x.g.col + '">' + pic(x.g.pic) + '</span><div><b>' + esc(x.g.name) + '</b><small>' + esc(x.sub) + '</small></div><em>' + (x.auto ? 'Adds itself' : money(x.due, 2)) + '</em></button>';
   }
-  // Until something is in it, a jar shows what it is for and never £0 and 0% (pick A, 21 December 2026)
+  // Until something is in it, a goal shows what it is for and never £0 and 0% (pick A, 21 December 2026)
   var fresh = function (g) { return !!g.target && saved(g) <= 0; };
   function totalHtml() {
     var tot = S.goals.reduce(function (a, g) { return a + Math.max(0, saved(g)); }, 0), withT = S.goals.filter(function (g) { return g.target; }), tgt = withT.reduce(function (a, g) { return a + g.target; }, 0), tsv = withT.reduce(function (a, g) { return a + Math.min(g.target, Math.max(0, saved(g))); }, 0);
     var mk = today().slice(0, 7), mIn = S.goals.reduce(function (a, g) { return a + g.pays.filter(function (p) { return p.d.slice(0, 7) === mk && p.v > 0 && p.k !== 'move'; }).reduce(function (x, p) { return x + p.v; }, 0); }, 0);
-    return '<button type="button" class="sv-total" id="h-total" data-f="total"><svg class="coins" viewBox="0 0 120 96" aria-hidden="true"><ellipse cx="78" cy="72" rx="22" ry="9" fill="#c99520"/><ellipse cx="78" cy="70" rx="22" ry="9" fill="#f3c24f" stroke="#c99520"/><ellipse cx="78" cy="62" rx="22" ry="9" fill="#f3c24f" stroke="#c99520"/><ellipse cx="78" cy="54" rx="22" ry="9" fill="#f6cf62" stroke="#c99520"/><ellipse cx="44" cy="74" rx="18" ry="7.5" fill="#f3c24f" stroke="#c99520"/><ellipse cx="44" cy="67" rx="18" ry="7.5" fill="#f6cf62" stroke="#c99520"/><circle cx="102" cy="30" r="13" fill="#f6cf62" stroke="#c99520"/><text x="102" y="35" text-anchor="middle" font-size="14" font-weight="800" fill="#b8860b" font-family="-apple-system,system-ui">' + esc(cur()) + '</text></svg>' +
+    return '<button type="button" class="sv-total" id="h-total" data-f="total">' +
       '<small>' + (tot || !tgt ? 'Saved' : 'To save') + ', across ' + S.goals.length + ' goal' + (S.goals.length === 1 ? '' : 's') + '</small><b>' + money(tot || !tgt ? tot : tgt) + '</b><span class="sub">' + (tgt && tot ? Math.floor(tsv / tgt * 100) + '% of the way to ' + money(tgt) : tgt ? 'Put any amount in to start' : 'Keep going') + '</span>' + (tgt && tot ? '<span class="bar" style="display:block"><i style="width:' + Math.min(100, tsv / tgt * 100).toFixed(1) + '%"></i></span>' : '') +
       '<span class="foot"><span class="pill">' + (mIn ? '+' + money(mIn) + ' this month' : 'Nothing in yet this month') + '</span><span class="more">See it all' + icon('forward') + '</span></span></button>';
   }
@@ -3015,15 +3047,15 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function goalCard(g) {
     var f = frac(g), s = saved(g), h = hint(g);
     var sub = g.target ? (fresh(g) ? 'to save' : 'of ' + money(g.target)) + (g.date && !g.kind && g.how === 'date' && !done(g) ? ' · by ' + short(g.date) : '') : 'No limit';
-    return '<button type="button" class="sv-g' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + jar(f == null ? 0.35 : f, g.col, 'jar', g.id, g.photo) + '<div><span class="nm"><b>' + esc(g.name) + '</b>' + (f != null && !fresh(g) ? '<span>' + Math.floor(Math.min(1, f) * 100) + '%</span>' : '') + '</span><strong>' + money(fresh(g) ? g.target : s) + '</strong><small>' + esc(sub) + '</small>' + (g.target ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '') + '<span class="hint ' + h[0] + '">' + (h[2] ? icon(h[2]) : '') + '<span>' + esc(h[1]) + '</span></span></div></button>';
+    return '<button type="button" class="sv-g' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + thing(g) + '<div><span class="nm"><b>' + esc(g.name) + '</b>' + (f != null && !fresh(g) ? '<span>' + Math.floor(Math.min(1, f) * 100) + '%</span>' : '') + '</span><strong>' + money(fresh(g) ? g.target : s) + '</strong><small>' + esc(sub) + '</small>' + (g.target ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '') + '<span class="hint ' + h[0] + '">' + (h[2] ? icon(h[2]) : '') + '<span>' + esc(h[1]) + '</span></span></div></button>';
   }
   function goalTile(g) {
     var f = frac(g);
-    return '<button type="button" class="sv-t' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + jar(f == null ? 0.35 : f, g.col, 'jar', 't' + g.id, g.photo) + '<b>' + esc(g.name) + '</b><strong>' + money(fresh(g) ? g.target : saved(g)) + '</strong><small>' + (g.target ? (done(g) ? 'Reached' : fresh(g) ? 'to save' : 'of ' + money(g.target)) : 'No limit') + '</small></button>';
+    return '<button type="button" class="sv-t' + (done(g) ? ' done' : '') + '" data-g="' + g.id + '">' + thing(g) + '<b>' + esc(g.name) + '</b><strong>' + money(fresh(g) ? g.target : saved(g)) + '</strong><small>' + (g.target ? (done(g) ? 'Reached' : fresh(g) ? 'to save' : 'of ' + money(g.target)) : 'No limit') + '</small></button>';
   }
   function helloHtml() {
     var art = '<svg class="art" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('pig', 320, 150, .8) + '</svg>';
-    return '<div class="sv-hello">' + art + '<h3>What are you saving for?</h3><p>Each goal is a jar that fills up as you put money in. Give it a date, and you’ll see what to put aside each week.</p><div class="sv-ideas">' +
+    return '<div class="sv-hello">' + art + '<h3>What are you saving for?</h3><p>Give each goal a date, and you’ll see what to put aside each week.</p><div class="sv-ideas">' +
       [['plane', 'A holiday', 1], ['umbrella', 'Rainy day fund', 0], ['car', 'A car', 2], ['home', 'A first home', 3], ['gift', 'Christmas', 5], ['laptop', 'Something new', 6]].map(function (x) { return '<button type="button" class="sv-idea" data-idea="' + x[0] + '|' + esc(x[1]) + '|' + x[2] + '"><span class="ic" style="background:' + COLS[x[2]] + '">' + pic(x[0]) + '</span><span class="l">' + esc(x[1]) + '</span></button>'; }).join('') + '</div></div>';
   }
   // small drawings of each challenge
@@ -3055,7 +3087,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $('#gl-t').textContent = g.name;
     var bar = g.target && !fresh(g) ? '<div class="bar"><i style="width:' + Math.min(100, f * 100).toFixed(1) + '%;background:' + g.col + '"></i></div>' : '';
     if (g.photo) html += '<div class="sv-photo"><div class="pic"><img alt="" src="' + esc(g.photo) + '">' + (pct ? '<span class="pc">' + pct + '</span>' : '') + (g.credit ? '<span class="cr">' + esc(g.credit) + '</span>' : '') + '</div><div class="meta"><h1 class="ui-title1">' + esc(g.name) + '</h1><div class="amt">' + big + '</div><p>' + esc(heroSub(g)) + '</p>' + bar + '</div></div>';
-    else html += '<div class="sv-hero" style="background:linear-gradient(180deg,' + g.col + '1f,' + g.col + '08)">' + jar(f == null ? 0.35 : f, g.col, 'jar', 'h' + g.id) + '<h1 class="ui-title1">' + esc(g.name) + '</h1><div class="amt">' + big + '</div><p>' + esc(heroSub(g)) + (pct && !done(g) ? ' · ' + pct : '') + '</p>' + bar + '</div>';
+    else html += '<div class="sv-hero">' + thing(g) + '<h1 class="ui-title1">' + esc(g.name) + '</h1><div class="amt">' + big + '</div><p>' + esc(heroSub(g)) + (pct && !done(g) ? ' · ' + pct : '') + '</p>' + bar + '</div>';
     if (done(g)) html += '<div class="sv-done">' + pic('trophy') + '<span>You did it. ' + money(g.target) + ' saved for ' + esc(g.name) + '.</span></div>';
     html += '<div class="sv-btns"><button class="ui-btn" type="button" id="gl-in" style="background:' + g.col + ';color:' + inkOn(g.col) + '">' + icon('add') + 'Add money</button><button class="ui-btn gray" type="button" id="gl-out">Take out</button></div>';
     if (g.kind) html += chartHtml(g);
@@ -3390,7 +3422,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var dur = took >= 60 ? Math.round(took / 30.44) + ' months' : took >= 14 ? Math.round(took / 7) + ' weeks' : took > 1 ? took + ' days' : '';
     var conf = '', cols = [g.col, '#f3b23c', '#e0603a', '#2f6fd6', '#8a55d6', '#1b9aaa'], R = rng(g.id + 'y');
     for (var i = 0; i < 34; i++) conf += '<i style="left:' + (R() * 100).toFixed(1) + '%;background:' + cols[i % cols.length] + ';--d:' + (2.2 + R() * 1.8).toFixed(2) + 's;--w:' + (R() * 2.2).toFixed(2) + 's;--r:' + Math.round(200 + R() * 600) + 'deg;--y:' + (R() * 90).toFixed(0) + '%;transform:rotate(' + Math.round(R() * 180) + 'deg);width:' + (5 + R() * 5).toFixed(1) + 'px"></i>';
-    $('#yy-body').innerHTML = '<div class="sv-yay"><div class="sv-conf" aria-hidden="true">' + conf + '</div>' + jar(1, g.col, 'jar', 'y' + g.id, g.photo) + '<h2>Goal reached</h2><div class="big">' + money(saved(g)) + '</div><p>saved for ' + esc(g.name) + (dur ? ', in ' + dur : '') + '.</p>' +
+    $('#yy-body').innerHTML = '<div class="sv-yay"><div class="sv-conf" aria-hidden="true">' + conf + '</div>' + thing(g) + '<h2>Goal reached</h2><div class="big">' + money(saved(g)) + '</div><p>saved for ' + esc(g.name) + (dur ? ', in ' + dur : '') + '.</p>' +
       (regPaused ? '<p class="sv-note" style="text-align:left">Its regular payment has stopped here. If you set up a standing order with your bank, remember to stop that too.</p>' : '') +
       '<div class="acts"><button class="ui-btn block" type="button" id="yy-new">Start a new goal</button><button class="ui-btn gray block" type="button" id="yy-more">Keep saving into it</button><button class="ui-btn plain block" type="button" id="yy-ok">Done</button></div></div>';
     UI.sheet('sh-yay');
@@ -3423,10 +3455,10 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function renderGF() {
     var p = GF, body = $('#gf-body'), sc = body.parentNode, y = sc.scrollTop, canPhoto = !!(host && typeof host.photo === 'function'), canFind = !!(host && typeof host.web === 'function'), html = '';
     html += '<div class="sv-lab" style="margin-top:6px">What you’re saving for</div><input enterkeyhint="done" class="ui-input" id="gf-name" type="text" maxlength="32" placeholder="Like a summer holiday" value="' + esc(p.name) + '">';
-    html += '<div class="sv-lab">Its picture</div><div class="sv-pics" style="--c:' + p.col + '">' + CHOOSE.map(function (k) { return '<button type="button" class="sv-pic' + (p.pic === k ? ' on' : '') + '" data-pic="' + k + '" aria-label="' + k + '">' + pic(k) + '</button>'; }).join('') + '</div>';
+    html += '<div class="sv-lab">Its picture</div><div class="sv-things" style="--c:' + p.col + '">' + CHOOSE.map(function (k) { return '<button type="button" class="sv-thing' + (p.pic === k ? ' on' : '') + '" data-pic="' + k + '" aria-label="' + k + '">' + pic(k) + '</button>'; }).join('') + '</div>';
     if (canPhoto || canFind || p.photo) {
       html += '<div class="sv-lab">A photo of it, if you like</div>';
-      if (p.photo) html += '<div class="sv-found"><img alt="" src="' + esc(p.photo) + '"><div><small>' + (p.credit ? esc(p.credit) : 'It fills the jar as you save') + '</small><div class="b"><button class="ui-btn small gray" type="button" id="gf-unph">Remove photo</button></div></div></div>';
+      if (p.photo) html += '<div class="sv-found"><img alt="" src="' + esc(p.photo) + '"><div><small>' + (p.credit ? esc(p.credit) : 'It shows on your goal') + '</small><div class="b"><button class="ui-btn small gray" type="button" id="gf-unph">Remove photo</button></div></div></div>';
       else {
         html += '<div class="sv-opts">' + (canPhoto ? '<button type="button" class="sv-opt" id="gf-ph">' + icon('camera') + 'Use my photo</button>' : '') + (canFind ? '<button type="button" class="sv-opt' + (FIND.open ? ' on' : '') + '" id="gf-find">' + icon('search') + 'Find one</button>' : '') + '</div>';
         if (FIND.open) html += '<div class="sv-find"><input enterkeyhint="search" class="ui-input" id="gf-q" type="text" maxlength="40" placeholder="Like Algarve beach" value="' + esc(FIND.q) + '"><button class="ui-btn small" type="button" id="gf-go">Search</button></div>' +

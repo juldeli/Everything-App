@@ -415,6 +415,31 @@ def report_from(p, id):
     p.press('Report this app')
 
 
+def part_idea(browser):
+    """What would make it better: a button on every open app and in the library, one box, and it goes with the app's own name and nothing saved."""
+    page = app('<h1>Plants</h1>', "host.set('note','Gerald the fern')")
+    p = Phone(browser, tools=[tool('aiapp001', 'Nan’s Ferns', given='Plant Diary')], pages={'aiapp001': page})
+    for where, name in (('t/aiapp001', 'Plant Diary'), ('', '')):
+        p.go(where)
+        b = p.page.get_by_role('button', name='Suggest an improvement')
+        b.wait_for(timeout=6000)
+        box = b.bounding_box()
+        if box['width'] < 36 or box['height'] < 36: fault('idea', f'the button is {box["width"]:.0f} by {box["height"]:.0f}')
+        b.click()
+        room = p.page.evaluate("document.querySelector('.k-sheet textarea').getBoundingClientRect().top - document.querySelector('.k-sheet .k-sheet-head').getBoundingClientRect().bottom")
+        if room < 10: fault('idea', f'its question stands {room:.0f} points from the box under it')
+        p.page.locator('.k-sheet textarea').fill('A bigger plus button')
+        n = len(p.to('report'))
+        p.press('Send')
+        p.page.wait_for_timeout(400)
+        got = p.to('report')[n:]
+        if len(got) != 1 or got[0].get('note') != 'A bigger plus button' or not str(got[0].get('name', '')).startswith('Idea, ') or (name and not got[0]['name'].endswith(name)): fault('idea', f'what went: {got}')
+        if 'Nan' in json.dumps(got, ensure_ascii=False) or 'Gerald' in json.dumps(got): fault('idea', 'something of theirs went with it')
+        if p.page.locator('.k-sheet').count(): fault('idea', 'the box stays open')
+        p.page.wait_for_selector('.pn', timeout=4000)
+        p.page.wait_for_selector('.pn', state='detached', timeout=9000)
+
+
 def part_report(browser):
     """The new reasons, our email and what goes; a harmful one hides the app at once, and nothing saved in it goes or is lost."""
     secret = 'My diary: the fern is called Gerald'
@@ -1284,7 +1309,7 @@ def part_moments(browser):
         if 'words' in p.words('.pn'): fault(at, 'our page says the words of the app')
         p.page.wait_for_selector('.pn', state='detached', timeout=5000)
         fr.click('#s')
-        fr.wait_for_function("[...document.querySelectorAll('.ui-toast')].some((t) => /40 words/.test(t.textContent))", timeout=3000)
+        fr.wait_for_selector('.ui-toast:has-text("40 words")', timeout=3000)  # not wait_for_function: when the first look says no it is asked again as a string, which the seal refuses
         if p.page.locator('.pn').count(): fault(at, 'a second page in a day took the screen again')
         p.done(at)
     say('moments: the refusal, the shredder, a goal ringed and a page saved, light and dark, two sizes')
@@ -1385,7 +1410,7 @@ def part_web(browser):
     say(f'web: {len(seen)} screens on the web link, word for word and point for point as they were')
 
 
-PARTS = {'list': part_list, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'moments': part_moments, 'hold': part_hold, 'repair': part_repair,
+PARTS = {'list': part_list, 'idea': part_idea, 'safe': part_safe, 'photo': part_photo, 'once': part_once, 'menu': part_menu, 'report': part_report, 'blocked': part_blocked, 'refused': part_refused, 'moments': part_moments, 'hold': part_hold, 'repair': part_repair,
          'customise': part_customise, 'undo': part_undo, 'mic': part_mic, 'laws': part_laws, 'iphone': part_iphone, 'web': part_web}
 
 

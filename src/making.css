@@ -3,4 +3,6 @@
 .mg-line { margin: 10px 0 0; font: 400 14px/1.38 var(--font); color: var(--ink2); text-align: left; text-wrap: pretty; }
 .mg-line b { font-weight: 600; color: var(--ink); }
 .mg-line.is-trying { opacity: 0.6; }
-.app[data-jn] .mg-line .mg-list { white-space: nowrap; padding: 20px 0 12px; margin: -20px 0 -12px; } /* what holds it cuts a little off its foot, so the room for a thumb is above the words */
+/* The room for a thumb round a link here is under it: above are the words of the line itself, which it lay on (26 December 2026), and the quiet line below starts after it. */
+.app[data-jn] .mg-line .sh-link.sh-in { position: relative; z-index: 3; margin-block: -8px; padding-block: 8px 20px; }
+.app[data-jn] .mg-line .mg-list.sh-in { white-space: nowrap; }

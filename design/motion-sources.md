@@ -34,9 +34,7 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | A build cut off with no connection | 0.94 (`src/pieces/Moment.tsx`) | "No internet connection" by s. feldner, https://lottiefiles.com/free-animation/no-internet-connection-jWCR3yXdDT | the same; ours: the colours, the line |
 | An app asks where you are (running, golf): a map pin hops once and stands still | next (`src/pieces/PlaceSheet.tsx`) | "Map marker" by Aravinth, https://lottiefiles.com/free-animation/map-marker-WZMYfLjqOd | the same; ours: the colours |
 | The plant app's lit table: plants come forward, turn under a finger, a can lifts and tips, a bar fills | `?designs=1`, Today (`kit/plan/scene`) | Motion's springs, inertia and iPhone curve (`animate`), link above; the drops are canvas-confetti, https://github.com/catdad/canvas-confetti | `motion` 15.0.3, MIT; `canvas-confetti` 1.9.4, ISC. Ours: the order of the watering, how fast each layer scrolls |
-| The calorie app: the ring grows, the fruit rolls in, food flies to the plate | `kit/models/calories.html` | Motion's springs, as the kit's `--m-bouncy` (https://motion.dev/docs/css) | MIT. Ours: the food's flight, how fast each layer scrolls |
-| The budget: the cards stand up, coins drop in and hop out | `kit/models/budget.html` | Motion's springs, as the kit's `--m-bouncy` (https://motion.dev/docs/css) | MIT. Ours: the coin's flight |
-| Focus: a plant grows as the session goes on, and stops where it is if you give up | `?designs=3` (`kit/next/plant.json`, seventeen moments of it) | "Growing plant" by Mari-Marina, LottieFiles | Lottie Simple License; ours: which moment shows when, the hill, the sky |
+| A goal is met, the whole screen: a ring, the app's colour, or the box | `src/pieces/Win.tsx` | The marker and the box of the same family (above), and Motion's springs (motion, https://motion.dev) | Lottie Simple License; MIT |
 
 ## The phone's plain moves, live
 | Move | What it is |

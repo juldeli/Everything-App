@@ -75,6 +75,9 @@ SAVED = "() => { const o = {}; for (const k of Object.keys(localStorage)) if (k.
 SHUT = """() => { for (let i = 0; i < 6; i++) { const s = [...document.querySelectorAll('.ui-sheet')].filter((e) => !e.hidden && e.id !== 'ui-mile' && getComputedStyle(e).display !== 'none'); if (!s.length) break; for (const e of s.reverse()) try { UI.close(e.id); } catch (x) {} } }"""
 
 
+VIEWS = {'brief': ['#wx-open'], 'subs': ['[data-v="list"]', '[data-v="spend"]', '[data-v="cal"]'], 'chores': ['[data-pick]']}
+
+
 class Phone:
     def __init__(self, browser, app, saved=None, page=None, opens=True, host=True):
         self.app, self.page = app, page or app
@@ -132,6 +135,13 @@ class Phone:
         for t in self.tabs():
             self.tap(f'.ui-screen:not([hidden]) [data-tab="{t}"]')
             out.append(self.seen())
+            for i in range(self.js("() => [...document.querySelectorAll('.ui-screen:not([hidden]) [aria-expanded=false]')].filter((e) => e.offsetParent).length")):  # a card that is shut shows its words once it is opened
+                self.js("(i) => { const e = [...document.querySelectorAll('.ui-screen:not([hidden]) [aria-expanded=false]')].filter((x) => x.offsetParent)[i]; if (e) e.click(); }", i)
+                self.wait(400)
+                out.append(self.seen())
+        if VIEWS.get(self.app): self.open()
+        for v in VIEWS.get(self.app, []):  # and the other ways of looking at the same page
+            if self.tap(f'.ui-screen:not([hidden]) {v}', must=False): out.append(self.seen())
         self.open()
         if self.settings(): out.append(self.seen())
         return '\n'.join(out)

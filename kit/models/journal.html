@@ -2,14 +2,14 @@
 <!-- NAME: Journal
 IDEA: How you feel and what you did in a few taps, a question a day to write about, and what lifts your mood.
 SHORT: How you feel, in a few taps
-PALETTE: #f4f6f5, #1f9e6e, #ffffff, #15211c, #f2933a
+PALETTE: #fbf8f1, #26221b, #ffffff, #26221b, #f2933a
 MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
-<html lang="en" data-seed="#1f9e6e" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
-  data-pin="bg:#f4f6f5;surface:#ffffff;surface2:#ffffff;ink:#15211c;ink2:#5f6b66;ink3:#9aa5a0;line:#e2e7e4;fill:#ebefed;fill2:#dde3e0;accent:#1f9e6e;accent-soft:#e1f3ea;accent-ink:#ffffff">
+<html lang="en" data-seed="#26221b" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#fbf8f1;surface:#ffffff;surface2:#ffffff;ink:#26221b;ink2:#6b6456;ink3:#938d81;line:#dfdcd5;fill:#ece9e2;fill2:#e1ded7;accent:#26221b;accent-soft:#e3e2e1;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f6f5">
+<meta name="theme-color" content="#fbf8f1">
 <title>Journal</title>
 <script type="application/json" id="ui-features">
 [
@@ -399,6 +399,58 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-gface .jn-fbtn span.f { width: 44px; height: 44px; }
 
 @media (prefers-reduced-motion: reduce) { .jn-step, .jn-fbtn span.f, .jn-act span.ic { transition-duration: 1ms; } }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): paper, a serif, five faces, and entries as lines under the day's number ---------- */
+:root { --ui-font: ui-serif, "New York", Georgia, serif; --ui-display: ui-serif, "New York", Georgia, serif; --lift: none; --m5: #3d8f5f; --m4: #7a9a3a; --m3: #a8842c; --m2: #c4703a; --m1: #b8484a; }
+.ui-tabbar, .ui-seg, .ui-toast { font-family: -apple-system, system-ui, sans-serif; }
+.jn-tabbar { left: 0; right: 0; bottom: 0; --ui-font: -apple-system, system-ui, sans-serif; }
+.jn-top h1 { font: 550 36px/42px var(--ui-display); letter-spacing: -0.01em; }
+.jn-date { margin: 0; padding: 0 var(--side); font: 400 17px/22px var(--ui-font); color: var(--ink2); }
+.jn-prompt { margin: 20px var(--side) 0; padding: 0; overflow: visible; }
+.jn-prompt p { margin: 0; font: 450 27px/34px var(--ui-display); letter-spacing: -0.01em; text-wrap: pretty; }
+.jn-prompt .bt { gap: 4px 6px; margin-top: 18px; }
+.jn-prompt .bt { justify-content: space-between; }
+.jn-prompt .bt .ui-btn { min-height: 50px; padding: 0 20px; font-size: 17px; }
+.jn-prompt .bt #pr-write { flex: 0 0 100%; min-height: 56px; }
+.jn-prompt .bt .ui-btn.plain { min-height: 44px; padding: 0 4px; font-size: 16px; color: var(--ink2); }
+.jn-ask { margin: 14px var(--side) 0; padding: 22px 0 0; border-top: 1px solid var(--line); text-align: left; }
+.jn-ask h2 { font: 550 21px/27px var(--ui-display); letter-spacing: 0; }
+.jn-face { object-fit: contain; }
+.jn-faces { margin-top: 12px; }
+.jn-fbtn span.f, .jn-big .jn-fbtn span.f { width: 46px; height: 46px; }
+.jn-big .jn-fbtn span.f { width: 54px; height: 54px; }
+.jn-fbtn b { font: 400 15px/20px var(--ui-font); text-transform: capitalize; }
+.jn-faces:has(.on) .jn-fbtn:not(.on) span.f { opacity: .32; }
+.jn-run { margin-top: 14px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.jn-guide { display: block; margin: 22px var(--side) 0; padding: 0; border-top: 1px solid var(--line); }
+.jn-gcard, .jn-gcard.wk { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; width: 100%; min-height: 66px; padding: 10px 0; border-radius: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); overflow: visible; }
+.jn-gcard.am, .jn-gcard.pm, .jn-gcard.wk { background: none; }
+.jn-gcard svg.art { position: static; width: 34px; height: 34px; opacity: 1; grid-row: 1 / 3; }
+.jn-gcard small { grid-column: 2; grid-row: 2; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.jn-gcard b { grid-column: 2; grid-row: 1; font: 550 19px/24px var(--ui-font); }
+.jn-gcard span.st { grid-column: 3; grid-row: 1 / 3; margin: 0; padding: 0; background: none; color: var(--ink2); font: 400 15px/20px var(--ui-font); }
+.jn-otd { margin-top: 26px; background: none; padding: 0; border-radius: 0; }
+.jn-otd .lbl { font-size: 15px; }
+.jn-otd p { font: 400 19px/27px var(--ui-font); }
+.jn-month { margin: 34px var(--side) 0; font: 550 24px/30px var(--ui-display); }
+.jn-dayrow { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; margin: 0 var(--side); padding: 18px 0; border-bottom: 1px solid var(--line); }
+.jn-dcol b { display: block; font: 450 29px/32px var(--ui-display); font-variant-numeric: lining-nums tabular-nums; }
+.jn-dcol small { font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.jn-dayrow .jn-list { padding: 0; gap: 18px; min-width: 0; }
+.jn-dayrow .jn-card { background: none; box-shadow: none; border-radius: 0; padding: 0; }
+.jn-dayrow .jn-entry { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; }
+.jn-dayrow .jn-entry .f { width: 34px; height: 34px; }
+.jn-dayrow .more { top: -4px; right: -6px; }
+.jn-dayrow .jn-gentry .hd .more { position: static; margin-right: -6px; }
+.jn-dayrow .hd .ic { display: none; }
+.jn-dayrow .hd b, .jn-gentry .hd b, .jn-wentry .hd b { font: 550 19px/25px var(--ui-font); }
+.jn-entry .hd time, .jn-gentry .hd time, .jn-wentry .hd time { font-size: 14px; color: var(--ink2); }
+.jn-note, .jn-wtext, .jn-qa ol, .jn-qa p { font: 400 19px/27px var(--ui-font); }
+.jn-qa small, .jn-wentry .pr { font: italic 400 16px/22px var(--ui-font); color: var(--ink2); }
+.jn-qa ol li::before { top: 11px; }
+.jn-tags span { font-size: 15px; }
+.jn-feels span { font-weight: 400; font-size: 14px; }
+.jn-photos, .jn-wphotos { border-radius: 14px; max-width: 220px; }
 </style>
 </head>
 <body>
@@ -409,10 +461,11 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Journal</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="jn-in">
-        <div class="jn-top"><h1 class="ui-largetitle"><span data-appname>Journal</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-find" aria-label="Search"></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
-        <div class="jn-card jn-ask" id="ask"></div>
-        <div class="jn-guide" id="guide"></div>
+        <div class="jn-top"><h1 class="ui-largetitle" id="jn-day">Today</h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-find" aria-label="Search"></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
+        <p class="jn-date" id="jn-date"></p>
         <div id="prompt"></div>
+        <div class="jn-ask" id="ask"></div>
+        <div class="jn-guide" id="guide"></div>
         <div id="otd"></div>
         <div id="entries"></div>
         <div style="height:28px"></div>
@@ -603,8 +656,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var MOODS = { 5: 'great', 4: 'good', 3: 'okay', 2: 'low', 1: 'rough' };
   var mcol = function (m) { return 'var(--m' + m + ')'; };
   var mtxt = function (m) { return 'color-mix(in oklab, var(--m' + m + ') 68%, var(--ink))'; };
-  // a face in the mood's colour (Tabler's, in the kit)
-  function face(m) { return UI.face(m, mcol(m), 'jn-face'); }
+  // The Fluent faces (MIT), one for each mood
+  function face(m) { return '<img class="jn-face" src="' + UI.asset('face-' + m) + '" alt="">'; }
   function faceRow(sel, attr, big, live) {
     return '<div class="jn-faces' + (big ? ' jn-big' : '') + '">' + [5, 4, 3, 2, 1].map(function (m) { return '<button type="button" class="jn-fbtn' + (sel === m ? ' on' : '') + '" ' + attr + '="' + m + '" aria-label="' + MOODS[m] + '"><span class="f">' + face(m, big || live) + '</span><b>' + MOODS[m] + '</b></button>'; }).join('') + '</div>';
   }
@@ -688,8 +741,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var shownN = 40;
   function renderEntries() {
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Journal'; });
+    $('#jn-day').textContent = nice(Date.now(), { weekday: 'long' }); $('#jn-date').textContent = nice(Date.now(), { day: 'numeric', month: 'long' });
     var t = today(), r = run(), todays = S.entries.filter(function (e) { return dayOf(e.at) === t && e.mood; });
-    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2><p>' + esc(nice(Date.now())) + '</p>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + icon('flame') + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
+    $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + icon('flame') + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
     if (r.total) { UI.dots($('#run-dots'), r, { icon: 'flame' }); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
     if (S.opt.guide) {
@@ -703,18 +757,19 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     renderPrompt(); renderOTD();
     var L = sorted();
     if (!L.length) { $('#entries').innerHTML = '<div class="jn-empty">' + ART.book + '<h3>Your first entry</h3><p>Tap how you feel above. It takes five seconds, and over time you\'ll see what makes your good days good.</p></div>'; return; }
-    var h = '', last = '';
+    var h = '', last = '', lastM = '';
     L.slice(0, shownN).forEach(function (e) {
       var k = dayOf(e.at);
       if (k !== last) {
-        if (last) h += '</div>';
+        if (last) h += '</div></div>';
         last = k;
         var d = Math.round((parse(t) - parse(k)) / DAY), lbl = d === 0 ? 'Today' : d === 1 ? 'Yesterday' : nice(e.at, { weekday: 'long', day: 'numeric', month: 'long' });
-        h += '<div class="jn-day"><h3>' + esc(lbl) + '</h3>' + (d <= 1 ? '<span>' + esc(nice(e.at, { day: 'numeric', month: 'long' })) + '</span>' : '') + '</div><div class="jn-list">';
+        var mo = k.slice(0, 7); if (mo !== lastM) { h += '<h2 class="jn-month">' + esc(nice(e.at, { month: 'long' })) + '</h2>'; lastM = mo; }
+        h += '<div class="jn-dayrow"><div class="jn-dcol" aria-label="' + esc(lbl) + '"><b>' + new Date(e.at).getDate() + '</b><small>' + esc(d === 0 ? 'Today' : nice(e.at, { weekday: 'short' })) + '</small></div><div class="jn-list">';
       }
       h += entryCard(e);
     });
-    h += '</div>';
+    h += '</div></div>';
     if (L.length > shownN) h += '<button class="ui-btn gray jn-moreb" type="button" id="more-en">Show older entries</button>';
     $('#entries').innerHTML = h;
     wireCards($('#entries'));
@@ -723,7 +778,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   function renderPrompt() {
     var el = $('#prompt'); if (!S.opt.prompt) { el.innerHTML = ''; return; }
     var q = promptOf(today(), PQ);
-    el.innerHTML = '<div class="jn-card jn-prompt"><small>' + icon('pen') + 'Today\'s question</small><p>' + esc(q) + '</p><div class="bt"><button class="ui-btn sm" type="button" id="pr-write">Answer it</button><button class="ui-btn gray sm" type="button" id="pr-other">' + icon('shuffle', 'sm') + ' Another</button><button class="ui-btn plain sm" type="button" id="pr-free">Write freely</button></div></div>';
+    el.innerHTML = '<div class="jn-prompt"><p>' + esc(q) + '</p><div class="bt"><button class="ui-btn" type="button" id="pr-write">' + icon('pen', 'sm') + ' Write about it</button><button class="ui-btn plain" type="button" id="pr-other">' + icon('shuffle', 'sm') + ' Another</button><button class="ui-btn plain" type="button" id="pr-free">Write freely</button></div></div>';
     $('#pr-write').onclick = function () { openWrite(null, q); };
     $('#pr-other').onclick = function () { PQ++; renderPrompt(); };
     $('#pr-free').onclick = function () { openWrite(null, ''); };

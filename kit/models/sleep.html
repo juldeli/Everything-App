@@ -2,14 +2,14 @@
 <!-- NAME: Sleep
 IDEA: How long you slept against your own goal, tonight's bedtime, what your nights have in common, and sounds to fall asleep to.
 SHORT: Your nights next to your goal
-PALETTE: #0c1124, #f2a85b, #161d38, #eef0fb, #8b7cf6
+PALETTE: #0b0f22, #8f9bff, #161c36, #ffffff, #f2a85b
 MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
-<html lang="en" data-seed="#f2a85b" data-mood="dark" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1"
-  data-pin-dark="bg:#0c1124;surface:#161d38;surface2:#1b2342;ink:#eef0fb;ink2:#a7aecb;ink3:#6f7799;line:#262f52;fill:#1f2747;fill2:#2a3358;accent:#f2a85b;accent-soft:#3a2f2c;accent-ink:#1a1206">
+<html lang="en" data-seed="#8f9bff" data-mood="dark" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1"
+  data-pin-dark="bg:#0b0f22;surface:#161c36;surface2:#1b2242;ink:#ffffff;ink2:#a4abcb;ink3:#7a82a6;line:#262d4c;fill:#1f2645;fill2:#2a325a;accent:#8f9bff;accent-soft:#242c58;accent-ink:#10152c">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c1124">
+<meta name="theme-color" content="#0b0f22">
 <title>Sleep</title>
 <script type="application/json" id="ui-features">
 [
@@ -129,7 +129,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-time small svg.ui-i { width: 16px; height: 16px; }
 .sl-time input { display: block; width: 100%; margin-top: 6px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 800 28px/36px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; min-height: 38px; }
 .sl-time input::-webkit-calendar-picker-indicator { filter: invert(.6); }
-.sl-time .d { margin-top: 2px; font: 500 13px/17px var(--ui-font); color: var(--ink3); }
+.sl-time .d { margin-top: 2px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .sl-dur { margin: 12px 0 0; text-align: center; font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .sl-dur b { color: var(--ink); }
 .sl-q { margin-top: 22px; }
@@ -326,6 +326,52 @@ html.ui-still .sl-snd.on svg { animation: none; }
 @media (prefers-reduced-motion: reduce) { .sl-snd.on svg { animation: none; } .sl-pline { transition-duration: 1ms; } }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
 .sl-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): one ring under a faint photograph of the stars, the week, plain cards ---------- */
+:root[data-dark] { --dusk: #6f7df2; --deep: #7f8cf7; }
+.sl-card { border-radius: 22px; }
+.sl-in { position: relative; }
+.sl-stars { display: none; }
+:root[data-dark] .sl-stars { display: block; position: absolute; left: 50%; top: 0; width: 100vw; margin-left: -50vw; height: 470px; background-position: 50% 0; background-size: cover; background-color: var(--bg); background-blend-mode: luminosity; -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); pointer-events: none; }
+.sl-in > :not(.sl-stars) { position: relative; }
+.sl-top h1 { font: 700 28px/34px var(--ui-display); letter-spacing: -.022em; }
+.sl-top .ui-roundbtn { width: 44px; height: 44px; margin-right: -6px; background: none; box-shadow: none; }
+.sl-top .ui-roundbtn svg.ui-i { width: 25px; height: 25px; }
+.sl-hero { margin: 0; padding: 18px var(--side) 0; background: none; border-radius: 0; overflow: visible; }
+.sl-ring { width: 236px; height: 236px; }
+.sl-ring svg { transform: rotate(-90deg); overflow: visible; }
+.sl-ring div b { font: 700 50px/56px var(--ui-display); }
+.sl-ring div b em { font-size: 25px; font-weight: 600; margin: 0 5px 0 1px; } .sl-ring div b em:last-child { margin-right: 0; }
+.sl-ring div span { margin-top: 0; font: 500 16px/22px var(--ui-font); color: var(--ink2); }
+.sl-three { gap: 0; margin: 16px 0 0; }
+.sl-three div { padding: 0 4px; border-radius: 0; background: none; } .sl-three div + div { border-left: 1px solid var(--line); }
+.sl-three b { margin: 0; font: 650 20px/26px var(--ui-font); letter-spacing: -.015em; }
+.sl-three small { font: 400 14px/18px var(--ui-font); }
+.sl-hero .why { min-height: 44px; margin-top: 4px; }
+.sl-ask { margin: 0; padding: 26px var(--side) 18px; border-radius: 0; background: none; }
+.sl-ask h2 { font: 700 24px/30px var(--ui-display); }
+.sl-h { padding-top: 26px; } .sl-h h2 { font: 650 19px/25px var(--ui-font); letter-spacing: -.012em; }
+.sl-wkc { margin: 6px var(--side) 12px; padding: 16px 14px 14px 12px; } .sl-wkc h2 { padding: 0 2px 0 6px; }
+.sl-wkc h2 { display: flex; justify-content: space-between; align-items: center; margin: 0; font: 650 17px/22px var(--ui-font); letter-spacing: -.012em; }
+.sl-wkc h2 span { font: 400 15px/20px var(--ui-font); color: var(--ink2); letter-spacing: 0; }
+.sl-wkb { position: relative; height: 166px; margin: 14px -4px 0 -6px; }
+.sl-wkb u { position: absolute; left: 0; right: 0; height: 16px; margin-top: -15px; border-bottom: 1px solid var(--line); text-decoration: none; font: 400 12px/14px var(--ui-font); color: var(--ink2); }
+.sl-wkb u span { position: absolute; right: 0; top: 0; }
+.sl-wkb button { position: absolute; top: 0; bottom: 0; width: 13.5%; }
+.sl-wkb button i { position: absolute; left: 50%; width: 14px; margin-left: -7px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 48%, var(--surface)); transform-origin: 50% 0; }
+.sl-wkb .on i { background: var(--accent); }
+.sl-wkb.go i { animation: sl-drop 550ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 40ms + 100ms); }
+@keyframes sl-drop { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .sl-wkb.go i { animation: none; } }
+.sl-wkb button span { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font: 400 13px/16px var(--ui-font); color: var(--ink2); }
+.sl-wkb .on span { color: var(--ink); font-weight: 700; }
+.sl-tl { margin-top: 0; padding: 16px 18px; } .sl-tl .row { font: 650 17px/22px var(--ui-font); } .sl-tl .row small { font: 400 13px/17px var(--ui-font); }
+.sl-tl .row div:nth-child(2):not(:last-child) { text-align: center; }
+@media (max-width: 350px) { .sl-ring { width: 200px; height: 200px; } .sl-ring div b { font-size: 42px; line-height: 48px; } }
+
+.sl-tl .row em { font-style: normal; font-size: 14px; margin: 0 1px; }
+.sl-top { min-height: calc(var(--safe-top) + 60px); }
+.sl-clock .type { font-size: 22px; } .sl-breath div b { font-size: 22px; }
 </style>
 </head>
 <body>
@@ -336,9 +382,9 @@ html.ui-still .sl-snd.on svg { animation: none; }
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Sleep</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="sl-in">
-        <div class="sl-top"><h1 class="ui-largetitle"><span data-appname>Sleep</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="log-btn" aria-label="Log a night"></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
+        <div class="sl-stars" id="stars"></div>
+        <div class="sl-top"><h1 class="ui-largetitle" id="n-label"></h1><div class="acts"><button class="ui-roundbtn" type="button" id="log-btn" aria-label="Log a night"></button><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
         <div class="sl-wk" id="wk"></div>
-        <div class="sl-nav"><button class="ui-iconbtn bare" type="button" id="n-prev" aria-label="Night before"></button><b id="n-label"></b><button class="ui-iconbtn bare" type="button" id="n-next" aria-label="Night after"></button></div>
         <div id="night"></div>
         <div id="foryou"></div>
         <div class="sl-h"><h2>Tonight</h2><button type="button" id="tn-more">Wind down</button></div>
@@ -587,12 +633,6 @@ html.ui-still .sl-snd.on svg { animation: none; }
   }
 
   /* ---------- drawings (our own) ---------- */
-  function sky(seed) {
-    var s = '<svg class="sky" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">', r = seed || 3;
-    var rnd = function () { r = (r * 16807) % 2147483647; return (r - 1) / 2147483646; };
-    for (var i = 0; i < 26; i++) { var x = rnd() * 360, y = rnd() * 170, z = rnd() * 1.4 + .4; s += '<circle' + (i % 3 ? '' : ' class="ui-twinkle" style="animation-delay:-' + (i * .45).toFixed(2) + 's"') + ' cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + z.toFixed(2) + '" fill="#fff" opacity="' + (.25 + rnd() * .5).toFixed(2) + '"/>'; }
-    return s + '<path d="M0 270c60-26 120-30 180-14s120 18 180-8v52H0z" style="fill:var(--bg)" opacity=".35"/></svg>';
-  }
   var MOON = '<svg class="moon" viewBox="0 0 74 74" aria-hidden="true">' + UI.obj3('moon', 74, 74, 1) + '</svg>';
   function feelFace(v) {
     var mouth = v >= 5 ? 'M10 18.5c2.6 3 7.4 3 10 0' : v === 4 ? 'M10.5 19c2.3 2 6.7 2 9 0' : v === 3 ? 'M11 19.5h8' : v === 2 ? 'M10.5 20.5c2.3-1.8 6.7-1.8 9 0' : 'M10 21c2.6-3 7.4-3 10 0';
@@ -620,38 +660,49 @@ html.ui-still .sl-snd.on svg { animation: none; }
       onWeek: function (dir) { var e = addDays(WK.end, dir * 7), first = keys()[0]; if (e > today()) e = today(); if (dir < 0 && (!first || addDays(e, 6) < first)) return; WK.end = e; renderWeek(nightKey(), true); }
     });
   }
+  $('#stars').style.backgroundImage = 'url("' + UI.asset('ph-stars') + '")';
   function renderNight() {
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Sleep'; });
     var k = nightKey(), n = S.nights[k], ks = keys();
     renderWeek(k);
     var d0 = addDays(k, -1), lbl = k === today() ? 'Last night' : nice(parse(d0).getTime(), { weekday: 'short', day: 'numeric' }) + ' – ' + nice(parse(k).getTime(), { weekday: 'short', day: 'numeric', month: 'short' });
     $('#n-label').textContent = lbl;
-    var hasPrev = ks.some(function (x) { return x < k; });
-    $('#n-prev').disabled = !hasPrev; $('#n-prev').style.opacity = hasPrev ? '' : '.3';
-    $('#n-next').disabled = k >= today(); $('#n-next').style.opacity = $('#n-next').disabled ? '.3' : '';
     if (!n) {
-      $('#night').innerHTML = '<div class="sl-ask">' + sky(7) + MOON + '<h2>How did you sleep?</h2><p>Tell it when you went to bed and when you woke up. It takes ten seconds.</p><button class="ui-btn" type="button" id="ask-log">' + (k === today() ? 'Log last night' : 'Log this night') + '</button></div>';
+      $('#night').innerHTML = '<div class="sl-ask">' + MOON + '<h2>How did you sleep?</h2><p>Tell it when you went to bed and when you woke up. It takes ten seconds.</p><button class="ui-btn" type="button" id="ask-log">' + (k === today() ? 'Log last night' : 'Log this night') + '</button></div>';
       $('#ask-log').onclick = function () { openLog(k); };
     } else {
-      var C = 2 * Math.PI * 92, arc = 0.75, naps = napsOf(k), a = asleep(n), part = Math.min(1, partOf(k)), ub = usualBed(k), am = Math.round(a / M), off = a - goalMs();
+      var C = 2 * Math.PI * 107, naps = napsOf(k), a = asleep(n), part = Math.min(1, partOf(k)), ub = usualBed(k), am = Math.round(a / M), off = a - goalMs();
       var tags = (n.feel ? '<span class="feel">' + feelFace(n.feel) + 'Woke up ' + esc(FEELS[n.feel].toLowerCase()) + '</span>' : '') + (n.notes || []).map(function (id) { var x = NOTE[id] || { name: id, ic: 'star' }; return '<span>' + icon(x.ic) + esc(x.name) + '</span>'; }).join('');
-      $('#night').innerHTML = '<div class="sl-hero">' + sky(k.length + new Date(k).getDate()) +
-        '<div class="sl-ring"><svg viewBox="0 0 210 210" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--dusk)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="105" cy="105" r="92" fill="none" style="stroke:var(--fill2)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '"/><circle class="arc" cx="105" cy="105" r="92" fill="none" stroke="url(#sg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * arc).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (C * arc).toFixed(2) + '" data-to="' + (C * arc * (1 - part)).toFixed(2) + '"/></svg>' +
-        '<div><small>Asleep</small><b>' + Math.floor(am / 60) + '<em>h</em>' + String(am % 60).padStart(2, '0') + '<em>m</em></b><span>' + pct(k) + ' of your ' + S.set.goal + 'h</span></div></div>' +
+      $('#night').innerHTML = '<div class="sl-hero">' +
+        '<div class="sl-ring"><svg viewBox="0 0 236 236" aria-hidden="true"><defs><linearGradient id="sg" x1="1" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:color-mix(in srgb, var(--accent) 66%, #fff)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs><circle cx="118" cy="118" r="107" fill="none" style="stroke:var(--fill2)" stroke-width="17"/><circle class="arc" cx="118" cy="118" r="107" fill="none" stroke="url(#sg)" stroke-width="17" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + C.toFixed(2) + '" data-to="' + (C * (1 - part)).toFixed(2) + '"/></svg>' +
+        '<div><b>' + Math.floor(am / 60) + '<em>h</em>' + String(am % 60).padStart(2, '0') + '<em>m</em></b><span>of your ' + S.set.goal + ' hours</span></div></div>' +
+        '<div class="sl-three"><div><b>' + clock(n.bed) + '</b><small>In bed</small></div><div><b>' + clock(n.bed + (n.lat || 0) * M) + '</b><small>Asleep</small></div><div><b>' + clock(n.wake) + '</b><small>Awake</small></div></div>' +
         '<div style="text-align:center"><button type="button" class="why" id="why">How this is worked out' + icon('forward', 'sm') + '</button></div>' +
-        '<div class="sl-three"><div><small>In bed</small><b>' + hmParts(inBed(n)) + '</b></div><div><small>Usual bedtime</small><b>' + (ub == null ? '–' : hhmm(ub)) + '</b></div><div><small>' + (off < 0 ? 'Under goal' : 'Over goal') + '</small><b>' + hmParts(Math.abs(off)) + '</b></div></div></div>' +
-        '<div class="sl-card sl-tl">' + timeline(n) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
+        '</div>' + weekCard(k) +
+        '<div class="sl-card sl-tl">' + timeline(n, [['In bed', hmParts(inBed(n))], ['Usual bedtime', ub == null ? '–' : hhmm(ub)], [off < 0 ? 'Under goal' : 'Over goal', hmParts(Math.abs(off))]]) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
         (naps.length ? '<div class="sl-naps">' + naps.map(function (x, i) { return '<button type="button" class="sl-nap" data-nap="' + i + '"><span class="ic">' + icon('sun') + '</span><span><b>Nap at ' + clock(x.t) + '</b><small>' + mins(x.mins) + '' + '</small></span>' + icon('forward') + '</button>'; }).join('') + '</div>' : '') +
         '<div class="acts2"><button class="ui-btn gray sm" type="button" id="edit-n">' + icon('edit', 'sm') + ' Edit</button><button class="ui-btn gray sm" type="button" id="add-nap">' + icon('add', 'sm') + ' Add a nap</button></div></div>';
       requestAnimationFrame(function () { requestAnimationFrame(function () { var a = $('#night .arc'); if (a) a.setAttribute('stroke-dashoffset', a.getAttribute('data-to')); }); });
       $('#why').onclick = function () { info(n); };
+      $$('#night [data-n]').forEach(function (b) { b.onclick = function () { var d = b.getAttribute('data-n'), dir = d > k ? 1 : d < k ? -1 : 0; if (!dir) return; V.k = d; renderNight(); slideNight(dir); }; });
       $('#edit-n').onclick = function () { openLog(k); };
       $('#add-nap').onclick = function () { openNap(k); };
       $$('#night [data-nap]').forEach(function (b) { b.onclick = function () { openNap(k, +b.getAttribute('data-nap')); }; });
     }
     renderForYou(); renderTonight(); renderUnder(k);
   }
-  function timeline(n) {
+  // the seven nights shown above, each from falling asleep to waking, on one clock
+  var wkSeen = false;
+  function weekCard(k) {
+    var ds = [], i, got = 0, sum = 0, lo = Infinity, hi = -Infinity;
+    for (i = 6; i >= 0; i--) { var d = addDays(WK.end, -i), n = S.nights[d], z = parse(d).getTime(), r = null; if (n) { r = [n.bed + (n.lat || 0) * M - z, n.wake - z]; lo = Math.min(lo, r[0]); hi = Math.max(hi, r[1]); got++; sum += asleep(n); } ds.push([d, r]); }
+    if (!got) return '';
+    var H = 36e5, a = Math.floor(lo / H) * H - H / 2, b = Math.max(a + 11 * H, Math.ceil(hi / H) * H + H / 2), y = function (t) { return (t - a) / (b - a) * 136; }, step = b - a > 15 * H ? 6 : 4, lines = '';
+    for (i = Math.ceil(a / H); i * H < b - H; i++) if (((i % step) + step) % step === (step === 4 ? 2 : 0)) lines += '<u style="top:' + y(i * H).toFixed(1) + 'px"><span>' + String((i + 24) % 24).padStart(2, '0') + ':00</span></u>';
+    var go = wkSeen ? '' : ' go'; wkSeen = true;
+    return '<div class="sl-card sl-wkc"><h2>' + (WK.end === today() ? 'This week' : 'That week') + '<span>' + hm(sum / got) + ' a night</span></h2><div class="sl-wkb' + go + '">' + lines + ds.map(function (x, j) { var dt = parse(x[0]), r = x[1]; return '<button type="button" data-n="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '" style="left:' + (j * 13.5) + '%;--n:' + j + '" aria-label="' + dt.toLocaleDateString('en-GB', { weekday: 'long' }) + (r ? '' : ', not logged') + '">' + (r ? '<i style="top:' + y(r[0]).toFixed(1) + 'px;height:' + Math.max(14, y(r[1]) - y(r[0])).toFixed(1) + 'px"></i>' : '') + '<span>' + 'SMTWTFS'[dt.getDay()] + '</span></button>'; }).join('') + '</div></div>';
+  }
+  function timeline(n, figs) {
     var b = new Date(n.bed), w = new Date(n.wake), lat = (n.lat || 0) * M, aw = (n.awake || 0) * M, span = Math.max(1, n.wake - n.bed);
     var x = function (t) { return (8 + (t - n.bed) / span * 304).toFixed(1); };
     var s = '<svg viewBox="0 0 320 34" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="9" width="304" height="16" rx="8" style="fill:var(--fill2)"/>';
@@ -659,7 +710,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
     s += '<rect x="' + x(sleepStart) + '" y="9" width="' + (x(sleepEnd) - x(sleepStart)).toFixed(1) + '" height="16" rx="8" style="fill:var(--deep)"/>';
     if (aw) { var mid = sleepStart + (sleepEnd - sleepStart) * 0.55; s += '<rect x="' + x(mid) + '" y="9" width="' + Math.max(3, (x(mid + aw) - x(mid))).toFixed(1) + '" height="16" style="fill:var(--warmth)"/>'; }
     s += '</svg>';
-    return '<div class="row"><div><small>Went to bed</small>' + clock(n.bed) + '</div><div><small>Woke up</small>' + clock(n.wake) + '</div></div>' + s +
+    return '<div class="row">' + (figs || [['Went to bed', clock(n.bed)], ['Woke up', clock(n.wake)]]).map(function (x) { return '<div><small>' + x[0] + '</small>' + x[1] + '</div>'; }).join('') + '</div>' + s +
       '<div class="lg"><span><i style="background:var(--deep)"></i>Asleep</span>' + (lat ? '<span><i style="background:var(--fill2)"></i>Falling asleep ' + n.lat + ' min</span>' : '') + (aw ? '<span><i style="background:var(--warmth)"></i>Awake ' + n.awake + ' min</span>' : '') + '</div>';
   }
   function info(n) {
@@ -670,8 +721,6 @@ html.ui-still .sl-snd.on svg { animation: none; }
   }
   // Another night slides in from the side it comes from, so moving between nights is never a jump.
   function slideNight(dir) { var el = $('#night'); if (!el || !dir) return; el.classList.add('ui-pane'); el.classList.remove('from-r', 'from-l'); void el.offsetWidth; el.classList.add(dir > 0 ? 'from-r' : 'from-l'); }
-  $('#n-prev').onclick = function () { var ks = keys(), k = nightKey(), prev = ks.filter(function (x) { return x < k; }).pop(); if (prev) { V.k = prev; renderNight(); slideNight(-1); } };
-  $('#n-next').onclick = function () { var ks = keys(), k = nightKey(), next = ks.filter(function (x) { return x > k; })[0]; V.k = next || today(); if (V.k >= today()) V.k = null; renderNight(); slideNight(1); };
 
 
   /* ---------- naps ---------- */
@@ -1235,7 +1284,7 @@ html.ui-still .sl-snd.on svg { animation: none; }
   ];
   function renderTips() {
     $('#tips').innerHTML = TIPS.map(function (t, i) { return '<button type="button" class="sl-tiprow" data-tip="' + i + '"><span class="ic">' + icon(t[0]) + '</span><span><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></span>' + icon('forward') + '</button>'; }).join('');
-    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="src">General advice from the NHS and The Sleep Charity, not medical advice. See a GP if changing your habits hasn\'t worked, or if you\'ve had trouble sleeping for months.</p><button class="sl-srcb" type="button" data-srcs>Sources</button>'; $('#tp-body [data-srcs]').onclick = function () { UI.close('sh-tip'); setTimeout(openSources, 240); }; UI.sheet('sh-tip'); }; });
+    $$('#tips [data-tip]').forEach(function (b) { b.onclick = function () { var t = TIPS[+b.getAttribute('data-tip')]; $('#tp-t').textContent = t[1]; $('#tp-body').innerHTML = t[3].map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="src">General advice from the NHS and The Sleep Charity, not medical advice. See a GP if changing your habits hasn\'t worked, or if you\'ve had trouble sleeping for months.</p><button class="sl-srcb" type="button" data-srcs>See the sources</button>'; $('#tp-body [data-srcs]').onclick = function () { UI.close('sh-tip'); setTimeout(openSources, 240); }; UI.sheet('sh-tip'); }; });
   }
 
   /* ---------- Settings ---------- */
@@ -1328,7 +1377,6 @@ html.ui-still .sl-snd.on svg { animation: none; }
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $('#open-set').innerHTML = icon('settings'); $('#log-btn').innerHTML = icon('add');
-  $('#n-prev').innerHTML = icon('back'); $('#n-next').innerHTML = icon('forward');
   $('#open-set').onclick = function () { renderSet(); UI.push('set'); };
   $('#log-btn').onclick = function () { openLog(S.nights[today()] ? today() : today()); };
   $$('[data-tab]').forEach(function (b) {

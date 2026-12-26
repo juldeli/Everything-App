@@ -12,6 +12,7 @@
 //
 //   KEEP=1     also saves a sample of the tools this version makes, for later versions to be held to.
 //   RELEASE=1  also fails if that sample has not been saved yet (the deploy runs this).
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -359,6 +360,13 @@ try {
     if (TOP_TEN.length !== 10 || new Set(TOP_TEN.map((e) => e.key)).size !== 10) problems.add('the top ten is not ten different apps');
     const fs = await import('node:fs');
     for (const e of TOP_TEN) if (!fs.existsSync(root + 'public/gallery/ex-' + e.key + '.webp')) problems.add(`the top ten's ${e.key} has no picture`);
+    // a picture on the first screen is of the app as it is now (26 December 2026): scripts/example-all.py notes which page each was taken from
+    const taken = JSON.parse(readFileSync(root + 'design/example-pictures.json', 'utf8'));
+    for (const f of readdirSync(root + 'public/gallery').filter((x) => x.startsWith('ex-kit-'))) {
+      const id = f.slice(7, -5);
+      const now = createHash('sha256').update(readFileSync(`${root}kit/models/${id}.html`)).digest('hex').slice(0, 16);
+      if (taken[id] !== now) problems.add(`the first screen's picture of ${id} is older than the app: python3 scripts/example-all.py ${id}`);
+    }
   }
   // Reading a page the AI is writing: its opening note, whether there is a screen to show yet, and what the sealed
   // frame is handed. Cases worked out by hand.
@@ -517,9 +525,9 @@ try {
         same('a hidden toast lets taps through, a shown one takes them', [/\.ui-toast \{[^}]*pointer-events: none/.test(kitCss), /\.ui-toast\.is-open \{[^}]*pointer-events: auto/.test(kitCss)], [true, true]);
         // Life in the drawing and calm words (16 December, from Julian's video of five "AI slop" skills): the fourteen apps
         // given a small living movement keep it, and no ready-made app's words end in an exclamation mark.
-        // (Focus since its new look of 24 December: the potter's wheel turns while the clock runs.)
+        // (Since the calm looks of 25 December 2026 there are few drawings: what moves is what somebody touched, or a number that changed.)
         for (const id of ['habits', 'focus', 'quit', 'sleep', 'running', 'baby', 'flashcards', 'golf', 'countdown', 'calories', 'budget', 'periods', 'pregnancy', 'chores'])
-          same(`the ready-made ${id} app keeps a drawing that moves`, /class="ui-(sway|wave|bob|twinkle|breathe|heave|blink|orbit)\b|animation: fo-turn|transition: (--p|transform) var\(--m-bouncy/.test(readFileSync(root + `kit/models/${id}.html`, 'utf8')), true);
+          same(`the ready-made ${id} app keeps something that moves`, /class="ui-(sway|wave|bob|twinkle|breathe|heave|blink|orbit)\b|animation: [a-z]+-[a-z]|transition: (--p|transform) var\(--m-/.test(readFileSync(root + `kit/models/${id}.html`, 'utf8')), true);
         same('the living movements are in the kit, and still under Reduce Motion and in tests', [/@media \(prefers-reduced-motion: no-preference\) \{\s*\.ui-sway/.test(kitCss), /html\.ui-still \.ui-sway/.test(kitCss)], [true, true]);
         for (const id of MODEL_IDS) {
           const page = readFileSync(root + `kit/models/${id}.html`, 'utf8');

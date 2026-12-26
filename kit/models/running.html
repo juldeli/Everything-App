@@ -2,13 +2,14 @@
 <!-- NAME: Running
 IDEA: Running plans that coach you out loud: from your first run to a half marathon, one guided run at a time, with every run you do and how far you have come.
 SHORT: Guided runs, couch to half
-PALETTE: #0e1226, #ffc83d, #181d38, #ffffff, #7aa2ff
+PALETTE: #ffffff, #5a2be0, #f4f2fb, #190f33, #cfc3f7
 MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
-<html lang="en" data-seed="#ffc83d" data-mood="dark" data-pin-dark="bg:#0e1226;surface:#181d38;surface2:#1f2546;fill:#232a4d;fill2:#2c345c;line:rgba(255,255,255,.1);ink:#ffffff;ink2:#a9b0d2;ink3:#727aa3;accent:#ffc83d;accent-soft:rgba(255,200,61,.16);accent-ink:#1a1400" data-corners="round" data-density="regular" data-setlook="band" data-kit="1">
+<html lang="en" data-seed="#5a2be0" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#ffffff;surface:#f4f2fb;surface2:#ffffff;ink:#190f33;ink2:#5f5776;ink3:#8c869c;line:#e1e0e4;fill:#efeef1;fill2:#e3e2e7;accent:#5a2be0;accent-soft:#e0d8f7;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1226">
+<meta name="theme-color" content="#ffffff">
 <title>Running</title>
 <script type="application/json" id="ui-features">
 [
@@ -45,8 +46,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
-:root { --run: #ffc83d; --walk: #7aa2ff; --warm: #2fd0c4; --fast: #ff5a4e; --night: #151a35; }
-/* A night-time running look (0.42): deep blue page, yellow for running, blue for walking. */
+:root { --run: var(--accent); --walk: color-mix(in srgb, var(--accent) 28%, var(--bg)); --warm: var(--walk); --fast: #e0452b; --night: #190f33; }
 .rn-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle { font-weight: 800; }
 .rn-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 14px) var(--side) 0; }
@@ -62,9 +62,6 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 
 /* the next run, on the night-blue band with its run drawn as a strip */
 .rn-next { margin: 16px var(--side) 0; border-radius: 26px; background: linear-gradient(160deg, #262f63, #141a3a); box-shadow: 0 0 0 .5px rgba(255, 255, 255, .08), 0 20px 40px -24px #000; color: #fff; padding: 20px; position: relative; overflow: hidden; isolation: isolate; }
-.rn-next .road { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
-.rn-next .wk { display: flex; align-items: center; gap: 8px; font: 700 15px/20px var(--ui-font); color: var(--run); }
-.rn-next .wk i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .7; }
 .rn-next h3 { margin: 6px 0 0; font: 800 28px/33px var(--ui-display); letter-spacing: -.02em; max-width: 92%; }
 .rn-next p { margin: 6px 0 0; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .78); max-width: 92%; }
 .rn-strip { display: flex; gap: 2px; height: 10px; margin-top: 16px; border-radius: 5px; overflow: hidden; }
@@ -114,7 +111,6 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-badge { width: 54px; height: 60px; flex: none; }
 .rn-plan.on { box-shadow: 0 0 0 2px var(--accent); }
 .rn-hero-pick { margin: 16px var(--side) 18px; border-radius: 26px; background: linear-gradient(160deg, #262f63, #141a3a); color: #fff; padding: 22px 20px; position: relative; overflow: hidden; isolation: isolate; min-height: 150px; }
-.rn-hero-pick .road { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .rn-hero-pick h3 { margin: 0; font: 800 26px/31px var(--ui-display); letter-spacing: -.02em; max-width: 78%; }
 .rn-hero-pick p { margin: 8px 0 0; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .78); max-width: 72%; }
 .rn-free { margin: 14px var(--side) 0; display: flex; gap: 10px; }
@@ -133,7 +129,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-figs3 div + div { box-shadow: inset .5px 0 0 rgba(255, 255, 255, .1); }
 .rn-figs3 b { display: block; font: 800 24px/28px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .rn-figs3 small { display: block; font: 500 12px/16px var(--ui-font); color: rgba(255, 255, 255, .6); margin-top: 2px; }
-.rn-route { display: block; width: 100%; height: 150px; border-radius: 18px; background: #11163a; margin-top: 6px; }
+.rn-route { display: block; width: 100%; height: 150px; border-radius: 18px; background: #190f33; margin-top: 6px; }
 .rn-route.small { height: 40px; width: 40px; border-radius: 12px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rn-live { animation: none; } }
 .rn-gtop button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
@@ -263,6 +259,35 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-cols button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
 .rn-shoechips { display: flex; gap: 8px; flex-wrap: wrap; }
 .rn-segtop { margin: 0 0 12px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the run in big words and in blocks you can read at a glance, one button, the weeks as squares ---------- */
+.on-plan .rn-top h1 { font: 600 17px/24px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
+.rn-top p:empty { display: none; } .rn-rb { width: 44px; height: 44px; box-shadow: none; }
+.rn-next { margin: 4px var(--side) 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); overflow: visible; }
+.rn-next h3 { margin: 0; max-width: none; font: 800 min(42px, 10.6vw)/1.07 var(--ui-font); letter-spacing: -0.04em; text-wrap: balance; }
+.rn-next p { margin: 8px 0 0; max-width: none; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
+.rn-strip { align-items: flex-end; gap: 4px; height: 138px; margin-top: 20px; border-radius: 0; overflow: visible; }
+.rn-strip i { border-radius: 9px; min-width: 4px; transform-origin: 50% 100%; animation: rn-up 450ms cubic-bezier(.2, .9, .3, 1) backwards; }
+.rn-strip:has(i:nth-child(13)) { gap: 2px; } .rn-strip:has(i:nth-child(13)) i { border-radius: 5px; }
+@keyframes rn-up { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .rn-strip i { animation: none; } }
+.rn-legend { gap: 4px 18px; margin-top: 10px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.rn-legend span::before { width: 11px; height: 11px; border-radius: 4px; }
+.rn-go .ui-btn { height: 52px; background: var(--accent); color: var(--accent-ink); } .rn-go .ui-btn svg:not(.ui-i) { width: 20px; height: 20px; }
+.rn-go .ui-btn.ghost { background: var(--surface); color: var(--ink); }
+.rn-sh h2 { font: 650 20px/26px var(--ui-font); }
+.rn-wks { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 var(--side); }
+.rn-wks i { flex: 1 0 calc(11.11% - 7px); min-width: 28px; height: 46px; border-radius: 13px; background: var(--surface); display: grid; place-items: center; font: 650 16px/1 var(--ui-font); color: var(--ink2); }
+.rn-wks .y { background: color-mix(in srgb, var(--accent) 24%, var(--bg)); color: color-mix(in srgb, var(--accent) 66%, var(--ink)); } .rn-wks .n { background: var(--accent); color: var(--accent-ink); }
+.rn-last { display: flex; align-items: center; gap: 12px; width: calc(100% - 2 * var(--side)); margin: 0 var(--side); min-height: 68px; padding: 12px 16px; border-radius: 24px; background: var(--surface); text-align: left; }
+.rn-last > span { flex: 1; min-width: 0; } .rn-last b { display: block; font: 550 17px/22px var(--ui-font); } .rn-last small { display: block; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.rn-day, .rn-plan, .rn-rows, .rn-fig, .rn-card { box-shadow: none; } .rn-day.now { box-shadow: 0 0 0 2px var(--accent); }
+.rn-pw .dot { box-shadow: none; } .rn-pw.done .dot { background: color-mix(in srgb, var(--accent) 24%, var(--bg)); color: color-mix(in srgb, var(--accent) 66%, var(--ink)); } .rn-pw.now .dot { box-shadow: none; }
+.rn-flag { background: var(--surface); color: var(--ink); font-weight: 650; letter-spacing: 0; } .rn-flag.off { background: var(--surface); color: var(--ink2); }
+.rn-hero-pick { margin: 10px var(--side) 18px; padding: 0; min-height: 0; border-radius: 0; background: none; color: var(--ink); }
+.rn-hero-pick h3 { max-width: none; font: 800 min(38px, 10vw)/1.08 var(--ui-font); letter-spacing: -0.035em; text-wrap: balance; } .rn-hero-pick p { max-width: none; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
+.rn-kr .ic { color: #fff; }
+#go { --run: #b79dff; --walk: #8f86ad; --warm: #8f86ad; --fast: #ff8a72; } .rn-ctl button.main { color: #190f33; }
 </style>
 </head>
 <body>
@@ -274,18 +299,20 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
       <div class="rn-in">
         <div class="rn-top"><div><h1 class="ui-largetitle" id="h-title">Running</h1><p id="h-sub"></p></div><button class="rn-rb" type="button" id="h-set" aria-label="Settings"></button></div>
         <div id="pick" hidden>
-          <div class="rn-hero-pick"><span id="pick-road"></span><h3>Where do you want to run to?</h3><p>Pick a plan and it will talk you through every run, a step at a time.</p></div>
+          <div class="rn-hero-pick"><h3>Where do you want to run to?</h3><p>Pick a plan and it will talk you through every run, a step at a time.</p></div>
           <div class="rn-plans" id="plans"></div>
           <div class="rn-free"><button class="ui-btn gray" type="button" id="p-free">Just log my runs</button></div>
         </div>
         <div id="have" hidden>
           <div class="rn-next" id="next"></div>
+          <div class="rn-sec"><div class="rn-sh"><h2 id="wks-t"></h2><span id="wks-s"></span></div><div class="rn-wks" id="wks"></div></div>
           <div class="rn-sec"><div class="rn-sh"><h2 id="wk-t">This week</h2><span id="wk-s"></span></div><div class="rn-week" id="week"></div></div>
+          <div class="rn-sec" id="last-sec" hidden><div class="rn-sh"><h2>Last run</h2></div><button class="rn-last" type="button" id="last"></button></div>
           <div class="rn-sec" id="keep-sec" hidden><div class="rn-sh"><h2>Keep running</h2><span>Three kinds of run</span></div><div class="rn-keep" id="keep"></div></div>
-          <div class="rn-sec"><div class="rn-sh"><h2>Your plan</h2><span id="path-s"></span></div><div class="rn-path" id="path"></div></div>
+          <div class="rn-sec"><div class="rn-sh"><h2>Your plan</h2></div><div class="rn-path" id="path"></div></div>
         </div>
         <div id="nop" hidden>
-          <div class="rn-hero-pick"><span id="nop-road"></span><h3>Every run, kept</h3><p>Start a run and it times you, or add one you have done.</p></div>
+          <div class="rn-hero-pick"><h3>Every run, kept</h3><p>Start a run and it times you, or add one you have done.</p></div>
           <div class="rn-free"><button class="ui-btn" type="button" id="n-run">Start a run</button><button class="ui-btn gray" type="button" id="n-add">Add a run</button></div>
           <div class="rn-sec"><div class="rn-sh"><h2>Guided runs</h2><span>Any time</span></div><div class="rn-keep" id="keep2"></div></div>
           <div class="rn-sec"><div class="rn-sh"><h2>Want a plan?</h2></div><div class="rn-plans" id="plans2"></div></div>
@@ -453,7 +480,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     fast: { name: 'Run fast', say: 'Pick up the pace, run hard', c: 'var(--fast)' },
     cool: { name: 'Cool down', say: 'Cool down with a walk', c: 'var(--warm)' }
   };
-  var KIND_HEX = { warm: '#2fd0c4', walk: '#7aa2ff', run: '#ffc83d', easy: '#ffc83d', fast: '#ff5a4e', cool: '#2fd0c4' };
+  var KIND_HEX = { warm: '#8f86ad', walk: '#8f86ad', run: '#b79dff', easy: '#b79dff', fast: '#ff8a72', cool: '#8f86ad' }; // on the dark screen of a run
 
   /* ---------- the plans: every run is timed, so the voice coach can take you through it ---------- */
   function W(s) { return [['warm', 300]].concat(s, [['cool', 300]]); }
@@ -512,23 +539,14 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   }
   function c25k() { return C25K.map(function (w) { return Array.isArray(w[0][0]) && typeof w[1] === 'string' && !Array.isArray(w[1]) ? [w, w, w] : w; }); }
   var PLANS = {
-    c25k: { name: 'First 5K', short: '9 weeks · from nothing to 30 minutes', badge: '5K', col: '#f5b301', weeks: c25k, flags: { 1: 'FLYING START', 5: 'HALFWAY', 9: 'YOU DID IT' }, goal: 'Run 30 minutes without stopping' },
-    k5: { name: 'Faster 5K', short: '6 weeks · for when you can run 30 minutes', badge: '5K', col: '#26b4cf', weeks: plan5k, flags: { 3: 'HALFWAY', 6: 'NEW BEST' }, goal: 'Your fastest 5K' },
-    k10: { name: 'Get to 10K', short: '8 weeks · run 30 minutes now, 10K by the end', badge: '10K', col: '#2a54e0', weeks: plan10k, flags: { 4: 'HALFWAY', 8: '10K DONE' }, goal: 'Run 10 kilometres' },
-    half: { name: 'Half marathon', short: '12 weeks · for when 10K feels fine', badge: '21K', col: '#ef4b3c', weeks: planHalf, flags: { 4: 'FIRST MONTH', 8: 'TWO THIRDS', 12: 'HALF DONE' }, goal: 'Run 21.1 kilometres' }
+    c25k: { name: 'First 5K', short: '9 weeks · from nothing to 30 minutes', badge: '5K', col: '#f5b301', weeks: c25k, flags: { 1: 'Flying start', 5: 'Halfway', 9: 'You did it' }, goal: 'Run 30 minutes without stopping' },
+    k5: { name: 'Faster 5K', short: '6 weeks · for when you can run 30 minutes', badge: '5K', col: '#26b4cf', weeks: plan5k, flags: { 3: 'Halfway', 6: 'New best' }, goal: 'Your fastest 5K' },
+    k10: { name: 'Get to 10K', short: '8 weeks · run 30 minutes now, 10K by the end', badge: '10K', col: '#2a54e0', weeks: plan10k, flags: { 4: 'Halfway', 8: '10K done' }, goal: 'Run 10 kilometres' },
+    half: { name: 'Half marathon', short: '12 weeks · for when 10K feels fine', badge: '21K', col: '#ef4b3c', weeks: planHalf, flags: { 4: 'First month', 8: 'Two thirds', 12: 'Half done' }, goal: 'Run 21.1 kilometres' }
   };
   var ORDER = ['c25k', 'k5', 'k10', 'half'];
 
   /* ---------- the drawings, made for this app ---------- */
-  function road() { // a winding road into hills at dusk, for the night-blue bands
-    return '<svg class="road" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12162a"/><stop offset=".7" stop-color="#1d2650"/><stop offset="1" stop-color="#2a3a7a"/></linearGradient></defs>' +
-      '<rect width="360" height="200" fill="url(#rs)"/><circle class="ui-breathe" cx="300" cy="150" r="46" fill="#f5b301" opacity=".14"/><circle cx="300" cy="150" r="24" fill="#f5b301" opacity=".22"/>' +
-      '<path d="M0 170 C60 140 110 150 160 132 C210 114 250 128 300 112 C330 102 350 108 360 104 V200 H0Z" fill="#202c5e"/>' +
-      '<path d="M0 186 C80 160 140 172 210 150 C260 136 310 150 360 136 V200 H0Z" fill="#26346d"/>' +
-      '<path d="M250 200 C262 176 286 160 300 150" stroke="#f5b301" stroke-width="10" fill="none" stroke-linecap="round" opacity=".55"/>' +
-      '<path d="M250 200 C262 176 286 160 300 150" stroke="#12162a" stroke-width="1.6" stroke-dasharray="5 6" fill="none" opacity=".7"/>' +
-      /* kept to the right, clear of the words */ [[188, 10], [226, 17], [258, 8], [276, 32], [284, 60], [270, 82], [318, 22], [340, 52]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.2" fill="#fff" opacity=".5"/>'; }).join('') + '</svg>';
-  }
   function badge(p, on) { // a race medal: ribbon and a disc with the distance
     var c = p.col;
     return '<svg class="rn-badge" viewBox="0 0 54 60" aria-hidden="true">' + UI.obj3('medal', 54, 60, 1) + '</svg>';
@@ -582,8 +600,11 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     return null;
   }
   function doneIn(w) { var n = 0; for (var r = 0; r < 3; r++) if (S.plan && S.plan.done[w + '-' + r]) n++; return n; }
-  function strip(segs) { var T = total(segs); return '<div class="rn-strip">' + segs.map(function (s) { return '<i style="flex:' + s[1] / T + ';background:' + KIND[s[0]].c + '"></i>'; }).join('') + '</div>'; }
-  function legend(segs) { var seen = {}, o = ''; segs.forEach(function (s) { var k = s[0] === 'cool' ? 'warm' : s[0]; if (seen[k]) return; seen[k] = 1; o += '<span style="--c:' + KIND[k].c + '">' + (k === 'warm' ? 'Warm up and cool down' : KIND[k].name) + '</span>'; }); return '<div class="rn-legend">' + o + '</div>'; }
+  function strip(segs) { // each part as wide as it is long; running stands up, walking lies low
+    var T = total(segs), mx = Math.max.apply(null, segs.map(function (s) { return s[1]; }));
+    return '<div class="rn-strip">' + segs.map(function (s) { var up = s[0] === 'run' || s[0] === 'easy' || s[0] === 'fast'; return '<i style="flex:' + s[1] / T + ';height:' + (s[0] === 'fast' ? 100 : up ? Math.round(58 + 42 * s[1] / mx) : 32) + '%;background:' + KIND[s[0]].c + '"></i>'; }).join('') + '</div>';
+  }
+  function legend(segs) { var n = {}, o = ''; segs.forEach(function (s) { var k = s[0] === 'cool' || s[0] === 'warm' ? 'walk' : s[0]; n[k] = (n[k] || 0) + s[1]; }); ['run', 'easy', 'fast', 'walk'].forEach(function (k) { if (n[k]) o += '<span style="--c:' + KIND[k].c + '">' + { run: 'Run ', easy: 'Run ', fast: 'Fast ', walk: 'Walk ' }[k] + mins(n[k]) + '</span>'; }); return '<div class="rn-legend">' + o + '</div>'; }
   var KM = 1.609344;
   function dist(km) { return S.unit === 'mi' ? (km / KM).toFixed(2).replace(/\.?0+$/, '') + ' mi' : km.toFixed(2).replace(/\.?0+$/, '') + ' km'; }
   function pace(secs, km) { if (!km) return ''; var per = secs / (S.unit === 'mi' ? km / KM : km); return clock(per) + ' /' + (S.unit === 'mi' ? 'mi' : 'km'); }
@@ -592,34 +613,39 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function planCards(sel) {
     return ORDER.map(function (id) { var p = PLANS[id]; return '<button class="rn-plan" type="button" data-plan="' + id + '">' + badge(p) + '<span class="tx"><b>' + esc(p.name) + '</b><small>' + esc(p.short) + '</small></span>' + icon('forward', 'ui-chev') + '</button>'; }).join('');
   }
+  var PLAY = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>'; // Phosphor, MIT
   function renderHome() {
     var p = S.plan && PLANS[S.plan.id];
     $('#pick').hidden = !!p || S.noplan; $('#have').hidden = !p; $('#nop').hidden = !!p || !S.noplan;
     var wkRuns = S.runs.filter(function (r) { return r.t > Date.now() - 7 * DAY; }).length;
     $('#h-sub').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (S.runs.length ? ' · ' + wkRuns + (wkRuns === 1 ? ' run' : ' runs') + ' this week' : '');
     if (!p) {
-      if (S.noplan) { $('#nop-road').innerHTML = road(); $('#plans2').innerHTML = planCards(); keepRuns('#keep2'); }
-      else { $('#pick-road').innerHTML = road(); $('#plans').innerHTML = planCards(); }
+      $('#h-title').textContent = 'Running'; $('#home').classList.remove('on-plan');
+      if (S.noplan) { $('#plans2').innerHTML = planCards(); keepRuns('#keep2'); }
+      else { $('#plans').innerHTML = planCards(); }
       $$('[data-plan]').forEach(function (b) { b.onclick = function () { openPlan(b.getAttribute('data-plan')); }; });
       return;
     }
-    $('#h-title').textContent = p.name;
     var n = nextRun(), ws = weeksOf(S.plan.id);
+    $('#h-title').textContent = n ? 'Week ' + (n.w + 1) + ', run ' + (n.r + 1) : p.name; $('#h-sub').textContent = ''; $('#home').classList.add('on-plan');
     if (!n) {
-      $('#next').innerHTML = road() + '<div class="wk">' + esc(p.name) + '<i></i>Finished</div><h3>You did it. Every run of the plan.</h3><p>' + esc(p.goal) + ': done. Pick what comes next, or keep logging your runs.</p><div class="rn-go"><button class="ui-btn" type="button" id="nx-new">Pick a new plan</button></div>';
+      $('#next').innerHTML = '<h3>You did it. Every run of the plan.</h3><p>' + esc(p.goal) + ': done. Pick what comes next, or keep logging your runs.</p><div class="rn-go"><button class="ui-btn" type="button" id="nx-new">Pick a new plan</button></div>';
       $('#nx-new').onclick = function () { UI.push('set'); renderSet(); };
       $('#wk-t').textContent = 'Last week'; renderWeek(ws.length - 1);
     } else {
-      $('#next').innerHTML = road() + '<div class="wk">Week ' + (n.w + 1) + '<i></i>Run ' + (n.r + 1) + '</div><h3>' + esc(n.what) + '</h3><p>' + mins(total(n.segs)) + ' in all, with a 5 minute warm up walk.</p>' + strip(n.segs) + legend(n.segs) +
-        '<div class="rn-go"><button class="ui-btn" type="button" id="nx-go">' + icon('play') + 'Start run</button><button class="ui-btn ghost" type="button" id="nx-see" aria-label="See the run">' + icon('list') + '</button></div>';
+      $('#next').innerHTML = '<h3>' + esc(n.what) + '</h3><p>' + mins(total(n.segs)) + ' in all, with a 5 minute warm up walk.</p>' + strip(n.segs) + legend(n.segs) +
+        '<div class="rn-go"><button class="ui-btn" type="button" id="nx-go">' + PLAY + 'Start run</button><button class="ui-btn ghost" type="button" id="nx-see" aria-label="See the run">' + icon('list') + '</button></div>';
       $('#nx-go').onclick = function () { startGuided(n); };
       $('#nx-see').onclick = function () { openPre(n); };
       $('#wk-t').textContent = 'Week ' + (n.w + 1); renderWeek(n.w);
     }
     $('#keep-sec').hidden = !!n; if (!n) keepRuns('#keep');
     var doneWeeks = 0; for (var w = 0; w < ws.length; w++) if (doneIn(w) === 3) doneWeeks++;
-    $('#path-s').textContent = (doneWeeks ? doneWeeks + ' of ' : '') + ws.length + ' weeks';
     var cur = n ? n.w : ws.length;
+    $('#wks-t').textContent = p.name; $('#wks-s').textContent = (doneWeeks ? doneWeeks + ' of ' : '') + ws.length + ' weeks' + (doneWeeks ? ' done' : '');
+    $('#wks').innerHTML = ws.map(function (x, i) { return '<i class="' + (doneIn(i) === 3 ? 'y' : i === cur ? 'n' : '') + '">' + (i + 1) + '</i>'; }).join('');
+    var lr = S.runs.slice().sort(function (a, b) { return b.t - a.t; })[0]; $('#last-sec').hidden = !lr;
+    if (lr) { $('#last').innerHTML = '<span><b>' + (lr.km ? dist(lr.km) + ' in ' : '') + clock(lr.s) + '</b><small>' + dayName(lr.t) + (lr.km ? ', ' + pace(lr.s, lr.km) : '') + '</small></span>' + icon('forward', 'ui-chev'); $('#last').onclick = function () { openSave({ edit: lr }); }; }
     var h = '';
     for (var k = 0; k < ws.length; k++) {
       var dn = doneIn(k), cls = dn === 3 ? 'done' : k === cur ? 'now' : '';
@@ -738,8 +764,8 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + ((q[1] * k - x0) * sc + ox).toFixed(1) + ' ' + ((y1 - q[0]) * sc + oy).toFixed(1); }).join(' ');
     var e = pts[pts.length - 1], s0 = pts[0];
     var grid = small ? '' : '<path d="M0 50H300M0 100H300M75 0V150M150 0V150M225 0V150" stroke="#fff" stroke-opacity=".05"/>';
-    return '<svg class="rn-route' + (small ? ' small' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + grid + '<path d="' + d + '" fill="none" stroke="#ffc83d" stroke-width="' + (small ? 22 : 5) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
-      (small ? '' : '<circle cx="' + ((s0[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - s0[0]) * sc + oy).toFixed(1) + '" r="6" fill="#34d27b" stroke="#11163a" stroke-width="2"/><circle cx="' + ((e[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - e[0]) * sc + oy).toFixed(1) + '" r="6" fill="#fff" stroke="#11163a" stroke-width="2"/>') + '</svg>';
+    return '<svg class="rn-route' + (small ? ' small' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + grid + '<path d="' + d + '" fill="none" stroke="#b79dff" stroke-width="' + (small ? 22 : 5) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+      (small ? '' : '<circle cx="' + ((s0[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - s0[0]) * sc + oy).toFixed(1) + '" r="6" fill="#34d27b" stroke="#190f33" stroke-width="2"/><circle cx="' + ((e[1] * k - x0) * sc + ox).toFixed(1) + '" cy="' + ((y1 - e[0]) * sc + oy).toFixed(1) + '" r="6" fill="#fff" stroke="#190f33" stroke-width="2"/>') + '</svg>';
   }
 
   function elapsed() { return ((G.pauseAt || Date.now()) - G.start - G.paused) / 1000; }
@@ -751,7 +777,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     if (G.free) { // a stopwatch: the ring fills once a minute, the dot sweeps with the seconds, a mark for every minute done
       var sec = t % 60, f = sec / 60 * Math.PI * 2, R = 118, mins0 = Math.floor(t / 60);
       h += ticks(C, 142, 60) + '<circle cx="150" cy="150" r="' + R + '" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="18"/>';
-      if (f > .01) h += '<path d="' + arc(C, C, R, 0, f) + '" stroke="#ffc83d" stroke-width="18" fill="none" stroke-linecap="round"/>';
+      if (f > .01) h += '<path d="' + arc(C, C, R, 0, f) + '" stroke="#b79dff" stroke-width="18" fill="none" stroke-linecap="round"/>';
       for (var m = 0; m < Math.min(mins0, 30); m++) { var am = (m + 1) / 30 * Math.PI * 2; h += '<circle cx="' + (C + 98 * Math.sin(am)).toFixed(1) + '" cy="' + (C - 98 * Math.cos(am)).toFixed(1) + '" r="2.6" fill="#ffc83d" opacity=".7"/>'; }
       var mx = C + R * Math.sin(f), my = C - R * Math.cos(f);
       h += '<circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="14" fill="#fff"/><circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="5" fill="#0e1226"/>';
@@ -918,9 +944,9 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   function keepList() {
     var st = Math.min(60, 40 + 5 * S.runs.filter(function (r) { return r.kind === 'stamina'; }).length);
     return [
-      { beyond: 'steady', title: 'Steady run', what: 'An easy 30 minutes, to keep your 5K', c: '#ffc83d', ic: 'walk', segs: W([['easy', 1800]]) },
-      { beyond: 'speed', title: 'Speed', what: 'Six fast minutes, with easy running between', c: '#ff8a7a', ic: 'bolt', segs: W(rep(6, [['fast', 60], ['easy', 90]]).concat([['easy', 300]])) },
-      { beyond: 'stamina', title: 'Stamina', what: st < 60 ? 'Easy and long, 5 minutes more each time' : 'Easy and long, a full hour', c: '#7aa2ff', ic: 'clock', segs: W([['easy', st * 60]]) }
+      { beyond: 'steady', title: 'Steady run', what: 'An easy 30 minutes, to keep your 5K', c: '#5a2be0', ic: 'walk', segs: W([['easy', 1800]]) },
+      { beyond: 'speed', title: 'Speed', what: 'Six fast minutes, with easy running between', c: '#c23a22', ic: 'bolt', segs: W(rep(6, [['fast', 60], ['easy', 90]]).concat([['easy', 300]])) },
+      { beyond: 'stamina', title: 'Stamina', what: st < 60 ? 'Easy and long, 5 minutes more each time' : 'Easy and long, a full hour', c: '#3a57c4', ic: 'clock', segs: W([['easy', st * 60]]) }
     ];
   }
   function keepRuns(sel) {

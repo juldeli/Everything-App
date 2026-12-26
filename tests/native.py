@@ -10,7 +10,7 @@ What it cannot show, because nothing here is an iPhone: what a phone does with w
 the clock, the grey bar, the screen staying on), and how much room it says it keeps at its edges.
 
 Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
-import functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time
+import datetime, functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
 import looks
 
@@ -62,7 +62,7 @@ PHONE = r"""(() => {
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
     PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
-      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake placeStart placeStop'), P('EverythingAllows', 'camera cover')],
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
       calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);
@@ -1173,6 +1173,35 @@ def t_cover(b, e, s):
     ok(told() == [True, False], f'a journal with no PIN and an app the AI wrote made it {told()}')
     swift = (ROOT / 'ios/App/App/SceneDelegate.swift').read_text()
     ok('sceneWillResignActive' in swift and 'Cover.put(over: window)' in swift and 'Cover.takeOff()' in swift, 'the shell no longer puts the cover on, or takes it off')
+    return w
+
+
+def t_stars(b, e, s):
+    """The star review: only a goal met in an app used on three days leads to it. The win takes the screen, stands still for two seconds, and then
+    Apple's own box is asked for, once for a version. Nothing of ours speaks of stars or reviews (Apple's 5.6.1)."""
+    if s != SIZES[0]:
+        return None
+    page = app('<h1 id="n" style="display:inline-block;margin:120px 60px 40px">8,000</h1><button id="go">Walk</button>', "document.getElementById('go').onclick=()=>{const r=document.getElementById('n').getBoundingClientRect();parent.postMessage({__host:1,op:'moment',id:'m1',v:'reached',r:[r.left,r.top,r.width,r.height],c:'#1c7ed6',t:'8,000'},'*')}", 'Steps')
+    old = [(datetime.date.today() - datetime.timedelta(days=d)).strftime('%a %b %d %Y') for d in (5, 2)]
+    w = Phone(b, e, s).plant([('new1', 'Water', page), ('old1', 'Steps', page), ('old2', 'Habits', page)], [['stars', {'days': {'old1': old, 'old2': old, 'new1': []}}]], settings={'age': 'adult'})
+    asked = lambda: [c[2] for c in w.calls('EverythingShell.stars')]
+    w.enter('new1').locator('#go').click()
+    w.page.locator('.mo-ring').wait_for(timeout=4000)
+    ok(not w.page.locator('.wn').count(), 'the first day in an app already gets the whole screen, and Apple is asked')
+    w.go('')
+    w.enter('old1').locator('#go').click()
+    w.page.locator('.wn').wait_for(timeout=4000)
+    t0 = w.page.evaluate('performance.now()')
+    said = w.page.locator('.wn').inner_text()
+    ok('8,000' in said and 'Goal met' in said and 'Steps' in said, f'the win says {said!r}')
+    ok(not re.search('star|review|rat(e|ing)|enjoy', said, re.I) and not w.page.locator('.wn button').count(), f'the win speaks of the review: {said!r}')
+    w.page.wait_for_function("__calls.some((c) => c[0] === 'EverythingShell.stars')", timeout=9000)
+    ok(asked()[0] - t0 > 2000 and w.page.locator('.wn').count(), f'Apple was asked {round(asked()[0] - t0)} ms after the win, or when it had gone')
+    w.page.locator('.wn').wait_for(state='detached', timeout=5000)
+    w.go('')
+    w.enter('old2').locator('#go').click()
+    w.page.locator('.mo-ring').wait_for(timeout=4000)
+    ok(len(asked()) == 1, f'Apple was asked {len(asked())} times by one version')
     return w
 
 

@@ -2,13 +2,14 @@
 <!-- NAME: Split
 IDEA: Share costs with flatmates, friends, a partner or on a trip: who paid for what, split equally or any way you like, costs abroad in their own currency, who owes who in every group and with every friend, and settling up in as few payments as possible.
 SHORT: Who owes who, sorted
-PALETTE: #f2f6f4, #12a37f, #ffffff, #14211d, #f08c2e
+PALETTE: #ffffff, #0c7a5f, #f3f6f5, #0f1c19, #f08c2e
 MODEL: Splitwise, tricount, Splid, Settle Up, Splitser, Kittysplit -->
-<html lang="en" data-seed="#12a37f" data-mood="light" data-corners="soft" data-density="regular" data-setlook="band" data-kit="1" data-demo="1" data-off="friends tot shares fx photo repeat">
+<html lang="en" data-seed="#0c7a5f" data-mood="light" data-corners="soft" data-density="regular" data-setlook="band" data-kit="1"
+  data-pin="bg:#ffffff;surface:#f3f6f5;surface2:#f3f6f5;ink:#0f1c19;ink2:#5d6b67;ink3:#8a9492;line:#e0e1e1;fill:#eeefef;fill2:#e2e4e3;accent:#0c7a5f;accent-soft:#d5e6e2;accent-ink:#ffffff" data-demo="1" data-off="friends tot shares fx photo repeat">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f6f4">
+<meta name="theme-color" content="#ffffff">
 <title>Split</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +75,10 @@ MODEL: Splitwise, tricount, Splid, Settle Up, Splitser, Kittysplit -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +87,7 @@ MODEL: Splitwise, tricount, Splid, Settle Up, Splitser, Kittysplit -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2678,18 +2687,40 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 /* a little celebration */
 .bl-conf { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
 .bl-conf i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): what you are owed, a line for each friend, and the groups as a plain list ---------- */
+:root { --shadow: none; --lift: none; }
+.bl-top { align-items: center; padding-top: calc(var(--safe-top) + 10px); } .bl-top h1 { flex: 1; font: 700 30px/36px var(--ui-font); letter-spacing: -0.025em; } .bl-top:not(.mid) .ui-roundbtn:not(.add) { order: 2; } .bl-top:not(.mid) .add { order: 3; }
+.bl-top .ui-roundbtn { background: var(--surface); color: var(--ink); box-shadow: none; } .bl-top .add { background: var(--ink); color: var(--bg); }
+.bl-hero { margin: -40px 64px 0; padding: 0; background: none; color: var(--ink); text-align: center; border-radius: 0; overflow: visible; box-shadow: none; } .bl-hero.owe { background: none; }
+.bl-hero h1 { margin: 0; font: 500 17px/22px var(--ui-font); color: var(--ink2); } .bl-hero b { margin: 0 -56px; font: 750 clamp(38px, 14vw, 56px)/62px var(--ui-font); letter-spacing: -0.04em; color: var(--owed); } .bl-hero.owe b { color: var(--owe); }
+.bl-hero p { margin: 0 -44px; font: 400 15px/20px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.bl-ps { margin: 14px var(--side) 0; } .bl-p { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); align-items: center; width: 100%; height: 58px; color: var(--ink); } .bl-p:active { opacity: .6; }
+.bl-p .bl-av { width: 42px; height: 42px; margin: auto; } .bl-p > span:not(.bl-av) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 17px/22px var(--ui-font); }
+.bl-p.in > span:first-child { text-align: right; padding-right: 12px; } .bl-p.out > span:last-child { text-align: left; padding-left: 12px; }
+.bl-p i { box-sizing: border-box; min-width: min-content; max-width: calc(100% - 6px); height: 34px; padding: 0 12px; border-radius: 17px; display: flex; align-items: center; font: 650 16px/1 var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; } .bl-p.in i { margin-left: 6px; background: #d3efe5; color: #0a5c48; } .bl-p.out i { justify-self: end; justify-content: flex-end; margin-right: 6px; background: #fbe0d8; color: #9c3418; }
+.bl-do { display: flex; gap: 10px; margin: 14px var(--side) 0; } .bl-do .ui-btn { height: 52px; border-radius: 26px; font: 600 17px/1 var(--ui-font); padding: 0 22px; } .bl-do .ui-btn:first-child { flex: 1; background: var(--ink); color: var(--bg); }
+.bl-sh.top { margin-top: 26px; } .bl-sh h2 { font: 650 20px/26px var(--ui-font); } .bl-sec.first { margin-top: 12px; } .bl-fil { margin-top: 10px; }
+.th { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bl-pic { width: 42px; height: 42px; background: none; border-radius: 12px; } .bl-pic::before { display: none; } .bl-pic .th { position: static; object-fit: contain; }
+.bl-cat { background: none; color: var(--cc); } .bl-cat .th { position: static; width: 36px; height: 36px; object-fit: contain; border-radius: 0; } .bl-dhead .bl-cat .th { width: 64px; height: 64px; } .bl-cat .rp { background: var(--surface); }
+.bl-list { display: block; margin: 0 var(--side); padding: 0; border-radius: 22px; background: var(--surface); overflow: hidden; }
+.bl-grp { position: relative; align-items: center; gap: 14px; min-height: 72px; padding: 10px 16px; border-radius: 0; background: none; box-shadow: none; } .bl-grp + .bl-grp::before { content: ''; position: absolute; left: 72px; right: 0; top: 0; height: 1px; background: var(--line); } .bl-grp:active { transform: none; background: var(--fill); }
+.bl-grp .m > b { font: 600 17px/22px var(--ui-font); } .bl-grp .m > small { font: 400 15px/20px var(--ui-font); } .bl-amt b { font: 600 17px/22px var(--ui-font); } .bl-amt small { font: 400 13px/17px var(--ui-font); }
+.bl-gband { height: calc(var(--safe-top) + 62px); background: none; } .bl-gband.ph { height: calc(var(--safe-top) + 150px); } .bl-gband:not(.ph) .bl-glass { background: var(--surface); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bl-gband:not(.ph) + .bl-ghead { margin-top: 0; } .bl-ghead .bl-pic, .bl-ghead .bl-av.lg { box-shadow: none; } .bl-gband.ph + .bl-ghead .bl-pic { box-shadow: 0 0 0 4px var(--bg); } .bl-ghead h1 { font: 700 28px/34px var(--ui-font); }
+.bl-first, .bl-start { box-shadow: none; }
 </style>
 </head>
 <body>
 <div class="ui-app">
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="bl-in">
-      <div class="bl-top"><div><h1 class="ui-largetitle">Groups</h1></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div>
+      <div class="bl-top mid"><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button><button class="ui-roundbtn add" type="button" data-add aria-label="Add a cost"></button></div>
       <div id="h-body"></div>
     </div></div>
-    <button class="ui-tabadd fill" type="button" data-add aria-label="Add a cost"></button>
-    <nav class="ui-tabbar float with-add">
-      <button class="ui-tab on" type="button" data-tab="home"><span data-ti="people"></span>Groups</button>
+    <nav class="ui-tabbar">
+      <button class="ui-tab on" type="button" data-tab="home"><span data-ti="people"></span>Balances</button>
       <button class="ui-tab" type="button" data-tab="fr"><span data-ti="profile"></span>Friends</button>
       <button class="ui-tab" type="button" data-tab="act"><span data-ti="history"></span>Activity</button>
     </nav>
@@ -2697,12 +2728,11 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 
   <section class="ui-screen has-tabbar" id="fr" hidden>
     <div class="ui-scroll"><div class="bl-in">
-      <div class="bl-top"><div><h1 class="ui-largetitle">Friends</h1></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div>
+      <div class="bl-top mid"><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button><button class="ui-roundbtn add" type="button" data-add aria-label="Add a cost"></button></div>
       <div id="f-body"></div>
     </div></div>
-    <button class="ui-tabadd fill" type="button" data-add aria-label="Add a cost"></button>
-    <nav class="ui-tabbar float with-add">
-      <button class="ui-tab" type="button" data-tab="home"><span data-ti="people"></span>Groups</button>
+    <nav class="ui-tabbar">
+      <button class="ui-tab" type="button" data-tab="home"><span data-ti="people"></span>Balances</button>
       <button class="ui-tab on" type="button" data-tab="fr"><span data-ti="profile"></span>Friends</button>
       <button class="ui-tab" type="button" data-tab="act"><span data-ti="history"></span>Activity</button>
     </nav>
@@ -2710,12 +2740,11 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 
   <section class="ui-screen has-tabbar" id="act" hidden>
     <div class="ui-scroll"><div class="bl-in">
-      <div class="bl-top"><div><h1 class="ui-largetitle">Activity</h1></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div>
+      <div class="bl-top"><h1>Activity</h1><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button><button class="ui-roundbtn add" type="button" data-add aria-label="Add a cost"></button></div>
       <div id="a-body"></div>
     </div></div>
-    <button class="ui-tabadd fill" type="button" data-add aria-label="Add a cost"></button>
-    <nav class="ui-tabbar float with-add">
-      <button class="ui-tab" type="button" data-tab="home"><span data-ti="people"></span>Groups</button>
+    <nav class="ui-tabbar">
+      <button class="ui-tab" type="button" data-tab="home"><span data-ti="people"></span>Balances</button>
       <button class="ui-tab" type="button" data-tab="fr"><span data-ti="profile"></span>Friends</button>
       <button class="ui-tab on" type="button" data-tab="act"><span data-ti="history"></span>Activity</button>
     </nav>
@@ -2913,43 +2942,39 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var readAmt = function (s) { var v = parseFloat(String(s || '').replace(/[^0-9.,-]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; };
 
   /* ---------- what a cost was for, guessed from its words ---------- */
+  var pict = function (n) { return '<img class="th" alt="" src="' + UI.asset(n) + '">'; };
   var CATS = [
-    { id: 'food', t: 'Food', ic: icon('fork'), c: '#e8590c', k: /pizza|dinner|lunch|breakfast|brunch|take ?away|curry|burger|sushi|restaurant|meal|snack|bbq|barbecue|tapas|kebab|chips|food|bakery|pastr|picnic|caf[eé]|chippy|noodle/ },
-    { id: 'drinks', t: 'Drinks', ic: icon('glass'), c: '#c2255c', k: /drink|pub|beer|wine|cocktail|\bbar\b|pints?\b|\bround\b|prosecco|\bgin\b|vodka|coffee|\btea\b|bubble tea|shots/ },
-    { id: 'shop', t: 'Shopping', ic: icon('cart'), c: '#2f9e44', k: /shop|grocer|supermarket|cleaning|toilet|washing|supplies|essentials|bin bags|kitchen roll|milk|bread/ },
-    { id: 'home', t: 'Rent', ic: icon('home'), c: '#3b6fd8', k: /rent|deposit|mortgage|landlord|furniture|sofa|repairs?/ },
-    { id: 'bills', t: 'Bills', ic: icon('receipt'), c: '#0c8599', k: /electric|\bgas\b|water|broadband|wi-?fi|internet|council|phone|tv licen|netflix|spotify|disney|subscription|insurance|\bbills?\b|energy/ },
-    { id: 'travel', t: 'Travel', ic: icon('car'), c: '#7048e8', k: /train|taxi|uber|\bcab\b|\bbus\b|flight|plane|petrol|fuel|diesel|parking|car hire|tram|tube|metro|coach|ferry|toll|transport|airport|railcard/ },
-    { id: 'stay', t: 'Stay', ic: icon('bed'), c: '#d6336c', k: /hotel|airbnb|apartment|hostel|\broom\b|cabin|villa|camping|campsite|lodge|\bstay\b|cottage/ },
-    { id: 'fun', t: 'Fun', ic: icon('star'), c: '#e0a10b', k: /cinema|film|gig|concert|festival|\bgame|bowling|golf|pitch|match|museum|tour|activity|escape room|karaoke|ticket|\bshow\b|theatre|ski|lift pass|surf|boat|trip/ },
-    { id: 'gift', t: 'Gifts', ic: icon('gift'), c: '#be4bdb', k: /gift|present|birthday|card\b|flowers|leaving do/ },
-    { id: 'other', t: 'Other', ic: icon('wallet'), c: '#5c6b73', k: /$^/ }
+    { id: 'food', t: 'Food', ic: pict('pizza'), c: '#e8590c', k: /pizza|dinner|lunch|breakfast|brunch|take ?away|curry|burger|sushi|restaurant|meal|snack|bbq|barbecue|tapas|kebab|chips|food|bakery|pastr|picnic|caf[eé]|chippy|noodle/ },
+    { id: 'drinks', t: 'Drinks', ic: pict('cocktail'), c: '#c2255c', k: /drink|pub|beer|wine|cocktail|\bbar\b|pints?\b|\bround\b|prosecco|\bgin\b|vodka|coffee|\btea\b|bubble tea|shots/ },
+    { id: 'shop', t: 'Shopping', ic: pict('trolley'), c: '#2f9e44', k: /shop|grocer|supermarket|cleaning|toilet|washing|supplies|essentials|bin bags|kitchen roll|milk|bread/ },
+    { id: 'home', t: 'Rent', ic: pict('key'), c: '#3b6fd8', k: /rent|deposit|mortgage|landlord|furniture|sofa|repairs?/ },
+    { id: 'bills', t: 'Bills', ic: pict('receipt'), c: '#0c8599', k: /electric|\bgas\b|water|broadband|wi-?fi|internet|council|phone|tv licen|netflix|spotify|disney|subscription|insurance|\bbills?\b|energy/ },
+    { id: 'travel', t: 'Travel', ic: pict('car'), c: '#7048e8', k: /train|taxi|uber|\bcab\b|\bbus\b|flight|plane|petrol|fuel|diesel|parking|car hire|tram|tube|metro|coach|ferry|toll|transport|airport|railcard/ },
+    { id: 'stay', t: 'Stay', ic: pict('bed'), c: '#d6336c', k: /hotel|airbnb|apartment|hostel|\broom\b|cabin|villa|camping|campsite|lodge|\bstay\b|cottage/ },
+    { id: 'fun', t: 'Fun', ic: pict('ticket'), c: '#e0a10b', k: /cinema|film|gig|concert|festival|\bgame|bowling|golf|pitch|match|museum|tour|activity|escape room|karaoke|ticket|\bshow\b|theatre|ski|lift pass|surf|boat|trip/ },
+    { id: 'gift', t: 'Gifts', ic: pict('gift'), c: '#be4bdb', k: /gift|present|birthday|card\b|flowers|leaving do/ },
+    { id: 'other', t: 'Other', ic: pict('pound'), c: '#5c6b73', k: /$^/ }
   ];
   var catOf = function (id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[CATS.length - 1]; };
   var guessCat = function (t) { t = String(t || '').toLowerCase(); for (var i = 0; i < CATS.length - 1; i++) if (CATS[i].k.test(t)) return CATS[i].id; return null; };
 
   /* ---------- groups: a picture and a colour each ---------- */
-  var GICONS = { home: icon('home'), luggage: icon('luggage'), glass: icon('glass'), cup: icon('cup'), car: icon('car'), people: icon('people'), heart: icon('heart'), gift: icon('gift'), music: icon('music'), game: icon('game'), trophy: icon('trophy'), tree: icon('tree'), snow: icon('snow'), sun: icon('sun'), cart: icon('cart'), briefcase: icon('briefcase') };
+  var GICONS = { home: pict('house'), luggage: pict('plane'), glass: pict('cocktail'), cup: pict('coffee'), car: pict('car'), people: pict('people'), heart: pict('heart'), gift: pict('gift'), music: pict('music'), game: pict('game'), trophy: pict('trophy'), tree: pict('tree'), snow: pict('snowflake'), sun: pict('sun'), cart: pict('trolley'), briefcase: pict('briefcase') };
   var GCOLS = ['#12a37f', '#3b6fd8', '#e8590c', '#c2255c', '#7048e8', '#0c8599', '#d99a06', '#3f4a45'];
   var STARTS = [['Our flat', 'home', 1], ['A trip away', 'luggage', 2], ['A night out', 'glass', 3], ['Me and my partner', 'heart', 3], ['A sports team', 'trophy', 4], ['A present for someone', 'gift', 5]];
   // everyone keeps the same colour in every group
-  var PCOLS = ['#12a37f', '#3b6fd8', '#e8590c', '#c2255c', '#7048e8', '#0c8599', '#d99a06', '#5c940d', '#ae3ec9', '#1c7ed6'];
+  var PCOLS = ['#0f7f63', '#3a6ea5', '#b0562a', '#b23a5a', '#6b4cc0', '#0c7085', '#8f6509', '#4d7a10', '#93399f', '#1a66b0'];
   var pcol = function (name) { var s = String(name || '').trim().toLowerCase(), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return PCOLS[h % PCOLS.length]; };
 
   /* ---------- our own drawings ---------- */
   // a band of soft triangles, the same every time for a group
-  function pattern(seed) {
-    var h = 0, s = String(seed || 'x'); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 2147483647;
-    var rnd = function () { h = (h * 16807) % 2147483647; return h / 2147483647; }, out = '';
-    for (var n = 0; n < 16; n++) { var x = rnd() * 430 - 20, y = rnd() * 200 - 20, r = 26 + rnd() * 60, a = rnd() * Math.PI * 2, pts = []; for (var k = 0; k < 3; k++) { var b = a + k * 2.1 + rnd() * .5; pts.push((x + Math.cos(b) * r).toFixed(1) + ',' + (y + Math.sin(b) * r).toFixed(1)); } out += '<polygon points="' + pts.join(' ') + '" fill="#fff" fill-opacity="' + (.18 + rnd() * .5).toFixed(2) + '"/>'; }
-    return '<svg class="pat" viewBox="0 0 390 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + out + '</svg>';
+  function pattern() { return '';
   }
   // three friends around a shared bill, for the first open
   var ART_FIRST = '<svg viewBox="0 0 210 140" aria-hidden="true">' + UI.obj3('receipt', 210, 140, .85) + '</svg>';
   // everyone square: a tick with coins
   var ART_EVEN = '<svg viewBox="0 0 110 84" aria-hidden="true">' + UI.obj3('tick', 110, 84, .95) + '</svg>';
   // coins for the overall card
-  var ART_COINS = '<svg viewBox="0 0 96 96" aria-hidden="true">' + UI.obj3('coin', 96, 96, 1) + '</svg>';
 
   /* ---------- what is kept ---------- */
   var S;
@@ -3117,12 +3142,19 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 
   /* ---------- Groups ---------- */
   var FIL = 'all', SHOWARCH = false;
-  function hero(bal, owed, owe, code, btns) {
-    var cls = bal > .005 ? '' : bal < -.005 ? ' owe' : ' even';
-    return '<div class="bl-hero' + cls + '">' + pattern('overall') + '<div class="art">' + ART_COINS + '</div>' +
-      '<small>' + (bal > .005 ? 'Overall, you’re owed' : bal < -.005 ? 'Overall, you owe' : 'Overall') + '</small><b data-roll>' + (Math.abs(bal) > .005 ? money(bal, code) : 'All settled up') + '</b>' +
-      (owed > .005 || owe > .005 ? '<div class="two">' + (owed > .005 ? '<span>' + icon('down') + 'You’re owed ' + money(owed, code) + '</span>' : '') + (owe > .005 ? '<span>' + icon('down').replace('<svg', '<svg style="transform:rotate(180deg)"') + 'You owe ' + money(owe, code) + '</span>' : '') + '</div>' : '') +
-      (btns || '') + '</div>';
+  function hero(bal, owed, owe, code) {
+    var on = Math.abs(bal) > .005;
+    return '<div class="bl-hero' + (on && bal < 0 ? ' owe' : '') + '"><h1>' + (on ? bal > 0 ? 'You’re owed' : 'You owe' : 'Balances') + '</h1><b data-roll>' + (on ? money(bal, code) : 'All square') + '</b>' +
+      (owed > .005 && owe > .005 ? '<p>' + money(owed, code) + ' owed to you, ' + money(owe, code) + ' you owe</p>' : '') + '</div>';
+  }
+  // each friend on a line: what they owe you goes right, what you owe them goes left, as long as it is large
+  function between() {
+    var fs = friends().filter(function (f) { return Math.abs(f.bal) > .005; }).sort(function (a, b) { return b.bal - a.bal; }), top = fs.reduce(function (m, f) { return Math.max(m, Math.abs(f.bal)); }, 0);
+    if (!fs.length) return '';
+    return '<div class="bl-ps">' + fs.slice(0, 8).map(function (f) {
+      var bar = '<i style="width:' + Math.round(48 + 52 * Math.abs(f.bal) / top) + '%">' + money(f.bal, S.code) + '</i>', nm = '<span>' + esc(f.name) + '</span>';
+      return '<button type="button" class="bl-p ' + (f.bal > 0 ? 'in' : 'out') + '" data-fr="' + esc(f.k) + '" aria-label="' + esc(f.name) + (f.bal > 0 ? ' owes you ' : ', you owe ') + money(f.bal, S.code) + '">' + (f.bal > 0 ? nm : bar) + avName(f.name) + (f.bal > 0 ? bar : nm) + '</button>';
+    }).join('') + '</div>';
   }
   // a total across groups only adds up when they share a currency: the rest are listed apart
   function overall() {
@@ -3131,11 +3163,10 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     return { main: main, others: others.map(function (c) { return { c: c, v: by[c].bal }; }) };
   }
   function groupCard(g) {
-    var v = myBal(g), lines = myLines(g), me = meOf(g), n = g.items.length;
+    var v = myBal(g), n = g.items.length;
     var last = g.items.reduce(function (a, x) { return x.date > a ? x.date : a; }, '');
-    var sub = g.people.length + ' people' + (n ? ' · last cost ' + ago(last) : ' · nothing added yet');
-    var ls = lines.slice(0, 2).map(function (t) { return t.to === me ? '<span>' + esc(pname(g, t.from)) + ' owes you <b class="pos">' + money(t.amt, g.cur) + '</b></span>' : '<span>You owe ' + esc(pname(g, t.to)) + ' <b class="neg">' + money(t.amt, g.cur) + '</b></span>'; }).join('') + (lines.length > 2 ? '<span>and ' + (lines.length - 2) + ' more</span>' : '');
-    return '<button class="bl-grp" type="button" data-g="' + g.id + '" style="--c:' + GCOLS[g.col || 0] + '">' + gpic(g) + '<span class="m"><b>' + esc(g.name) + '</b><small>' + sub + '</small>' + (ls ? '<span class="bl-lines">' + ls + '</span>' : '') + '</span><span class="bl-amt">' + balText(v, g.cur) + '</span></button>';
+    var sub = g.people.length + ' people' + (n ? ', last cost ' + ago(last) : ', nothing added yet');
+    return '<button class="bl-grp" type="button" data-g="' + g.id + '">' + gpic(g) + '<span class="m"><b>' + esc(g.name) + '</b><small>' + sub + '</small></span><span class="bl-amt">' + balText(v, g.cur) + '</span></button>';
   }
   function balText(v, code) { return v > .005 ? '<small class="pos">you’re owed</small><b class="pos">' + money(v, code) + '</b>' : v < -.005 ? '<small class="neg">you owe</small><b class="neg">' + money(v, code) + '</b>' : '<small class="zero">settled up</small>'; }
   function renderHome() {
@@ -3153,20 +3184,22 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     }
     var o = overall(), owing = [];
     live().forEach(function (g) { myLines(g).forEach(function (t) { owing.push(t); }); });
-    var h = hero(o.main.bal, o.main.owed, o.main.owe, S.code, owing.length ? '<div class="btns"><button type="button" id="h-up">' + icon('swap') + 'Settle up</button><button type="button" class="ghost" id="h-nudge">' + icon('bell') + 'Remind</button></div>' : '');
+    var h = hero(o.main.bal, o.main.owed, o.main.owe, S.code) + between() + (owing.length ? '<div class="bl-do"><button class="ui-btn" type="button" id="h-up">Settle up</button><button class="ui-btn gray" type="button" id="h-nudge">Remind</button></div>' : '');
     if (o.others.length) h += '<p class="bl-note">Plus ' + o.others.map(function (x) { return (x.v > 0 ? 'you’re owed ' : 'you owe ') + money(x.v, x.c); }).join(' and ') + ' in other currencies.</p>';
     var open = gs.filter(function (g) { return !g.arch; }), arch = gs.filter(function (g) { return g.arch; });
     var FILS = [['all', 'All'], ['owed', 'Owe you'], ['owe', 'You owe'], ['even', 'Settled']];
     var pick = open.filter(function (g) { var v = myBal(g); return FIL === 'all' || (FIL === 'owed' ? v > .005 : FIL === 'owe' ? v < -.005 : Math.abs(v) <= .005); });
+    h += '<div class="bl-sh top"><h2>Groups</h2><span>' + open.length + '</span></div>';
     if (open.length > 2) h += '<div class="bl-fil" id="h-fil">' + FILS.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (FIL === f[0] ? ' class="on"' : '') + ' aria-pressed="' + (FIL === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="bl-sec" style="margin-top:14px">' + (pick.length ? '<div class="bl-list">' + pick.sort(function (a, b) { return Math.abs(myBal(b)) - Math.abs(myBal(a)); }).map(groupCard).join('') + '</div>' : '<p class="bl-note" style="padding-top:4px">No groups here.</p>') + '</div>';
+    h += '<div class="bl-sec first">' + (pick.length ? '<div class="bl-list">' + pick.sort(function (a, b) { return Math.abs(myBal(b)) - Math.abs(myBal(a)); }).map(groupCard).join('') + '</div>' : '<p class="bl-note" style="padding-top:4px">No groups here.</p>') + '</div>';
     if (arch.length) h += '<button class="bl-fold' + (SHOWARCH ? ' open' : '') + '" type="button" id="h-arch" aria-expanded="' + SHOWARCH + '">' + icon('check') + (arch.length === 1 ? '1 settled group' : arch.length + ' settled groups') + icon('forward') + '</button>' + (SHOWARCH ? '<div class="bl-list" style="margin-top:10px">' + arch.map(groupCard).join('') + '</div>' : '');
-    h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="h-new">' + icon('add') + ' Make a group</button></div><div style="height:48px"></div>';
+    h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="h-new">' + icon('add') + ' Make a group</button></div><div style="height:24px"></div>';
     $('#h-body').innerHTML = h;
     $$('#h-body [data-g]').forEach(function (b) { b.onclick = function () { openGroup(b.getAttribute('data-g')); }; });
     $$('#h-fil [data-f]').forEach(function (b) { b.onclick = function () { FIL = b.getAttribute('data-f'); renderHome(); }; });
     if ($('#h-arch')) $('#h-arch').onclick = function () { SHOWARCH = !SHOWARCH; renderHome(); };
     $('#h-new').onclick = function () { openGrp(null); };
+    $$('#h-body [data-fr]').forEach(function (b) { b.onclick = function () { openFriend(b.getAttribute('data-fr')); }; });
     if ($('#h-up')) $('#h-up').onclick = function () { openUp({ all: true }); };
     if ($('#h-nudge')) $('#h-nudge').onclick = function () { openUp({ all: true, nudge: true }); };
   }
@@ -3175,12 +3208,12 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   function renderFriends() {
     var fs = friends();
     if (!fs.length) { $('#f-body').innerHTML = '<div class="bl-first">' + ART_FIRST + '<b>Everyone you split with</b><p>Friends from your groups show here, with what you and each of them owe across every group.</p><button class="ui-btn block" type="button" id="f-first">' + icon('add') + ' Add a cost with a friend</button></div>'; $('#f-first').onclick = function () { openFriendNew(); }; return; }
-    var o = overall(), h = hero(o.main.bal, o.main.owed, o.main.owe, S.code, '');
+    var o = overall(), h = hero(o.main.bal, o.main.owed, o.main.owe, S.code);
     var owed = fs.filter(function (f) { return f.bal > .005; }), owe = fs.filter(function (f) { return f.bal < -.005; }), even = fs.filter(function (f) { return Math.abs(f.bal) <= .005; });
     var row = function (f) { var gn = f.groups.filter(function (x) { return !x.g.solo; }).map(function (x) { return x.g.name; }), two = f.groups.some(function (x) { return x.g.solo && x.g.items.length; }); return '<button class="bl-fr" type="button" data-f="' + esc(f.k) + '">' + avName(f.name) + '<span class="m"><b>' + esc(f.name) + '</b><small>' + (gn.length ? 'In ' + gn.slice(0, 2).map(esc).join(' and ') + (gn.length > 2 ? ' and ' + (gn.length - 2) + ' more' : '') + (two ? ', and just you two' : '') : 'Just you two') + '</small></span><span class="bl-amt">' + (f.bal > .005 ? '<small class="pos">owes you</small><b class="pos">' + money(f.bal, S.code) + '</b>' : f.bal < -.005 ? '<small class="neg">you owe</small><b class="neg">' + money(f.bal, S.code) + '</b>' : '<small class="zero">settled up</small>') + '</span></button>'; };
     var sec = function (t, l) { return l.length ? '<div class="bl-sec"><div class="bl-sh"><h2>' + t + '</h2><span>' + l.length + '</span></div><div class="bl-box">' + l.map(row).join('') + '</div></div>' : ''; };
     h += sec('Owe you', owed) + sec('You owe', owe) + sec('Settled up', even);
-    h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="f-new">' + icon('add') + ' Add a cost with a friend</button></div><div style="height:48px"></div>';
+    h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="f-new">' + icon('add') + ' Add a cost with a friend</button></div><div style="height:24px"></div>';
     $('#f-body').innerHTML = h;
     $$('#f-body [data-f]').forEach(function (b) { b.onclick = function () { openFriend(b.getAttribute('data-f')); }; });
     $('#f-new').onclick = function () { openFriendNew(); };
@@ -3197,7 +3230,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   function expRow(r, opts) {
     var g = r.g, me = meOf(g), o = opts || {};
     var place = o.place ? (g.solo ? 'With ' + esc(g.people.filter(function (p) { return !p.me; }).map(function (p) { return p.name; })[0] || '') : esc(g.name)) + ' · ' : '';
-    var d = parse(r.k), day = o.day ? '<span class="day">' + d.toLocaleDateString('en-GB', { month: 'short' }) + '<b>' + d.getDate() + '</b></span>' : '';
+    var d = parse(r.k), day = o.day ? '<time class="day">' + d.toLocaleDateString('en-GB', { month: 'short' }) + '<b>' + d.getDate() + '</b></time>' : '';
     if (r.p) {
       var p = r.p, mine = p.from === me ? 'you paid' : p.to === me ? 'you got' : '';
       return '<button class="bl-exp" type="button" data-py="' + g.id + '|' + p.id + '">' + day + '<span class="bl-cat" style="--cc:var(--owed)">' + icon('swap') + '</span><span class="m"><b>' + esc(who(g, p.from, true)) + ' paid ' + esc(who(g, p.to)) + '</b><small>' + place + 'A payment' + (p.how === 'cash' ? ' in cash' : p.how === 'bank' ? ' by bank transfer' : '') + '</small></span><span class="bl-amt">' + (mine ? '<small class="' + (p.from === me ? 'neg' : 'pos') + '">' + mine + '</small>' : '') + '<b>' + money(p.amt, g.cur) + '</b></span></button>';
@@ -3234,7 +3267,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (lastD) h += '</div>';
     if (!list.length) h += '<p class="bl-note" style="padding-top:16px">Nothing matches.</p>';
     if (list.length > 120) h += '<p class="bl-note">Showing the latest 120. Search to find older ones.</p>';
-    $('#a-list').innerHTML = h + '<div style="height:48px"></div>';
+    $('#a-list').innerHTML = h + '<div style="height:24px"></div>';
     wireRows('#a-list');
   }
 

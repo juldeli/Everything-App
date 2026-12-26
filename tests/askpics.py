@@ -189,7 +189,7 @@ def customise_pictures(b, to):
                 p.page.wait_for_timeout(700); shot('5typed')
                 tap(p, p.page.locator('.cu-go'), 1500); shot('6making')
                 f = F.feed(p, 'edit')
-                f.push(edit_of(PAGE if which == 'water' else made(), 'Tap a glass to start' if which == 'water' else 'Until Christmas Day', 'Tap a big glass' if which == 'water' else 'Sleeps until Santa')); f.end()
+                f.push(edit_of(PAGE if which == 'water' else made(), 'Nothing yet today' if which == 'water' else 'Until Christmas Day', 'No big glass yet' if which == 'water' else 'Sleeps until Santa')); f.end()
                 p.page.locator('.cu-line').wait_for(timeout=40000)
                 for i in range(6): p.page.wait_for_timeout(160); shot(f'7line{i}')
                 p.page.wait_for_timeout(4500); shot('8after')
@@ -444,7 +444,7 @@ def part_wait(b):
 
 def part_change(b):
     """a change they say: made on the same screen, the line, pulled back by a finger, Undo"""
-    EDITS = edit_of(PAGE, 'Tap a glass to start', 'Tap a big glass')
+    EDITS = edit_of(PAGE, 'Nothing yet today', 'No big glass yet')
     p = asking(b)
     if p.page.locator('.cu-head h2').inner_text() != 'Making the change' or p.page.locator('.cu textarea').input_value() != 'Say a big glass': fault('change', 'the screen does not say what is going on')
     if p.page.locator('.cu-sheet').bounding_box()['y'] < 300 or p.page.evaluate("() => [...document.querySelectorAll('.ap-hosted, .cu, #app')].some((x) => x.scrollTop)"): fault('change', 'the whole screen was pushed up')
@@ -453,7 +453,7 @@ def part_change(b):
     if 'shots' in OPT: p.page.screenshot(path=OPT['shots'] + '/change-hourglass.png')
     f = F.feed(p, 'edit'); f.push(EDITS); f.end()
     p.page.locator('.cu-line').wait_for(timeout=60000); p.page.wait_for_timeout(1100)
-    if 'Tap a big glass' not in p.read('app:w'): fault('change', 'it was not kept')
+    if 'No big glass yet' not in p.read('app:w'): fault('change', 'it was not kept')
     if p.page.evaluate('() => location.hash') != '#/t/w': fault('change', 'the address was not put back')
     box = p.page.locator('.cu-both').bounding_box(); x = p.page.locator('.cu-line').bounding_box()['x']
     p.page.evaluate("""([a, z, y]) => { const e = document.querySelector('.cu-both'); e.setPointerCapture = () => {}; const go = (t, x) => e.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' })); go('pointerdown', a); go('pointermove', (a + z) / 2); go('pointermove', z); }""", [x, 120, box['y'] + 60])
@@ -462,7 +462,7 @@ def part_change(b):
     if abs(at - 119) > 3: fault('change', f'the line is at {at}, the finger at 120')
     p.page.evaluate("() => document.querySelector('.cu-both').dispatchEvent(new PointerEvent('pointerup', { pointerId: 5, bubbles: true }))")
     tap(p, p.page.locator('.cu-head [aria-label="Undo the last change"]'), 3500)
-    if 'Tap a glass to start' not in p.read('app:w'): fault('change', 'Undo did not put it back')
+    if 'Nothing yet today' not in p.read('app:w'): fault('change', 'Undo did not put it back')
     if p.read('d:w').get('mine') != {'n': 7}: fault('change', 'what was saved is gone')
     if p.wrong: fault('change', str(p.wrong[:2]))
     p.ctx.close(); say('change: made on the same screen, crossed by the line, pulled back, undone')
@@ -521,9 +521,9 @@ def part_keys(b):
 
 
 def part_known(b):
-    """?ours=1: a wish that is only one of our own kinds goes from the box to the app with nothing sent to the AI; one that says more is asked about as ever"""
+    """A wish that is only one of our own kinds goes from the box to the app with nothing sent to the AI; one that says more is asked about as ever"""
     for words, name in (('a water tracker', 'Water'), ('subscriptions', 'Subscriptions')):
-        p = phone(b, query='?i=t-secret&ours=1')
+        p = phone(b, query='?i=t-secret')
         begin(p, words)
         looks = p.page.locator('.jn-look'); looks.nth(3).wait_for()
         if OPT.get('to'): p.page.wait_for_timeout(1200); p.page.screenshot(path=f"{OPT['to']}/known-{name}-looks.png")
@@ -548,14 +548,14 @@ def part_known(b):
         if p.wrong: fault('known', f'"{words}": {p.wrong}')
         say(f'known: "{words}" opened after {steps}, and the AI was sent nothing')
         p.ctx.close()
-    for query, words in (('?i=t-secret&ours=1', 'a water tracker for hot days'), ('?i=t-secret', 'a water tracker')):
+    for query, words in (('?i=t-secret', 'a water tracker for hot days'), ('?i=t-secret&ours=0', 'a water tracker')):
         p = ours(b, query=query); begin(p, words)
         p.page.locator('.jn-look').nth(3).wait_for()
         asks = p.to('make', 'ask')
         if len(asks) != 1: fault('known', f'"{words}" with {query} was asked about {len(asks)} times')
         elif asks[0].get('near') != ['water']: fault('known', f'"{words}": the phone said {asks[0].get("near")} is near')
         p.ctx.close()
-    say('known: with more in the words, or without the switch, the AI is asked as ever, and told which of ours is near')
+    say('known: with more in the words, or with ?ours=0, the AI is asked as ever, and told which of ours is near')
 
 
 def part_off(b):
@@ -636,7 +636,7 @@ def film(b, to):
             f.on_('.cu textarea', 0, .5)
             for c in 'Say a big glass': f.p.keyboard.type(c); f.wait(.05)
             f.wait(.3); f.on_('.cu-go', 0, 3.2)
-            g = F.feed(f.h, 'edit'); g.push(edit_of(f.h.read('app:w'), 'Tap a glass to start', 'Tap a big glass')); g.end()
+            g = F.feed(f.h, 'edit'); g.push(edit_of(f.h.read('app:w'), 'Nothing yet today', 'No big glass yet')); g.end()
             f.until("() => document.querySelector('.cu-line') && !document.querySelector('.is-coming')"); f.wait(4.8)
         else:
             f = Film(b, f'questions-{v}', to, f'?i=t-secret&qs={v}', {'ask': lines}, ())

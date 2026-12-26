@@ -2,13 +2,14 @@
 <!-- NAME: Morning Brief
 IDEA: Your morning on one page: the weather where you are, hour by hour and fourteen days ahead, the few things to do today, the top stories, the picture of the day, this day in history, your team, money and a word to learn, read aloud if you like.
 SHORT: Your morning on one page
-PALETTE: #f6f4ef, #2f6fd6, #ffffff, #17181c, #f2a93b
+PALETTE: #ffffff, #1a6db3, #ffffff, #12212e, #f2a93b
 MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, The Week, The Knowledge, Vocabulary -->
-<html lang="en" data-seed="#2f6fd6" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1" data-pin="bg:#f6f4ef" data-demo="1">
+<html lang="en" data-seed="#1a6db3" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#ffffff;surface:#ffffff;surface2:#ffffff;ink:#12212e;ink2:#566572;ink3:#859099;line:#e0e2e4;fill:#eeeff0;fill2:#e3e4e6;accent:#1a6db3;accent-soft:#e1ecf5;accent-ink:#ffffff" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#ffffff">
 <title>Morning Brief</title>
 <script type="application/json" id="ui-features">
 [
@@ -38,9 +39,10 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -49,7 +51,7 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -163,7 +165,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -201,7 +203,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -224,16 +226,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -247,7 +249,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -291,7 +293,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -318,7 +320,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -334,7 +336,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -560,7 +563,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -584,13 +586,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -598,7 +598,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -617,7 +616,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -743,6 +742,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1251,7 +1252,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1812,6 +1813,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2332,7 +2339,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2396,7 +2405,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .mb-task + .mb-task { border-top: 1px solid var(--line); }
 .mb-tick { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--ink3); display: grid; place-items: center; color: #fff; transition: background var(--t-tick) linear, border-color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .mb-tick svg { width: 16px; height: 16px; opacity: 0; }
-.mb-task.done .mb-tick { background: var(--good); border-color: var(--good); transform: scale(1.04); }
+.mb-task.done .mb-tick { background: var(--good); border-color: var(--good); }
 .mb-task.done .mb-tick svg { opacity: 1; }
 .mb-task b { flex: 1; min-width: 0; font: 500 16px/21px var(--ui-font); overflow-wrap: anywhere; }
 .mb-task.done b { color: var(--ink3); text-decoration: line-through; }
@@ -2688,14 +2697,33 @@ button.mb-off:active { background: var(--fill2); }
 .mb-drop { animation: mb-fall 1.3s linear infinite; }
 html.ui-still .mb-drop { animation: none; }
 @media (prefers-reduced-motion: reduce) { .mb-drop { animation: none; } }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): today's sky as a photograph, then the day and the news as a plain page ---------- */
+.mb-sky { position: relative; color: #fff; padding: calc(var(--safe-top) + 10px) 0 18px; background: #24507e 50% 60% / cover no-repeat; }
+.mb-sky::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--v1, rgba(16, 62, 110, .5)), var(--v2, rgba(16, 62, 110, .46))); } .mb-sky > * { position: relative; }
+.mb-sky .mb-top { padding: 0 var(--side); align-items: center; } .mb-sky .mb-top p { font: 400 17px/22px var(--ui-font); color: #fff; } .mb-sky .mb-top h1 { font: 450 36px/40px ui-serif, "New York", Georgia, serif; letter-spacing: -.025em; color: #fff; }
+.mb-sky .acts { gap: 0; margin: 0 -10px 0 0; } .mb-sky .acts .ui-roundbtn { width: 44px; height: 44px; background: none; box-shadow: none; color: #fff; } .mb-sky .acts .ui-roundbtn svg.ui-i { width: 24px; height: 24px; }
+.mb-sky .mb-wx { margin: 0; padding: 0 var(--side); border-radius: 0; background: none; box-shadow: none; }
+.mb-wx .pl { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 44px; margin: 4px 0 -4px; padding: 0; color: #fff; font: 600 17px/22px var(--ui-font); } .mb-wx .pl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mb-wx .pl svg { width: 16px; height: 16px; flex: none; }
+.mb-now { display: flex; align-items: center; gap: 14px; width: 100%; margin: 4px 0 14px; text-align: left; color: #fff; } .mb-now b { flex: none; font: 300 68px/64px var(--ui-display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; } .mb-now span { font: 400 17px/22px var(--ui-font); text-wrap: balance; } .mb-now small { display: block; font: 400 15px/20px var(--ui-font); }
+@media (max-width: 380px) { .mb-sky .mb-hours.mb-hours { padding-left: 4px; } } /* "Now" on the page's own edge */
+.mb-sky .mb-hours { gap: 0; margin: 0 calc(var(--side) * -1); padding: 0 3px; border: 0; } .mb-sky .mb-hour { flex: 0 0 min(62px, 16.6%); gap: 0; font: 600 15px/20px var(--ui-font); } .mb-sky .mb-hour small { font: 400 15px/20px var(--ui-font); opacity: 1; } .mb-sky .mb-hour svg { width: 24px; height: 24px; margin: 5px auto; } .mb-sky .mb-hour em { color: #fff; font: 400 13px/17px var(--ui-font); }
+.mb-sky .mb-where { color: var(--ink); margin-top: 18px; box-shadow: none; } .mb-sky .mb-off, .mb-sky .mb-skel { margin-left: var(--side); margin-right: var(--side); }
+.mb-sh h2 { font: 700 20px/26px var(--ui-display); } .mb-sh { margin-bottom: 6px; } .mb-sh span, .mb-sh button.lnk { font-size: 15px; color: var(--ink2); } .mb-sh button.lnk { color: var(--accent); }
+.mb-day, .mb-list, .mb-lead { background: none; box-shadow: none; border-radius: 0; } .mb-day { padding: 0; } .mb-task, .mb-add { padding-left: 0; padding-right: 0; } .mb-task b { font: 400 18px/24px var(--ui-font); } .mb-task .x { width: 44px; height: 44px; margin: -8px -14px -8px 0; } .mb-task small { font: 400 15px/20px var(--ui-font); } .mb-add input { font-size: 17px; height: 44px; }
+.mb-lead .bd { padding: 13px 0; } .mb-lead .k { display: none; } .mb-lead .t, .mb-story span, .mb-read-row b, .mb-ti b { font: 500 21px/26px ui-serif, "New York", Georgia, serif; letter-spacing: -.01em; } .mb-lead .ph { border-radius: 16px; } .mb-lead .ab { margin-top: 4px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.mb-list { margin-top: 0; } .mb-story { grid-template-columns: minmax(0, 1fr) auto; padding: 13px 0; border-top: .5px solid var(--line); } .mb-story i { display: none; } .mb-story em { display: none; } .mb-story span { -webkit-line-clamp: 4; }
+.mb-read-row { grid-template-columns: minmax(0, 1fr) auto; padding: 13px 0; } .mb-read-row i, .mb-ti > i { display: none; } .mb-read-row small { font: 400 15px/20px var(--ui-font); } .mb-read-row em { font: 400 13px/18px var(--ui-font); color: var(--ink2); } .mb-ti { padding: 13px 0; }
+.mb-off { background: var(--fill); }
+@media (max-width: 350px) { .mb-sky .mb-top h1 { font-size: 32px; } }
 </style>
 </head>
 <body>
 <div class="ui-app" id="app">
   <section class="ui-screen" id="home">
     <div class="ui-scroll" id="home-scroll"><div class="mb-in">
-      <div class="mb-top"><div style="min-width:0"><p id="h-date"></p><h1 class="ui-largetitle" id="h-hello">Good morning</h1></div><div class="acts"><button class="ui-roundbtn" type="button" id="h-listen" aria-label="Listen to your brief"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
-      <div id="wx"></div>
+      <div class="mb-sky" id="sky"><div class="mb-top"><div style="min-width:0"><p id="h-date"></p><h1 id="h-hello">Good morning</h1></div><div class="acts"><button class="ui-roundbtn" type="button" id="h-listen" aria-label="Listen to your brief"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
+      <div id="wx"></div></div>
       <div class="mb-sec"><div class="mb-sh"><h2>Your day</h2><span id="d-s"></span></div><div class="mb-day" id="day"></div></div>
       <div class="mb-sec" data-f="news"><div class="mb-sh"><h2>Top stories</h2><span id="n-s"></span></div>
         <div class="mb-seg"><div class="ui-seg" id="n-seg" data-panes="n-panes"><button type="button" class="on" aria-selected="true">Top stories</button><button type="button" aria-selected="false">Most read</button><button type="button" aria-selected="false">Tech</button></div></div>
@@ -2904,32 +2932,13 @@ html.ui-still .mb-drop { animation: none; }
     var n = kind === 'clear' ? (day ? 'sun' : 'moon') : kind === 'partly' ? (day ? 'sun-cloud' : 'cloud') : { cloud: 'cloud', fog: 'fog', snow: 'snow-cloud', storm: 'storm-cloud' }[kind] || 'rain-cloud';
     return '<svg viewBox="0 0 64 64" aria-hidden="true"><g' + (live ? ' class="ui-bob"' : '') + '>' + UI.obj3(n, 64, 64, 1) + '</g></svg>';
   }
+  // the same as signs, white on the photograph (Phosphor, MIT)
+  var SIGN = { sun: 'M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z', moon: 'M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z', part: 'M164,72a76.2,76.2,0,0,0-20.26,2.73,55.63,55.63,0,0,0-9.41-11.54l9.51-13.57a8,8,0,1,0-13.11-9.18L121.22,54A55.9,55.9,0,0,0,96,48c-.58,0-1.16,0-1.74,0L91.37,31.71a8,8,0,1,0-15.75,2.77L78.5,50.82A56.1,56.1,0,0,0,55.23,65.67L41.61,56.14a8,8,0,1,0-9.17,13.11L46,78.77A55.55,55.55,0,0,0,40,104c0,.57,0,1.15,0,1.72L23.71,108.6a8,8,0,0,0,1.38,15.88,8.24,8.24,0,0,0,1.39-.12l16.32-2.88a55.74,55.74,0,0,0,5.86,12.42A52,52,0,0,0,84,224h80a76,76,0,0,0,0-152ZM56,104a40,40,0,0,1,72.54-23.24,76.26,76.26,0,0,0-35.62,40,52.14,52.14,0,0,0-31,4.17A40,40,0,0,1,56,104ZM164,208H84a36,36,0,1,1,4.78-71.69c-.37,2.37-.63,4.79-.77,7.23a8,8,0,0,0,16,.92,58.91,58.91,0,0,1,1.88-11.81c0-.16.09-.32.12-.48A60.06,60.06,0,1,1,164,208Z', partn: 'M172,72a76.45,76.45,0,0,0-12.36,1A71.93,71.93,0,0,0,104.17,9.83a8,8,0,0,0-9.59,9.58A56.05,56.05,0,0,1,40,88a56.45,56.45,0,0,1-12.59-1.42,8,8,0,0,0-9.59,9.59,72.22,72.22,0,0,0,32.29,45.06A52,52,0,0,0,92,224h80a76,76,0,0,0,0-152ZM37.37,104c.87,0,1.75,0,2.63,0a72.08,72.08,0,0,0,72-72c0-.89,0-1.78,0-2.67a55.63,55.63,0,0,1,32,48,76.28,76.28,0,0,0-43,43.4A52,52,0,0,0,62,129.59,56.22,56.22,0,0,1,37.37,104ZM172,208H92a36,36,0,1,1,4.78-71.69c-.37,2.37-.63,4.79-.77,7.23a8,8,0,0,0,16,.92,58.91,58.91,0,0,1,1.88-11.81c0-.16.09-.32.12-.48A60.06,60.06,0,1,1,172,208Z', cloud: 'M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z', fog: 'M120,208H72a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Zm64-16H160a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Zm-24,32H104a8,8,0,0,0,0,16h56a8,8,0,0,0,0-16Zm72-124a76.08,76.08,0,0,1-76,76H76A52,52,0,0,1,76,72a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,100Zm-16,0A60.06,60.06,0,0,0,96,96.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,88a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,100Z', snow: 'M88,196a12,12,0,1,1-12-12A12,12,0,0,1,88,196Zm28,4a12,12,0,1,0,12,12A12,12,0,0,0,116,200Zm48-16a12,12,0,1,0,12,12A12,12,0,0,0,164,184ZM68,224a12,12,0,1,0,12,12A12,12,0,0,0,68,224Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,156,224ZM232,92a76.08,76.08,0,0,1-76,76H76A52,52,0,0,1,76,64a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,92Zm-16,0A60.06,60.06,0,0,0,96,88.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,80a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,92Z', storm: 'M156,16A76.2,76.2,0,0,0,84.92,64.76,53.26,53.26,0,0,0,76,64a52,52,0,0,0,0,104h37.87L97.14,195.88A8,8,0,0,0,104,208h25.87l-16.73,27.88a8,8,0,0,0,13.72,8.24l24-40A8,8,0,0,0,144,192H118.13l14.4-24H156a76,76,0,0,0,0-152Zm0,136H76a36,36,0,0,1,0-72,38.11,38.11,0,0,1,4.78.31q-.56,3.57-.77,7.23a8,8,0,0,0,16,.92A60.06,60.06,0,1,1,156,152Z', rain: 'M158.66,196.44l-32,48a8,8,0,1,1-13.32-8.88l32-48a8,8,0,0,1,13.32,8.88ZM232,92a76.08,76.08,0,0,1-76,76H132.28l-29.62,44.44a8,8,0,1,1-13.32-8.88L113.05,168H76A52,52,0,0,1,76,64a53.26,53.26,0,0,1,8.92.76A76.08,76.08,0,0,1,232,92Zm-16,0A60.06,60.06,0,0,0,96,88.46a8,8,0,0,1-16-.92q.21-3.66.77-7.23A38.11,38.11,0,0,0,76,80a36,36,0,0,0,0,72h80A60.07,60.07,0,0,0,216,92Z' };
+  function wxSign(k, day) { return '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + SIGN[k === 'clear' ? (day ? 'sun' : 'moon') : k === 'partly' ? (day ? 'part' : 'partn') : { cloud: 'cloud', fog: 'fog', snow: 'snow', storm: 'storm' }[k] || 'rain'] + '"/></svg>'; }
   var isDay = function (h) { if (typeof h.day === 'boolean') return h.day; var n = +String(h.time).slice(0, 2); return n >= 8 && n < 16; };
   // an arrow pointing the way the wind blows (it comes from dir)
   var windArrow = function (d, cls) { return '<svg class="ui-i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + (((d || 0) + 180) % 360) + 'deg)"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg>'; };
 
-  /* ---------- pictures for stories with none: drawn here, by what the story is about ---------- */
-  function topicOf(t) {
-    t = String(t || '').toLowerCase();
-    if (/\b(kill|killed|dies|died|dead|death|deaths|attack|war|bomb|shooting|murder|crash|explosion|explosions|hostage)\b/.test(t)) return 'globe';
-    if (/storm|snow|rain|flood|weather|heatwave|wildfire|hurricane|typhoon|cyclone/.test(t)) return 'weather';
-    if (/football|cup|league|match|olympic|tennis|cricket|rugby|champion|tournament|grand prix|marathon/.test(t)) return 'sport';
-    if (/election|parliament|government|president|minister|vote|court|law|impeach|assembly|senate|congress|referendum/.test(t)) return 'civic';
-    if (/space|nasa|rocket|moon|mars|satellite|telescope|orbit|astronaut|comet|asteroid/.test(t)) return 'space';
-    if (/earthquake|volcano|eruption|tsunami/.test(t)) return 'globe';
-    if (/science|study|vaccine|research|scientist|species|discover|fossil|dinosaur|museum|archaeolog/.test(t)) return 'science';
-    return 'globe';
-  }
-  function topicArt(t) {
-    var k = topicOf(t), sky = '<defs><linearGradient id="ta-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe2fb"/><stop offset="1" stop-color="#eef4fd"/></linearGradient></defs><rect width="320" height="140" fill="url(#ta-s)"/>', b = '';
-    if (k === 'weather') b = '<path d="M0 112q80-26 160-6t160-4v38H0z" fill="#b8cde6"/><path d="M0 124q90-18 170-2t150-2v20H0z" fill="#9db7d6"/><g class="ui-bob"><path d="M118 70h76a20 20 0 0 0 0-40 26 26 0 0 0-49-6 20 20 0 0 0-27 46z" fill="#fff"/></g><g stroke="#3a87d6" stroke-width="4" stroke-linecap="round"><path d="M130 82l-5 11M152 82l-5 11M174 82l-5 11M196 82l-5 11"/></g>';
-    else if (k === 'sport') b = '<rect y="92" width="320" height="48" fill="#5cae5c"/><path d="M0 92h320" stroke="#fff" stroke-width="3" opacity=".7"/><ellipse cx="160" cy="116" rx="44" ry="12" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M40 92V52M280 92V52" stroke="#8f9aa8" stroke-width="5"/><g fill="#ffd15c"><circle cx="40" cy="46" r="8"/><circle cx="280" cy="46" r="8"/></g><g class="ui-bob"><circle cx="160" cy="70" r="15" fill="#fff" stroke="#17181c" stroke-width="2.5"/><path d="M160 61l7 5-3 8h-8l-3-8z" fill="#17181c"/></g>';
-    else if (k === 'civic') b = '<path d="M60 128h200v6H60z" fill="#8f9aa8"/><path d="M76 120h168v8H76z" fill="#a8b3c1"/><path d="M84 66h152v54H84z" fill="#e9edf2"/><path d="M76 66l84-34 84 34z" fill="#cfd6df"/><g fill="#a8b3c1"><rect x="96" y="72" width="10" height="46"/><rect x="122" y="72" width="10" height="46"/><rect x="148" y="72" width="10" height="46"/><rect x="174" y="72" width="10" height="46"/><rect x="200" y="72" width="10" height="46"/><rect x="214" y="72" width="10" height="46"/></g><path class="ui-wave" d="M160 32V14h18l-4 5 4 5h-18" fill="#2f6fd6" stroke="#2f6fd6" stroke-width="1.5"/>';
-    else if (k === 'space') b = '<rect width="320" height="140" fill="#1d2a54"/><g fill="#fff"><circle class="ui-twinkle" cx="40" cy="30" r="1.6"/><circle cx="90" cy="70" r="1.2"/><circle class="ui-twinkle" style="animation-delay:-1.5s" cx="250" cy="24" r="1.8"/><circle cx="290" cy="90" r="1.3"/><circle cx="200" cy="110" r="1.1"/><circle class="ui-twinkle" style="animation-delay:-2.3s" cx="130" cy="18" r="1.4"/></g><circle cx="262" cy="104" r="34" fill="#c9cfdc"/><circle cx="252" cy="96" r="6" fill="#aab3c4"/><circle cx="276" cy="114" r="8" fill="#aab3c4"/><g class="ui-bob"><path d="M150 96l10-46 10 46z" fill="#f4f6fa"/><path d="M150 96l-8 12h36l-8-12z" fill="#e2463a"/><circle cx="160" cy="76" r="5" fill="#6fb6f2"/><path d="M154 108l6 14 6-14z" fill="#ffd15c"/></g>';
-    else if (k === 'science') b = '<path d="M0 116q80-14 160-4t160 0v28H0z" fill="#cfe6cf"/><g class="ui-sway"><path d="M160 116c0-30 0-46 0-60" stroke="#4f9a5a" stroke-width="5" stroke-linecap="round"/><path d="M160 84c-22-2-34-16-34-32 20 0 32 14 34 32zM160 72c20-4 30-18 28-34-18 2-28 16-28 34z" fill="#62b36d"/></g><circle cx="96" cy="64" r="20" fill="none" stroke="#8f9aa8" stroke-width="5"/><path d="M110 78l18 18" stroke="#8f9aa8" stroke-width="7" stroke-linecap="round"/>';
-    else b = '<g class="ui-orbit"><circle cx="160" cy="70" r="46" fill="#6fb6f2"/><path d="M128 44q14 6 12 20t10 14q14 2 10 18M178 32q-6 12 6 18t4 22q-4 12 10 16" fill="none" stroke="#5cae5c" stroke-width="10" stroke-linecap="round"/></g><circle cx="160" cy="70" r="46" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>';
-    return '<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + sky + b + '</svg>';
-  }
   /*lines>*/
   // a shield in a colour worked out from the team's name, with its short name
   function crest(name, short) {
@@ -2955,16 +2964,6 @@ html.ui-still .mb-drop { animation: none; }
   }
 
   /* ---------- example content, for a look at it only ---------- */
-  var svgUrl = function (s) { return 'data:image/svg+xml;utf8,' + encodeURIComponent(s); };
-  function demoLead() {
-    return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb4cc"/><stop offset="1" stop-color="#dfe7f0"/></linearGradient></defs><rect width="320" height="180" fill="url(#s)"/><g fill="#fff" opacity=".85"><circle cx="30" cy="20" r="2"/><circle cx="80" cy="44" r="1.6"/><circle cx="140" cy="16" r="2.2"/><circle cx="210" cy="36" r="1.8"/><circle cx="270" cy="18" r="2"/><circle cx="300" cy="56" r="1.5"/><circle cx="60" cy="70" r="1.7"/><circle cx="180" cy="64" r="1.4"/></g><path d="M0 104l50-34 40 22 46-40 52 36 44-26 88 42v76H0z" fill="#f4f7fb"/><path d="M0 104l50-34 40 22 46-40 52 36 44-26 88 42" fill="none" stroke="#c9d5e3" stroke-width="2"/><path d="M0 130q80-20 160-6t160-8v64H0z" fill="#e9eff6"/><g fill="#7d8a9b"><rect x="70" y="118" width="180" height="8" rx="2"/><path d="M84 126h12v40H84zM124 126h12v40h-12zM164 126h12v40h-12zM204 126h12v40h-12z"/><path d="M84 126q16 18 52 0M124 126q16 18 52 0M164 126q16 18 52 0" fill="none" stroke="#7d8a9b" stroke-width="4"/></g><g><rect x="104" y="98" width="74" height="20" rx="5" fill="#c8102e"/><rect x="180" y="100" width="56" height="18" rx="4" fill="#d9dee6"/><g fill="#fff"><rect x="114" y="103" width="10" height="7" rx="1.5"/><rect x="130" y="103" width="10" height="7" rx="1.5"/><rect x="146" y="103" width="10" height="7" rx="1.5"/><rect x="188" y="104" width="9" height="6" rx="1.5"/><rect x="203" y="104" width="9" height="6" rx="1.5"/><rect x="218" y="104" width="9" height="6" rx="1.5"/></g><circle cx="174" cy="108" r="2.5" fill="#ffd15c"/></g><path d="M0 160q90-10 170 2t150-6v24H0z" fill="#fff"/></svg>');
-  }
-  function demoPotd() {
-    return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b87a"/><stop offset=".55" stop-color="#f9d9a8"/><stop offset="1" stop-color="#cfe0ee"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0cc"/><stop offset="1" stop-color="#47678a"/></linearGradient></defs><rect width="320" height="200" fill="url(#a)"/><circle cx="214" cy="86" r="22" fill="#ffe9b8"/><path d="M0 118l54-58 34 30 50-58 62 64 40-36 80 58v20H0z" fill="#5d6f8d"/><path d="M138 32l14 15-6 2 10 10 12-6M54 60l10 11-5 2" fill="none" stroke="#f4f6fa" stroke-width="3" stroke-linejoin="round"/><path d="M0 128l70-38 50 26 60-30 70 30 70-18v40H0z" fill="#3f516f"/><rect y="136" width="320" height="64" fill="url(#w)"/><g fill="#fff" opacity=".35"><rect x="190" y="146" width="48" height="2.5" rx="1"/><rect x="200" y="154" width="30" height="2" rx="1"/><rect x="40" y="170" width="70" height="2" rx="1"/></g><path d="M0 126q60-8 120 0t120-2 80 2v12H0z" fill="#fff" opacity=".55"/><path d="M0 188q60-12 110-2l-30 14H0z" fill="#2e3f58"/></svg>');
-  }
-  function demoLong() {
-    return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 200"><defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec5f0"/><stop offset="1" stop-color="#dcefff"/></linearGradient></defs><rect width="152" height="200" fill="url(#k)"/><path d="M0 150q40-14 76-6t76-2v58H0z" fill="#3b78b0"/><path d="M20 160l30-22 34 6 30-14 38 26v44H20z" fill="#6b5a4e"/><path d="M64 56h24l8 88H56z" fill="#fff"/><path d="M60 90h32l1 12H59zM58 118h36l1 12H57z" fill="#c8102e"/><rect x="62" y="40" width="28" height="16" rx="3" fill="#2e3f58"/><path d="M60 40l16-12 16 12z" fill="#c8102e"/><circle cx="76" cy="48" r="5" fill="#ffd15c"/><path d="M80 46l60-14v26z" fill="#fff3c4" opacity=".7"/></svg>');
-  }
   function demoWx(seed) {
     var now = new Date(), hr = now.getHours(), hours = [], days = [];
     var kinds = seed ? ['cloud', 'cloud', 'partly', 'partly', 'clear', 'clear', 'partly', 'cloud', 'cloud', 'partly', 'clear', 'clear'] : ['partly', 'partly', 'cloud', 'drizzle', 'rain', 'rain', 'cloud', 'partly', 'clear', 'clear', 'clear', 'partly'];
@@ -3006,8 +3005,8 @@ html.ui-still .mb-drop { animation: none; }
     ], onthisday: [{ year: 1773, text: 'A crowd in Boston throws a cargo of tea into the harbour in a protest over taxes.' }, { year: 1903, text: 'The first powered aeroplane flight lasts twelve seconds.' }, { year: 1965, text: 'Two crewed spacecraft meet in orbit for the first time.' }, { year: 1791, text: 'The first ten amendments to the United States Constitution come into force.' }],
       read: [{ title: 'Winter solstice', text: 'The day with the fewest hours of daylight', views: 1240000, ex: 'The winter solstice is the day of the year with the shortest daylight. In the northern half of the world it falls on 21 or 22 December, when the sun reaches its lowest point at midday.' }, { title: 'Aurora', text: 'Natural light display in the night sky', views: 856000, ex: 'An aurora is a display of moving lights in the sky, seen most often near the poles. It happens when particles from the sun meet the air high above the Earth.' }, { title: 'Christmas market', text: 'Street market held in the weeks before Christmas', views: 412000, ex: 'A Christmas market is a street market held in the weeks before Christmas, with stalls selling food, drink and gifts.' }, { title: 'Mince pie', text: 'Small sweet pie of dried fruit and spices', views: 298000, ex: 'A mince pie is a small sweet pie filled with mincemeat, a mixture of dried fruit and spices, eaten mostly at Christmas.' }, { title: 'Robin', text: 'Small bird with an orange breast', views: 187000, ex: 'The robin is a small bird with an orange-red breast, often seen in gardens in winter.' }],
       article: { title: 'The Gull Rock Lighthouse', desc: 'Lighthouse on a stretch of northern coast', pic: { credit: 'Example picture' }, text: 'The Gull Rock Lighthouse stands on a low island off a rocky northern coast. It was built in stone in the nineteenth century after a winter of shipwrecks, and its light could be seen more than twenty miles out to sea. Keepers lived on the rock in turns of a month until the light was made automatic. Today the tower is a home for seabirds, and boats run out to it on calm summer days.' },
-      pic: { title: 'Morning mist on a mountain lake', text: 'Mist lifting off a mountain lake at sunrise, with the first light catching the peaks behind.', credit: 'Example picture' } } };
-    IMG = { date: ymd(new Date()), items: [demoLead()], pic: demoPotd(), art: demoLong() }; saveImg();
+      pic: { title: 'Pine forest', text: 'Tall pines in a forest, with the light coming down between them.', credit: 'Poly Haven, CC0' } } };
+    IMG = { date: ymd(new Date()), items: [], pic: UI.asset('ph-pine'), art: '' }; saveImg();
     S.cache.money = { at: Date.now() - 40 * 6e4, v: { rates: { USD: 1.268, EUR: 1.203 }, prev: { USD: 1.265, EUR: 1.205 }, prevDay: 'yesterday', btc: { price: 74120, change24h: 1.8 }, eth: { price: 2640, change24h: -0.4 } } };
     S.cache.tech = { at: Date.now() - 30 * 6e4, v: { items: [{ title: 'A tiny open-source text editor that fits in a single file', points: 812, comments: 214, url: 'example.org/editor' }, { title: 'How a small team rebuilt their search in a weekend', points: 640, comments: 151, url: 'example.org/search' }, { title: 'Show: a pocket synthesiser made from a calculator', points: 455, comments: 98, url: 'example.org/synth' }, { title: 'The hidden maths of train timetables', points: 390, comments: 120, url: 'example.org/trains' }, { title: 'Why old video games still look sharp', points: 301, comments: 77, url: 'example.org/pixels' }] } };
     /*lines>*/
@@ -3090,7 +3089,11 @@ html.ui-still .mb-drop { animation: none; }
   var greet = function () { var h = new Date().getHours(); return h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
   function hello() {
     $('#h-hello').textContent = greet();
-    $('#h-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (live() ? ' · ' + readMins() + ' min read' : '');
+    $('#h-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '';
+    var c = wxC(), w = c && c.v && c.v.now, k = w && w.kind, hr = new Date().getHours(), night = w ? w.day === false : hr >= 19 || hr < 6, el = $('#sky');   // Poly Haven's skies, CC0
+    var wet = /rain|drizzle|storm|fog/.test(k || '');
+    el.style.backgroundImage = 'url(' + UI.asset(night ? 'ph-stars' : k === 'snow' ? 'ph-snow' : 'ph-sky') + ')';
+    el.style.setProperty('--v1', night ? 'rgba(10, 18, 44, .3)' : wet ? 'rgba(38, 54, 74, .72)' : 'rgba(16, 62, 110, .5)'); el.style.setProperty('--v2', night ? 'rgba(10, 18, 44, .5)' : wet ? 'rgba(38, 54, 74, .62)' : 'rgba(16, 62, 110, .46)');
   }
   var wxC = function () { var p = place(); return p ? S.cache.wxp[pkey(p)] || null : null; };
   var wxNow = function () { var c = wxC(); return c ? c.v : null; };
@@ -3107,19 +3110,12 @@ html.ui-still .mb-drop { animation: none; }
     }
     var c = wxC(), v = wxNow();
     if (!v || !v.now) { el.innerHTML = gap('wx', 250, 'The weather comes in when this app runs inside Everything.', true); return; }
-    var now = v.now, d0 = (v.days || [])[0] || {}, k = now.kind || 'cloud', night = now.day === false, hu = headsUp(v);
-    var hrs = (v.hours || []).slice(0, 24).map(function (h, i) { return '<div class="mb-hour"><small>' + (i ? esc(h.time) : 'Now') + '</small>' + wxArt(h.kind, isDay(h)) + '<b>' + tC(h.temp) + '°</b><em>' + (h.rain >= 20 ? h.rain + '%' : '') + '</em></div>'; }).join('');
-    var nowH = new Date().getHours() + new Date().getMinutes() / 60, srH = toH(d0.sunrise), ssH = toH(d0.sunset);
-    var sun = srH != null && nowH < srH ? ['Sunrise', d0.sunrise] : ssH != null && nowH < ssH ? ['Sunset', d0.sunset] : ['Sunrise', ((v.days || [])[1] || {}).sunrise || d0.sunrise];
-    el.innerHTML = '<div class="mb-wx" data-k="' + esc(k) + '"' + (night ? ' data-night' : '') + '>' +
-      '<div class="mb-wx-head"><button class="pl" type="button" id="wx-pl" aria-label="Change place">' + icon(S.pi === 0 ? 'home' : 'pin') + '<span>' + esc(place().name) + '</span>' + icon('down') + '</button><small>' + ago(c.at) + '</small></div>' +
-      '<button class="mb-wx-body" type="button" id="wx-open" style="display:block;width:100%;text-align:left;color:inherit">' +
-      '<span class="mb-wx-main" style="display:flex"><span class="mb-wx-t">' + tC(now.temp) + '°</span><span class="mb-wx-art">' + wxArt(k, !night, false, true) + '</span></span>' +
-      '<span class="mb-wx-line" style="display:block">' + esc(summary(now)) + '<small>High ' + tC(d0.hi) + '° · Low ' + tC(d0.lo) + '° · Feels like ' + tC(now.feels) + '°</small></span>' +
-      (hu ? '<span class="mb-heads">' + icon(hu.ic) + '<span>' + esc(hu.t) + '</span></span>' : '') + '</button>' +
-      '<div class="mb-hours">' + hrs + '</div>' +
-      '<button class="mb-wx-foot" type="button" id="wx-open2" style="width:100%;text-align:left;color:inherit"><span>Wind<b>' + windArrow(now.dir) + wsp(now.wind) + ' ' + wu() + '</b></span><span>Rain<b>' + (d0.rain != null ? d0.rain + '%' : '–') + '</b></span><span>UV<b>' + uvLevel(now.uv != null ? now.uv : d0.uv) + '</b></span><span>' + sun[0] + '<b>' + esc(sun[1] || '–') + '</b></span></button></div>';
-    $('#wx-open').onclick = openWxs; $('#wx-open2').onclick = openWxs; $('#wx-pl').onclick = openPlaces;
+    var now = v.now, d0 = (v.days || [])[0] || {}, hu = headsUp(v);
+    var hrs = (v.hours || []).slice(0, 24).map(function (h, i) { return '<div class="mb-hour"><small>' + (i ? esc(String(h.time).slice(0, 2)) : 'Now') + '</small>' + wxSign(h.kind, isDay(h)) + '<b>' + tC(h.temp) + '°</b><em>' + (h.rain >= 20 ? h.rain + '%' : '') + '</em></div>'; }).join('');
+    el.innerHTML = '<div class="mb-wx"><button class="pl" type="button" id="wx-pl" aria-label="Change place">' + icon(S.pi === 0 ? 'home' : 'pin') + '<span>' + esc(place().name) + '</span>' + icon('down') + '</button>' +
+      '<button class="mb-now" type="button" id="wx-open"><b>' + tC(now.temp) + '°</b><span>' + esc(hu ? hu.t : summary(now)) + '<small>High ' + tC(d0.hi) + '°, low ' + tC(d0.lo) + '°, feels like ' + tC(now.feels) + '°</small></span></button>' +
+      '<div class="mb-hours">' + hrs + '</div></div>';
+    $('#wx-open').onclick = openWxs; $('#wx-pl').onclick = openPlaces; hello();
   }
   var toH = function (t) { var m = /^(\d\d):(\d\d)/.exec(t || ''); return m ? +m[1] + m[2] / 60 : null; };
 
@@ -3151,12 +3147,12 @@ html.ui-still .mb-drop { animation: none; }
   var newsV = function () { var c = S.cache.news; return c && c.v ? c.v : null; };
   function renderNews() {
     var c = S.cache.news, v = newsV(), items = v ? v.items || [] : [];
-    $('#n-s').textContent = c ? 'Wikipedia · ' + ago(c.at) : '';
+    $('#n-s').textContent = c && live() ? readMins() + ' min read' : '';
     if (!items.length) { $('#news').innerHTML = gap('news', 260, 'Top stories come in when this app runs inside Everything.'); }
     else {
       var lead = items[0], limg = (IMG.items || [])[0];
       var about = (lead.about || []).map(function (a) { return a.title; }).slice(0, 2);
-      $('#news').innerHTML = '<button class="mb-lead" type="button" data-n="0">' + (limg ? '<img class="ph" alt="" src="' + esc(limg) + '">' : '<span class="art">' + topicArt(lead.text) + '</span>') + '<span class="bd"><span class="k"><i></i>Top story</span><span class="t">' + esc(lead.text) + '</span>' + (about.length ? '<span class="ab">Background: ' + esc(about.join(', ')) + '</span>' : '') + '</span></button>' +
+      $('#news').innerHTML = '<button class="mb-lead" type="button" data-n="0">' + (limg ? '<img class="ph" alt="" src="' + esc(limg) + '">' : '') + '<span class="bd"><span class="k"><i></i>Top story</span><span class="t">' + esc(lead.text) + '</span>' + (about.length ? '<span class="ab">Background: ' + esc(about.join(', ')) + '</span>' : '') + '</span></button>' +
         (items.length > 1 ? '<div class="mb-list">' + items.slice(1, 6).map(function (n, j) { var im = (IMG.items || [])[j + 1]; return '<button class="mb-story" type="button" data-n="' + (j + 1) + '"><i>' + (j + 2) + '</i><span>' + esc(n.text) + '</span>' + (im ? '<img alt="" src="' + esc(im) + '">' : '<em></em>') + '</button>'; }).join('') + '</div>' : '');
       $$('#news [data-n]').forEach(function (b) { b.onclick = function () { openStory(+b.getAttribute('data-n')); }; });
     }

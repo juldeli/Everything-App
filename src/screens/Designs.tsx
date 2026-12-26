@@ -13,12 +13,13 @@ import { read } from '../lib/store';
 import { useTools } from '../lib/tools';
 import { cx } from '../lib/util';
 import { useCalmFrame } from './Journey';
+import { LOOKS as WIN, win } from '../pieces/Win';
+import { toast } from '../ui/kit';
 
 const SAYS = {
   1: ['Pick its look', 'Each one is a finished app. Open it and try it.', 'Use this look'],
   2: ['Ten the AI filled in', 'Each from one line, in five seconds, for 2 cents.', 'Open it'],
   4: ['New designs', 'Only you have these. Nothing you change is kept.', 'Open it'],
-  3: ['New first screens', 'Four of our own apps, redrawn. Open one and try it.', 'Open it'],
 }[SHOW_DESIGNS || 1];
 
 let last = ''; // the one picked, for when they come back from it
@@ -40,6 +41,7 @@ export default function Designs() {
   const tools = useTools();
   const list = SHOWN.filter(([n]) => tools.some((t) => t.id === idOf(n)));
   const [on, setOn] = useState(last || list[0]?.[0] || '');
+  const [turn, setTurn] = useState(0);
   const pick = (n: string): void => {
     sfx('pick');
     last = n;
@@ -62,6 +64,11 @@ export default function Designs() {
         <button type="button" className="ds-go" disabled={!on} onClick={() => ((last = on), go('t/' + idOf(on)))}>
           {SAYS[2]}
         </button>
+        {SHOW_DESIGNS === 4 && (
+          <button type="button" className="ds-back" onClick={() => (win({ look: WIN[turn % WIN.length], num: ['8,000', '2.0 L', '5 of 5'][turn % 3], name: ['Steps', 'Water', 'Habits'][turn % 3], colour: ['#ff5a3c', '#1c7ed6', '#2f9e44'][turn % 3], x: innerWidth / 2, y: 300, then: () => toast('Apple’s star box opens here once the app is in the App Store.') }), setTurn(turn + 1))}>
+            See the star review
+          </button>
+        )}
         {TESTER && (
           <button type="button" className="ds-back" onClick={() => (sessionStorage.removeItem(TRY_KEY), location.reload())}>
             Back to my apps

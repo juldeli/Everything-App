@@ -2,14 +2,14 @@
 <!-- NAME: Workout Log
 IDEA: Log every set, see last time's numbers, and beat them.
 SHORT: Log every set, beat last time
-PALETTE: #10182a, #1f7aec, #ffffff, #111318, #22a559
+PALETTE: #ffffff, #c8102e, #f2f3f4, #0d0e10, #16834a
 MODEL: Hevy, Strong, Fitbod, Liftoff -->
-<html lang="en" data-seed="#1f7aec" data-mood="light" data-corners="soft" data-density="regular" data-setlook="cards" data-kit="1"
-  data-pin="bg:#f4f5f7;surface:#ffffff;surface2:#ffffff;ink:#111318;ink2:#666c77;ink3:#a2a7b1;line:#e3e5ea;fill:#eceef2;fill2:#dfe2e8;accent:#1f7aec;accent-soft:#e6effd;accent-ink:#ffffff">
+<html lang="en" data-seed="#c8102e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#ffffff;surface:#f2f3f4;surface2:#ffffff;ink:#0d0e10;ink2:#61666e;ink3:#8d9197;line:#e0e0e0;fill:#e9ebed;fill2:#dcdfe2;accent:#c8102e;accent-soft:#edd5da;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f5f7">
+<meta name="theme-color" content="#ffffff">
 <title>Workout Log</title>
 <script type="application/json" id="ui-features">
 [
@@ -93,10 +93,6 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-wtop strong { display: block; margin-top: 2px; font: 800 34px/1.05 var(--ui-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .wo-wtop strong em { font-style: normal; margin-left: 6px; font: 600 17px/22px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
 .wo-wtop p { margin: 5px 0 0; font: 400 14px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
-.wo-bar { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
-.wo-bar .pl { transform-box: fill-box; transform-origin: center; }
-.wo-bar .pl.new { animation: wo-plate var(--m-bouncy) both; }
-@keyframes wo-plate { from { transform: scaleY(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 .wo-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 12px; }
 .wo-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .wo-day b { font: 600 12px/14px var(--ui-font); color: var(--ink3); }
@@ -432,7 +428,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 
 @media (prefers-reduced-motion: reduce) {
   .wo-live, .wo-rest, .wo-mini { transition-duration: 1ms; animation: none; }
-  .wo-bar .pl.new, .wo-mrow i span, .wo-sr.pop .wo-chk { animation: none; }
+  .wo-mrow i span, .wo-sr.pop .wo-chk { animation: none; }
 }
 
 /* what to train next: each muscle by how long ago it was trained */
@@ -512,29 +508,46 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-how li + li { margin-top: 8px; }
 .wo-how li::marker { font-weight: 700; color: var(--accent); }
 
-/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
-:root { --r1: color-mix(in oklab, var(--accent) 14%, #0b0f1a); --r2: color-mix(in oklab, var(--accent) 34%, #0b0f1a); }
-.wo-room { padding-bottom: 44px; color: #fff; background-color: var(--r1); background-image: radial-gradient(75% 60% at 50% 74%, color-mix(in oklab, var(--accent) 62%, #0b0f1a), transparent 72%), linear-gradient(180deg, var(--r1), var(--r2)); box-shadow: 0 -300px 0 var(--r1); }
-.wo-room .wo-top { padding-bottom: 6px; }
-.wo-room .wo-top h1 { color: #fff; }
-.wo-room .wo-top .ui-roundbtn { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: none; }
-.wo-room .wo-week { padding: 12px 4px 0; color: #fff; }
-.wo-room .wo-wtop small, .wo-room .wo-wtop p { color: rgba(255, 255, 255, .86); }
-.wo-room .wo-wtop strong { font-size: 58px; line-height: 1; color: #fff; }
-.wo-room .wo-wtop strong em { font-size: 20px; color: #fff; }
-.wo-room .wo-bar { margin-top: 26px; filter: drop-shadow(0 16px 12px rgba(0, 0, 0, .55)); }
-.wo-room .wo-days { margin-top: 26px; }
-.wo-room .wo-day b, .wo-room .wo-day.today b { color: rgba(255, 255, 255, .9); }
-.wo-room .wo-day i { width: 11px; height: 11px; background: rgba(255, 255, 255, .26); }
-.wo-room .wo-day.on i { background: #fff; }
-.wo-room .wo-day.today i { box-shadow: 0 0 0 2.5px var(--r2), 0 0 0 4px #fff; }
-.wo-floor { position: relative; margin-top: -24px; border-radius: 28px 28px 0 0; background: var(--bg); }
-.wo-floor > div:first-child > .wo-h { padding-top: 24px; }
-.wo-card, .wo-quick, .wo-two button { box-shadow: 0 1px 2px rgba(17, 19, 24, .05), 0 14px 28px -14px rgba(17, 19, 24, .24); }
-.wo-ready { grid-template-columns: 146px minmax(0, 1fr); padding: 18px 16px 18px 8px; }
-.wo-ready .ui-btn { background: linear-gradient(170deg, color-mix(in oklab, var(--accent) 86%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 16px -8px rgba(17, 19, 24, .5); }
-.wo-quick { color: #fff; background: linear-gradient(170deg, var(--r2), var(--r1)); }
-.wo-quick svg.ui-i { color: #fff; }
+/* ---------- its calm look (his yes to all 34, 25 December 2026): white, flat grey cards, black buttons, the set you are on in large numbers ---------- */
+:root:not([data-dark]) { --done: #16834a; --lift: none; }
+.wo-top .ui-roundbtn, .wo-xic, .wo-eqi { background: var(--fill); }
+.ui-tabbar .ui-tab.is-on, .ui-tabbar .ui-tab[aria-selected="true"] { color: var(--accent); }
+.wo-in .ui-btn:not(.gray):not(.plain):not(.danger), .wo-lbar .ui-btn { background: var(--ink); color: var(--bg); box-shadow: none; }
+.wo-week { width: 100%; margin: 0; padding: 4px var(--side) 0; }
+.wo-wtop { align-items: center; }
+.wo-wtop strong { font-size: 52px; line-height: 1; margin-top: 4px; }
+.wo-pic { flex: none; width: 112px; height: 112px; object-fit: contain; margin: -10px -4px -6px 0; }
+.wo-days { margin-top: 16px; padding: 14px 6px; border-radius: 20px; background: var(--surface); }
+.wo-day.today i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
+.wo-ready { grid-template-columns: 132px minmax(0, 1fr); padding: 18px 16px 18px 8px; }
+.wo-quick, .wo-two svg.ui-i, .wo-quick svg.ui-i { color: var(--ink); }
+.wo-rt .ui-btn { height: 48px; }
+.wo-stats { padding-top: 2px; }
+.wo-stats small { font-size: 13px; }
+.wo-stats b, .wo-stats b.on { font-size: 17px; color: var(--ink); }
+.wo-xname { color: var(--ink); }
+.wo-xrest { color: var(--ink2); }
+.wo-xb { margin-top: 30px; }
+.wo-xb.now { margin-top: 18px; }
+.wo-of { margin: 0; padding: 0 var(--side) 2px; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+.wo-xb.now .wo-xname { font: 800 30px/34px var(--ui-display); letter-spacing: -.03em; text-wrap: balance; }
+.wo-now { margin: 14px var(--side) 0; }
+.wo-big { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); padding: 18px 8px 16px; border-radius: 24px; background: var(--surface); }
+.wo-big > div { text-align: center; min-width: 0; }
+.wo-big b { display: block; font: 800 50px/56px var(--ui-display); letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wo-big em { margin-left: 5px; font: 600 16px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
+.wo-big span { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+.wo-big button { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--ink); transition: transform var(--t-tick) var(--ease); }
+.wo-big button:active { transform: scale(.92); transition-duration: 60ms; }
+.wo-now .ui-btn { margin-top: 12px; height: 56px; border-radius: 28px; font-size: 18px; }
+.wo-sets { margin-top: 12px; }
+.wo-sr { min-height: 48px; }
+.wo-prev { display: grid; align-content: center; line-height: 20px; }
+.wo-sr.done { background: var(--bg); }
+.wo-sr.done .wo-chk { background: transparent; color: var(--done); }
+.wo-sr.cur .wo-sl, .wo-sr.cur .wo-num { color: var(--accent); }
+.wo-sr.cur .wo-num::placeholder { color: var(--accent); opacity: 1; }
+@media (max-width: 350px) { .wo-ready { align-items: start; } .wo-big b { font-size: 40px; line-height: 46px; } .wo-pic { width: 84px; height: 84px; } .wo-xb.now .wo-xname { font-size: 26px; line-height: 30px; } }
 </style>
 </head>
 <body>
@@ -545,7 +558,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Workout Log</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll">
       <div class="wo-in">
-        <div class="wo-room" data-top><div class="wo-top"><h1 class="ui-largetitle"><span data-appname>Workout Log</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
+        <div class="wo-room"><div class="wo-top"><h1 class="ui-largetitle"><span data-appname>Workout Log</span></h1><div class="acts"><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div></div>
         <button class="wo-week" type="button" id="week"></button></div>
         <div class="wo-floor">
         <div id="build-sec"><div class="wo-h"><h2>What to train next</h2><span id="ready-sub"></span></div><div class="wo-card wo-ready" id="ready"></div></div>
@@ -720,7 +733,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   <div class="wo-live" id="live" hidden role="dialog" aria-label="Workout in progress">
     <header class="wo-lbar" id="lv-bar">
       <div class="l"><button class="wo-iconbtn" type="button" id="lv-min" aria-label="Hide workout"></button><button class="wo-timerbtn" type="button" id="lv-timer" aria-label="Rest timer"></button></div>
-      <h2 id="lv-title">Log workout</h2>
+      <h2 id="lv-title">Workout</h2>
       <div class="r"><button class="ui-btn" type="button" id="lv-finish">Finish</button></div>
     </header>
     <div class="wo-lscroll" id="lv-scroll">
@@ -971,22 +984,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
 
   /* ---------- drawings (our own) ---------- */
-  // the week as a bar: every workout loads a pair of plates, the goal is how many fit
-  function barArt(done, goal, fresh) {
-    goal = Math.max(1, Math.min(7, goal || 3));
-    var cy = 32, hs = [54, 48, 42, 37, 32, 28, 24], s = '<svg class="wo-bar" viewBox="0 0 320 64" aria-hidden="true">';
-    s += '<defs><linearGradient id="bst" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".5" stop-color="#aab3c2"/><stop offset="1" stop-color="#5d6779"/></linearGradient><linearGradient id="bpl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in oklab, var(--accent) 62%, #fff)"/><stop offset=".42" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--accent) 60%, #05070d)"/></linearGradient></defs><rect x="4" y="' + (cy - 3) + '" width="312" height="6" rx="3" fill="url(#bst)"/>';
-    for (var k = 0; k < 15; k++) s += '<rect x="' + (117 + k * 6) + '" y="' + (cy - 3) + '" width="2" height="6" style="fill:var(--surface)" opacity=".55"/>';
-    s += '<rect x="96" y="' + (cy - 10) + '" width="7" height="20" rx="2.5" fill="url(#bst)"/><rect x="217" y="' + (cy - 10) + '" width="7" height="20" rx="2.5" fill="url(#bst)"/>';
-    for (var i = 0; i < goal; i++) {
-      var h = hs[i], on = i < done, xs = [94 - (i + 1) * 13 + 1, 226 + i * 13];
-      xs.forEach(function (x) {
-        if (on) s += '<g class="pl' + (fresh && i === done - 1 ? ' new' : '') + '"><rect x="' + x + '" y="' + (cy - h / 2) + '" width="11" height="' + h + '" rx="3" fill="url(#bpl)"/><rect x="' + (x + 2.5) + '" y="' + (cy - h / 2 + 4) + '" width="2" height="' + (h - 8) + '" rx="1" fill="#fff" opacity=".28"/></g>';
-        else s += '<rect x="' + (x + .75) + '" y="' + (cy - h / 2 + .75) + '" width="9.5" height="' + (h - 1.5) + '" rx="2.6" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".34" stroke-width="1.5" stroke-dasharray="3 3"/>';
-      });
-    }
-    return s + '</svg>';
-  }
+  var PLATEPIC = '<img class="wo-pic" src="' + UI.asset('plate') + '" alt="" width="112" height="112">';
   var ART = {
     plan: '<svg class="art" viewBox="0 0 132 104" aria-hidden="true">' + UI.obj3('clipboard', 132, 104, 1) + '</svg>',
     start: '<svg class="art" viewBox="0 0 120 96" aria-hidden="true">' + UI.obj3('stopwatch', 120, 96, .95) + '</svg>',
@@ -1108,7 +1106,6 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   var rtMins = function (r) { var s = 0; r.ex.forEach(function (it) { s += it.sets.length * ((it.rest || S.set.rest) + 40); }); return Math.max(10, Math.round(s / 300) * 5); };
 
   /* ---------- Workout tab ---------- */
-  var lastPlates = -1;
   function renderHome() {
     $$('[data-appname]').forEach(function (el) { el.textContent = document.title || 'Workout Log'; });
     var wk = monday(Date.now()), list = weekOf(wk), goal = S.set.goal, n = list.length, mins = 0, vol = 0;
@@ -1118,11 +1115,10 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       var key = ymd(new Date(wk + i * DAY + 3600e3)), on = list.some(function (w) { return ymd(new Date(w.start)) === key; });
       days += '<span class="wo-day' + (on ? ' on' : '') + (key === t ? ' today' : '') + '"><b>' + L[i] + '</b><i></i></span>';
     }
-    var sub = n ? dur(mins * 60000) + ' · ' + comma(S.set.unit === 'lb' ? vol * LB : vol) + ' ' + wu() + ' lifted' : 'Every workout adds a plate to the bar';
+    var sub = n ? dur(mins * 60000) + ' · ' + comma(S.set.unit === 'lb' ? vol * LB : vol) + ' ' + wu() + ' lifted' : 'Start one below, or make your own';
     // until the week's first workout it is the goal, never 0 of 3 (pick A, 21 December 2026)
-    $('#week').innerHTML = '<div class="wo-wtop"><div><small>' + (n ? 'This week' : 'This week’s goal') + '</small><strong>' + (n ? n + '<em>of ' + goal + ' workouts</em>' : goal + '<em>' + (goal === 1 ? 'workout' : 'workouts') + '</em>') + '</strong><p>' + esc(sub) + '</p></div></div>' + barArt(n, goal, lastPlates >= 0 && n > lastPlates) + '<div class="wo-days">' + days + '</div>';
+    $('#week').innerHTML = '<div class="wo-wtop"><div><small>' + (n ? 'This week' : 'This week’s goal') + '</small><strong>' + (n ? n + '<em>of ' + goal + ' workouts</em>' : goal + '<em>' + (goal === 1 ? 'workout' : 'workouts') + '</em>') + '</strong><p>' + esc(sub) + '</p></div>' + PLATEPIC + '</div><div class="wo-days">' + days + '</div>';
     $('#week').setAttribute('aria-label', n ? 'This week: ' + n + ' of ' + goal + ' workouts' : 'This week’s goal: ' + plural(goal, 'workout'));
-    lastPlates = n;
     $('#my-n').textContent = S.routines.length ? String(S.routines.length) : '';
     if (!S.routines.length) {
       $('#my-rts').innerHTML = '<div class="wo-card wo-rtempty">' + ART.plan + '<h3>Plan your week</h3><p>Make a routine once, then start it in one tap. Or pick a ready-made one.</p><div class="wo-two" style="padding:0"><button type="button" data-act="new">' + icon('add') + 'New routine</button><button type="button" data-act="explore">' + icon('search') + 'Explore</button></div></div>';
@@ -1321,7 +1317,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function renderLive() {
     var A = S.active; if (!A) return;
     prevCache = {};
-    $('#lv-title').textContent = A.edit ? 'Edit workout' : 'Log workout';
+    $('#lv-title').textContent = A.edit ? 'Edit workout' : A.name || timeName(A.start);
     $('#lv-finish').textContent = A.edit ? 'Save' : 'Finish';
     $('#lv-discard').textContent = A.edit ? 'Cancel changes' : 'Discard workout';
     $('#lv-timer').hidden = !!A.edit;
@@ -1329,14 +1325,43 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     A.ex.forEach(function (it, i) { h += exBlock(it, i); });
     if (!A.ex.length) h = '<div class="wo-lempty">' + ART.start + '<h3>Add your first exercise</h3><p>Pick from over 90, or make your own. Every set you tick is saved straight away.</p></div>';
     $('#lv-ex').innerHTML = h;
-    wireLive(); liveStats(); restUI();
+    wireLive(); renderNow(); liveStats(); restUI();
+  }
+  // the set you are on, large: its numbers with a − and a +, and one button to finish it
+  function current() {
+    var A = S.active; if (!A || A.edit) return null;
+    for (var i = 0; i < A.ex.length; i++) for (var j = 0; j < A.ex[i].sets.length; j++) if (!A.ex[i].sets[j].done) return { i: i, j: j };
+    return null;
+  }
+  var STEP = function (f) { return f === 'kg' ? (S.set.unit === 'lb' ? 5 : 2.5) : f === 'km' ? 0.1 : f === 'sec' ? 5 : 1; };
+  function renderNow() {
+    var c = current(), box = $('#lv-now');
+    $$('#lv-ex .wo-sr.cur').forEach(function (r) { r.classList.remove('cur'); });
+    if (!c || !box) return;
+    var row = $('[data-row="' + c.i + ':' + c.j + '"]'); if (!row) return;
+    row.classList.add('cur');
+    var lb = row.querySelector('.wo-sl').textContent, name = { kg: wu(), reps: 'reps', sec: 'time', km: du() }, say = { kg: 'weight', reps: 'reps', sec: 'time', km: 'distance' };
+    box.innerHTML = '<div class="wo-big">' + Array.prototype.map.call(row.querySelectorAll('.wo-num'), function (inp) {
+      var f = inp.getAttribute('data-f'), v = inp.value || inp.getAttribute('data-ph') || '';
+      return '<div><b>' + (v ? esc(v) : '–') + '<em>' + name[f] + '</em></b><span><button type="button" data-step="' + f + ':-1" aria-label="Less ' + say[f] + '">' + icon('minus') + '</button><button type="button" data-step="' + f + ':1" aria-label="More ' + say[f] + '">' + icon('add') + '</button></span></div>';
+    }).join('') + '</div><button type="button" class="ui-btn block" data-done="' + c.i + ':' + c.j + '">' + (/^\d+$/.test(lb) ? 'Set ' + lb + ' done' : 'Set done') + '</button>';
+  }
+  function stepNow(f, d) {
+    var c = current(); if (!c) return;
+    var inp = $('[data-row="' + c.i + ':' + c.j + '"] [data-f="' + f + '"]'), s = S.active.ex[c.i].sets[c.j]; if (!inp) return;
+    var t = inp.value || inp.getAttribute('data-ph') || '', v = f === 'sec' ? tparse(t) : num(t);
+    v = Math.max(0, Math.round(((v || 0) + d * STEP(f)) * 100) / 100);
+    inp.value = f === 'sec' ? tfmt(v) : v; s[f] = readField(f, inp.value);
+    save(); renderNow();
   }
   function exBlock(it, i) {
     var x = exOf(it.e), k = x.k, A = S.active;
-    var head = '<span>Set</span><span>Previous</span>' + (k === 'w' ? '<span>' + wu() + '</span><span>Reps</span>' : k === 'r' ? '<span>Reps</span>' : k === 't' ? '<span>Time</span>' : '<span>' + du() + '</span><span>Time</span>') + '<span>' + icon('done') + '</span>';
-    var h = '<div class="wo-xb" data-x="' + i + '"><div class="wo-xh"><span class="wo-xic">' + eqIcon(x) + '</span><button type="button" class="wo-xname" data-xinfo="' + i + '">' + esc(x.name) + '</button><button type="button" class="wo-xmore" data-xmore="' + i + '" aria-label="More for ' + esc(x.name) + '">' + icon('more') + '</button></div>' +
+    var head = '<span>Set</span><span>Last time</span>' + (k === 'w' ? '<span>' + wu() + '</span><span>Reps</span>' : k === 'r' ? '<span>Reps</span>' : k === 't' ? '<span>Time</span>' : '<span>' + du() + '</span><span>Time</span>') + '<span>' + icon('done') + '</span>';
+    var c = current(), on = c && c.i === i;
+    var h = '<div class="wo-xb' + (on ? ' now' : '') + '" data-x="' + i + '">' + (on ? '<p class="wo-of">Exercise ' + (i + 1) + ' of ' + A.ex.length + '</p>' : '') + '<div class="wo-xh">' + (on ? '' : '<span class="wo-xic">' + eqIcon(x) + '</span>') + '<button type="button" class="wo-xname" data-xinfo="' + i + '">' + esc(x.name) + '</button><button type="button" class="wo-xmore" data-xmore="' + i + '" aria-label="More for ' + esc(x.name) + '">' + icon('more') + '</button></div>' +
       '<textarea class="wo-xnote" data-xnote="' + i + '" rows="1" placeholder="Add notes here" maxlength="300">' + esc(it.note || '') + '</textarea>' +
       (A.edit ? '' : '<button type="button" class="wo-xrest" data-xrest="' + i + '">' + icon('timer') + 'Rest timer: ' + restLabel(it.rest) + '</button>') +
+      (on ? '<div class="wo-now" id="lv-now"></div>' : '') +
       '<div class="wo-sets"><div class="wo-sh k-' + k + '">' + head + '</div>';
     var wi = 0, wiw = 0;
     it.sets.forEach(function (s, j) {
@@ -1362,17 +1387,18 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       if (!t.hasAttribute('data-f')) return;
       var p = at(t.getAttribute('data-s')), s = A.ex[p.i].sets[p.j], f = t.getAttribute('data-f');
       if (f !== 'sec') s[f] = readField(f, t.value);
-      liveStats(); save();
+      renderNow(); liveStats(); save();
     };
     box.onchange = function (e) {
       var t = e.target; if (!t.hasAttribute || !t.hasAttribute('data-time')) return;
-      var p = at(t.getAttribute('data-s')), s = A.ex[p.i].sets[p.j]; s.sec = tparse(t.value); t.value = s.sec != null ? tfmt(s.sec) : ''; save();
+      var p = at(t.getAttribute('data-s')), s = A.ex[p.i].sets[p.j]; s.sec = tparse(t.value); t.value = s.sec != null ? tfmt(s.sec) : ''; renderNow(); save();
     };
     box.onclick = function (e) {
       var b = e.target.closest('button'); if (!b || !box.contains(b)) return;
       var v;
+      if ((v = b.getAttribute('data-step'))) { v = v.split(':'); stepNow(v[0], +v[1]); var nb = $('#lv-now [data-step="' + v.join(':') + '"]'); if (nb) nb.focus({ preventScroll: true }); return; }
       if ((v = b.getAttribute('data-done'))) { tick(at(v)); return; }
-      if ((v = b.getAttribute('data-prev'))) { var p = at(v), row = b.closest('.wo-sr'); $$('[data-row="' + v + '"] .wo-num').forEach(function (inp) { if (inp.getAttribute('data-ph')) { inp.value = inp.getAttribute('data-ph'); var s = A.ex[p.i].sets[p.j], f = inp.getAttribute('data-f'); s[f] = readField(f, inp.value); } }); liveStats(); save(); if (row) row.classList.add('pop'); setTimeout(function () { if (row) row.classList.remove('pop'); }, 400); return; }
+      if ((v = b.getAttribute('data-prev'))) { var p = at(v), row = b.closest('.wo-sr'); $$('[data-row="' + v + '"] .wo-num').forEach(function (inp) { if (inp.getAttribute('data-ph')) { inp.value = inp.getAttribute('data-ph'); var s = A.ex[p.i].sets[p.j], f = inp.getAttribute('data-f'); s[f] = readField(f, inp.value); } }); renderNow(); liveStats(); save(); if (row) row.classList.add('pop'); setTimeout(function () { if (row) row.classList.remove('pop'); }, 400); return; }
       if ((v = b.getAttribute('data-stype'))) { var q = at(v), it = A.ex[q.i]; typeMenu(it.sets[q.j], function () { save(); renderLive(); }, function () { var gone = it.sets.splice(q.j, 1)[0]; save(); renderLive(); UI.toast('Set deleted', { undo: function () { it.sets.splice(q.j, 0, gone); save(); renderLive(); } }); }); return; }
       if ((v = b.getAttribute('data-addset'))) { var it2 = A.ex[+v], last = it2.sets[it2.sets.length - 1]; it2.sets.push({ t: last && last.t !== 'w' ? last.t : 'n', tk: last ? (last.kg != null ? last.kg : last.tk) : null, tr: last ? (last.reps != null ? last.reps : last.tr) : null, ts: last ? (last.sec != null ? last.sec : last.ts) : null, tm: last ? (last.km != null ? last.km : last.tm) : null, kg: null, reps: null, sec: null, km: null, done: false }); save(); renderLive(); var rows = $$('[data-x="' + v + '"] .wo-sr'); if (rows.length) { var nr = rows[rows.length - 1]; nr.classList.add('pop'); setTimeout(function () { nr.classList.remove('pop'); }, 400); } return; }
       if ((v = b.getAttribute('data-xmore')) != null && v !== '') { exMenu(A.ex, +v, function () { save(); renderLive(); }, false); return; }
@@ -1385,7 +1411,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function tick(p) {
     var A = S.active, it = A.ex[p.i], s = it.sets[p.j], x = exOf(it.e), row = $('[data-row="' + p.i + ':' + p.j + '"]');
     unlockSound();
-    if (s.done) { s.done = false; delete s.pr; save(); renderRow(p); liveStats(); return; }
+    if (s.done) { s.done = false; delete s.pr; save(); renderRow(p); moveOn(); liveStats(); return; }
     if (row) row.querySelectorAll('.wo-num').forEach(function (inp) {
       var f = inp.getAttribute('data-f');
       if (f === 'sec') { var typed = tparse(inp.value); if (typed != null) s.sec = typed; }
@@ -1405,8 +1431,15 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
         if (pr.length) { s.pr = pr; UI.toast('New record · ' + PRNAME[pr[0]] + ' ' + prValue(x, pr[0], s)); }
       }
     }
-    save(); renderRow(p, true); liveStats();
+    save(); renderRow(p, true); moveOn(); liveStats();
     if (!A.edit && it.rest > 0 && UI.on('rest')) startRest(it.rest);
+  }
+  function moveOn() {
+    var c = current(), was = $('#lv-ex .wo-xb.now'), from = was ? was.getAttribute('data-x') : '';
+    if (from === (c ? String(c.i) : '')) { renderNow(); return; }
+    renderLive();
+    var b = $('#lv-ex .wo-xb.now'), sc = $('#lv-scroll');
+    if (b) sc.scrollTo({ top: Math.max(0, sc.scrollTop + b.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function renderRow(p, pop) {
     var A = S.active, it = A.ex[p.i], s = it.sets[p.j], row = $('[data-row="' + p.i + ':' + p.j + '"]'); if (!row) return;
@@ -1934,7 +1967,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $('#s-units').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Weight</span></span>' + seg('s-w', [['kg', 'kg'], ['lb', 'lb']], S.set.unit) + '</div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Distance</span></span>' + seg('s-d', [['km', 'km'], ['mi', 'miles']], S.set.dist) + '</div>';
     $('#s-wk').innerHTML = '<button class="ui-row" type="button" id="s-rest"><span class="ui-row-main"><span class="ui-row-title">Rest timer for new exercises</span></span><span class="ui-row-value">' + restLabel(S.set.rest) + '</span>' + icon('forward', 'ui-chev') + '</button>' +
       '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sound when rest ends</span></span><button class="ui-switch" type="button" role="switch" id="s-sound" aria-label="Sound when rest ends"></button></div>' +
-      '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Workouts a week</span><span class="ui-row-sub">Your goal, and the plates on the bar</span></span><span class="ui-stepper"><button type="button" id="g-dn" aria-label="Fewer">' + icon('minus') + '</button><span id="g-v">' + S.set.goal + '</span><button type="button" id="g-up" aria-label="More">' + icon('add') + '</button></span></div>';
+      '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Workouts a week</span><span class="ui-row-sub">Your goal</span></span><span class="ui-stepper"><button type="button" id="g-dn" aria-label="Fewer">' + icon('minus') + '</button><span id="g-v">' + S.set.goal + '</span><button type="button" id="g-up" aria-label="More">' + icon('add') + '</button></span></div>';
     var allPlates = S.set.unit === 'lb' ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
     $('#s-bar').innerHTML = '<button class="ui-row" type="button" id="s-barw"><span class="ui-row-main"><span class="ui-row-title">Bar weight</span></span><span class="ui-row-value">' + trim(S.set.bar) + ' ' + wu() + '</span>' + icon('forward', 'ui-chev') + '</button>' +
       '<div class="ui-row" style="display:block;padding-top:12px;padding-bottom:14px"><span class="ui-row-title">Plates you have</span><div class="ui-chips" style="margin-top:10px">' + allPlates.map(function (p) { return '<button class="ui-chip' + (S.set.plates.indexOf(p) >= 0 ? ' on' : '') + '" type="button" data-plate="' + p + '">' + p + '</button>'; }).join('') + '</div></div>';

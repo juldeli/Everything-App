@@ -1,0 +1,2 @@
+ph-*.webp: photographs by Poly Haven, CC0 (https://polyhaven.com/license), cut from their skies and landscapes: small_harbour_morning (sea), alkantstrand_sunrise (dawn),
+misty_pines (pine), kloofendal_48d_partly_cloudy_puresky (sky), passendorf_snow (snow), qwantani_night_puresky (stars).

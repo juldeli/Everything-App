@@ -31,3 +31,19 @@ html[data-dark='1'] .mo-shredder [fill='rgb(44,44,46)'] { fill: #48484a; }
 .mo-ring { position: absolute; z-index: 6; translate: -50% -50%; pointer-events: none; }
 .mo-ring svg { display: block; overflow: visible; }
 .mo-ring [stroke] { stroke: var(--ring, #ff5a3c); }
+
+/* A goal is met, over the whole app (pieces/Win.tsx). */
+.wn { position: absolute; inset: 0; z-index: 79; overflow: hidden; opacity: 0; color: var(--ink, #000); text-align: center; }
+.wn-g { position: absolute; inset: 0; background: var(--paper, #fff); }
+.wn-in { position: absolute; left: 24px; right: 24px; top: 46%; translate: 0 -50%; }
+.wn-top { position: relative; height: 200px; display: grid; place-items: center; }
+.wn-num { position: relative; font: 700 112px/1 'ea-schibsted', -apple-system, system-ui, sans-serif; letter-spacing: -.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mo-stage.wn-film { opacity: 1; }
+.wn .wn-film.mo-marker { width: 380px; height: 380px; }
+.wn .wn-film.mo-marker [stroke] { stroke: var(--ring, #ff5a3c); }
+.wn-box .wn-top { height: 320px; align-items: start; padding-top: 34px; }
+.wn .wn-film.mo-box { width: 300px; height: 300px; top: 66%; }
+.wn-w b { display: inline-flex; align-items: flex-end; font: 700 44px/1 'ea-schibsted', -apple-system, system-ui, sans-serif; letter-spacing: -.025em; }
+.wn-w i { width: 13px; height: 13px; margin: 0 0 7px 4px; border-radius: 50%; background: var(--h-coral, #ff5a3c); }
+.wn-flood .wn-w i { background: currentColor; }
+.app .wn-w p { margin: 12px 0 0; font-size: 17px; line-height: 1.45; color: inherit; }

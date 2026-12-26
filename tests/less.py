@@ -189,7 +189,8 @@ def wish(w, words):
     w.frame()
 
 
-MADE, OURS = 'a Christmas planner with presents and a budget', 'a to do list'
+# (a wish that is only "a to do list" opens ours with no AI and nothing asked of Claude, since 0.99: python3 tests/askpics.py --only=known)
+MADE, OURS = 'a Christmas planner with presents and a budget', 'a to do list for my jobs at home'
 
 
 def writes(ours=False):
@@ -218,6 +219,8 @@ def shelf(b):
     age(w)
     w.see('first-screen')
     w.press('Planner', 400)
+    # and who it is for: the plain word alone opens our planner at once, and nobody is asked about Claude (since 0.99)
+    b_ = w.page.locator('.h-box').first; b_.fill(b_.input_value().strip() + ' for my grandmother'); w.wait(200)
     w.press('Make it', 1200)
     w.see('send-to-claude', q=True)
     w.press('Not now', 1000)

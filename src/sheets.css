@@ -31,7 +31,8 @@ html[data-dark='1'] .app[data-jn] .sh-menu .k-slab.t-danger, html[data-dark='1']
 .sh-num { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .app[data-jn] .sh-link { appearance: none; border: 0; background: none; margin: 0; padding: 12px 0; min-height: 44px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 /* In the middle of a line: as big to tap, and the lines stay as close as they were. */
-.app[data-jn] .sh-link.sh-in { min-height: 0; margin: -12px 0; }
+.app[data-jn] .sh-link.sh-in { min-height: 0; margin: -16px 0 -12px -12px; padding: 16px 0 12px 12px; }
+.app[data-jn] .sh-link.sh-in ~ .sh-in { margin: -12px 0 -20px; padding: 12px 0 20px; } /* two on neighbouring lines, or side by side: each reaches away from the other */
 
 /* ---- the screens that say no, and where a reported app was ---- */
 .sh-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 4px 24px; }

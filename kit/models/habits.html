@@ -2,13 +2,15 @@
 <!-- NAME: Habits
 IDEA: Tick off today's habits in one tap, count glasses, pages or minutes, and watch every day add up.
 SHORT: Tick off your habits each day
-PALETTE: #f0f8f4, #1e7a5a, #ffffff, #111815, #f27a2b
+PALETTE: #0f1012, #1b1d21, #1b1d21, #f5f6f7, #2fbf71
 MODEL: Habit Tracker, HabitKit, Streaks, Habitify -->
-<html lang="en" data-seed="#1e7a5a" data-mood="light" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1">
+<html lang="en" data-seed="#1b1d21" data-mood="dark" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1"
+  data-pin="bg:#f4f4f5;surface:#ffffff;surface2:#ffffff;ink:#0f1012;ink2:#62666f;ink3:#8b8e95;line:#d6d6d7;fill:#e4e4e5;fill2:#d9d9da;accent:#1b1d21;accent-soft:#e1e2e2;accent-ink:#ffffff"
+  data-pin-dark="bg:#0f1012;surface:#1b1d21;surface2:#24272c;ink:#f5f6f7;ink2:#9a9fa8;ink3:#7d828c;line:#2b2e34;fill:#25282e;fill2:#30343b;accent:#f5f6f7;accent-soft:#2a2d33;accent-ink:#0f1012" data-level="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f0f8f4">
+<meta name="theme-color" content="#0f1012">
 <title>Habits</title>
 <script type="application/json" id="ui-features">
 [
@@ -386,6 +388,27 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-unit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 12px var(--side) 0; }
 .hb-unit label span { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 0 0 6px 4px; }
 .hb-unit .ui-input { width: 100%; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): dark, a card for each habit with its last seven days, one big square to tick ---------- */
+:root[data-dark] [style*="--hb:"] { --hc: var(--hb) !important; --hd: var(--hb) !important; --hk: #0f1012 !important; --hc-soft: color-mix(in srgb, var(--hb) 18%, var(--surface)) !important; --hc-faint: color-mix(in srgb, var(--hb) 13%, var(--surface)) !important; }
+.hb-top .ui-largetitle { font: 750 34px/40px var(--ui-display); letter-spacing: -.026em; }
+.hb-top p { font: 400 17px/22px var(--ui-font); }
+.hb-gear { background: none; box-shadow: none; margin-right: -6px; } .hb-topacts { gap: 2px; }
+.hb-rbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.hb-day.sel > b { color: var(--ink); }
+#sum { display: none; } #sum.rest { display: block; margin: 14px var(--side) 0; padding: 0; background: none; color: var(--ink2); } #sum.rest p { margin: 0; color: var(--ink2); font: 400 17px/22px var(--ui-font); }
+#home .hb-group { margin-top: 16px; } #home .hb-gh { margin-bottom: 8px; } #home .hb-gh h2 { font: 600 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); } #home .hb-gh h2 svg.ui-i { display: none; } #home .hb-gh span { font-size: 15px; }
+.hb-tr { min-height: 58px; padding: 14px 88px 14px 18px; border-radius: 22px; box-shadow: none; } .hb-tr .fill { display: none; }
+.hb-tr .nm { font: 650 18px/24px var(--ui-font); } .hb-tr small { margin-top: 0; font: 400 15px/20px var(--ui-font); }
+.hb-w { display: flex; gap: min(6px, 1.4vw); margin-top: 11px; } .hb-w i { flex: 0 1 26px; aspect-ratio: 1; border-radius: 8px; background: var(--hc-soft); } .hb-w .y { background: var(--hc); } .hb-w .p { background: linear-gradient(0deg, var(--hc) var(--f), var(--hc-soft) var(--f)); } .hb-w .o { background: none; box-shadow: inset 0 0 0 1.5px var(--fill2); }
+.hb-act { right: 14px; top: 50%; margin-top: -29px; width: 58px; height: 58px; border-radius: 20px; background: none; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--hc) 60%, var(--surface)); color: var(--hc); font-size: 16px; } .hb-act svg.ui-i { width: 28px; height: 28px; }
+.hb-it.done .hb-tr { background: var(--surface); color: var(--ink); } .hb-it.done .hb-tr small, .hb-it.done .hb-tr small b, .hb-it.done .hb-tr small svg.ui-i { color: var(--ink2); }
+.hb-it.done .hb-act { background: var(--hd, var(--hc)); color: var(--hk, #fff); box-shadow: none; }
+.hb-it.skip .hb-act { background: var(--fill); box-shadow: none; }
+.hb-it.pop .hb-w i:last-child { animation: hb-pop var(--m-bouncy); }
+.hb-none .o3, .hb-first .o3 { display: block; margin: 0 auto 8px; }
+.hb-card, .hb-quit, .hb-popr, .hb-wk, .hb-none, .hb-score { box-shadow: none; }
+.hb-score .rg b { font-size: 22px; } .hb-it .hb-act { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -410,7 +433,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         </div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="done"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="over"><span data-ti="calendar"></span>Habits</button>
       <button class="ui-tab" type="button" data-tab="stats"><span data-ti="chart"></span>Progress</button>
@@ -430,7 +453,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         <div class="hb-sec" id="o-arch-sec" hidden><div class="hb-sechead"><h2>Archived</h2><span id="o-arch-n"></span></div><div class="ui-list" id="o-arch" style="margin:0 var(--side);border-radius:22px;box-shadow:var(--lift);overflow:hidden"></div></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="done"></span>Today</button>
       <button class="ui-tab on" type="button" data-tab="over"><span data-ti="calendar"></span>Habits</button>
       <button class="ui-tab" type="button" data-tab="stats"><span data-ti="chart"></span>Progress</button>
@@ -446,7 +469,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         <div id="p-body"></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="done"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="over"><span data-ti="calendar"></span>Habits</button>
       <button class="ui-tab on" type="button" data-tab="stats"><span data-ti="chart"></span>Progress</button>
@@ -626,7 +649,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var DEEP = {};
   function deep(h) { if (!/^#[0-9a-f]{6}$/i.test(h || '')) return h; if (DEEP[h]) return DEEP[h]; var k = 0, c = h; while (onWhite(c) < 4.6 && k < 0.4) { k += 0.03; c = darker(h, k); } return (DEEP[h] = onWhite(c) >= 4.5 ? c : h); }
   function inkOn(h) { return /^#[0-9a-f]{6}$/i.test(h || '') && onWhite(deep(h)) < 4.5 ? '#1d1d1f' : '#fff'; }
-  var tone = function (h) { var c = h.color || COLORS[0]; return '--hc:' + c + ';--hc-soft:' + hexA(c, .14) + ';--hc-faint:' + hexA(c, .09) + ';--hd:' + deep(c) + ';--hk:' + inkOn(c); };
+  var LIT = { '#1f9d6b': '#5fd0a8', '#3b7bf0': '#7fb2ff', '#8a63f2': '#c79bff', '#e5508a': '#ff8fb8', '#f27a2b': '#ffa36b', '#d99a00': '#f6c453', '#0fa3b5': '#5fd3e0', '#e5484d': '#ff8f7a' };   // the same colours for a dark page
+  var tone = function (h) { var c = h.color || COLORS[0]; return '--hb:' + (LIT[c] || 'color-mix(in oklab, ' + c + ' 68%, #fff)') + ';--hc:' + c + ';--hc-soft:' + hexA(c, .14) + ';--hc-faint:' + hexA(c, .09) + ';--hd:' + deep(c) + ';--hk:' + inkOn(c); };
   var paint = function (el, h) { var c = h.color || COLORS[0]; el.style.setProperty('--hc', c); el.style.setProperty('--hc-soft', hexA(c, .14)); el.style.setProperty('--hc-faint', hexA(c, .09)); el.style.setProperty('--hd', deep(c)); el.style.setProperty('--hk', inkOn(c)); };
   var guess = function (n) { n = String(n || '').toLowerCase(); return /water|drink|hydrat/.test(n) ? 'drop' : /read|book/.test(n) ? 'book' : /walk|step|run|jog/.test(n) ? 'walk' : /gym|lift|workout|train|exercise|push|press/.test(n) ? 'dumbbell' : /sleep|bed/.test(n) ? 'bed' : /meditat|breath|calm|yoga|stretch/.test(n) ? 'leaf' : /journal|write|diary/.test(n) ? 'pen' : /pill|vitamin|medic|tablet/.test(n) ? 'pill' : /phone|screen|social/.test(n) ? 'phone' : /sun|outside|morning/.test(n) ? 'sun' : /guitar|piano|music|sing/.test(n) ? 'music' : /cook|eat|meal|veg|fruit/.test(n) ? 'fork' : /save|money|spend/.test(n) ? 'wallet' : 'target'; };
 
@@ -749,11 +773,6 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   /* ---------- drawings, all our own ---------- */
   var ring = function (cls, size, w, f) { var r = (size - w) / 2, c = 2 * Math.PI * r; return '<svg class="hb-r ' + cls + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="t" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '"/><circle class="b" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2) + '"/></svg>'; };
   var setRing = function (svg, f) { var b = svg && svg.querySelector('.b'); if (!b) return; var c = parseFloat(b.getAttribute('stroke-dasharray')); b.setAttribute('stroke-dashoffset', (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2)); };
-  // a sprout that has more leaves the more of today is done
-  var sprout = function (f) {
-    var stage = f >= 1 ? ['sunflower', .95] : f >= .66 ? ['potted-plant', .9] : f >= .33 ? ['herb', .75] : ['seedling', .7];
-    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><g class="ui-sway">' + UI.obj3(stage[0], 132, 112, stage[1]) + '</g></svg>';
-  };
   var potArt = function () {
     return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true">' + UI.obj3('potted-plant', 220, 170, .75) + '</svg>';
   };
@@ -806,18 +825,18 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     if (dn) return icon('done');
     if (h.type === 'count') { var s = stepOf(h); return '+' + (s >= 1000 ? num(s / 1000) + 'k' : num(s)); }
     if (h.type === 'time') return icon('play');
-    return '<span style="width:20px;height:20px;border-radius:7px;box-shadow:inset 0 0 0 2.4px currentColor;display:block"></span>';
+    return '';
   }
   function rowHTML(h, k) {
-    var a = amt(h, k), g = goalOf(h), dn = isDoneOn(h, k), sk = skipped(h, k), st = streak(h), f = h.type === 'check' ? (done(h, k) ? 1 : 0) : frac(h, k), sub;
+    var a = amt(h, k), g = goalOf(h), dn = isDoneOn(h, k), sk = skipped(h, k), st = streak(h), sub;
     if (sk) sub = 'Skipped, your run is safe';
     else if (h.type === 'count') sub = num(a) + ' of ' + num(g) + ' ' + esc(unitOf(h));
     else if (h.type === 'time') sub = num(a) + ' of ' + num(g) + ' min';
     else if (h.freq === 'weekly') sub = weekCount(h, wkStart(k)) + ' of ' + h.n + ' this week';
     else sub = freqText(h);
-    var fl = st ? '<span style="display:inline-flex;align-items:center;gap:3px;flex:none">' + icon('flame') + '<b>' + st + '</b></span><span>&nbsp;·&nbsp;</span>' : '';
+    var wk = ''; for (var d = 6; d >= 0; d--) { var q = add(k, -d), y = h.freq === 'weekly' ? done(h, q) : isDoneOn(h, q), pr = !y && h.type !== 'check' ? frac(h, q) : 0; wk += '<i class="' + (q < h.start && !y ? 'o' : skipped(h, q) ? 'o' : y ? 'y' : pr > 0 ? 'p' : '') + '"' + (pr > 0 ? ' style="--f:' + Math.round(pr * 100) + '%"' : '') + '></i>'; }
     var lab = sk ? 'Unskip ' + h.name : dn && done(h, k) ? (h.type === 'check' ? 'Untick ' + h.name : 'Change ' + h.name) : h.type === 'count' ? 'Add ' + num(stepOf(h)) + ' ' + (stepOf(h) === 1 ? unitOf(h).replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^aeiou])ies$/, '$1y').replace(/([^s])s$/, '$1') : unitOf(h)) : h.type === 'time' ? 'Start the timer for ' + h.name : 'Tick off ' + h.name;
-    return '<div class="hb-it' + (dn ? ' done' : '') + (sk ? ' skip' : '') + '" data-h="' + h.id + '" style="' + tone(h) + '"><button class="hb-tr" type="button" data-log="' + h.id + '"><span class="fill" style="width:' + (dn ? 100 : f * 100).toFixed(1) + '%"></span>' + hbIc(h) + '<span class="tx"><span class="nm">' + esc(h.name) + '</span><small>' + fl + '<span>' + sub + '</span></small></span></button><button class="hb-act" type="button" data-act="' + h.id + '" aria-label="' + esc(lab) + '">' + actHTML(h, k) + '</button></div>';
+    return '<div class="hb-it' + (dn ? ' done' : '') + (sk ? ' skip' : '') + '" data-h="' + h.id + '" style="' + tone(h) + '"><button class="hb-tr" type="button" data-log="' + h.id + '"><span class="tx"><span class="nm">' + esc(h.name) + '</span><small><span>' + sub + (st > 1 && !sk ? ', ' + st + (h.freq === 'weekly' ? ' weeks' : ' days') + ' in a row' : '') + '</span></small><span class="hb-w" aria-hidden="true">' + wk + '</span></span></button><button class="hb-act" type="button" data-act="' + h.id + '" aria-label="' + esc(lab) + '">' + actHTML(h, k) + '</button></div>';
   }
   function renderHome() {
     checkAwards();
@@ -833,13 +852,9 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   }
   function renderSum() {
     var hs = shownOn(sel).filter(function (h) { return !skipped(h, sel); }), n = hs.length, d = hs.filter(function (h) { return isDoneOn(h, sel); }).length, f = n ? d / n : 0;
-    var lead = builds().map(function (h) { return [h, streak(h)]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
-    var el = $('#sum');
-    if (!n) { el.innerHTML = '<div class="txt" style="padding-right:0"><h2>Nothing due ' + (sel === today() ? 'today' : 'this day') + '</h2><p>A day off. Your runs are safe.</p></div>' + restArt(); return; }
-    // until something is logged today it shows the day's target, never 0 of 6 (pick A, 21 December 2026)
-    var start = sel === today() && hs.every(function (h) { return !amt(h, sel); });
-    el.innerHTML = '<div class="rg">' + ring('', 78, 8, f) + '<b>' + (start ? n : d + '<small>/' + n + '</small>') + '</b></div><div class="txt"><h2>' + (d === n ? 'All done' + (sel === today() ? ' for today' : '') : start ? n + ' to do' : d + ' of ' + n + ' done') + '</h2><p>' + (d === n ? 'Every habit ticked off. Well done.' : start ? 'Tick one off to start.' : plural(n - d, 'habit') + ' to go' + (sel === today() ? ' today.' : '.')) + '</p>' +
-      (lead && lead[1] ? '<p class="run">' + icon('flame') + '<span><i>' + esc(lead[0].name) + '</i>' + plural(lead[1], lead[0].freq === 'weekly' ? 'week' : 'day') + ' in a row</span></p>' : '') + '</div>' + sprout(f);
+    var el = $('#sum'), all = n && d === n; el.className = 'hb-sum' + (n ? '' : ' rest');
+    el.innerHTML = n ? '' : '<p>Nothing due ' + (sel === today() ? 'today' : 'this day') + '. Your runs are safe.</p>';
+    $('#day-t').textContent = !n ? (sel === today() ? 'Today' : $('#day-t').textContent) : all ? 'All done' + (sel === today() ? ' today' : '') : sel === today() ? n - d + ' to go today' : d + ' of ' + n + ' done';
   }
   function renderFilter() {
     var el = $('#filter'), used = {}; builds().forEach(function (h) { used[h.part || 'any'] = 1; });
@@ -860,9 +875,13 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         var g = open.filter(function (h) { return (h.part || 'any') === p[0]; }); if (!g.length) return;
         html += '<div class="hb-group"><div class="hb-gh"><h2>' + icon(p[2]) + p[1] + '</h2><span>' + g.filter(function (h) { return isDoneOn(h, sel); }).length + ' of ' + g.length + '</span></div><div class="hb-items">' + g.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
       });
-    } else if (open.length) html = '<div class="hb-group"><div class="hb-gh"><h2>Habits</h2><span>' + open.filter(function (h) { return isDoneOn(h, sel); }).length + ' of ' + open.length + ' done</span></div><div class="hb-items">' + open.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
+    } else if (open.length) html = '<div class="hb-group"><div class="hb-items">' + open.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
     if (tucked.length) html += '<button class="hb-donefold' + (doneOpen ? ' open' : '') + '" type="button" id="fold">' + (doneOpen ? 'Hide' : 'Show') + ' ' + plural(tucked.length, 'finished habit') + icon('down') + '</button>' + (doneOpen ? '<div class="hb-group"><div class="hb-items">' + tucked.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>' : '');
+    // a part of the day with little in it says how much the rest of the day holds, one tap away
+    var rest = partOn === 'all' ? 0 : shownOn(sel).length - hs.length;
+    if (rest && hs.length) html += '<button class="hb-donefold" type="button" id="whole">' + rest + ' more in the rest of the day' + icon('forward') + '</button>';
     el.innerHTML = html;
+    if ($('#whole')) $('#whole').onclick = function () { partOn = 'all'; renderFilter(); renderList(); renderQuits(); };
     if ($('#fold')) $('#fold').onclick = function () { doneOpen = !doneOpen; renderList(); };
     el.querySelectorAll('[data-log]').forEach(function (b) { b.onclick = function () { openLog(hById(b.getAttribute('data-log')), sel); }; });
     el.querySelectorAll('[data-act]').forEach(function (b) { b.onclick = function () { act(hById(b.getAttribute('data-act')), sel, b.closest('.hb-it')); }; });
@@ -875,7 +894,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var was = raw(h, k), before = streak(h);
     if (h.type === 'check') setAmt(h, k, done(h, k) ? 0 : 1); else setAmt(h, k, amt(h, k) + stepOf(h));
     save(); renderHome(); if (UI.top() === 'habit') renderHabit();
-    if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#sum h2'); }
+    if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#day-t'); }
     var r = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (r && done(h, k)) { r.classList.add('pop'); try { if (host && host.haptic) host.haptic('light'); } catch (e) { /* fine */ } }
     var undo = function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[k]; else d[k] = was; save(); renderHome(); };
     if (h.type === 'count') UI.toast(done(h, k) ? h.name + ': goal reached. ' + num(amt(h, k)) + ' ' + unitOf(h) + '.' : num(amt(h, k)) + ' of ' + num(goalOf(h)) + ' ' + unitOf(h), { undo: undo });

@@ -26,6 +26,8 @@ import type { Tool } from '../recipe/types';
 import { type ImportSpec, type Imported, ImportSheet } from './ImportSheet';
 import { PhotoSheet } from './PhotoSheet';
 import { AdultSheet } from './AdultSheet';
+import { askStars, nextLook, starsDue, usedToday } from '../lib/stars';
+import { LOOKS, win as winScreen } from './Win';
 import { Marker, moment, type Ring, ringRound } from './Moment';
 import { PlaceSheet } from './PlaceSheet';
 import { AskAiSheet } from './AskAiSheet';
@@ -465,6 +467,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       if (!d || typeof d !== 'object' || d.__host !== 1 || tooMuch(d.op)) return;
       const act = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
       if (!act || act.isActive) tappedAt.current = Date.now();
+      if (!act || act.isActive) usedToday(tool.id);
       if (d.op === 'use' && (!act || act.isActive)) {
         tapIn.current = Date.now();
         tappedIn();
@@ -643,7 +646,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const key = 'app-moment:' + tool.id;
         const seen = read<Record<string, string>>(key, {});
         const today = new Date().toDateString();
-        const at = d as { r?: unknown; c?: unknown };
+        const at = d as { r?: unknown; c?: unknown; t?: unknown };
         const box = Array.isArray(at.r) ? at.r.slice(0, 4).map(Number) : [];
         const f = frame.current;
         const spot = v === 'reached' && f && box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0 ? ringRound({ x: box[0] + f.offsetLeft, y: box[1] + f.offsetTop, w: box[2], h: box[3] }, f.clientWidth) : null;
@@ -651,7 +654,11 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         const ok = !!v && seen[v] !== today && !busy && tappedAt.current !== openedAt.current && Date.now() - tappedAt.current < 4000 && (v === 'saved' || !!spot);
         if (ok) {
           write(key, { ...seen, [v]: today });
-          if (spot) setRing({ ...spot, n: Date.now(), colour: typeof at.c === 'string' && /^(rgb\([\d.,\s%]+\)|#[0-9a-f]{6})$/i.test(at.c) ? at.c : '#ff5a3c' });
+          const colour = typeof at.c === 'string' && /^(rgb\([\d.,\s%]+\)|#[0-9a-f]{6})$/i.test(at.c) ? at.c : '#ff5a3c';
+          // They have used it on three days and have just met a goal: the win takes the whole screen, and then Apple's own star box may come (lib/stars.ts).
+          const num = typeof at.t === 'string' && /^(?=.*\d)[\d.,:%£$€ a-z]{1,10}$/i.test(at.t.trim()) ? at.t.trim() : '';
+          if (spot && num && starsDue(tool.id)) winScreen({ look: LOOKS[nextLook(LOOKS.length)], num, name: tool.name, colour, x: spot.x, y: spot.y, then: askStars });
+          else if (spot) setRing({ ...spot, n: Date.now(), colour });
           else moment('saved', new Date().toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
         }
         win.postMessage({ __host: 1, id: d.id, v: ok }, '*');

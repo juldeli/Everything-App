@@ -431,7 +431,31 @@ def t_gone(b, e):
     return w
 
 
-TESTS = {'place': t_place, 'ai': t_ai, 'opens': t_opens, 'call': t_call, 'awake': t_awake, 'file': t_file, 'bring': t_bring, 'ours': t_bring_ours, 'things': t_things, 'many': t_many, 'back': t_back, 'copy': t_copy, 'hang': t_hang, 'gone': t_gone}
+def t_gl(b, e):
+    # Drawing in three dimensions (25 December 2026): a light map in half floats, a lit shape drawn with it, and the result laid on an ordinary canvas.
+    w = World(b, e)
+    js = """const d = document.body.dataset; try { const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('webgl2', { antialias: true, alpha: true, preserveDrawingBuffer: true }); if (!g) throw new Error('no webgl2');
+      g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float');
+      const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, 8, 8, 0, g.RGBA, g.HALF_FLOAT, null);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+      const fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0);
+      if (g.checkFramebufferStatus(g.FRAMEBUFFER) !== g.FRAMEBUFFER_COMPLETE) throw new Error('no half floats');
+      g.clearColor(0, 1, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.bindFramebuffer(g.FRAMEBUFFER, null);
+      const sh = (k, src) => { const x = g.createShader(k); g.shaderSource(x, src); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); return x; };
+      const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, '#version 300 es\\nvoid main(){vec2 v=vec2(float((gl_VertexID&1)*4-1),float((gl_VertexID&2)*2-1));gl_Position=vec4(v,0.,1.);}'));
+      g.attachShader(p, sh(g.FRAGMENT_SHADER, '#version 300 es\\nprecision highp float;uniform sampler2D m;out vec4 o;void main(){o=texture(m,vec2(.5));}')); g.linkProgram(p); g.useProgram(p);
+      g.viewport(0, 0, 64, 64); g.drawArrays(g.TRIANGLES, 0, 3);
+      const f = document.createElement('canvas'); f.width = f.height = 64; const x = f.getContext('2d'); x.drawImage(c, 0, 0);
+      d.gl = x.getImageData(32, 32, 1, 1).data.join(); d.url = f.toDataURL('image/webp').slice(0, 11); } catch (er) { d.gl = 'threw ' + er.message; }"""
+    w.plant([('gl1', 'Depth', app('<h1>Depth</h1>', js, 'Depth'))])
+    f = w.enter()
+    assert f.evaluate('document.body.dataset.gl') == '0,255,0,255', 'nothing can be drawn in three dimensions in a sealed app: ' + str(f.evaluate('document.body.dataset.gl'))
+    assert f.evaluate('document.body.dataset.url') == 'data:image/', 'a drawing cannot be turned into a picture in a sealed app'
+    return w
+
+
+TESTS = {'gl': t_gl, 'place': t_place, 'ai': t_ai, 'opens': t_opens, 'call': t_call, 'awake': t_awake, 'file': t_file, 'bring': t_bring, 'ours': t_bring_ours, 'things': t_things, 'many': t_many, 'back': t_back, 'copy': t_copy, 'hang': t_hang, 'gone': t_gone}
 
 
 def main():

@@ -2,13 +2,14 @@
 <!-- NAME: Water
 IDEA: Tap a cup to log a drink and watch the glass fill in the colours of what you drank; caffeine, sugar and challenges too.
 SHORT: Drink enough, one tap a cup
-PALETTE: #146aa8, #1e8fd6, #ffffff, #0e2a3d, #5fd0f0
+PALETTE: #eaf4fb, #1e8fd6, #ffffff, #06283f, #5fd0f0
 MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
-<html lang="en" data-seed="#1e8fd6" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1" data-demo="1" data-off="streak hist chal nut boost usual">
+<html lang="en" data-seed="#1e8fd6" data-mood="light" data-corners="round" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#eaf4fb;surface:#ffffff;surface2:#ffffff;ink:#06283f;ink2:#48667b;ink3:#758e9f;line:#ccd9e3;fill:#dae6ee;fill2:#cfdce4;accent:#0a7bd0;accent-soft:#dfeef9;accent-ink:#ffffff" data-demo="1" data-off="streak hist chal nut boost usual">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#146aa8">
+<meta name="theme-color" content="#eaf4fb">
 <title>Water</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +75,10 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +87,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2378,9 +2387,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 <style>
 /* Only what is this app's own; everything else is the kit. */
 :root { --dots: #ff8a3d; --dots-ink: #fff; --aqua: #5fd0f0; --deep: #1e8fd6; --lift: 0 1px 2px rgba(14, 42, 61, .05), 0 10px 26px rgba(14, 42, 61, .08); }
-:root:not([data-dark]) { --bg: #eef7fc; }
 .wa-in { max-width: 720px; margin: 0 auto; }
-.ui-largetitle { font-weight: 800; }
 .wa-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .wa-top h1 { margin: 0; }
 .wa-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
@@ -2397,15 +2404,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .wa-num span:first-child { margin: 0 0 4px; }
 .wa-num .pct { display: inline-flex; margin-top: 12px; height: 30px; align-items: center; padding: 0 12px; border-radius: 15px; background: color-mix(in srgb, var(--deep) 14%, transparent); color: var(--deep); font: 800 15px/1 var(--ui-font); }
 .wa-num .pct.done { background: var(--deep); color: #fff; }
-.wa-glass { width: min(150px, 38vw); aspect-ratio: 150 / 210; position: relative; }
-.wa-glass svg { width: 100%; height: 100%; display: block; overflow: visible; }
-/* on a short phone a smaller glass keeps "Drinks today" clear of the note that comes up after a tap (22 December 2026) */
-@media (max-height: 699px) { .wa-glass { width: 108px; } }
-@media (prefers-reduced-motion: no-preference) { .wa-glass .wave { animation: wa-wave 3.2s linear infinite; } .wa-glass .wave2 { animation-duration: 4.6s; animation-direction: reverse; } }
-@keyframes wa-wave { to { transform: translateX(-80px); } }
-.wa-glass .level { transition: transform 700ms cubic-bezier(.32, .72, 0, 1); }
-:root[data-dark] .wa-glass .shine { opacity: .14; }
-
 /* cups, one tap each */
 .wa-cups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px var(--side) 0; }
 .wa-cup { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); color: var(--ink); }
@@ -2540,40 +2538,39 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
 .wa-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
 
-/* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
-:root:not([data-dark]) { --bg: #f3f9fd; }
-:root { --sky1: color-mix(in oklab, var(--accent) 74%, #0a2a48); --sky2: color-mix(in oklab, var(--accent) 88%, #0f4a78); --sky3: color-mix(in oklab, var(--accent) 45%, #dff4ff); }
-:root { --c-a: color-mix(in oklab, var(--accent) 92%, #fff); --c-b: color-mix(in oklab, var(--accent) 90%, #0a2a48); --c-c: color-mix(in oklab, var(--accent) 74%, #0a2a48); --c-d: color-mix(in oklab, var(--accent) 58%, #0a2a48); --c-e: color-mix(in oklab, var(--accent) 42%, #0a2a48); }
-:root[data-dark] { --sky1: color-mix(in oklab, var(--accent) 40%, #061524); --sky2: color-mix(in oklab, var(--accent) 48%, #061524); --sky3: color-mix(in oklab, var(--accent) 60%, #0a2238); }
-.wa-sky { background-color: var(--sky1); background-image: linear-gradient(180deg, var(--sky1) 0, var(--sky2) 42%, var(--sky3) 100%); box-shadow: 0 -300px 0 var(--sky1); padding-bottom: 46px; }
-#home .wa-top h1, #home .wa-top p, #home .wa-num b, #home .wa-num b small, #home .wa-num span { color: #fff; }
-#home .wa-top p, #home .wa-num span { opacity: .95; }
-#home .wa-run { --ink2: #fff; --ink3: rgba(255, 255, 255, .85); --ink: #fff; }
-#home .wa-streak { color: var(--deep); background: #fff; }
-#home .wa-hero { grid-template-columns: 1fr; justify-items: center; padding-top: 2px; gap: 26px; text-align: center; }
-#home .wa-num { display: flex; flex-direction: column; align-items: center; }
-.wa-num b { font-size: 60px; }
-.wa-num .pct { display: none; }
-.wa-glass { width: min(124px, 31vw); }
-@media (max-height: 699px) { .wa-glass { width: 118px; } #home .wa-hero { gap: 26px; } .wa-num b { font-size: 48px; } }
-.wa-panel { position: relative; margin-top: -30px; padding: 18px 0 4px; border-radius: 30px 30px 0 0; background: var(--bg); }
-.wa-panel .wa-cups { margin-top: 0; }
-.wa-panel .wa-boostrow { margin-top: 16px; }
-/* on an ordinary iPhone too, once the row of days stands above the glass (24 December 2026) */
-@media (max-height: 810px) { .wa-glass { width: 116px; } #home .wa-hero { gap: 18px; } .wa-sky { padding-bottom: 40px; } .wa-panel .wa-boostrow { margin-top: 8px; } .wa-panel .wa-sec { margin-top: 24px; } }
-@media (max-height: 699px) { .wa-glass { width: 108px; } #home .wa-hero { gap: 18px; } .wa-num b { font-size: 48px; } }
-.wa-cups { gap: 10px; }
-.wa-cup { padding: 14px 4px 12px; border-radius: 22px; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 18px -8px rgba(14, 42, 61, .45); }
-.wa-cup small { color: #fff; opacity: .95; }
-.wa-cup svg { width: 34px; height: 40px; }
-.wa-cup.c0 { background: linear-gradient(170deg, var(--c-a), var(--c-b)); }
-.wa-cup.c1 { background: linear-gradient(170deg, var(--c-b), var(--c-c)); }
-.wa-cup.c2 { background: linear-gradient(170deg, var(--c-c), var(--c-d)); }
-.wa-cup.c3 { background: linear-gradient(170deg, var(--c-d), var(--c-e)); }
-.wa-us { background: linear-gradient(150deg, color-mix(in srgb, var(--dc) 13%, var(--surface)), var(--surface) 70%) !important; }
-.wa-us .ic, .wa-row .ic { background: linear-gradient(160deg, color-mix(in srgb, var(--dc) 78%, #fff), var(--dc)) !important; color: #fff !important; }
-.wa-us .ic svg [stroke="currentColor"], .wa-row .ic svg [stroke="currentColor"] { stroke: #fff; }
-.wa-us .ic svg [fill]:not([fill="none"]), .wa-row .ic svg [fill]:not([fill="none"]) { fill: rgba(255, 255, 255, .62); }
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the day is a level of water behind the page ---------- */
+:root { --sea1: color-mix(in oklab, var(--accent) 92%, #0f4a78); --sea2: color-mix(in oklab, var(--accent) 80%, #0a2a48); --lift: none; }
+:root[data-dark] { --sea1: color-mix(in oklab, var(--accent) 62%, #061524); --sea2: color-mix(in oklab, var(--accent) 42%, #061524); }
+.wa-sky { position: relative; display: flex; flex-direction: column; min-height: calc(100vh - 138px - var(--safe-bottom)); padding-bottom: 20px; }
+.wa-sky.bare { min-height: calc(100vh - 214px - var(--safe-bottom)); } /* with no row of days there is less to stand over the water */
+.wa-sky > :not(.wa-fill) { position: relative; }
+.wa-fill { position: absolute; left: 50%; bottom: 0; width: 100vw; margin-left: -50vw; height: 190px; background: linear-gradient(color-mix(in oklab, var(--sea1) 72%, #7cc8ff), var(--sea1)); }
+.wa-sky.full .wa-fill { background: linear-gradient(var(--sea1), var(--sea2)); }
+:root[data-dark] .wa-fill { background: linear-gradient(var(--sea1), var(--sea2)); }
+@media (prefers-reduced-motion: no-preference) { .wa-fill.go { transition: height var(--m-bouncy); } }
+.wa-hero { display: block; padding: 20px var(--side) 34px; text-align: center; }
+.wa-num b { font: 600 92px/92px var(--ui-display); letter-spacing: -.055em; transition: color .3s; }
+.wa-num b.long { font-size: 72px; }
+.wa-num span { margin-top: 4px; font: 500 19px/25px var(--ui-font); transition: color .3s; }
+.wa-num span:first-child { margin: 0; }
+.wa-sky.full .wa-num b, .wa-sky.full .wa-num span { color: #fff; }
+.wa-pour { margin: auto var(--side) 0; padding: 14px; border-radius: 28px; background: var(--surface); box-shadow: 0 10px 28px rgba(12, 22, 30, .12); }
+.wa-cups { gap: 8px; margin: 0; }
+.wa-cup { justify-content: center; gap: 4px; height: 98px; padding: 0; border-radius: 18px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.wa-cup svg { width: 32px; height: 32px; margin-bottom: 4px; color: var(--accent); }
+.wa-cup b { font: 600 16px/20px var(--ui-font); }
+.wa-cup small { font: 500 13px/16px var(--ui-font); }
+.wa-cup.pop { animation: none; } .wa-cup.pop svg { animation: wa-pop var(--m-bouncy); }
+.wa-last { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 8px 6px -6px; font: 400 16px/21px var(--ui-font); color: var(--ink2); }
+.wa-last button { min-width: 54px; height: 44px; text-align: right; font: 600 16px/21px var(--ui-font); color: var(--accent); }
+.wa-panel { padding-top: 4px; }
+.wa-run { padding-top: 14px; }
+.wa-streak { background: none; padding: 0; }
+.wa-sh h2 { font: 700 19px/25px var(--ui-font); letter-spacing: -.018em; }
+.wa-row .ic, .wa-us .ic { color: color-mix(in srgb, var(--dc) 80%, var(--ink)); }
+.wa-row .ic svg, .wa-us .ic svg { width: 22px; height: 22px; }
+@media (max-height: 699px) { .wa-num b { font-size: 72px; line-height: 74px; } .wa-hero { padding-top: 8px; } }
+.wa-num span { font-size: 17px; } .wa-last { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -2583,11 +2580,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll">
       <div class="wa-in">
-        <div class="wa-sky" data-top><div class="wa-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div></div>
+        <div class="wa-sky"><div class="wa-fill" id="glass"></div><div class="wa-top"><div><h1 class="ui-largetitle">Today</h1><p id="home-date"></p></div></div>
         <div class="wa-run" id="streak" hidden><div id="run-dots"></div><span class="wa-streak" id="run-n"></span></div>
-        <div class="wa-hero"><div class="wa-num" id="num" data-roll></div><div class="wa-glass" id="glass"></div></div>
+        <div class="wa-hero"><div class="wa-num" id="num" data-roll></div></div>
+        <div class="wa-pour"><div class="wa-cups" id="cups"></div><div class="wa-last" id="last"></div></div>
         </div><div class="wa-panel">
-        <div class="wa-cups" id="cups"></div>
         <div class="wa-boostrow" id="boost"></div>
         <div id="usual"></div>
         <div id="nut"></div>
@@ -2597,7 +2594,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="drop"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
       <button class="ui-tab" type="button" data-tab="chal"><span data-ti="trophy"></span>Challenges</button>
@@ -2618,7 +2615,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="drop"></span>Today</button>
       <button class="ui-tab on" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
       <button class="ui-tab" type="button" data-tab="chal"><span data-ti="trophy"></span>Challenges</button>
@@ -2636,7 +2633,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         <div class="wa-sec" id="c-won"></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="drop"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
       <button class="ui-tab on" type="button" data-tab="chal"><span data-ti="trophy"></span>Challenges</button>
@@ -2663,7 +2660,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         <p class="ui-footnote" style="padding:14px var(--side) 0">The NHS says to aim for 6 to 8 glasses a day, and that you may need more when it is hot, when you are active for a long time, or when you are ill. Water, milk, tea and coffee all count. "Hot day" and "I exercised" each add 500 ml: a round number of ours, so change your goal if it doesn't suit you. This is a log, not medical advice. If your doctor has told you how much to drink, keep to that.</p>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="drop"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
       <button class="ui-tab" type="button" data-tab="chal"><span data-ti="trophy"></span>Challenges</button>
@@ -2697,7 +2694,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     <span class="wa-lab">Or start from what dietitians say</span>
     <div class="ui-chips" id="gl-adv" style="flex-wrap:wrap"></div>
     <p class="ui-footnote" style="margin:12px 0 0">The British Dietetic Association's averages for drinks in a day, from age 14. An estimate, not medical advice: you may need more in the heat or when you exercise. If your doctor has set you a limit, keep to it.</p>
-    <button class="wa-srcb" type="button" data-srcs>Sources</button>
+    <button class="wa-srcb" type="button" data-srcs>See the sources</button>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -2769,39 +2766,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   var FIZZ = ['soda', 'cola', 'diet', 'energy'], JUICY = ['juice', 'smoothie'];
   var nutOn = function () { return !UI.on || UI.on('nut'); };
 
-  // our own drawings of each drink: a glass, a mug, a small cup, a can or a bottle
-  function cupArt(k, fill) {
-    var T = kind(k), c = T.c, f = fill == null ? .6 : fill;
-    if (T.sh === 'mug') return '<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M5 9h17v16a6 6 0 0 1-6 6h-5a6 6 0 0 1-6-6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 ' + (31 - 20 * f).toFixed(1) + 'h15v-2 V25a5 5 0 0 1-5 5h-5a5 5 0 0 1-5-5z" fill="' + c + '" opacity=".85"/><path d="M22 13h2.5a3.5 3.5 0 0 1 0 7H22" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 3c-1 1.5 1 2.5 0 4M15 3c-1 1.5 1 2.5 0 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/></svg>';
-    if (T.sh === 'cup') return '<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M7 15h14v5a7 7 0 0 1-14 0z" fill="' + c + '" opacity=".9"/><path d="M7 15h14v5a7 7 0 0 1-14 0z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M21 17h2a3 3 0 0 1 0 6h-2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 31h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 6c-1 1.5 1 2.5 0 4M17 6c-1 1.5 1 2.5 0 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/></svg>';
-    if (T.sh === 'can') return '<svg viewBox="0 0 30 36" aria-hidden="true"><rect x="8" y="5" width="14" height="27" rx="3" fill="' + c + '" opacity=".88"/><rect x="8" y="5" width="14" height="27" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9h10M10 28h10" stroke="currentColor" stroke-width="1.3" opacity=".5"/><path d="M12.5 14v9" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".7"/></svg>';
-    if (T.sh === 'bottle') return '<svg viewBox="0 0 30 36" aria-hidden="true"><clipPath id="cb' + k + '"><path d="M12 3h6v5l3 4v20a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V12l3-4z"/></clipPath><rect x="0" y="' + (34 - 22 * f).toFixed(1) + '" width="30" height="36" fill="' + c + '" opacity=".85" clip-path="url(#cb' + k + ')"/><path d="M12 3h6v5l3 4v20a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V12l3-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-    var y = (33 - 24 * f).toFixed(1);
-    return '<svg viewBox="0 0 30 36" aria-hidden="true"><clipPath id="cl' + k + '"><path d="M6 6h18l-2.2 26a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8z"/></clipPath><rect x="0" y="' + y + '" width="30" height="36" fill="' + c + '" opacity=".85" clip-path="url(#cl' + k + ')"/><path d="M6 6h18l-2.2 26a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-  }
-  // the glass on Today: it fills in layers, one colour for each drink, in the order you had them
-  function glass() {
-    var wave = function (cls, dy, fill, op) { var d = 'M-80 ' + dy; for (var x = -80; x < 240; x += 40) d += ' q10 -7 20 0 t20 0'; d += ' V230 H-80 Z'; return '<path class="' + cls + '" d="' + d + '" fill="' + fill + '" opacity="' + op + '"/>'; };
-    return '<svg viewBox="0 0 150 210" aria-hidden="true"><defs><linearGradient id="wg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="230"></linearGradient>' +
-      '<clipPath id="gc"><path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z"/></clipPath></defs>' +
-      '<defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".22" stop-color="#fff" stop-opacity=".12"/><stop offset=".8" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".38"/></linearGradient>' +
-      '<linearGradient id="gs" x1="0" x2="1"><stop offset="0" stop-color="#06263c" stop-opacity=".26"/><stop offset=".2" stop-color="#06263c" stop-opacity="0"/><stop offset=".72" stop-color="#06263c" stop-opacity="0"/><stop offset="1" stop-color="#06263c" stop-opacity=".3"/></linearGradient>' +
-      '<linearGradient id="gk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8f7a"/><stop offset="1" stop-color="#e2553f"/></linearGradient>' +
-      '<radialGradient id="gf"><stop offset="0" stop-color="#03263d" stop-opacity=".42"/><stop offset="1" stop-color="#03263d" stop-opacity="0"/></radialGradient></defs>' +
-      '<ellipse cx="80" cy="212" rx="88" ry="15" fill="url(#gf)"/>' +
-      '<path d="M78 192L106-8l20-9" fill="none" stroke="url(#gk)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z" fill="url(#gb)"/>' +
-      '<g clip-path="url(#gc)"><g class="level" style="transform:translateY(204px)">' + wave('wave wave2', 4, 'var(--aqua)', .45) + wave('wave', 8, 'url(#wg)', 1) +
-      '<circle cx="50" cy="60" r="3" fill="#fff" opacity=".5"/><circle cx="96" cy="96" r="2" fill="#fff" opacity=".45"/><circle cx="70" cy="140" r="2.5" fill="#fff" opacity=".4"/></g></g>' +
-      '<path d="M14 10h122l-12 186a10 10 0 0 1-10 9H36a10 10 0 0 1-10-9z" fill="url(#gs)"/>' +
-      '<path d="M26 194h98l-.4 4a9 9 0 0 1-9 8H35a9 9 0 0 1-9-8z" fill="#fff" opacity=".42"/>' +
-      '<path d="M14 10l12 186a10 10 0 0 0 10 9h78a10 10 0 0 0 10-9l12-186" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<ellipse cx="75" cy="10" rx="61" ry="7.5" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".95" stroke-width="2.5"/>' +
-      '<path class="shine" d="M27 34l8.6 134" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".62"/><path d="M41 30l2 30" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>' +
-      '<g transform="translate(22 6) rotate(-14)"><circle r="23" fill="#f6b21b"/><circle r="20" fill="#fff6d6"/><circle r="17.6" fill="#ffd64a"/>' + [0, 60, 120].map(function (a) { return '<path d="M-17.6 0h35.2" stroke="#fff6d6" stroke-width="2.4" transform="rotate(' + a + ')"/>'; }).join('') + '<circle r="2.2" fill="#fff6d6"/></g>' +
-      [.25, .5, .75].map(function (m) { var y = 196 - m * 172; return '<path d="M114 ' + y.toFixed(1) + 'h12" stroke="#fff" stroke-opacity=".8" stroke-width="2.5" stroke-linecap="round"/>'; }).join('') +
-      '<g class="done" transform="translate(118 0)" style="display:none"><circle cx="16" cy="16" r="15" fill="#ffc83d"/><path d="M9 16l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-  }
+  // each drink's shape, from Phosphor (MIT), like the kit's own icons
+  var SHAPES = { glass: 'M206,26.69A8,8,0,0,0,200,24H56a8,8,0,0,0-7.94,9l23.15,193A16,16,0,0,0,87.1,240h81.8a16,16,0,0,0,15.89-14.09L207.94,33A8,8,0,0,0,206,26.69ZM191,40,188.1,64H67.9L65,40ZM168.9,224H87.1L69.82,80H186.18Z', mug: 'M80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,120,64Zm32,0a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,152,64Zm96,56v8a40,40,0,0,1-37.51,39.91,96.59,96.59,0,0,1-27,40.09H208a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H56.54A96.3,96.3,0,0,1,24,136V88a8,8,0,0,1,8-8H208A40,40,0,0,1,248,120ZM200,96H40v40a80.27,80.27,0,0,0,45.12,72h69.76A80.27,80.27,0,0,0,200,136Zm32,24a24,24,0,0,0-16-22.62V136a95.78,95.78,0,0,1-1.2,15A24,24,0,0,0,232,128Z', cup: 'M80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,120,64Zm32,0a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,152,64Zm96,56v8a40,40,0,0,1-37.51,39.91,96.59,96.59,0,0,1-27,40.09H208a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H56.54A96.3,96.3,0,0,1,24,136V88a8,8,0,0,1,8-8H208A40,40,0,0,1,248,120ZM200,96H40v40a80.27,80.27,0,0,0,45.12,72h69.76A80.27,80.27,0,0,0,200,136Zm32,24a24,24,0,0,0-16-22.62V136a95.78,95.78,0,0,1-1.2,15A24,24,0,0,0,232,128Z', can: 'M128,16C87.63,16,56,35.33,56,60V196c0,24.67,31.63,44,72,44s72-19.33,72-44V60C200,35.33,168.37,16,128,16Zm0,16c26.49,0,56,11.5,56,28s-29.51,28-56,28S72,76.5,72,60,101.51,32,128,32Zm0,192c-29.83,0-56-13.08-56-28V88c13.1,9.85,33.14,16,56,16s42.9-6.2,56-16V196C184,210.92,157.83,224,128,224Z', bottle: 'M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM187.83,184H68.17a72,72,0,0,1-8-16H195.87A72,72,0,0,1,187.83,184ZM200,144a70.57,70.57,0,0,1-.46,8H56.46a70.57,70.57,0,0,1-.46-8q0-4,.36-8H199.64Q200,140,200,144ZM128,26c14.16,11.1,56.86,47.74,68.84,94H59.16C71.14,73.76,113.84,37.12,128,26ZM82.81,200h90.38a71.82,71.82,0,0,1-90.38,0Z', big: 'M222.16,177.25a8,8,0,0,1-1,11.25c-17.36,14.39-32.86,19.5-47,19.5-18.58,0-34.82-8.82-49.93-17-25.35-13.76-47.24-25.64-79.07.74a8,8,0,1,1-10.22-12.31c40.17-33.28,70.32-16.92,96.93-2.48,25.35,13.75,47.24,25.63,79.07-.74A8,8,0,0,1,222.16,177.25Zm-11.27-57c-31.83,26.38-53.72,14.5-79.07.74-26.61-14.43-56.76-30.79-96.93,2.49a8,8,0,0,0,10.22,12.31c31.83-26.38,53.72-14.5,79.07-.74,15.11,8.19,31.35,17,49.93,17,14.14,0,29.64-5.11,47-19.5a8,8,0,1,0-10.22-12.31ZM45.11,79.8c31.83-26.37,53.72-14.49,79.07-.74,15.11,8.2,31.35,17,49.93,17,14.14,0,29.64-5.12,47-19.5a8,8,0,1,0-10.22-12.31c-31.83,26.38-53.72,14.5-79.07.74C105.21,50.58,75.06,34.22,34.89,67.5A8,8,0,1,0,45.11,79.8Z' };
+  var shape = function (n) { return '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + SHAPES[n] + '"/></svg>'; };
+  function cupArt(k) { return shape(kind(k).sh); }
 
   /* ---------- what is kept ---------- */
   var S;
@@ -2846,41 +2814,41 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
 
   /* ---------- today ---------- */
+  // the level: it stops under the words until the goal is met, and then rises over them, so the words are always easy to read
   function paintGlass() {
-    var g = $('#glass'); if (!g.firstChild) g.innerHTML = glass();
-    var k = today(), list = drinksOn(k).slice().sort(function (a, b) { return a.t - b.t; }), total = list.reduce(function (s, d) { return s + d.ml; }, 0), f = total / goalFor(k), F = Math.min(1, f), lv = 196 - F * 172;
-    var L = []; list.forEach(function (d) { var last = L[L.length - 1]; if (last && last.k === d.k) last.ml += d.ml; else L.push({ k: d.k, ml: d.ml }); });
-    var cum = [0]; L.forEach(function (x, i) { cum.push(cum[i] + x.ml); });
-    var Y = function (c) { return Math.max(0, Math.min(230, 196 - (total ? c / total : 0) * F * 172 - lv)); }, stops = '';
-    if (L.length <= 1) { var c0 = L.length ? kind(L[0].k).c : '#1e8fd6'; stops = '<stop offset="0" stop-color="' + (L.length && L[0].k !== 'water' ? c0 : '#6fd6f4') + '"/><stop offset="1" stop-color="' + c0 + '"/>'; }
-    else for (var i = L.length - 1; i >= 0; i--) { var col = kind(L[i].k).c, a = i === L.length - 1 ? 0 : Y(cum[i + 1]), b = i === 0 ? 230 : Y(cum[i]); stops += '<stop offset="' + (a / 230).toFixed(4) + '" stop-color="' + col + '"/><stop offset="' + (b / 230).toFixed(4) + '" stop-color="' + col + '"/>'; }
-    g.querySelector('#wg').innerHTML = stops;
-    g.querySelector('.level').style.transform = 'translateY(' + (total ? lv : 204).toFixed(1) + 'px)';
-    g.querySelector('.wave2').style.fill = L.length ? kind(L[L.length - 1].k).c : '';
-    g.querySelector('.done').style.display = f >= 1 ? '' : 'none';
+    var sky = $('.wa-sky'), fill = $('#glass'); if (!sky.offsetHeight) return;
+    var k = today(), f = dayTotal(k) / goalFor(k), H = sky.offsetHeight, hero = $('#num'), top = hero.offsetTop + hero.parentNode.offsetTop, low = H - $('.wa-pour').offsetTop + 22, high = H - top - hero.offsetHeight - 12;
+    sky.classList.toggle('full', f >= 1);
+    fill.style.height = Math.round(f >= 1 ? H - top + 14 : low + Math.max(0, high - low) * f) + 'px';
+    if (!fill.classList.contains('go')) { void fill.offsetWidth; fill.classList.add('go'); }
   }
+  if (window.ResizeObserver) new ResizeObserver(function () { paintGlass(); }).observe($('.wa-sky'));
   function renderHome() {
     checkChallenges();
     var k = today(), tot = dayTotal(k), goal = goalFor(k), f = tot / goal, left = goal - tot, b = S.boost[k] || {};
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var r = run(); $('#streak').hidden = !r.total; UI.dots($('#run-dots'), r, { icon: 'flame' });
+    $('.wa-sky').classList.toggle('bare', getComputedStyle($('#streak')).display === 'none');
     $('#run-n').hidden = !r.n; $('#run-n').innerHTML = icon('flame') + r.n + (r.n === 1 ? ' day' : ' days');
     // until the first drink of the day the big number is the goal, never a zero (pick A, 21 December 2026)
-    $('#num').innerHTML = !tot ? '<span>Today\'s goal</span><b>' + amtN(goal) + '<small>' + unitL() + '</small></b><span>Tap a glass to start</span>' : '<b>' + amtN(tot) + '<small>' + unitL() + '</small></b><span>' + (left > 0 ? amt(left) + ' to go of ' + amt(goal) : 'Goal of ' + amt(goal) + ' reached') + '</span><span class="pct' + (f >= 1 ? ' done' : '') + '">' + Math.round(f * 100) + '%</span>';
+var big = amtN(tot || goal);
+    $('#num').innerHTML = !tot ? '<span>Today\'s goal</span><b>' + big + '</b><span>' + unitL() + ', tap a glass to start</span>' : '<b>' + big + '</b><span>' + unitL() + ', ' + (left > 0 ? amtN(left) + ' to go' : 'goal reached') + '</span>';
+    if (big.length > 5) $('#num b').classList.add('long');
     $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(500) + '</small></button>'; }).join('');
     $$('#boost [data-b]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-b'), cur = Object.assign({}, S.boost[k] || {}); if (cur[id]) delete cur[id]; else cur[id] = 1; if (Object.keys(cur).length) S.boost[k] = cur; else delete S.boost[k]; save(); renderHome(); UI.toast('Today\'s goal: ' + amt(goalFor(k))); }; });
     paintGlass();
-    $('#cups').innerHTML = S.cups.map(function (ml, i) { return '<button class="wa-cup c' + i + '" type="button" data-cup="' + i + '">' + cupArt('water', .25 + i * .2) + '<b>' + amtN(ml) + '</b><small>' + unitL() + '</small></button>'; }).join('');
+    $('#cups').innerHTML = S.cups.map(function (ml, i) { return '<button class="wa-cup c' + i + '" type="button" data-cup="' + i + '">' + shape(['mug', 'glass', 'bottle', 'big'][i]) + '<b>' + amtN(ml) + '</b><small>' + unitL() + '</small></button>'; }).join('');
     $$('#cups [data-cup]').forEach(function (bt) { bt.onclick = function () { addDrink(S.cups[+bt.getAttribute('data-cup')], 'water', bt); }; });
     renderUsual(); renderNut(k); renderChNow();
     var list = drinksOn(k).slice().sort(function (a, b2) { return b2.t - a.t; });
+    $('#last').innerHTML = '<span>' + (list.length ? 'Last one ' + amt(list[0].ml) : 'Nothing yet today') + '</span>' + (list.length ? '<button type="button">Undo</button>' : '');
+    if (list.length) $('#last button').onclick = function () { removeDrink(list[0].id); };
     $('#d-s').textContent = list.length ? list.length + (list.length === 1 ? ' drink' : ' drinks') : '';
     var addRow = '<button class="wa-row" type="button" id="add-other"><span class="ic" style="--dc:var(--deep)">' + icon('add') + '</span><span class="m"><b>Another drink</b><small>Tea, coffee, juice, any size</small></span></button>';
     $('#list').innerHTML = addRow + list.map(function (d) { var T = kind(d.k); return '<div class="ui-swipe wa-sw" data-id="' + d.id + '"><button class="ui-swipe-act" type="button">Delete</button><button class="ui-swipe-row wa-row" type="button" data-d="' + d.id + '"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(d.ml) + (T.caf ? ', ' + Math.round(T.caf * d.ml / 100) + ' mg caffeine' : '') + '</small></span><time>' + hm(d.t) + '</time></button></div>'; }).join('');
     $('#add-other').onclick = function () { openDrink(null); };
     $$('#list [data-d]').forEach(function (bt) { bt.onclick = function () { openDrink(S.drinks.filter(function (x) { return x.id === bt.getAttribute('data-d'); })[0]); }; });
     $$('#list .wa-sw').forEach(function (w) { UI.swipeRow(w, function () { removeDrink(w.getAttribute('data-id')); }); });
-    fitGlass();
   }
   // your usual drinks, one tap each: the kinds and sizes you have most, other than your cups
   function renderUsual() {
@@ -2903,25 +2871,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     $('#nut-body').innerHTML = '<div class="wa-nutfigs"><div><b>' + caffeineOn(k) + ' mg</b><span>Caffeine today</span></div><div><b>' + sugarOn(k) + ' g</b><span>Sugar from drinks</span></div></div>' +
       (list.length ? '<div class="wa-list" style="margin:16px 0 0">' + list.map(function (d) { var T = kind(d.k), c = Math.round(T.caf * d.ml / 100), s = Math.round(T.sug * d.ml / 100); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(d.k, .7) + '</span><span class="m"><b>' + esc(T.name) + ', ' + amt(d.ml) + '</b><small>' + [c ? c + ' mg caffeine' : '', s ? s + ' g sugar' : ''].filter(Boolean).join(', ') + '</small></span><time>' + hm(d.t) + '</time></div>'; }).join('') + '</div>' : '') +
       '<p class="ui-footnote" style="margin:16px 0 0">An estimate from average amounts: drinks vary, and squash is counted as no added sugar. Up to 400 mg of caffeine a day is not a worry for healthy adults, says the European Food Safety Authority. If you\'re pregnant, the NHS says no more than 200 mg. For sugar, the NHS says adults should have no more than 30 g of free sugars a day, and no more than 150 ml of fruit juice and smoothies. Not medical advice.</p>' +
-      '<button class="wa-srcb" type="button" data-srcs>Sources</button>';
+      '<button class="wa-srcb" type="button" data-srcs>See the sources</button>';
     $('#nut-body [data-srcs]').onclick = openSources;
     UI.sheet('sh-nut');
   }
-  // A page fits or scrolls by a real amount, never a few points (16 December: a third drink made today's page give by
-  // 9 points). When it would only just spill over, the glass gives up those few points instead. Measured after the
-  // kit has trimmed the page's bottom padding, and worked out from the glass's full size, so it never jumps.
-  var fitT = 0;
-  function fitGlass() {
-    clearTimeout(fitT);
-    fitT = setTimeout(function () {
-      var sc = $('#home .ui-scroll'), g = $('#glass'); if (!sc || !g || !sc.offsetParent) return;
-      var full = innerHeight < 700 ? 118 : Math.min(172, innerWidth * 0.43), now = g.getBoundingClientRect().width || full;
-      var over = sc.scrollHeight - sc.clientHeight + (full - now) * 1.4;
-      var w = over > 0 && over < 60 ? Math.max(Math.min(96, full), Math.floor(full - over / 1.4 - 2)) : 0;
-      if (Math.abs((w || full) - now) > 0.5) g.style.width = w ? w + 'px' : '';
-    }, 120);
-  }
-  window.addEventListener('resize', fitGlass);
   function addDrink(ml, k, btn) {
     var day = today(), before = dayTotal(day), was = run(), d = { id: uid(), t: Date.now(), ml: ml, k: k };
     S.drinks.push(d); save(); reached(was);
@@ -2936,10 +2889,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   // a drop falls from the cup into the glass
   function dropFrom(btn, col) {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var a = btn.getBoundingClientRect(), g = $('#glass').getBoundingClientRect(), el = document.createElement('div');
+    var a = btn.getBoundingClientRect(), g = $('#num').getBoundingClientRect(), el = document.createElement('div');
     el.className = 'wa-drop'; el.innerHTML = '<svg viewBox="0 0 256 256" fill="' + (col || '#1e8fd6') + '" aria-hidden="true"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></svg>';
     el.style.left = (a.left + a.width / 2 - 9) + 'px'; el.style.top = (a.top - 6) + 'px'; document.body.appendChild(el);
-    var dx = g.left + g.width / 2 - (a.left + a.width / 2), dy = g.top + g.height * .45 - a.top;
+    var dx = g.left + g.width / 2 - (a.left + a.width / 2), dy = g.bottom + 30 - a.top;
     try { el.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 0 }, { transform: 'translate(' + dx * .4 + 'px,' + (dy * .2 - 50) + 'px) scale(1)', opacity: 1, offset: .35 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.7)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.4,0,.7,1)' }).onfinish = function () { el.remove(); }; } catch (e) { el.remove(); }
   }
   function removeDrink(id) {

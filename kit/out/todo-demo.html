@@ -2,14 +2,14 @@
 <!-- NAME: To Do
 IDEA: Everything you need to do, sorted into today, upcoming and your own lists.
 SHORT: Today's tasks and what's next
-PALETTE: #bf3022, #dc4c3e, #ffffff, #202020, #246fe0
+PALETTE: #ffffff, #1668e3, #ffffff, #17191c, #e5484d
 MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
-<html lang="en" data-seed="#dc4c3e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
-  data-pin="bg:#fbfaf9;surface:#ffffff;surface2:#ffffff;ink:#202020;ink2:#666666;ink3:#a3a3a3;line:#ededed;fill:#f3f2f1;fill2:#e7e5e3;accent:#dc4c3e;accent-soft:#fcebe9;accent-ink:#ffffff" data-demo="1">
+<html lang="en" data-seed="#1668e3" data-mood="light" data-corners="soft" data-density="regular" data-setlook="mono" data-kit="1"
+  data-pin="bg:#ffffff;surface:#ffffff;surface2:#ffffff;ink:#17191c;ink2:#6c717a;ink3:#95999f;line:#e1e1e1;fill:#efefef;fill2:#e3e3e4;accent:#1668e3;accent-soft:#e1ebfb;accent-ink:#ffffff" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbfaf9">
+<meta name="theme-color" content="#ffffff">
 <title>To Do</title>
 <script type="application/json" id="ui-features">
 [
@@ -75,9 +75,10 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -86,7 +87,7 @@ MODEL: Todoist, Microsoft To Do, TickTick, Any.do, Lists To do -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -200,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -238,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -261,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -284,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -328,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -355,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -371,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -597,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -621,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -635,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -654,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -780,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1288,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1849,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2369,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2455,7 +2463,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .td-empty h3 { margin: 0; font: 800 22px/28px var(--ui-display); letter-spacing: -0.02em; }
 @media (max-height: 700px) { .td-empty { padding-top: 16px; } .td-empty svg.art { width: 144px; margin-bottom: 8px; } } /* an iPhone SE: all of it on one screen */
 .td-empty p { margin: 6px auto 0; max-width: 300px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
-.td-done-tg { display: flex; align-items: center; gap: 6px; margin: 16px var(--side) 0; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.td-done-tg { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 6px var(--side) 0; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
 .td-done-tg svg.ui-i { width: 16px; height: 16px; transition: transform var(--t-row) var(--ease); }
 .td-done-tg.open svg.ui-i { transform: rotate(90deg); }
 
@@ -2602,15 +2610,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 
 /* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
 :root { --w1: color-mix(in oklab, var(--accent) 84%, #4a0d05); --w2: color-mix(in oklab, var(--accent) 94%, #4a0d05); --w3: color-mix(in oklab, var(--accent) 48%, #ffd0a0); }
-.td-day { position: relative; padding-bottom: 40px; background-color: var(--w1); background-image: radial-gradient(60% 46% at 88% 60%, rgba(255, 226, 170, .5), transparent 72%), linear-gradient(165deg, var(--w1), var(--w2) 60%, var(--w3)); box-shadow: 0 -300px 0 var(--w1); color: #fff; }
-.td-day .td-top h1, .td-day .td-top small { color: #fff; }
-.td-day .td-top .ui-roundbtn { background: rgba(255, 255, 255, .24); color: #fff; box-shadow: none; }
-.td-pad { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 14px 0 var(--side); margin-top: -4px; text-align: left; color: #fff; }
-.td-pad b { display: block; font: 800 64px/64px var(--ui-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.td-pad b i { font-style: normal; font-size: 30px; letter-spacing: -.02em; }
-.td-pad small { display: block; margin-top: 4px; font: 600 16px/20px var(--ui-font); color: #fff; }
-.td-pad svg { flex: none; width: 172px; height: 172px; margin: -14px 0 -8px; }
-.td-pad:active svg { transform: scale(.97); }
 .td-sheet { position: relative; margin-top: -28px; padding-top: 6px; border-radius: 28px 28px 0 0; background: var(--bg); min-height: 300px; }
 .td-list, .td-card { box-shadow: 0 1px 2px rgba(60, 20, 12, .05), 0 12px 28px -12px rgba(60, 20, 12, .18); border-radius: 20px; }
 .td-grp h3 { display: flex; align-items: center; gap: 9px; font-size: 16px; line-height: 24px; }
@@ -2628,6 +2627,41 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .td-nav .ic { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 5px 10px -5px rgba(20, 20, 30, .5); border-radius: 11px; }
 .ui-fab { background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 88%, #fff), var(--w1)); }
 @media (max-height: 700px) { .td-pad svg { width: 132px; height: 132px; } .td-pad b { font-size: 50px; line-height: 50px; } }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): a plain list on white, square ticks, one bar to add with ---------- */
+.td-top h1, #td .td-top h1 { font: 750 34px/40px var(--ui-display); letter-spacing: -.026em; }
+.td-goal { display: inline-flex; align-items: center; min-height: 44px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.td-top .tbtns { gap: 2px; }
+#td .td-top .ui-roundbtn { width: 44px; height: 44px; margin-right: -10px; background: none; color: var(--ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } #td .td-top .ui-roundbtn svg.ui-i { width: 24px; height: 24px; color: inherit; }
+.td-ch { display: flex; gap: 8px; overflow-x: auto; padding: 10px var(--side) 0; scrollbar-width: none; } .td-ch::-webkit-scrollbar { display: none; }
+.td-ch button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--fill); font: 550 16px/1 var(--ui-font); color: var(--ink); white-space: nowrap; }
+.td-ch .on { background: var(--ink); color: var(--bg); }
+.td-sheet { margin: 0; padding: 0; border-radius: 0; }
+.td-list, .td-card { box-shadow: none; }
+.td-list { border-radius: 0; background: none; }
+#td .td-grp { padding: 18px var(--side) 0; } #td .td-grp + .td-list { margin-top: 0; }
+#td .td-grp h3 { font: 600 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); } #td .td-grp h3 svg { display: none; } #td .td-grp h3.over { color: var(--p1); }
+#td .td-grp > span { display: none; } #td .td-grp > button { min-height: 44px; margin: -12px 0; font: 600 15px/20px var(--ui-font); color: var(--accent); }
+.td-row { grid-template-columns: 26px minmax(0, 1fr) 30px; gap: 14px; min-height: 48px; padding: 11px 0; background: var(--bg); }
+.td-list .td-sw + .td-sw .td-row { box-shadow: none; } .td-list .td-sw + .td-sw .td-row::before, .td-list .td-sw + .td-sw::before { display: none; }
+.td-ck { width: 26px; height: 26px; margin-top: -1px; border-radius: 9px; background: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pc, var(--ink3)) 60%, var(--line)); }
+.td-row.done .td-ck { background: var(--accent); box-shadow: none; } .td-row.done .td-ck svg { color: var(--accent-ink, #fff); }
+.td-row .bd b { font: 500 18px/24px var(--ui-font); letter-spacing: -.01em; }
+.td-row.done .bd b { color: var(--ink2); }
+.td-meta { display: block; margin-top: 0; font: 400 15px/20px var(--ui-font); }
+.td-meta span { display: inline; min-height: 0; padding: 0; border-radius: 0; background: none !important; }
+.td-meta span + span::before { content: ", "; white-space: pre; }
+.td-meta svg.ui-i { display: none; } .td-meta i.dot { display: none; }
+.td-star { margin: -4px 0 -7px -14px; justify-items: end; } .td-star:not(.on) { color: var(--ink3); }
+#td .td-empty { padding-top: 12px; } #td .td-starth.first { margin-top: 6px; } /* the first day leaves room over the box for the words that point at it */
+#td .td-addrow { display: none; } #td .td-empty ~ .td-list .td-addrow { display: none; }
+#td .ui-scroll { padding-bottom: calc(150px + var(--safe-bottom)); }
+.td-adbar { position: absolute; left: 16px; right: 16px; bottom: calc(70px + var(--safe-bottom)); z-index: 4; height: 58px; border-radius: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 7px 0 20px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 10px 30px rgba(20, 40, 80, .18); font: 400 17px/22px var(--ui-font); color: var(--ink2); text-align: left; }
+.td-adbar span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink, #fff); } .td-adbar span svg.ui-i { width: 22px; height: 22px; }
+.td-adbar:active { transform: scale(.985); }
+html.kb .td-adbar { visibility: hidden; }
+.td-tpl .ic { border-radius: 12px; }
+.td-top > .tbtns { margin: -4px 0; }
 </style>
 </head>
 <body>
@@ -2650,7 +2684,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   <section class="ui-screen has-tabbar" id="td">
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Today</div><div class="ui-nav-r"></div></header>
     <div class="ui-scroll"><div class="td-in"><div id="td-body"></div></div></div>
-    <button class="ui-fab in-bar" type="button" data-add aria-label="Add a task"></button>
+    <button class="td-adbar" type="button" data-add aria-label="Add a task">Add something<span><i data-ti="add"></i></span></button>
     <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="ib"><span data-ti="import"></span>Inbox</button>
       <button class="ui-tab on" type="button" data-tab="td"><span data-ti="calendar"></span>Today</button>
@@ -2865,9 +2899,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var meta = [];
     if (d && !o.noDate) meta.push('<span class="' + (done ? '' : d.c) + '">' + icon('calendar') + esc(d.t) + (t.rep ? ' ' + icon('repeat') : '') + '</span>');
     else if (o.noDate && (t.time || t.rep)) meta.push('<span>' + (t.time ? icon('clock') + esc(t.time) : '') + (t.rep ? (t.time ? '</span><span>' : '') + icon('repeat') + esc(repTxt(t.rep)) : '') + '</span>');
-    if (subs) meta.push('<span>' + icon('list') + sd + '/' + subs + '</span>');
-    if (t.notes) meta.push('<span>' + icon('pen') + '</span>');
-    if (t.photos && t.photos.length && !UI.on('photos')) meta.push('<span>' + icon('camera') + '</span>');
+    if (subs) meta.push('<span>' + sd + ' of ' + subs + ' steps</span>');
+    if (t.notes) meta.push('<span>note</span>');
+    if (t.photos && t.photos.length && !UI.on('photos')) meta.push('<span>photo</span>');
     if (l && !o.noList) meta.push('<span><i class="dot" style="background:' + lcol(l.col) + '"></i>' + esc(l.name) + '</span>');
     else if (!t.list && !o.noList && o.showInbox) meta.push('<span>' + icon('import') + 'Inbox</span>');
     return '<div class="ui-swipe td-sw" data-t="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row td-row' + (done ? ' done' : '') + '" style="--pc:' + pcol(t.pri) + '">' +
@@ -2928,19 +2962,14 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   var open = function (t) { return !t.done; };
   function doneSince(d) { return S.tasks.filter(function (t) { return t.done && ymd(new Date(t.done)) >= d; }).sort(function (a, b) { return b.done - a.done; }); }
   function addRow(q, label) { return '<button type="button" class="td-addrow" data-qa=\'' + esc(JSON.stringify(q)) + '\'>' + icon('add') + esc(label || 'Add task') + '</button>'; }
-  // the day as a pad: a line for each task of the goal, five at most, ticked from the top as they are done
-  function pad(dn, g) {
-    var n = Math.max(1, Math.min(5, g)), t = g > 5 ? Math.floor(Math.min(1, dn / g) * 5) : Math.min(n, dn), s = '', top = 47, gap = 17;
-    for (var i = 0; i < n; i++) { var y = top + i * gap, on = i < t; s += '<circle cx="46" cy="' + y + '" r="6" fill="' + (on ? '#1f9d57' : '#fff') + '" stroke="' + (on ? '#1f9d57' : '#d9c8bf') + '" stroke-width="2"/>' + (on ? '<path d="M43 ' + y + 'l2.2 2.3 4-4.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '<rect x="59" y="' + (y - 3) + '" width="' + [44, 34, 48, 28, 40][i] + '" height="6" rx="3" fill="' + (on ? '#e6d9d1' : '#f0a08c') + '"/>'; }
-    return '<svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="pp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff0e6"/></linearGradient><linearGradient id="pn" x1="0" x2="1"><stop offset="0" stop-color="#ffd35c"/><stop offset=".5" stop-color="#f7b52c"/><stop offset="1" stop-color="#df9413"/></linearGradient><radialGradient id="ps"><stop offset="0" stop-color="#5e1a10" stop-opacity=".4"/><stop offset="1" stop-color="#5e1a10" stop-opacity="0"/></radialGradient></defs>' +
-      '<ellipse cx="82" cy="146" rx="66" ry="11" fill="url(#ps)"/><g transform="rotate(7 80 84)"><rect x="33" y="24" width="92" height="116" rx="13" fill="#b7352a"/><rect x="28" y="18" width="92" height="116" rx="13" fill="url(#pp)"/><path d="M28 31a13 13 0 0 1 13-13h66a13 13 0 0 1 13 13v3H28z" fill="#ffcfbd"/>' +
-      [44, 60, 76, 92, 104].map(function (x) { return '<rect x="' + (x - 2.5) + '" y="10" width="5" height="17" rx="2.5" fill="#7d241b"/>'; }).join('') + s + '</g>' +
-      '<g transform="translate(120 58) rotate(24)"><path d="M-7 0h14v62l-7 15-7-15z" fill="url(#pn)"/><path d="M-7 62h14l-7 15z" fill="#ffe7c7"/><path d="M-2.6 71.500h5.200l-2.600 5.500z" fill="#3a2a26"/><rect x="-7" y="-13" width="14" height="9" rx="4" fill="#f38a94"/><rect x="-7" y="-6" width="14" height="7" fill="#d8dde4"/></g></svg>';
-  }
+  var PICK = '';   // the list the day is narrowed to
   function renderToday() {
-    var td = today(), over = S.tasks.filter(function (t) { return open(t) && t.due && t.due < td; }).sort(sortTasks), now = S.tasks.filter(function (t) { return open(t) && t.due === td; }).sort(sortTasks), html = '';
+    var td = today(), due = S.tasks.filter(function (t) { return open(t) && t.due && t.due <= td; }), ls = S.lists.filter(function (l) { return due.some(function (t) { return t.list === l.id; }); });
+    if (!ls.some(function (l) { return l.id === PICK; })) PICK = '';
+    var mine = function (t) { return !PICK || t.list === PICK; }, over = S.tasks.filter(function (t) { return open(t) && t.due && t.due < td && mine(t); }).sort(sortTasks), now = S.tasks.filter(function (t) { return open(t) && t.due === td && mine(t); }).sort(sortTasks), html = '';
     var dn = doneToday(), g = S.set.goal;
-    html += '<div class="td-day" data-top><div class="td-top"><div><h1>Today</h1><small>' + esc(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) + '</small></div><div class="tbtns"><button class="ui-roundbtn" type="button" id="td-sug" aria-label="Plan today">' + icon('sun') + '</button></div></div><button type="button" class="td-pad" id="td-ring" aria-label="Daily goal"><span><b>' + (dn ? Math.min(dn, g) + '<i>/' + g + '</i>' : g) + '</b><small>' + (dn ? 'done today' : 'goal') + '</small></span>' + pad(dn, g) + '</button></div><div class="td-sheet">';
+    html += '<div class="td-day" data-top><div class="td-top"><h1>Today</h1><div class="tbtns"><button type="button" class="td-goal" id="td-ring" aria-label="Daily goal">' + (dn ? Math.min(dn, g) + ' of ' + g + ' done' : due.length ? due.length + ' left' : 'Goal ' + g) + '</button><button class="ui-roundbtn" type="button" id="td-sug" aria-label="Plan today">' + icon('sun') + '</button></div></div>' +
+      (ls.length > 1 ? '<div class="td-ch"><button type="button" data-l="" class="' + (PICK ? '' : 'on') + '">Everything</button>' + ls.map(function (l) { return '<button type="button" data-l="' + l.id + '" class="' + (PICK === l.id ? 'on' : '') + '">' + esc(l.name) + '</button>'; }).join('') + '</div>' : '') + '</div><div class="td-sheet">';
     if (over.length) html += '<div class="td-grp"><h3 class="over">Overdue</h3><button type="button" id="td-move">Move to today</button></div><div class="td-list">' + over.map(function (t) { return row(t, { showInbox: true }); }).join('') + '</div>';
     // with times in the day, it reads like the day goes: morning, afternoon, evening, then any time
     var DAYP = [['Morning', function (t) { return t.time && t.time < '12:00'; }], ['Afternoon', function (t) { return t.time && t.time >= '12:00' && t.time < '17:00'; }], ['Evening', function (t) { return t.time && t.time >= '17:00'; }], ['Any time', function (t) { return !t.time; }]];
@@ -2948,11 +2977,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var shown = DAYP.filter(function (pp) { return now.some(pp[1]); });
       html += shown.map(function (pp, i) { var its = now.filter(pp[1]); return '<div class="td-grp"><h3 class="of-' + pp[0].slice(0, 3).toLowerCase() + '">' + icon({ Morning: 'sun', Afternoon: 'sun', Evening: 'moon' }[pp[0]] || 'clock') + pp[0] + '</h3><span>' + its.length + '</span></div><div class="td-list">' + its.map(function (t) { return row(t, { noDate: true, showInbox: true }); }).join('') + (i === shown.length - 1 ? addRow({ due: td }) : '') + '</div>'; }).join('');
     } else if (now.length || over.length) html += '<div class="td-grp"><h3>' + (over.length ? 'Today' : plural(now.length, 'task')) + '</h3></div><div class="td-list">' + now.map(function (t) { return row(t, { noDate: true, showInbox: true }); }).join('') + addRow({ due: td }) + '</div>';
-    else html += '<div class="td-empty">' + ART + '<h3>' + (dn ? 'All clear' : 'Nothing due today') + '</h3><p>' + (dn ? 'You got ' + plural(dn, 'thing') + ' done today.' : 'Add what you want to get done, or give something in your inbox a day.') + '</p></div><div class="td-list" style="margin-top:18px">' + addRow({ due: td }) + '</div>' + (S.tasks.length ? '' : '<div class="td-starth">Or start from a list</div><div class="td-startbox">' + [3, 0, 2].map(function (i) { var x = TPL[i]; return '<button type="button" class="td-tpl" data-tps="' + i + '" style="--c:' + lcol(x.col) + '"><span class="ic">' + icon(x.ic) + '</span><span><b>' + esc(x.name) + '</b><small>' + plural(tplCount(x), 'task') + (x.secs ? ' in ' + plural(x.secs.length, 'section') : ', every week') + '</small></span><span class="go">Use</span></button>'; }).join('') + '</div>');
+    else html += '<div class="td-empty">' + ART + '<h3>' + (dn ? 'All clear' : 'Nothing due today') + '</h3><p>' + (dn ? 'You got ' + plural(dn, 'thing') + ' done today.' : 'Add what you want to get done, or give something in your inbox a day.') + '</p></div><div class="td-list" style="margin-top:18px">' + addRow({ due: td }) + '</div>' + (S.tasks.length ? '' : '<div class="td-starth first">Or start from a list</div><div class="td-startbox">' + [3, 0, 2].map(function (i) { var x = TPL[i]; return '<button type="button" class="td-tpl" data-tps="' + i + '" style="--c:' + lcol(x.col) + '"><span class="ic">' + icon(x.ic) + '</span><span><b>' + esc(x.name) + '</b><small>' + plural(tplCount(x), 'task') + (x.secs ? ' in ' + plural(x.secs.length, 'section') : ', every week') + '</small></span><span class="go">Use</span></button>'; }).join('') + '</div>');
     var fin = doneSince(td);
     if (fin.length && S.set.showDone) html += '<button type="button" class="td-done-tg' + (SHOW.done ? ' open' : '') + '" id="td-dtg">' + icon('forward') + 'Completed ' + fin.length + '</button>' + (SHOW.done ? '<div class="td-list" style="margin-top:8px">' + fin.map(function (t) { return row(t, { showInbox: true }); }).join('') + '</div>' : '');
     $('#td-body').innerHTML = html + '</div>';
     wire('#td-body');
+    $$('#td-body [data-l]').forEach(function (b) { b.onclick = function () { PICK = b.getAttribute('data-l'); renderToday(); }; });
     $$('#td-body [data-tps]').forEach(function (b) { b.onclick = function () { useTpl(TPL[+b.getAttribute('data-tps')]); }; });
     var mv = $('#td-move'); if (mv) mv.onclick = function () { var moved = over.slice(), was = moved.map(function (t) { return t.due; }); moved.forEach(function (t) { t.due = td; }); save(); renderAll(); UI.toast(plural(moved.length, 'task') + ' moved to today', { undo: function () { moved.forEach(function (t, i) { t.due = was[i]; }); save(); renderAll(); } }); };
     var tg = $('#td-dtg'); if (tg) tg.onclick = function () { SHOW.done = !SHOW.done; renderToday(); };
@@ -3405,7 +3435,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $$('[data-back]').forEach(function (b) { b.innerHTML = icon('back'); b.setAttribute('aria-label', 'Back'); b.onclick = function () { UI.pop(); renderAll(); }; });
-  $$('[data-add]').forEach(function (b) { b.innerHTML = icon('add'); b.onclick = function () { openQuick(UI.top() === 'up' && UP.from ? { due: UP.from } : {}); }; });
+  $$('[data-add]').forEach(function (b) { if (b.classList.contains('ui-fab')) b.innerHTML = icon('add'); b.onclick = function () { openQuick(UI.top() === 'up' && UP.from ? { due: UP.from } : UI.top() === 'td' ? { due: today() } : {}); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); UP.from = null; } renderAll(); });

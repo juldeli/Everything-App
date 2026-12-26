@@ -1,5 +1,6 @@
 import Capacitor
 import CoreLocation
+import StoreKit
 import UIKit
 import WebKit
 
@@ -117,6 +118,7 @@ private final class EverythingShell: CAPInstancePlugin, CAPBridgedPlugin {
     let jsName = "EverythingShell"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stars", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "placeStart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "placeStop", returnType: CAPPluginReturnPromise)
     ]
@@ -132,6 +134,16 @@ private final class EverythingShell: CAPInstancePlugin, CAPBridgedPlugin {
         let on = call.getBool("on") ?? false
         DispatchQueue.main.async {
             UIApplication.shared.isIdleTimerDisabled = on
+            call.resolve()
+        }
+    }
+
+    /// Apple's own star box (src/lib/stars.ts says when). Apple decides whether it is shown, three times a year at most, and never in TestFlight.
+    @objc func stars(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            if let scene = self?.bridge?.viewController?.view.window?.windowScene, scene.activationState == .foregroundActive {
+                AppStore.requestReview(in: scene)
+            }
             call.resolve()
         }
     }

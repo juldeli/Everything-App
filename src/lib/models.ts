@@ -56,7 +56,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
   brief: ['The weather where you are, hour by hour and 14 days ahead', 'Rain, wind, UV, air quality, pollen, sunrise and the moon', 'Your places, with home first', 'A few things to do today, ticked off', "What's left from yesterday, carried over", 'Read aloud by the phone, part by part'],
   golf: ['Every round scored hole by hole', 'A scorecard with birdies circled', 'Your courses and their tees', 'How far you hit each club, and which to take', 'Every round to look back on, with awards'],
   skincare: ['Morning and evening routines, in the right order', 'A routine built for your skin type and goals', 'A step-by-step player with timers', 'Every day, every other day or eased in'],
-  savings: ['Each goal as a jar that fills, or with your own photo', 'Put money in, take it out or move it to another goal', 'Regular payments that add themselves', 'Every payment, to edit or remove', 'A party when a goal is reached', 'A list or a wall of jars'],
+  savings: ['Each goal with its picture, or your own photo', 'Put money in, take it out or move it to another goal', 'Regular payments that add themselves', 'Every payment, to edit or remove', 'A party when a goal is reached', 'A list or a wall of jars'],
 };
 
 /**
@@ -65,38 +65,38 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
  * if one drifts from its page); and `ask`, the wish that is kept with an app made from there, for when they ask for a change.
  */
 export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: string; ask: string }> = {
-  flashcards: { name: 'Flashcards', line: 'Flip, learn, test and match', acc: '#2a6a4a', ask: 'flashcards' },
-  habits: { name: 'Habits', line: 'Tick off your habits each day', acc: '#1e7a5a', ask: 'a habit tracker' },
-  calories: { name: 'Calories', line: "See what's left to eat today", acc: '#b8351c', ask: 'a calorie tracker' },
-  periods: { name: 'Period Tracker', line: "Know when your period's due", acc: '#e5446d', ask: 'a period tracker' },
-  workouts: { name: 'Workout Log', line: 'Log every set, beat last time', acc: '#1f7aec', ask: 'a gym workout log' },
-  journal: { name: 'Journal', line: 'How you feel, in a few taps', acc: '#1f9e6e', ask: 'a mood journal' },
-  sleep: { name: 'Sleep', line: 'Your nights next to your goal', acc: '#f2a85b', ask: 'a sleep tracker' },
-  budget: { name: 'Budget', line: 'Plan what your money is for', acc: '#2738cc', ask: 'a budget' },
-  weight: { name: 'Weight', line: 'Your trend towards your goal', acc: '#0f8b7d', ask: 'a weight tracker' },
-  planner: { name: 'Planner', line: 'Your day as a timeline', acc: '#ef6f6c', ask: 'a day planner' },
-  todo: { name: 'To Do', line: "Today's tasks and what's next", acc: '#dc4c3e', ask: 'a to-do list' },
-  meals: { name: 'Meal Plan', line: 'Plan the week, shop the list', acc: '#2b8a3e', ask: 'a meal planner and recipe book' },
-  quit: { name: 'Quit', line: 'Count the days since you quit', acc: '#5b4bdb', ask: 'an app to help me quit something' },
-  focus: { name: 'Focus', line: 'Make a pot as you focus', acc: '#2c4a94', ask: 'a focus timer' },
-  books: { name: 'Books', line: 'Track every book you read', acc: '#b3412e', ask: 'a reading tracker' },
-  baby: { name: 'Baby', line: 'Feeds, sleeps and nappies', acc: '#e8673a', ask: 'a baby tracker' },
-  fasting: { name: 'Fasting', line: 'Your fasting window, timed', acc: '#ff6b3d', ask: 'a fasting timer' },
+  flashcards: { name: 'Flashcards', line: 'Flip, learn, test and match', acc: '#1f3fae', ask: 'flashcards' },
+  habits: { name: 'Habits', line: 'Tick off your habits each day', acc: '#1b1d21', ask: 'a habit tracker' },
+  calories: { name: 'Calories', line: "See what's left to eat today", acc: '#c93a16', ask: 'a calorie tracker' },
+  periods: { name: 'Period Tracker', line: "Know when your period's due", acc: '#cf2f4b', ask: 'a period tracker' },
+  workouts: { name: 'Workout Log', line: 'Log every set, beat last time', acc: '#c8102e', ask: 'a gym workout log' },
+  journal: { name: 'Journal', line: 'How you feel, in a few taps', acc: '#26221b', ask: 'a mood journal' },
+  sleep: { name: 'Sleep', line: 'Your nights next to your goal', acc: '#8f9bff', ask: 'a sleep tracker' },
+  budget: { name: 'Budget', line: 'Plan what your money is for', acc: '#2b3bd1', ask: 'a budget' },
+  weight: { name: 'Weight', line: 'Your trend towards your goal', acc: '#0a7f78', ask: 'a weight tracker' },
+  planner: { name: 'Planner', line: 'Your day as a timeline', acc: '#176b52', ask: 'a day planner' },
+  todo: { name: 'To Do', line: "Today's tasks and what's next", acc: '#1668e3', ask: 'a to-do list' },
+  meals: { name: 'Meal Plan', line: 'Plan the week, shop the list', acc: '#3f7a1e', ask: 'a meal planner and recipe book' },
+  quit: { name: 'Quit', line: 'Count the days since you quit', acc: '#1f5f7a', ask: 'an app to help me quit something' },
+  focus: { name: 'Focus', line: 'Make a pot as you focus', acc: '#f2a541', ask: 'a focus timer' },
+  books: { name: 'Books', line: 'Track every book you read', acc: '#7a3414', ask: 'a reading tracker' },
+  baby: { name: 'Baby', line: 'Feeds, sleeps and nappies', acc: '#6b4bc0', ask: 'a baby tracker' },
+  fasting: { name: 'Fasting', line: 'Your fasting window, timed', acc: '#b3227c', ask: 'a fasting timer' },
   water: { name: 'Water', line: 'Drink enough, one tap a cup', acc: '#1e8fd6', ask: 'a water tracker' },
-  running: { name: 'Running', line: 'Guided runs, couch to half', acc: '#ffc83d', ask: 'a running plan' },
+  running: { name: 'Running', line: 'Guided runs, couch to half', acc: '#5a2be0', ask: 'a running plan' },
   countdown: { name: 'Countdowns', line: 'Days until what is next', acc: '#ff3b6b', ask: 'countdowns to the days that matter' },
-  pregnancy: { name: 'Pregnancy', line: 'Week by week to your due date', acc: '#d9587a', ask: 'a pregnancy tracker' },
-  meditate: { name: 'Meditation', line: 'Breathe, meditate, wind down', acc: '#3d6fe0', ask: 'a meditation app' },
-  subs: { name: 'Subscriptions', line: 'What you pay, and when', acc: '#8c7cff', ask: 'a subscription tracker' },
-  revision: { name: 'Revision', line: 'Your revision, day by day', acc: '#0b7a75', ask: 'a revision timetable' },
-  shopping: { name: 'Shopping', line: 'Tap it on, tap it off', acc: '#e8453c', ask: 'a shopping list' },
-  intervals: { name: 'Intervals', line: 'Any routine, step by step', acc: '#ff5a36', ask: 'an interval timer' },
-  chores: { name: 'Chores', line: 'Jobs done, stars earned', acc: '#f27b13', ask: 'a chore chart for the kids' },
-  split: { name: 'Split', line: 'Who owes who, sorted', acc: '#12a37f', ask: 'an app to split costs with friends' },
-  brief: { name: 'Morning Brief', line: 'Your morning on one page', acc: '#2f6fd6', ask: 'a morning brief' },
-  golf: { name: 'Golf Scorecard', line: 'Every round, hole by hole', acc: '#1c6b45', ask: 'a golf scorecard' },
-  skincare: { name: 'Skincare Routine', line: 'Morning and evening, step by step', acc: '#b8476b', ask: 'a skincare routine' },
-  savings: { name: 'Savings Goals', line: 'Watch each goal fill up', acc: '#12805c', ask: 'savings goals' },
+  pregnancy: { name: 'Pregnancy', line: 'Week by week to your due date', acc: '#46765a', ask: 'a pregnancy tracker' },
+  meditate: { name: 'Meditation', line: 'Breathe, meditate, wind down', acc: '#24523b', ask: 'a meditation app' },
+  subs: { name: 'Subscriptions', line: 'What you pay, and when', acc: '#6a35d9', ask: 'a subscription tracker' },
+  revision: { name: 'Revision', line: 'Your revision, day by day', acc: '#0f7c5c', ask: 'a revision timetable' },
+  shopping: { name: 'Shopping', line: 'Tap it on, tap it off', acc: '#3d7a1f', ask: 'a shopping list' },
+  intervals: { name: 'Intervals', line: 'Any routine, step by step', acc: '#c9251a', ask: 'an interval timer' },
+  chores: { name: 'Chores', line: 'Jobs done, stars earned', acc: '#e8a300', ask: 'a chore chart for the kids' },
+  split: { name: 'Split', line: 'Who owes who, sorted', acc: '#0c7a5f', ask: 'an app to split costs with friends' },
+  brief: { name: 'Morning Brief', line: 'Your morning on one page', acc: '#1a6db3', ask: 'a morning brief' },
+  golf: { name: 'Golf Scorecard', line: 'Every round, hole by hole', acc: '#14532d', ask: 'a golf scorecard' },
+  skincare: { name: 'Skincare Routine', line: 'Morning and evening, step by step', acc: '#b04a5a', ask: 'a skincare routine' },
+  savings: { name: 'Savings Goals', line: 'Watch each goal fill up', acc: '#c4421f', ask: 'savings goals' },
 };
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
@@ -173,7 +173,9 @@ export function themeModel(html: string, look: Look | null, force = false): stri
   const ownBg = /(?:^|;)\s*bg\s*:\s*(#[0-9a-f]{6})/i.exec(ownPins)?.[1] || '';
   // A dark one with nothing pinned (fasting, subscriptions) is the kit's own dark page: its note says which.
   const kitBg = htmlAttr(html, 'data-mood') === 'dark' ? /\n\s*PALETTE\s*:\s*(#[0-9a-f]{6})/i.exec(html)?.[1] || '' : '#ffffff';
-  const own = near(look.bg, ownBg || kitBg) && near(look.acc, htmlAttr(html, 'data-seed'));
+  // Its accent is the seed, or the one it pins: a yellow or near-black seed is made readable on the way here (readBrief), so for those the look names the pin.
+  const ownAcc = /(?:^|;)\s*accent\s*:\s*(#[0-9a-f]{6})/i.exec(ownPins)?.[1] || '';
+  const own = near(look.bg, ownBg || kitBg) && (near(look.acc, htmlAttr(html, 'data-seed')) || near(look.acc, ownAcc));
   if ((own && !force) || !tag) return html;
   const dark = lum(look.bg) < 0.2;
   const inkOn = (hex: string) => (lum(hex) > 0.36 ? '#1b1f24' : '#ffffff');

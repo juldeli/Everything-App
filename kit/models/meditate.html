@@ -2,13 +2,14 @@
 <!-- NAME: Meditation
 IDEA: Guided meditations and courses read aloud, breathing exercises, a timer with bells and calm sounds, and your minutes and streak.
 SHORT: Breathe, meditate, wind down
-PALETTE: #f6f7fb, #3d6fe0, #ffffff, #1b2033, #ffb347
+PALETTE: #eef0ec, #24523b, #ffffff, #1c2a22, #ffb347
 MODEL: Headspace, Calm, Insight Timer, Balance -->
-<html lang="en" data-seed="#3d6fe0" data-mood="light" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1">
+<html lang="en" data-seed="#24523b" data-mood="light" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1"
+  data-pin="bg:#eef0ec;surface:#ffffff;surface2:#ffffff;ink:#1c2a22;ink2:#526057;ink3:#7e8881;line:#d3d6d2;fill:#dfe2de;fill2:#d5d8d4;accent:#24523b;accent-soft:#e3e9e6;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f7fb">
+<meta name="theme-color" content="#eef0ec">
 <title>Meditation</title>
 <script type="application/json" id="ui-features">
 [
@@ -53,7 +54,6 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 <style>
 /* Only what is this app's own; everything else is the kit. */
 :root { --sun: #ffb347; --dusk: #7d6bd6; --sea: #2fb3c9; --lift: 0 1px 2px rgba(27, 32, 51, .05), 0 12px 28px rgba(27, 32, 51, .08); }
-:root:not([data-dark]) { --bg: #f6f7fb; }
 .md-in { max-width: 720px; margin: 0 auto; }
 .md-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
 .md-top h1 { margin: 0; }
@@ -181,6 +181,53 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-end h2 { margin: 0; font: 800 30px/1.1 var(--ui-display); letter-spacing: -0.02em; }
 .md-end p { margin: 8px 0 18px; font: 500 16px/22px var(--ui-font); opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .md-orb { transition-duration: 0s !important; } }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): a photograph fills the top with the day's session on it, the rest is plain rows on a sheet ---------- */
+:root { --ui-font: ui-serif, "New York", Georgia, serif; --ui-display: ui-serif, "New York", Georgia, serif; --lift: none; }
+.ui-tabbar, .ui-seg { --ui-font: -apple-system, system-ui, sans-serif; font-family: var(--ui-font); }
+.md-hero { position: relative; color: #fff; }
+.md-hero .md-top { position: relative; z-index: 2; }
+.md-hero .md-top p { margin: 0; color: #fff; font: 400 19px/25px var(--ui-font); }
+.md-hero .md-top small { display: block; font: 400 15px/20px var(--ui-font); }
+.md-hero .ui-roundbtn { background: rgba(20, 40, 28, .4); color: #fff; box-shadow: none; }
+.md-course { position: static; margin: 0; padding: 210px var(--side) 54px; background: none; box-shadow: none; overflow: visible; border-radius: 0; }
+@media (max-height: 700px) { .md-course { padding-top: 125px; } } /* an iPhone SE: more of the day under the photograph */
+.md-course .art { position: absolute; inset: 0; height: auto; z-index: 0; }
+.md-course .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(20, 40, 28, .42), rgba(20, 40, 28, .12) 36%, rgba(20, 40, 28, .66)); }
+.md-course .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.md-course > :not(.art) { position: relative; z-index: 1; }
+.md-course p { margin: 0; font: 400 19px/25px var(--ui-font); }
+.md-course h1 { margin: 4px 0 14px; font: 450 46px/49px var(--ui-display); letter-spacing: -0.02em; text-wrap: balance; }
+.md-cbar { max-width: 220px; margin: 0 0 20px; }
+.md-cbar i { height: 4px; background: rgba(255, 255, 255, .38); } .md-cbar i.on { background: #fff; }
+.md-course .ui-btn { margin: 0; min-height: 54px; padding: 0 26px 0 20px; background: #fff; color: #1c3a2a; font: 550 19px/24px var(--ui-font); border-radius: 27px; }
+.md-sheet { position: relative; z-index: 2; margin-top: -28px; padding-top: 24px; background: var(--bg); border-radius: 28px 28px 0 0; }
+.md-sh h2 { font: 550 23px/29px var(--ui-display); letter-spacing: 0; }
+.md-sh span { font: 400 16px/21px var(--ui-font); }
+.md-path { display: block; padding: 0 var(--side); } .md-path::before { display: none; }
+.md-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 66px; padding: 11px 0; text-align: left; color: var(--ink); border-bottom: 1px solid var(--line); }
+.md-line:last-child { border: 0; }
+.md-line b { display: block; font: 550 19px/25px var(--ui-font); }
+.md-line small { display: block; font: 400 16px/21px var(--ui-font); color: var(--ink2); }
+.md-line > svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
+.md-line .tick { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font: 400 16px/21px var(--ui-font); }
+.md-line .tick svg { width: 18px; height: 18px; }
+.md-fig b { font-weight: 450; font-size: 34px; } .md-fig span { font: 400 15px/20px var(--ui-font); }
+.md-cat img, .md-row .th img, .md-help .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.md-cat { height: 92px; border-radius: 16px; } .md-cat::after { background: linear-gradient(rgba(16, 32, 22, .1), rgba(16, 32, 22, .62)); }
+.md-cat b { font: 550 18px/22px var(--ui-font); text-shadow: none; }
+.md-list { gap: 0; }
+.md-row { background: none; border-radius: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.md-row .m b { font: 550 19px/25px var(--ui-font); } .md-row .m small { font: 400 16px/21px var(--ui-font); }
+.md-row .play { background: none; margin: 0; } .md-row .play svg { width: 24px; height: 24px; }
+.md-help { background: none; padding: 6px 0; border-radius: 0; }
+.md-day { background: none; border-radius: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.md-day b { font: 550 17px/22px var(--ui-font); }
+/* playing: one plain colour, one circle that breathes */
+.md-play { background: #24523b; font-family: var(--ui-font); }
+.md-orb { background: rgba(255, 255, 255, .18); box-shadow: none; }
+.md-phase { font: 400 30px/36px var(--ui-display); } .md-cap { font: 400 21px/29px var(--ui-font); }
+.md-play-bot button.main { color: #1c3a2a; }
 </style>
 </head>
 <body>
@@ -189,14 +236,15 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   <!-- Today -->
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="md-in">
-      <div class="md-top"><div><h1 class="ui-largetitle" id="hello">Good morning</h1><p id="home-date"></p></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings" style="margin-bottom:2px"></button></div>
-      <div id="course"></div>
-      <div class="md-sec" style="margin-top:22px"><div class="md-sh"><h2>Your day</h2><span id="goal-s"></span></div><div class="md-path" id="path"></div></div>
+      <div class="md-hero" data-top><div class="md-top"><p><span id="hello">Good morning</span><small id="home-date"></small></p><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div>
+      <div id="course"></div></div>
+      <div class="md-sheet">
+      <div class="md-sec" style="margin-top:0"><div class="md-sh"><h2>Your day</h2><span id="goal-s"></span></div><div class="md-path" id="path"></div></div>
       <div class="md-sec"><div class="md-figs" id="figs"></div></div>
-      <div class="md-sec"><div class="md-sh"><h2>This week</h2><span id="week-s"></span></div><div class="md-week" id="week"></div></div>
+      <div class="md-sec"><div class="md-sh"><h2>This week</h2><span id="week-s"></span></div><div class="md-week" id="week"></div></div></div>
       
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="sun"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="explore"><span data-ti="search"></span>Explore</button>
       <button class="ui-tab" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
@@ -211,7 +259,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
       <div class="md-sec" id="ex-body" style="margin-top:22px"></div>
       
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="sun"></span>Today</button>
       <button class="ui-tab on" type="button" data-tab="explore"><span data-ti="search"></span>Explore</button>
       <button class="ui-tab" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
@@ -231,7 +279,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
       <div class="md-sec"><div class="md-sh"><h2>Sessions</h2><span id="p-n"></span></div><div id="p-list"></div></div>
       
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="sun"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="explore"><span data-ti="search"></span>Explore</button>
       <button class="ui-tab on" type="button" data-tab="prog"><span data-ti="chart"></span>Progress</button>
@@ -350,22 +398,10 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   var aimOf = function (id) { return AIMS.filter(function (a) { return a[0] === id; })[0] || null; };
   var gOf = function (id) { return GUIDED.filter(function (g) { return g.id === id; })[0]; };
 
-  /* ---------- our own drawn scenes ---------- */
-  var sid = 0;
-  function scene(kind, c1, c2, live) {
-    var n = ++sid, g = '<defs><linearGradient id="sg' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs><rect width="200" height="140" fill="url(#sg' + n + ')"/>';
-    var d = '';
-    if (kind === 'sunrise') d = '<circle cx="100" cy="98" r="34" fill="#fff3c4" opacity=".95"/><circle cx="100" cy="98" r="48" fill="#fff3c4" opacity=".25"/><path d="M0 104c30-12 60-10 90 0s70 14 110-4v40H0z" fill="#ffffff" opacity=".35"/><path d="M0 118c40-14 80-12 110-2s60 8 90 0v24H0z" fill="#ffffff" opacity=".55"/>';
-    else if (kind === 'hills') d = '<circle cx="150" cy="38" r="16" fill="#fff" opacity=".85"/><path d="M0 92c30-22 70-30 110-14s70 16 90 6v56H0z" fill="#fff" opacity=".3"/><path d="M0 112c40-20 80-22 120-8s60 12 80 4v32H0z" fill="#fff" opacity=".5"/>';
-    else if (kind === 'waves') d = '<circle cx="54" cy="40" r="14" fill="#fff" opacity=".8"/><path d="M0 80c20-10 40-10 60 0s40 10 60 0 40-10 60 0 20 10 20 10v50H0z" fill="#fff" opacity=".28"/><path d="M0 98c20-10 40-10 60 0s40 10 60 0 40-10 60 0 20 10 20 10v32H0z" fill="#fff" opacity=".4"/><path d="M0 116c20-10 40-10 60 0s40 10 60 0 40-10 60 0 20 10 20 10v14H0z" fill="#fff" opacity=".6"/>';
-    else if (kind === 'clouds') d = '<g fill="#fff"><path d="M40 70a16 16 0 0 1 30-6 12 12 0 0 1 20 10h-56a10 10 0 0 1 6-4z" opacity=".9"/><path d="M110 48a18 18 0 0 1 34-6 13 13 0 0 1 22 12h-64a11 11 0 0 1 8-6z" opacity=".75"/><path d="M80 108a14 14 0 0 1 26-5 10 10 0 0 1 17 9h-48a9 9 0 0 1 5-4z" opacity=".6"/></g>';
-    else if (kind === 'night') d = '<g fill="#fff"><circle cx="30" cy="24" r="1.4"/><circle cx="70" cy="40" r="1.1"/><circle cx="120" cy="20" r="1.6"/><circle cx="170" cy="46" r="1.2"/><circle cx="96" cy="58" r="1"/><circle cx="150" cy="82" r="1.1"/><circle cx="20" cy="70" r="1"/></g><path d="M142 30a22 22 0 1 0 24 30 18 18 0 1 1-24-30z" fill="#fff3c4"/><path d="M0 114c40-16 90-18 130-6s50 8 70 2v30H0z" fill="#000" opacity=".22"/>';
-    else if (kind === 'sunset') d = '<circle cx="100" cy="110" r="40" fill="#fff0c8" opacity=".9"/><path d="M0 112h200v28H0z" fill="#ffffff" opacity=".35"/><path d="M30 120h40M90 128h60M140 120h30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>';
-    // The course card on Today is the main drawing: one slow living detail there (the sun breathes, the clouds drift, the stars twinkle).
-    if (live) d = kind === 'clouds' ? d.replace('<g fill="#fff">', '<g fill="#fff" class="ui-bob">') : kind === 'night' ? d.replace('<g fill="#fff">', '<g fill="#fff" class="ui-twinkle">') : d.replace('<circle ', '<circle class="ui-breathe" ');
-    return '<svg viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + g + d + '</svg>';
-  }
-  var catScene = { courses: ['#ffd7a8', '#f29d5c', 'sunset'], guided: ['#9fb4ff', '#3d6fe0', 'hills'], breathe: ['#8fe0d2', '#2fa38f', 'waves'], sleep: ['#7d6bd6', '#22305e', 'night'], timer: ['#ffcf8a', '#ff8a5c', 'sunrise'], saved: ['#ffb6c8', '#e0607e', 'clouds'] };
+  /* ---------- the places: six photographs (Poly Haven, CC0) ---------- */
+  var PLACE = { sunrise: 'ph-dawn', sunset: 'ph-dawn', hills: 'ph-pine', waves: 'ph-sea', clouds: 'ph-sky', night: 'ph-stars', snow: 'ph-snow' };
+  function scene(kind) { return '<img src="' + UI.asset(PLACE[kind] || 'ph-pine') + '" alt="" loading="lazy">'; }
+  var catScene = { courses: ['#ffd7a8', '#f29d5c', 'sunset'], guided: ['#9fb4ff', '#3d6fe0', 'hills'], breathe: ['#8fe0d2', '#2fa38f', 'waves'], sleep: ['#7d6bd6', '#22305e', 'night'], timer: ['#ffcf8a', '#ff8a5c', 'snow'], saved: ['#ffb6c8', '#e0607e', 'clouds'] };
 
   /* ---------- what is kept ---------- */
   var S;
@@ -392,6 +428,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 
   /* ---------- today ---------- */
   function partOfDay() { var h = new Date().getHours(); return h < 12 ? 'morning' : h < 18 ? 'day' : 'night'; }
+  var STEPS = [];
   function renderHome() {
     var p = partOfDay(), today = ymd(), mins = dayMins(today);
     $('#hello').textContent = p === 'morning' ? 'Good morning' : p === 'day' ? 'Good afternoon' : 'Good evening';
@@ -399,19 +436,19 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     $('#goal-s').textContent = !mins ? (S.goal ? 'Goal ' + S.goal + ' min' : '') : Math.round(mins) + (S.goal ? ' of ' + S.goal : '') + ' min today'; // the goal until the first session, never 0 of 10 (pick A)
     // the day's three, chosen by the date so they change each day
     var dn = Math.floor(Date.now() / DAY), A = aimOf(S.aim), pick = function (w, k) { var l = GUIDED.filter(function (g) { return g.when === w || g.when === 'any'; }), mine = A ? l.filter(function (g) { return A[3].indexOf(g.id) >= 0; }) : []; if (mine.length) l = mine; return l[(dn + k) % l.length]; };
-    renderCourse();
-    var steps = [
+    var steps = STEPS = [
       { part: 'morning', label: 'Start your day', item: pick('morning', 0), type: 'g' },
       { part: 'day', label: 'During the day', item: BREATHS[(dn) % 2 ? 4 : 0], type: 'b' },
       { part: 'night', label: 'At night', item: pick('night', 1), type: 'g' }
     ];
+    renderCourse();
     $('#path').innerHTML = steps.map(function (s, i) {
       var it = s.item, done = doneToday(it.id), now = s.part === p;
-      return '<div class="md-step' + (done ? ' done' : now ? ' now' : '') + '"><button class="md-card" type="button" data-s="' + i + '"><span class="tx"><small>' + s.label + '</small><b>' + esc(it.t) + '</b><span>' + (done ? '<span class="tick">' + icon('check') + '</span>Done today' : icon(s.type === 'b' ? 'drop' : 'play') + (s.type === 'b' ? 'Breathing' : it.kind) + ' · ' + it.mins + ' min') + '</span></span><span class="pic">' + scene(it.scene, it.c[0], it.c[1]) + '</span></button></div>';
+      return '<button class="md-line' + (now ? ' now' : '') + '" type="button" data-s="' + i + '"><span><b>' + esc(it.t) + '</b><small>' + it.mins + ' minutes, ' + s.label.charAt(0).toLowerCase() + s.label.slice(1) + '</small></span>' + (done ? '<span class="tick">' + icon('check') + 'Done</span>' : icon('play')) + '</button>';
     }).join('');
     $$('#path [data-s]').forEach(function (b) { b.onclick = function () { var s = steps[+b.getAttribute('data-s')]; if (s.type === 'b') startBreath(s.item); else startGuided(s.item); }; });
     if (!S.list.length) {
-      $('#figs').innerHTML = '<div style="grid-column:1/-1;padding:16px 18px;border-radius:20px;background:var(--surface);box-shadow:var(--lift);font:500 16px/22px var(--ui-font)"><b style="display:block;font:700 17px/22px var(--ui-font);margin-bottom:4px">Start with one minute</b>Breathe along with the circle. Your minutes, days in a row and how you felt will show here.<button class="ui-btn md" type="button" id="first-go" style="margin-top:12px">' + icon('play') + ' One minute of breathing</button>' +
+      $('#figs').innerHTML = '<div style="grid-column:1/-1;padding:16px 18px;border-radius:20px;background:var(--surface);font:500 16px/22px var(--ui-font)"><b style="display:block;font:700 17px/22px var(--ui-font);margin-bottom:4px">Start with one minute</b>Breathe along with the circle. Your minutes, days in a row and how you felt will show here.<button class="ui-btn md" type="button" id="first-go" style="margin-top:12px">' + icon('play') + ' One minute of breathing</button>' +
         '<div class="md-aim"><b>What would you like help with?</b><div class="ui-chips" id="aim-first">' + AIMS.map(function (a) { return '<button type="button" class="ui-chip' + (S.aim === a[0] ? ' on' : '') + '" data-aim="' + a[0] + '" aria-pressed="' + (S.aim === a[0]) + '">' + esc(a[1]) + '</button>'; }).join('') + '</div></div></div>';
       $$('#aim-first [data-aim]').forEach(function (b) { b.onclick = function () { S.aim = b.getAttribute('data-aim'); save(); renderHome(); UI.toast('We\'ll start you on ' + COF[aimOf(S.aim)[2]].t.toLowerCase()); }; });
       $('#first-go').onclick = function () { startBreath(BREATHS[4]); };
@@ -437,11 +474,11 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   }
   function renderCourse() {
     var el = $('#course'); if (!el) return;
-    var c = courseNow(); if (!c || !(!UI.on || UI.on('courses'))) { el.innerHTML = ''; return; }
+    var c = courseNow(); if (!UI.on || UI.on('courses')) { /* a course leads the page when there is one */ } else c = null;
+    var hero = function (kind, small, title, bar, go) { el.innerHTML = '<div class="md-course"><span class="art">' + scene(kind) + '</span><p>' + small + '</p><h1>' + title + '</h1>' + bar + '<button class="ui-btn" type="button" id="course-go">' + UI.icon('play') + ' ' + go + '</button></div>'; };
+    if (!c) { var s = STEPS[partOfDay() === 'morning' ? 0 : partOfDay() === 'day' ? 1 : 2]; hero(s.item.scene, s.label, esc(s.item.t), '', s.item.mins + ' minutes'); $('#course-go').onclick = function () { if (s.type === 'b') startBreath(s.item); else startGuided(s.item); }; return; }
     var st = S.course[c.id] || { done: 0 }, n = st.done, g = gOf(c.days[n][0]), doneToday = st.last && ymd(new Date(st.last)) === ymd();
-    el.innerHTML = '<div class="md-course"><span class="art">' + scene(c.scene, c.c[0], c.c[1], true) + '<small>' + (n ? 'Your course' : 'A course for you') + '</small></span><div class="tx"><b>' + esc(c.t) + '</b><span>' + (doneToday ? 'Day ' + n + ' done. Day ' + (n + 1) + ' is ready when you are.' : 'Day ' + (n + 1) + ' of ' + c.days.length + ': ' + esc(g.t) + ', ' + g.mins + ' min') + '</span>' +
-      '<div class="md-cbar">' + c.days.map(function (d, i) { return '<i class="' + (i < n ? 'on' : i === n ? 'next' : '') + '"></i>'; }).join('') + '</div>' +
-      '<button class="ui-btn block" type="button" id="course-go">' + icon('play') + ' ' + (n ? 'Start day ' + (n + 1) : 'Start day 1') + '</button></div></div>';
+    hero(c.scene, doneToday ? 'Day ' + n + ' done. Day ' + (n + 1) + ' is ready' : 'Day ' + (n + 1) + ' of ' + c.days.length + ', ' + esc(c.t.charAt(0).toLowerCase() + c.t.slice(1)), esc(g.t), '<div class="md-cbar">' + c.days.map(function (d, i) { return '<i class="' + (i < n ? 'on' : '') + '"></i>'; }).join('') + '</div>', g.mins + ' minutes');
     $('#course-go').onclick = function () { startCourseDay(c, n); };
   }
   function startCourseDay(c, n) {
@@ -551,7 +588,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     $('#pl-pause').onclick = function () { P.paused = !P.paused; if (P.paused) { try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(0, actx.currentTime, .3); } else { try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(S.timer.sound === 'rain' ? .12 : .35, actx.currentTime, .5); if (P.resume) P.resume(); } controls(); };
     $('#pl-end').onclick = function () { finish(P.secs < 20); };
   }
-  function base(kind, title, total) { UI.awake(true); P = { kind: kind, title: title, total: total, secs: 0, paused: false, timers: [] }; }
+  function base(kind, title, total) { UI.awake(true); if (P) P.timers.forEach(clearTimeout); P = { kind: kind, title: title, total: total, secs: 0, paused: false, timers: [] }; }
   function run(onSec) { clearInterval(tick); tick = setInterval(function () { if (!P || P.paused || P.ended) return; P.secs++; setRing(P.secs / P.total); var l = $('#pl-left'); if (l) l.textContent = mmss(P.total - P.secs) + ' left'; if (onSec) onSec(); if (P.secs >= P.total) finish(false); }, 1000); }
 
   // guided: each line read, then a quiet stretch; the quiet shares out the minutes

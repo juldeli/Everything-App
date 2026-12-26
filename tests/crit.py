@@ -224,7 +224,7 @@ def middle(b):
         a.do(*log('eight', '#log-more')); a.shot('weight'); a.middle('Your weight')
         a.do(SHUT, WAIT(300), tab('foods'), WAIT(200), clk('#f-body [data-food]'), WAIT(400)); a.shot('amount'); a.middle('How much')
         a.do(J("{ const s = document.querySelector('#amt'); const b = [...s.querySelectorAll('button')].find((x) => /more|plus|add/i.test(x.getAttribute('aria-label') || '')); b && b.click(); }")); a.middle('How much, one more'); a.close()
-    a = App(b, 'subs'); a.do(J("(document.querySelector('.ui-fab') || document.querySelector('[id*=add]')).click()"), WAIT(700)); a.shot('subs')
+    a = App(b, 'subs'); a.do(J("document.querySelector('#h-add').click()"), WAIT(700)); a.shot('subs')
     check(a.js("() => !!document.querySelector('#a-price') && document.querySelector('#a-price').offsetWidth > 0"), 'subs: the price did not open'); a.middle('a new subscription'); a.do(F('#a-price', '129.99')); a.middle('a price of 129.99'); a.close()
 
 
@@ -293,7 +293,20 @@ def small(b):
     said = a.js("() => document.querySelector('#home').innerText"); check(not re.search(r'\b\d{4,} (of|steps)|of \d{4,}\b', said), f'no comma in {re.findall(r"[^ ]* of [0-9]{4,}[^,]{0,8}", said)}'); a.close()
 
 
-PARTS = [delete, hero, week, made, est, photos, slip, since, middle, off, dots, strip, bg, inset, empty, small]
+def calm(b):
+    """Four faults of the calm designs, found while they were built (25 December 2026)."""
+    # The older layer of shades and colours, laid by our own page over a design that is finished as it is, hid the words of a habit that was done.
+    for app in ('calories', 'habits', 'meals'):
+        a = App(b, app); check(not a.js("() => document.documentElement.hasAttribute('data-depth') || !!document.querySelector('style[data-depth], #kit-depth')"), f'{app}: the older shades are laid over the calm design'); a.close()
+    # A coming month's sum is what falls due in it, and nothing of this month's.
+    a = App(b, 'subs'); a.do(J("{ const s = document.querySelector('#h-body [data-m]'); if (!s) [...document.querySelectorAll('#home .ui-seg button, [data-view]')].find((x) => /month|calendar/i.test(x.textContent)).click(); }"), WAIT(300), clk('#h-body [data-m="1"]'), WAIT(500)); a.shot('next-month')
+    said = a.js("() => { const n = (t) => +t.replace(/[^\\d.]/g, ''); return [n(document.querySelector('.sb-cal-h small').textContent.split(' in all')[0]), [...document.querySelectorAll('.ui-screen:not([hidden]) .sb-cal ~ * .r b, .ui-screen:not([hidden]) .sb-list .r b')].reduce((t, e) => t + n(e.textContent), 0)]; }")
+    check(said[0] > 0 and abs(said[0] - said[1]) < 0.02, f'subs: next month says {said[0]:.2f} in all, and its payments come to {said[1]:.2f}'); a.close()
+    # Nothing in yet: a group of the budget has no sum of its own, rather than a row of noughts.
+    a = App(b, 'budget', demo=False); said = a.js("() => [...document.querySelectorAll('.bg-ghead')].map((e) => e.textContent).filter((t) => /0\\.00/.test(t))"); check(not said, f'budget with nothing in it: {said}'); a.close()
+
+
+PARTS = [delete, hero, week, made, est, photos, slip, since, middle, off, dots, strip, bg, inset, empty, small, calm]
 if __name__ == '__main__':
     phone.serve(); t0 = time.time()
     if SHOTS: os.makedirs(SHOTS, exist_ok=True)

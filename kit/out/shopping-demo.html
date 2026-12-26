@@ -2,13 +2,14 @@
 <!-- NAME: Shopping
 IDEA: Your shopping list as tiles by aisle: type or paste what you need, tap things off as they go in the basket, and finish the shop, with your usuals, lists for each shop, prices and your loyalty cards.
 SHORT: Tap it on, tap it off
-PALETTE: #f5f6f2, #e8453c, #ffffff, #1d2420, #2f9e6e
+PALETTE: #f6f5ef, #3d7a1f, #ffffff, #1b1f17, #f08a24
 MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
-<html lang="en" data-seed="#e8453c" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-pin="bg:#f5f6f2;fill:#ebede7;line:#e1e4dc" data-kit="1" data-demo="1">
+<html lang="en" data-seed="#3d7a1f" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#f6f5ef;surface:#ffffff;surface2:#ffffff;ink:#1b1f17;ink2:#666b5e;ink3:#8e9287;line:#dad9d3;fill:#e7e6e0;fill2:#dcdbd5;accent:#3d7a1f;accent-soft:#e6eee2;accent-ink:#ffffff" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f6f2">
+<meta name="theme-color" content="#f6f5ef">
 <title>Shopping</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +75,10 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +87,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2659,6 +2668,30 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .sp-hrow .ui-row-icon svg { width: 18px; height: 18px; }
 .sp-search { margin: 6px var(--side) 0; }
 .sp-seg { padding: 0 var(--side); margin-top: 12px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): a plain list with a picture of each thing, and a dark foot with what the basket comes to ---------- */
+:root { --shadow: none; }
+.sp-list b { font: 600 32px/38px var(--ui-font); letter-spacing: -0.025em; } .sp-sub { padding-top: 2px; font: 400 16px/21px var(--ui-font); }
+.sp-top .ui-roundbtn { background: var(--surface); color: var(--ink); box-shadow: none; }
+.sp-add input { background: var(--surface); box-shadow: none; font-weight: 400; } .sp-sugs button, .sp-tools .ui-chip { box-shadow: none; font-weight: 500; }
+.sp-tools { flex-wrap: wrap; margin: 0; } .sp-tools .ui-chip { background: var(--surface); }
+.sp-money { margin: 14px var(--side) 0; padding: 0; background: none; box-shadow: none; } .sp-budget { padding: 0; } .sp-budget .ui-progress { background: var(--fill2); } .sp-budget p, .sp-note { font-weight: 400; } .sp-money .sp-note { margin: 8px 0 0; }
+.sp-cat-h, .sp-cat-h.sm { margin: 20px 0 0; } .sp-cat-h b, .sp-cat-h.sm b { font: 600 17px/22px var(--ui-font); color: var(--accent); letter-spacing: 0; } .sp-cat-h + .sp-grid { margin-top: 10px; }
+.sp-sh h2, .sp-bkh h2 { font: 600 20px/26px var(--ui-font); }
+.th { width: 44px; height: 44px; object-fit: contain; flex: none; display: block; }
+.ui-list.sp-rows { margin: 0; padding: 0; background: none; border-radius: 0; box-shadow: none; } .sp-rows .ui-swipe { border-radius: 0; } .sp-rows .ui-swipe::before, .sp-rows .ui-swipe::after { display: none; } .sp-rows .ui-swipe-row { background: var(--bg); border: 0; }
+.sp-row { position: relative; min-height: 62px; padding: 6px var(--side); gap: 12px; transition: opacity 200ms var(--ease), transform 200ms var(--ease); } .sp-row::after { content: ''; position: absolute; left: var(--side); right: var(--side); bottom: 0; height: 1px; background: var(--line); }
+.sp-row .ph { width: 44px; height: 44px; border-radius: 12px; } .sp-row .m b { font: 550 19px/24px var(--ui-font); white-space: normal; text-wrap: balance; } .sp-row .m small { font: 400 15px/19px var(--ui-font); } .sp-row .v { font: 400 17px/22px var(--ui-font); }
+.sp-row.done { opacity: .55; } .sp-row.done .m b { color: inherit; } .sp-row.go-out { opacity: 0; transform: translateX(16px); } .sp-row:active { opacity: .6; }
+.sp-tile { background: var(--surface); color: var(--ink); box-shadow: none; } .sp-tile .th { width: 48px; height: 48px; } .sp-tile b { font: 550 14px/17px var(--ui-font); } .sp-tile small { font: 400 12px/15px var(--ui-font); color: var(--ink2); opacity: 1; }
+.sp-tile .pr { background: none; color: var(--ink2); font-weight: 500; } .sp-tile.in { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); } .sp-tile.in::after { background: var(--accent); }
+.sp-tile.off { box-shadow: none; } .sp-tile.bk { background: var(--fill); } .sp-tile.bk .th { opacity: .5; } .sp-tile.bk .tk { background: var(--accent); } .sp-tile.more { background: none; } .sp-tile.more b { font: 600 20px/24px var(--ui-font); }
+.sp-foot { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: max(12px, var(--safe-bottom)); display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 14px 14px 20px; border-radius: 24px; background: #1b1f17; color: #fff; } .sp-foot[hidden] { display: none; }
+.sp-foot > div { flex: 1; min-width: 0; } .sp-foot b { display: block; font: 600 22px/27px var(--ui-font); font-variant-numeric: tabular-nums; } .sp-foot span { display: block; font: 400 15px/19px var(--ui-font); color: #b9beb0; } .sp-foot .ui-btn { flex: none; background: #c8ee8d; color: #1b2a10; box-shadow: none; }
+#home:has(#h-foot[hidden]) .ui-scroll.ui-scroll { padding-bottom: calc(28px + var(--safe-bottom)); } /* no bar yet, no room for it */
+#home .ui-scroll { padding-bottom: calc(112px + var(--safe-bottom)); } .sp-has-foot .ui-toast { bottom: calc(100px + var(--safe-bottom)); }
+.sp-hrow .ui-row-icon { background: none !important; } .sp-hrow .ui-row-icon .th { width: 100%; height: 100%; } .ph0 .th { width: 70%; height: 70%; } .ph0 { background: var(--fill) !important; } .sp-done, .sp-empty { box-shadow: none; }
+#h-card svg { width: 18px; height: 18px; flex: none; }
 </style>
 </head>
 <body>
@@ -2667,14 +2700,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     <div class="ui-scroll"><div class="sp-in">
       <div class="sp-top"><button class="sp-list" type="button" id="h-list" aria-label="Your lists"><span class="dot" id="h-dot"></span><b id="h-name">Shopping</b><span id="h-chev"></span></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div>
       <div class="sp-sub" id="h-sub"></div>
-      <div class="sp-prog" id="h-prog" hidden><div class="ui-progress"><i id="h-progi" style="width:0"></i></div></div>
       <form class="sp-add" id="h-form" autocomplete="off"><span class="lead" id="h-sic"></span><input id="h-in" type="text" maxlength="160" placeholder="Add an item, or a few" enterkeyhint="done" aria-label="Add an item, or a few"><button class="go soft" type="button" id="h-go" aria-label="Add several at once"></button></form>
       <div class="sp-sugs" id="h-sugs" hidden></div>
-      <div class="ui-chips scroll sp-tools" id="h-tools"></div>
       <div id="h-goes"></div>
       <div id="h-body"></div>
+      <div class="sp-sec"><div class="ui-chips sp-tools" id="h-tools"></div></div>
+      <div id="h-more"></div>
       <div style="height:40px"></div>
     </div></div>
+    <div class="sp-foot" id="h-foot" hidden><div><b id="h-ft"></b><span id="h-fc"></span></div><button class="ui-btn" type="button" id="h-finish">Finish</button></div>
   </section>
 
   <section class="ui-screen" id="hist" hidden data-f="recent">
@@ -2836,89 +2870,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     pets: G('<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/>'),
     other: icon('cart')
   };
-  // a drawing for each common thing, like the tiles in the shopping apps people know; the aisle's drawing for the rest
-  var I = {
-    apple: G('<path d="M12 6.528V3a1 1 0 0 1 1-1"/><path d="M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21"/>'),
-    banana: G('<path d="M4 13c3.5-2 8-2 10 2a5.5 5.5 0 0 1 8 5"/><path d="M5.15 17.89c5.52-1.52 8.65-6.89 7-12C11.55 4 11.5 2 13 2c3.22 0 5 5.5 5 8 0 6.5-4.2 12-10.49 12C5.11 22 2 22 2 20c0-1.5 1.14-1.55 3.15-2.11"/>'),
-    orange: G('<path d="M21.66 17.67a1.08 1.08 0 0 1-.04 1.6A12 12 0 0 1 4.73 2.38a1.1 1.1 0 0 1 1.61-.04z"/><path d="M19.65 15.66A8 8 0 0 1 8.35 4.34"/><path d="m14 10-5.5 5.5"/><path d="M14 17.85V10H6.15"/>'),
-    lemon: G('<path d="M17.6 2.4c-.5.2-1.3.6-1.8.6H12a9 9 0 0 0-9 9v3.8c0 .6-.4 1.3-.6 1.8a2.95 2.95 0 0 0 4 4c.5-.2 1.3-.6 1.8-.6H12a9 9 0 0 0 9-9V8.2c0-.6.4-1.3.6-1.8a2.95 2.95 0 0 0-4-4"/><path d="M7 12c0-2.8 2.2-5 5-5"/>'),
-    grapes: G('<path d="M22 5V2l-5.89 5.89"/><circle cx="16.6" cy="15.89" r="3"/><circle cx="8.11" cy="7.4" r="3"/><circle cx="12.35" cy="11.65" r="3"/><circle cx="13.91" cy="5.85" r="3"/><circle cx="18.15" cy="10.09" r="3"/><circle cx="6.56" cy="13.2" r="3"/><circle cx="10.8" cy="17.44" r="3"/><circle cx="5" cy="19" r="3"/>'),
-    berry: G('<path d="m17 7 3.5-3.5"/><path d="M17 2v5h5"/><path d="M2.1 17.1a4 4 0 0 0 4.8 4.8l9-2.1a6.32 6.32 0 0 0 2.9-10.9L15 5.2A6.5 6.5 0 0 0 4.1 8.3Z"/><path d="M8.5 9.5h.01"/><path d="M12.5 8.5h.01"/><path d="M7.5 13.5h.01"/><path d="M11.5 12.5h.01"/><path d="M15.5 11.5h.01"/><path d="M6.5 17.5h.01"/><path d="M10.5 16.5h.01"/><path d="M14.5 15.5h.01"/>'),
-    cherry: G('<path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3"/><path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3"/><path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"/><path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7"/>'),
-    pear: G('<path d="M22 7a4.95 4.95 0 0 0-8.6-3.4c-1.5 1.6-1.6 1.8-5 2.6a8 8 0 1 0 9.4 9.5c.7-3.4 1-3.6 2.6-5 1-1 1.6-2.3 1.6-3.7"/><path d="m19 5 3-3"/>'),
-    avocado: G('<path d="M13.465 3.464a5 5 0 0 1 7.07 0 5 5 0 0 1 0 7.072c-1.204 1.203-2.38 2.89-2.614 4.577A8 8 0 1 1 8.886 6.08c1.687-.235 3.375-1.41 4.579-2.615"/><circle cx="10" cy="14" r="3"/>'),
-    carrot: G('<path d="M15 16a1 1 0 0 0-7-7q-4 4-5.987 12.385a.5.5 0 0 0 .602.602Q11 20 15 16l-3-3"/><path d="M15 9q4 4 7 0-3-4-7 0 4-4 0-7-4 3 0 7"/><path d="m8 15-2.58-2.58"/>'),
-    onion: G('<circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="6"/><path d="M2.8 8.1a10 10 0 1 0 5.3-5.3C5 4 3 2 3 2L2 3s2 2 .8 5.1"/><path d="M18 20v2"/><path d="m21 21-1.9-1.9"/><path d="M22 18h-2"/>'),
-    broccoli: G('<path d="M10 13a3 3 0 0 1-2.121-5.121"/><path d="M15.606 14.204c-3.5 1.5-5.899 4.503-8.899 7.503A1 1 0 0 1 6 22c-2 0-4-2-4-4a1 1 0 0 1 .293-.707c1.911-1.911 3.823-3.578 5.347-5.441"/><path d="M16.573 14.737A4 4 0 0 1 14 11"/><path d="M7.14 10.907a4 4 0 1 1 2.756-7.43A4 4 0 0 1 16.7 4.48a2 2 0 0 1 2.82 2.82 4 4 0 0 1 1.002 6.805 4 4 0 1 1-7.51 1.59"/>'),
-    pepper: G('<path d="M18 7V4a2 2 0 0 0-4 0"/><path d="M14 10s2 0 4 2c2-2 4-2 4-2"/><path d="M22 10c0 6.6-5.4 12-12 12-4.4 0-8-2.7-8-6v-.4C3.3 17.1 5 18 7 18c3.9 0 7-3.6 7-8 0-1.7 1.3-3 3-3h2c1.7 0 3 1.3 3 3"/>'),
-    leaf: G('<path d="M2 22c1.25-.987 2.27-1.975 3.9-2.2a5.56 5.56 0 0 1 3.8 1.5 4 4 0 0 0 6.187-2.353 3.5 3.5 0 0 0 3.69-5.116A3.5 3.5 0 0 0 20.95 8 3.5 3.5 0 1 0 16 3.05a3.5 3.5 0 0 0-5.831 1.373 3.5 3.5 0 0 0-5.116 3.69 4 4 0 0 0-2.348 6.155C3.499 15.42 4.409 16.712 4.2 18.1 3.926 19.743 3.014 20.732 2 22"/><path d="M2 22 17 7"/>'),
-    cabbage: G('<path d="M19.496 12a2.5 2.5 0 0 0 .399-2.214A2 2 0 0 0 20.32 6.5 2 2 0 0 0 19 3a2 2 0 0 0-1.5.68 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 12l4-4"/><path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z"/><path d="M7 21h10"/><path d="M9.85 6.907A3.5 3.5 0 0 0 5.05 12"/>'),
-    pumpkin: G('<path d="M13 2c-1 1-1 2-1 2"/><path d="M17 4c-.9 0-1.8.4-2.5 1.2a3.32 3.32 0 0 0-5 0C8.8 4.4 7.9 4 7 4c-2.8 0-5 4-5 9s2.2 9 5 9c.9 0 1.8-.4 2.5-1.2a3.32 3.32 0 0 0 5 0c.7.8 1.6 1.2 2.5 1.2 2.8 0 5-4 5-9s-2.2-9-5-9"/><path d="M10 11 8 9l-2 2"/><path d="m18 11-2-2-2 2"/><path d="m6 15 2 2 2-2 2 2 2-2 2 2 2-2"/>'),
-    peas: G('<path d="M10.165 6.598C9.954 7.478 9.64 8.36 9 9s-1.521.954-2.402 1.165A6 6 0 0 0 8 22c7.732 0 14-6.268 14-14a6 6 0 0 0-11.835-1.402"/><path d="M5.341 10.62a4 4 0 1 0 5.279-5.28"/>'),
-    croissant: G('<path d="M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487"/><path d="M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132"/><path d="M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42"/><path d="M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14"/><path d="M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676"/>'),
-    bagel: G('<path d="M20.5 10a2.5 2.5 0 0 1-2.4-3H18a2.95 2.95 0 0 1-2.6-4.4 10 10 0 1 0 6.3 7.1c-.3.2-.8.3-1.2.3"/><circle cx="12" cy="12" r="3"/>'),
-    roll: G('<path d="m2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777"/><path d="M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25"/><path d="M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9"/><path d="m6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2"/><rect width="20" height="4" x="2" y="11" rx="1"/>'),
-    eggs: G('<path d="M12 2C8 2 4 8 4 14a8 8 0 0 0 16 0c0-6-4-12-8-12"/>'),
-    cheese: G('<path d="M14 11a3 3 0 0 1-6 0 5 5 0 0 1 6 0"/><path d="M14.292 2.436a1.55 1.55 0 0 1 1.463-.088l.278.13A10.33 10.33 0 0 1 22 11v8a2 2 0 0 1-2 2h-1.75a.28.28 0 0 1-.265-.25 2 2 0 0 0-3.97 0 .28.28 0 0 1-.265.25H4a2 2 0 0 1-2-2v-.75a.28.28 0 0 1 .25-.265 2 2 0 0 0-.046-3.975.21.21 0 0 1-.204-.214v-2.678a2 2 0 0 1 .952-1.703l6.062-3.732a.3.3 0 0 1 .27-.002A2.5 2.5 0 0 0 13 3.5l-.002-.104a.3.3 0 0 1 .122-.24z"/><path d="M22 11h-8"/><path d="M8 11H2"/>'),
-    carton: DRAW.dairy,
-    drumstick: G('<path d="M15.4 15.63a7.875 6 135 1 1 6.23-6.23 4.5 3.43 135 0 0-6.23 6.23"/><path d="m8.29 12.71-2.6 2.6a2.5 2.5 0 1 0-1.65 4.65A2.5 2.5 0 1 0 8.7 18.3l2.59-2.59"/>'),
-    fish: G('<path d="M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/><path d="M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4"/><path d="m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98"/>'),
-    bacon: G('<path d="M2.795 16.804c-.789-.79-1.09-2.018-.442-2.928 1.933-2.713 4.414-1.05 6.145-5.378 1.868-4.67 4.608-2.366 6.592-6.107.218-.412.78-.53 1.11-.2l5.005 5.005c.789.79 1.09 2.018.442 2.928-1.933 2.713-4.414 1.05-6.145 5.378-1.868 4.67-4.608 2.366-6.591 6.107-.22.412-.78.53-1.11.2z"/><path d="M4.5 18.5c2-5 5-2 7-7s5-2 7-7"/>'),
-    sausage: G('<path d="M22 19a3 3 0 1 1-6 0A11 11 0 0 0 5 8a3 3 0 1 1 0-6 17 17 0 0 1 17 17"/><path d="M12.8 11.2 2 22"/><path d="m9.2 8.8-2.5 2.5a3.1 3.1 0 0 0 0 4.2l1.8 1.8a3.1 3.1 0 0 0 4.2 0l2.5-2.5"/>'),
-    burger: G('<path d="M12 16H4a2 2 0 1 1 0-4h16a2 2 0 1 1 0 4h-4.25"/><path d="M5 12a2 2 0 0 1-2-2 9 7 0 0 1 18 0 2 2 0 0 1-2 2"/><path d="M5 16a2 2 0 0 0-2 2 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 2 2 0 0 0-2-2"/><path d="m6.67 12 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2"/>'),
-    icecream: G('<path d="m7 11 4.08 10.35a1 1 0 0 0 1.84 0L17 11"/><path d="M17 7A5 5 0 0 0 7 7"/><path d="M17 7a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4"/>'),
-    pizza: G('<path d="m12 14-1 1"/><path d="m13.75 18.25-1.25 1.42"/><path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12"/><path d="M18.8 9.3a1 1 0 0 0 2.1 7.7"/><path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z"/>'),
-    pasta: G('<path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/>'),
-    soup: G('<path d="M11.248 3c.273.1.808.53.747 1.36-.05.83-.938 1.2-.989 2.02-.06.78.333 1.24.727 1.62"/><path d="M16.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.725 1.62"/><path d="M19.5 12 22 6"/><path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z"/><path d="M6.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.735 1.62"/><path d="M7 21h10"/>'),
-    sack: G('<path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4"/><path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0"/><path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0"/><path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0"/>'),
-    cereal: G('<path d="M11.248 3c.273.1.808.53.747 1.36-.05.83-.938 1.2-.989 2.02-.06.78.333 1.24.727 1.62"/><path d="M16.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.725 1.62"/><path d="M19.5 12 22 6"/><path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z"/><path d="M6.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.735 1.62"/><path d="M7 21h10"/>'),
-    tin: G('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/>'),
-    jar: G('<path d="M4 3h16"/><path d="M5 3v1.6c0 .8-.2 1.6-.7 2.2l-.7 1C3.2 8.4 3 9.2 3 10v8c0 1.7 1.3 3 3 3h12c1.7 0 3-1.3 3-3v-8c0-.8-.2-1.6-.7-2.2l-.7-1c-.4-.7-.6-1.4-.6-2.2V3"/><path d="M3 13h4"/><rect width="10" height="7" x="7" y="10" rx="1"/><path d="M17 13h4"/>'),
-    squeeze: G('<path d="M10 6.1V3c0-.6.4-1 1-1h2c.6 0 1 .4 1 1v3.1"/><path d="M17 14.5c0-1.2-.9-2.2-2-2.4V12a2 2 0 0 0 2-2 4 4 0 0 0-4-4h-2a4 4 0 0 0-4 4 2 2 0 0 0 2 2v.1a2.5 2.5 0 0 0 0 4.8v.1a2 2 0 0 0-2 2v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2v-.1c1.1-.2 2-1.2 2-2.4"/>'),
-    cube: G('<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'),
-    cup: icon('cup'),
-    glass: icon('glass'),
-    pint: G('<path d="M17 11h1a3 3 0 0 1 0 6h-1"/><path d="M9 12v6"/><path d="M13 12v6"/><path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5"/><path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/>'),
-    can: G('<path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8"/><path d="M5 8h14"/><path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/><path d="m12 8 1-6h2"/>'),
-    cookie: G('<path d="M11 17h.01"/><path d="M11.496 2c.324-.016.558.292.529.615a4 4 0 0 0 4.235 4.368.713.713 0 0 1 .758.757 4 4 0 0 0 4.366 4.237c.323-.03.63.204.614.527a10 10 0 0 1-2.915 6.566A1 1 0 1 1 4.93 4.918 10 10 0 0 1 11.496 2"/><path d="M12 12h.01"/><path d="M16 16h.01"/><path d="M16 3h.01"/><path d="M21 4h.01"/><path d="M21 8h.01"/><path d="M7 14h.01"/><path d="M9 8h.01"/>'),
-    choc: G('<path d="M10 7v10.9"/><path d="M14 6.1V17"/><path d="M16 7V3a1 1 0 0 1 1.707-.707 2.5 2.5 0 0 0 2.152.717 1 1 0 0 1 1.131 1.131 2.5 2.5 0 0 0 .717 2.152A1 1 0 0 1 21 8h-4"/><path d="M16.536 7.465a5 5 0 0 0-7.072 0l-2 2a5 5 0 0 0 0 7.07 5 5 0 0 0 7.072 0l2-2a5 5 0 0 0 0-7.07"/><path d="M8 17v4a1 1 0 0 1-1.707.707 2.5 2.5 0 0 0-2.152-.717 1 1 0 0 1-1.131-1.131 2.5 2.5 0 0 0-.717-2.152A1 1 0 0 1 3 16h4"/>'),
-    popcorn: G('<path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"/><path d="M10 22 9 8"/><path d="m14 22 1-14"/><path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z"/>'),
-    loo: G('<ellipse cx="10" cy="8" rx="3" ry="2"/><ellipse cx="10" cy="8" rx="7" ry="6"/><path d="M3 8v8c0 3.3 3.1 6 7 6s7-2.7 7-6V8c0 2.2 2.2 4 5 4v8c-2.8 0-5-1.8-5-4"/><path d="M10 14v2"/><path d="M10 20v2"/>'),
-    binbag: G('<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
-    sponge: G('<path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/>'),
-    battery: G('<path d="M22 14v-4"/><rect x="2" y="6" width="16" height="12" rx="2"/>'),
-    bulb: G('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>'),
-    spray: G('<path d="M12 2v4"/><path d="M6 10h4"/><path d="M10 8a2 2 0 0 1 2-2h3c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1H5C3.3 2 2 3.3 2 5c0 .6.4 1 1 1h1a2 2 0 0 1 2 2v2l-2.3 2.3c-.4.4-.7 1.1-.7 1.7v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-6c0-.6-.3-1.3-.7-1.7L10 10Z"/><path d="M14 6c0 2 0 3 2 4"/><path d="M3 16.5a6 6 0 0 1 5 0s2 1.25 5 0"/><path d="M22 2h.01"/><path d="M20 5.5h.01"/><path d="M22 9h.01"/>'),
-    nappy: G('<path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M15 12h.01"/><path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/><path d="M9 12h.01"/>'),
-    brush: G('<path d="M15 11c-2 2-4 2-6 4l-7 7"/><path d="m22 4-7.414 7.414-2-2A2 2 0 0 1 14 6c0-.512.196-1.024.586-1.414A2 2 0 0 1 16 4a2 2 0 0 1 3.262-1.552l2.152 2.138"/>'),
-    candle: G('<path d="M10 2S8 3.9 8 5s.9 2 2 2 2-.9 2-2-2-3-2-3"/><rect width="4" height="7" x="8" y="11"/><path d="m13 13-1-2"/><path d="M18 18a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4h18a2 2 0 1 0-2-2Z"/>'),
-    flame: icon('flame'), gift: icon('gift')
-  };
-  var ITEMS = [
-    [/\bchristmas cracker\b/, 'gift'], [/\bjuice\b/, 'carton'], [/\bpasta sauce\b/, 'jar'],
-    [/\b(ice cream|lolly|lollie|wafer cone)\b/, 'icecream'], [/\bpizza\b/, 'pizza'], [/\b(tortilla chip|crisp|popadom|pretzel)\b/, null], [/\bchocolate chip|cocoa|icing sugar\b/, 'sack'], [/\b(chip|fries)\b/, 'fries'],
-    [/\b(fresh pea|pea|broad bean|runner bean|green bean)\b/, 'peas'], [/\b(toilet|kitchen roll|loo)\b/, 'loo'],
-    [/\bapple\b/, 'apple'], [/\bbanana\b/, 'banana'], [/\b(orange|clementine|satsuma|tangerine)\b/, 'orange'], [/\b(lemon|lime)\b/, 'lemon'], [/\bgrape\b/, 'grapes'], [/berry|berrie/, 'berry'], [/\bcherr/, 'cherry'], [/\bpear\b/, 'pear'], [/\bavocado\b/, 'avocado'],
-    [/\b(chopped tomato|baked bean|kidney bean|chickpea|tuna|coconut milk|tin)\b/, 'tin'], [/\btomato\b/, 'tomato'], [/\b(carrot|parsnip)\b/, 'carrot'], [/\bleek\b/, 'leek'], [/\b(onion|garlic)\b/, 'onion'], [/\bpotato\b/, 'potato'],
-    [/\b(broccoli|cauliflower)\b/, 'broccoli'], [/\bmushroom\b/, 'mushroom'], [/\b(black pepper|salt|spice|seasoning|peppercorn)\b/, 'shaker'], [/\bpepper\b/, 'pepper'], [/\b(cucumber|courgette)\b/, 'cucumber'], [/\b(sprout|cabbage)\b/, 'cabbage'],
-    [/\b(lettuce|spinach|salad|kale|herb|rocket|greens|watercress)\b/, 'leaf'], [/\b(sweetcorn|corn)\b/, 'corn'], [/\b(pumpkin|butternut)\b/, 'pumpkin'],
-    [/\bcroissant\b/, 'croissant'], [/\b(bagel|crumpet)\b/, 'bagel'], [/\b(wrap|pitta|naan|tortilla)\b/, 'flatbread'], [/\b(burger bun|roll|bun)\b(?!.*(toilet|kitchen|loo))/, 'roll'],
-    [/\begg\b/, 'eggs'], [/\b(cream cheese|yoghurt|yogurt|hummu|houmou|dip|coleslaw|sour cream)\b/, 'tub'], [/\b(cheese|halloumi|parmesan|feta|mozzarella|cheddar)\b/, 'cheese'], [/\bpeanut butter\b/, 'jar'], [/\bbutter\b/, 'butter'],
-    [/\b(juice|milk|custard|carton|cream)\b(?! cheese| cracker)/, 'carton'], [/\b(chicken|turkey|drumstick)\b/, 'drumstick'], [/\b(salmon|fish|cod|haddock|mackerel|prawn|trout)\b/, 'fish'], [/\bbacon\b/, 'bacon'], [/\bsausage\b/, 'sausage'], [/\bburger\b/, 'burger'],
-    [/\b(pasta|spaghetti|penne|noodle|lasagne|fusilli)\b/, 'pasta'], [/\bsoup\b/, 'soup'], [/\b(rice|flour|sugar|oat|couscous|lentil|granola|charcoal)\b/, 'sack'], [/\bcereal bar\b/, 'choc'], [/\bcereal\b/, 'cereal'],
-    [/\b(jam|honey|pasta sauce|mayo|mayonnaise|mustard|chutney|pesto|salsa|curry paste|olive|baby food|nappy cream)\b/, 'jar'], [/\b(ketchup|sauce)\b/, 'squeeze'], [/\b(stock|gravy)\b/, 'cube'],
-    [/\b(coffee|tea)\b(?! towel)/, 'cup'], [/\b(wine|prosecco|champagne)\b/, 'glass'], [/\b(beer|lager|cider|ale)\b/, 'pint'], [/\b(fizzy|cola|coke|lemonade)\b/, 'can'],
-    [/\b(biscuit|cookie|cracker)\b(?!.*christmas)/, 'cookie'], [/\b(chocolate|sweet|flapjack)\b/, 'choc'], [/\bpopcorn\b/, 'popcorn'],
-    [/\b(bin bag|bin liner|nappy bag|poo bag)\b/, 'binbag'], [/\b(sponge|scourer)\b/, 'sponge'], [/\b(battery|batterie)\b/, 'battery'], [/\bbulb\b/, 'bulb'],
-    [/\b(spray|cleaner|bleach|polish|washing-up|washing up)\b/, 'spray'], [/\b(nappy|nappie)\b/, 'nappy'], [/\btooth/, 'brush'], [/\bcandle\b/, 'candle']
-  ];
-  var DRAWN = {};
-  // the drawing for a thing: its own if it has one, otherwise its aisle's
-  function drawOf(name, cat) {
-    var k = norm(name), key = k + '|' + cat; if (DRAWN[key]) return DRAWN[key];
-    var d = null; for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i][0].test(k)) { d = ITEMS[i][1] ? I[ITEMS[i][1]] : null; break; }
-    return (DRAWN[key] = d || DRAW[cat] || DRAW.other);
-  }
+  // the thing itself, as a picture (Fluent emoji, MIT); 'x' means none fits and its shelf is shown
+  var THINGS = [[/\b(?:sweet potato)/, 'sweet-potato'], [/\b(?:potato|yorkshire)/, 'potato'], [/\b(?:green apple)/, 'green-apple'], [/\b(?:apple)/, 'apple'], [/\b(?:banana)/, 'banana'], [/\b(?:orange juice|apple juice|juice|squash$)/, 'carton'], [/\b(?:butternut|pumpkin)/, 'x'], [/\b(?:orange|clementine|satsuma|tangerine|mandarin)/, 'orange'], [/\b(?:grape)/, 'grapes'], [/\b(?:strawberr)/, 'strawberry'], [/\b(?:ice cream|ice lolly)/, 'ice-cream'], [/\b(?:blueberr|blackberr|frozen berr)/, 'blueberries'], [/\b(?:cherr)/, 'cherries'], [/\b(?:lemon)/, 'lemon'], [/\b(?:pear)/, 'pear'], [/\b(?:peach|nectarine|apricot)/, 'peach'], [/\b(?:pineapple)/, 'pineapple'], [/\b(?:watermelon)/, 'watermelon'], [/\b(?:melon)/, 'melon'], [/\b(?:mango)/, 'mango'], [/\b(?:kiwi)/, 'kiwi'], [/\b(?:coconut)/, 'coconut'], [/\b(?:avocado)/, 'avocado'], [/\b(?:chopped tomato|tinned|canned|tuna|chickpea|baked bean|can of)/, 'tin'], [/\b(?:pasta sauce|passata|curry paste|hummus|jam|marmalade|peanut butter|chutney|pickle|salsa|pesto|mayonnaise|mustard|cranberry sauce)/, 'jar'], [/\b(?:tomato)/, 'tomato'], [/\b(?:cucumber|courgette|zucchini)/, 'cucumber'], [/\b(?:lettuce|spinach|cabbage|kale|greens|salad$|^salad|chard|rocket)/, 'lettuce'], [/\b(?:pepper(corn)?s? mill|^salt|spice)/, 'salt'], [/\b(?:pepper)/, 'pepper'], [/\b(?:spring onion|leek)/, 'leek'], [/\b(?:onion|shallot)/, 'onion'], [/\b(?:garlic bread)/, 'baguette'], [/\b(?:garlic)/, 'garlic'], [/\b(?:carrot|parsnip)/, 'carrot'], [/\b(?:broccoli|cauliflower)/, 'broccoli'], [/\b(?:mushroom)/, 'mushroom'], [/\b(?:fresh herb|herbs|basil|parsley|coriander|mint$|thyme|rosemary)/, 'herb'], [/\b(?:sweetcorn|corn on)/, 'corn'], [/^(fresh |frozen )?peas|broad bean|runner bean|green bean|mangetout/, 'peas'], [/\b(?:chestnut)/, 'chestnut'], [/\b(?:olive oil|\boil$)/, 'x'], [/\b(?:olive)/, 'olive'], [/\b(?:hot dog)/, 'hot-dog'], [/\b(?:burger)/, 'burger'], [/\b(?:bagel)/, 'bagel'], [/\b(?:croissant)/, 'croissant'], [/\b(?:wrap|pitta|naan|tortilla wrap|flatbread)/, 'flatbread'], [/\b(?:baguette)/, 'baguette'], [/\b(?:bread sauce)/, 'x'], [/\b(?:bread|loaf|toast|^rolls)/, 'bread'], [/\b(?:mince pie|pie$)/, 'pie'], [/\b(?:waffle)/, 'waffle'], [/\b(?:pancake)/, 'pancakes'], [/\b(?:birthday cake|^cake)/, 'cake'], [/\b(?:muffin|cupcake)/, 'cupcake'], [/\b(?:doughnut|donut)/, 'doughnut'], [/\b(?:cream cheese|sour cream|^cream|yogh?urt|cr.me)/, 'x'], [/\b(?:halloumi|cheese|cheddar|parmesan|mozzarella|feta)/, 'cheese'], [/\b(?:egg)/, 'egg'], [/\b(?:milk|formula)/, 'milk'], [/\b(?:butter$|margarine)/, 'butter'], [/\b(?:dog food|cat food|pet treat)/, 'bone'], [/\b(?:cat litter)/, 'cat'], [/\b(?:chicken|turkey)/, 'drumstick'], [/\b(?:bacon|pigs in)/, 'bacon'], [/\b(?:sausage)/, 'hot-dog'], [/\b(?:ham$|gammon)/, 'ham'], [/\b(?:mince|steak|beef|lamb|pork)/, 'steak'], [/\b(?:prawn|shrimp)/, 'shrimp'], [/\b(?:salmon|cod|fish|haddock|trout)/, 'fish'], [/\b(?:pizza)/, 'pizza'], [/\b(?:chips|fries)/, 'fries'], [/\b(?:pasta|spaghetti|penne|lasagne)/, 'pasta'], [/\b(?:noodle)/, 'noodles'], [/\b(?:rice cake)/, 'x'], [/\b(?:rice)/, 'rice'], [/\b(?:cereal|oats|granola|muesli)/, 'cereal'], [/\b(?:soup)/, 'soup'], [/\b(?:honey|syrup)/, 'honey'], [/\b(?:coffee)/, 'coffee'], [/\b(?:tea towel)/, 'x'], [/\b(?:\btea\b|teabag|tea bags)/, 'tea'], [/\b(?:water|lemonade|fizzy|cola)/, 'x'], [/\b(?:wine|prosecco|champagne)/, 'wine'], [/\b(?:beer|cider|lager)/, 'beer'], [/\b(?:biscuit|cookie)/, 'cookie'], [/\b(?:chocolate|cocoa)/, 'chocolate'], [/\b(?:nuts|peanut|cashew|almond)/, 'peanuts'], [/\b(?:popcorn)/, 'popcorn'], [/\b(?:sweets|candy)/, 'candy'], [/\b(?:toilet roll|kitchen roll|loo roll|paper towel|tissue|foil)/, 'paper-roll'], [/\b(?:toothbrush)/, 'toothbrush'], [/\b(?:toothpaste)/, 'tooth'], [/\b(?:shampoo|conditioner|shower gel|sun cream|lotion|moisturi|baby wash|deodorant|nappy cream)/, 'lotion'], [/\b(?:washing-up|sponge|cleaner|bleach|laundry|dishwasher)/, 'sponge'], [/\b(?:soap)/, 'soap'], [/\b(?:razor)/, 'razor'], [/\b(?:plaster)/, 'plaster'], [/\b(?:painkiller|paracetamol|ibuprofen|vitamin|medicine)/, 'pill'], [/\b(?:batter)/, 'battery'], [/\b(?:bulb)/, 'light-bulb'], [/\b(?:bin bag|nappy bag)/, 'wastebasket'], [/\b(?:candle)/, 'candle'], [/\b(?:charcoal)/, 'fire'], [/\b(?:flower)/, 'tulip'], [/\b(?:christmas cracker)/, 'party'], [/\b(?:baby food|nappies|baby wipes)/, 'baby-bottle']];
+  var SHELF = {veg: 'basket', bread: 'bread', dairy: 'milk', meat: 'steak', frozen: 'snowflake', cupboard: 'jar', drinks: 'carton', snacks: 'cookie', house: 'sponge', care: 'lotion', baby: 'baby-bottle', pets: 'paw', other: 'shopping-bags'};
+  function thing(name, cat) { var k = norm(name), p = 'x'; for (var i = 0; i < THINGS.length; i++) if (THINGS[i][0].test(k)) { p = THINGS[i][1]; break; } return '<img class="th" alt="" src="' + UI.asset(p === 'x' ? SHELF[cat] || SHELF.other : p) + '">'; }
   var PASTE = G('<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>');
   var WHISK = G('<path d="M10 11v5"/><path d="M14 11v5"/><path d="M6 12.65c0-.457-.316-.844-.727-1.041A4 4 0 0 1 7.52 4.034a1.53 1.53 0 0 0 1.367-.547 4 4 0 0 1 6.225 0 1.53 1.53 0 0 0 1.367.547 4 4 0 0 1 2.248 7.575c-.411.197-.727.584-.727 1.04V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 16h12"/>');
   var CARD = G('<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/>');
@@ -3133,7 +3088,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   S.lists.forEach(function (l) { if (l && l.pic === 'tree') l.pic = 'fir'; });
   S.items = obj(S.items); S.basket = obj(S.basket); S.recent = obj(S.recent); S.mine = arr(S.mine); S.hist = obj(S.hist); S.favs = arr(S.favs);
   S.trips = arr(S.trips); S.tpls = arr(S.tpls); S.cards = arr(S.cards); S.aisle = obj(S.aisle); S.photos = obj(S.photos);
-  S.view = S.view === 'rows' ? 'rows' : 'tiles'; S.all = S.all !== false; S.season = S.season !== false; S.goes = S.goes !== false;
+  S.view = S.view === 'tiles' ? 'tiles' : 'rows'; S.all = S.all !== false; S.season = S.season !== false; S.goes = S.goes !== false;
   S.cur$ = ['£', '$', '€'].indexOf(S.cur$) >= 0 ? S.cur$ : '£';
   if (!S.cur || !S.lists.some(function (l) { return l.id === S.cur; })) S.cur = S.lists[0].id;
   var save = function () { UI.store.set(KEY, S); };
@@ -3268,24 +3223,24 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   var photoOf = function (x) { return S.photos[norm(x.name)] || null; };
   var lineOf = function (x) { return [x.amt, x.note].filter(Boolean).join(' · '); };
   function tileHtml(x, cls, attrs, line) {
-    var c = catOf(x.cat), ph = UI.on('photos') ? photoOf(x) : null, pic = ph ? '<img class="ph" src="' + esc(ph) + '" alt="">' : drawOf(x.name, c.id);
+    var c = catOf(x.cat), ph = UI.on('photos') ? photoOf(x) : null, pic = ph ? '<img class="ph" src="' + esc(ph) + '" alt="">' : thing(x.name, c.id);
     var l = line != null ? line : lineOf(x), pr = '';
     if (cls === '' && UI.on('prices')) { var cs = cost(x); if (cs != null) pr = '<span class="pr">' + money(cs) + '</span>'; }
     return '<button class="sp-tile ' + cls + '" type="button" style="--c:' + c.c + '" ' + (attrs || '') + '>' + pr + pic + '<b>' + esc(x.name) + '</b>' + (l ? '<small>' + esc(l) + '</small>' : '') + (cls === 'bk' ? '<span class="tk">' + icon('check') + '</span>' : '') + '</button>';
   }
   function rowHtml(x, done) {
     var c = catOf(x.cat), ph = UI.on('photos') ? photoOf(x) : null, cs = UI.on('prices') ? cost(x) : null, l = lineOf(x);
-    return '<div class="ui-swipe" data-sw="' + x.id + '"' + (done ? ' data-bk="1"' : '') + '><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row" style="background:var(--surface)"><button class="sp-row' + (done ? ' done' : '') + '" type="button" ' + (done ? 'data-unbuy' : 'data-buy') + '="' + x.id + '" style="--c:' + c.c + '"><span class="tick">' + (done ? icon('check') : '') + '</span>' + (ph ? '<img class="ph" src="' + esc(ph) + '" alt="">' : '') + '<span class="m"><b>' + esc(x.name) + '</b>' + (l ? '<small>' + esc(l) + '</small>' : '') + '</span>' + (cs != null ? '<span class="v">' + money(cs) + '</span>' : '') + '</button></div></div>';
+    return '<div class="ui-swipe" data-sw="' + x.id + '"' + (done ? ' data-bk="1"' : '') + '><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><button class="sp-row' + (done ? ' done' : '') + '" type="button" ' + (done ? 'data-unbuy' : 'data-buy') + '="' + x.id + '">' + (ph ? '<img class="ph" src="' + esc(ph) + '" alt="">' : thing(x.name, c.id)) + '<span class="m"><b>' + esc(x.name) + '</b>' + (l ? '<small>' + esc(l) + '</small>' : '') + '</span>' + (cs != null ? '<span class="v">' + money(cs) + '</span>' : '') + '</button></div></div>';
   }
-  var catHead = function (c, sm, extra) { return '<div class="sp-cat-h' + (sm ? ' sm' : '') + '"><em style="background:' + c.c + '">' + (DRAW[c.id] || DRAW.other) + '</em><b>' + c.t + '</b>' + (extra ? '<span>' + extra + '</span>' : '') + '</div>'; };
+  var catHead = function (c, sm, extra) { return '<div class="sp-cat-h' + (sm ? ' sm' : '') + '"><b>' + c.t + '</b>' + (extra ? '<span>' + extra + '</span>' : '') + '</div>'; };
   function moneyHtml(it, bk, l) {
     if (!UI.on('prices')) return '';
     var all = it.concat(bk), priced = all.filter(function (x) { return cost(x) != null; }).length;
     if (!priced && !l.budget) return '';
-    var a = sum(it), b = sum(bk), t = Math.round((a + b) * 100) / 100;
-    var h = '<div class="sp-money" data-f="prices"><div class="ui-figures"><div class="ui-figure"><b>' + money(a) + '</b><span>To get</span></div><div class="ui-figure"><b>' + money(b) + '</b><span>In the basket</span></div><div class="ui-figure"><b>' + money(t) + '</b><span>Total</span></div></div>';
+    var t = Math.round((sum(it) + sum(bk)) * 100) / 100, h = '<div class="sp-money" data-f="prices">';
     if (l.budget) { var over = t > l.budget; h += '<div class="sp-budget' + (over ? ' over' : '') + '"><div class="ui-progress"><i style="width:' + Math.min(100, Math.round(t / l.budget * 100)) + '%"></i></div><p>' + (over ? '<b>' + money(t - l.budget) + ' over</b> your ' + money(l.budget, true) + ' budget' : money(l.budget - t) + ' left of your ' + money(l.budget, true) + ' budget') + '</p></div>'; }
-    if (priced < all.length) { var n = all.length - priced; h += '<p class="sp-note" style="padding:0 16px">' + n + (n === 1 ? ' thing has' : ' things have') + ' no price yet. Hold one to add it.</p>'; }
+    if (priced < all.length) { var n = all.length - priced; h += '<p class="sp-note">' + n + (n === 1 ? ' thing has' : ' things have') + ' no price yet. Hold one to add it.</p>'; }
+    if (!l.budget && priced === all.length) return '';
     return h + '</div>';
   }
   function tilesHtml(it) {
@@ -3298,10 +3253,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       '<button class="ui-btn block" type="button" data-tpl="basics" data-f="templates">Start with your weekly basics</button>' +
       '<button class="ui-btn gray block" type="button" data-tool="paste">Paste a list or a recipe</button></div></div>';
   }
-  function doneHtml(bk) { return '<div class="sp-done">' + FULL + '<b>Everything’s in the basket</b><p>' + bk.length + (bk.length === 1 ? ' thing' : ' things') + ' ticked off. Finish the shop once you’ve paid.</p><button class="ui-btn block" type="button" id="h-finish2">Finish shop</button></div>'; }
+  function doneHtml(bk) { return '<div class="sp-done">' + FULL + '<b>Everything’s in the basket</b><p>' + bk.length + (bk.length === 1 ? ' thing' : ' things') + ' ticked off. Finish once you’ve paid.</p></div>'; }
   function basketHtml(bk, l) {
     var card = UI.on('cards') && l.card ? S.cards.filter(function (c) { return c.id === l.card; })[0] : null;
-    return '<div class="sp-sec" id="h-bk"><div class="sp-bkh"><h2>In the basket <span>' + bk.length + '</span></h2><div class="acts">' + (card ? '<button class="ui-roundbtn" type="button" id="h-card" data-f="cards" aria-label="Show your ' + esc(card.shop) + ' card">' + CARD + '</button>' : '') + '<button class="ui-btn" type="button" id="h-finish">Finish shop</button></div></div>' +
+    return '<div class="sp-sec" id="h-bk"><div class="sp-bkh"><h2>In the basket</h2>' + (card ? '<button class="ui-btn sm gray" type="button" id="h-card" data-f="cards">' + CARD + esc(card.shop) + ' card</button>' : '') + '</div>' +
       (S.view === 'rows' ? '<div class="ui-list sp-rows">' + order(bk).map(function (x) { return rowHtml(x, true); }).join('') + '</div>' : '<div class="sp-grid">' + order(bk).map(function (x) { return tileHtml(x, 'bk', 'data-unbuy="' + x.id + '"'); }).join('') + '</div>') +
       '<p class="sp-hint">Tap one to put it back on your list.</p></div>';
   }
@@ -3358,31 +3313,34 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var dot = $('#h-dot'); dot.style.background = LCOLS[l.col || 0]; dot.hidden = !many;
     var bits = [];
     if (it.length) bits.push(it.length + ' to get');
-    if (bk.length) bits.push(bk.length + ' in the basket');
+    if (UI.on('prices') && sum(it.concat(bk))) bits.push('about ' + money(sum(it.concat(bk))) + ' in all');
     if (!it.length && !bk.length) bits.push('Nothing to get yet');
     if (many) bits.push(S.lists.length + ' lists');
     $('#h-sub').textContent = bits.join(' · ');
-    $('#h-prog').hidden = !bk.length; $('#h-progi').style.width = (bk.length ? Math.round(bk.length / (bk.length + it.length) * 100) : 0) + '%';
+
     renderTools(); renderSugs(); renderGoes();
     var h = moneyHtml(it, bk, l);
     if (!it.length && bk.length) h += doneHtml(bk);
     else if (!it.length) h += emptyHtml();
     else h += '<div class="sp-sec" id="h-tobuy" style="margin-top:16px">' + (S.view === 'rows' ? rowsHtml(it) : tilesHtml(it)) + '</div>';
     if (bk.length) h += basketHtml(bk, l);
-    h += dueHtml() + usualsHtml() + seasonHtml() + catalogHtml();
     $('#h-body').innerHTML = h;
+    $('#h-more').innerHTML = dueHtml() + usualsHtml() + seasonHtml() + catalogHtml();
+    var n = it.length + bk.length, inB = bk.length + ' of ' + n + ' in the basket', priced = UI.on('prices') && it.concat(bk).some(function (x) { return cost(x) != null; });
+    $('#h-foot').hidden = !n; document.body.classList.toggle('sp-has-foot', !!n);
+    $('#h-ft').textContent = priced ? money(sum(bk)) : inB; $('#h-fc').textContent = priced ? inB : it.length ? it.length + ' to get' : 'That’s everything'; $('#h-finish').hidden = !bk.length;
     bind();
   }
   function bind() {
-    $$('#h-body [data-buy]').forEach(function (b) { var id = b.getAttribute('data-buy'); press(b, function () { buy(id, b); }, function () { openItem(id, false); }); });
-    $$('#h-body [data-unbuy]').forEach(function (b) { var id = b.getAttribute('data-unbuy'); press(b, function () { unbuy(id); }, function () { openItem(id, true); }); });
-    $$('#h-body [data-add]').forEach(function (b) { b.onclick = function () { addParsed({ name: b.getAttribute('data-add') }, b.getAttribute('data-cat') || null); }; });
-    $$('#h-body [data-off]').forEach(function (b) { press(b, function () { remove(b.getAttribute('data-off')); }, function () { openItem(b.getAttribute('data-off'), false); }); });
-    $$('#h-body [data-more]').forEach(function (b) { b.onclick = function () { OPEN[b.getAttribute('data-more')] = true; render(); }; });
-    $$('#h-body [data-sw]').forEach(function (w) { UI.swipeRow(w, function () { var id = w.getAttribute('data-sw'); if (w.hasAttribute('data-bk')) dropBasket(id); else remove(id); }); });
-    $$('#h-body [data-tool]').forEach(function (b) { b.onclick = function () { tool(b.getAttribute('data-tool')); }; });
-    $$('#h-body [data-tpl]').forEach(function (b) { b.onclick = function () { openTpls(b.getAttribute('data-tpl')); }; });
-    ['#h-finish', '#h-finish2'].forEach(function (s) { var b = $(s); if (b) b.onclick = openFinish; });
+    $$('#home [data-buy]').forEach(function (b) { var id = b.getAttribute('data-buy'); press(b, function () { buy(id, b); }, function () { openItem(id, false); }); });
+    $$('#home [data-unbuy]').forEach(function (b) { var id = b.getAttribute('data-unbuy'); press(b, function () { unbuy(id); }, function () { openItem(id, true); }); });
+    $$('#home [data-add]').forEach(function (b) { b.onclick = function () { addParsed({ name: b.getAttribute('data-add') }, b.getAttribute('data-cat') || null); }; });
+    $$('#home [data-off]').forEach(function (b) { press(b, function () { remove(b.getAttribute('data-off')); }, function () { openItem(b.getAttribute('data-off'), false); }); });
+    $$('#home [data-more]').forEach(function (b) { b.onclick = function () { OPEN[b.getAttribute('data-more')] = true; render(); }; });
+    $$('#home [data-sw]').forEach(function (w) { UI.swipeRow(w, function () { var id = w.getAttribute('data-sw'); if (w.hasAttribute('data-bk')) dropBasket(id); else remove(id); }); });
+    $$('#h-body [data-tool], #h-more [data-tool]').forEach(function (b) { b.onclick = function () { tool(b.getAttribute('data-tool')); }; });
+    $$('#home [data-tpl]').forEach(function (b) { b.onclick = function () { openTpls(b.getAttribute('data-tpl')); }; });
+    $('#h-finish').onclick = openFinish;
     var hc = $('#h-card'); if (hc) hc.onclick = function () { showCard(L().card); };
   }
   // a tap, or holding for half a second
@@ -3473,7 +3431,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function renderSugs() {
     var t = $('#h-in').value.trim(), go = $('#h-go'), sg = $('#h-sugs');
     go.classList.toggle('soft', !t); go.innerHTML = t ? icon('add') : PASTE; go.setAttribute('aria-label', t ? 'Add' : 'Add several at once');
-    $('#h-tools').hidden = !!t; sg.hidden = !t;
+    sg.hidden = !t;
     if (!t) { sg.innerHTML = ''; return; }
     var h = '', many = splitMany(t);
     if (many.length > 1) {
@@ -3640,7 +3598,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function paintPhoto() {
     var c = catOf(IF.cat), can = !!(host && host.photo), el = $('#i-ph');
     $('#i-photo-sec').hidden = !can && !IF.ph;
-    el.innerHTML = (IF.ph ? '<img src="' + esc(IF.ph) + '" alt="Your photo of it">' : '<span class="ph0" style="background:' + c.c + '">' + drawOf($('#i-name') ? $('#i-name').value : IT.x.name, c.id) + '</span>') +
+    el.innerHTML = (IF.ph ? '<img src="' + esc(IF.ph) + '" alt="Your photo of it">' : '<span class="ph0" style="background:' + c.c + '">' + thing($('#i-name') ? $('#i-name').value : IT.x.name, c.id) + '</span>') +
       '<div class="t"><p>' + (IF.ph ? 'Your photo shows each time it’s on your list.' : 'A photo helps whoever is shopping get the right one.') + '</p><div class="acts">' +
       (can ? '<button class="ui-btn gray" type="button" id="i-snap">' + (IF.ph ? 'Change it' : 'Add a photo') + '</button>' : '') +
       (IF.ph ? '<button class="ui-btn plain" type="button" id="i-unph" style="color:var(--bad)">Remove</button>' : '') + '</div></div>';
@@ -3875,7 +3833,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function histRow(o) {
     var c = catOf(o.h.cat || guess(o.h.name)), on = inList(o.h.name), fav = S.favs.indexOf(o.k) >= 0;
     var sub = (o.st.n === 1 ? 'Once' : o.st.n + ' times') + ' · last ' + when(o.st.last);
-    return '<div class="ui-swipe" data-hsw="' + esc(o.k) + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row" style="background:var(--surface)"><div class="ui-row sp-hrow"><span class="ui-row-icon" style="background:' + c.c + '">' + drawOf(o.h.name, c.id) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(o.h.name) + '</span><span class="ui-row-sub">' + esc(sub) + '</span></span><span class="act"><button type="button" class="' + (fav ? 'fav' : '') + '" data-hfav="' + esc(o.k) + '" aria-label="' + (fav ? 'Take ' + esc(o.h.name) + ' off your favourites' : 'Make ' + esc(o.h.name) + ' a favourite') + '">' + icon(fav ? 'starfill' : 'star') + '</button><button type="button" class="' + (on ? 'has' : 'add') + '" data-hadd="' + esc(o.k) + '" aria-label="' + (on ? esc(o.h.name) + ' is on your list' : 'Add ' + esc(o.h.name)) + '">' + icon(on ? 'check' : 'add') + '</button></span></div></div></div>';
+    return '<div class="ui-swipe" data-hsw="' + esc(o.k) + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row" style="background:var(--surface)"><div class="ui-row sp-hrow"><span class="ui-row-icon" style="background:' + c.c + '">' + thing(o.h.name, c.id) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(o.h.name) + '</span><span class="ui-row-sub">' + esc(sub) + '</span></span><span class="act"><button type="button" class="' + (fav ? 'fav' : '') + '" data-hfav="' + esc(o.k) + '" aria-label="' + (fav ? 'Take ' + esc(o.h.name) + ' off your favourites' : 'Make ' + esc(o.h.name) + ' a favourite') + '">' + icon(fav ? 'starfill' : 'star') + '</button><button type="button" class="' + (on ? 'has' : 'add') + '" data-hadd="' + esc(o.k) + '" aria-label="' + (on ? esc(o.h.name) + ' is on your list' : 'Add ' + esc(o.h.name)) + '">' + icon(on ? 'check' : 'add') + '</button></span></div></div></div>';
   }
   function renderHist() {
     var any = Object.keys(S.hist).length, q = norm($('#hs-q').value), b = $('#hs-body');
@@ -3913,7 +3871,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function priceRow(h) {
     var p = h.p, last = p[p.length - 1], prev = p.length > 1 ? p[p.length - 2] : null, ch = prev ? Math.round((last.v - prev.v) * 100) / 100 : 0, c = catOf(h.cat || guess(h.name));
     var sub = prev ? (ch ? '<span class="' + (ch > 0 ? 'sp-up' : 'sp-down') + '">' + (ch > 0 ? 'Up ' : 'Down ') + money(Math.abs(ch)) + '</span> since ' + dateLine(prev.d) : 'Same as last time') : 'Paid ' + dateLine(last.d);
-    return '<button class="ui-row sp-hrow" type="button" data-price="' + esc(norm(h.name)) + '"><span class="ui-row-icon" style="background:' + c.c + '">' + drawOf(h.name, c.id) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(h.name) + '</span><span class="ui-row-sub">' + sub + '</span></span><span class="ui-row-value">' + priceWord(last.v, last.pe) + '</span></button>';
+    return '<button class="ui-row sp-hrow" type="button" data-price="' + esc(norm(h.name)) + '"><span class="ui-row-icon" style="background:' + c.c + '">' + thing(h.name, c.id) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(h.name) + '</span><span class="ui-row-sub">' + sub + '</span></span><span class="ui-row-value">' + priceWord(last.v, last.pe) + '</span></button>';
   }
   function mondayOf(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
   function renderTrips() {

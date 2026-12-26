@@ -10,10 +10,18 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: identifier (once), upload, only the group again, or look (reads what Apple shows)
+        description: identifier (once), upload, only the group again, look (reads what Apple shows), or feedback (the screenshots people sent from TestFlight, locked)
         type: choice
-        options: [identifier, upload, group, look]
+        options: [identifier, upload, group, look, feedback]
         default: upload
+      lock:
+        description: for feedback, the public key its answer is locked with (tools/feedback.sh makes it)
+        type: string
+        default: ''
+      days:
+        description: for feedback, how far back
+        type: string
+        default: '3'
 
 permissions:
   contents: read
@@ -41,6 +49,31 @@ jobs:
           WHAT: ${{ inputs.what }}
         run: |
           case "$WHAT" in group|look) node scripts/seal-apple.mjs "$WHAT" ;; *) node scripts/seal-apple.mjs id ;; esac
+
+  feedback:
+    # Only reads. This repository is public, so nothing of what was sent is printed, and what is kept for a day is locked (scripts/feedback.mjs).
+    if: inputs.what == 'feedback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          LOCK: ${{ inputs.lock }}
+          DAYS: ${{ inputs.days }}
+        run: node scripts/feedback.mjs
+      - uses: actions/upload-artifact@v5
+        with:
+          name: feedback
+          path: feedback.bin
+          retention-days: 1
 
   upload:
     if: github.ref == 'refs/heads/main' && inputs.what == 'upload'

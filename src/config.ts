@@ -3,7 +3,7 @@ export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
 // The same as in package.json: npm run check fails if they differ. On the phone our own apps are brought up to date when it changes (lib/renew.ts).
-export const VERSION = '0.97.1';
+export const VERSION = '0.99.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -110,7 +110,6 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan' || TESTER; // the TestFligh
 // The finished designs (25 December 2026; lib/designs.ts, screens/Designs.tsx): ?designs=1 opens on "Pick its look", where each is a whole working app
 // with example content, for Julian to judge by eye. A look link as well, so nothing on it is kept. Web link only.
 // ?designs=2 shows ten that the AI filled in from what somebody might ask for (kit/plan/filled), the same way.
-// ?designs=3 shows four of our own apps with a first screen after a published one (kit/next).
 // 4 is the ones with depth, for Julian to try before anybody else has them. Since 25 December he uses TestFlight only, so that build, and no other, has a row for
 // it under You (TESTER; screens/You2.tsx), which opens the app again as a visit: nothing on it is kept, and his own apps are not touched.
 export const TRY_KEY = 'try-designs';
@@ -122,7 +121,7 @@ const trying = (): boolean => {
   }
 };
 const DESIGN_LINK = LINK?.says('designs');
-export const SHOW_DESIGNS: 0 | 1 | 2 | 3 | 4 = NATIVE ? (TESTER && trying() ? 4 : 0) : DESIGN_LINK === '1' ? 1 : DESIGN_LINK === '2' ? 2 : DESIGN_LINK === '3' ? 3 : DESIGN_LINK === '4' ? 4 : 0;
+export const SHOW_DESIGNS: 0 | 1 | 2 | 4 = NATIVE ? (TESTER && trying() ? 4 : 0) : DESIGN_LINK === '1' ? 1 : DESIGN_LINK === '2' ? 2 : DESIGN_LINK === '4' ? 4 : 0;
 // The lit table behind the plant app (kit/plan/scene, 25 December 2026): on that link only, until Julian has seen it.
 export const SCENES = SHOW_DESIGNS === 1 || SHOW_DESIGNS === 4;
 export const LOOK = (TESTER || !NATIVE) && (SHOW_DESIGNS > 0 || LINK?.says('look') != null);
@@ -142,9 +141,9 @@ export const LIB = (NATIVE ? '' : LINK?.kept('lib', 'lib', ['1', '2', '3'], '0')
 // they answered is ticked off as it goes in. For everybody. On the web link ?wait=1 is the one he did not pick, a line that comes down over
 // their app, and ?wait=0 the one before both, for the tab until ?wait=2; src/pieces/Uncover.tsx.
 export const WAITS: '0' | '1' | '2' = NATIVE ? '2' : ((LINK?.kept('wait', 'wait', ['0', '1'], '2') || '2') as '0' | '1' | '2');
-// A wish that is only one of our own kinds ("a habit tracker") goes through on what the phone knows, with no AI (src/lib/ours.ts). ?ours=1 on the web link, for
-// the tab until ?ours=0, until Julian has picked it: the AI's two questions are not asked then.
-export const OURS = !NATIVE && LINK?.kept('ours', 'ours', ['1'], '0') === '1';
+// A wish that is only one of our own kinds ("a habit tracker") goes through on what the phone knows, with no AI (src/lib/ours.ts). For everybody since
+// 25 December 2026 (Julian: "yes ok fine"). On the web link ?ours=0 asks the AI as before, for the tab until ?ours=1.
+export const OURS = NATIVE || LINK?.kept('ours', 'ours', ['0'], '1') !== '0';
 // The public pages Apple asks for. Links to them open in the browser, from the web link and the iPhone app alike.
 export const SITE = 'https://juldeli.github.io/Everything-App/';
 export const PRIVACY_URL = SITE + 'privacy.html';

@@ -25,6 +25,7 @@ import Stage from './screens/Lib2';
 import { You } from './screens/YouSwitch';
 import { AiConsentHost } from './ui/consent';
 import { MomentHost } from './pieces/Moment';
+import { WinHost } from './pieces/Win';
 import { PlaneHost } from './pieces/Plane';
 import { ConfettiHost, Slab, ToastHost } from './ui/kit';
 import { hearLinks } from './lib/links';
@@ -137,6 +138,7 @@ export function App() {
       <ConfettiHost />
       <PlaneHost />
       <MomentHost />
+      <WinHost />
     </div>
   );
 }

@@ -2,13 +2,14 @@
 <!-- NAME: Subscriptions
 IDEA: Every subscription and bill in one place: what you pay a month and a year, what is due next, free trials about to end, how to cancel each one, and what you have saved by cancelling.
 SHORT: What you pay, and when
-PALETTE: #101116, #8c7cff, #1b1c23, #f4f4f8, #3ddc97
+PALETTE: #f7f7f8, #6a35d9, #ffffff, #131316, #1c7f52
 MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
-<html lang="en" data-seed="#7d6bff" data-mood="dark" data-corners="round" data-density="regular" data-setlook="band" data-kit="1">
+<html lang="en" data-seed="#6a35d9" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1"
+  data-pin="bg:#f7f7f8;surface:#ffffff;surface2:#ffffff;ink:#131316;ink2:#676770;ink3:#8f8f96;line:#d9d9db;fill:#e7e7e8;fill2:#dcdcdd;accent:#6a35d9;accent-soft:#ece5fa;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101116">
+<meta name="theme-color" content="#f7f7f8">
 <title>Subscriptions</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +75,10 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +87,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2515,24 +2524,43 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 #sp-year .ui-bars { padding: 0 var(--side); }
 .sb-yr-note { padding: 10px var(--side) 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
 .sb-rev .used { text-align: center; font: 600 14px/18px var(--ui-font); color: var(--warn); margin-top: -6px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): what it all costs, the month with each payment on its day, and a plain list ---------- */
+.sb-top { padding-top: calc(var(--safe-top) + 10px); gap: 10px; } .sb-hero { flex: 1; } .sb-hero small { font: 600 16px/40px var(--ui-font); } .sb-total { margin: 0; font: 800 var(--fs, 46px)/52px var(--ui-font); letter-spacing: -0.045em; } .sb-total i { font-size: 18px; font-weight: 600; } .sb-hero p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); }
+.sb-top .ui-roundbtn { background: var(--surface); color: var(--ink); box-shadow: none; } .sb-top .add { background: var(--accent); color: var(--accent-ink); } .sb-top .ui-roundbtn:not(.add):first-child { margin-left: auto; } .sb-hero { margin-right: -100px; } .sb-hero small { margin-right: 100px; }
+.sb-cal { padding: 0; background: none; } .sb-cal-h { padding: 0 0 6px; } .sb-cal-h > div { text-align: center; } .sb-cal-g { gap: 4px; } .sb-cal-g i { font: 600 13px/20px var(--ui-font); color: var(--ink2); }
+.sb-cal-g button { height: 47px; padding: 0; gap: 0; justify-content: center; border-radius: 12px; background: var(--surface); font: 600 14px/16px var(--ui-font); color: color-mix(in srgb, var(--ink) 80%, var(--bg)); transition: transform 180ms var(--ease), box-shadow 180ms var(--ease); }
+.sb-cal-g button.past { background: none; color: var(--ink2); position: relative; } .sb-cal-g button.past em { position: absolute; bottom: 7px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; } .sb-cal-g button.now { box-shadow: inset 0 0 0 2px var(--ink); } .sb-cal-g button.now span:first-child { color: inherit; font-weight: 700; }
+.sb-cal-g button.due { background: var(--c); color: #fff; } .sb-cal-g button.due b { font: 700 12px/16px var(--ui-font); font-variant-numeric: tabular-nums; } .sb-cal-g button.sel { background: var(--fill2); } .sb-cal-g button.due.sel { background: var(--c); transform: scale(1.07); box-shadow: 0 5px 12px rgba(20, 10, 60, .25); }
+.sb-sh h2 { font: 700 20px/26px var(--ui-font); } .sb-sh span { font-weight: 500; } .sb-none { margin: 0; padding: 0 var(--side); font: 400 16px/22px var(--ui-font); color: var(--ink2); }
+.sb-list { display: block; margin: 0 var(--side); padding: 0; border-radius: 22px; background: var(--surface); overflow: hidden; }
+.sb-card { gap: 13px; min-height: 64px; padding: 10px 16px; border-radius: 0; background: none; color: var(--ink); overflow: visible; } .sb-card::after { display: none; } .sb-card + .sb-card::before { content: ''; position: absolute; left: 71px; right: 0; top: 0; height: 1px; background: var(--line); } .sb-card:active { transform: none; background: var(--fill); }
+.sb-card .sb-tile { width: 42px; height: 42px; border-radius: 12px; background: var(--c); color: #fff; font: 800 18px/1 var(--ui-font); } .sb-card.off .sb-tile { background: var(--fill2); color: var(--ink2); }
+.sb-card .m b { font: 600 17px/22px var(--ui-font); } .sb-card .m small, .sb-card .r small { font: 400 15px/20px var(--ui-font); color: var(--ink2); opacity: 1; } .sb-card .r b { font: 700 17px/22px var(--ui-font); } .sb-pill { padding: 0; background: none; color: var(--accent); font: 600 15px/20px var(--ui-font); }
+.sb-band { background: none; color: var(--ink); padding: 8px 0 0; border-radius: 0; text-align: center; } .sb-band::before, .sb-band::after { display: none; } .sb-band .sb-tile { margin: 0 auto; width: 76px; height: 76px; border-radius: 22px; background: var(--c); color: #fff; font-size: 32px; }
+.sb-band .big { line-height: 1.25; } /* room for the whole figure */
+.sb-more { box-shadow: none; }
 </style>
 </head>
 <body>
 <div class="ui-app" id="app">
 
-  <section class="ui-screen" id="home">
+  <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="sb-in">
       <div class="sb-top">
         <div class="sb-hero"><small id="h-lab">You pay</small><button class="sb-total" type="button" id="h-total" aria-label="Switch between a month and a year">£0<i>a month</i></button><p id="h-sub"></p></div>
         <button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button>
+        <button class="ui-roundbtn add" type="button" id="h-add" aria-label="Add a subscription"></button>
       </div>
-      <div class="sb-soon" id="h-soon"></div>
       <div id="h-trial"></div>
-      <div class="sb-views"><div class="ui-seg" id="h-view"><button type="button" data-v="up" class="on">Upcoming</button><button type="button" data-v="cal">Calendar</button><button type="button" data-v="spend">Spending</button></div></div>
       <div id="h-body"></div>
       
     </div></div>
-    <button class="ui-fab" type="button" id="h-add" aria-label="Add a subscription"></button>
+    <nav class="ui-tabbar" id="h-view">
+      <button class="ui-tab" type="button" data-v="cal"><span data-vi="calendar"></span>Calendar</button>
+      <button class="ui-tab" type="button" data-v="up"><span data-vi="list"></span>All</button>
+      <button class="ui-tab" type="button" data-v="spend"><span data-vi="chart"></span>Spending</button>
+    </nav>
   </section>
 
   <section class="ui-screen" id="sub" hidden>
@@ -2626,7 +2654,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     { id: 'phone', t: 'Phone', ic: 'phone' }, { id: 'home', t: 'Home bills', ic: 'home' }, { id: 'gym', t: 'Fitness', ic: 'barbell' }, { id: 'news', t: 'News', ic: 'book' },
     { id: 'apps', t: 'Apps', ic: 'briefcase' }, { id: 'food', t: 'Food', ic: 'cup' }, { id: 'cover', t: 'Insurance', ic: 'umbrella' }, { id: 'other', t: 'Other', ic: 'receipt' }
   ];
-  var COLS = ['#e5484d', '#e5590a', '#f5b100', '#2b9a64', '#0f9486', '#0b7fe0', '#3e63dd', '#8e4ec6', '#d6409f', '#697180'];
+  var COLS = ['#c22a4b', '#b8540f', '#94690a', '#1c7f52', '#0c7a70', '#1468ba', '#2b62d9', '#6a35d9', '#b32a82', '#4c5260'];
   var CATCOL = { tv: 0, music: 3, games: 7, cloud: 5, phone: 6, home: 4, gym: 1, news: 9, apps: 8, food: 2, cover: 4, other: 9 };
   var catOf = function (id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[CATS.length - 1]; };
   function inkOn(hex) { var h = hex.replace('#', ''), r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255; var L = function (c) { return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }; var l = .2126 * L(r) + .7152 * L(g) + .0722 * L(b); return (1.05) / (l + .05) >= 3 ? '#ffffff' : '#17181d'; }
@@ -2666,26 +2694,23 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   var EMPTY_ART = '<svg class="art" viewBox="0 0 150 104" aria-hidden="true">' + UI.obj3('card', 150, 104, .95) + '</svg>';
 
   /* ---------- home ---------- */
-  var VIEW = 'up', CM = new Date(), SEL = null;
+  var VIEW = 'cal', CM = new Date(), SEL = null;
   CM.setDate(1);
   function renderHome() {
     var L = live(), paying = L.filter(function (s) { return !onTrial(s); }), m = paying.reduce(function (a, s) { return a + perMonth(s); }, 0), yr = m * 12;
     var big = S.per === 'y' ? yr : m;
     var shown = money(big, S.per === 'y' && big >= 1000);
     $('#h-total').innerHTML = esc(shown) + '<i>' + (S.per === 'y' ? 'a year' : 'a month') + '</i>';
-    $('#h-total').style.setProperty('--fs', shown.length <= 7 ? '52px' : shown.length <= 8 ? '46px' : '40px');
+    $('#h-total').style.setProperty('--fs', shown.length <= 8 ? '46px' : '40px');
     $('.sb-hero').hidden = !S.subs.length; $('#h-add').hidden = !S.subs.length;
-    $('#h-sub').textContent = !L.length ? 'Nothing to pay right now' : paying.length + (paying.length === 1 ? ' subscription' : ' subscriptions') + ' · ' + (S.per === 'y' ? money(m) + ' a month' : money(yr, yr >= 1000) + ' a year');
-    // the next seven days and this month
-    var td = today(), wk = billsIn(td, ymd(new Date(Date.now() + 6 * DAY))), mEnd = ymd(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)), rest = billsIn(td, mEnd);
-    var sum = function (l) { return l.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0); };
-    $('#h-soon').innerHTML = L.length ? '<div><b>' + esc(money(sum(wk))) + '</b><span>due in the next 7 days' + (wk.length ? ' · ' + wk.length + (wk.length === 1 ? ' payment' : ' payments') : '') + '</span></div><div><b>' + esc(money(sum(rest))) + '</b><span>still to pay this month</span></div>' : '';
-    $('#h-soon').hidden = !L.length;
+    $('#h-sub').textContent = !L.length ? 'Nothing to pay right now' : paying.length + (paying.length === 1 ? ' subscription' : ' subscriptions') + ', ' + (S.per === 'y' ? money(m) + ' a month' : money(yr, yr >= 1000) + ' a year');
+    var td = today();
     // free trials ending soon
     var tr = L.filter(function (s) { return onTrial(s) && days(td, s.tend) <= 7; }).sort(function (a, b) { return a.tend < b.tend ? -1 : 1; });
-    $('#h-trial').innerHTML = tr.map(function (s) { var n = days(td, s.tend); return '<button class="sb-more" type="button" data-open="' + s.id + '" style="background:color-mix(in srgb, var(--warn) 16%, var(--surface))"><span class="two"><b>' + esc(s.name) + '</b><span>Free trial ends ' + (n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days') + '</span></span><span>then ' + esc(money(+s.price)) + '</span></button>'; }).join('');
+    $('#h-trial').hidden = VIEW !== 'up';
+    $('#h-trial').innerHTML = tr.map(function (s) { var n = days(td, s.tend); return '<button class="sb-more" type="button" data-open="' + s.id + '"><span class="two"><b>' + esc(s.name) + '</b><span>Free trial ends ' + (n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days') + '</span></span><span>then ' + esc(money(+s.price)) + '</span></button>'; }).join('');
     $$('#h-view [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === VIEW); });
-    $('#h-view').parentElement.hidden = !S.subs.length;
+    $('#h-view').hidden = !S.subs.length;
     if (!S.subs.length) return renderEmpty();
     if (VIEW === 'cal') renderCal(); else if (VIEW === 'spend') renderSpend(); else renderUp();
     $$('#home [data-open]').forEach(function (b) { b.onclick = function () { openSub(b.getAttribute('data-open')); }; });
@@ -2695,16 +2720,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     $('#e-add').onclick = function () { openAdd(null); };
     $$('#h-body [data-q]').forEach(function (b) { b.onclick = function () { openAdd(null, b.getAttribute('data-q')); }; });
   }
-  function cyc(s, k) { // how far it is through the time between payments, 0 to 1
-    if (!k || s.off) return null; var td = today();
-    if (onTrial(s)) { var st = ymd(new Date(s.at || Date.now())), tot = Math.max(1, days(st, s.tend)); return Math.max(0, Math.min(1, 1 - days(td, s.tend) / tot)); }
-    var prev = step(k, s, -1), tot2 = Math.max(1, days(prev, k)); return Math.max(0, Math.min(1, 1 - days(td, k) / tot2));
-  }
-  var ring = function (f) { return f == null ? '' : '<svg class="sb-cyc" viewBox="0 0 54 54" aria-hidden="true"><rect class="t" x="1.25" y="1.25" width="51.5" height="51.5" rx="17" pathLength="100"/>' + (f > 0.01 ? '<rect class="b" x="1.25" y="1.25" width="51.5" height="51.5" rx="17" pathLength="100" stroke-dasharray="' + (f * 100).toFixed(1) + ' 100"/>' : '') + '</svg>'; };
   function card(s, k) {
     var c = COLS[s.col == null ? 6 : s.col], t = inkOn(c), tri = onTrial(s), cat = catOf(s.cat);
-    var sub = s.off ? 'Cancelled ' + parse(s.off).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : tri ? '<span class="sb-pill">Free trial</span> ends ' + inText(s.tend).toLowerCase() : oftenText(s) + (s.card ? ' · ' + esc(s.card) : '');
-    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + ring(cyc(s, k)) + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(+s.price)) + '</b><small>' + (s.off ? 'saved' : k ? esc(inText(k)) : '') + '</small></span></button>';
+    var sub = s.off ? 'Cancelled ' + parse(s.off).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : tri ? '<span class="sb-pill">Free trial</span> ends ' + inText(s.tend).toLowerCase() : oftenText(s) + (s.card ? ', ' + esc(s.card).toLowerCase() : '');
+    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(+s.price)) + '</b><small>' + (s.off ? 'saved' : k ? esc(k < today() ? 'paid ' + parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : inText(k)) : '') + '</small></span></button>';
   }
   function renderUp() {
     var td = today(), L = live().map(function (s) { return { s: s, k: nextOf(s) }; });
@@ -2733,18 +2752,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     live().forEach(function (s) {
       var nx = nextOf(s), k = nx, g = 0, ok = function (d) { return (!s.start || d >= s.start) && !(s.trial && s.tend && d < s.tend); };
       while (k > first && g++ < 3000) { var b = step(k, s, -1); if (b < first) break; k = b; }
-      while (k <= last && g++ < 6000) { if (ok(k) && (k >= td || k < nx)) list.push({ s: s, k: k }); k = step(k, s, 1); }
+      while (k <= last && g++ < 6000) { if (k >= first && ok(k) && (k >= td || k < nx)) list.push({ s: s, k: k }); k = step(k, s, 1); }
     });
     list.forEach(function (x) { (byDay[x.k] = byDay[x.k] || []).push(x.s); });
     var total = list.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0);
+    var left = list.reduce(function (a, x) { return a + (x.k >= td ? +x.s.price || 0 : 0); }, 0);
     var lead = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
-    for (var d = 1; d <= n; d++) { var k = ymd(new Date(y, mo, d)), b = byDay[k] || []; cells += '<button type="button" data-k="' + k + '" class="' + (k < td ? 'past ' : '') + (k === td ? 'now ' : '') + (SEL === k ? 'sel' : '') + '"><span>' + d + '</span><span class="sb-dots">' + b.slice(0, 3).map(function (s) { return '<em style="background:' + COLS[s.col == null ? 6 : s.col] + '"></em>'; }).join('') + '</span></button>'; }
-    var h = '<div class="sb-sec" style="margin-top:16px"><div class="sb-cal"><div class="sb-cal-h"><button class="ui-iconbtn bare" type="button" data-m="-1" aria-label="Previous month">' + icon('back') + '</button><div><b>' + CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><small>' + esc(money(total)) + ' in all</small></div><button class="ui-iconbtn bare" type="button" data-m="1" aria-label="Next month">' + icon('forward') + '</button></div><div class="sb-cal-g">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div></div></div>';
-    var shown = SEL ? (byDay[SEL] ? [[SEL, byDay[SEL]]] : []) : Object.keys(byDay).sort().filter(function (k) { return k >= td; }).slice(0, 4).map(function (k) { return [k, byDay[k]]; });
-    if (SEL && !shown.length) h += '<p style="padding:14px var(--side) 0;color:var(--ink2);font:500 15px/20px var(--ui-font)">Nothing due on ' + parse(SEL).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '.</p>';
-    else if (!shown.length) h += '<p style="padding:14px var(--side) 0;color:var(--ink2);font:500 15px/20px var(--ui-font)">Nothing left to pay in ' + CM.toLocaleDateString('en-GB', { month: 'long' }) + '.</p>';
-    shown.forEach(function (p) { h += '<div class="sb-sec" style="margin-top:18px"><div class="sb-sh"><h2>' + (p[0] === td ? 'Today' : parse(p[0]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) + '</h2><span>' + esc(money(p[1].reduce(function (a, s) { return a + (+s.price || 0); }, 0))) + '</span></div><div class="sb-list">' + p[1].map(function (s) { return card(s, p[0] >= td ? p[0] : null); }).join('') + '</div></div>'; });
+    for (var d = 1; d <= n; d++) { var k = ymd(new Date(y, mo, d)), b = byDay[k] || []; var due = k >= td && b.length, sm = b.reduce(function (a, s) { return a + (+s.price || 0); }, 0); cells += '<button type="button" data-k="' + k + '" class="' + (k < td ? 'past ' : '') + (k === td ? 'now ' : '') + (due ? 'due ' : '') + (SEL === k ? 'sel' : '') + '"' + (due ? ' style="--c:' + COLS[b[0].col == null ? 6 : b[0].col] + '"' : '') + ' aria-label="' + esc(parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + (b.length ? ', ' + b.map(function (s) { return s.name; }).join(' and ') + ', ' + money(sm) : '')) + '"><span>' + d + '</span>' + (due ? '<b>' + esc(money(Math.floor(sm), true)) + '</b>' : b.length ? '<em></em>' : '') + '</button>'; }
+    var h = '<div class="sb-sec" style="margin-top:16px"><div class="sb-cal"><div class="sb-cal-h"><button class="ui-iconbtn bare" type="button" data-m="-1" aria-label="Previous month">' + icon('back') + '</button><div><b>' + CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><small>' + esc(money(total)) + ' in all' + (left && left < total ? ', ' + esc(money(left)) + ' to go' : '') + '</small></div><button class="ui-iconbtn bare" type="button" data-m="1" aria-label="Next month">' + icon('forward') + '</button></div><div class="sb-cal-g">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div></div></div>';
+    var sumOf = function (l) { return l.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0); }, now = y === new Date().getFullYear() && mo === new Date().getMonth(), rows, head, side;
+    if (SEL) { rows = list.filter(function (x) { return x.k === SEL; }); head = SEL === td ? 'Today' : parse(SEL).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); side = money(sumOf(rows)); }
+    else if (now) { rows = billsIn(td, ymd(new Date(Date.now() + 30 * DAY))); var wk = billsIn(td, ymd(new Date(Date.now() + 6 * DAY))), had = {}; rows = rows.filter(function (x) { var f = !had[x.s.id]; had[x.s.id] = 1; return f; }); head = 'Next'; side = wk.length ? money(sumOf(wk)) + ' this week' : ''; }
+    else { rows = list.slice().sort(function (a, b) { return a.k < b.k ? -1 : 1; }); head = CM.toLocaleDateString('en-GB', { month: 'long' }); side = money(total); }
+    h += '<div class="sb-sec"><div class="sb-sh"><h2>' + head + '</h2><span>' + esc(rows.length ? side : '') + '</span></div>' + (rows.length ? '<div class="sb-list">' + rows.map(function (x) { return card(x.s, x.k); }).join('') + '</div>' : '<p class="sb-none">Nothing to pay.</p>') + '</div>';
     $('#h-body').innerHTML = h;
     $$('#h-body [data-m]').forEach(function (b) { b.onclick = function () { CM = new Date(CM.getFullYear(), CM.getMonth() + +b.getAttribute('data-m'), 1); SEL = null; renderCal(); bindOpen(); }; });
     $$('#h-body [data-k]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); SEL = SEL === k ? null : k; renderCal(); bindOpen(); }; });
@@ -2782,6 +2803,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     if ($('#sp-bars')) UI.bars($('#sp-bars'), { items: months.map(function (x) { return { label: x.d.toLocaleDateString('en-GB', { month: 'narrow' }), v: x.v, parts: x.parts }; }), height: 140, fmt: function (v) { return money(v, true); } });
     if ($('#h-rev2')) $('#h-rev2').onclick = startReview;
   }
+  $$('#h-view [data-vi]').forEach(function (x) { x.innerHTML = icon(x.getAttribute('data-vi')); });
   $('#h-total').onclick = function () { S.per = S.per === 'y' ? 'm' : 'y'; save(); renderHome(); };
   $$('#h-view [data-v]').forEach(function (b) { b.onclick = function () { VIEW = b.getAttribute('data-v'); SEL = null; renderHome(); }; });
 

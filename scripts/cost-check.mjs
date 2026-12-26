@@ -416,7 +416,8 @@ await part('the drawings: named, not written again', async () => {
     ok(`${p.name}: without the numbers it is the page`, n.html.replace(/<!--ART \d+-->/g, '') === p.html);
     ok(`${p.name}: each is one whole drawing`, n.art.every((a) => /^<svg/i.test(a) && /<\/svg\s*>$/i.test(a) && (a.match(/<svg\b[^>]*[^/]>/gi) || []).length === (a.match(/<\/svg/gi) || []).length));
   }
-  ok('and there were pages with some', pages > 5, pages);
+  // fewer since the calm designs (25 December 2026), whose pictures are files and signs, not long drawings in the page
+  ok('and there were pages with some', pages > 2, pages);
   const art = ['<svg class="a">' + 'x'.repeat(300) + '</svg>', '<svg class="b">$& $1</svg>'];
   const said = '<body><div><!--ART 1--></div><!-- a note --><p>1 < 2</p><!--ART 2--><!--ART 2--><!--ART 9--><script>x="<!--ART 1-->"</script></body></html>';
   const want = `<body><div>${art[0]}</div><!-- a note --><p>1 < 2</p>${art[1]}<script>x="<!--ART 1-->"</script></body></html>`;

@@ -61,7 +61,8 @@ export function AiConsentHost() {
 
 /**
  * The App Store version's question (22 December 2026, row 5.1 of tests/launch.md). ITS WORDS ARE DECIDED: tests/consent.py holds
- * them letter for letter, so a change here is a change there, and a new key in consent.ts. The words scroll and the two buttons do
+ * them letter for letter, so a change here is a change there, and a new key in consent.ts when what is sent changes. Shorter since 25 December
+ * 2026, with every fact still there. The words scroll and the two buttons do
  * not: both are in view on the smallest iPhone (375 by 667). Closing the sheet is "Not now".
  */
 function StoreAsk({ asking }: { asking: boolean }) {
@@ -74,29 +75,21 @@ function StoreAsk({ asking }: { asking: boolean }) {
         <div className="k-consent ck">
           <div className="ck-words" tabIndex={0} role="group" aria-label="What is sent">
             <Line icon="pencil" tint="#ff7a45" head="What you type">
-            <p>
-              To make your app we send what you type, and the answers you tap, to Claude. Claude is an AI made by Anthropic, a company in the United States. If you ask for a
-              change, the app is sent too, but not what you saved in it.
-            </p>
+            <p>What you type and tap goes to Claude, an AI made by Anthropic, a company in the United States. A change sends the app too, but not what you saved in it.</p>
             </Line>
             <Line icon="camera" tint="#2f9e66" head="Photos and questions">
-            <p>
-              Some apps ask Claude for help, like reading a photo of your meal or answering your question. Then that photo or question is sent too. Apps can also look things up,
-              like the weather or a food. Then only what you search for is sent.
-            </p>
+            <p>If an app reads a photo or answers a question, that is sent too. A look-up sends only what you search for.</p>
             </Line>
             {/* True since 22 December 2026 (rows 5.4 and 5.10): what is saved goes only when somebody asks about it. Beside such a button in one of
                 our own apps a line says what it sends, and for an app the AI wrote SendAsk (below) shows the words themselves first. */}
             <Line icon="shield" tint="#3b7de0" head="Not who you are">
-            <p>What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone, unless you ask Claude about it.</p>
+            <p>It goes through our own server. We add nothing that says who you are. What you save stays on this phone, unless you ask Claude about it.</p>
             </Line>
             <Line icon="timer" tint="#8a5cf0" head="How long it is kept">
-            <p>
-              Anthropic deletes what we send within 30 days, unless it is flagged for breaking Anthropic’s rules or the law needs it kept longer. It is not used to train Claude.
-            </p>
+            <p>Anthropic deletes it within 30 days, unless it is flagged for breaking Anthropic’s rules or the law needs it kept longer. It is not used to train Claude.</p>
             </Line>
             <Line icon="sparkle" tint="#e0508a" head="It can be wrong">
-            <p>Claude is an AI, not a person. It can get things wrong. Please leave out passwords and other people’s private details.</p>
+            <p>Claude can get things wrong. Leave out passwords and other people’s private details.</p>
             </Line>
           </div>
           <div className="ck-foot">

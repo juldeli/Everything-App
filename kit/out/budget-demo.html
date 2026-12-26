@@ -2,14 +2,14 @@
 <!-- NAME: Budget
 IDEA: Plan what your money is for, log spending in a tap, and see what's left.
 SHORT: Plan what your money is for
-PALETTE: #f1dec5, #2738cc, #fffdfb, #1b1f3a, #0a7d4b
+PALETTE: #f1efe9, #2b3bd1, #ffffff, #1a1918, #0a7d4b
 MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
-<html lang="en" data-seed="#2738cc" data-mood="light" data-corners="soft" data-density="regular" data-setlook="band" data-kit="1"
-  data-pin="bg:#f1dec5;surface:#fffdfb;surface2:#fffdfb;ink:#1b1f3a" data-demo="1">
+<html lang="en" data-seed="#2b3bd1" data-mood="light" data-corners="soft" data-density="regular" data-setlook="band" data-kit="1"
+  data-pin="bg:#f1efe9;surface:#ffffff;surface2:#ffffff;ink:#1a1918;ink2:#66625a;ink3:#8d8982;line:#d5d3ce;fill:#e2e0da;fill2:#d7d5d0;accent:#2b3bd1;accent-soft:#e3e6f9;accent-ink:#ffffff" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f1dec5">
+<meta name="theme-color" content="#f1efe9">
 <title>Budget</title>
 <script type="application/json" id="ui-features">
 [
@@ -75,9 +75,10 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -86,7 +87,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -200,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -238,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -261,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -284,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -328,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -355,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -371,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -597,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -621,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -635,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -654,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -780,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1288,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1849,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2369,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2667,50 +2675,33 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 :is(.bg-cat, .bg-tx, .bg-cg, .bg-topr) .ic:has(use[href="#ui-car"]), :is(.bg-cat, .bg-tx, .bg-cg, .bg-topr) .ic:has(use[href="#ui-luggage"]), :is(.bg-cat, .bg-tx, .bg-cg, .bg-topr) .ic:has(use[href="#ui-umbrella"]) { --k: #2787c9; }
 :is(.bg-cat, .bg-tx, .bg-cg, .bg-topr) .ic:has(use[href="#ui-dumbbell"]), :is(.bg-cat, .bg-tx, .bg-cg, .bg-topr) .ic:has(use[href="#ui-people"]) { --k: #b5682c; }
 
-/* The month's money in a leather wallet on wool (his yes, 25 December 2026; docs/notes/kit-and-ready-made-apps.md, "Budget: a wallet").
-   --u is one point of the drawing, which is 402 wide. A card stands as high as the share of its money that is left. */
-html[data-kit] { --d-wash: var(--bg); }
-html[data-kit] #pl > .ui-scroll { position: relative; background: none; }
-#pl-scroll { container-type: inline-size; }
-#pl .bg-in { position: relative; --u: calc(min(100cqw, 440px) / 402); }
-.wl-wool { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: var(--bg); }
-.wl-wool img { position: absolute; left: 0; top: 0; width: 100%; min-height: 128%; object-fit: cover; will-change: transform; filter: var(--wool, none); }
-:root[data-dark] .wl-wool::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: .74; }
-.wl-name { position: absolute; left: 50%; top: 16px; width: 1px; height: 1px; margin: 0; font: 600 17px/22px var(--ui-font); overflow: hidden; clip-path: inset(50%); } /* the bar above the app says its name; here the month is the title */
-.wl-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 12px) 16px 0; height: calc(var(--safe-top) + 60px); }
-.wl-top .bg-month { margin: 0; padding: 0; gap: 2px; } .wl-top .bg-month b { min-width: 104px; text-align: center; font-weight: 650; }
-.wl-top .bg-month .ui-iconbtn { width: 44px; height: 44px; color: var(--ink); }
-html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--ink); background: none; box-shadow: none; }
-.wl { position: relative; height: calc(var(--u) * 338); }
-.wl.new { height: calc(var(--u) * 252); } .wl.new .wl-slit, .wl.new .wl-card b, .wl.new .wl-face p:last-child { display: none; } .wl.new .wl-face > b { font-size: calc(var(--u) * 34); }
-@media (max-height: 700px) { .wl.new { --u: calc(min(100cqw, 440px) / 402 * .72); } .wl.new .wl-card span { font-size: 11.5px; line-height: 14px; padding: calc(var(--u) * 9) 0 0 calc(var(--u) * 8); } .wl.new #wl-lab { font-size: 13px; } } /* a small phone: all of the first card is seen, clear of the + */
-.wl.new + #rta { position: relative; z-index: 1; }
-.wl-lay { position: absolute; left: 50%; top: calc(var(--u) * -52); width: calc(var(--u) * 402); margin-left: calc(var(--u) * -201); height: 0; will-change: transform; }
-.wl-lay > img { position: absolute; left: 0; width: 100%; filter: var(--hide, none); }
-:root[data-dark] .wl-lay > img { filter: var(--hide, brightness(1)) brightness(.86); } :root[data-dark] .wl-card img { filter: brightness(.86); }
-.wl-card { position: absolute; left: 0; top: 0; width: calc(var(--u) * 160); height: calc(var(--u) * 176); padding: 0; border: 0; background: none; text-align: left; transform: translateY(calc(var(--u) * var(--y, 195))); transition: transform var(--m-bouncy); pointer-events: none; }
-.wl-card img { position: absolute; left: 0; top: 0; width: 100%; clip-path: inset(0 14% 0 17%); }
-.wl-card span { position: absolute; left: calc(var(--u) * 28); top: calc(var(--u) * 20); width: calc(var(--u) * var(--step)); height: calc(var(--u) * var(--see)); padding: calc(var(--u) * 9) calc(var(--u) * 5) 0 calc(var(--u) * 9); box-sizing: border-box; pointer-events: auto; font: 550 calc(var(--u) * 13)/calc(var(--u) * 16) var(--ui-font); color: #1d1420; overflow: hidden; }
-.wl-card em { display: block; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wl-card b { display: block; font: 700 calc(var(--u) * 17)/calc(var(--u) * 21) var(--ui-font); letter-spacing: -0.02em; color: #17101c; font-variant-numeric: tabular-nums; }
-.wl-card.up { transform: translateY(calc(var(--u) * (var(--y) - 22))); }
-.wl-face { position: absolute; left: calc(var(--u) * 54); top: calc(var(--u) * 229); width: calc(var(--u) * 294); color: #fff; }
-.wl-face p { margin: 0; display: flex; justify-content: space-between; gap: 10px; font: 500 calc(var(--u) * 15)/calc(var(--u) * 20) var(--ui-font); color: #e8eaff; text-shadow: 0 1px 1px rgba(5, 8, 60, .6); font-variant-numeric: tabular-nums; }
-.wl-face > b { display: block; margin: calc(var(--u) * 1) 0 calc(var(--u) * 3); font: 700 calc(var(--u) * 42)/calc(var(--u) * 46) var(--ui-display); letter-spacing: -0.035em; color: #fff; text-shadow: 0 2px 2px rgba(5, 8, 60, .55); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.wl-face > b.long { font-size: calc(var(--u) * 34); }
-.wl-slit { height: calc(var(--u) * 16); margin: calc(var(--u) * 5) 0 calc(var(--u) * 6); padding: calc(var(--u) * 3); box-sizing: border-box; border-radius: 99px; background: rgba(6, 10, 60, .55); box-shadow: inset 0 2px 4px rgba(0, 0, 30, .7), 0 1px 0 rgba(255, 255, 255, .28); overflow: hidden; }
-.wl-slit i { display: block; height: 100%; min-width: calc(var(--u) * 10); width: var(--w, 0%); border-radius: 99px; background: linear-gradient(#fff, #e6e9ff 45%, #aeb7f5); box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0, 0, 30, .6); transition: width var(--m-smooth); }
-.wl-slit i.none { visibility: hidden; } .wl-slit i.o { background: linear-gradient(#ffd9d6, #ff9d97); }
-/* a coin is twelve pictures of it turning, side by side */
-.wl-coin { position: absolute; left: 0; top: 0; width: 68px; height: 68px; pointer-events: none; }
-.wl-coin span { display: block; width: 100%; height: 100%; overflow: hidden; }
-.wl-coin img { display: block; width: 1200%; max-width: none; height: 100%; }
-:root.ui-still .wl-card, :root.ui-still .wl-slit i { transition: none; }
-@media (prefers-reduced-motion: reduce) { .wl-card, .wl-slit i { transition: none; } }
 #pl .bg-rta:not(.zero):not(.neg) { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(80, 50, 20, .14), 4px 10px 22px rgba(80, 50, 20, .16); }
 #pl .bg-rta:not(.zero):not(.neg) .ui-btn { background: var(--accent); color: var(--accent-ink); }
 #pl .bg-rta.neg small { color: #fff; opacity: 1; }
 #pl .bg-rta.zero { background: var(--surface); } #pl .bg-rta.zero .ui-btn { background: var(--fill); }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the number, then a card for each group, stacked as in a wallet ---------- */
+.wl-top { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 8px) 8px 0; } .wl-top .bg-month { margin: 0; padding: 0; gap: 2px; } .wl-top .bg-month b { min-width: 104px; text-align: center; font-weight: 650; }
+.wl-top .bg-month .ui-iconbtn { width: 44px; height: 44px; color: var(--ink); } html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--ink); background: none; box-shadow: none; }
+.wl { padding: 8px var(--side) 0; } .wl-r { display: flex; align-items: center; justify-content: space-between; } .wl-r p { margin: 0; font: 400 17px/22px var(--ui-font); color: var(--ink2); }
+.wl-r button { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); } .wl-r button svg.ui-i { width: 24px; height: 24px; } .wl-r button:active { transform: scale(.92); }
+#wl-n { display: block; font: 800 54px/60px var(--ui-display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; } #wl-n.long { font-size: 40px; } #wl-n.o { color: var(--over); }
+.wl-st { display: flex; gap: 3px; height: 14px; margin: 14px 0 8px; } .wl-st i { min-width: 4px; border-radius: 4px; background: var(--c); transition: flex-grow 500ms var(--ease); }
+.wl-nt { display: flex; justify-content: space-between; margin: 0; font: 600 15px/20px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; } .wl.new .wl-st, .wl.new .wl-nt { display: none; } .wl.new #wl-n { font-size: 40px; line-height: 48px; }
+.bg-rta, .bg-rta.zero, .bg-rta:not(.zero):not(.neg) { margin-top: 18px; background: var(--surface); color: var(--ink); box-shadow: none; } .bg-rta b { font: 700 22px/28px var(--ui-display); } .bg-rta small { margin: 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); opacity: 1; } .bg-rta.neg b { color: var(--over); }
+.bg-rta:not(.zero) .ui-btn, .bg-rta.zero .ui-btn { height: 44px; background: var(--accent-soft); color: var(--accent); }
+.bc { margin: 18px var(--side) 0; } .bg-group { position: relative; margin: -46px 0 0; padding-bottom: 46px; border-radius: 22px; overflow: visible; background: var(--c); color: #fff; box-shadow: 0 -5px 14px rgba(20, 15, 50, .13); } .bg-group:first-child { margin-top: 0; } .bg-group:last-child { padding-bottom: 20px; }
+.bg-ghead { min-height: 72px; padding: 0 20px; } .bg-ghead b { font: 700 18px/24px var(--ui-font); } .bg-ghead span { font: 700 20px/26px var(--ui-font); letter-spacing: -.02em; color: #fff; }
+.bc-in { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 350ms cubic-bezier(.3, .9, .3, 1); } .bg-group.shut .bc-in { grid-template-rows: 0fr; } .bc-in > div { min-height: 0; overflow: hidden; } .bg-group.shut .bc-in > div { visibility: hidden; transition: visibility 0s 350ms; }
+.bg-cat { grid-template-columns: minmax(0, 1fr) auto; min-height: 58px; padding: 7px 20px; color: #fff; } .bg-cat + .bg-cat::before { left: 20px; right: 20px; background: rgba(255, 255, 255, .22); } .bg-cat:active { background: rgba(255, 255, 255, .12); }
+.bg-cat .ic { display: none; } .bg-cat b { font: 600 17px/22px var(--ui-font); } .bg-cat small, .bg-cat small.u { font: 400 15px/20px var(--ui-font); color: rgba(255, 255, 255, .9); } .bg-cat small.o { color: #fff; font-weight: 700; }
+#groups .bg-cat .pill { padding: 0; background: none; color: #fff; font: 600 17px/22px var(--ui-font); } #groups .bg-cat .pill.o { padding: 5px 10px; border-radius: 14px; background: #fff; color: var(--c); }
+.bg-cat .bar { height: 5px; background: rgba(255, 255, 255, .28); } .bg-cat .bar i, .bg-cat .bar i.u, .bg-cat .bar i.o { background: #fff; }
+#groups .bg-addcat { padding-left: 20px; color: #fff; } #groups .bg-addcat svg { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .bc-in, .wl-st i { transition: none; } } :root.ui-still .bc-in { transition: none; }
+:root[data-dark] .bg-group { background: color-mix(in srgb, var(--c) 82%, #000); } :root[data-dark] .bg-group:nth-child(5n + 4) { background: #333b50; }
+.wl-r p { font: 400 16px/22px var(--ui-font); } #wl-n + * + p b, .wl b:not(#wl-n) { font-size: 20px; }
+.bg-rta b { font-size: 20px; }
 </style>
 </head>
 <body>
@@ -2718,18 +2709,15 @@ html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--in
 
   <!-- Plan -->
   <section class="ui-screen has-tabbar" id="pl">
-    <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Budget</div><div class="ui-nav-r"></div></header>
-    <div class="wl-wool" id="wool"></div>
+    <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title" data-appname>Budget</div><div class="ui-nav-r"><button class="ui-navbtn" type="button" data-add aria-label="Add a transaction"></button></div></header>
     <div class="ui-scroll" id="pl-scroll">
       <div class="bg-in">
-        <h1 class="wl-name"><span data-appname>Budget</span></h1>
         <div class="wl-top" data-top><button class="ui-roundbtn" type="button" id="acc-open" aria-label="Accounts"></button><div class="bg-month"><button class="ui-iconbtn bare" type="button" id="m-prev" aria-label="Month before"></button><b id="m-label"></b><button class="ui-iconbtn bare" type="button" id="m-next" aria-label="Month after"></button></div><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div>
-        <div class="wl" id="wallet"></div>
+        <div class="wl" id="wallet"><div class="wl-r"><p id="wl-lab"></p><button type="button" data-add aria-label="Add a transaction"></button></div><b id="wl-n"></b><div class="wl-st" id="wl-bar" aria-hidden="true"></div><p class="wl-nt"><span id="wl-sp"></span><span id="wl-of"></span></p></div>
         <div id="rta"></div>
         <div id="groups"></div>
       </div>
     </div>
-    <button class="ui-fab" type="button" data-add aria-label="Add a transaction"></button>
     <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="pl"><span data-ti="wallet"></span>Plan</button>
       <button class="ui-tab" type="button" data-tab="tx"><span data-ti="receipt"></span>Spending</button>
@@ -2984,7 +2972,7 @@ html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--in
     var m = V.m, rta = ready(m), now = mOf(today());
     $('#m-label').textContent = m.slice(0, 4) === now.slice(0, 4) ? monthLong(m) : mName(m);
     var nx = $('#m-next'); nx.disabled = m >= mAdd(now, 1); nx.style.opacity = nx.disabled ? '.3' : '';
-    var hasIn = S.tx.some(function (t) { return t.cat === 'income'; }), top = '', left = 0, spent = 0;
+    var hasIn = S.tx.some(function (t) { return t.cat === 'income'; }), fresh = !hasIn && !Object.keys(S.assign).length, top = '', left = 0, spent = 0;
     cats().forEach(function (c) { if (saving(c)) return; left += available(m, c.id); spent += Math.max(0, spentIn(m, c.id)); });
     left = r2(left); spent = r2(spent);
     if (!hasIn && !Object.keys(S.assign).length) {
@@ -2999,17 +2987,18 @@ html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--in
       if (loose) top += '<button class="bg-card bg-loose" type="button" id="loose"><span class="pill u">' + loose + '</span><span>' + (loose === 1 ? 'A payment needs a category' : 'Payments need a category') + '</span>' + icon('forward', 'ui-chev') + '</button>';
     }
     $('#rta').innerHTML = top;
-    if (!holding) renderWallet(m, left, spent);
+    renderWallet(m, left, spent);
     var si = $('#start-in'); if (si) { fitAmt(si); si.addEventListener('input', function () { fitAmt(si); }); }
     var sg = $('#start-go'); if (sg) sg.onclick = function () { var v = num($('#start-in').value); if (!(v > 0)) { UI.need('#start-in'); return; } S.tx.push({ id: uid(), at: Date.now(), d: today(), amt: r2(v), cat: 'income', payee: 'Starting balance', note: '', start: 1 }); save(); renderAll(); UI.toast('Now give it jobs: tap a category'); };
     var a = $('#auto'); if (a) a.onclick = autoAssign;
     $$('#rta [data-add-in]').forEach(function (b) { b.onclick = function () { openAdd(null, 'in'); }; });
     $$('#rta [data-import]').forEach(function (b) { b.onclick = importStatement; });
     var lo = $('#loose'); if (lo) lo.onclick = function () { TV.q = ''; $('#tx-q').value = ''; TV.loose = true; renderTx(); UI.show('tx'); };
-    $('#groups').innerHTML = S.groups.map(function (g) {
+    if (V.open === undefined || !S.groups.some(function (g) { return g.id === V.open; }) && V.open) V.open = (S.groups[0] || {}).id || '';
+    $('#groups').innerHTML = '<div class="bc">' + S.groups.map(function (g, gi) {
       var gv = 0; g.cats.forEach(function (c) { gv += available(m, c.id); });
-      var shut = !!S.fold[g.id];
-      return '<div class="bg-card bg-group' + (shut ? ' shut' : '') + '"><button type="button" class="bg-ghead" data-g="' + g.id + '" aria-expanded="' + (!shut) + '">' + icon('down', 'chev') + '<b>' + esc(g.name) + '</b><span>' + money(gv, { whole: true }) + '</span></button>' + (shut ? '' :
+      var shut = V.open !== g.id;
+      return '<div data-pile class="bg-card bg-group' + (shut ? ' shut' : '') + '" style="--c:' + HUE[gi % 5] + '"><button type="button" class="bg-ghead" data-g="' + g.id + '" aria-expanded="' + (!shut) + '"><b>' + esc(g.name) + '</b><span>' + (fresh ? '' : money(gv)) + '</span></button><div class="bc-in"><div>' + (
         g.cats.map(function (c) {
           var as = assigned(m, c.id), sp = spentIn(m, c.id), av = available(m, c.id), st = state(c, m), need = needed(c, m), have = r2(av + sp);
           var frac = have > 0 ? Math.min(1, Math.max(0, sp) / have) : sp > 0 ? 1 : 0, sub = '', cls = '';
@@ -3021,108 +3010,31 @@ html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--in
           else if (as > 0) sub = money(as) + ' planned';
           return '<button type="button" class="bg-cat" data-cat="' + c.id + '"><span class="ic">' + icon(c.ic || 'list') + '</span><span style="min-width:0"><b>' + esc(c.name) + '</b>' + (sub ? '<small class="' + cls + '">' + esc(sub) + '</small>' : '') +
             (have > 0 || sp > 0 ? '<span class="bar"><i class="' + (st === 'o' ? 'o' : st === 'u' ? 'u' : '') + '" style="width:' + Math.round(frac * 100) + '%"></i></span>' : '') + '</span><span class="pill ' + st + '">' + money(av) + '</span></button>';
-        }).join('') + '<button type="button" class="bg-addcat" data-newcat="' + g.id + '">' + icon('add') + 'Add a category</button>') + '</div>';
-    }).join('') + '<div style="padding:14px var(--side) 0"><button class="ui-btn gray block" type="button" id="new-group">' + icon('add', 'sm') + ' New group</button></div>';
-    $$('#groups [data-g]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-g'); if (S.fold[id]) delete S.fold[id]; else S.fold[id] = true; save(); renderPlan(); }; });
+        }).join('') + '<button type="button" class="bg-addcat" data-newcat="' + g.id + '">' + icon('add') + 'Add a category</button>') + '</div></div></div>';
+    }).join('') + '</div><div style="padding:14px var(--side) 0"><button class="ui-btn gray block" type="button" id="new-group">' + icon('add', 'sm') + ' New group</button></div>';
+    $$('#groups [data-g]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-g'); V.open = V.open === id ? '' : id; $$('#groups [data-g]').forEach(function (x) { var on = x.getAttribute('data-g') === V.open; x.parentNode.classList.toggle('shut', !on); x.setAttribute('aria-expanded', on); }); }; });
     $$('#groups [data-cat]').forEach(function (b) { b.onclick = function () { openCat(b.getAttribute('data-cat')); }; });
     $$('#groups [data-newcat]').forEach(function (b) { b.onclick = function () { nameSheet({ t: 'New category', group: b.getAttribute('data-newcat') }); }; });
     $('#new-group').onclick = function () { nameSheet({ t: 'New group', newGroup: true }); };
   }
 
-  /* ---------- the wallet: a card for each group, as high as what is left of its money; coins drop in and hop out ---------- */
-  var P3 = (root.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + 'bud-', calm = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('ui-still'); };
-  var pic3 = function (n, how) { return '<img src="' + esc(P3 + n) + '.webp" alt="" draggable="false"' + (how || '') + '>'; };
-  var holding = false, shownLeft = null; // while a coin is in the air the wallet still says what it said
-  // The leather and the wool take the colours of the look they picked, turned from their own blue and sand.
-  function dye() {
-    var of = function (name) { var i = document.createElement('i'); i.style.cssText = 'display:none;color:var(' + name + ')'; root.appendChild(i); var m = getComputedStyle(i).color.match(/[\d.]+/g).map(Number); i.remove(); var a = Math.max(m[0], m[1], m[2]) / 255, b = Math.min(m[0], m[1], m[2]) / 255, d = a - b, h = !d ? 0 : a === m[0] / 255 ? ((m[1] - m[2]) / 255 / d + 6) % 6 : a === m[1] / 255 ? (m[2] - m[0]) / 255 / d + 2 : (m[0] - m[1]) / 255 / d + 4; return { h: h * 60, s: a ? d / a : 0 }; };
-    var bg = of('--bg'), ac = of('--accent'), turn = function (c, h, s) { return Math.abs(c.h - h) < 12 && Math.abs(c.s - s) < .25 ? null : 'saturate(' + Math.min(1.1, Math.max(.05, c.s / s)).toFixed(2) + ') hue-rotate(' + Math.round(c.h - h) + 'deg)'; };
-    [['--wool', turn(bg, 34, .18)], ['--hide', turn(ac, 234, .81)]].forEach(function (x) { if (x[1]) root.style.setProperty(x[0], x[1]); });
-  }
-  function scene() {
-    $('#wool').innerHTML = pic3('ground');
-    $('#wallet').innerHTML = '<div class="wl-lay" data-k=".4">' + pic3('back', ' style="top:calc(var(--u) * 30)"') + '</div><div class="wl-lay" data-k=".36" id="wl-cards" data-rd-off></div><div class="wl-lay" data-k=".36" id="wl-slot"></div>' +
-      '<div class="wl-lay" data-k=".36" id="wl-front">' + pic3('front', ' style="top:calc(var(--u) * 160);clip-path:inset(13.6% 0 0 0)"') + '<div class="wl-face" data-rd-off><p id="wl-lab"></p><b id="wl-n"></b><div class="wl-slit"><i id="wl-bar"></i></div><p><span id="wl-sp"></span><span id="wl-of"></span></p></div></div>';
-    var sc = $('#pl-scroll'), wool = $('#wool img'), lays = $$('#wallet .wl-lay'), go = function () {
-      var y = calm() ? 0 : Math.max(0, sc.scrollTop); wool.style.transform = 'translateY(' + -Math.min(y * .4, Math.max(0, wool.offsetHeight - sc.clientHeight)) + 'px)';
-      lays.forEach(function (l) { l.style.transform = 'translateY(' + Math.min(y, 680) * l.getAttribute('data-k') + 'px)'; });
-    };
-    sc.addEventListener('scroll', go, { passive: true }); addEventListener('resize', go); go(); dye(); (new Image()).src = P3 + 'coin.webp';
-  }
-  // Four cards fit. With more groups than that, the last card stands for all the rest. What is being saved is not money left to spend, so it has none.
-  function cards(m) {
-    var L = S.groups.map(function (g, i) { var l = 0, sp = 0, n = 0; g.cats.forEach(function (c) { if (saving(c)) return; n++; l += available(m, c.id); sp += Math.max(0, spentIn(m, c.id)); }); return { id: g.id, name: g.name, n: n, left: r2(l), all: l + sp, col: 'abcde'[i % 5] }; }).filter(function (g) { return g.n; });
-    if (L.length > 4) { var rest = L.splice(3); L.push(rest.reduce(function (a, g) { a.left = r2(a.left + g.left); a.all += g.all; return a; }, { id: rest[0].id, name: rest.length + ' more', left: 0, all: 0, col: rest[0].col })); }
-    return L;
-  }
+  /* ---------- the month's money: what is left, whose it is, and how long it has to last ---------- */
+  var HUE = ['#1c7c54', '#2b3bd1', '#c9401f', '#1d2433', '#7b3fa8'], shownLeft = null;
   function renderWallet(m, left, spent) {
-    if (!$('#wl-n')) scene();
-    var L = cards(m), N = L.length, step = N < 4 ? 102 : 71, x0 = 201 - ((N - 1) * step + 104) / 2 - 28, box = $('#wl-cards'), key = L.map(function (g) { return g.id + g.col; }).join(), first = box.getAttribute('data-key') !== key;
-    if (first) {
-      box.setAttribute('data-key', key);
-      box.innerHTML = L.map(function (g, i) { return '<div class="wl-card" style="left:calc(var(--u) * ' + (x0 + i * step) + ');--step:' + (i < N - 1 ? step : 104) + '">' + pic3('card-' + g.col) + '<span role="button" tabindex="0" data-card="' + g.id + '"></span></div>'; }).join('');
-      $$('#wl-cards [data-card]').forEach(function (b) { b.onclick = function () { toGroup(b); }; b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toGroup(b); } }; });
-      box.offsetWidth; // the cards start down inside the wallet, then stand up
-    }
-    $$('#wl-cards .wl-card').forEach(function (el, i) {
-      var g = L[i], hi = 50 + Math.max(0, Math.min(1, g.all > 0 ? g.left / g.all : 0)) * 84, t = el.lastChild, whole = N > 3 || Math.abs(g.left) >= 1000;
-      el.style.transitionDelay = first && !calm() ? 70 * i + 'ms' : ''; el.style.setProperty('--see', hi + 2); el.style.setProperty('--y', (175 - hi).toFixed(1));
-      var amt = whole ? (g.left < 0 ? '\u2212' : '') + S.set.cur + Math.round(Math.abs(g.left)).toLocaleString('en-GB') : money(g.left);
-      t.innerHTML = '<em>' + esc(g.name) + '</em><b>' + amt + '</b>'; t.setAttribute('aria-label', g.name + ', ' + money(g.left) + ' left');
-    });
-    if (!S.tx.some(function (t) { return t.cat === 'income'; }) && !Object.keys(S.assign).length) { // nothing in it yet: what to do first, and no noughts
-      $('#wallet').classList.add('new'); $('#wl-lab').textContent = 'Start with'; $('#wl-n').textContent = 'what you have'; shownLeft = null; return;
-    }
-    $('#wallet').classList.remove('new');
-    var all = r2(left + spent), over = left < -0.004, n = $('#wl-n'), bar = $('#wl-bar'), to = Math.abs(left), put = function (v) { return money(v); };
+    var n = $('#wl-n'), box = $('#wallet'), fresh = !S.tx.some(function (t) { return t.cat === 'income'; }) && !Object.keys(S.assign).length;
+    box.classList.toggle('new', fresh);
+    if (fresh) { $('#wl-lab').textContent = 'Start with'; n.className = ''; n.textContent = 'What you have'; shownLeft = null; return; } // nothing in it yet: what to do first, and no noughts
+    var over = left < -0.004, to = Math.abs(left);
     $('#wl-lab').textContent = (over ? 'Over in ' : 'Left to spend in ') + monthLong(m);
-    n.classList.toggle('long', money(to).length > 10);
-    if (shownLeft == null || calm()) n.textContent = put(to); else UI.count(n, to, 620, put);
+    n.className = (over ? 'o' : '') + (money(to).length > 10 ? ' long' : '');
+    if (shownLeft == null || matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('ui-still')) n.textContent = money(to); else UI.count(n, to, 620, function (v) { return money(v); });
     n.setAttribute('data-n', shownLeft = to);
-    $('#wl-sp').textContent = money(spent) + ' spent'; $('#wl-of').textContent = all > 0 ? 'of ' + money(all) : '';
-    bar.className = !(spent > 0) ? 'none' : over ? 'o' : ''; bar.style.setProperty('--w', (all > 0 ? Math.min(1, spent / all) * 100 : spent > 0 ? 100 : 0) + '%');
+    // what is being saved is not money left to spend, so it has no part in the bar
+    var parts = S.groups.map(function (g, i) { var l = 0; g.cats.forEach(function (c) { if (!saving(c)) l += Math.max(0, available(m, c.id)); }); return [l, HUE[i % 5]]; });
+    $('#wl-bar').innerHTML = parts.some(function (p) { return p[0] > 0; }) ? parts.filter(function (p) { return p[0] > 0; }).map(function (p) { return '<i style="--c:' + p[1] + ';flex:' + p[0].toFixed(2) + '"></i>'; }).join('') : '<i style="--c:var(--fill2);flex:1"></i>';
+    var days = m === mOf(today()) ? Math.round((parse(mAdd(m, 1) + '-01') - parse(today())) / 864e5) : 0;
+    $('#wl-sp').textContent = money(spent) + ' spent'; $('#wl-of').textContent = days > 0 ? plural(days, 'day') + ' to go' : r2(left + spent) > 0 ? 'of ' + money(r2(left + spent)) : '';
   }
-  // a tap on a card lifts it, then goes to its group in the list
-  function toGroup(b) {
-    var id = b.getAttribute('data-card'), go = function () { var h = $('#groups [data-g="' + id + '"]'), sc = $('#pl-scroll'); if (h) sc.scrollTo({ top: sc.scrollTop + h.getBoundingClientRect().top - sc.getBoundingClientRect().top - 64, behavior: calm() ? 'auto' : 'smooth' }); };
-    if (S.fold[id]) { delete S.fold[id]; save(); renderPlan(); }
-    if (calm()) { go(); return; }
-    b.parentNode.classList.add('up'); setTimeout(function () { b.parentNode.classList.remove('up'); go(); }, 170);
-  }
-  function coin(into, size) {
-    var o = document.createElement('div'); o.className = 'wl-coin'; o.style.cssText = 'width:' + size + 'px;height:' + size + 'px'; o.innerHTML = '<div><span>' + pic3('coin') + '</span></div>'; into.appendChild(o);
-    o.querySelector('img').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], { duration: 520, iterations: Infinity, easing: 'steps(12)' });
-    return o;
-  }
-  // across at one speed, up and down as a thrown thing goes
-  function toss(o, x0, y0, x1, y1, up, ms, wait) {
-    var a = o.animate([{ transform: 'translateX(' + x0 + 'px)' }, { transform: 'translateX(' + x1 + 'px)' }], { duration: ms, delay: wait, fill: 'both' });
-    o.firstChild.animate(up === 'up' ? [{ transform: 'translateY(' + y0 + 'px)', easing: 'cubic-bezier(.33,.67,.67,1)' }, { transform: 'translateY(' + y1 + 'px)' }] : [{ transform: 'translateY(' + y0 + 'px)', easing: 'cubic-bezier(.33,0,.67,.33)' }, { transform: 'translateY(' + y1 + 'px)' }], { duration: ms, delay: wait, fill: 'both' });
-    return a.finished;
-  }
-  // Coins go from what was pressed into the wallet, or one comes out of it, and only then does the wallet say the new sum.
-  function coins(way, from, n, then) {
-    var sc = $('#pl-scroll'), done = false, land = function () { if (done) return; done = true; then(); };
-    if (calm() || !from || UI.top() !== 'pl' || document.hidden || sc.scrollTop > 260 || !$('#wl-slot')) { land(); return; } // further down nobody is pulled away from what they are at
-    var late = sc.scrollTop > 4 ? 380 : 0, a = from.getBoundingClientRect(); if (late) sc.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(function () {
-      if (UI.top() !== 'pl' || sc.scrollTop > 40) { land(); return; }
-      var slot = $('#wl-slot'), z = slot.getBoundingClientRect(), u = z.width / 402, d = 68 * u, mid = 167 * u;
-      if (way === 'out') {
-        var o = coin(slot, d); land();
-        toss(o, mid, 205 * u, mid + 80 * u, 34 * u, 'up', 430, 0).then(function () { slot.style.zIndex = 3; return toss(o, mid + 80 * u, 34 * u, mid + 300 * u, 150 * u, 'down', 420, 0); }).catch(function () {}).then(function () { o.remove(); slot.style.zIndex = ''; });
-      } else for (var i = 0; i < n; i++) (function (i) {
-        var ex = (n > 1 ? 105 + i * 124 / (n - 1) : 167) * u, top = 20 * u, x0 = a.left + a.width / 2 - d / 2, y0 = a.top + (late ? sc.scrollTop : 0) + a.height / 2 - d / 2, xm = x0 + (z.left + ex - x0) * .6, o = coin(document.body, d);
-        o.style.position = 'fixed'; o.style.zIndex = 60; o.style.visibility = 'hidden'; setTimeout(function () { o.style.visibility = ''; }, i * 95);
-        toss(o, x0, y0, xm, z.top + top, 'up', 430, i * 95).then(function () {
-          slot.appendChild(o); o.style.position = ''; o.style.zIndex = '';
-          return toss(o, xm - z.left, top, ex, 226 * u, 'down', 340, 0);
-        }).then(function () { if (!i) { land(); $('#wl-front').firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.016)' }, { transform: 'scale(.996)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); } }).catch(land).then(function () { o.remove(); });
-      })(i);
-      setTimeout(land, 1300); // a phone that has stopped its pictures still gets its number
-    }, late);
-  }
-  var held = function (work) { holding = true; try { work(); } finally { holding = false; } };
 
   // fill what targets ask for first, then whatever is left stays left to plan
   function autoAssign() {
@@ -3131,8 +3043,7 @@ html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--in
     if (!list.length) { menu('What is it for?', cats().slice(0, 12).map(function (c) { return { i: c.ic || 'list', t: c.name, on: function () { openCat(c.id); }, later: true }; })); return; }
     var done = 0, total = 0;
     list.forEach(function (p) { if (rta <= 0.005) return; var g = Math.min(p[1], rta); S.assign[m] = S.assign[m] || {}; S.assign[m][p[0].id] = r2(assigned(m, p[0].id) + g); rta = r2(rta - g); done++; total += g; });
-    var b = $('#auto'), at = b && { getBoundingClientRect: (function (r) { return function () { return r; }; })(b.getBoundingClientRect()) };
-    save(); held(renderAll); coins('in', at, Math.min(5, done + 1), renderPlan); UI.toast(money(total) + ' planned for ' + plural(done, 'target'));
+    save(); renderAll(); UI.toast(money(total) + ' planned for ' + plural(done, 'target'));
   }
   $('#m-prev').onclick = function () { V.m = mAdd(V.m, -1); renderPlan(); };
   $('#m-next').onclick = function () { V.m = mAdd(V.m, 1); renderPlan(); };
@@ -3394,8 +3305,7 @@ html[data-kit] .wl-top .ui-roundbtn { width: 44px; height: 44px; color: var(--in
     var also = [];
     if (wasLoose && t.cat && t.payee) S.tx.forEach(function (x) { if (!x.cat && x.id !== t.id && (x.payee || '').toLowerCase() === t.payee.toLowerCase() && (x.amt > 0) === (t.amt > 0)) also.push(x); });
     also.forEach(function (x) { x.cat = t.cat; });
-    var isNew = !AD.id && UI.top() === 'pl' && V.m === mOf(t.d);
-    save(); UI.close('sh-add'); if (isNew) { held(renderAll); setTimeout(function () { coins(t.amt < 0 ? 'out' : 'in', $('#pl .ui-fab'), 1, renderPlan); }, 260); } else renderAll();
+    save(); UI.close('sh-add'); renderAll();
     var c = catOf(t.cat);
     if (also.length) UI.toast(plural(also.length, 'more payment') + ' to ' + t.payee + ' put in ' + (c ? c.name : 'Left to plan'), { undo: function () { also.forEach(function (x) { x.cat = null; }); save(); renderAll(); } });
     else if (t.cat === 'income') UI.toast(money(t.amt) + ' left to plan');

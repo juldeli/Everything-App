@@ -2,13 +2,14 @@
 <!-- NAME: Revision
 IDEA: A revision timetable made from your exam dates: what to revise each day, a timer for every session, topics rated red, amber or green, past papers with your marks, homework, and a countdown to every paper.
 SHORT: Your revision, day by day
-PALETTE: #f6f7f9, #0b7a75, #ffffff, #17202b, #ffd43b
+PALETTE: #ffffff, #0f7c5c, #f3f5f8, #111a2c, #ffd43b
 MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
-<html lang="en" data-seed="#0b7a75" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1">
+<html lang="en" data-seed="#0f7c5c" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#ffffff;surface:#f3f5f8;surface2:#ffffff;ink:#111a2c;ink2:#566072;ink3:#858d99;line:#e0e1e4;fill:#eeeff0;fill2:#e2e4e6;accent:#0f7c5c;accent-soft:#d5e5e4;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f7f9">
+<meta name="theme-color" content="#ffffff">
 <title>Revision</title>
 <script type="application/json" id="ui-features">
 [
@@ -38,9 +39,10 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -49,7 +51,7 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -163,7 +165,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -201,7 +203,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -224,16 +226,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -247,7 +249,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -291,7 +293,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -318,7 +320,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -334,7 +336,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -560,7 +563,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -584,13 +586,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -598,7 +598,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -617,7 +616,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -743,6 +742,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1251,7 +1252,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1812,6 +1813,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2332,7 +2339,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2553,6 +2562,38 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 .rv-gseg button.on { background: var(--accent); color: var(--accent-ink); }
 .rv-saved { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 14px; background: color-mix(in srgb, var(--t) 14%, transparent); font: 600 14px/18px var(--ui-font); }
 .rv-saved svg { width: 15px; height: 15px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the exams as cards in their colours, the week in blocks, today as plain rows with one button each ---------- */
+:root { --lift: none; }
+.rv-top h1 { font: 700 34px/41px var(--ui-font); letter-spacing: -0.03em; }
+.rv-top .ui-roundbtn { background: var(--surface); box-shadow: none; }
+.rv-ex { display: flex; gap: 10px; overflow-x: auto; margin-top: 14px; padding: 0 var(--side); scrollbar-width: none; }
+.rv-ex::-webkit-scrollbar { display: none; }
+.rv-ex button { flex: 0 0 132px; height: 136px; border-radius: 24px; background: var(--c); color: var(--t); padding: 14px 16px 12px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; }
+.rv-ex button:active { transform: scale(.97); transition-duration: 60ms; }
+.rv-ex b { font: 750 44px/44px var(--ui-font); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; } .rv-ex b.now { font-size: 30px; letter-spacing: -0.03em; }
+.rv-ex span, .rv-ex small { font: 400 15px/19px var(--ui-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-ex em { margin-top: auto; font: 650 17px/21px var(--ui-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-sh h2 { font: 650 20px/26px var(--ui-font); letter-spacing: -0.01em; }
+.rv-sh h2 span { margin-left: 8px; } .rv-sh span { font-weight: 400; }
+#t-week { margin-top: 26px; }
+.rv-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; padding: 0 var(--side); }
+.rv-grid button { display: flex; flex-direction: column; gap: 5px; min-height: 86px; text-align: center; border-radius: 10px; }
+.rv-grid span { font: 550 14px/20px var(--ui-font); color: var(--ink2); } .rv-grid .t span { color: var(--ink); font-weight: 750; }
+.rv-grid i { height: 26px; border-radius: 8px; background: var(--c); } .rv-grid i.x { opacity: .28; }
+.rv-list { gap: 0; }
+.rv-ses, .rv-ses.done { gap: 14px; padding: 12px 14px; min-height: 68px; border-radius: 0; background: var(--surface); }
+.rv-list:has(> .rv-ses) { margin-left: var(--side); margin-right: var(--side); padding: 0; border-radius: 24px; overflow: hidden; }
+.rv-ses + .rv-ses { box-shadow: inset 0 .5px 0 var(--line); }
+.rv-line { flex: none; width: 8px; height: 42px; border-radius: 4px; background: var(--c); }
+.rv-ses .m b { font: 550 17px/22px var(--ui-font); } .rv-ses .m small { font: 400 15px/20px var(--ui-font); } .rv-ses .m small .rv-dot { margin: 0 0 0 7px; }
+.rv-go, .rv-go.tick { background: var(--surface2); color: var(--accent); }
+.rv-list:has(> .rv-xc), .rv-list:has(> .rv-exam) { gap: 8px; }
+.rv-day.now { box-shadow: 0 0 0 2px var(--accent); }
+.rv-band::before { display: none; }
+
+.rv-ex button { height: 152px; } .rv-ex button > * { flex: none; } .rv-ex button > em { white-space: normal; }
+.rv-band button, .rv-band button * { color: var(--t); }
 </style>
 </head>
 <body>
@@ -2561,8 +2602,9 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   <!-- Today -->
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="rv-in">
-      <div class="rv-top"><div><h1 class="ui-largetitle">Today</h1><p id="t-date"></p></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings" style="margin-bottom:2px"></button></div>
-      <div id="t-week" style="margin-top:14px"></div>
+      <div class="rv-top"><div><h1 class="ui-largetitle">Revision</h1></div><button class="ui-roundbtn" type="button" data-settings aria-label="Settings" style="margin-bottom:2px"></button></div>
+      <div id="t-next"></div>
+      <div id="t-week"></div>
       <div id="t-body"></div>
       <div style="height:30px"></div>
     </div></div>
@@ -2770,7 +2812,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   var add = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
   var gap = function (a, b) { return Math.round((parse(b) - parse(a)) / DAY); };
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
-  var COLS = ['#4263eb', '#7048e8', '#2f9e44', '#e8590c', '#d6336c', '#1098ad', '#f08c00', '#c2255c', '#5c940d', '#0b7285', '#862e9c', '#495057'];
+  var COLS = ['#3a57c4', '#6b47c0', '#0f7c5c', '#b0461d', '#b02a5b', '#0f7284', '#8a5a00', '#9c1f4a', '#4b7010', '#0b5f73', '#76307f', '#495057']; // the same twelve, deep enough for white words
   var PICK = ['Maths', 'English Language', 'English Literature', 'Biology', 'Chemistry', 'Physics', 'Combined Science', 'History', 'Geography', 'French', 'Spanish', 'German', 'Computer Science', 'Religious Studies', 'Business', 'Economics', 'Psychology', 'Sociology', 'Art', 'Music', 'PE', 'Drama', 'Further Maths', 'Politics'];
   function inkOn(hex) { var h = hex.replace('#', ''), r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255; var L = function (c) { return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }; var l = .2126 * L(r) + .7152 * L(g) + .0722 * L(b); return 1.05 / (l + .05) >= 3 ? '#ffffff' : '#17202b'; }
 
@@ -2834,20 +2876,20 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 
   /* ---------- today ---------- */
   var ART = '<svg class="art" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + UI.obj3('pencil', 320, 120, .85) + '</svg>';
+  var PLAY = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>'; // Phosphor, MIT
   function sesCard(x, k) {
     var s = subOf(x.sub); if (!s) return '';
     var c = col(s), tp = (s.topics || []).filter(function (t) { return t.id === x.topic; })[0];
-    return '<div class="rv-ses' + (x.done ? ' done' : '') + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><span class="rv-tile">' + esc(s.name.charAt(0).toUpperCase()) + '</span><button type="button" class="m" data-ses="' + k + '|' + x.id + '" style="text-align:left;color:inherit"><b>' + esc(s.name) + '</b><small>' + (tp ? '<em class="rv-dot" style="background:' + ['var(--ink3)', 'var(--red)', 'var(--amber)', 'var(--green)'][tp.r || 0] + '"></em><span>' + esc(tp.t) + '</span> · ' : '<span>Any topic</span> · ') + x.mins + ' min</small></button>' +
-      (x.done ? '<button class="rv-go tick" type="button" data-undo="' + k + '|' + x.id + '" aria-label="Done. Tap to undo">' + icon('check') + '</button>' : '<button class="rv-go" type="button" data-start="' + k + '|' + x.id + '" aria-label="Start ' + esc(s.name) + '">' + icon('play') + '</button>') + '</div>';
+    return '<div class="rv-ses' + (x.done ? ' done' : '') + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><i class="rv-line"></i><button type="button" class="m" data-ses="' + k + '|' + x.id + '" style="text-align:left;color:inherit"><b>' + (tp ? esc(tp.t) : esc(s.name)) + '</b><small>' + (tp ? esc(s.name) : 'Any topic') + ', ' + x.mins + ' min' + (tp && tp.r ? '<em class="rv-dot" style="background:' + ['', 'var(--red)', 'var(--amber)', 'var(--green)'][tp.r] + '"></em>' : '') + '</small></button>' +
+      (x.done ? '<button class="rv-go tick" type="button" data-undo="' + k + '|' + x.id + '" aria-label="Done. Tap to undo">' + icon('check') + '</button>' : '<button class="rv-go" type="button" data-start="' + k + '|' + x.id + '" aria-label="Start ' + esc(s.name) + '">' + PLAY + '</button>') + '</div>';
   }
   function renderHome() {
     var td = today();
-    $('#t-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = '';
     var ps = allPapers().filter(function (x) { return x.p.date >= td; });
     var wk = $('#t-week');
     if (!S.subs.length || !ps.length) {
-      wk.hidden = true;
+      wk.hidden = true; $('#t-next').innerHTML = '';
       h += '<div class="rv-start">' + ART + '<b>' + (S.subs.length ? 'Add your next exam' : 'When are your exams?') + '</b><p>Add each subject with its exam dates. Your timetable is made from them, with the subjects you’re least sure of coming up most.</p><div class="rv-chips" id="t-pick">' + PICK.slice(0, 9).map(function (n) { return '<button type="button" data-n="' + esc(n) + '">' + icon('add') + esc(n) + '</button>'; }).join('') + '</div><button class="ui-btn block" type="button" id="t-add" style="margin-top:16px">' + icon('add') + ' Add an exam</button></div>';
       if (on('homework') && S.hw.some(function (w) { return !w.done; })) h += hwHtml(S.hw.filter(function (w) { return !w.done; }).sort(byDue), 't-hw', '');
       $('#t-body').innerHTML = h; bindHw('#t-hw');
@@ -2855,21 +2897,23 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
       $('#t-add').onclick = function () { openExam(null, null); };
       return;
     }
-    var nx = ps[0], c = col(nx.s), dn = gap(td, nx.p.date), then = ps.filter(function (x) { return x !== nx; })[0];
-    h += '<button class="rv-next" type="button" data-subj="' + nx.s.id + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><small>Next exam</small><b>' + esc(nx.s.name) + '</b><span>' + esc(nx.p.label || 'Paper') + ' · ' + parse(nx.p.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (nx.p.time ? ', ' + (nx.p.time < '12' ? 'morning' : 'afternoon') : '') + '</span>' + (then ? '<span style="margin-top:6px;font-size:14px">Then ' + esc(then.s.name) + ' in ' + plural(gap(td, then.p.date), 'day') + '</span>' : '') + '<span class="days"><em>' + (dn === 0 ? 'Today' : dn) + '</em>' + (dn === 0 ? '' : '<i>' + (dn === 1 ? 'day to go' : 'days to go') + '</i>') + '</span></button>';
+    $('#t-next').innerHTML = '<div class="rv-ex">' + ps.slice(0, 8).map(function (x) { var c = col(x.s), n = gap(td, x.p.date); return '<button type="button" data-subj="' + x.s.id + '" style="--c:' + c + ';--t:' + inkOn(c) + '" aria-label="' + esc(x.s.name) + ' ' + esc(x.p.label || '') + (n ? ', in ' + plural(n, 'day') : ', today') + '"><b' + (n ? '' : ' class="now"') + '>' + (n || 'Today') + '</b>' + (n ? '<span>' + (n === 1 ? 'day' : 'days') + '</span>' : '') + '<em>' + esc(x.s.name) + '</em><small>' + esc(x.p.label || 'Paper') + '</small></button>'; }).join('') + '</div>';
     h += readyHtml(td, ps);
     var day = S.slots[td] || [], done = day.filter(function (x) { return x.done; }).length;
-    if (day.length) h += '<div class="rv-prog"><div class="ui-ring" id="t-ring"></div><div><b>' + (done ? done + ' of ' + day.length + ' done' : plural(day.length, 'session') + ' today') + '</b><span>' + (done === day.length ? 'All done for today' : (done ? plural(day.length - done, 'session') + ' to go · about ' : 'About ') + ((day.length - done) * S.set.mins) + ' min') + '</span></div></div>';
-    h += '<div class="rv-sec"><div class="rv-sh"><h2>Today’s sessions</h2><button type="button" id="t-extra">Add one</button></div>' + (day.length ? '<div class="rv-list">' + day.map(function (x) { return sesCard(x, td); }).join('') + '</div>' : '<p class="rv-quiet">' + (S.set.off.indexOf(new Date().getDay()) >= 0 ? 'A day off. Rest counts too.' : 'Nothing planned today.') + ' Tap Add one to fit in a session.</p>') + '</div>';
+    var left = (day.length - done) * S.set.mins;
+    h += '<div class="rv-sec"><div class="rv-sh"><h2>Today' + (day.length ? '<span>' + (left ? left + ' min to go' : 'All done') + '</span>' : '') + '</h2><button type="button" id="t-extra">Add one</button></div>' + (day.length ? '<div class="rv-list">' + day.map(function (x) { return sesCard(x, td); }).join('') + '</div>' : '<p class="rv-quiet">' + (S.set.off.indexOf(new Date().getDay()) >= 0 ? 'A day off. Rest counts too.' : 'Nothing planned today.') + ' Tap Add one to fit in a session.</p>') + '</div>';
     if (on('homework')) { var hw = S.hw.filter(function (w) { return !w.done && w.due <= add(td, 7); }).sort(byDue), later = S.hw.filter(function (w) { return !w.done && w.due > add(td, 7); }).length; h += hwHtml(hw, 't-hw', 'Nothing due this week.' + (later ? ' ' + plural(later, 'piece') + ' due after that.' : ' Tap Add when you’re set some.')); }
     var tm = add(td, 1), tmr = S.slots[tm] || [];
     if (tmr.length) h += '<div class="rv-sec" data-f="tomorrow"><div class="rv-sh"><h2>Tomorrow</h2><span>' + plural(tmr.length, 'session') + '</span></div><div class="rv-pills" style="padding:0 var(--side)">' + tmr.map(function (x) { var s = subOf(x.sub); if (!s) return ''; var cc = col(s); return '<span class="rv-pill" style="--c:' + cc + ';--t:' + inkOn(cc) + '"><span>' + esc(s.name) + '</span></span>'; }).join('') + '</div></div>';
     $('#t-body').innerHTML = h;
-    if ($('#t-ring')) UI.ring($('#t-ring'), day.length ? done / day.length : 0, 58, 7);
     $('#t-extra').onclick = function () { addExtra(td); };
     bindSes('#t-body'); bindHw('#t-hw'); bindReady();
     wk.hidden = false;
-    UI.week(wk, { sel: td, frac: function (k) { var d = S.slots[k] || []; return d.length ? d.filter(function (x) { return x.done; }).length / d.length : null; }, onTap: function (k) { openDay(k); } });
+var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(ws, n); }), all = [].concat.apply([], W.map(function (k) { return S.slots[k] || []; }));
+    // the week in blocks, each in its subject's colour; what is done or gone by is pale
+    wk.innerHTML = '<div class="rv-sh"><h2>This week</h2><span>' + (all.length ? all.filter(function (x) { return x.done; }).length + ' of ' + plural(all.length, 'session') + ' done' : 'Nothing planned') + '</span></div><div class="rv-grid">' + W.map(function (k) { var d = S.slots[k] || []; return '<button type="button" data-wk="' + k + '"' + (k === td ? ' class="t"' : '') + ' aria-label="' + parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + plural(d.length, 'session') + '"><span>' + parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</span>' + d.slice(0, 4).map(function (x) { var s = subOf(x.sub); return s ? '<i' + (x.done || k < td ? ' class="x"' : '') + ' style="--c:' + col(s) + '"></i>' : ''; }).join('') + '</button>'; }).join('') + '</div>';
+    $$('#t-week [data-wk]').forEach(function (b) { b.onclick = function () { openDay(b.getAttribute('data-wk')); }; });
+    bindSes('#t-next');
   }
   function bindSes(scope) {
     $$(scope + ' [data-subj]').forEach(function (b) { b.onclick = function () { openSubj(b.getAttribute('data-subj')); }; });
@@ -3175,13 +3219,18 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     var s = CS; if (!s) return; var c = col(s), td = today(), np = nextPaper(s, td), r = ragOf(s), mins = S.log.filter(function (l) { return l.sub === s.id; }).reduce(function (a, l) { return a + l.mins; }, 0), sess = S.log.filter(function (l) { return l.sub === s.id; }).length, n = (s.topics || []).length;
     $('#j-nt').textContent = s.name;
     var wa = workingAt(s), gtx = s.tg || wa ? (s.tg ? 'Target ' + esc(s.tg) : 'No target yet') + (wa ? ' · working at ' + esc(wa.g) : '') : 'Set a target grade';
-    var h = '<div class="rv-band" style="--c:' + c + ';--t:' + inkOn(c) + '"><h2>' + esc(s.name) + '</h2><p>' + (np ? (np.label || 'Paper') + ' in ' + plural(gap(td, np.date), 'day') + ', ' + parse(np.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No exams coming up') + '</p><button class="rv-gl" type="button" id="j-gr" data-f="grades">' + icon('target') + gtx + '</button><div class="figs"><div><b>' + sess + '</b><small>sessions</small></div><div><b>' + (mins >= 60 ? (Math.round(mins / 6) / 10) + ' h' : mins + 'm') + '</b><small>revised</small></div><div><b>' + (n ? Math.round(r[3] / n * 100) + '%' : '–') + '</b><small>topics green</small></div></div></div>';
+    var h = '<div class="rv-band" style="--c:' + c + ';--t:' + inkOn(c) + '"><h2>' + esc(s.name) + '</h2><p>' + (np ? (np.label || 'Paper') + ' in ' + plural(gap(td, np.date), 'day') + ', ' + parse(np.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No exams coming up') + '</p><button class="rv-gl" type="button" id="j-gr" data-f="grades">' + icon('target') + gtx + '</button><div class="figs"><div><b>' + sess + '</b><small>sessions</small></div><div><b>' + (mins >= 60 ? (Math.round(mins / 6) / 10) + ' h' : mins + 'm') + '</b><small>revised</small></div><div data-f="topics"><b>' + (n ? Math.round(r[3] / n * 100) + '%' : '–') + '</b><small>topics green</small></div></div></div>';
     h += '<div class="rv-sec" style="margin-top:20px"><div class="rv-sh"><h2>Papers</h2><button type="button" id="j-addp">Add</button></div><div class="ui-list" style="margin:0 var(--side)">' + ((s.papers || []).length ? s.papers.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (p) { var g = gap(td, p.date); return '<button class="ui-row" type="button" data-p="' + p.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(p.label || 'Paper') + '</span><span class="ui-row-sub">' + parse(p.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }) + '</span></span><span class="ui-row-value">' + (g < 0 ? 'Done' : g === 0 ? 'Today' : plural(g, 'day')) + '</span></button>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">No papers yet</span></span></div>') + '</div></div>';
     if (on('papers')) {
       var pps = ppsOf(s.id);
       h += '<div class="rv-sec" id="j-pp" data-f="papers"><div class="rv-sh"><h2>Past papers</h2><button type="button" id="j-addpp">Log one</button></div>' + (pps.length >= 2 ? '<div id="j-ppl" style="padding:0 var(--side);margin-bottom:12px"></div>' : '') + (pps.length ? '<div class="ui-list" style="margin:0 var(--side)">' + pps.slice().reverse().map(function (p) { return '<button class="ui-row" type="button" data-pp="' + p.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(p.name) + '</span><span class="ui-row-sub">' + p.got + ' out of ' + p.of + ' · ' + parse(p.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</span></span><span class="ui-row-value"><b style="color:var(--ink)">' + pct(p) + '%</b>' + (p.grade && on('grades') ? '<span class="rv-gbadge">' + esc(p.grade) + '</span>' : '') + '</span></button>'; }).join('') + '</div>' : '<p class="rv-quiet">Past papers are the closest thing to the real exam. Log each one with your mark to see how you’re doing.</p>') + '</div>';
     }
     if (on('homework')) h += hwHtml(S.hw.filter(function (w) { return w.sub === s.id && !w.done; }).sort(byDue), 'j-hw', 'No homework for ' + esc(s.name) + '.');
+    /* with no topics to rate, what was done here is the list (the plain version was a card, one row and an empty page) */
+    if (!on('topics')) {
+      var done = S.log.filter(function (l) { return l.sub === s.id; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 8);
+      h += '<div class="rv-sec"><div class="rv-sh"><h2>Sessions</h2></div><div class="ui-list" style="margin:0 var(--side)">' + (done.length ? done.map(function (l) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + new Date(l.at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }) + '</span></span><span class="ui-row-value">' + fmtM(l.mins) + '</span></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">Nothing done yet. Finish a session and it shows here.</span></span></div>') + '</div></div>';
+    }
     var LS = listFor(s), miss = LS ? LS[2].filter(function (t) { return !(s.topics || []).some(function (x) { return x.t.toLowerCase() === t.toLowerCase(); }); }) : [];
     h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + (n ? r[1] + ' red · ' + r[2] + ' amber · ' + r[3] + ' green' : 'Rate each one') + '</span></div><div style="display:flex;gap:8px;padding:0 var(--side);margin-bottom:10px"><input enterkeyhint="done" class="ui-input" id="j-new" type="text" maxlength="60" placeholder="Add a topic, like Cell biology" style="flex:1"><button class="ui-btn" type="button" id="j-addt" aria-label="Add the topic">' + icon('add') + '</button></div>';
     if (miss.length) h += '<div style="padding:0 var(--side) 12px"><button class="ui-btn tinted block" type="button" id="j-list">' + icon('add') + ' ' + (miss.length === LS[2].length ? 'Add ' + LS[1] : 'Add the ' + plural(miss.length, 'missing topic')) + '</button><p class="ui-footnote" style="margin:6px 0 0">' + LS[3] + '</p></div>';

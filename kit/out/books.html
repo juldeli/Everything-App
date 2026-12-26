@@ -2,13 +2,14 @@
 <!-- NAME: Books
 IDEA: Your shelf of books read, reading and next, with a timer for reading sessions, a goal for the year and what you've read in numbers.
 SHORT: Track every book you read
-PALETTE: #f7f4ee, #b3412e, #ffffff, #1f1a17, #2f6f6a
+PALETTE: #f4ede1, #7a3414, #fffaf1, #2a1c12, #2f6f6a
 MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
-<html lang="en" data-seed="#b3412e" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1">
+<html lang="en" data-seed="#7a3414" data-mood="light" data-corners="soft" data-density="regular" data-setlook="soft" data-kit="1"
+  data-pin="bg:#f4ede1;surface:#fffaf1;surface2:#fffaf1;ink:#2a1c12;ink2:#705d4c;ink3:#958576;line:#dad2c6;fill:#e6ded3;fill2:#dcd4c8;accent:#7a3414;accent-soft:#eee0d4;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f4ee">
+<meta name="theme-color" content="#f4ede1">
 <title>Books</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +75,10 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +87,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2377,7 +2386,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 </script>
 <style>
 /* Only what is this app's own; everything else is the kit. */
-:root { --lift: 0 1px 2px rgba(31, 26, 23, .05), 0 10px 24px rgba(31, 26, 23, .08); --serif: "New York", "Iowan Old Style", Georgia, "Times New Roman", serif; }
+:root { --lift: 0 1px 2px rgba(31, 26, 23, .05), 0 10px 24px rgba(31, 26, 23, .08); --serif: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif; }
 .bk-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle, .ui-title1, .ui-title2 { font-weight: 800; }
 .bk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
@@ -2470,7 +2479,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .bk-pbig .bar i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width 600ms var(--ease); }
 .bk-pbig p { display: flex; justify-content: space-between; margin: 8px 0 0; font: 600 15px/20px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .bk-pacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px var(--side) 0; }
-.bk-quote { margin: 0 var(--side); padding: 14px 16px 14px 18px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 14px 14px 0; }
+.bk-quote { margin: 0 var(--side); padding: 16px; background: var(--surface); border-radius: 18px; }
 .bk-quote + .bk-quote { margin-top: 10px; }
 .bk-quote p { margin: 0; font: 400 17px/25px var(--serif); font-style: italic; }
 .bk-quote small { display: block; margin-top: 6px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
@@ -2634,6 +2643,24 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .bk-tchips button.on { background: var(--ink); color: var(--bg); }
 .bk-tlab { margin: 22px 0 0; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
 .bk-tacts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the book you are in, large, on warm paper ---------- */
+.bk-top h1, .bk-sh h2, .bk-goal b, .bk-stk b, .bk-cell b { font-family: var(--serif); font-weight: 600; }
+.bk-top { min-height: 44px; } .bk-top h1.ui-largetitle { font: 500 18px/24px var(--serif); letter-spacing: 0; color: var(--ink2); } .bk-top p { display: none; }
+.bk-rbs { gap: 2px; margin-right: -10px; } .bk-rb, .bk-rb.fill { width: 44px; height: 44px; background: none; color: var(--ink); box-shadow: none; } .bk-rb svg.ui-i { width: 24px; height: 24px; }
+.bk-one { padding: 6px var(--side) 0; } .bk-one > .bk-cv { width: 176px; margin: 0 auto 18px; border-radius: 4px 9px 9px 4px; box-shadow: 0 2px 5px rgba(60, 30, 10, .25), 0 18px 34px rgba(60, 30, 10, .32); }
+.bk-one .who { display: block; width: 100%; text-align: center; color: var(--ink); } .bk-one h3 { margin: 0; font: 600 30px/34px var(--serif); letter-spacing: -.02em; } .bk-one p { margin: 0 0 16px; font: 400 18px/24px var(--serif); color: var(--ink2); }
+.bk-one .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, var(--bg)); overflow: hidden; } .bk-one .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 400ms var(--ease); }
+.bk-one .pr { display: flex; justify-content: space-between; margin: 8px 0 16px; font: 400 17px/22px var(--serif); color: var(--ink2); }
+.bk-st { display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 29px; background: var(--surface); } .bk-st .n { flex: 1; min-width: 0; height: 44px; font: 600 20px/24px var(--serif); color: var(--ink); white-space: nowrap; } .bk-st .rd { flex: 1.1; min-width: 0; height: 44px; border-radius: 22px; background: var(--accent); color: var(--accent-ink); font: 600 16px/20px var(--ui-font); }
+.bk-st .s { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--ink); } .bk-st .s:active { background: var(--fill); }
+.bk-ls { padding: 0 var(--side); } .bk-lr { display: flex; align-items: center; gap: 16px; width: 100%; padding: 10px 0; text-align: left; color: var(--ink); } .bk-lr + .bk-lr { box-shadow: inset 0 .5px 0 var(--line); }
+.bk-lr .bk-cv { width: 46px; border-radius: 2px 5px 5px 2px; box-shadow: 0 4px 9px rgba(60, 30, 10, .25); } .bk-lr b { display: block; font: 600 19px/24px var(--serif); } .bk-lr small { display: block; font: 400 16px/21px var(--serif); color: var(--ink2); } .bk-lr > span { min-width: 0; }
+#lib .bk-sec { margin-top: 24px; } .bk-sh h2 { font-size: 22px; line-height: 28px; }
+.bk-goal .stack { display: none; } .bk-goal, .bk-streak { padding: 16px 18px; border-radius: 22px; background: var(--surface); box-shadow: none; } .bk-goal { width: calc(100% - 2 * var(--side)); } .bk-goal b { font-size: 20px; line-height: 26px; }
+.bk-shelf { background: none; border-radius: 0; box-shadow: none; padding: 0 0 12px; } .bk-row { padding: 0; } .bk-row::after { left: 0; right: 0; bottom: -4px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, var(--bg)); box-shadow: none; } .bk-shelf .none { color: var(--ink2); font-weight: 400; } .bk-shelfpad { display: none; }
+.bk-spine i { display: none; } .bk-spine { background-size: 150px auto; background-position: center; } .bk-spine span { padding: 6px 2px; border-radius: 2px; background: #f7efdf; color: #2a1c12; }
+.bk-cv::after { background: linear-gradient(90deg, rgba(0, 0, 0, .2), rgba(255, 255, 255, .12) 4%, transparent 8%); }
 </style>
 </head>
 <body>
@@ -2644,17 +2671,18 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     <header class="ui-nav float"><div class="ui-nav-l"></div><div class="ui-nav-title">Books</div><div class="ui-nav-r"><button class="ui-navbtn" type="button" data-add aria-label="Add a book"></button></div></header>
     <div class="ui-scroll">
       <div class="bk-in">
-        <div class="bk-top"><div><h1 class="ui-largetitle">Books</h1><p id="lib-sub"></p></div><div class="bk-rbs"><button class="bk-rb" type="button" data-settings aria-label="Settings"></button><button class="bk-rb fill" type="button" data-add aria-label="Add a book"></button></div></div>
-        <div class="bk-goal" id="goal"></div>
-        <div class="bk-streak" id="streak"></div>
-        <div class="bk-sec" id="now-sec"><div class="bk-sh"><h2>Reading now</h2><span id="now-s"></span></div><div class="bk-now" id="now"></div></div>
+        <div class="bk-top"><div><h1 class="ui-largetitle" id="lib-t">Books</h1><p id="lib-sub"></p></div><div class="bk-rbs"><button class="bk-rb" type="button" data-settings aria-label="Settings"></button><button class="bk-rb fill" type="button" data-add aria-label="Add a book"></button></div></div>
+        <div id="now"></div>
+        <div class="bk-sec" id="nx-sec"><div class="bk-sh"><h2>Up next</h2><span id="nx-s"></span></div><div class="bk-ls" id="nx"></div></div>
+        <div class="bk-goal" id="goal" style="margin-top:22px"></div>
+        <div class="bk-streak" id="streak" style="margin-top:12px"></div>
         <div class="bk-sec" id="q-sec" hidden><div class="bk-sh"><h2>From your shelf</h2><button type="button" id="q-more">All quotes</button></div><div id="q-card"></div></div>
         <div class="bk-sec"><div class="bk-sh"><h2 id="shelf-t">Your shelf</h2><span id="shelf-s"></span></div><div class="bk-shelf" id="shelf"></div></div>
         <div class="bk-sec"><div class="bk-tabs" id="shelves"></div><div class="bk-grid" id="grid"></div><p class="bk-empty" id="grid-empty" hidden></p></div>
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="lib"><span data-ti="book"></span>Books</button>
       <button class="ui-tab" type="button" data-tab="st"><span data-ti="chart"></span>Stats</button>
     </nav>
@@ -2679,7 +2707,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         <div style="height:28px"></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="lib"><span data-ti="book"></span>Books</button>
       <button class="ui-tab on" type="button" data-tab="st"><span data-ti="chart"></span>Stats</button>
     </nav>
@@ -2934,21 +2962,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   /* ---------- covers, drawn for each book ---------- */
   function cover(b) {
     if (b.photo) return '';
-    var h = hash(b.title + '|' + b.author), p = PAL[h % PAL.length], bg = p[0], fg = p[1], lay = (h >> 8) % 4, t = esc(b.title), a = esc(b.author || '');
-    var words = b.title.split(/\s+/), lines = [], cur = '';
-    words.forEach(function (w) { if ((cur + ' ' + w).trim().length > 11 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) lines.push(cur); lines = lines.slice(0, 4);
-    // the title always fits the cover: the longest line sets the size (Georgia bold is about 0.6 of its size a letter)
-    var longest = Math.max.apply(null, lines.map(function (l) { return l.length; }));
-    var fs = Math.min(lines.length > 3 ? 17 : lines.length > 2 ? 19 : 22, Math.floor((lay === 2 ? 98 : 100) / (longest * 0.6))), txt = function (y0, anchor, x) { return lines.map(function (l, i) { return '<text x="' + x + '" y="' + (y0 + i * (fs + 3)) + '" text-anchor="' + anchor + '" font-family="Georgia,\'Times New Roman\',serif" font-weight="700" font-size="' + fs + '" fill="' + fg + '">' + esc(l) + '</text>'; }).join(''); };
-    var au = '<text x="60" y="166" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="600" font-size="8.5" letter-spacing=".6" fill="' + fg + '" opacity=".85">' + a.toUpperCase().slice(0, 26) + '</text>';
-    var art = '';
-    if (lay === 0) art = '<circle cx="60" cy="112" r="26" fill="' + fg + '" opacity=".9"/><path d="M0 128 C30 118 50 134 120 120 V180 H0Z" fill="' + bg + '" opacity=".55"/>' + txt(40, 'middle', 60);
-    else if (lay === 1) art = '<rect x="10" y="10" width="100" height="160" fill="none" stroke="' + fg + '" stroke-width="1.2" opacity=".7"/><rect x="14" y="14" width="92" height="152" fill="none" stroke="' + fg + '" stroke-width=".6" opacity=".5"/><path d="M60 98l7 12h-14z" fill="' + fg + '"/>' + txt(52, 'middle', 60);
-    else if (lay === 2) art = '<rect y="0" width="120" height="70" fill="' + fg + '" opacity=".14"/><g stroke="' + fg + '" stroke-width="1.4" opacity=".55">' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<path d="M0 ' + (112 + i * 7) + ' C40 ' + (104 + i * 7) + ' 80 ' + (120 + i * 7) + ' 120 ' + (110 + i * 7) + '" fill="none"/>'; }).join('') + '</g>' + txt(32, 'start', 12).replace(/x="12"/g, 'x="12"');
-    else art = '<rect x="0" y="94" width="120" height="86" fill="' + fg + '"/><text x="60" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="' + bg + '">&#10022;</text>' + txt(34, 'middle', 60);
-    var auC = lay === 3 ? au.replace('fill="' + fg + '"', 'fill="' + bg + '"') : au;
-    return '<svg viewBox="0 0 120 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + t + '"><rect width="120" height="180" fill="' + bg + '"/>' + art + auC + '</svg>';
+    // a William Morris cloth with a paper label (Cleveland Museum of Art, CC0): the title always fits the label
+    var h = hash(b.title + '|' + b.author), words = b.title.split(/\s+/), lines = [], cur = '';
+    words.forEach(function (w) { if ((cur + ' ' + w).trim().length > 13 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) lines.push(cur); lines = lines.slice(0, 4);
+    var longest = Math.max.apply(null, lines.map(function (l) { return l.length; })), fs = Math.min(14, Math.floor(88 / (longest * .54) * 2) / 2), lh = Math.max(9, fs) + 2, au = (b.author || '').slice(0, 24), bh = lines.length * lh + (au ? 25 : 14), y = 38;
+    return '<svg viewBox="0 0 120 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + esc(b.title) + '"><image href="' + UI.asset('cv' + h % 3) + '" width="120" height="180" preserveAspectRatio="xMidYMid slice"' + turnOf(h) + '/><rect x="12" y="' + y + '" width="96" height="' + bh + '" fill="#f7efdf"/>' +
+      lines.map(function (l, i) { return '<text x="60" y="' + (y + 6 + lh * (i + .78)).toFixed(1) + '" text-anchor="middle" style="font:600 ' + fs + 'px var(--serif);fill:#2a1c12">' + esc(l) + '</text>'; }).join('') +
+      (au ? '<text x="60" y="' + (y + bh - 8) + '" text-anchor="middle" style="font:400 7.5px var(--serif);fill:#4a382a">' + esc(au) + '</text>' : '') + '</svg>';
   }
+  function turnOf(h) { var d = [0, 0, 150, 300, 60, 210][(h >> 6) % 6]; return d ? ' style="filter:hue-rotate(' + d + 'deg) saturate(.8)"' : ''; }
   function cv(b, cls) { return '<div class="bk-cv' + (cls ? ' ' + cls : '') + '"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>'; }
   var STARP = 'M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z';
   function stars(n) {
@@ -2969,21 +2991,42 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var pace = n >= g ? 'Goal reached. Well read.' : diff > 0 ? plural(diff, 'book') + ' ahead of schedule' : diff < 0 ? plural(-diff, 'book') + ' behind schedule' : 'Right on schedule';
     // until the year's first finished book the line is the goal itself, never a zero (pick A, 21 December 2026)
     if (!n) pace = on('reading').length ? 'Your goal. Finish one and it counts.' : g === 12 ? 'Your goal, a book a month. Tap to change it.' : 'Your goal. Tap to change it.';
-    $('#goal').innerHTML = '<div class="stack">' + stackArt(Math.min(1, n / g)) + '</div><div class="txt"><b>' + (n ? n + ' of ' + g + ' books in ' : plural(g, 'book') + ' in ') + y + '</b><small>' + pace + '</small>' + (n ? '<div class="bar"><i id="goal-bar"></i></div>' : '') + '</div>';
+    $('#goal').innerHTML = '<div class="txt"><b>' + (n ? n + ' of ' + g + ' books in ' : plural(g, 'book') + ' in ') + y + '</b><small>' + pace + '</small>' + (n ? '<div class="bar"><i id="goal-bar"></i></div>' : '') + '</div>';
     $('#goal').onclick = function () { renderSet(); UI.push('set'); };
     requestAnimationFrame(function () { var b = $('#goal-bar'); if (b) b.style.width = Math.min(100, n / g * 100) + '%'; });
-    var now = on('reading');
-    $('#now-sec').hidden = !now.length; $('#now-s').textContent = now.length > 1 ? plural(now.length, 'book') : '';
-    $('#now').innerHTML = now.map(function (b) {
-      var pct = b.pages ? Math.round(b.page / b.pages * 100) : 0;
-      return '<div class="bk-cur' + (now.length > 1 ? ' many' : '') + '" data-open="' + b.id + '" role="button" tabindex="0">' + cv(b) + '<div class="info"><h3>' + esc(b.title) + '</h3><p>' + esc(b.author || '') + '</p>' +
-        '<div class="prog"><span><span>' + (b.pages ? 'Page ' + b.page + ' of ' + b.pages : 'Page ' + b.page) + '</span><span>' + (b.pages ? pct + '%' : '') + '</span></span><div class="bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="acts"><button class="ui-btn sm" type="button" data-timer="' + b.id + '">Start</button><button class="ui-btn sm tinted" type="button" data-upd="' + b.id + '">Update</button></div></div></div></div>';
-    }).join('');
-    $$('#now [data-open]').forEach(function (el) { el.onclick = function (e) { if (e.target.closest('button')) return; openBook(el.getAttribute('data-open')); }; });
-    $$('#now [data-timer]').forEach(function (b) { b.onclick = function () { openTimer(byId(b.getAttribute('data-timer'))); }; });
-    $$('#now [data-upd]').forEach(function (b) { b.onclick = function () { openUpd(byId(b.getAttribute('data-upd'))); }; });
+    // the book read last stands large, any others you are in come first in the list under it
+    var at = function (b) { return b.sessions.reduce(function (m, x) { return Math.max(m, x.t); }, 0); }, now = on('reading').slice().sort(function (a, b) { return at(b) - at(a); }), b = now[0], el = $('#now');
+    $('#lib-t').textContent = b ? 'Reading now' : 'Books';
+    el.innerHTML = !b ? (S.books.length ? '' : '<div class="bk-one" style="text-align:center;padding-top:20px"><h3>What are you reading?</h3><p>Add it and keep your page here.</p><button class="ui-btn" type="button" id="now-add">Add a book</button></div>') : '<div class="bk-one">' + cv(b) + '<button type="button" class="who" data-open="' + b.id + '"><h3>' + esc(b.title) + '</h3><p>' + esc(b.author || '') + '</p></button>' +
+      (b.pages ? '<div class="bar"><i style="width:' + Math.min(100, b.page / b.pages * 100).toFixed(1) + '%"></i></div><div class="pr"><span>' + Math.round(b.page / b.pages * 100) + '% read</span><span>' + leftTxt(b) + '</span></div>' : '') +
+      '<div class="bk-st"><button type="button" class="s" data-d="-10" aria-label="Ten pages back">' + icon('minus') + '</button><button type="button" class="n" id="now-n" aria-label="Change the page">Page ' + b.page + '</button><button type="button" class="s" data-d="10" aria-label="Ten pages on">' + icon('add') + '</button><button type="button" class="rd" data-timer>Start</button></div></div>';
+    if ($('#now-add')) $('#now-add').onclick = openAdd;
+    if (b) {
+      el.querySelector('.bk-cv').onclick = el.querySelector('[data-open]').onclick = function () { openBook(b.id); };
+      el.querySelector('[data-timer]').onclick = function () { openTimer(b); };
+      $('#now-n').onclick = function () { openUpd(b); };
+      el.querySelectorAll('[data-d]').forEach(function (x) { x.onclick = function () { turn(b, +x.getAttribute('data-d')); }; });
+    }
+    var want = on('want').slice().sort(function (a, b) { return b.added - a.added; }), rest = now.slice(1), nx = rest.concat(want.slice(0, Math.max(0, 3 - rest.length)));
+    $('#nx-sec').hidden = !nx.length; $('#nx-s').textContent = want.length ? want.length + ' on the list' : '';
+    $('#nx').innerHTML = nx.map(function (x) { return '<button type="button" class="bk-lr" data-open="' + x.id + '">' + cv(x) + '<span><b>' + esc(x.title) + '</b><small>' + (x.status === 'reading' ? 'Page ' + x.page + (x.pages ? ' of ' + x.pages : '') : esc(x.author || '')) + '</small></span></button>'; }).join('');
+    $$('#nx [data-open]').forEach(function (x) { x.onclick = function () { openBook(x.getAttribute('data-open')); }; });
     renderStreak(); renderQuoteCard(); renderShelf(); renderGrid();
+  }
+
+  // how long is left, only from their own timed reading: no guess before there is some
+  function leftTxt(b) {
+    var mins = 0, pg = 0; b.sessions.forEach(function (x) { if (x.mins > 0 && x.to > x.from) { mins += x.mins; pg += x.to - x.from; } });
+    var left = b.pages - b.page; if (left <= 0) return 'Finished'; if (pg < 10) return plural(left, 'page') + ' left';
+    var h = Math.round(left * mins / pg / 30) / 2; return h < 1 ? 'About half an hour left' : 'About ' + (h % 1 ? Math.floor(h) + '½' : h) + (h === 1 ? ' hour' : ' hours') + ' left';
+  }
+  // ten pages on or back: taps close together count as one go
+  function turn(b, d) {
+    var old = b.page, v = Math.max(0, old + d); if (b.pages) v = Math.min(b.pages, v); if (v === old) return;
+    var before = todayAmt(), l = b.sessions[b.sessions.length - 1], same = l && l.quick && Date.now() - l.t < 10 * MIN; b.page = v;
+    if (same) { l.to = v; l.t = Date.now(); if (l.to <= l.from) b.sessions.pop(); } else if (v > old) b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v, quick: 1 });
+    save(); renderLib(); dailyCheer(before);
+    if (b.pages && v >= b.pages) { setStatus(b, 'read'); save(); renderLib(); celebrate(b); }
   }
 
   /* ---------- days in a row ---------- */
@@ -3100,11 +3143,6 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     else { var l = { id: uid(), name: name, c: LS.c }; S.lists.push(l); if (LS.book) LS.book.lists.push(l.id); else S.shelf = 'l:' + l.id; }
     save(); UI.close('ls'); renderLib(); if (UI.top() === 'book') renderBook(); UI.toast(LS.l ? 'Saved' : LS.book ? 'Added to ' + name : name + ' made');
   };
-  function stackArt(f) {
-    var n = Math.max(1, Math.round(f * 6)), cols = ['#b3412e', '#2f6f6a', '#1f3a5f', '#e0a526', '#6b4f3a', '#3d2c4f'], h = '';
-    for (var i = 0; i < 6; i++) { var y = 58 - (i + 1) * 9, w = 56 - (i % 3) * 6, x = 8 + (i % 2) * 5; h += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="8" rx="1.5" fill="' + (i < n ? cols[i] : 'var(--fill2)') + '"/>' + (i < n ? '<rect x="' + (x + 6) + '" y="' + (y + 3) + '" width="' + (w - 18) + '" height="1.4" fill="#fff" opacity=".45"/>' : ''); }
-    return '<svg viewBox="0 0 74 64" width="74" height="64" aria-hidden="true">' + h + '<rect x="2" y="58" width="70" height="4" rx="2" fill="var(--ink3)" opacity=".35"/></svg>';
-  }
   function renderShelf() {
     var read = on('read').slice().sort(function (a, b) { return (b.done || '').localeCompare(a.done || ''); }), el = $('#shelf');
     $('#shelf-s').textContent = read.length ? plural(read.length, 'book') + ' read' : '';
@@ -3115,7 +3153,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     el.innerHTML = rows.map(function (r, ri) {
       return '<div class="bk-row">' + r.map(function (x, i) {
         var b = x[0], h2 = hash(b.title + '|' + b.author), p = PAL[h2 % PAL.length], ht = 92 + (h2 >> 5) % 26, lean = ri === 0 && i === r.length - 1 && r.length > 4;
-        return '<span class="bk-spine' + (lean ? ' bk-lean' : '') + '" style="width:' + x[1] + 'px;height:' + ht + 'px;background:' + p[0] + ';color:' + p[1] + '"><i style="top:8px"></i><i style="bottom:8px"></i><span>' + esc(b.title) + '</span></span>';
+        return '<span class="bk-spine' + (lean ? ' bk-lean' : '') + '" style="width:' + x[1] + 'px;height:' + ht + 'px;background-color:' + p[0] + (h2 % 3 ? '' : ';background-image:url(' + UI.asset('cv' + (h2 >> 3) % 3) + ')') + '"><span>' + esc(b.title) + '</span></span>';
       }).join('') + (ri === rows.length - 1 ? '<svg class="bk-plant" viewBox="0 0 34 60" aria-hidden="true">' + UI.obj3('potted-plant', 34, 60, 1) + '</svg>' : '') + '</div>';
     }).join('') + '<div class="bk-shelfpad"></div>';
     // the shelf is a drawing of the books read; a tap opens the Read shelf, where each book is a full-size cell

@@ -248,7 +248,7 @@ WORDS = {
     'words typed to find an app': ('Vandlecroft', ()),  # the iPhone's list of ready-made apps, searched on the phone
     'something kept in a ready-made app': ('Ombershaw', ()),
     'a wish in the iPhone app, then Not now': ('Quibblestone', ()),  # "Not now sends nothing."
-    'a wish in the iPhone app, then I agree': ('Harrowmint', (AI,)),  # "To make your app we send what you type"
+    'a wish in the iPhone app, then I agree': ('Harrowmint', (AI,)),  # "What you type and tap goes to Claude"
     'a question an app asks without their yes': ('Dibblefern', ()),  # "Nothing is sent to Claude."
     'a wish with no AI to read it': ('Wibblethorn', ('the event request',)),  # "This is sent to the people who make the app"
     'words in a report': ('Trundlewax', ('a report',)),  # "This sends the app itself and your words"

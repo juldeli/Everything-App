@@ -2,13 +2,14 @@
 <!-- NAME: Focus
 IDEA: Put your phone down and a pot takes shape on the wheel while you focus; leave early and it collapses. Tasks, calm sounds, and a shelf of the time you've put in.
 SHORT: Make a pot as you focus
-PALETTE: #f1f3f7, #2c4a94, #ffffff, #182033, #c97f58
+PALETTE: #131110, #f2a541, #211e1c, #f7f1ea, #c97f58
 MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
-<html lang="en" data-seed="#2c4a94" data-mood="light" data-corners="round" data-density="airy" data-setlook="soft" data-kit="1" data-pin="bg:#f1f3f7;surface:#ffffff;surface2:#ffffff;ink:#182033">
+<html lang="en" data-seed="#f2a541" data-mood="dark" data-corners="round" data-density="airy" data-setlook="soft" data-kit="1"
+  data-pin-dark="bg:#131110;surface:#211e1c;surface2:#211e1c;ink:#f7f1ea;ink2:#a69c92;ink3:#7d756e;line:#312e2c;fill:#23211f;fill2:#2e2c2a;accent:#f2a541;accent-soft:#3c3021;accent-ink:#20150a">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f1f3f7">
+<meta name="theme-color" content="#131110">
 <title>Focus</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +75,10 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +87,7 @@ MODEL: Forest, Flora, Study Bunny, Focus Keeper -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +201,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +239,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +262,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +285,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +329,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +356,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +372,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +599,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +622,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +634,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +652,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +778,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1288,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1849,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2375,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2590,6 +2599,15 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
 .fo-garden .sh { fill: var(--wood); } .fo-garden .un { fill: var(--wood2); }
 .fo-garden .none, .fo-garden .more, :root[data-dark] .fo-garden .none, :root[data-dark] .fo-garden .more { color: var(--ink2); }
 .fo-done .art, :root[data-dark] .fo-done .art { background: none; border-radius: 0; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): sixty marks round the time, and a finger turns them ---------- */
+html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-display); } #home .fo-top { align-items: center; padding-right: 8px; } #home .fo-top p { display: none; } .fo-rbs { gap: 0; } .fo-rb { background: none; } .fo-rb.on { background: none; color: var(--accent); } .fo-rb svg.ui-i { width: 24px; height: 24px; }
+.fo-stage { padding-top: 22px; } .fo-dial { width: min(300px, 78vw, 40vh); aspect-ratio: 1; margin: 0; } .fo-dial > svg.ring { inset: 0; width: 100%; height: 100%; transform: none; overflow: visible; touch-action: none; } .fo-dial > svg.ring line { stroke: var(--fill2); stroke-width: 3; stroke-linecap: round; transition: stroke 200ms linear; } .fo-dial > svg.ring line:nth-child(5n + 1) { stroke-width: 4; } .fo-dial > svg.ring line.b { stroke: var(--accent); stroke-width: 3; transition: stroke 200ms linear; } .fo-dial > svg.ring line.b:nth-child(5n + 1) { stroke-width: 4; }
+.fo-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; } .fo-mid > * { flex: none; } .fo-time { margin: 0; font: 300 78px/80px var(--ui-display); letter-spacing: -.055em; } .fo-time.long { font-size: 58px; } .fo-sub { margin: 0; max-width: 210px; font: 400 16px/21px var(--ui-font); color: var(--ink2); text-wrap: balance; }
+.fo-dial .pl, :root[data-dark] .fo-dial .pl { position: static; width: 52px; height: 46px; margin: -8px 0 2px; pointer-events: auto; cursor: pointer; inset: auto; }
+@media (max-height: 700px) { .fo-stage { padding-top: 12px; } .fo-dial { width: min(250px, 72vw, 42vh); } .fo-time { font-size: 58px; line-height: 60px; } .fo-time.long { font-size: 44px; } .fo-dial .pl, :root[data-dark] .fo-dial .pl { width: 40px; height: 36px; } .fo-sub { font-size: 15px; line-height: 19px; max-width: 170px; } }
+.fo-tag { height: 48px; margin-top: 20px; padding: 0 20px; border-radius: 24px; font: 600 17px/22px var(--ui-font); } .fo-lens { width: 100%; margin-top: 12px; } .fo-lens button { height: 44px; padding: 0 4px; border-radius: 22px; background: none; color: var(--ink2); font: 500 17px/22px var(--ui-font); } .fo-lens button.on { background: var(--surface); color: var(--ink); } .fo-go { width: 100%; margin-top: 14px; } .fo-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fo-pz { width: 52px; height: 52px; }
+.fo-day { display: flex; justify-content: space-between; width: 100%; margin-top: 20px; font: 400 16px/21px var(--ui-font); color: var(--ink2); } .fo-day b { font-weight: 600; color: var(--ink); } .fo-deep { width: 100%; justify-content: space-between; margin-top: 12px; min-height: 44px; font: 400 16px/21px var(--ui-font); }
 </style>
 </head>
 <body>
@@ -2602,14 +2620,13 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
         <div class="fo-top"><div><h1 class="ui-largetitle" id="home-title">Focus</h1><p id="home-sub"></p></div><div class="fo-rbs"><button class="fo-rb" type="button" id="snd-btn" aria-label="Sounds while you focus"></button><button class="fo-rb" type="button" data-garden aria-label="Your shelves"></button><button class="fo-rb" type="button" data-settings aria-label="Settings"></button></div></div>
         <div class="fo-modes" id="modes"><div class="ui-seg" id="mode"><button type="button" data-v="timer">Timer</button><button type="button" data-v="pomo">Rounds</button><button type="button" data-v="watch">Stopwatch</button></div></div>
         <div class="fo-stage">
-          <div class="fo-time" id="time" data-roll>25:00</div>
-          <div class="fo-sub" id="sub"></div>
-          <div class="fo-dial" id="dial"><svg class="ring" viewBox="0 0 300 74"><clipPath id="rimclip"><path d="M10 30A140 23 0 0 0 290 30V38A140 24 0 0 1 10 38z"/></clipPath><path class="legs" d="M126 44h48l6 30h-60z"/><path class="rim" d="M10 30A140 23 0 0 0 290 30V38A140 24 0 0 1 10 38z"/><ellipse class="top" cx="150" cy="30" rx="140" ry="23"/><g class="turn"><ellipse cx="150" cy="30" rx="112" ry="17.500" pathLength="100"/><ellipse cx="150" cy="30" rx="82" ry="12" pathLength="100"/></g><path class="t" d="M10 34A140 23.500 0 0 0 290 34"/><path class="b" clip-path="url(#rimclip)" id="ringb" d="M10 34A140 23.500 0 0 0 290 34" pathLength="289.03" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg><div class="pl" id="plant"></div></div>
+          <div class="fo-dial" id="dial"><svg class="ring" viewBox="0 0 300 300" aria-hidden="true"></svg><div class="fo-mid"><div class="pl" id="plant" role="button" aria-label="Choose another pot"></div><div class="fo-time" id="time" data-roll>25:00</div><div class="fo-sub" id="sub"></div></div></div>
           <button class="fo-tag" type="button" id="tagbtn"><i id="tag-dot"></i><span id="tag-name"></span><span data-ti="down"></span></button>
           <div class="fo-pomo" id="pomo" hidden></div>
           <div class="fo-lens" id="lens"></div>
           <div class="fo-go"><button class="fo-pz" type="button" id="pz" aria-label="Pause" hidden></button><button class="ui-btn block" type="button" id="go">Start</button></div>
           <button class="ui-btn plain fo-brk" type="button" id="brk-br" hidden>Breathe while you rest</button>
+          <div class="fo-day"><span id="day-l"></span><span id="day-r"></span></div>
           <label class="fo-deep" id="deep-wrap"><span>Collapses if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
         </div>
         <div style="height:28px"></div>
@@ -2879,13 +2896,24 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; var f = function (c) { return Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k); }; return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1); }
 
   /* ---------- the timer ---------- */
-  var tick = 0, C = 289.03;
+  var tick = 0;
   var R = function () { return S.run; }; // {mode, phase: 'focus'|'break'|'long', start, end (timer), paused, round, mins, tag, plant}
+  // sixty marks, one for each minute of the hour. A finger on them turns the time, five minutes at a go.
+  var TICKS = (function () {
+    var s = $('#dial .ring'), o = '';
+    for (var i = 0; i < 60; i++) { var a = i * Math.PI / 30, r = i % 5 ? 134 : 128; o += '<line x1="' + (150 + Math.sin(a) * r).toFixed(1) + '" y1="' + (150 - Math.cos(a) * r).toFixed(1) + '" x2="' + (150 + Math.sin(a) * 147).toFixed(1) + '" y2="' + (150 - Math.cos(a) * 147).toFixed(1) + '"/>'; }
+    s.innerHTML = o; var on = false;
+    var turn = function (e) { var b = s.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, a = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, v = Math.round(a / 30) * 5 || 60; if (v !== S.len) { S.len = v; renderHome(); try { navigator.vibrate(4); } catch (x2) { /* fine */ } } };
+    s.addEventListener('pointerdown', function (e) { if (R() || S.mode !== 'timer') return; var b = s.getBoundingClientRect(); if (Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < b.width * .34) return; on = true; try { s.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } turn(e); });
+    s.addEventListener('pointermove', function (e) { if (on) turn(e); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { s.addEventListener(n, function () { if (on) { on = false; save(); } }); });
+    return Array.prototype.slice.call(s.children);
+  })();
   function lensFor() { return S.mode === 'pomo' ? [] : [15, 25, 45, 60, 90]; }
   function renderHome() {
     var r = R(), tg = tagOf(r ? r.tag : S.tag), now = new Date();
     UI.awake(!!r && r.phase === 'focus' && !r.hold); // the phone does not go to sleep (and the plant does not wilt) half way
-    $('#home-sub').textContent = todayLine();
+    $('#home-sub').textContent = todayLine(); var dm = todayMins(); $('#day-l').innerHTML = dm ? '<b>' + hm(dm) + '</b> today' : 'Nothing yet today'; $('#day-r').innerHTML = S.goal ? 'Goal <b>' + hm(S.goal) + '</b>' : '';
     $$('#mode [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.mode); b.disabled = !!r; b.style.opacity = r && b.getAttribute('data-v') !== S.mode ? .4 : ''; });
     var tk = r ? (r.task ? taskOf(r.task) : null) : curTask(), tON = UI.on('tags'), kON = UI.on('tasks');
     $('#tagbtn').hidden = !tON && !kON;
@@ -2907,14 +2935,14 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
     renderSndBtn(); syncSound();
     paint();
   }
+  function todayMins() { var k = ymd(); return S.sessions.filter(function (s) { return s.ok && ymd(new Date(s.t)) === k; }).reduce(function (a, s) { return a + s.mins; }, 0); }
   function todayLine() {
-    var k = ymd(), m = S.sessions.filter(function (s) { return s.ok && ymd(new Date(s.t)) === k; }).reduce(function (a, s) { return a + s.mins; }, 0);
-    return m ? hm(m) + ' today' + (S.goal ? ' of ' + hm(S.goal) : '') : 'Nothing yet today';
+    var m = todayMins(); return m ? hm(m) + ' today' + (S.goal ? ' of ' + hm(S.goal) : '') : 'Nothing yet today';
   }
   function paint() {
     var r = R(), now = Date.now(), frac = 0, txt, sub = '', id = r ? r.plant : S.plant, stage = 0, dead = false;
     if (!r) {
-      txt = S.mode === 'watch' ? '0:00' : mmss((S.mode === 'pomo' ? S.pf : S.len) * MIN); sub = S.mode === 'watch' ? 'Counts up until you finish' : S.mode === 'pomo' ? S.pn + ' rounds of ' + S.pf + ', with breaks' : 'Tap the pot to choose another';
+      txt = S.mode === 'watch' ? '0:00' : mmss((S.mode === 'pomo' ? S.pf : S.len) * MIN); sub = S.mode === 'watch' ? 'Counts up until you finish' : S.mode === 'pomo' ? S.pn + ' rounds of ' + S.pf + ', with breaks' : 'Turn the dial to change it';
       var tk0 = curTask(); if (tk0 && tk0.est) { var st0 = taskStats(tk0.id); sub = st0.n >= tk0.est ? 'All ' + tk0.est + ' planned sessions done' : 'Session ' + (st0.n + 1) + ' of ' + tk0.est + ' for this task'; }
     }
     else {
@@ -2924,9 +2952,11 @@ html.ui-still .fo-bro.go i { animation: none; transform: scale(.8); }
       else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(3.98, Math.round(Math.max(0, frac) * 100) / 25); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Stay with it. Your ' + plantOf(id)[1].toLowerCase() + ' is taking shape.'; }
     }
     if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it collapses.' : 'Paused. Tap play to carry on.';
-    $('#time').textContent = txt; $('#sub').textContent = sub;
+    $('#time').textContent = txt; $('#time').classList.toggle('long', txt.length > 5); $('#sub').textContent = sub;
     $('#dial').classList.toggle('on', !!r && r.phase === 'focus' && !r.hold);
-    $('#ringb').style.strokeDashoffset = (C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2);
+    // what is left lights up; with nothing running, how long it is going to be
+    var lit = r ? (S.mode === 'watch' ? frac * 60 : (1 - Math.max(0, frac)) * 60) : S.mode === 'watch' ? 0 : Math.min(60, S.mode === 'pomo' ? S.pf : S.len);
+    TICKS.forEach(function (t, n) { t.setAttribute('class', n < lit ? 'b' : ''); });
     var key = id + stage + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
     if (r && r.hold && r.phase === 'focus' && S.deep && S.mode !== 'watch' && now - r.hold > HOLD) { finishSession(r, false, Math.max(1, Math.floor((r.hold - r.start) / MIN)), 'You paused for more than 5 minutes.'); return; }
     if (r && S.mode !== 'watch' && !r.paused && !r.hold && now >= r.end) finishPhase();

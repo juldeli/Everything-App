@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { animate, spring } from 'motion';
 import { haptic } from '../lib/native';
 
-const FILES = {
+export const FILMS = {
   /** A page with nothing on it, or that asks for other words. */ pencil: { load: () => import('../moments/pencil.json'), from: 0, to: 13, fps: 24, wait: 300 },
   /** No connection. */ offline: { load: () => import('../moments/offline.json'), from: 0, to: 180, fps: 60, wait: 200 },
   /** Where you are, for a run. */ pin: { load: () => import('../moments/pin.json'), from: 0, to: 60, fps: 60, wait: 350 },
@@ -18,15 +18,16 @@ const FILES = {
   /** A wait of more than a second. */ hourglass: { load: () => import('../moments/hourglass.json'), from: 0, to: 59.9, fps: 37.5, wait: 0 },
   /** An app is ready (pieces/Uncover.tsx opens it). */ box: { load: () => import('../moments/box.json'), from: 22, to: 67.9, fps: 25, wait: 0 },
 };
-export type Picture = keyof typeof FILES;
+export type Picture = keyof typeof FILMS;
 export type Film = { goToAndStop: (at: number, frames: boolean) => void; destroy: () => void };
 const calm = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function film(name: Picture, box: HTMLElement, gone: () => boolean): Promise<Film | null> {
   try {
-    const [player, data] = await Promise.all([import('lottie-web/build/player/lottie_light'), FILES[name].load()]);
+    const [player, data] = await Promise.all([import('lottie-web/build/player/lottie_light'), FILMS[name].load()]);
     if (gone()) return null;
     const a = player.default.loadAnimation({ container: box, renderer: 'svg', autoplay: false, loop: false, animationData: structuredClone((data as { default: unknown }).default) });
+    box.setAttribute('aria-hidden', 'true'); // the words beside it say it: VoiceOver met two pictures with no name
     return a;
   } catch {
     return null; // no picture then
@@ -40,7 +41,7 @@ export function Drawing({ name, size = 132 }: { name: Picture; size?: number }) 
     let off = false;
     let f: Film | null = null;
     let run: { stop: () => void } | null = null;
-    const { from, to, fps, wait } = FILES[name];
+    const { from, to, fps, wait } = FILMS[name];
     if (box.current)
       void film(name, box.current, () => off).then((a) => {
         if (off || !a) return a?.destroy();
@@ -66,7 +67,7 @@ export function Hourglass({ size = 40 }: { size?: number }) {
     let off = false;
     let f: Film | null = null;
     let run: { stop: () => void } | null = null;
-    const { from, to, fps } = FILES.hourglass;
+    const { from, to, fps } = FILMS.hourglass;
     if (box.current)
       void film('hourglass', box.current, () => off).then((a) => {
         if (off || !a) return a?.destroy();
@@ -100,7 +101,7 @@ export function Marker({ ring, onEnd }: { ring: Ring; onEnd: () => void }) {
     let off = false;
     let f: Film | null = null;
     let run: { stop: () => void } | null = null;
-    const { from, to, fps } = FILES.marker;
+    const { from, to, fps } = FILMS.marker;
     const drawn = ((to - from) / fps) * 1000;
     const last = drawn + 1500;
     if (box.current)
@@ -168,7 +169,7 @@ function Shown({ what, say, onEnd }: { what: keyof typeof SCENES; say: string; o
     const go = (a: Film | null) => {
       const still = calm() || !a;
       const t0 = still ? CALM : scene.at;
-      const { from, to, fps, wait } = FILES[scene.film];
+      const { from, to, fps, wait } = FILMS[scene.film];
       if (over.current) over.current.style.pointerEvents = ''; // until it shows, a tap is for what is under it
       if (a && still) a.goToAndStop(to, true);
       run = animate(0, t0.end, {

@@ -76,7 +76,10 @@ LOOK = r"""(words) => { const out = { words: '', controls: [], small: [], unname
     // A link in the middle of a sentence is as tall as its line: Apple's own are too.
     const inline = e.tagName === 'A' && getComputedStyle(e).display === 'inline';
     const whole = r.top >= 0 && r.bottom <= H && r.left >= 0 && r.right <= W;
-    if (!e.disabled && whole && !inline && e.getAttribute('role') !== 'switch' && (w < 43.5 || h < 43.5) && !(e.tagName === 'INPUT' && w > 100 && h >= 36)) out.small.push(`${n.slice(0, 40) || e.className} ${w}x${h}`);
+    // Large enough as it is drawn, and part of it scrolled away under a bar: that is how every list moves.
+    let s = e.parentElement; while (s && !(/auto|scroll/.test(getComputedStyle(s).overflowY + getComputedStyle(s).overflowX))) s = s.parentElement;
+    const under = !!s && r.width > 43.5 && r.height > 43.5;
+    if (!e.disabled && whole && !under && !inline && e.getAttribute('role') !== 'switch' && (w < 43.5 || h < 43.5) && !(e.tagName === 'INPUT' && w > 100 && h >= 36)) out.small.push(`${n.slice(0, 40) || e.className} ${w}x${h}`);
     if (e.tagName === 'A' && /^(https?:|mailto:|tel:|sms:)/.test(e.getAttribute('href'))) out.away.push(`${n.slice(0, 40)} -> ${e.getAttribute('href').slice(0, 80)}`);
   }
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const all = [];
@@ -840,7 +843,7 @@ def w6_ai(k):
 # pretends stands in for Apple's, and "Test only, nothing is charged" and "End the test plan" are there and nowhere else.
 
 PAYS = '?i=web-tester&apple=1&pay=1'
-NOW = ('Test only, nothing is charged', 'End the test plan')
+NOW = ('Test only, nothing is charged', 'End the test plan', ' page of the NHS, in your browser', 'Open any website but the pages in Sources')  # and two plain words the safety page needs
 
 
 def shop(k, more='', **o):
@@ -848,6 +851,13 @@ def shop(k, more='', **o):
     w = k.phone(web=PAYS + more, **o)
     w.page.wait_for_selector('#app .scr')
     w.wait(900)
+    return w
+
+
+def made(k):
+    """Back from the first app that was made for them: a ready-made one never counts (row 6.8), so it brings no plans."""
+    w = shop(k, planted={**used('web-tester'), **one_app()})
+    w.wait(1500)
     return w
 
 
@@ -869,9 +879,7 @@ def leads(k, w, name, **o):
 
 def w7_first(k):
     """The first app is opened and left: the page before the plans, the plans, every link on them, and a no."""
-    w = shop(k)
-    w.ready('water')
-    w.tap('Home', wait=1500)
+    w = made(k)
     k.stop('before-the-plans')
     for name in ('Restore purchases', 'Privacy Policy', 'Terms of Use'):
         leads(k, w, name)
@@ -898,14 +906,12 @@ def w7_first(k):
     w.wait(900)
     w.tap(None, '.rd-row[data-model="budget"]', wait=1500)
     k.stop('ready-now')
-    k.must(not w.has('.pv'), 'after a "Not now" to the plans nothing in Everything opens any more, while the question about Claude says "You can still use the apps in Ready now" and the line on the first screen "Ready now still works"')
+    k.must(w.has('.pv'), 'a ready-made app opens after "Not now", while KEEPS says every app waits for a plan: then the words that say which still open (readyOpen in lib/plan.ts) are wrong')
 
 
 def w7_buy(k):
     """Bought: the page after it, You, Your plan, Restore, Change plan, and Cancel with each of its buttons."""
-    w = shop(k)
-    w.ready('water')
-    w.tap('Home', wait=1500)
+    w = made(k)
     w.tap('Continue')
     w.tap('Continue', wait=2600)
     k.stop('bought')
@@ -987,7 +993,7 @@ def w7_iphone(k):
         w.page.evaluate('(h) => { location.hash = "#/" + h; }', at)
         w.wait(900)
         t = w.text('body')
-        k.must(not re.search(r'[£$€]\s?\d|\bplans?\b|purchase|subscri|\bPro\b|unlock|upgrade', t, re.I), f'plans are off, and #/{at} says: {t[:160]}')
+        k.must(not re.search(r'[£$€]\s?\d|(?<!Meal )\bplans?\b|purchase|subscri|\bPro\b|unlock|upgrade', t, re.I), f'plans are off, and #/{at} says: {t[:160]}')
     k.stop('you')
 
 

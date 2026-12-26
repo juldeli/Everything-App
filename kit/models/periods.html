@@ -2,14 +2,14 @@
 <!-- NAME: Period Tracker
 IDEA: When your next period is due, and how you feel through your cycle.
 SHORT: Know when your period's due
-PALETTE: #c22f58, #e5446d, #ffffff, #2b1520, #7c5cf0
+PALETTE: #fff6f5, #cf2f4b, #ffffff, #2c1116, #7c5cf0
 MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
-<html lang="en" data-seed="#e5446d" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
-  data-pin="bg:#fff4f6;surface:#ffffff;surface2:#ffffff;ink:#2b1520">
+<html lang="en" data-seed="#cf2f4b" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#fff6f5;surface:#ffffff;surface2:#ffffff;ink:#2c1116;ink2:#75515a;ink3:#9c7f85;line:#e4d8d8;fill:#f0e6e5;fill2:#e6dbda;accent:#cf2f4b;accent-soft:#f9e4e8;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff4f6">
+<meta name="theme-color" content="#fff6f5">
 <title>Period Tracker</title>
 <script type="application/json" id="ui-features">
 [
@@ -222,35 +222,35 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-gp { margin: 0; padding: 14px 16px; font: 500 15px/21px var(--ui-font); color: var(--ink); }
 
 /* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
-:root { --b1: color-mix(in oklab, var(--accent) 78%, #5a0a2c); --b2: color-mix(in oklab, var(--accent) 90%, #5a0a2c); --b3: color-mix(in oklab, var(--accent) 58%, #ffd9c2); }
-.pd-band { padding-bottom: 46px; background-color: var(--b1); background-image: radial-gradient(80% 60% at 92% 42%, rgba(255, 214, 190, .34), transparent 70%), linear-gradient(170deg, var(--b1), var(--b2) 50%, var(--b3)); box-shadow: 0 -300px 0 var(--b1); }
-.pd-band .pd-top h1, .pd-band .pd-date { color: #fff; }
-.pd-band .pd-top .ui-roundbtn { background: rgba(255, 255, 255, .22); color: #fff; box-shadow: none; }
-.pd-band .pd-wd b, .pd-band .pd-wd.today b { color: #fff; }
-.pd-band .pd-wd span { color: #fff; }
-.pd-band .pd-wd.per span { background: #fff; color: var(--per); }
-.pd-band .pd-wd.pred span { color: #fff; box-shadow: inset 0 0 0 1.6px #fff; }
-.pd-band .pd-wd.fert span { background: var(--fert-soft); color: color-mix(in oklab, var(--fert) 60%, #0c3029); }
-.pd-band .pd-wd.today span { background: rgba(255, 255, 255, .26); }
-.pd-band .pd-wd.today.per span { background: #fff; }
-.pd-band .pd-wd.today span::after { background: #fff; }
-.pd-band .pd-wd.logged span i { background: #fff; box-shadow: none; }
-.pd-band .pd-hero { margin-top: 20px; width: min(310px, calc(100vw - 2 * var(--side) - 16px)); }
-.pd-band .pd-hero::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: radial-gradient(circle at 50% 22%, var(--surface), color-mix(in srgb, var(--accent) 9%, var(--surface))); box-shadow: 0 2px 6px rgba(40, 8, 22, .16), 0 26px 50px -16px rgba(40, 8, 22, .55), inset 0 2px 0 rgba(255, 255, 255, .9); }
-.pd-band .pd-hero .glow { inset: 13%; }
-.pd-band .pd-hcore .ui-btn { background: linear-gradient(170deg, color-mix(in srgb, var(--k, var(--per)) 88%, #fff), var(--k, var(--per))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 16px -6px rgba(40, 8, 22, .5); }
-.pd-band .pd-legend { padding-top: 26px; }
-/* the first open is one card: nothing under it, and the colour goes on to the foot of the screen */
-.pd-band:has(.pd-setup) { padding-bottom: 4px; box-shadow: 0 -300px 0 var(--b1), 0 160px 0 var(--b3); }
-.pd-band:has(.pd-setup) + #home-more { display: none; }
-.pd-band .pd-legend span { color: #fff; font-weight: 600; }
-.pd-band .pd-legend i { box-shadow: 0 0 0 2px #fff; }
-#home-more { position: relative; margin-top: -26px; border-radius: 28px 28px 0 0; background: var(--bg); }
-#home-more .pd-sechead:first-child { padding-top: 24px; }
-.pd-card, .pd-qb { box-shadow: 0 1px 2px rgba(43, 21, 32, .05), 0 12px 26px -12px rgba(43, 21, 32, .2); }
-.pd-qb { padding: 14px 6px 12px; border-radius: 20px; background: linear-gradient(170deg, color-mix(in srgb, var(--k) 24%, var(--surface)), color-mix(in srgb, var(--k) 8%, var(--surface))); }
-.pd-qb .t { width: 50px; height: 50px; background: var(--surface) !important; box-shadow: 0 5px 10px -4px rgba(43, 21, 32, .28); }
-.pd-qb .t svg { width: 34px; height: 34px; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): the days left in large figures, the cycle as a bar for each day, four plain buttons ---------- */
+:root { --lift: none; --per: #cf2f4b; --per-soft: #fde1e3; --fert: #c9592b; --fert-soft: #fde6da; --ovu: #b8431a; --ovu-soft: #fbdccb; }
+.pd-top h1 { font: 700 26px/32px var(--ui-display); }
+.pd-top .ui-roundbtn { width: 44px; height: 44px; background: none; margin-right: -8px; }
+.pd-say { padding: 10px var(--side) 0; }
+.pd-say small { display: block; font: 500 19px/26px var(--ui-font); color: var(--ink2); }
+.pd-say strong { display: block; font: 750 58px/62px var(--ui-display); letter-spacing: -0.045em; }
+.pd-say p { margin: 4px 0 22px; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
+.pd-cy { display: flex; gap: 3px; align-items: flex-end; height: 104px; padding: 0 var(--side); touch-action: pan-y; }
+.pd-cy > span { flex: 1; min-width: 0; height: 100%; padding: 0; display: flex; align-items: flex-end; }
+.pd-cy i { width: 100%; height: var(--h); border-radius: 5px; background: var(--c); transition: background var(--t-tick) linear; }
+.pd-cy .on i { background: var(--ink); }
+.pd-cyl { display: flex; justify-content: space-between; gap: 12px; padding: 9px var(--side) 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.pd-cyl b { color: var(--ink); font-weight: 650; }
+.pd-go { width: calc(100% - 2 * var(--side)); margin: 18px var(--side) 0; min-height: 56px; }
+.pd-quick { grid-template-columns: 1fr 1fr; gap: 10px; }
+.pd-qb { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 66px; padding: 8px 14px; border-radius: 20px; background: var(--surface); font: 600 17px/22px var(--ui-font); text-align: left; }
+.pd-qb > svg { width: 25px; height: 25px; flex: none; color: var(--accent); }
+.pd-qb > span { min-width: 0; }
+.pd-qb em { display: block; padding: 0; font: 400 14px/18px var(--ui-font); color: inherit; opacity: .9; }
+.pd-qb.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.pd-qb.on > svg { color: inherit; }
+.pd-week { padding: 20px calc(var(--side) - 6px) 4px; }
+.pd-wd b { font-weight: 500; font-size: 14px; color: var(--ink2); }
+
+.pd-ic, .pd-card { box-shadow: none; }
+.pd-top h1 { position: relative; top: -4px; }
+#day h3 { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -265,15 +265,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     </header>
     <div class="ui-scroll">
       <div class="pd-in">
-        <div class="pd-band" data-top><div class="pd-top"><h1 class="ui-largetitle" data-appname>Period Tracker</h1><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div>
-        <p class="pd-date" id="today-date"></p>
-        <div class="pd-week" id="week"></div>
+        <div class="pd-band" data-top><div class="pd-top"><h1 class="ui-largetitle" id="today-date"></h1><button class="ui-roundbtn" type="button" id="open-set" aria-label="Settings"></button></div>
         <div id="hero"></div>
         <div id="legend"></div></div>
         <div id="home-more">
           <div class="pd-sechead"><h2>How are you today?</h2><span id="today-n"></span></div>
           <div class="pd-quick" id="quick"></div>
           <div class="pd-logged" id="logged"></div>
+          <div class="pd-week" id="week"></div>
           <div class="pd-cards" id="cards"></div>
           <div class="pd-sechead"><h2>Your cycle</h2><span id="cyc-day"></span></div>
           <div class="pd-card" id="cycle"></div>
@@ -658,18 +657,25 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     lut: ['Before your period', 'Some people get PMS in the two weeks before a period: bloating, sore breasts, tiredness or low mood.', 'lut', 'color-mix(in srgb,#e9a23b 16%,var(--surface))']
   };
   function chips(bits) { return bits.map(function (b) { var x = ALL[b]; return '<span class="pd-tagchip">' + x[2] + x[1] + '</span>'; }).join(''); }
-  function ringSVG() {
+  // The cycle, a bar for each day: tall on the first day of the period, low in the middle, rising again before the next.
+  var PC = { per: '#cf2f4b', fol: '#f0a8a2', /*lines>*/ovu: '#e9875f', /*<lines*/lut: '#f3c9c3' };
+  function cycBars() {
     var lp = last(); if (!lp) return '';
-    var R = marks(), t = today(), s0 = lp.s, C = Math.max(R.cyc, diff(s0, t) + 1, 21), N = Math.min(C, 60), r = 146, out = '';
-    var dot = Math.max(2.6, Math.min(5.2, 330 / N / 2.3));
-    for (var d = 0; d < N; d++) {
-      var k = add(s0, d), m = R.M[k], a = -Math.PI / 2 + d / N * 2 * Math.PI, x = (160 + r * Math.cos(a)).toFixed(1), y = (160 + r * Math.sin(a)).toFixed(1);
-      var col = m === 'per' ? '#e5446d' : m === 'pred' ? '#f3a3b8' : m === 'ovu' ? '#7c5cf0' : m === 'fert' ? '#4fc8b7' : '';
-      var fill = col ? 'fill="' + col + '"' : 'style="fill:var(--fill2)"';
-      if (k === t) out += '<circle cx="' + x + '" cy="' + y + '" r="11.5" style="fill:var(--surface)" stroke="' + (col || '#b9a9b0') + '" stroke-width="3"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="' + (col || '#b9a9b0') + '"/>';
-      else out += '<circle cx="' + x + '" cy="' + y + '" r="' + dot.toFixed(1) + '" ' + fill + (k > t ? ' opacity=".55"' : '') + '/>';
+    var R = marks(), t = today(), s0 = lp.s, day = diff(s0, t) + 1, N = Math.min(60, Math.max(R.cyc, day, 21)), len = Math.max(1, R.len), h = '';
+    for (var d = 1; d <= N; d++) {
+      var k = add(s0, d - 1), m = R.M[k], p = m === 'per' ? 'per' : phaseOf(k) || 'lut', v = p === 'per' ? 100 - d * (45 / len) : p === 'fol' ? 38 + d : p === 'lut' ? 34 + 20 * d / N : 70 - Math.abs(R.cyc - 14 - d) * 5;
+      h += '<span' + (d === day ? ' class="on"' : '') + ' style="--c:' + (PC[p] || PC.lut) + ';--h:' + Math.max(24, Math.min(100, v)).toFixed(0) + '%"><i></i></span>';
     }
-    return '<svg class="ring" viewBox="0 0 320 320" aria-hidden="true">' + out + '</svg>';
+    return '<div class="pd-cy" id="cy" role="slider" tabindex="0" aria-label="Day of your cycle" aria-valuemin="1" aria-valuemax="' + N + '">' + h + '</div><div class="pd-cyl"><span id="cy-d"></span><span id="cy-p"></span></div>';
+  }
+  function wireBars() {
+    var box = $('#cy'); if (!box) return;
+    var lp = last(), n = box.children.length, day = diff(lp.s, today()) + 1;
+    var show = function (d) { at0 = d; $$('#cy > span').forEach(function (b, i) { b.classList.toggle('on', i + 1 === d); }); var k = add(lp.s, d - 1), p = marks().M[k] === 'per' ? 'per' : phaseOf(k) || 'lut'; $('#cy-d').innerHTML = 'Day <b>' + d + '</b> of ' + n + (d === day ? ', today' : ', ' + nice(k, { day: 'numeric', month: 'short' })); $('#cy-p').textContent = PH[p][0]; box.setAttribute('aria-valuenow', d); box.setAttribute('aria-valuetext', 'Day ' + d + ', ' + PH[p][0]); }, at0 = day;
+    var at = function (e) { var r = box.getBoundingClientRect(); show(Math.max(1, Math.min(n, Math.ceil((e.clientX - r.left) / r.width * n)))); };
+    box.onpointerdown = at; box.onpointermove = function (e) { if (e.pointerType !== 'mouse' || e.buttons) at(e); };
+    box.onkeydown = function (e) { var by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (by) { e.preventDefault(); show(Math.max(1, Math.min(n, at0 + by))); } };
+    show(Math.min(n, day));
   }
   function heroHTML(st) {
     var k = 'var(--per)', small, big, p, btn, act;
@@ -681,8 +687,8 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     else if (st.kind === 'ovu') { k = 'var(--ovu)'; small = 'Ovulation'; big = 'Today'; p = 'An estimate. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
     else if (st.kind === 'fert') { k = 'var(--fert)'; small = st.toOvu > 0 ? 'Ovulation in' : 'Fertile window'; big = st.toOvu > 0 ? plural(st.toOvu, 'day') : 'Last day'; p = 'Fertile window. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
     /*<lines*/
-    else { small = 'Period in'; big = plural(st.toNext, 'day'); p = /*lines>*/S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : /*<lines*/'Cycle day ' + st.cd; btn = 'Period started'; act = 'start'; }
-    return '<div class="pd-hero" style="--k:' + k + '"><div class="glow"></div>' + ringSVG() + '<div class="pd-hcore"><small>' + small + '</small><strong>' + big + '</strong><p>' + p + '</p><button class="ui-btn" type="button" data-act="' + act + '">' + btn + '</button></div></div>';
+    else { small = 'Period in'; big = plural(st.toNext, 'day'); p = /*lines>*/S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : /*<lines*/'Around ' + nice(marks().next, { weekday: 'long', day: 'numeric', month: 'long' }); btn = 'Period started'; act = 'start'; }
+    return '<div class="pd-say"><small>' + small + '</small><strong>' + big + '</strong><p>' + p + '</p></div>' + cycBars() + '<button class="ui-btn block pd-go" type="button" data-act="' + act + '">' + btn + '</button>';
   }
   function legendHTML() {
     return '<span><i style="background:#e5446d"></i>Period</span><span><i style="background:#f3a3b8"></i>Expected</span>' /*lines>*/+ (S.set.fert ? '<span><i style="background:#4fc8b7"></i>Fertile</span><span><i style="background:#7c5cf0"></i>Ovulation</span>' : '')/*<lines*/;
@@ -728,13 +734,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     $('#home-more').hidden = false;
     var st = status();
     $('#hero').innerHTML = heroHTML(st);
-    $('#legend').innerHTML = last() ? '<div class="pd-legend">' + legendHTML() + '</div>' : '';
+    $('#legend').innerHTML = ''; wireBars();
     $$('#hero [data-act]').forEach(function (b) { b.onclick = function () { heroAct(b.getAttribute('data-act')); }; });
 
     // how are you today
     var l = logOf(t) || {};
     var Q = [['flow', 'Period', FLOW[2][2], '#e5446d', l.flow ? ALL[l.flow][1] : ''], ['sym', 'Symptoms', SYMP[0][2], '#e9733a', l.sym && l.sym.length ? l.sym.length + ' logged' : ''], ['mood', 'Mood', MOOD[0][2], '#f2b632', l.mood && l.mood.length ? ALL[l.mood[0]][1] + (l.mood.length > 1 ? ' +' + (l.mood.length - 1) : '') : ''], ['dis', 'Discharge', DIS[3][2], '#1ea995', l.dis ? ALL[l.dis][1] : '']];
-    $('#quick').innerHTML = Q.map(function (q) { return '<button class="pd-qb' + (q[4] ? ' on' : '') + '" type="button" data-q="' + q[0] + '" style="--k:' + q[3] + '"><span class="t" style="background:color-mix(in srgb,' + q[3] + ' 14%,var(--surface))">' + q[2] + '</span>' + q[1] + (q[4] ? '<em>' + esc(q[4]) + '</em>' : '') + '</button>'; }).join('');
+    var QI = { flow: '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></svg>', sym: '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg>', mood: '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM80,108a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.07,48c-10.29,17.79-27.4,28-46.93,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.07-20a8,8,0,0,1,13.86,8Z"/></svg>', dis: '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM187.83,184H68.17a72,72,0,0,1-8-16H195.87A72,72,0,0,1,187.83,184ZM200,144a70.57,70.57,0,0,1-.46,8H56.46a70.57,70.57,0,0,1-.46-8q0-4,.36-8H199.64Q200,140,200,144ZM128,26c14.16,11.1,56.86,47.74,68.84,94H59.16C71.14,73.76,113.84,37.12,128,26ZM82.81,200h90.38a71.82,71.82,0,0,1-90.38,0Z"/></svg>' }; // Phosphor, MIT
+    $('#quick').innerHTML = Q.map(function (q) { return '<button class="pd-qb' + (q[4] ? ' on' : '') + '" type="button" data-q="' + q[0] + '">' + QI[q[0]] + '<span>' + q[1] + (q[4] ? '<em>' + esc(q[4]) + '</em>' : '') + '</span></button>'; }).join('');
     $$('#quick [data-q]').forEach(function (b) { b.onclick = function () { openLog(t, b.getAttribute('data-q')); }; });
     var bits = logBits(t);
     $('#logged').innerHTML = chips(bits) + (l.temp ? '<span class="pd-tagchip" style="padding-left:11px">' + l.temp + '°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span>' : '') + (l.note ? '<span class="pd-tagchip" style="padding-left:11px">Note</span>' : '');

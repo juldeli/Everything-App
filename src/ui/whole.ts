@@ -1,5 +1,5 @@
 // A name that is never cut short (22 December 2026: "Christmas Plan…" on the bar over an app, "Skincare Rou…" on its font). The
-// letters shrink until the whole name stands on its line, down to 13 points; then it takes two lines where there is room for them; only
+// letters shrink until the whole name stands on its line, down to 13 points; then it takes two lines where there is room for them, and three at the smallest; only
 // then does it end in dots. A name that fits as it is keeps its size and its place exactly. Fitted again when its room changes or its
 // font arrives. (The library's cards have their own way: useOneLine in screens/Home.tsx.)
 import { type RefObject, useLayoutEffect, useRef } from 'react';
@@ -34,6 +34,7 @@ export function useWhole<T extends HTMLElement = HTMLSpanElement>(text: string, 
         el.style.textWrap = 'balance';
         const lines = () => el.scrollHeight / (parseFloat(getComputedStyle(el).lineHeight) || 16);
         if (down(Math.min(base, 16), () => !wide() && lines() < 2.3)) return;
+        if (!wide() && lines() < 3.3) return; // three, at the smallest: a long name beside the strip's four buttons on a small phone
         el.style.whiteSpace = el.style.textWrap = '';
       }
       el.style.fontSize = LEAST + 'px';

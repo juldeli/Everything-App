@@ -22,6 +22,7 @@ import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { STARTERS, suggest } from '../lib/suggest';
 import { firstScreen } from '../lib/first';
 import { oneFirst, useMaking } from '../lib/making';
+import { IdeaButton } from '../pieces/Idea';
 import { MakingLine } from '../pieces/Making';
 import type { Tool } from '../recipe/types';
 import { DictField, TextSheet } from '../ui/kit';
@@ -269,13 +270,16 @@ export function LibFoot({ ai }: { ai: boolean }) {
   return (
     <div className="scr-foot h-foot">
       {/* Making one by tapping (the older builder) is on the describe screen this bar opens, not a second button here. */}
-      {ai ? (
-        <MakeBar />
-      ) : (
-        <Slab tone="acc" size="lg" sound="pick" onClick={() => (shelfOn() ? go('ready') : startBuilder())}>
-          {shelfOn() ? 'Add an app' : 'Make a tool'}
-        </Slab>
-      )}
+      <div className="h-footrow">
+        {ai ? (
+          <MakeBar />
+        ) : (
+          <Slab tone="acc" size="lg" sound="pick" onClick={() => (shelfOn() ? go('ready') : startBuilder())}>
+            {shelfOn() ? 'Add an app' : 'Make a tool'}
+          </Slab>
+        )}
+        <IdeaButton className="h-idea1" />
+      </div>
     </div>
   );
 }

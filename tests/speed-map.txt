@@ -7,12 +7,12 @@
 
 # Groups. A part is named without its share or its engine: feel is feel-webkit and feel-chromium, apps every share of it.
 @kit = apps lint laws crit streaks sheet_cover health opts game play plan
-@build = ai live survive uncover askpics ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer consent sheets native shell privacy privacy2 plans2
-@buy = ai live pay plans2 freefix feelc planflow reviewer fixwalks fixwalks2 less change privacy2 sheets moves native ends
-@host = main ai live sealed escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library another planflow reviewer consent less uncover shell links plans2
+@build = ai live survive uncover askpics ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer reviewer2 consent sheets native shell privacy privacy2 plans2
+@buy = ai live pay plans2 freefix feelc planflow reviewer reviewer2 fixwalks fixwalks2 less change privacy2 sheets moves native ends
+@host = main ai live sealed escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library another planflow reviewer reviewer2 consent less uncover shell links plans2
 @home = main logs live ai library landing first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers menus privacy
-@you = main live ai consent sheets privacy privacy2 plans2 pay links native shell reviewer less fixwalks fixwalks2 moves menus testers library
-@made = change survive ai live askpics feel uncover keepy ends moves less fixwalks fixwalks2 reviewer consent planflow freefix sheets privacy privacy2 plans2 native selftest crit plan
+@you = main live ai consent sheets privacy privacy2 plans2 pay links native shell reviewer reviewer2 less fixwalks fixwalks2 moves menus testers library
+@made = change survive ai live askpics feel uncover keepy ends moves less fixwalks fixwalks2 reviewer reviewer2 consent planflow freefix sheets privacy privacy2 plans2 native selftest crit plan
 @old = main logs live ai ready native privacy shell
 
 # Nothing the app or a test of it reads.
@@ -49,11 +49,11 @@ tests/ios/**                   escape selftest quick
 tools/sim/**                   all
 tools/loops/**                 feel feelb feelc quick
 tools/critique/**              crit
-tools/impeccable/**            reviewer
+tools/impeccable/**            reviewer reviewer2
 tools/**                       quick
 scripts/kit-build.sh           all
 scripts/lint-docs.mjs          lint links quick
-scripts/hold-check.mjs         quick survive change less reviewer
+scripts/hold-check.mjs         quick survive change less reviewer reviewer2
 scripts/server-check.mjs       quick ready
 scripts/selftest-build.mjs     selftest quick
 scripts/seal-apple.mjs         quick
@@ -63,10 +63,10 @@ scripts/**                     quick
 
 # The server. The parts that run the real one against a stand-in for the AI.
 supabase/migrations/**         quick
-supabase/functions/make/**     quick survive change first health links planflow privacy2 ready reviewer sheets another uncover
-supabase/functions/_shared/**  quick survive change first health links planflow privacy2 ready reviewer sheets another uncover
+supabase/functions/make/**     quick survive change first health links planflow privacy2 ready reviewer reviewer2 sheets another uncover
+supabase/functions/_shared/**  quick survive change first health links planflow privacy2 ready reviewer reviewer2 sheets another uncover
 supabase/functions/lab/**      none
-supabase/functions/**          quick survive native reviewer privacy2 sheets testers
+supabase/functions/**          quick survive native reviewer reviewer2 privacy2 sheets testers
 
 # The iPhone's own half.
 ios/links/**                   links quick
@@ -77,17 +77,16 @@ kit/games/**                   quick game laws
 tests/games/kit-*.html           quick play
 tests/looks-kit/**               quick sheet_cover
 public/kit3d/**                 quick plan sealed
-kit/next/**                    quick plan
 kit/plan/**                    quick plan planflow
 public/designs/**              quick plan
 src/lib/{designs,designs-show}.ts  quick plan
 src/screens/Designs.tsx        quick plan
 src/designs.css                quick plan
 kit/samples/**                 quick links
-kit/builds/**                  quick askpics change feel fixwalks links reviewer sheet_cover sheets
+kit/builds/**                  quick askpics change feel fixwalks links reviewer reviewer2 sheet_cover sheets
 kit/wishes/**                  quick ready
 kit/models/*-draw.html         quick apps laws lint
-kit/models/**                  quick @kit ready tips library another plans2 change first native pay privacy2 reviewer sheets menus moves links feelb askpics testers main ai
+kit/models/**                  quick @kit ready tips library another plans2 change first native pay privacy2 reviewer reviewer2 sheets menus moves links feelb askpics testers main ai
 kit/**                         all
 
 # The screens.
@@ -101,11 +100,12 @@ src/pieces/AskPics.tsx         quick @build
 src/pieces/Travel.tsx          quick @build
 src/lib/travel-run.js          quick @build
 src/pieces/Making.tsx          quick @build testers
-src/lib/post.ts                quick sheets reviewer privacy2
+src/lib/post.ts                quick sheets reviewer reviewer2 privacy2
 src/pieces/Plane.tsx           quick sheets
 src/moments/**                 quick @host
 src/plane.css                  quick @host
 src/pieces/Moment.tsx          quick @host
+src/{pieces/Win.tsx,lib/stars.ts}  quick native
 src/making.css                 quick @build
 src/lib/ours.ts                quick askpics
 src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready
@@ -146,5 +146,5 @@ public/licences.txt            quick
 public/testers.html            quick testers
 public/{privacy,support,looks,try}.html  quick privacy2 sheets links
 public/land/**                 quick landing first
-public/gallery/**              quick @build reviewer
+public/gallery/**              quick @build reviewer reviewer2
 public/posters/**              quick @home @host @build

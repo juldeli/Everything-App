@@ -1,0 +1,1 @@
+golf-ball.webp and plate.webp: our own pictures, taken with three.js (MIT) of shapes of our own. The light is from Poly Haven, CC0. https://polyhaven.com/license

@@ -166,7 +166,7 @@ def p_wide(b):
         if len({(c[2], c[3]) for c in cards}) != 1: fault(where, f'the cards are not one size: {cards}')
         if min(c[0] for c in cards) != 20 or max(c[0] + c[2] for c in cards) != W - 20: fault(where, f'the cards do not reach from side to side: {cards}')
         side = lambda q: w.page.evaluate(BOX, q)
-        bar = side('.h-lib2 .h-barbtn')
+        bar = side('.h-lib2 .h-footrow')  # the bar and the suggestion button beside it, as one
         if bar[2] > 640 or abs(bar[0] * 2 + bar[2] - W) > 2: fault(where, f'"Make me a..." is at {bar}')
         for hash, q in (('start', '.h-start .h-ask'), ('ready', '.rd-find'), ('ready', '.rd-row'), ('you', '.y2 .y2-group')):
             w.go(hash)

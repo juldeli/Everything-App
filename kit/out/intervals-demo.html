@@ -2,13 +2,14 @@
 <!-- NAME: Intervals
 IDEA: A timer for anything done in steps: a quick work and rest timer, HIIT, Tabata, boxing rounds, circuits, AMRAP, EMOM, For time or a morning routine. Name each step, give it any length, then follow the big countdown, colours, sounds and voice.
 SHORT: Any routine, step by step
-PALETTE: #f4f4f6, #ff5a36, #ffffff, #16171d, #20c997
+PALETTE: #fdf3f1, #c9251a, #ffffff, #2b0f0b, #20c997
 MODEL: Interval Timer, Timer Plus, Seconds Pro, SmartWOD, Tabata Timer -->
-<html lang="en" data-seed="#ff5a36" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1" data-demo="1">
+<html lang="en" data-seed="#c9251a" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#fdf3f1;surface:#ffffff;surface2:#ffffff;ink:#2b0f0b;ink2:#785650;ink3:#9d827d;line:#e2d5d3;fill:#eee3e1;fill2:#e4d8d5;accent:#c9251a;accent-soft:#f8e3e1;accent-ink:#ffffff" data-demo="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f4f6">
+<meta name="theme-color" content="#fdf3f1">
 <title>Intervals</title>
 <script type="application/json" id="ui-features">
 [
@@ -60,9 +61,10 @@ MODEL: Interval Timer, Timer Plus, Seconds Pro, SmartWOD, Tabata Timer -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -71,7 +73,7 @@ MODEL: Interval Timer, Timer Plus, Seconds Pro, SmartWOD, Tabata Timer -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -185,7 +187,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -223,7 +225,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -246,16 +248,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -269,7 +271,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -313,7 +315,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -340,7 +342,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -356,7 +358,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -582,7 +585,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -606,13 +608,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -620,7 +620,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -639,7 +638,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -765,6 +764,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1273,7 +1274,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1834,6 +1835,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2354,7 +2361,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2705,6 +2714,19 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 @keyframes iv-fall { 0% { transform: translate3d(0, -20px, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx, 0), 105vh, 0) rotate(var(--rot, 540deg)); opacity: .9; } }
 html.ui-still .iv-conf { display: none; }
 @media (prefers-reduced-motion: reduce) { .iv-big.pop, .iv-count.bump { animation: none; } .iv-run { transition: none; } .iv-conf { display: none; } }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): one colour from edge to edge, one enormous number, three rows under it ---------- */
+:root { --hot: color-mix(in srgb, var(--accent) 96%, #ff2a1a); } #home > .ui-scroll { background: linear-gradient(var(--hot) 0 50%, var(--bg) 50%); } #home .iv-sec, #home .iv-end { position: relative; background: var(--bg); margin: 0; padding-top: 26px; }
+#home .iv-hero { position: relative; background: var(--hot); color: #fff; padding-bottom: 24px; } #home .iv-top { align-items: center; padding-right: 8px; } html[data-kit] #home .iv-top h1.ui-largetitle { font: 600 22px/28px var(--ui-display); letter-spacing: -.01em; color: #fff; } #home .iv-top p { font: 400 16px/21px var(--ui-font); color: #ffd9d3; margin: 0; } .iv-acts { gap: 0; margin: 0; } html[data-kit] #home .iv-acts .ui-roundbtn { width: 44px; height: 44px; background: none; box-shadow: none; color: #fff; }
+.iv-qt { margin: 0; padding: 0 var(--side); border-radius: 0; background: none; box-shadow: none; overflow: visible; } .iv-qband { padding: 10px 0 0; background: none; color: #fff; text-align: center; overflow: visible; } .iv-qlab { display: block; font: 600 27px/34px var(--ui-display); } .iv-qtot { margin: 0; font: 600 min(148px, 37vw)/1.02 var(--ui-display); letter-spacing: -.07em; } .iv-qtot.long { font-size: min(116px, 28vw); } .iv-qdesc { margin: 0; font: 400 18px/24px var(--ui-font); color: #ffd9d3; opacity: 1; text-wrap: balance; }
+.iv-qseg { display: flex; gap: 5px; margin: 20px 0; } .iv-qseg i { flex: 1; min-width: 2px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .3); } .iv-qbody { padding: 0; } .iv-qgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.iv-qtile, .iv-qtile:active { display: grid; grid-template-columns: minmax(0, 1fr) 44px 66px 44px; align-items: center; gap: 0; min-height: 64px; padding: 0 10px 0 0; border-radius: 20px; background: rgba(0, 0, 0, .14); color: #fff; transform: none; } .iv-qtile button { height: 64px; color: #fff; display: grid; place-items: center; } .iv-qtile .lb { justify-content: start; padding-left: 20px; font: 500 19px/25px var(--ui-font); color: #fff; } .iv-qtile .vl { font: 600 21px/27px var(--ui-font); font-variant-numeric: tabular-nums; } .iv-qtile button svg { width: 22px; height: 22px; } .iv-qtile button:active { opacity: .6; } .iv-qtile button:disabled { opacity: .35; }
+.iv-qmore { justify-content: center; margin: 10px 0 0; } .iv-pill, .iv-qsave { height: 44px; padding: 0 16px; border-radius: 22px; background: none; color: #fff; font: 500 16px/21px var(--ui-font); } .iv-pill i { display: none; } .iv-qsave svg { width: 20px; height: 20px; }
+.iv-qplay, .iv-qplay:active { display: flex; align-items: center; justify-content: center; width: 100%; height: 64px; margin: 12px 0 0; border-radius: 32px; background: #fff; color: #a81a10; font: 600 22px/28px var(--ui-font); box-shadow: none; } .iv-qplay:active { transform: scale(.98); }
+#home .iv-sh h2 { font: 650 20px/26px var(--ui-display); } #home .iv-sh span { font: 400 16px/21px var(--ui-font); } .iv-wods { grid-template-columns: minmax(0, 1fr); gap: 0; } .iv-wod { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; padding: 10px 0; border-radius: 0; background: none; color: var(--ink); overflow: visible; column-gap: 12px; row-gap: 0; align-content: center; } .iv-wod + .iv-wod { border-top: .5px solid var(--line); } .iv-wod b { font: 600 18px/23px var(--ui-font); } .iv-wod small { grid-column: 1; font: 400 16px/21px var(--ui-font); color: var(--ink2); opacity: 1; } .iv-wod em { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; padding: 0; background: none; font: 600 17px/22px var(--ui-font); color: var(--accent); } .iv-wod svg.deco { display: none; }
+
+:root[data-dark] { --hot: color-mix(in srgb, var(--accent) 52%, #1a0d0b); }
+.iv-qdesc { font-size: 17px; } .iv-pill, .iv-more { font-size: 15px; } .iv-card .ds b { font-size: 15px; } #y-ring small, .iv-lap small { font-weight: 500; } .iv-qtile .vl { font-size: 22px; } #y-figs b, #y-ring b { font-size: 22px; }
 </style>
 </head>
 <body>
@@ -2712,26 +2734,24 @@ html.ui-still .iv-conf { display: none; }
   <!-- the timer: a quick timer, workout clocks, your own timers and ready-made ones -->
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="iv-in">
-      <div class="iv-top"><div><h1 class="ui-largetitle">Timer</h1><p id="h-sub"></p></div><div class="iv-acts"><button class="ui-roundbtn" type="button" id="h-new" aria-label="Make a timer"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
+      <div class="iv-hero">
+      <div class="iv-top"><div><h1 class="ui-largetitle">Quick timer</h1><p id="h-sub"></p></div><div class="iv-acts"><button class="ui-roundbtn" type="button" id="h-new" aria-label="Make a timer"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div class="iv-qt" id="q">
-        <div class="iv-qband">
-          <svg class="iv-qart" viewBox="0 0 160 160" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><rect x="68" y="4" width="24" height="12" rx="4" stroke-width="6"/><path d="M80 16v12M124 40l8-8" stroke-width="6"/><circle cx="80" cy="92" r="60" stroke-width="7"/><g id="q-ticks" stroke-width="5"></g><path d="M80 92V50" stroke-width="8"/><path d="M80 32a60 60 0 0 1 52 30" stroke-width="16"/></g><circle cx="80" cy="92" r="8" fill="currentColor"/></svg>
-          <div class="iv-qhead"><span>Quick timer</span><button type="button" class="iv-qsave" id="q-save" aria-label="Save the quick timer as one of your timers"></button></div>
-          <b class="iv-qtot" id="q-tot"></b>
-          <span class="iv-qdesc" id="q-desc"></span>
-        </div>
+        <div class="iv-qband"><span class="iv-qlab">Total</span><b class="iv-qtot" id="q-tot"></b><span class="iv-qdesc" id="q-desc"></span></div>
         <div class="iv-qbody">
-          <button class="iv-qplay" type="button" id="q-play" aria-label="Start the quick timer"></button>
+          <div class="iv-qseg" id="q-seg" aria-hidden="true"></div>
           <div class="iv-qgrid" id="q-rows"></div>
-          <div class="iv-qmore" id="q-more"></div>
+          <button class="iv-qplay" type="button" id="q-play">Start</button>
+          <div class="iv-qmore"><span id="q-more" style="display:contents"></span><button type="button" class="iv-qsave" id="q-save" aria-label="Save the quick timer as one of your timers"></button></div>
         </div>
+      </div>
       </div>
       <div class="iv-sec" id="h-wodw" data-f="wod"><div class="iv-sh"><h2>Workout clocks</h2></div><div class="iv-wods" id="h-wods"></div></div>
       <div class="iv-sec"><div class="iv-sh"><h2>Your timers</h2><span id="h-mine-n"></span></div><div id="h-mine"></div></div>
       <div class="iv-sec"><div class="iv-sh"><h2>Ready-made</h2><button class="iv-more" type="button" id="h-all">See all</button></div><div class="iv-quick" id="h-quick"></div></div>
-      <div style="height:20px"></div>
+      <div class="iv-end" style="height:20px"></div>
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="timer"></span>Timer</button>
       <button class="ui-tab" type="button" data-tab="clock"><span data-ti="clock"></span>Clock</button>
       <button class="ui-tab" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
@@ -2773,7 +2793,7 @@ html.ui-still .iv-conf { display: none; }
       </div>
       <div style="height:20px"></div>
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="timer"></span>Timer</button>
       <button class="ui-tab on" type="button" data-tab="clock"><span data-ti="clock"></span>Clock</button>
       <button class="ui-tab" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
@@ -2795,7 +2815,7 @@ html.ui-still .iv-conf { display: none; }
       </div>
       <div style="height:20px"></div>
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="timer"></span>Timer</button>
       <button class="ui-tab" type="button" data-tab="clock"><span data-ti="clock"></span>Clock</button>
       <button class="ui-tab on" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
@@ -3153,7 +3173,6 @@ html.ui-still .iv-conf { display: none; }
 
   /* ---------- the first screen ---------- */
   // the drawing behind the quick timer: a stopwatch's ticks
-  (function () { var g = '', i; for (i = 0; i < 12; i++) { var a = i * Math.PI / 6, r1 = i % 3 ? 50 : 44, x1 = 80 + Math.sin(a) * r1, y1 = 92 - Math.cos(a) * r1, x2 = 80 + Math.sin(a) * 54, y2 = 92 - Math.cos(a) * 54; g += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '"/>'; } $('#q-ticks').innerHTML = g; })();
   var QK = [
     { k: 'work', label: 'Work', c: '#ff5a36', ic: 'play', time: true, chips: [10, 20, 30, 40, 45, 60, 90, 120] },
     { k: 'rest', label: 'Rest', c: '#1fa67a', ic: 'pause', time: true, off: true, chips: [5, 10, 15, 20, 30, 45, 60, 90] },
@@ -3168,9 +3187,11 @@ html.ui-still .iv-conf { display: none; }
   }
   function renderQuick() {
     var q = S.quick, t = quickT();
-    $('#q-tot').textContent = mmss(total(t));
+    $('#q-tot').textContent = mmss(total(t)); $('#q-tot').classList.toggle('long', mmss(total(t)).length > 4);
+    $('#q-seg').innerHTML = new Array(Math.min(24, q.rounds) + 1).join('<i></i>');
     $('#q-desc').textContent = quickDesc();
-    $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v; return '<button class="iv-qtile" type="button" data-qk="' + x.k + '" style="--rc:' + x.c + '"><span class="lb">' + x.label + '</span><b' + (off ? ' class="off"' : '') + '>' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</b><span class="ic">' + icon(x.ic) + '</span></button>'; }).join('');
+    $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v, lo = x.off ? 0 : x.time ? 5 : 1; return '<div class="iv-qtile"><button class="lb" type="button" data-qk="' + x.k + '">' + x.label + '</button><button type="button" data-qd="-1" data-qn="' + x.k + '" aria-label="Less, ' + x.label + '"' + (v <= lo ? ' disabled' : '') + '>' + icon('minus') + '</button><button class="vl" type="button" data-qk="' + x.k + '">' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</button><button type="button" data-qd="1" data-qn="' + x.k + '" aria-label="More, ' + x.label + '">' + icon('add') + '</button></div>'; }).join('');
+    $$('#q-rows [data-qd]').forEach(function (b) { b.onclick = function () { var x = QK.filter(function (y) { return y.k === b.getAttribute('data-qn'); })[0], by = x.time ? 5 : 1, v = (q[x.k] || 0) + by * b.getAttribute('data-qd'); q[x.k] = Math.max(x.off ? 0 : by, Math.min(x.time ? 3600 : x.k === 'ex' ? 30 : 99, x.time ? Math.round(v / 5) * 5 : v)); save(); renderQuick(); }; });
     var more = '<button class="iv-pill" type="button" data-qk="prep"><i style="background:' + COL.prep + '"></i>Get ready <b>' + (q.prep ? mmss(q.prep) : 'Off') + '</b></button>';
     if (q.ex > 1) more += '<button class="iv-pill" type="button" data-qk="reset"><i style="background:' + COL.setrest + '"></i>Between rounds <b>' + (q.reset ? mmss(q.reset) : 'Off') + '</b></button>';
     $('#q-more').innerHTML = more;
@@ -3183,7 +3204,6 @@ html.ui-still .iv-conf { display: none; }
     pick({ title: x.label, color: x.c, time: !!x.time, v: q[k] || (x.time ? 30 : 1), canOff: !!x.off, chips: x.chips, max: x.time ? 3600 : (k === 'ex' ? 30 : 99), done: function (v) { q[k] = x.time ? v : Math.max(1, v); save(); renderQuick(); bump('#q-tot'); } });
   }
   function bump(sel) { var el = $(sel); if (!el || still() || !el.animate) return; el.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
-  $('#q-play').innerHTML = icon('play');
   $('#q-play').onclick = function () { start(quickT(), { kind: 'quick', c: TCOL[0] }); };
   $('#q-save').innerHTML = icon('add') + 'Save';
   $('#q-save').onclick = function () { var t = quickT(); t = copyT(t); t.id = null; t.kind = ''; t.name = ''; openEdit(t, false, false, 'Save the quick timer'); };

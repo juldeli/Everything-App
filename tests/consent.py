@@ -30,11 +30,11 @@ flat = lambda t: re.sub(r'\s+', ' ', t).replace('\u2019', "'").strip()
 
 HEADING = 'Can we send this to Claude?'
 QUESTION = [
-    'To make your app we send what you type, and the answers you tap, to Claude. Claude is an AI made by Anthropic, a company in the United States. If you ask for a change, the app is sent too, but not what you saved in it.',
-    'Some apps ask Claude for help, like reading a photo of your meal or answering your question. Then that photo or question is sent too. Apps can also look things up, like the weather or a food. Then only what you search for is sent.',
-    'What goes to Claude goes through our own server. We add nothing that says who you are. What you save in your apps stays on this phone, unless you ask Claude about it.',
-    "Anthropic deletes what we send within 30 days, unless it is flagged for breaking Anthropic's rules or the law needs it kept longer. It is not used to train Claude.",
-    "Claude is an AI, not a person. It can get things wrong. Please leave out passwords and other people's private details.",
+    'What you type and tap goes to Claude, an AI made by Anthropic, a company in the United States. A change sends the app too, but not what you saved in it.',
+    'If an app reads a photo or answers a question, that is sent too. A look-up sends only what you search for.',
+    'It goes through our own server. We add nothing that says who you are. What you save stays on this phone, unless you ask Claude about it.',
+    "Anthropic deletes it within 30 days, unless it is flagged for breaking Anthropic's rules or the law needs it kept longer. It is not used to train Claude.",
+    "Claude can get things wrong. Leave out passwords and other people's private details.",
 ]
 UNDER = [
     'Do you agree to Everything sending this to Anthropic?',

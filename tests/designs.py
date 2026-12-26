@@ -125,47 +125,6 @@ def main():
             pg.locator('.ds-card').first.wait_for(timeout=10000)
             if pg.locator('.ds-card[aria-checked="true"]').get_attribute('aria-label') != say:
                 bad('link', f'back from {say}, another is marked')
-        # Our own apps with a new first screen (kit/next): four, each opens with its pictures, follows the laws at both sizes, and one thing works by hand.
-        for w, h in ((390, 844), (375, 667)):
-            pg.set_viewport_size({'width': w, 'height': h})
-            pg.goto(f'http://127.0.0.1:{PORT}/index.html?designs=3&w={w}')
-            pg.locator('.ds-card').first.wait_for(timeout=20000)
-            for say, first, tap, then in [
-                ('Countdown', '.nx-row', '.nx-row', '#one:not([hidden])'),
-                ('Shopping', '.nx-r', '[data-buy]', '.nx-r.x'),
-                ('Savings', '.nx-c', '#nx-other', '.nx-c .sv-week'),
-                ('Focus', '.nx-pl svg', '#go', '#pz:not([hidden])'),
-            ]:
-                pg.locator(f'.ds-card[aria-label="{say}"]').click()
-                pg.locator('.ds-go').click()
-                pg.locator('.ds').wait_for(state='detached', timeout=10000)
-                fr = None
-                for _ in range(60):
-                    fr = next((f for f in pg.frames[1:] if seen(f, first)), None)
-                    if fr:
-                        break
-                    pg.wait_for_timeout(200)  # timing: the app starts in its own frame, looked at five times a second
-                if not fr:
-                    bad(say, f'it did not open at {w}')
-                else:
-                    pg.wait_for_timeout(900)  # timing: the way in ends and the pictures come
-                    lost = fr.evaluate("()=>[...document.images].filter(i=>i.offsetWidth&&i.getBoundingClientRect().top<innerHeight&&!i.naturalWidth).length")
-                    if lost:
-                        bad(say, f'{lost} pictures did not come at {w}')
-                    fr.evaluate(LAWS)
-                    for x in fr.evaluate('()=>{const o=[];lawsCheck(null).forEach(f=>o.push(f.law+": "+f.say));return o}'):
-                        bad(say, f'{w}: {x}')
-                    fr.locator(tap).first.click()
-                    try:
-                        fr.locator(then).first.wait_for(timeout=4000)
-                    except Exception:
-                        bad(say, f'a tap on {tap} did nothing at {w}')
-                pg.go_back()
-                if not pg.locator('.ds-card').count():
-                    pg.wait_for_timeout(500)  # timing: one step back may only close what the tap opened
-                    if not pg.locator('.ds-card').count():
-                        pg.goto(f'http://127.0.0.1:{PORT}/index.html?designs=3&w={w}b{say}')
-                pg.locator('.ds-card').first.wait_for(timeout=10000)
         # Nothing of it stays: the ordinary link opens as it would on a new phone.
         pg.goto(f'http://127.0.0.1:{PORT}/index.html')
         pg.wait_for_timeout(1500)  # timing: the first screen of a new phone, and nothing on it to wait for by name

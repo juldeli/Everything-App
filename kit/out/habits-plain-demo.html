@@ -2,13 +2,15 @@
 <!-- NAME: Habits
 IDEA: Tick off today's habits in one tap, count glasses, pages or minutes, and watch every day add up.
 SHORT: Tick off your habits each day
-PALETTE: #f0f8f4, #1e7a5a, #ffffff, #111815, #f27a2b
+PALETTE: #0f1012, #1b1d21, #1b1d21, #f5f6f7, #2fbf71
 MODEL: Habit Tracker, HabitKit, Streaks, Habitify -->
-<html lang="en" data-seed="#1e7a5a" data-mood="light" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1" data-demo="1" data-off="week sum parts notes quit stats">
+<html lang="en" data-seed="#1b1d21" data-mood="dark" data-corners="round" data-density="airy" data-setlook="cards" data-kit="1"
+  data-pin="bg:#f4f4f5;surface:#ffffff;surface2:#ffffff;ink:#0f1012;ink2:#62666f;ink3:#8b8e95;line:#d6d6d7;fill:#e4e4e5;fill2:#d9d9da;accent:#1b1d21;accent-soft:#e1e2e2;accent-ink:#ffffff"
+  data-pin-dark="bg:#0f1012;surface:#1b1d21;surface2:#24272c;ink:#f5f6f7;ink2:#9a9fa8;ink3:#7d828c;line:#2b2e34;fill:#25282e;fill2:#30343b;accent:#f5f6f7;accent-soft:#2a2d33;accent-ink:#0f1012" data-level="1" data-demo="1" data-off="week sum parts notes quit stats">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f0f8f4">
+<meta name="theme-color" content="#0f1012">
 <title>Habits</title>
 <script type="application/json" id="ui-features">
 [
@@ -74,9 +76,10 @@ MODEL: Habit Tracker, HabitKit, Streaks, Habitify -->
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -85,7 +88,7 @@ MODEL: Habit Tracker, HabitKit, Streaks, Habitify -->
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
@@ -199,7 +202,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -237,7 +240,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -260,16 +263,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -283,7 +286,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -327,7 +330,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -354,7 +357,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -370,7 +373,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -596,7 +600,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -620,13 +623,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -634,7 +635,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -653,7 +653,7 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
@@ -779,6 +779,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 </style>
 <script data-kit>
@@ -1287,7 +1289,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     setTimeout(function () {
       el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
       var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
-      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim() });
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
     }, 750);
   }
 
@@ -1848,6 +1850,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -2368,7 +2376,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
   }
 
-  window.UI = { obj3: obj3, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2704,6 +2714,27 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-unit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 12px var(--side) 0; }
 .hb-unit label span { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 0 0 6px 4px; }
 .hb-unit .ui-input { width: 100%; }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): dark, a card for each habit with its last seven days, one big square to tick ---------- */
+:root[data-dark] [style*="--hb:"] { --hc: var(--hb) !important; --hd: var(--hb) !important; --hk: #0f1012 !important; --hc-soft: color-mix(in srgb, var(--hb) 18%, var(--surface)) !important; --hc-faint: color-mix(in srgb, var(--hb) 13%, var(--surface)) !important; }
+.hb-top .ui-largetitle { font: 750 34px/40px var(--ui-display); letter-spacing: -.026em; }
+.hb-top p { font: 400 17px/22px var(--ui-font); }
+.hb-gear { background: none; box-shadow: none; margin-right: -6px; } .hb-topacts { gap: 2px; }
+.hb-rbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.hb-day.sel > b { color: var(--ink); }
+#sum { display: none; } #sum.rest { display: block; margin: 14px var(--side) 0; padding: 0; background: none; color: var(--ink2); } #sum.rest p { margin: 0; color: var(--ink2); font: 400 17px/22px var(--ui-font); }
+#home .hb-group { margin-top: 16px; } #home .hb-gh { margin-bottom: 8px; } #home .hb-gh h2 { font: 600 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); } #home .hb-gh h2 svg.ui-i { display: none; } #home .hb-gh span { font-size: 15px; }
+.hb-tr { min-height: 58px; padding: 14px 88px 14px 18px; border-radius: 22px; box-shadow: none; } .hb-tr .fill { display: none; }
+.hb-tr .nm { font: 650 18px/24px var(--ui-font); } .hb-tr small { margin-top: 0; font: 400 15px/20px var(--ui-font); }
+.hb-w { display: flex; gap: min(6px, 1.4vw); margin-top: 11px; } .hb-w i { flex: 0 1 26px; aspect-ratio: 1; border-radius: 8px; background: var(--hc-soft); } .hb-w .y { background: var(--hc); } .hb-w .p { background: linear-gradient(0deg, var(--hc) var(--f), var(--hc-soft) var(--f)); } .hb-w .o { background: none; box-shadow: inset 0 0 0 1.5px var(--fill2); }
+.hb-act { right: 14px; top: 50%; margin-top: -29px; width: 58px; height: 58px; border-radius: 20px; background: none; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--hc) 60%, var(--surface)); color: var(--hc); font-size: 16px; } .hb-act svg.ui-i { width: 28px; height: 28px; }
+.hb-it.done .hb-tr { background: var(--surface); color: var(--ink); } .hb-it.done .hb-tr small, .hb-it.done .hb-tr small b, .hb-it.done .hb-tr small svg.ui-i { color: var(--ink2); }
+.hb-it.done .hb-act { background: var(--hd, var(--hc)); color: var(--hk, #fff); box-shadow: none; }
+.hb-it.skip .hb-act { background: var(--fill); box-shadow: none; }
+.hb-it.pop .hb-w i:last-child { animation: hb-pop var(--m-bouncy); }
+.hb-none .o3, .hb-first .o3 { display: block; margin: 0 auto 8px; }
+.hb-card, .hb-quit, .hb-popr, .hb-wk, .hb-none, .hb-score { box-shadow: none; }
+.hb-score .rg b { font-size: 22px; } .hb-it .hb-act { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -2728,7 +2759,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         </div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="done"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="over"><span data-ti="calendar"></span>Habits</button>
       <button class="ui-tab" type="button" data-tab="stats"><span data-ti="chart"></span>Progress</button>
@@ -2748,7 +2779,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         <div class="hb-sec" id="o-arch-sec" hidden><div class="hb-sechead"><h2>Archived</h2><span id="o-arch-n"></span></div><div class="ui-list" id="o-arch" style="margin:0 var(--side);border-radius:22px;box-shadow:var(--lift);overflow:hidden"></div></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="done"></span>Today</button>
       <button class="ui-tab on" type="button" data-tab="over"><span data-ti="calendar"></span>Habits</button>
       <button class="ui-tab" type="button" data-tab="stats"><span data-ti="chart"></span>Progress</button>
@@ -2764,7 +2795,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         <div id="p-body"></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="done"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="over"><span data-ti="calendar"></span>Habits</button>
       <button class="ui-tab on" type="button" data-tab="stats"><span data-ti="chart"></span>Progress</button>
@@ -2944,7 +2975,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var DEEP = {};
   function deep(h) { if (!/^#[0-9a-f]{6}$/i.test(h || '')) return h; if (DEEP[h]) return DEEP[h]; var k = 0, c = h; while (onWhite(c) < 4.6 && k < 0.4) { k += 0.03; c = darker(h, k); } return (DEEP[h] = onWhite(c) >= 4.5 ? c : h); }
   function inkOn(h) { return /^#[0-9a-f]{6}$/i.test(h || '') && onWhite(deep(h)) < 4.5 ? '#1d1d1f' : '#fff'; }
-  var tone = function (h) { var c = h.color || COLORS[0]; return '--hc:' + c + ';--hc-soft:' + hexA(c, .14) + ';--hc-faint:' + hexA(c, .09) + ';--hd:' + deep(c) + ';--hk:' + inkOn(c); };
+  var LIT = { '#1f9d6b': '#5fd0a8', '#3b7bf0': '#7fb2ff', '#8a63f2': '#c79bff', '#e5508a': '#ff8fb8', '#f27a2b': '#ffa36b', '#d99a00': '#f6c453', '#0fa3b5': '#5fd3e0', '#e5484d': '#ff8f7a' };   // the same colours for a dark page
+  var tone = function (h) { var c = h.color || COLORS[0]; return '--hb:' + (LIT[c] || 'color-mix(in oklab, ' + c + ' 68%, #fff)') + ';--hc:' + c + ';--hc-soft:' + hexA(c, .14) + ';--hc-faint:' + hexA(c, .09) + ';--hd:' + deep(c) + ';--hk:' + inkOn(c); };
   var paint = function (el, h) { var c = h.color || COLORS[0]; el.style.setProperty('--hc', c); el.style.setProperty('--hc-soft', hexA(c, .14)); el.style.setProperty('--hc-faint', hexA(c, .09)); el.style.setProperty('--hd', deep(c)); el.style.setProperty('--hk', inkOn(c)); };
   var guess = function (n) { n = String(n || '').toLowerCase(); return /water|drink|hydrat/.test(n) ? 'drop' : /read|book/.test(n) ? 'book' : /walk|step|run|jog/.test(n) ? 'walk' : /gym|lift|workout|train|exercise|push|press/.test(n) ? 'dumbbell' : /sleep|bed/.test(n) ? 'bed' : /meditat|breath|calm|yoga|stretch/.test(n) ? 'leaf' : /journal|write|diary/.test(n) ? 'pen' : /pill|vitamin|medic|tablet/.test(n) ? 'pill' : /phone|screen|social/.test(n) ? 'phone' : /sun|outside|morning/.test(n) ? 'sun' : /guitar|piano|music|sing/.test(n) ? 'music' : /cook|eat|meal|veg|fruit/.test(n) ? 'fork' : /save|money|spend/.test(n) ? 'wallet' : 'target'; };
 
@@ -3067,11 +3099,6 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   /* ---------- drawings, all our own ---------- */
   var ring = function (cls, size, w, f) { var r = (size - w) / 2, c = 2 * Math.PI * r; return '<svg class="hb-r ' + cls + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="t" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '"/><circle class="b" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + w + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2) + '"/></svg>'; };
   var setRing = function (svg, f) { var b = svg && svg.querySelector('.b'); if (!b) return; var c = parseFloat(b.getAttribute('stroke-dasharray')); b.setAttribute('stroke-dashoffset', (c * (1 - Math.max(0, Math.min(1, f)))).toFixed(2)); };
-  // a sprout that has more leaves the more of today is done
-  var sprout = function (f) {
-    var stage = f >= 1 ? ['sunflower', .95] : f >= .66 ? ['potted-plant', .9] : f >= .33 ? ['herb', .75] : ['seedling', .7];
-    return '<svg class="art" viewBox="0 0 132 112" aria-hidden="true"><g class="ui-sway">' + UI.obj3(stage[0], 132, 112, stage[1]) + '</g></svg>';
-  };
   var potArt = function () {
     return '<svg class="art" viewBox="0 0 220 170" aria-hidden="true">' + UI.obj3('potted-plant', 220, 170, .75) + '</svg>';
   };
@@ -3124,18 +3151,18 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     if (dn) return icon('done');
     if (h.type === 'count') { var s = stepOf(h); return '+' + (s >= 1000 ? num(s / 1000) + 'k' : num(s)); }
     if (h.type === 'time') return icon('play');
-    return '<span style="width:20px;height:20px;border-radius:7px;box-shadow:inset 0 0 0 2.4px currentColor;display:block"></span>';
+    return '';
   }
   function rowHTML(h, k) {
-    var a = amt(h, k), g = goalOf(h), dn = isDoneOn(h, k), sk = skipped(h, k), st = streak(h), f = h.type === 'check' ? (done(h, k) ? 1 : 0) : frac(h, k), sub;
+    var a = amt(h, k), g = goalOf(h), dn = isDoneOn(h, k), sk = skipped(h, k), st = streak(h), sub;
     if (sk) sub = 'Skipped, your run is safe';
     else if (h.type === 'count') sub = num(a) + ' of ' + num(g) + ' ' + esc(unitOf(h));
     else if (h.type === 'time') sub = num(a) + ' of ' + num(g) + ' min';
     else if (h.freq === 'weekly') sub = weekCount(h, wkStart(k)) + ' of ' + h.n + ' this week';
     else sub = freqText(h);
-    var fl = st ? '<span style="display:inline-flex;align-items:center;gap:3px;flex:none">' + icon('flame') + '<b>' + st + '</b></span><span>&nbsp;·&nbsp;</span>' : '';
+    var wk = ''; for (var d = 6; d >= 0; d--) { var q = add(k, -d), y = h.freq === 'weekly' ? done(h, q) : isDoneOn(h, q), pr = !y && h.type !== 'check' ? frac(h, q) : 0; wk += '<i class="' + (q < h.start && !y ? 'o' : skipped(h, q) ? 'o' : y ? 'y' : pr > 0 ? 'p' : '') + '"' + (pr > 0 ? ' style="--f:' + Math.round(pr * 100) + '%"' : '') + '></i>'; }
     var lab = sk ? 'Unskip ' + h.name : dn && done(h, k) ? (h.type === 'check' ? 'Untick ' + h.name : 'Change ' + h.name) : h.type === 'count' ? 'Add ' + num(stepOf(h)) + ' ' + (stepOf(h) === 1 ? unitOf(h).replace(/(ch|sh|x|ss)es$/, '$1').replace(/([^aeiou])ies$/, '$1y').replace(/([^s])s$/, '$1') : unitOf(h)) : h.type === 'time' ? 'Start the timer for ' + h.name : 'Tick off ' + h.name;
-    return '<div class="hb-it' + (dn ? ' done' : '') + (sk ? ' skip' : '') + '" data-h="' + h.id + '" style="' + tone(h) + '"><button class="hb-tr" type="button" data-log="' + h.id + '"><span class="fill" style="width:' + (dn ? 100 : f * 100).toFixed(1) + '%"></span>' + hbIc(h) + '<span class="tx"><span class="nm">' + esc(h.name) + '</span><small>' + fl + '<span>' + sub + '</span></small></span></button><button class="hb-act" type="button" data-act="' + h.id + '" aria-label="' + esc(lab) + '">' + actHTML(h, k) + '</button></div>';
+    return '<div class="hb-it' + (dn ? ' done' : '') + (sk ? ' skip' : '') + '" data-h="' + h.id + '" style="' + tone(h) + '"><button class="hb-tr" type="button" data-log="' + h.id + '"><span class="tx"><span class="nm">' + esc(h.name) + '</span><small><span>' + sub + (st > 1 && !sk ? ', ' + st + (h.freq === 'weekly' ? ' weeks' : ' days') + ' in a row' : '') + '</span></small><span class="hb-w" aria-hidden="true">' + wk + '</span></span></button><button class="hb-act" type="button" data-act="' + h.id + '" aria-label="' + esc(lab) + '">' + actHTML(h, k) + '</button></div>';
   }
   function renderHome() {
     checkAwards();
@@ -3151,13 +3178,9 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   }
   function renderSum() {
     var hs = shownOn(sel).filter(function (h) { return !skipped(h, sel); }), n = hs.length, d = hs.filter(function (h) { return isDoneOn(h, sel); }).length, f = n ? d / n : 0;
-    var lead = builds().map(function (h) { return [h, streak(h)]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
-    var el = $('#sum');
-    if (!n) { el.innerHTML = '<div class="txt" style="padding-right:0"><h2>Nothing due ' + (sel === today() ? 'today' : 'this day') + '</h2><p>A day off. Your runs are safe.</p></div>' + restArt(); return; }
-    // until something is logged today it shows the day's target, never 0 of 6 (pick A, 21 December 2026)
-    var start = sel === today() && hs.every(function (h) { return !amt(h, sel); });
-    el.innerHTML = '<div class="rg">' + ring('', 78, 8, f) + '<b>' + (start ? n : d + '<small>/' + n + '</small>') + '</b></div><div class="txt"><h2>' + (d === n ? 'All done' + (sel === today() ? ' for today' : '') : start ? n + ' to do' : d + ' of ' + n + ' done') + '</h2><p>' + (d === n ? 'Every habit ticked off. Well done.' : start ? 'Tick one off to start.' : plural(n - d, 'habit') + ' to go' + (sel === today() ? ' today.' : '.')) + '</p>' +
-      (lead && lead[1] ? '<p class="run">' + icon('flame') + '<span><i>' + esc(lead[0].name) + '</i>' + plural(lead[1], lead[0].freq === 'weekly' ? 'week' : 'day') + ' in a row</span></p>' : '') + '</div>' + sprout(f);
+    var el = $('#sum'), all = n && d === n; el.className = 'hb-sum' + (n ? '' : ' rest');
+    el.innerHTML = n ? '' : '<p>Nothing due ' + (sel === today() ? 'today' : 'this day') + '. Your runs are safe.</p>';
+    $('#day-t').textContent = !n ? (sel === today() ? 'Today' : $('#day-t').textContent) : all ? 'All done' + (sel === today() ? ' today' : '') : sel === today() ? n - d + ' to go today' : d + ' of ' + n + ' done';
   }
   function renderFilter() {
     var el = $('#filter'), used = {}; builds().forEach(function (h) { used[h.part || 'any'] = 1; });
@@ -3178,9 +3201,13 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         var g = open.filter(function (h) { return (h.part || 'any') === p[0]; }); if (!g.length) return;
         html += '<div class="hb-group"><div class="hb-gh"><h2>' + icon(p[2]) + p[1] + '</h2><span>' + g.filter(function (h) { return isDoneOn(h, sel); }).length + ' of ' + g.length + '</span></div><div class="hb-items">' + g.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
       });
-    } else if (open.length) html = '<div class="hb-group"><div class="hb-gh"><h2>Habits</h2><span>' + open.filter(function (h) { return isDoneOn(h, sel); }).length + ' of ' + open.length + ' done</span></div><div class="hb-items">' + open.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
+    } else if (open.length) html = '<div class="hb-group"><div class="hb-items">' + open.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>';
     if (tucked.length) html += '<button class="hb-donefold' + (doneOpen ? ' open' : '') + '" type="button" id="fold">' + (doneOpen ? 'Hide' : 'Show') + ' ' + plural(tucked.length, 'finished habit') + icon('down') + '</button>' + (doneOpen ? '<div class="hb-group"><div class="hb-items">' + tucked.map(function (h) { return rowHTML(h, sel); }).join('') + '</div></div>' : '');
+    // a part of the day with little in it says how much the rest of the day holds, one tap away
+    var rest = partOn === 'all' ? 0 : shownOn(sel).length - hs.length;
+    if (rest && hs.length) html += '<button class="hb-donefold" type="button" id="whole">' + rest + ' more in the rest of the day' + icon('forward') + '</button>';
     el.innerHTML = html;
+    if ($('#whole')) $('#whole').onclick = function () { partOn = 'all'; renderFilter(); renderList(); renderQuits(); };
     if ($('#fold')) $('#fold').onclick = function () { doneOpen = !doneOpen; renderList(); };
     el.querySelectorAll('[data-log]').forEach(function (b) { b.onclick = function () { openLog(hById(b.getAttribute('data-log')), sel); }; });
     el.querySelectorAll('[data-act]').forEach(function (b) { b.onclick = function () { act(hById(b.getAttribute('data-act')), sel, b.closest('.hb-it')); }; });
@@ -3193,7 +3220,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     var was = raw(h, k), before = streak(h);
     if (h.type === 'check') setAmt(h, k, done(h, k) ? 0 : 1); else setAmt(h, k, amt(h, k) + stepOf(h));
     save(); renderHome(); if (UI.top() === 'habit') renderHabit();
-    if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#sum h2'); }
+    if (k === today() && done(h, k)) { var due = shownOn(k).filter(function (x) { return !skipped(x, k); }); if (due.length > 1 && due.every(function (x) { return isDoneOn(x, k); })) UI.reached('#day-t'); }
     var r = document.querySelector('.hb-it[data-h="' + h.id + '"]'); if (r && done(h, k)) { r.classList.add('pop'); try { if (host && host.haptic) host.haptic('light'); } catch (e) { /* fine */ } }
     var undo = function () { var d = S.done[h.id] = S.done[h.id] || {}; if (was === undefined) delete d[k]; else d[k] = was; save(); renderHome(); };
     if (h.type === 'count') UI.toast(done(h, k) ? h.name + ': goal reached. ' + num(amt(h, k)) + ' ' + unitOf(h) + '.' : num(amt(h, k)) + ' of ' + num(goalOf(h)) + ' ' + unitOf(h), { undo: undo });

@@ -78,7 +78,7 @@ def main():
                     if box.count():
                         box.fill('a plant diary'); p.page.locator('button.h-send').first.click(); p.page.wait_for_timeout(900)
                     if p.page.locator('.ck').count():
-                        shot('claude'); w = re.sub('What you typeTo|Photos and questionsSome|Not who you areWhat|How long it is keptAnthropic|It can be wrongClaude', lambda m: re.search('(To|Some|What|Anthropic|Claude)$', m[0])[0], words(p, '.ck'))  # its headings are new; the words are the decided ones
+                        shot('claude'); w = re.sub('What you type(?=What)|Photos and questions|Not who you are|How long it is kept|It can be wrong', '', words(p, '.ck'))  # its headings are new; the words are the decided ones
                         if said.setdefault('claude', w) != w: bad.append(end + ': the Claude question says something else')
                     else: bad.append(end + ': the Claude question did not come; ' + p.page.evaluate('() => location.hash'))
                     p.ctx.close()

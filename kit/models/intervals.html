@@ -2,13 +2,14 @@
 <!-- NAME: Intervals
 IDEA: A timer for anything done in steps: a quick work and rest timer, HIIT, Tabata, boxing rounds, circuits, AMRAP, EMOM, For time or a morning routine. Name each step, give it any length, then follow the big countdown, colours, sounds and voice.
 SHORT: Any routine, step by step
-PALETTE: #f4f4f6, #ff5a36, #ffffff, #16171d, #20c997
+PALETTE: #fdf3f1, #c9251a, #ffffff, #2b0f0b, #20c997
 MODEL: Interval Timer, Timer Plus, Seconds Pro, SmartWOD, Tabata Timer -->
-<html lang="en" data-seed="#ff5a36" data-mood="light" data-corners="round" data-density="regular" data-setlook="band" data-kit="1">
+<html lang="en" data-seed="#c9251a" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#fdf3f1;surface:#ffffff;surface2:#ffffff;ink:#2b0f0b;ink2:#785650;ink3:#9d827d;line:#e2d5d3;fill:#eee3e1;fill2:#e4d8d5;accent:#c9251a;accent-soft:#f8e3e1;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f4f6">
+<meta name="theme-color" content="#fdf3f1">
 <title>Intervals</title>
 <script type="application/json" id="ui-features">
 [
@@ -387,6 +388,19 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
 @keyframes iv-fall { 0% { transform: translate3d(0, -20px, 0) rotate(0); opacity: 1; } 100% { transform: translate3d(var(--dx, 0), 105vh, 0) rotate(var(--rot, 540deg)); opacity: .9; } }
 html.ui-still .iv-conf { display: none; }
 @media (prefers-reduced-motion: reduce) { .iv-big.pop, .iv-count.bump { animation: none; } .iv-run { transition: none; } .iv-conf { display: none; } }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): one colour from edge to edge, one enormous number, three rows under it ---------- */
+:root { --hot: color-mix(in srgb, var(--accent) 96%, #ff2a1a); } #home > .ui-scroll { background: linear-gradient(var(--hot) 0 50%, var(--bg) 50%); } #home .iv-sec, #home .iv-end { position: relative; background: var(--bg); margin: 0; padding-top: 26px; }
+#home .iv-hero { position: relative; background: var(--hot); color: #fff; padding-bottom: 24px; } #home .iv-top { align-items: center; padding-right: 8px; } html[data-kit] #home .iv-top h1.ui-largetitle { font: 600 22px/28px var(--ui-display); letter-spacing: -.01em; color: #fff; } #home .iv-top p { font: 400 16px/21px var(--ui-font); color: #ffd9d3; margin: 0; } .iv-acts { gap: 0; margin: 0; } html[data-kit] #home .iv-acts .ui-roundbtn { width: 44px; height: 44px; background: none; box-shadow: none; color: #fff; }
+.iv-qt { margin: 0; padding: 0 var(--side); border-radius: 0; background: none; box-shadow: none; overflow: visible; } .iv-qband { padding: 10px 0 0; background: none; color: #fff; text-align: center; overflow: visible; } .iv-qlab { display: block; font: 600 27px/34px var(--ui-display); } .iv-qtot { margin: 0; font: 600 min(148px, 37vw)/1.02 var(--ui-display); letter-spacing: -.07em; } .iv-qtot.long { font-size: min(116px, 28vw); } .iv-qdesc { margin: 0; font: 400 18px/24px var(--ui-font); color: #ffd9d3; opacity: 1; text-wrap: balance; }
+.iv-qseg { display: flex; gap: 5px; margin: 20px 0; } .iv-qseg i { flex: 1; min-width: 2px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .3); } .iv-qbody { padding: 0; } .iv-qgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.iv-qtile, .iv-qtile:active { display: grid; grid-template-columns: minmax(0, 1fr) 44px 66px 44px; align-items: center; gap: 0; min-height: 64px; padding: 0 10px 0 0; border-radius: 20px; background: rgba(0, 0, 0, .14); color: #fff; transform: none; } .iv-qtile button { height: 64px; color: #fff; display: grid; place-items: center; } .iv-qtile .lb { justify-content: start; padding-left: 20px; font: 500 19px/25px var(--ui-font); color: #fff; } .iv-qtile .vl { font: 600 21px/27px var(--ui-font); font-variant-numeric: tabular-nums; } .iv-qtile button svg { width: 22px; height: 22px; } .iv-qtile button:active { opacity: .6; } .iv-qtile button:disabled { opacity: .35; }
+.iv-qmore { justify-content: center; margin: 10px 0 0; } .iv-pill, .iv-qsave { height: 44px; padding: 0 16px; border-radius: 22px; background: none; color: #fff; font: 500 16px/21px var(--ui-font); } .iv-pill i { display: none; } .iv-qsave svg { width: 20px; height: 20px; }
+.iv-qplay, .iv-qplay:active { display: flex; align-items: center; justify-content: center; width: 100%; height: 64px; margin: 12px 0 0; border-radius: 32px; background: #fff; color: #a81a10; font: 600 22px/28px var(--ui-font); box-shadow: none; } .iv-qplay:active { transform: scale(.98); }
+#home .iv-sh h2 { font: 650 20px/26px var(--ui-display); } #home .iv-sh span { font: 400 16px/21px var(--ui-font); } .iv-wods { grid-template-columns: minmax(0, 1fr); gap: 0; } .iv-wod { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; padding: 10px 0; border-radius: 0; background: none; color: var(--ink); overflow: visible; column-gap: 12px; row-gap: 0; align-content: center; } .iv-wod + .iv-wod { border-top: .5px solid var(--line); } .iv-wod b { font: 600 18px/23px var(--ui-font); } .iv-wod small { grid-column: 1; font: 400 16px/21px var(--ui-font); color: var(--ink2); opacity: 1; } .iv-wod em { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; padding: 0; background: none; font: 600 17px/22px var(--ui-font); color: var(--accent); } .iv-wod svg.deco { display: none; }
+
+:root[data-dark] { --hot: color-mix(in srgb, var(--accent) 52%, #1a0d0b); }
+.iv-qdesc { font-size: 17px; } .iv-pill, .iv-more { font-size: 15px; } .iv-card .ds b { font-size: 15px; } #y-ring small, .iv-lap small { font-weight: 500; } .iv-qtile .vl { font-size: 22px; } #y-figs b, #y-ring b { font-size: 22px; }
 </style>
 </head>
 <body>
@@ -394,26 +408,24 @@ html.ui-still .iv-conf { display: none; }
   <!-- the timer: a quick timer, workout clocks, your own timers and ready-made ones -->
   <section class="ui-screen has-tabbar" id="home">
     <div class="ui-scroll"><div class="iv-in">
-      <div class="iv-top"><div><h1 class="ui-largetitle">Timer</h1><p id="h-sub"></p></div><div class="iv-acts"><button class="ui-roundbtn" type="button" id="h-new" aria-label="Make a timer"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
+      <div class="iv-hero">
+      <div class="iv-top"><div><h1 class="ui-largetitle">Quick timer</h1><p id="h-sub"></p></div><div class="iv-acts"><button class="ui-roundbtn" type="button" id="h-new" aria-label="Make a timer"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div class="iv-qt" id="q">
-        <div class="iv-qband">
-          <svg class="iv-qart" viewBox="0 0 160 160" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><rect x="68" y="4" width="24" height="12" rx="4" stroke-width="6"/><path d="M80 16v12M124 40l8-8" stroke-width="6"/><circle cx="80" cy="92" r="60" stroke-width="7"/><g id="q-ticks" stroke-width="5"></g><path d="M80 92V50" stroke-width="8"/><path d="M80 32a60 60 0 0 1 52 30" stroke-width="16"/></g><circle cx="80" cy="92" r="8" fill="currentColor"/></svg>
-          <div class="iv-qhead"><span>Quick timer</span><button type="button" class="iv-qsave" id="q-save" aria-label="Save the quick timer as one of your timers"></button></div>
-          <b class="iv-qtot" id="q-tot"></b>
-          <span class="iv-qdesc" id="q-desc"></span>
-        </div>
+        <div class="iv-qband"><span class="iv-qlab">Total</span><b class="iv-qtot" id="q-tot"></b><span class="iv-qdesc" id="q-desc"></span></div>
         <div class="iv-qbody">
-          <button class="iv-qplay" type="button" id="q-play" aria-label="Start the quick timer"></button>
+          <div class="iv-qseg" id="q-seg" aria-hidden="true"></div>
           <div class="iv-qgrid" id="q-rows"></div>
-          <div class="iv-qmore" id="q-more"></div>
+          <button class="iv-qplay" type="button" id="q-play">Start</button>
+          <div class="iv-qmore"><span id="q-more" style="display:contents"></span><button type="button" class="iv-qsave" id="q-save" aria-label="Save the quick timer as one of your timers"></button></div>
         </div>
+      </div>
       </div>
       <div class="iv-sec" id="h-wodw" data-f="wod"><div class="iv-sh"><h2>Workout clocks</h2></div><div class="iv-wods" id="h-wods"></div></div>
       <div class="iv-sec"><div class="iv-sh"><h2>Your timers</h2><span id="h-mine-n"></span></div><div id="h-mine"></div></div>
       <div class="iv-sec"><div class="iv-sh"><h2>Ready-made</h2><button class="iv-more" type="button" id="h-all">See all</button></div><div class="iv-quick" id="h-quick"></div></div>
-      <div style="height:20px"></div>
+      <div class="iv-end" style="height:20px"></div>
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="timer"></span>Timer</button>
       <button class="ui-tab" type="button" data-tab="clock"><span data-ti="clock"></span>Clock</button>
       <button class="ui-tab" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
@@ -455,7 +467,7 @@ html.ui-still .iv-conf { display: none; }
       </div>
       <div style="height:20px"></div>
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="timer"></span>Timer</button>
       <button class="ui-tab on" type="button" data-tab="clock"><span data-ti="clock"></span>Clock</button>
       <button class="ui-tab" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
@@ -477,7 +489,7 @@ html.ui-still .iv-conf { display: none; }
       </div>
       <div style="height:20px"></div>
     </div></div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="timer"></span>Timer</button>
       <button class="ui-tab" type="button" data-tab="clock"><span data-ti="clock"></span>Clock</button>
       <button class="ui-tab on" type="button" data-tab="hist"><span data-ti="calendar"></span>History</button>
@@ -835,7 +847,6 @@ html.ui-still .iv-conf { display: none; }
 
   /* ---------- the first screen ---------- */
   // the drawing behind the quick timer: a stopwatch's ticks
-  (function () { var g = '', i; for (i = 0; i < 12; i++) { var a = i * Math.PI / 6, r1 = i % 3 ? 50 : 44, x1 = 80 + Math.sin(a) * r1, y1 = 92 - Math.cos(a) * r1, x2 = 80 + Math.sin(a) * 54, y2 = 92 - Math.cos(a) * 54; g += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '"/>'; } $('#q-ticks').innerHTML = g; })();
   var QK = [
     { k: 'work', label: 'Work', c: '#ff5a36', ic: 'play', time: true, chips: [10, 20, 30, 40, 45, 60, 90, 120] },
     { k: 'rest', label: 'Rest', c: '#1fa67a', ic: 'pause', time: true, off: true, chips: [5, 10, 15, 20, 30, 45, 60, 90] },
@@ -850,9 +861,11 @@ html.ui-still .iv-conf { display: none; }
   }
   function renderQuick() {
     var q = S.quick, t = quickT();
-    $('#q-tot').textContent = mmss(total(t));
+    $('#q-tot').textContent = mmss(total(t)); $('#q-tot').classList.toggle('long', mmss(total(t)).length > 4);
+    $('#q-seg').innerHTML = new Array(Math.min(24, q.rounds) + 1).join('<i></i>');
     $('#q-desc').textContent = quickDesc();
-    $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v; return '<button class="iv-qtile" type="button" data-qk="' + x.k + '" style="--rc:' + x.c + '"><span class="lb">' + x.label + '</span><b' + (off ? ' class="off"' : '') + '>' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</b><span class="ic">' + icon(x.ic) + '</span></button>'; }).join('');
+    $('#q-rows').innerHTML = QK.map(function (x) { var v = q[x.k], off = x.off && !v, lo = x.off ? 0 : x.time ? 5 : 1; return '<div class="iv-qtile"><button class="lb" type="button" data-qk="' + x.k + '">' + x.label + '</button><button type="button" data-qd="-1" data-qn="' + x.k + '" aria-label="Less, ' + x.label + '"' + (v <= lo ? ' disabled' : '') + '>' + icon('minus') + '</button><button class="vl" type="button" data-qk="' + x.k + '">' + (x.time ? (off ? 'Off' : mmss(v)) : v) + '</button><button type="button" data-qd="1" data-qn="' + x.k + '" aria-label="More, ' + x.label + '">' + icon('add') + '</button></div>'; }).join('');
+    $$('#q-rows [data-qd]').forEach(function (b) { b.onclick = function () { var x = QK.filter(function (y) { return y.k === b.getAttribute('data-qn'); })[0], by = x.time ? 5 : 1, v = (q[x.k] || 0) + by * b.getAttribute('data-qd'); q[x.k] = Math.max(x.off ? 0 : by, Math.min(x.time ? 3600 : x.k === 'ex' ? 30 : 99, x.time ? Math.round(v / 5) * 5 : v)); save(); renderQuick(); }; });
     var more = '<button class="iv-pill" type="button" data-qk="prep"><i style="background:' + COL.prep + '"></i>Get ready <b>' + (q.prep ? mmss(q.prep) : 'Off') + '</b></button>';
     if (q.ex > 1) more += '<button class="iv-pill" type="button" data-qk="reset"><i style="background:' + COL.setrest + '"></i>Between rounds <b>' + (q.reset ? mmss(q.reset) : 'Off') + '</b></button>';
     $('#q-more').innerHTML = more;
@@ -865,7 +878,6 @@ html.ui-still .iv-conf { display: none; }
     pick({ title: x.label, color: x.c, time: !!x.time, v: q[k] || (x.time ? 30 : 1), canOff: !!x.off, chips: x.chips, max: x.time ? 3600 : (k === 'ex' ? 30 : 99), done: function (v) { q[k] = x.time ? v : Math.max(1, v); save(); renderQuick(); bump('#q-tot'); } });
   }
   function bump(sel) { var el = $(sel); if (!el || still() || !el.animate) return; el.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
-  $('#q-play').innerHTML = icon('play');
   $('#q-play').onclick = function () { start(quickT(), { kind: 'quick', c: TCOL[0] }); };
   $('#q-save').innerHTML = icon('add') + 'Save';
   $('#q-save').onclick = function () { var t = quickT(); t = copyT(t); t.id = null; t.kind = ''; t.name = ''; openEdit(t, false, false, 'Save the quick timer'); };

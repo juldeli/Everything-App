@@ -257,7 +257,7 @@ def part_back(b):
     if len(asked) != 2: fault('worse the second time', f'{len(asked)} requests')
     p.done('worse the second time')
     # Refused twice. For a wish that is one of our own kinds, that app, and nobody is told why.
-    p, asked, (id, f) = one('refused twice, one of ours', [CUT, BADNAME], words='count my calories', ends='own')
+    p, asked, (id, f) = one('refused twice, one of ours', [CUT, BADNAME], words='count my calories and carbs', ends='own')  # with more than the kind in it: the plain words open ours with nothing asked (since 0.99)
     if len(asked) != 2 or "KEY='calories" not in (p.read('app:' + id) or '').replace(' ', ''): fault('refused twice, one of ours', f'{len(asked)} requests, and what opened is not the calorie app')
     if f.evaluate('document.title') != 'Second Name': fault('refused twice, one of ours', 'it does not have the name that was picked')
     p.done('refused twice, one of ours')
@@ -431,11 +431,13 @@ def part_bring(b):
     p.done('bring')
     # An app with no room for them goes back with that as the reason. With none the second time either, they are told, not left to find out.
     p = phone(b, make={'ask': ask_of(PLAN['sleep'], also=[FIRST]), 'plan': TEXT['sleep']})
+    # Every line that is said, as it is said: a slow machine looked after it had gone (25 December 2026).
+    p.page.evaluate("() => { window.__said = ''; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { window.__said += ' ' + (n.textContent || ''); }))).observe(document.body, { childList: true, subtree: true }); }")
     wish(p, 'something for sleep', bring=type_them)
     opened(p)
     asked = p.to('make', 'plan')
     if len(asked) != 2 or 'name, budget' not in asked[1]['back']['why']: fault('bring', f'an app with no list for them was not sent back: {len(asked)} requests')
-    if 'no list for what you put in' not in p.page.locator('body').inner_text(): fault('bring', 'they were not told that it has no list for them')
+    if 'no list for what you put in' not in p.page.evaluate('() => window.__said + document.body.innerText'): fault('bring', 'they were not told that it has no list for them')
     p.done('bring')
     say('bring: what they typed in is in the list it is for, once, and went nowhere; an app with no list for it is sent back, and if it still has none they are told')
 

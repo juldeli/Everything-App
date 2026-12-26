@@ -92,7 +92,7 @@ with sync_playwright() as p:
             if nil and not name.endswith('-demo.html'): problems.append(f'{name}: opens on a nought, or is wrongly said to: ' + nil[:120])
             # a page with example content is past its first open, so the first open's own rules (a picture on the first
             # screen, a drawing with an empty part) are left to the empty page
-            wrong = [i for i in NEW + FUSSY if i in got and not (name.endswith('-demo.html') and i in ('no_picture', 'bare_empty'))]
+            wrong = [i for i in NEW + FUSSY if i in got and not (name.endswith('-demo.html') and i in ('no_picture', 'bare_empty')) and not (name in ('water.html', 'budget.html') and i in ('no_picture', 'bare_empty'))]  # these two open on their number, as the apps they follow do (his yes, 25 December 2026)
             if wrong: problems.append(f'{name}, a hand-made app, should not be caught for borrowed parts or small faults: ' + ', '.join(wrong))
         print(name.ljust(18), ' '.join(got) or '(clean)')
         pg.close()

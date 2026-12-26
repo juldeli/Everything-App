@@ -1,0 +1,1 @@
+skin-*.webp: our own pictures, taken with three.js (MIT) of bottles of our own shape. The light is from Poly Haven, CC0. https://polyhaven.com/license

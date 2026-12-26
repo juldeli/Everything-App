@@ -164,7 +164,12 @@ CORNERS = r"""
     // the page itself coming up over a coloured top, edge to edge: round above, and there is nothing under it (23 December 2026)
     if (r.width >= innerWidth - 1 && rad[0] === rad[1] && rad[0] >= 20 && !rad[2] && !rad[3]) continue;
     // and a coloured top that comes down over the page from above, the same the other way up
-    if (r.width >= innerWidth - 1 && r.top <= 1 && rad[2] === rad[3] && rad[2] >= 20 && !rad[0] && !rad[1]) continue;
+    if (r.width >= innerWidth - 1 && rad[2] === rad[3] && rad[2] >= 20 && !rad[0] && !rad[1]) {
+      // it starts at the top of the phone, or goes on from the bar above it, of the same colour
+      let up = r.top <= 1 ? el : document.elementFromPoint(innerWidth / 2, r.top - 4);
+      while (up && up !== el && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(up).backgroundColor)) up = up.parentElement;
+      if (up && getComputedStyle(up).backgroundColor === cs.backgroundColor) continue;
+    }
     if (Math.max(...rad) >= 8 && Math.min(...rad) < 2) bad.push((el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName.toLowerCase()) + ' ' + rad.map(Math.round).join('/'));
   }
   return [...new Set(bad)];
@@ -216,12 +221,17 @@ EMPTY = r"""
 () => {
   const W = innerWidth, H = innerHeight, xs = [18, W * 0.3, W / 2, W * 0.7, W - 18];
   const solid = (a) => { const cs = getComputedStyle(a); return (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderBottomWidth) > 0 || cs.boxShadow !== 'none'; };
+  // A picture or a ring counts wherever it is seen, though a finger on it lands on what lies over it (a photo behind a
+  // title) or goes through its middle (a ring). One nearly as tall as the screen is the page's own background.
+  const pics = [...document.querySelectorAll('img,svg,canvas')].map((el) => [el, el.getBoundingClientRect()]).filter(([el, r]) => r.width > 90 && r.height > 60 && r.height < H * 0.7 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true }));
   const content = (x, y) => {
     const e = document.elementFromPoint(x, y); if (!e) return false;
+    if (!e.closest('.ui-fab, .ui-tabadd, .ui-toast') && pics.some(([el, r]) => { const s = el.closest('.ui-screen'); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && (!s || s.contains(e)); })) return true;
     // A round button floating over the page (the main + at the bottom right) is not the page: the page under it can
     // still be empty.
     // Nor is a note passing along the bottom (a toast): the page's own end is judged without it.
-    { const f = e.closest('.ui-fab, .ui-tabadd, .ui-toast'); if (f) return false; }
+    // Nor is the part of the tab bar that stands up out of it (golf's Play).
+    { const f = e.closest('.ui-fab, .ui-tabadd, .ui-toast, .ui-tabbar'); if (f) return false; }
     for (let a = e; a && a.nodeType === 1 && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       if (a.matches('img,svg,canvas,input,textarea,select,button,video,hr') || (a.closest && a.closest('svg'))) return true;
       for (const n of a.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
@@ -238,7 +248,8 @@ EMPTY = r"""
   // An empty run between things, or at the top, may be at most a fifth of the screen; the space after the last thing on a
   // short page at most 45% (a list filtered to one item says something there instead).
   // A bar fixed along the bottom (tabs, a dock, the main button) is where the page ends.
-  let floor = H; for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (!/fixed|sticky|absolute/.test(cs.position)) continue; const r = el.getBoundingClientRect(); if (r.width > W * 0.5 && r.height > 0 && r.height < 220 && r.bottom >= H - 40 && r.top > H * 0.5 && cs.visibility !== 'hidden' && +cs.opacity > 0.05) floor = Math.min(floor, r.top); }
+  // So is a bar that stands on that one (the box to add a task, over the tabs).
+  let floor = H; for (let again = 0; again < 2; again++) for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (!/fixed|sticky|absolute/.test(cs.position)) continue; const r = el.getBoundingClientRect(); if (r.width > W * 0.5 && r.height > 0 && r.height < 220 && r.bottom >= (again ? floor : H) - 40 && r.bottom <= (again ? floor : H + 200) + 1 && r.top > H * 0.5 && cs.visibility !== 'hidden' && +cs.opacity > 0.05) floor = Math.min(floor, r.top); }
   // Scrolled to the end, the last thing sits just above a floating button or bar, never above a band of nothing
   // (Julian, 16 December: "a bunch of empty space at the bottom... really off putting").
   let fab = 0; for (const el of document.querySelectorAll('body *')) { const cs = getComputedStyle(el); if (!/fixed|absolute/.test(cs.position)) continue; const r = el.getBoundingClientRect(); if (r.width > 30 && r.width <= W * 0.5 && r.height > 30 && r.height < 120 && r.bottom >= H - 160 && r.bottom <= H + 2 && r.right >= W - 90 && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && cs.display !== 'none') fab = Math.max(fab, H - r.top); }
@@ -391,6 +402,8 @@ ROW = r"""
       for (const L of lines) {
         if (L.length < 3) continue;
         L.sort((a, b) => a.r.left - b.r.left);
+        // bars drawn to scale (the parts of a run, each as wide as it lasts) are meant to be uneven
+        if (L.every((k) => !k.c.textContent.trim() && !k.c.querySelector('svg,img')) && new Set(L.map((k) => getComputedStyle(k.c).flexGrow)).size > 1) continue;
         if (L.some((k, i) => i && k.r.left < L[i - 1].r.right - 1)) continue; // overlapping: a stack or a fan, not a row
         let ins = L.map((k) => ink(k.c)); if (ins.some((x) => !x)) continue;
         // a row that mixes filled and plain things (a filled button, a grey one, a plain one) is laid out by its boxes
@@ -403,6 +416,9 @@ ROW = r"""
         const sized = /flex/.test(ps.display) && L.every((k) => (parseFloat(getComputedStyle(k.c).flexGrow) || 0) === 0);
         const boxGaps = L.slice(1).map((k, i) => k.r.left - L[i].r.right);
         if (sized && even(boxGaps)) continue;
+        // a row of a list: a picture, words that take the room there is, a figure at the end. The words set the spacing
+        const grows = L.map((k) => (parseFloat(getComputedStyle(k.c).flexGrow) || 0) > 0);
+        if (/flex/.test(ps.display) && grows.filter(Boolean).length === 1 && !grows[0] && !grows[grows.length - 1]) continue;
         // spacing that is nearly even is meant to be even; a big break is a deliberate cluster (a button set apart at one end)
         if (Math.max(...cd) <= Math.min(...cd) * 1.6 && !(even(cd) || even(d((x) => x.l)) || even(d((x) => x.r)) || even(gaps))) {
           const key = 'uneven spacing: ' + name(L) + ' (centres ' + d((x) => x.cx).map(Math.round).join(', ') + ' apart)';
@@ -570,7 +586,9 @@ FAINT = r"""
     // words over a drawing or a picture (a day in a drawn ring) cannot be judged from the colours of the boxes around them
     // and so are words over a gradient painted by something behind them that is not their own box (a breathing orb)
     if (document.elementsFromPoint(mx, my).some((u) => !u.contains(el) && !el.contains(u) && (u.closest('svg') || /^(IMG|CANVAS|VIDEO)$/i.test(u.tagName) || getComputedStyle(u).backgroundImage !== 'none'))) continue;
-    let o = 1, gone = false; for (let a = el; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a); if (s.display === 'none' || s.visibility === 'hidden') { gone = true; break; } o *= +s.opacity; }
+    let o = 1, gone = false; for (let a = el; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a); if (s.display === 'none' || s.visibility === 'hidden') { gone = true; break; } o *= +s.opacity;
+      // on its way in or out (a row leaving the list): judged once it stands still
+      if (+s.opacity < 1 && a.getAnimations().some((x) => x.playState === 'running' && x.effect.getTiming().iterations !== Infinity)) { gone = true; break; } }
     if (gone || o < 0.1) continue;
     const layers = []; let pic = false;
     for (let a = el; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a); if (s.backgroundImage && s.backgroundImage !== 'none') { pic = true; break; } const c = pc(s.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 0.95) break; } }
@@ -694,6 +712,8 @@ ALIGN = r"""
     const g = document.createRange(); g.selectNodeContents(n); const q = g.getClientRects()[0]; if (!q || q.width < 8 || q.bottom <= 0 || q.top >= H) continue;
     // only words that begin a line at the page's edge, not words after an icon or another word
     const before = n.previousSibling || el.previousSibling; if (el.getBoundingClientRect().left < q.left - 1) continue;
+    // a figure of 80 points or more is pulled left by its own white edge, so that its ink lines up, as type is set by hand
+    if (parseFloat(getComputedStyle(el).fontSize) >= 80) continue;
     if (q.left > 2 && q.left < 64) L.push([q.left, 'words ' + n.nodeValue.trim().slice(0, 18)]);
   }
   const res = [];

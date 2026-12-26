@@ -195,6 +195,7 @@ h1, h2, h3, p { margin: 0; }
 .k-sheet-wrap.is-top { justify-content: flex-start; }
 .k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; padding: 6px 18px calc(18px + var(--sb)); max-height: 94%; display: flex; flex-direction: column; min-height: 0; animation: k-up 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .k-sheet-wrap.is-top .k-sheet { border-radius: 0 0 28px 28px; padding: calc(8px + var(--st)) 18px 18px; animation-name: k-down; }
+.k-sheet-wrap.is-top .k-sheet-head { margin-bottom: 12px; } /* the words of a question never stand on the box under them (Julian, a screenshot of 24 December) */
 .k-sheet-wrap.is-full .k-sheet { height: 94%; }
 .k-sheet-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; }
 .k-sheet-head .h2 { flex: 1; min-width: 0; }
@@ -1645,6 +1646,16 @@ html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px
 .app .hb-cap > button { height: 36px; min-width: 40px; border-radius: 18px; }
 .app .hb-cap .hb-change { padding: 0 12px 0 13px; font-size: 15.5px; }
 .app .hb-cap .hb-gear svg { width: 23px; height: 23px; fill: none; }
+/* what would make it better (pieces/Idea.tsx): wide enough for a finger. The word beside it gives up the room it had at its end, so the strip is no wider */
+.app .hb-cap .hb-idea1 { min-width: 45px; padding: 0; }
+.app .hb-cap:has(.hb-idea1) .hb-change { padding-right: 6px; font-size: 15px; }
+.app .hb-cap:has(.hb-idea1) .hb-sep { margin: 0; }
+.app .ap-hb:has(.hb-idea1) { gap: 8px; }
+.h-footrow { display: flex; align-items: center; gap: 10px; }
+.h-footrow > :first-child { flex: 1; min-width: 0; width: auto; }
+.h-idea1 { appearance: none; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--lbc, var(--card)); color: var(--h-ink, var(--ink)); box-shadow: 0 2px 16px rgba(0, 0, 0, .09); -webkit-tap-highlight-color: transparent; }
+.h-idea1:active { transform: scale(.94); }
+html[data-dark='1'] .h-idea1 { background: #2c2c2e; box-shadow: none; }
 .app .hb-cap .hb-home { padding: 0 9px 0 8px; }
 .app .hb-cap .hb-home svg { width: 26px; height: 23px; }
 .app .ap-idealist .hb-undo, .app .ap-parts .hb-undo { justify-content: flex-start; gap: 10px; margin-top: 6px; }

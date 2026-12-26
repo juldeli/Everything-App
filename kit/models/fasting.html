@@ -2,13 +2,14 @@
 <!-- NAME: Fasting
 IDEA: A fasting timer: pick your window, start in one tap, see roughly what your body is doing, and look back on every fast.
 SHORT: Your fasting window, timed
-PALETTE: #14161c, #ff6b3d, #1e2129, #f3f1ec, #ffb347
+PALETTE: #fdf5fa, #b3227c, #ffffff, #33102a, #ffb347
 MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
-<html lang="en" data-seed="#ff6b3d" data-mood="dark" data-corners="round" data-density="regular" data-setlook="mono" data-kit="1">
+<html lang="en" data-seed="#b3227c" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#fdf5fa;surface:#ffffff;surface2:#ffffff;ink:#33102a;ink2:#75546b;ink3:#9b8193;line:#e3d7df;fill:#efe5eb;fill2:#e5dae1;accent:#b3227c;accent-soft:#f5e2ee;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14161c">
+<meta name="theme-color" content="#fdf5fa">
 <title>Fasting</title>
 <script type="application/json" id="ui-features">
 [
@@ -52,7 +53,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 <!--KIT-->
 <style>
 /* Only what is this app's own; everything else is the kit. */
-:root { --ember: #ff6b3d; --glow: #ffb347; --eat: #4cc38a; }
+:root { --ember: var(--accent); --glow: var(--accent); --eat: #1f7a52; }
 .fs-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle { font-weight: 800; }
 .fs-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--safe-top) + 12px) var(--side) 0; }
@@ -189,6 +190,16 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-bd small { font: 500 11px/14px var(--ui-font); color: var(--ink2); }
 .fs-bd.no svg { opacity: .32; filter: grayscale(1); }
 .fs-bd.no b { color: var(--ink2); }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): half a dial with the clock under it, and the week as seven bars ---------- */
+:root { --off: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
+html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display); letter-spacing: -.03em; } .fs-top { align-items: flex-start; padding-right: 8px; } .fs-top p { font: 400 16px/21px var(--ui-font); } .fs-rbs { gap: 0; } .fs-rb { width: 44px; height: 44px; background: none; } .fs-rb svg.ui-i { width: 24px; height: 24px; }
+.fs-plan { justify-content: flex-start; margin: 8px var(--side) 0; } .fs-plan button { height: 44px; padding: 0 14px; border-radius: 22px; font: 600 16px/21px var(--ui-font); }
+.fs-dial { width: auto; aspect-ratio: auto; max-width: 420px; margin: 16px auto 0; padding: 0 14px; } .fs-dial svg { position: static; display: block; width: 100%; height: auto; overflow: visible; } .fs-dial .mid { display: block; inset: auto 0 2px; } .fs-dial .lab, .fs-dial .sub { font: 400 17px/22px var(--ui-font); } .fs-dial .sub b { font-weight: 600; } .fs-dial .time { font: 600 56px/60px var(--ui-display); letter-spacing: -.05em; margin: 0; } @media (max-width: 350px) { .fs-dial .time { font-size: 46px; line-height: 50px; } .fs-dial .lab, .fs-dial .sub { font-size: 15px; line-height: 19px; } }
+.fs-se { margin: 12px 22px 0; gap: 12px; } .fs-se button { padding: 4px 0; background: none; border-radius: 0; } .fs-se button:last-child { text-align: right; } .fs-se small { font: 400 15px/20px var(--ui-font); } .fs-se b { margin: 0; font: 550 18px/24px var(--ui-font); } .fs-se button:disabled { opacity: 1; color: var(--ink); }
+.fs-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fs-go .ui-btn.end { background: var(--accent); color: var(--accent-ink); }
+.fs-sh h2 { font: 650 20px/26px var(--ui-display); } .fs-sh span { font: 400 16px/21px var(--ui-font); } .fs-week { gap: 8px; } .fs-day { gap: 7px; } .fs-day .bar { height: 104px; max-width: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 7%, transparent); } .fs-day .bar i, .fs-day .bar i.miss { border-radius: 10px; background: var(--off); } .fs-day .bar i.met { background: var(--accent); } .fs-day .bar .goal { display: none; } .fs-day small { font: 400 14px/18px var(--ui-font); } .fs-day small.today { font-weight: 650; color: var(--ink); } .fs-day b { font: 600 13px/17px var(--ui-font); min-height: 17px; }
+.fs-fig b { font: 600 24px/30px var(--ui-display); } .fs-fig span { font: 400 14px/18px var(--ui-font); }
 </style>
 </head>
 <body>
@@ -344,8 +355,6 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
   var FEEL = [['great', 'Great'], ['good', 'Good'], ['ok', 'OK'], ['hungry', 'Hungry'], ['rough', 'Rough']];
 
   /* ---------- the drawings, made for this app ---------- */
-  var FLAME = '<svg class="flame" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z"/></svg>';
-  var PLATE = '<svg class="flame" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,40V224a8,8,0,0,1-16,0V176H152a8,8,0,0,1-8-8,268.75,268.75,0,0,1,7.22-56.88c9.78-40.49,28.32-67.63,53.63-78.47A8,8,0,0,1,216,40Zm-96.11-1.31a8,8,0,1,0-15.78,2.63L111.89,88H88V40a8,8,0,0,0-16,0V88H48.11l7.78-46.68a8,8,0,1,0-15.78-2.63l-8,48A8.17,8.17,0,0,0,32,88a48.07,48.07,0,0,0,40,47.32V224a8,8,0,0,0,16,0V135.32A48.07,48.07,0,0,0,128,88a8.17,8.17,0,0,0-.11-1.31Z"/></svg>';
   function faces(k) { return UI.face({ great: 5, good: 4, ok: 3, hungry: 2, rough: 1 }[k]); } // Tabler's faces, in the kit
   function trophyArt() {
     return '<svg class="fs-done-art" viewBox="0 0 150 150" aria-hidden="true">' + UI.obj3('trophy', 150, 150, .8) + '</svg>';
@@ -387,7 +396,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     var last = S.fasts.slice().sort(function (a, b) { return b.e - a.e; })[0], win = windowOf(last), f = r ? Math.min(1, el / goalMs) : win ? Math.min(1, (now - last.e) / (win - last.e)) : 0;
     $('#home-sub').textContent = r ? (done ? (el > DAY ? 'That is over a day. End it, and set when you ate.' : 'Goal reached. End the fast when you eat.') : 'Fasting since ' + when(r.s)) : last ? 'Eating window. Last fast ' + hrs(last.e - last.s) : 'Start your first fast when you finish eating';
     $('#dial').className = 'fs-dial' + (r ? ' on' : ' eat') + (done ? ' done' : '');
-    $('#dial').innerHTML = ring(f, r) + '<div class="mid">' + (r ? FLAME : PLATE) + '<div class="lab">' + (r ? (done ? 'Past your goal' : 'Elapsed') : win ? (win > now ? 'Eating window' : 'Window closed') : 'Ready when you are') + '</div><div class="time" id="t-big">' + (r ? clock(el) : win > now ? clock(win - now) : S.plan + ' hours') + '</div><div class="sub" id="t-sub">' + (r ? (done ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go') : win ? (win > now ? 'Closes at <b>' + hm(win) + '</b>' : 'Start your next fast') : 'Your plan: ' + esc(planName(S.plan))) + '</div></div>';
+    $('#dial').innerHTML = ring(f, r) + '<div class="mid"><div class="lab">' + (r ? (done ? 'Past your goal' : 'Elapsed') : win ? (win > now ? 'Eating window' : 'Window closed') : 'Ready when you are') + '</div><div class="time" id="t-big">' + (r ? clock(el) : win > now ? clock(win - now) : S.plan + ' hours') + '</div><div class="sub" id="t-sub">' + (r ? (done ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go') : win ? (win > now ? 'Closes at <b>' + hm(win) + '</b>' : 'Start your next fast') : 'Your plan: ' + esc(planName(S.plan))) + '</div></div>';
     renderWater();
     $('#st-lab').textContent = r ? 'Started' : 'Last ate';
     $('#st-val').textContent = r ? when(r.s) : last ? when(last.e) : '–';
@@ -397,15 +406,10 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
     var go = $('#go'); go.textContent = r ? (done ? 'End fast' : 'End fast early') : 'Start ' + planName(S.plan) + ' fast'; go.className = 'ui-btn block' + (r && !done ? ' end' : '');
     renderWeek(); renderFigs();
   }
-  // the ring: the track, the part done, a knob at the end
+  // half a dial: the track, and as much of it as has gone by
   function ring(f, r) {
-    var R = 44, C = 2 * Math.PI * R, ticks = '';
-    for (var i = 0; i < 24; i++) { var a = i / 24 * 2 * Math.PI - Math.PI / 2, r1 = i % 6 ? 48.5 : 47.5; ticks += '<line x1="' + (50 + r1 * Math.cos(a)).toFixed(2) + '" y1="' + (50 + r1 * Math.sin(a)).toFixed(2) + '" x2="' + (50 + 49.6 * Math.cos(a)).toFixed(2) + '" y2="' + (50 + 49.6 * Math.sin(a)).toFixed(2) + '" stroke="var(--ink3)" stroke-width=".5"/>'; }
-    var a = f * 2 * Math.PI - Math.PI / 2, kx = 50 + R * Math.cos(a), ky = 50 + R * Math.sin(a);
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--glow)"/><stop offset="1" stop-color="var(--ember)"/></linearGradient></defs>' + ticks +
-      '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--surface)" stroke-width="7"/>' +
-      (r ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="url(#fr)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 50 50)"/>' +
-        '<circle cx="' + kx.toFixed(2) + '" cy="' + ky.toFixed(2) + '" r="5.2" fill="var(--bg)" stroke="url(#fr)" stroke-width="2.4"/>' : '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--eat)" stroke-width="7" stroke-opacity=".22"/>' + (f > 0 ? '<circle cx="50" cy="50" r="' + R + '" fill="none" stroke="var(--eat)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 50 50)"/>' : '')) + '</svg>';
+    var c = r ? 'var(--accent)' : 'var(--eat)', d = 'M22 184A158 158 0 0 1 338 184', p = function (o) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="24" stroke-linecap="round" pathLength="100"' + o + '/>'; };
+    return '<svg viewBox="0 0 360 208" aria-hidden="true">' + p(' stroke-opacity=".14"') + (f > .002 ? p(' stroke-dasharray="' + (f * 100).toFixed(2) + ' 200"') : '') + '</svg>';
   }
   function paintTick() {
     var r = S.run, now = Date.now(), b = $('#t-big'), s = $('#t-sub'); if (!b) return;
@@ -453,11 +457,11 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
   function fastOn(k) { var list = S.fasts.filter(function (f) { return ymd(new Date(f.e)) === k; }); return list.sort(function (a, b) { return (b.e - b.s) - (a.e - a.s); })[0] || null; }
   function renderWeek() {
     var today = new Date(), mon = new Date(today); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
-    var html = '', n = 0, top = 24;
+    var html = '', n = 0, top = 20;
     for (var i = 0; i < 7; i++) {
       var d = new Date(mon); d.setDate(mon.getDate() + i); var k = ymd(d), f = fastOn(k), len = f ? (f.e - f.s) / HR : 0, isToday = k === ymd(); if (f && len >= f.goal) n++;
       var runNow = isToday && S.run ? (Date.now() - S.run.s) / HR : 0, show = Math.max(len, runNow);
-      html += '<div class="fs-day"><b>' + (show ? Math.floor(show) + 'h' : '') + '</b><div class="bar"><span class="goal" style="bottom:' + (S.plan / top * 100) + '%"></span>' + (show ? '<i class="' + (f && len < f.goal && !runNow ? 'miss' : '') + '" style="height:' + Math.min(100, show / top * 100) + '%"></i>' : '') + '</div><small class="' + (isToday ? 'today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</small></div>';
+      html += '<div class="fs-day"><b>' + (show ? Math.floor(show) + 'h' : '') + '</b><div class="bar"><span class="goal" style="bottom:' + (S.plan / top * 100) + '%"></span>' + (show ? '<i class="' + (f && len >= f.goal ? 'met' : 'miss') + '" style="height:' + Math.min(100, show / top * 100) + '%"></i>' : '') + '</div><small class="' + (isToday ? 'today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</small></div>';
     }
     $('#week').innerHTML = html; $('#wk-s').textContent = n ? n + ' of ' + S.weekly + ' this week' : 'Goal ' + S.weekly + ' this week';
   }

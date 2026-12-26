@@ -2,14 +2,14 @@
 <!-- NAME: Flashcards
 IDEA: Your sets, each with Flashcards, spaced Review, Learn, Test and Match.
 SHORT: Flip, learn, test and match
-PALETTE: #f1f5f3, #2a6a4a, #ffffff, #1d2a24, #e2b77f
+PALETTE: #f3f5fd, #1f3fae, #ffffff, #141d46, #f2c14e
 MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
-<html lang="en" data-seed="#2a6a4a" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
-  data-pin="bg:#f1f5f3;surface:#ffffff;surface2:#ffffff;ink:#1d2a24;good:#2f8a5b;good-soft:#e0f2e8;warn:#b9641d;warn-soft:#f9ecdf">
+<html lang="en" data-seed="#1f3fae" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
+  data-pin="bg:#f3f5fd;surface:#ffffff;surface2:#ffffff;ink:#141d46;ink2:#566089;ink3:#828aa9;line:#d6d9e5;fill:#e3e6f0;fill2:#d8dbe7;accent:#1f3fae;accent-soft:#e2e6f4;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f1f5f3">
+<meta name="theme-color" content="#f3f5fd">
 <title>Flashcards</title>
 <script type="application/json" id="ui-features">
 [
@@ -426,8 +426,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-dk svg.ui-i { width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; }
 
 /* ---------- its drawn look (his yes to all nine, 24 December 2026) ---------- */
-:root { --r-card: 16px; --string: #a48d70; --dots: var(--accent); --dots-ink: var(--accent-ink); }
-:root[data-dark] { --string: #8b7a64; }
+:root { --r-card: 16px; --dots: var(--accent); --dots-ink: var(--accent-ink); }
 /* home: no band. The string, then what is waiting on it */
 .fc-band { background: none; color: var(--ink); padding: calc(var(--safe-top) + 10px) 0 4px; --on-band: var(--ink); }
 .fc-bandbtn { background: var(--surface); color: var(--ink); }
@@ -440,30 +439,17 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-herobar i { background: var(--accent); }
 .fc-ybtn { height: 50px; padding: 0 26px; border-radius: 25px; background: var(--accent); color: var(--accent-ink); font-size: 17px; box-shadow: none; }
 .fc-wbtn { height: 50px; border-radius: 25px; background: var(--fill); color: var(--ink); }
-.fc-string { position: relative; height: 146px; margin: 0 calc(-1 * var(--side)) 14px; }
-.fc-string > svg { position: absolute; inset: 0 0 auto; width: 100%; height: 60px; }
-.fc-string > svg path { stroke: var(--string); stroke-width: 2; }
-.fc-peg { position: absolute; left: 50%; top: -12px; z-index: 3; width: 13px; height: 32px; margin-left: -6.5px; pointer-events: none; }
-.fc-hung { position: absolute; width: 112px; height: 88px; margin-left: -56px; transform: rotate(var(--t)); transform-origin: 50% 4px; }
-.fc-hung .fc-peg { top: -9px; }
-.fc-hung > span { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px 8px 6px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--c) 17%, #fff); box-shadow: 0 1px 1px rgba(29, 42, 36, .08), 0 7px 14px rgba(29, 42, 36, .09); text-align: center; }
-.fc-hung b { font: 700 19px/23px var(--ui-font); letter-spacing: -0.015em; color: color-mix(in srgb, var(--c) 62%, #101512); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.fc-hung b.long { font-size: 15px; line-height: 19px; }
-@media (prefers-reduced-motion: no-preference) { html:not(.ui-still) .fc-hung { animation: fc-sway 5.2s ease-in-out infinite alternate; } html:not(.ui-still) .fc-hung:nth-of-type(2) { animation-duration: 6.4s; animation-delay: -2s; } html:not(.ui-still) .fc-hung:nth-of-type(3) { animation-duration: 5.7s; animation-delay: -3.4s; } }
-@keyframes fc-sway { from { transform: rotate(calc(var(--t) - 1.1deg)); } to { transform: rotate(calc(var(--t) + 1.1deg)); } }
 .fc-search { margin-top: 22px; box-shadow: none; }
 .fc-stats, .fc-setcard, .fc-weekcard, .fc-badge, .fc-mode, .fc-prog, .fc-term { box-shadow: none; }
 .fc-stat.streak b { color: inherit; }
 /* a set: a card on its own peg, and a line for what is known */
 .fc-setcard { position: relative; padding: 14px 16px 20px; }
 .fc-cover { width: 40px; height: 46px; border-radius: 0; background: none !important; }
-.fc-cover svg.pegged { width: 40px; height: 46px; }
 .fc-known { position: absolute; left: 70px; right: 16px; bottom: 10px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--n), var(--fill) var(--n)); }
 /* the page of a set */
 .fc-sethead { padding-top: 8px; }
-.fc-carousel { padding-top: 34px; background: linear-gradient(var(--string), var(--string)) 0 26px / 100% 2px no-repeat; margin-top: 14px; }
+.fc-carousel { padding-top: 6px; margin-top: 14px; }
 .fc-pk { width: 74%; height: 186px; }
-.fc-pk .fc-peg { top: -22px; width: 15px; height: 37px; margin-left: -7.5px; }
 .fc-pk .ui-face { border-radius: 7px; box-shadow: 0 1px 1px rgba(29, 42, 36, .07), 0 7px 16px rgba(29, 42, 36, .07); }
 .fc-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fc-mode { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; padding: 16px; }
@@ -482,15 +468,29 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-edge b.bump.know { background: none; color: var(--good); transform: scale(1.12); }
 #flash .ui-stage { padding-top: 40px; }
 .fc-cardwrap { max-height: 480px; }
-:root[data-dark] .fc-hung > span { filter: brightness(.88); }
-.fc-line2 { position: absolute; left: -60px; right: -60px; top: -8px; height: 2px; background: var(--string); }
-#fl-peg .fc-peg { top: -24px; width: 18px; height: 44px; margin-left: -9px; }
 .fc-cardwrap .ui-face { border-radius: 9px; box-shadow: 0 1px 1px rgba(29, 42, 36, .07), 0 10px 24px rgba(29, 42, 36, .08); }
 .fc-cardwrap .ui-face .side { top: 30px; }
 .fc-cardwrap .tint { display: grid; place-items: center; }
 .fc-cardwrap .tint span { width: auto; height: auto; background: none !important; font: 700 26px/32px var(--ui-display); color: inherit; }
 .fc-cardwrap .tint.know { background: var(--good-soft); box-shadow: none; } .fc-cardwrap .tint.learn { background: var(--warn-soft); box-shadow: none; }
 .fc-rvcard { border-radius: 9px; box-shadow: 0 1px 1px rgba(29, 42, 36, .07), 0 10px 24px rgba(29, 42, 36, .08); }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): a stack of white cards on blue, a yellow button ---------- */
+:root { --blue: color-mix(in srgb, var(--accent) 92%, #0b1230); --sun: #ffd447; --r-card: 20px; }
+#home > .ui-scroll { background: linear-gradient(var(--blue) 0 50%, var(--bg) 50%); } #home > .ui-scroll > * { position: relative; } #home .fc-in, #home .fc-search { max-width: none; } #home-main, #results { background: var(--bg); } #home .fc-search { margin: 0; padding-left: calc(var(--side) + 14px); padding-right: var(--side); border-radius: 0; background: var(--bg); height: 76px; } #home .fc-search::before { content: ""; position: absolute; inset: 16px var(--side); border-radius: 14px; background: var(--surface); } #home .fc-search > * { position: relative; }
+.fc-band { background: var(--blue); color: #fff; padding-bottom: 28px; overflow: hidden; } html[data-kit] .fc-band .fc-brand { font: 600 20px/26px var(--ui-display); letter-spacing: -.01em; color: #fff; } .fc-bandbtn { width: 44px; height: 44px; background: rgba(255, 255, 255, .16); color: #fff; }
+.fc-stk { position: relative; display: block; width: 100%; height: 236px; margin: 14px 0 38px; color: #141d46; } .fc-stk i, .fc-under { position: absolute; inset: 0; border-radius: 34px; } .fc-stk i, .fc-under { background: #8ea4ee; transform: translateY(20px) scale(.92); } .fc-stk i + i, .fc-under.two { background: #c5d0fa; transform: translateY(10px) scale(.96); }
+.fc-stk > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 22px; border-radius: 34px; background: #fff; text-align: center; box-shadow: 0 10px 24px rgba(12, 16, 36, .22); transition: transform var(--t-tick) var(--ease); } .fc-stk:active > span { transform: scale(.985); } .fc-stk small { font: 400 17px/22px var(--ui-font); color: #5d678f; } .fc-stk b { font: 600 42px/46px var(--ui-display); letter-spacing: -.035em; overflow-wrap: anywhere; } .fc-stk b.long { font-size: 28px; line-height: 34px; }
+.fc-herotitle { font: 600 26px/32px var(--ui-display); color: #fff; } .fc-herometa { font: 400 17px/22px var(--ui-font); color: #c6d2ff; } .fc-herobar { background: rgba(255, 255, 255, .24); height: 6px; } .fc-herobar i { background: var(--sun); }
+.fc-herobtns { margin-top: 16px; flex-wrap: nowrap; gap: 12px; } .fc-ybtn, .fc-wbtn { flex: 1; justify-content: center; text-align: center; height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fc-ybtn { background: var(--sun); color: #1c2450; } .fc-wbtn { background: rgba(255, 255, 255, .16); color: #fff; }
+.fc-stat span, .fc-setcard .m, .fc-badge span { font-size: 14px; line-height: 19px; } .fc-cover { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, var(--surface)) !important; color: var(--c); } .fc-cover svg.ui-i { width: 24px; height: 24px; } .fc-known { left: 74px; } .fc-pk .ui-face { border-radius: 24px; box-shadow: none; }
+/* going through the cards */
+.fc-study, .fc-study > .ui-nav { background: var(--blue); color: #fff; } .fc-study { --ink: #fff; --ink2: #c6d2ff; --ink3: #c6d2ff; --fill: rgba(255, 255, 255, .16); --fill2: rgba(255, 255, 255, .24); --line: rgba(255, 255, 255, .2); --surface: rgba(255, 255, 255, .14); --accent: var(--sun); --accent-ink: #1c2450; --accent-soft: rgba(255, 255, 255, .16); --good: #7fe0a8; --warn: #ffc27a; --bad: #ffb0a6; --good-soft: #d9f5e3; --warn-soft: #ffecd2; } .fc-study > .ui-nav { box-shadow: none; border: 0; } .fc-study > .ui-nav::before, .fc-study > .ui-nav::after { background: none; box-shadow: none; }
+.fc-line { height: 6px; margin: 2px var(--side) 0; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, .24); } .fc-line i { background: var(--sun); border-radius: 3px; }
+.fc-study .ui-face, .fc-rvcard { --ink: #141d46; --ink2: #5d678f; --ink3: #5d678f; --line: #dfe4f6; background: #fff; color: #141d46; border-radius: 34px; box-shadow: 0 10px 24px rgba(12, 16, 36, .22); } .fc-study .ui-face .side, .fc-rvcard .side { font: 400 17px/22px var(--ui-font); color: #5d678f; letter-spacing: 0; text-transform: none; } .fc-cardwrap .ui-face .say { font: 600 42px/47px var(--ui-display); letter-spacing: -.035em; } .fc-cardwrap .ui-face .say.long { font-size: 28px; line-height: 34px; letter-spacing: -.02em; } .fc-cardwrap .ui-face .say.xlong { font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: 0; } .fc-cardwrap .tint { border-radius: 34px; }
+.fc-rvcard { position: relative; } #flash .ui-stage { padding-top: 22px; padding-bottom: 30px; } .fc-rate button, .fc-rate .again, .fc-rate .hard, .fc-rate .good { background: rgba(255, 255, 255, .16); color: #fff; } .fc-rate .good, .fc-rate .easy { background: var(--sun); color: #1c2450; } .fc-rate .easy { background: #fff; }
+
+:root[data-dark] { --blue: color-mix(in srgb, var(--accent) 34%, #0c1115); }
 </style>
 </head>
 <body>
@@ -566,7 +566,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     <div id="fl-play" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <div class="fc-edge"><b class="learn" id="fl-learn" aria-label="Still learning">0</b><b class="know" id="fl-know" aria-label="Know">0</b></div>
       <div class="ui-stage">
-        <div class="ui-face-wrap fc-cardwrap" id="fl-wrap"><i class="fc-line2" aria-hidden="true"></i><span id="fl-peg" aria-hidden="true"></span>
+        <div class="ui-face-wrap fc-cardwrap" id="fl-wrap"><i class="fc-under" aria-hidden="true"></i><i class="fc-under two" aria-hidden="true"></i>
           <div class="ui-face-card" id="fl-card">
             <div class="ui-face front"><span class="side" id="fl-sf"></span><img class="fc-img" id="fl-imgf" alt="" hidden><div class="say" id="fl-front"></div><div class="tint know"><span>Know</span></div><div class="tint learn"><span>Still learning</span></div></div>
             <div class="ui-face back"><span class="side" id="fl-sb"></span><img class="fc-img" id="fl-imgb" alt="" hidden><div class="say" id="fl-back"></div><div class="tint know"><span>Know</span></div><div class="tint learn"><span>Still learning</span></div></div>
@@ -887,22 +887,17 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
   var LANGS = [['', 'Not set'], ['en-GB', 'English'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German'], ['it-IT', 'Italian'], ['pt-PT', 'Portuguese'], ['nl-NL', 'Dutch'], ['zh-CN', 'Chinese'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean'], ['ar-SA', 'Arabic'], ['ru-RU', 'Russian'], ['hi-IN', 'Hindi'], ['la', 'Latin']];
-  var COVERS = ['#2f6b4c', '#c2553a', '#3f6f9f', '#8a5a9c', '#a9781a', '#33808a'];
-  // the string (22 December 2026): cards that are waiting hang from it by wooden pegs, as people hang them up in the room they learn in
-  var PEG = '<svg class="fc-peg" viewBox="0 0 14 34" aria-hidden="true"><path d="M2.300 1.400c1.500-.7 3-.6 4.100.1l.2 31.300c-1.400.7-3 .5-4-.4C1.700 22 1.500 11 2.300 1.400z" fill="#e2b77f"/><path d="M7.500 1.600c1.200-.8 3-.9 4.300-.2.8 10 .7 20.600-.2 31-1.200.8-2.700.9-3.900.3z" fill="#c9975a"/><path d="M1.500 13.800c3.600-1 7.500-1.100 11.200-.1l-.1 3c-3.600-.8-7.400-.8-11 .1z" fill="#8d8f94"/></svg>';
-  function hang(list) {
-    var at = [[17.500, -4, 26], [50, 2.500, 36], [82.500, 5, 25]];
-    return '<div class="fc-string" aria-hidden="true"><svg viewBox="0 0 402 60" preserveAspectRatio="none"><path d="M-4 16C90 47 300 52 406 12" fill="none" vector-effect="non-scaling-stroke"/></svg>' + list.map(function (c, i) {
-      return '<div class="fc-hung" style="left:' + at[i][0] + '%;top:' + at[i][2] + 'px;--t:' + at[i][1] + 'deg;--c:' + c[1] + '">' + PEG + '<span><b class="' + (c[0].length > 9 ? 'long' : '') + '">' + esc(c[0]) + '</b></span></div>'; }).join('') + '</div>';
-  }
-  // up to three to hang up: those due first, then any, the short ones, each set in its own colour
+  var COVERS = ['#1f3fae', '#c2553a', '#2f7a55', '#8a4fa8', '#a06c10', '#2b7f8c'];
+  // the next card, on top of the ones that wait under it; a tap on it does what the button does
+  function hang(list) { var w = list[0] ? list[0][0] : ''; return '<button class="fc-stk" type="button" id="hero-stk"><i></i><i></i><span><small>' + (list[0] && list[0][1] ? esc(list[0][1]) : 'Next up') + '</small><b class="' + (w.length > 11 ? 'long' : '') + '">' + esc(w) + '</b><small>Tap to see the answer</small></span></button>'; }
+  // the card to lay on top: those due first, then any, the short ones, with the set it is from
   function waiting() {
     var end = endToday(), all = [];
-    S.sets.forEach(function (st, n) { var cap = UI.on('review'); st.cards.forEach(function (c, i) { var p = S.srs[c.id], due = cap && p && p.q && p.due <= end; if (c.t && c.t.length <= 22) all.push({ c: [c.t, COVERS[n % COVERS.length]], k: (due ? 0 : 100) + i + n * .1 + (c.t.length > 14 ? 50 : 0) }); }); });
+    S.sets.forEach(function (st, n) { var cap = UI.on('review'); st.cards.forEach(function (c, i) { var p = S.srs[c.id], due = cap && p && p.q && p.due <= end; if (c.t && c.t.length <= 22) all.push({ c: [c.t, st.title], k: (due ? 0 : 100) + i + n * .1 + (c.t.length > 14 ? 50 : 0) }); }); });
     all.sort(function (a, b) { return a.k - b.k; });
-    return all.slice(0, 3).map(function (x) { return x.c; });
+    return all.slice(0, 1).map(function (x) { return x.c; });
   }
-  var FIRST = [['le chat', '#c2553a'], ['7 \u00d7 8', '#2f6b4c'], ['H\u2082O', '#3f6f9f']];
+  var FIRST = [['le chat', 'For example']];
 
 
   /* ---------- drawings, all our own ---------- */
@@ -919,7 +914,6 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     clock: function () {
       return '<svg viewBox="0 0 150 150" aria-hidden="true">' + UI.obj3('stopwatch', 150, 150, .85) + '</svg>';
     },
-    cover: function (c) { return '<svg class="pegged" viewBox="0 0 44 50" aria-hidden="true"><path d="M5 12.500c11-.6 23-.7 34 .1.8 11 .8 22-.1 33-11 .8-23 .8-34-.1-.8-11-.8-22 .1-33z" fill="' + c + '"/><path d="M12 28.500h20M12 35h12" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".85"/><rect x="18.500" y="3" width="3.600" height="17" rx="1.300" fill="#e2b77f"/><rect x="22.500" y="3" width="3.600" height="17" rx="1.300" fill="#c9975a"/><rect x="18" y="9.500" width="8.600" height="1.900" rx=".6" fill="#8d8f94"/></svg>'; },
     lib: function (k, c) {
       var w = 'fill="#fff"';
       if (k === 'lang') return '<svg viewBox="0 0 256 256" fill="' + c + '" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"/></svg>';
@@ -1144,7 +1138,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $$('[data-opts]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { openOpts(b.getAttribute('data-opts')); }; });
   $('#set-share').innerHTML = icon('share'); $('#set-more').innerHTML = icon('more');
   $('#fl-undo').innerHTML = icon('undo'); $('#fl-say').innerHTML = icon('speaker'); $('#fl-play-btn').innerHTML = icon('play');
-  $('#fl-peg').innerHTML = PEG; $('#ts-again').innerHTML = icon('undo'); $('#ed-add').innerHTML = icon('add');
+  $('#ts-again').innerHTML = icon('undo'); $('#ed-add').innerHTML = icon('add');
   $('#op-round-dn').innerHTML = '<svg class="ui-i sm" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; $('#op-round-up').innerHTML = icon('add', 'sm');
   if (!UI.canSay()) { $('#fl-say').hidden = true; $('#op-say-row').hidden = true; }
   $('#rv-undo').innerHTML = icon('undo'); $('#rv-why').innerHTML = icon('chat'); $('#rv-say').innerHTML = icon('speaker'); $('#rv-edit').innerHTML = icon('edit'); $('#rv-star').innerHTML = icon('star');
@@ -1175,6 +1169,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       $('#hero-new').onclick = function () { openEdit(null); };
       $('#hero-imp').onclick = function () { importInto(null); };
     }
+    $('#hero-stk').onclick = function () { hero.querySelector('.fc-ybtn').click(); };
+    if (!has) $('#hero-stk').lastChild.lastChild.textContent = 'the cat';
     var cards = S.sets.reduce(function (n, x) { return n + x.cards.length; }, 0);
     $('#stats').innerHTML = '<div class="fc-stat"><b>' + S.sets.length + '</b><span>' + (S.sets.length === 1 ? 'Set' : 'Sets') + '</span></div><div class="fc-stat"><b>' + cards + '</b><span>Cards</span></div>' + (r.total ? '<div class="fc-stat streak" id="stat-streak" role="button" tabindex="0"><b>' + (r.n || r.best) + '</b><span>' + (!r.n ? 'Best run' : r.n === 1 ? 'Day in a row' : 'Days in a row') + '</span></div><button class="fc-run" type="button" id="stat-week"><span class="wide" id="run-dots"></span></button>' : '');
     $('#stats').hidden = !has; $('#stats').classList.toggle('two', !r.total); // no row of zeros before there is a set (pick A)
@@ -1187,7 +1183,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     }
     $('#sets').innerHTML = S.sets.slice().sort(function (a, b) { return (b.studied || b.made || 0) - (a.studied || a.made || 0); }).map(function (set) {
       var t = stats(set), col = COVERS[S.sets.indexOf(set) % COVERS.length];
-      return '<button class="fc-setcard" type="button" data-set="' + set.id + '"><span class="fc-cover" style="background:' + col + '1f">' + ART.cover(col) + '</span><span style="flex:1;min-width:0"><span class="t">' + esc(set.title) + '</span><span class="m">' + esc(plural(t.total, 'card') + (t.known ? ', ' + t.known + ' known' : '')) + (function () { if (!UI.on('review')) return ''; var d = dueOf(set), n = d.lrn + d.rev; return n ? '<span class="fc-duepill">' + n + ' due</span>' : ''; })() + '</span></span><i class="fc-known" style="--n:' + (t.total ? Math.round(t.known / t.total * 100) : 0) + '%;--c:' + col + '"></i></button>';
+      return '<button class="fc-setcard" type="button" data-set="' + set.id + '"><span class="fc-cover" style="--c:' + col + '">' + icon('copy') + '</span><span style="flex:1;min-width:0"><span class="t">' + esc(set.title) + '</span><span class="m">' + esc(plural(t.total, 'card') + (t.known ? ', ' + t.known + ' known' : '')) + (function () { if (!UI.on('review')) return ''; var d = dueOf(set), n = d.lrn + d.rev; return n ? '<span class="fc-duepill">' + n + ' due</span>' : ''; })() + '</span></span><i class="fc-known" style="--n:' + (t.total ? Math.round(t.known / t.total * 100) : 0) + '%;--c:' + col + '"></i></button>';
     }).join('');
     $$('#sets [data-set]').forEach(function (b) { b.onclick = function () { openSet(b.getAttribute('data-set')); }; });
     $('#badges').innerHTML = AWARDS.map(function (a) { var on = S.ach[a[0]]; return '<div class="fc-badge' + (on ? '' : ' locked') + '">' + ART.badge[a[0]] + '<b>' + a[1] + '</b><span>' + (on ? 'Earned ' + nice(on) : 'Locked') + '</span></div>'; }).join('');
@@ -1246,7 +1242,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#set-meta').innerHTML = '<span>Made by you</span><span>' + plural(s.total, 'term') + '</span>';
     $('#peek').innerHTML = cur.cards.slice(0, 40).map(function (c) {
       var im = c.img ? '<img class="fc-img" src="' + esc(c.img) + '" alt="">' : '';
-      return '<button class="fc-pk" type="button" aria-label="Flip">' + PEG + '<div class="ui-face-card"><div class="ui-face front"><span class="side">Term</span>' + im + '<div class="say ' + sizeOf(c.t) + '">' + esc(c.t) + '</div></div><div class="ui-face back"><span class="side">Definition</span><div class="say ' + sizeOf(c.d) + '">' + esc(c.d) + '</div></div></div></button>';
+      return '<button class="fc-pk" type="button" aria-label="Flip"><div class="ui-face-card"><div class="ui-face front"><span class="side">Term</span>' + im + '<div class="say ' + sizeOf(c.t) + '">' + esc(c.t) + '</div></div><div class="ui-face back"><span class="side">Definition</span><div class="say ' + sizeOf(c.d) + '">' + esc(c.d) + '</div></div></div></button>';
     }).join('');
     var nDots = Math.min(cur.cards.length, 5);
     $('#dots').innerHTML = cur.cards.length > 1 ? Array.apply(null, Array(nDots)).map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') : '';

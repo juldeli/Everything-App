@@ -271,6 +271,8 @@ class Phone(ready.Phone):
         the arrow, "Not now". There is no button to it on the first screen since 23 December 2026."""
         self.home()
         self.tap('Planner', 300)
+        # and who it is for: the plain word alone opens our planner at once, and nobody is asked about Claude (since 0.99)
+        self.page.locator('.h-start .h-box').press_sequentially(' for my grandmother'); self.wait(200)
         self.tap('Make it', 900)
         self.tap('Not now', 900)
         self.page.fill('.rd-find input', '')
@@ -534,7 +536,7 @@ def walk1(w):
     w.to_ready()
     w.tap_ready('todo')
     w.stop('todo', 500, app=True)
-    w.touch('Add task', 800)
+    w.touch('Add a task', 800)
     for t in ('Buy stamps', 'Call the dentist'):
         w.write(t)
         w.app(0).locator('input:visible, textarea:visible').first.press('Enter')
@@ -902,7 +904,7 @@ def hand(w):
     w.to_ready()
     w.tap_ready('todo')
     w.must(w.tips('todo'), 'To Do shows no tip the first time it opens', 'way')
-    w.touch('Add task', 800)
+    w.touch('Add a task', 800)
     w.write('Buy stamps')
     w.app(0).locator('input:visible, textarea:visible').first.press('Enter')
     w.wait(700)

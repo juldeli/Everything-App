@@ -2,13 +2,14 @@
 <!-- NAME: Quit
 IDEA: Count every second since you stopped, ride out urges, and watch your health and your money come back.
 SHORT: Count the days since you quit
-PALETTE: #f4f3fb, #5b4bdb, #ffffff, #15132b, #ff9b54
+PALETTE: #fbf7f2, #1f5f7a, #ffffff, #1d2a33, #ff9b54
 MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
-<html lang="en" data-seed="#5b4bdb" data-mood="light" data-corners="round" data-density="airy" data-setlook="band" data-kit="1">
+<html lang="en" data-seed="#1f5f7a" data-mood="light" data-corners="round" data-density="airy" data-setlook="band" data-kit="1"
+  data-pin="bg:#fbf7f2;surface:#ffffff;surface2:#ffffff;ink:#1d2a33;ink2:#54626b;ink3:#838c91;line:#dedcd9;fill:#ebe9e5;fill2:#e0dedb;accent:#1f5f7a;accent-soft:#e2eaee;accent-ink:#ffffff">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d1748">
+<meta name="theme-color" content="#fbf7f2">
 <title>Quit</title>
 <script type="application/json" id="ui-features">
 [
@@ -374,6 +375,57 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
 .qt-srcb { display: block; min-height: 44px; margin: 0 var(--side) -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
+
+/* ---------- its calm look (his yes to all 34, 25 December 2026): a photographed dawn, one number as big as the screen, three plain figures, one button, and today as rows ---------- */
+:root { --lift: none; }
+.qt-hero { color: var(--ink); background: var(--bg); min-height: calc(var(--safe-top) + 372px); padding-bottom: 0; }
+.qt-hero > img.sky { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; z-index: -2; }
+.qt-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(color-mix(in srgb, var(--bg) 34%, transparent) 0%, color-mix(in srgb, var(--bg) 10%, transparent) 46%, color-mix(in srgb, var(--bg) 78%, transparent) 74%, var(--bg) 96%); }
+:root[data-dark] .qt-hero::after { background: linear-gradient(color-mix(in srgb, var(--bg) 62%, transparent), var(--bg) 92%); }
+.qt-chip { background: color-mix(in srgb, var(--surface) 66%, transparent); color: var(--ink); }
+.qt-chip.on { background: var(--ink); color: var(--bg); }
+.qt-glass { background: color-mix(in srgb, var(--surface) 66%, transparent); color: var(--ink); }
+.qt-htx { padding-top: 22px; max-width: none; }
+.qt-lab { font: 550 19px/24px var(--ui-font); color: var(--ink); }
+.qt-big { display: block; margin: 0; }
+.qt-big b { display: block; margin-left: -4px; font: 700 120px/112px var(--ui-font); letter-spacing: -0.065em; }
+.qt-big b.m { font-size: 112px; } .qt-big b.k { font-size: 88px; line-height: 92px; }
+.qt-big span { font: 650 26px/32px var(--ui-font); letter-spacing: -0.02em; }
+.qt-clock { margin-top: 4px; font: 450 16px/22px var(--ui-font); color: var(--ink); }
+.qt-next { margin: 26px var(--side) 0; max-width: none; }
+.qt-next p { font: 550 16px/22px var(--ui-font); color: var(--ink); }
+.qt-next p span:last-child { font-weight: 450; color: var(--ink2); }
+.qt-next .bar { background: var(--fill2); } .qt-next .bar i { background: var(--accent); }
+.qt-hfoot { flex: 0 0 0; }
+.qt-dots i { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 45%, transparent); } .qt-dots i.on, .qt-limbar i { background: var(--accent); }
+.qt-dots i.over, .qt-limbar i.over { background: var(--bad); } .qt-limbar { background: var(--fill2); }
+.qt-logone, .qt-goalok { background: var(--surface); color: var(--ink); }
+#won-sec { margin: 22px 0 0; } #won-sec .qt-sh { display: none; }
+#figs { display: flex; gap: 0; padding: 0 var(--side); }
+#figs .qt-fig { flex: 1 1 30%; padding: 0 8px 0 14px; border-left: 1px solid var(--line); min-width: 0; }
+#figs .qt-fig:first-child { padding-left: 0; border: 0; } #figs .fi { display: none; }
+#figs .qt-fig b { font: 700 min(24px, 6.2vw)/30px var(--ui-font); letter-spacing: -0.03em; }
+#figs .qt-fig > span { margin: 0; font: 400 15px/20px var(--ui-font); }
+#figs .qt-fig.add b { font: 600 15px/20px var(--ui-font); letter-spacing: 0; }
+.qt-sos { margin-top: 22px; height: 52px; border-radius: 26px; background: var(--accent); color: var(--accent-ink); font: 600 17px/1 var(--ui-font); }
+.qt-today { margin: 28px var(--side) 0; } .qt-today h2, .qt-sh h2 { margin: 0 0 10px; font: 650 20px/26px var(--ui-font); letter-spacing: -0.01em; } .qt-sh h2 { margin: 0; }
+.qt-acts { display: block; margin: 0; border-radius: 24px; background: var(--surface); overflow: hidden; }
+.qt-act, .qt-step { flex-direction: row; align-items: center; gap: 14px; width: 100%; margin: 0; min-height: 64px; padding: 10px 16px; border-radius: 0; background: none; box-shadow: none; text-align: left; }
+.qt-act + .qt-act, .qt-act + .qt-step { box-shadow: inset 0 .5px 0 var(--line); }
+.qt-act .ic, .qt-step .ic, .qt-step.done .ic, .qt-act.done .ic { width: 28px; height: 28px; background: none; color: var(--accent); font: 650 17px/1 var(--ui-font); }
+.qt-act .ic svg.ui-i, .qt-step .ic svg.ui-i { width: 24px; height: 24px; }
+.qt-act b, .qt-step b { font: 550 17px/22px var(--ui-font); margin: 0; } .qt-act small, .qt-step small, .qt-step.done small { font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.qt-weekw { padding-top: 24px; }
+.qt-fig .fi { background: none; width: 28px; } .qt-figs:not(.three):not(#figs) .qt-fig { padding-left: 38px; }
+.qt-first .qt-art img { width: 100%; height: 190px; object-fit: cover; object-position: 50% 70%; display: block; }
+#sosb { background: var(--accent); color: #fff; }
+#sosb .qt-sosb > p, #sosb .qt-sosb h1, #sosb .qt-breath b { color: #fff; }
+.qt-breath i { background: rgba(255, 255, 255, .2); }
+
+#sosb .ui-navbtn { color: #fff; } #sosb .ui-sheet-grab::before, #sosb .ui-sheet-grab::after { background-color: rgba(255, 255, 255, .5); }
+#figs .qt-fig { display: flex; flex-direction: column; justify-content: flex-start; flex: 0 1 auto; } #figs { justify-content: space-between; } /* each as wide as its words, so that they stay on one line on the smallest phone, with the same room between them */
+.qt-srcb { font-size: 15px; } .qt-big span { font-size: 25px; }
+.qt-proj b, .qt-idea p { font-size: 17px; }
 </style>
 </head>
 <body>
@@ -389,14 +441,14 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
             <div id="htx"></div>
             <div class="qt-hfoot"></div>
           </div>
+          <div class="qt-sec qt-won" id="won-sec"><div class="qt-sh"><h2>Won back</h2><button type="button" data-go="wins">See all</button></div><div class="qt-figs" id="figs"></div></div>
+          <button class="qt-sos" type="button" id="sos">I'm having an urge</button>
           <div class="qt-weekw"><div class="ui-week" id="week"></div></div>
-          <div class="qt-acts">
+          <div class="qt-today"><h2>Today</h2><div class="qt-acts">
             <button class="qt-act" type="button" id="pledge"><span class="ic" data-ti="done"></span><span><b>Pledge</b><small id="pledge-s">For today</small></span></button>
             <button class="qt-act" type="button" id="check"><span class="ic" data-ti="moon"></span><span><b>Check in</b><small id="check-s">How did today go?</small></span></button>
-          </div>
-          <button class="qt-sos" type="button" id="sos"><span data-ti="heart"></span>I'm having an urge</button>
-          <button class="qt-step" type="button" id="step"></button>
-          <div class="qt-sec qt-won" id="won-sec"><div class="qt-sh"><h2>Won back</h2><button type="button" data-go="wins">See all</button></div><div class="qt-figs" id="figs"></div></div>
+            <button class="qt-step" type="button" id="step"></button>
+          </div></div>
           <div class="qt-sec qt-body" id="body-sec"><div class="qt-sh"><h2>After you stop</h2><button type="button" data-go="health">See all</button></div><div class="qt-bodyp" id="bodyp"></div><p class="qt-src" id="body-src"></p></div>
           <div class="qt-sec"><div class="qt-sh"><h2>Why I'm quitting</h2><button type="button" id="why-add">Add</button></div><div class="qt-why" id="why"></div></div>
           <div class="qt-sec"><div class="qt-sh"><h2>Support</h2></div><div class="ui-list qt-list" id="support"></div></div>
@@ -412,7 +464,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         </div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab on" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="wins"><span data-ti="trophy"></span>Wins</button>
       <button class="ui-tab" type="button" data-tab="urges"><span data-ti="bolt"></span>Urges</button>
@@ -431,7 +483,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         <div id="w-none" hidden></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
       <button class="ui-tab on" type="button" data-tab="wins"><span data-ti="trophy"></span>Wins</button>
       <button class="ui-tab" type="button" data-tab="urges"><span data-ti="bolt"></span>Urges</button>
@@ -449,7 +501,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         <div id="u-body"></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="wins"><span data-ti="trophy"></span>Wins</button>
       <button class="ui-tab on" type="button" data-tab="urges"><span data-ti="bolt"></span>Urges</button>
@@ -466,7 +518,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         <div id="p-body"></div>
       </div>
     </div>
-    <nav class="ui-tabbar float">
+    <nav class="ui-tabbar">
       <button class="ui-tab" type="button" data-tab="home"><span data-ti="home"></span>Today</button>
       <button class="ui-tab" type="button" data-tab="wins"><span data-ti="trophy"></span>Wins</button>
       <button class="ui-tab" type="button" data-tab="urges"><span data-ti="bolt"></span>Urges</button>
@@ -983,39 +1035,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   /* ---------- the drawings, made for this app ---------- */
   // The night sky over the hills. The road climbs towards their goal, the walker shows how far along they are, flags mark
   // the milestones on the way, and the sun rises as they get nearer. Words sit in the open sky on the left.
-  function sky(f, flags) {
-    f = clamp(f, 0, 1);
-    var sy = 312 - f * 176, glow = .28 + f * .55, star = .8 - f * .5;
-    var stars = [[22, 40, 1.2], [64, 92, .8], [108, 30, 1], [150, 70, .7], [196, 26, 1.1], [236, 84, .8], [280, 44, 1], [330, 76, .9], [40, 150, .8], [122, 128, .7], [214, 140, .9], [312, 130, .8], [176, 186, .6], [86, 206, .7]];
-    return '<svg class="sky" viewBox="0 0 360 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>' +
-      '<linearGradient id="qs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151036"/><stop offset=".46" stop-color="#2b2166"/><stop offset=".76" stop-color="#5c3483"/><stop offset="1" stop-color="' + (f > .5 ? '#e48a6e' : '#b8597b') + '"/></linearGradient>' +
-      '<radialGradient id="qg" cx="292" cy="' + sy + '" r="210" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffcf70" stop-opacity="' + glow + '"/><stop offset=".55" stop-color="#ff9b54" stop-opacity="' + (glow * .35) + '"/><stop offset="1" stop-color="#ff9b54" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect width="360" height="400" fill="url(#qs)"/><rect width="360" height="400" fill="url(#qg)"/>' +
-      stars.map(function (s, i) { return '<circle' + (i % 3 === 0 ? ' class="ui-twinkle" style="animation-delay:-' + (i * .7).toFixed(1) + 's"' : '') + ' cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff" opacity="' + star.toFixed(2) + '"/>'; }).join('') +
-      '<circle cx="292" cy="' + sy + '" r="31" fill="#ffcf70"/><circle cx="292" cy="' + sy + '" r="23" fill="#ffe6ad"/>' +
-      '<path d="M0 296 C46 282 96 280 144 290 S236 272 284 286 S338 280 360 272 V400 H0Z" fill="#3a2870"/>' +
-      '<path d="M246 285l9-15 9 15zM262 287l7-11 7 11z" fill="#2d1f5f"/>' +
-      '<path d="M0 322 C70 300 132 312 192 318 S302 300 360 306 V400 H0Z" fill="#281c57"/>' +
-      '<path d="M300 306l10-17 10 17zM318 308l8-13 8 13zM40 318l9-15 9 15zM56 320l7-11 7 11z" fill="#1e1547"/>' +
-      '<path d="M0 352 C80 334 150 346 220 350 S318 340 360 334 V400 H0Z" fill="#191240"/>' +
-      '<path class="qt-road" d="M30 392 C126 382 62 352 152 340 S244 318 284 300" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/>' +
-      '<path d="M30 392 C126 382 62 352 152 340 S244 318 284 300" fill="none" stroke="#ffcf70" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (f * 100).toFixed(2) + ' 200"/>' +
-      (flags || []).map(function (fl) { return '<g class="qt-flag" data-at="' + fl.f.toFixed(4) + '"><path d="M0 0V-14" stroke="' + (fl.on ? '#ffcf70' : 'rgba(255,255,255,.55)') + '" stroke-width="1.6" stroke-linecap="round"/><path d="M0 -14l9 3.5-9 3.5z" fill="' + (fl.on ? '#ffcf70' : 'rgba(255,255,255,.55)') + '"/></g>'; }).join('') +
-      '<g class="qt-walker"><circle class="ui-breathe" r="11" fill="none" stroke="#ffcf70" stroke-width="2.2" opacity=".75"/><circle r="5.5" fill="#fff"/></g></svg>';
-  }
-  function placeRoad(svg, f) { // the walker and the flags go where they are along the road, measured on the drawing itself
-    var road = svg && svg.querySelector('.qt-road'); if (!road || !road.getTotalLength) return;
-    var L = road.getTotalLength(), at = function (g, k) { var p = road.getPointAtLength(L * clamp(k, 0, 1)); g.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')'); };
-    svg.querySelectorAll('.qt-flag').forEach(function (g) { at(g, +g.getAttribute('data-at')); });
-    var w = svg.querySelector('.qt-walker'); if (w) at(w, f);
-  }
-  function firstArt() {
-    return '<svg viewBox="0 0 360 190" width="100%" height="190" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="fa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1748"/><stop offset=".7" stop-color="#5c3483"/><stop offset="1" stop-color="#e07a6f"/></linearGradient></defs>' +
-      '<rect width="360" height="190" fill="url(#fa)"/><circle class="ui-breathe" cx="250" cy="170" r="64" fill="#ffcf70" opacity=".25"/><circle cx="250" cy="170" r="36" fill="#ffcf70"/><circle cx="250" cy="170" r="27" fill="#ffe6ad"/>' +
-      '<path d="M0 158 C70 142 120 152 180 158 S290 144 360 136 V190 H0Z" fill="#2b1f5c"/><path d="M0 176 C90 166 160 178 220 180 S310 172 360 168 V190 H0Z" fill="#191240"/>' +
-      '<path d="M24 190 C90 182 60 168 130 162 S200 152 232 150" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/><circle cx="26" cy="189" r="5" fill="#fff"/>' +
-      '<g fill="#fff" opacity=".8"><circle class="ui-twinkle" cx="40" cy="30" r="1.2"/><circle cx="92" cy="58" r=".9"/><circle class="ui-twinkle" style="animation-delay:-1.6s" cx="140" cy="20" r="1"/><circle cx="200" cy="36" r="1.1"/><circle class="ui-twinkle" style="animation-delay:-2.7s" cx="312" cy="54" r=".9"/><circle cx="164" cy="84" r=".7"/></g></svg>';
-  }
+  function firstArt() { return '<img src="' + UI.asset('ph-dawn') + '" alt="">'; }
   function medal(days, on) {
     var c = days >= 365 ? ['#f0c24b', '#a8790a'] : days >= 90 ? ['#c9d3e0', '#6d7b90'] : days >= 30 ? ['#e8a36b', '#9a5424'] : ['#b6a8ff', '#4b3bc9'];
     var label = days >= 365 ? days / 365 + 'y' : days >= 30 && days % 30 === 0 ? days / 30 + 'm' : days % 7 === 0 && days >= 7 ? days / 7 + 'w' : days + 'd';
@@ -1031,11 +1051,6 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     return '<svg class="badge" viewBox="0 0 120 112" aria-hidden="true"><circle cx="60" cy="56" r="50" style="fill:var(--accent-soft)"/>' +
       '<path d="M14 74 C30 74 34 40 54 40 S78 70 106 70 V100 H14Z" style="fill:var(--accent)" opacity=".28"/><path d="M14 84 C34 84 42 62 60 62 S86 80 106 80 V100 H14Z" style="fill:var(--accent)" opacity=".55"/>' +
       '<path d="M40 52l12 12 26-28" fill="none" style="stroke:var(--accent)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  }
-  function coins(f) { // three stacks of coins that grow towards what they are saving for
-    f = clamp(f, 0, 1); var out = '', hs = [Math.round(3 + f * 4), Math.round(4 + f * 6), Math.round(2 + f * 3)];
-    hs.forEach(function (n, s) { var x = 18 + s * 32; for (var i = 0; i < n; i++) { var y = 82 - i * 7; out += '<ellipse cx="' + x + '" cy="' + (y + 2.5) + '" rx="14" ry="5" fill="#b8860b"/><ellipse cx="' + x + '" cy="' + y + '" rx="14" ry="5" fill="#f0c24b"/>'; } out += '<ellipse cx="' + x + '" cy="' + (82 - (n - 1) * 7) + '" rx="8" ry="2.4" fill="none" stroke="#b8860b" stroke-width="1.2" opacity=".7"/>'; });
-    return '<svg class="coins" viewBox="0 0 104 92" aria-hidden="true">' + out + '</svg>';
   }
   function empty(kind) { // empty states: a small sky with the sun just coming up
     return '<svg viewBox="0 0 160 120" aria-hidden="true">' + UI.obj3('sunrise', 160, 120, .8) + '</svg>';
@@ -1088,17 +1103,10 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $$('#chips [data-it]').forEach(function (b) { b.onclick = function () { if (S.cur === b.getAttribute('data-it')) return; S.cur = b.getAttribute('data-it'); save(); weekEnd = ''; renderHome(); }; });
     $('#chip-add').onclick = function () { openEdit(null); };
   }
-  function flagsFor(it) {
-    var out = [], last = -1, days = runDays(it);
-    MS.forEach(function (x) { var f = x[0] / S.goal; if (f >= .06 && f < .97 && f - last >= .09) { out.push({ f: f, on: days >= x[0] }); last = f; } });
-    out.push({ f: 1, on: days >= S.goal });
-    return out;
-  }
   function renderHero(it) {
-    var hero = $('#hero'), f, html;
+    var hero = $('#hero'), html;
     if (cut(it)) {
       var none = !uses(it).length, used = usedNow(it), lim = Math.max(1, it.limit || 1), over = used > lim, word = unitWord(it), run = cutRun(it), nx = nextText(it);
-      f = Math.min(1, run / S.goal);
       var marks = lim <= 20 ? '<div class="qt-dots">' + Array.apply(null, Array(Math.max(lim, Math.min(used, 24)))).map(function (_, i) { return '<i class="' + (i < used ? (i >= lim ? 'over' : 'on') : '') + '"></i>'; }).join('') + '</div>'
         : '<div class="qt-limbar"><i class="' + (over ? 'over' : '') + '" style="width:' + Math.min(100, used / lim * 100).toFixed(1) + '%"></i></div>';
       html = '<div class="qt-htx"><p class="qt-lab">' + (it.limitPer === 'week' ? 'This week' : 'Today') + '</p><div class="qt-big"><b class="' + bigCls(String(none ? lim : used)) + '">' + (none ? lim : used) + '</b><span>' + (none ? '' : 'of ' + lim + ' ') + esc(word) + (none ? ' at most' : '') + '</span></div>' + marks +
@@ -1107,15 +1115,12 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         '<button class="qt-logone" type="button" id="logone">' + icon('add') + 'Log one</button>';
     } else {
       var ms = Date.now() - sinceOf(it), v = heroNums(ms), n = nextText(it), done = ms >= S.goal * DAY;
-      f = Math.min(1, ms / (S.goal * DAY));
       html = '<div class="qt-htx"><p class="qt-lab">' + esc(freeLab(it)) + '</p><div class="qt-big"><b id="h-big" class="' + bigCls(v.big) + '">' + v.big + '</b><span id="h-unit">' + v.unit + '</span></div><div class="qt-clock" id="h-clock">' + v.rest + '</div></div>' +
         (done ? '<button class="qt-goalok" type="button" id="goalok">' + icon('trophy') + 'Goal reached. Set a new one</button>'
           : '<div class="qt-next" id="h-next"><p><span>' + esc(n.l) + '</span><span>' + esc(n.r) + '</span></p><div class="bar"><i style="width:' + (n.f * 100).toFixed(1) + '%"></i></div></div>');
     }
     $('#htx').innerHTML = html;
-    var old = hero.querySelector('svg.sky'); if (old) old.remove();
-    hero.insertAdjacentHTML('afterbegin', sky(f, flagsFor(it)));
-    placeRoad(hero.querySelector('svg.sky'), f);
+    if (!hero.querySelector('img.sky')) hero.insertAdjacentHTML('afterbegin', '<img class="sky" src="' + UI.asset('ph-dawn') + '" alt="">');
     if ($('#logone')) $('#logone').onclick = function () { logUse(it, Date.now()); };
     if ($('#goalok')) $('#goalok').onclick = function () { renderSet(); UI.push('set'); };
     hero._day = ymd();
@@ -1172,6 +1177,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     figs.push(rode ? ['heart', '#e5508a', rode.toLocaleString('en-GB'), rode === 1 ? 'urge ridden out' : 'urges ridden out', 'urges'] : 0); // never a nought: what will add up there
     if (figs.length % 2) figs.push(cut(it) ? ['calendar', '#5b4bdb', cutRun(it).toLocaleString('en-GB'), 'days within your limit', 'prog'] : ['calendar', '#5b4bdb', totalFree(it).toLocaleString('en-GB'), 'days free in total', 'prog']);
     if (!(it.cost > 0) && figs.length < 4) figs.push(null);
+    var SHORT = { wallet: 'kept', clock: 'won back', heart: rode === 1 ? 'urge beaten' : 'urges beaten' }; // three on the front, all of them under Wins
+    figs = figs.filter(function (f) { return !f || SHORT[f[0]]; }).concat(figs.filter(function (f) { return f && !SHORT[f[0]]; })).slice(0, 3).map(function (f) { return f && SHORT[f[0]] ? f.map(function (v, i) { return i === 3 ? SHORT[f[0]] : v; }) : f; });
     $('#figs').innerHTML = figs.map(function (f) { return f ? figHTML(f) : f === 0 ? '<button class="qt-fig add tap" type="button" data-go="urges" style="--fc:#e5508a"><span class="fi">' + icon('heart') + '</span><b>Urges you ride out</b><span>Each one adds up here</span></button>' : '<button class="qt-fig add tap" type="button" id="won-add" style="--fc:var(--accent)"><span class="fi">' + icon('wallet') + '</span><b>Add what it cost you</b><span>To see what you keep</span></button>'; }).join('');
     $$('#figs [data-go]').forEach(wireGo);
     if ($('#won-add')) $('#won-add').onclick = function () { openEdit(it); };
@@ -1249,7 +1256,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     if (UI.on('won')) {
       var days = Math.max(1, (Date.now() - it.start) / DAY), rate = cut(it) ? k.money / days : cd, html = '';
       if (hasMoney) {
-        html += '<div class="qt-money">' + coins(g ? k.money / g.price : k.money / Math.max(1, rate * 60)) + '<p class="lab">Money kept</p><div class="num">' + money(k.money) + '</div><p class="sub">' + (cut(it) ? 'About ' + money(rate) + ' a day lately' : money(cd) + ' a day you don\'t spend') + '</p>' +
+        html += '<div class="qt-money"><p class="lab">Money kept</p><div class="num">' + money(k.money) + '</div><p class="sub">' + (cut(it) ? 'About ' + money(rate) + ' a day lately' : money(cd) + ' a day you don\'t spend') + '</p>' +
           '<div class="qt-proj"><div><b>' + money(rate * 30.44, true) + '</b><span>a month</span></div><div><b>' + money(rate * YEAR / DAY, true) + '</b><span>a year</span></div><div><b>' + money(rate * 5 * YEAR / DAY, true) + '</b><span>in 5 years</span></div></div></div>';
         if (g) {
           var gf = clamp(k.money / g.price, 0, 1), left = g.price - k.money;
@@ -1274,7 +1281,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     if (H) {
       var rows = bodyRows(it, H, true), reached = rows.filter(function (r) { return r.cls === 'done'; }).length;
       hb.innerHTML = '<div class="qt-sec"><div class="qt-sh"><h2>After you stop</h2><span>' + reached + ' of ' + rows.length + '</span></div>' + (H.safe ? '<div class="qt-safe"><span class="ic">' + icon('heart') + '</span><p>' + SAFE_DRINK + '</p></div>' : '') +
-        '<div class="qt-tl">' + rows.map(function (r) { return '<div class="qt-tlr ' + r.cls + '"><span class="qt-tld">' + r.dot + '</span><div><b>' + esc(r.h[1]) + '</b><p>' + esc(r.h[2]) + '</p>' + (r.bar != null ? '<div class="bar"><i style="width:' + (clamp(r.bar, 0, 1) * 100).toFixed(1) + '%"></i></div>' : '') + '<small>' + esc(r.small) + '</small></div></div>'; }).join('') + '</div><p class="qt-src">' + esc(H.src) + '</p><button class="qt-srcb" type="button" data-srcs>Sources</button></div>'; hb.querySelector('[data-srcs]').onclick = openSources;
+        '<div class="qt-tl">' + rows.map(function (r) { return '<div class="qt-tlr ' + r.cls + '"><span class="qt-tld">' + r.dot + '</span><div><b>' + esc(r.h[1]) + '</b><p>' + esc(r.h[2]) + '</p>' + (r.bar != null ? '<div class="bar"><i style="width:' + (clamp(r.bar, 0, 1) * 100).toFixed(1) + '%"></i></div>' : '') + '<small>' + esc(r.small) + '</small></div></div>'; }).join('') + '</div><p class="qt-src">' + esc(H.src) + '</p><button class="qt-srcb" type="button" data-srcs>See the sources</button></div>'; hb.querySelector('[data-srcs]').onclick = openSources;
     }
     $('#w-none').hidden = !!(UI.on('won') || H);
   }
