@@ -3004,7 +3004,7 @@ def pay_flow(browser, tag, width, height, dark):
     idea.click(); page.wait_for_selector('.pw-plans', timeout=6000); page.wait_for_timeout(500)
     page.click('.pw-go'); page.wait_for_selector('.pw-done', timeout=6000); page.wait_for_timeout(600)
     assert page.locator('.pw-alt', has_text='Make something else').count() == 1, 'after paying, never forced: something else is offered'
-    assert words.split()[0] in page.locator('.pw-go').inner_text().lower() or (len(words) > 24 and page.locator('.pw-go').inner_text() == 'Make it'), 'after paying, what they asked for comes first: "' + words + '", and the button says "' + page.locator('.pw-go').inner_text() + '"'
+    assert words.split()[0] in page.locator('.pw-go').inner_text().lower() or (len(re.sub(r'^(an?|the) ', '', words).split()) > 3 and page.locator('.pw-go').inner_text() == 'Make it'), 'after paying, what they asked for comes first: "' + words + '", and the button says "' + page.locator('.pw-go').inner_text() + '"'
     r.check('paywall after paying', shot=True)
     assert 'Yearly' in page.locator('.pw-title').inner_text()
     page.evaluate("location.hash = '#/you'"); page.wait_for_selector('.y2'); page.wait_for_timeout(400)
