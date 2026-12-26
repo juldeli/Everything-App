@@ -353,7 +353,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     <div class="ui-chips" id="dk-pre" style="justify-content:center"></div>
     <p class="wa-dknut" id="dk-nut"></p>
     <span class="wa-lab">When</span><input class="ui-input" id="dk-when" type="datetime-local">
-    <div id="dk-del-w" hidden><button class="ui-btn gray block" type="button" id="dk-del" style="margin-top:16px;color:var(--bad)">Delete</button></div>
+    <div id="dk-del-w" hidden><button class="ui-btn danger block" type="button" id="dk-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -392,7 +392,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 <div class="ui-sheet" id="sh-cups" hidden role="dialog" aria-label="Your cups">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="cp-cancel">Cancel</button><h2>Your cups</h2><button class="ui-navbtn strong" type="button" id="cp-save">Save</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><p class="ui-footnote" style="margin:0 0 12px">The sizes you drink most, in ml. One tap on Today adds one.</p><div id="cp-list"></div><div style="height:18px"></div></div></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><p class="ui-footnote" style="margin:0 0 12px">The sizes you drink most. One tap on Today adds one.</p><div id="cp-list"></div><div style="height:18px"></div></div></div>
 </div>
 
 <script type="application/json" id="ui-sources">
@@ -450,7 +450,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
-  S.goal = S.goal || 2000; S.unit = S.unit || 'ml'; S.drinks = Array.isArray(S.drinks) ? S.drinks : []; S.cups = Array.isArray(S.cups) && S.cups.length === 4 ? S.cups : [150, 250, 330, 500];
+  S.unit = S.unit || UI.units.local('ml', 'oz', 'ml'); S.goal = S.goal || (S.unit === 'oz' ? 1893 : 2000); S.drinks = Array.isArray(S.drinks) ? S.drinks : []; S.cups = Array.isArray(S.cups) && S.cups.length === 4 ? S.cups : S.unit === 'oz' ? [177, 237, 355, 473] : [150, 250, 330, 500];
   S.boost = S.boost && typeof S.boost === 'object' ? S.boost : {}; S.ch = S.ch && typeof S.ch === 'object' ? S.ch : {}; S.won = Array.isArray(S.won) ? S.won : [];
   S.caff = typeof S.caff === 'number' ? S.caff : 400; S.prof = S.prof && typeof S.prof === 'object' ? S.prof : {};
   var IDX = null;
@@ -477,7 +477,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
   function drinksOn(k) { return idx()[k] || []; }
   function dayTotal(k) { return drinksOn(k).reduce(function (s, d) { return s + d.ml; }, 0); }
   // today's goal rises on a hot day or after exercise (500 ml is our own round number: settings says so)
-  function goalFor(k) { var b = S.boost[k] || {}; return S.goal + (b.hot ? 500 : 0) + (b.ex ? 500 : 0); }
+  var MORE = function () { return S.unit === 'oz' ? 473 : 500; };
+  function goalFor(k) { var b = S.boost[k] || {}; return S.goal + (b.hot ? MORE() : 0) + (b.ex ? MORE() : 0); }
   function caffeineOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).caf * d.ml / 100; }, 0)); }
   function sugarOn(k) { return Math.round(drinksOn(k).reduce(function (s, d) { return s + kind(d.k).sug * d.ml / 100; }, 0)); }
   // days in a row with a drink logged; the kit gives one missed day a week a freeze (22 December 2026)
@@ -501,14 +502,14 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
     checkChallenges();
     var k = today(), tot = dayTotal(k), goal = goalFor(k), f = tot / goal, left = goal - tot, b = S.boost[k] || {};
     $('#home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    var r = run(); $('#streak').hidden = !r.total; UI.dots($('#run-dots'), r, { icon: 'flame' });
+    var r = run(); $('#streak').hidden = !r.total; UI.dots($('#run-dots'), r);
     $('.wa-sky').classList.toggle('bare', getComputedStyle($('#streak')).display === 'none');
-    $('#run-n').hidden = !r.n; $('#run-n').innerHTML = icon('flame') + r.n + (r.n === 1 ? ' day' : ' days');
+    $('#run-n').hidden = !r.n; $('#run-n').innerHTML = r.n + (r.n === 1 ? ' day' : ' days');
     // until the first drink of the day the big number is the goal, never a zero (pick A, 21 December 2026)
 var big = amtN(tot || goal);
     $('#num').innerHTML = !tot ? '<span>Today\'s goal</span><b>' + big + '</b><span>' + unitL() + ', tap a glass to start</span>' : '<b>' + big + '</b><span>' + unitL() + ', ' + (left > 0 ? amtN(left) + ' to go' : 'goal reached') + '</span>';
     if (big.length > 5) $('#num b').classList.add('long');
-    $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(500) + '</small></button>'; }).join('');
+    $('#boost').innerHTML = [['hot', 'sun', 'Hot day'], ['ex', 'walk', 'I exercised']].map(function (x) { var on = !!b[x[0]]; return '<button class="wa-boost' + (on ? ' on' : '') + '" type="button" data-b="' + x[0] + '" aria-pressed="' + on + '">' + icon(x[1]) + x[2] + '<small>+' + amtN(MORE()) + '</small></button>'; }).join('');
     $$('#boost [data-b]').forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-b'), cur = Object.assign({}, S.boost[k] || {}); if (cur[id]) delete cur[id]; else cur[id] = 1; if (Object.keys(cur).length) S.boost[k] = cur; else delete S.boost[k]; save(); renderHome(); UI.toast('Today\'s goal: ' + amt(goalFor(k))); }; });
     paintGlass();
     $('#cups').innerHTML = S.cups.map(function (ml, i) { return '<button class="wa-cup c' + i + '" type="button" data-cup="' + i + '">' + shape(['mug', 'glass', 'bottle', 'big'][i]) + '<b>' + amtN(ml) + '</b><small>' + unitL() + '</small></button>'; }).join('');
@@ -556,10 +557,10 @@ var big = amtN(tot || goal);
     renderHome();
     var after = dayTotal(day), caf = caffeineOn(day);
     if (before < goalFor(day) && after >= goalFor(day)) UI.reached('#num b');
-    UI.toast(before < goalFor(day) && after >= goalFor(day) ? 'Goal reached. Well done.' : nutOn() && S.caff && kind(k).caf && caf > S.caff ? 'That\'s ' + caf + ' mg of caffeine today, over ' + S.caff + ' mg' : '+' + amt(ml) + ' ' + kind(k).name.toLowerCase(), { undo: function () { S.drinks = S.drinks.filter(function (x) { return x !== d; }); save(); renderHome(); } });
+    UI.toast(before < goalFor(day) && after >= goalFor(day) ? 'You reached your goal: ' + amt(goalFor(day)) : nutOn() && S.caff && kind(k).caf && caf > S.caff ? 'Caffeine today: ' + caf + ' mg, over your ' + S.caff + ' mg limit' : amt(ml) + ' ' + kind(k).name.toLowerCase() + ' added', { undo: function () { S.drinks = S.drinks.filter(function (x) { return x !== d; }); save(); renderHome(); } });
   }
   // the small sheet at 3, 7, 30 and 100 days in a row, once each
-  function reached(was) { if (UI.on('streak')) UI.milestone(was, run(), { icon: 'flame' }); }
+  function reached(was) { if (UI.on('streak')) UI.milestone(was, run()); }
   // a drop falls from the cup into the glass
   function dropFrom(btn, col) {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -601,8 +602,8 @@ var big = amtN(tot || goal);
   $('#dk-save').onclick = function () {
     var t = new Date($('#dk-when').value).getTime(); if (!isFinite(t)) t = Date.now();
     if (t > Date.now() + MIN) { UI.need('#dk-when', 'That is in the future'); return; }
-    if (DK.d) { DK.d.k = DK.k; DK.d.ml = Math.round(DK.ml); DK.d.t = t; save(); UI.close('sh-drink'); renderHome(); if (UI.top() === 'hist') renderHist(); UI.toast('Saved'); return; }
-    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { var was = run(); S.drinks.push({ id: uid(), t: t, ml: Math.round(DK.ml), k: DK.k }); save(); renderHome(); UI.toast('Added at ' + hm(t)); reached(was); }
+    if (DK.d) { DK.d.k = DK.k; DK.d.ml = Math.round(DK.ml); DK.d.t = t; save(); UI.close('sh-drink'); renderHome(); if (UI.top() === 'hist') renderHist(); {} return; }
+    UI.close('sh-drink'); if (Math.abs(t - Date.now()) < 2 * MIN) addDrink(Math.round(DK.ml), DK.k, null); else { var was = run(); S.drinks.push({ id: uid(), t: t, ml: Math.round(DK.ml), k: DK.k }); save(); renderHome(); UI.toast('Drink added at ' + hm(t)); reached(was); }
   };
   $('#dk-del').onclick = function () { var id = DK.d.id; UI.close('sh-drink'); removeDrink(id); };
 
@@ -636,7 +637,7 @@ var big = amtN(tot || goal);
     if (anyCaf) { UI.bars($('#h-caf'), { items: cafItems, goal: S.caff || 0, goalLabel: S.caff ? S.caff + ' mg' : '', fmt: function (v) { return Math.round(v) + ' mg'; }, height: 110 }); $('#h-caf-s').textContent = 'About ' + Math.round(cafItems.reduce(function (s, x) { return s + x.v; }, 0) / 7) + ' mg a day'; }
     var mix = {}, tot = 0; all.forEach(function (x) { if (Date.now() - x.t < 30 * DAY) { mix[x.k] = (mix[x.k] || 0) + x.ml; tot += x.ml; } });
     var ks = Object.keys(mix).sort(function (a, b) { return mix[b] - mix[a]; });
-    $('#h-mix').innerHTML = ks.length ? ks.map(function (k) { var T = kind(k); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(mix[k]) + '</small></span><time>' + Math.round(mix[k] / tot * 100) + '%</time></div>'; }).join('') : '<div class="wa-none">Nothing in the last 30 days.</div>';
+    $('#h-mix').innerHTML = ks.length ? ks.map(function (k) { var T = kind(k); return '<div class="wa-row"><span class="ic" style="--dc:' + T.c + '">' + cupArt(k, .7) + '</span><span class="m"><b>' + esc(T.name) + '</b><small>' + amt(mix[k]) + '</small></span><time>' + Math.round(mix[k] / tot * 100) + '%</time></div>'; }).join('') : '<div class="wa-none">No drinks in the last 30 days. Add one from Today.</div>';
   }
   $$('#h-seg [data-n]').forEach(function (b) { b.onclick = function () { HV.n = +b.getAttribute('data-n'); $$('#h-seg [data-n]').forEach(function (c) { var on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }); $('#h7-t').textContent = HV.n === 7 ? 'Last 7 days' : 'Last 30 days'; renderHist(); }; });
   function renderCal(days) {
@@ -661,14 +662,8 @@ var big = amtN(tot || goal);
   ];
   var CHOF = {}; CH.forEach(function (c) { CHOF[c.id] = c; });
   function badge(art) {
-    var bg = { drop: '#d6eefa', sun: '#fff1d6', first: '#e4f1ff', fizz: '#e3f6ec', bean: '#f3e6dc', orange: '#fff0db' }[art] || '#eee', g = '';
-    if (art === 'drop') g = '<path d="M24 9s-11 12-11 19a11 11 0 0 0 22 0C35 21 24 9 24 9z" fill="#1e8fd6"/><path d="M19 28a5 5 0 0 0 5 5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>';
-    else if (art === 'sun') g = '<clipPath id="bsun"><rect x="0" y="0" width="48" height="31"/></clipPath><circle cx="24" cy="31" r="9" fill="#f5a623" clip-path="url(#bsun)"/>' + [0, 1, 2, 3, 4].map(function (i) { var a = Math.PI * (1 + i / 4); return '<path d="M' + (24 + Math.cos(a) * 12).toFixed(1) + ' ' + (31 + Math.sin(a) * 12).toFixed(1) + 'L' + (24 + Math.cos(a) * 16).toFixed(1) + ' ' + (31 + Math.sin(a) * 16).toFixed(1) + '" stroke="#f5a623" stroke-width="2.4" stroke-linecap="round"/>'; }).join('') + '<path d="M9 32h30" stroke="#e08c10" stroke-width="2.4" stroke-linecap="round"/>';
-    else if (art === 'first') g = '<path d="M16 11h16l-2 25a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z" fill="#9fd3f5" stroke="#1e8fd6" stroke-width="2" stroke-linejoin="round"/><path d="M22 18l3-2v14" fill="none" stroke="#0e2a3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
-    else if (art === 'fizz') g = '<rect x="17" y="11" width="14" height="26" rx="3" fill="#3fb07e"/><path d="M21 16v12" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M12 36L36 12" stroke="#d64545" stroke-width="3.4" stroke-linecap="round"/>';
-    else if (art === 'bean') g = '<ellipse cx="24" cy="24" rx="9" ry="12.5" transform="rotate(25 24 24)" fill="#6f4a2f"/><path d="M20 14c6 5 2 15 8 20" stroke="#f3e6dc" stroke-width="2" fill="none" stroke-linecap="round"/>';
-    else if (art === 'orange') g = '<circle cx="24" cy="24" r="13" fill="#f29d24"/><circle cx="24" cy="24" r="10" fill="#ffc46b"/>' + [0, 1, 2, 3, 4, 5].map(function (i) { var a = i * Math.PI / 3; return '<path d="M24 24L' + (24 + Math.cos(a) * 10).toFixed(1) + ' ' + (24 + Math.sin(a) * 10).toFixed(1) + '" stroke="#f29d24" stroke-width="1.6"/>'; }).join('') + '<circle cx="24" cy="24" r="2" fill="#f29d24"/>';
-    return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="' + bg + '"/>' + g + '</svg>';
+    var n = { drop: 'droplet', sun: 'sunrise', first: 'milk', fizz: 'smoothie', bean: 'coffee', orange: 'orange' }[art] || 'medal';
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' + UI.obj3(n, 48, 48, .94) + '</svg>';
   }
   function dayState(id, k) {
     var past = k < today(), list = drinksOn(k).slice().sort(function (a, b) { return a.t - b.t; });
@@ -689,7 +684,7 @@ var big = amtN(tot || goal);
   function checkChallenges() {
     var won = [];
     CH.forEach(function (ch) { var p = progress(ch); if (p && p.done) { S.won.push({ id: ch.id, on: p.days[p.days.length - 1].k }); delete S.ch[ch.id]; won.push(ch); } });
-    if (won.length) { save(); setTimeout(function () { UI.toast('Challenge done: ' + won[0].name + '. Well done.'); }, 600); }
+    if (won.length) { save(); setTimeout(function () { UI.toast('You completed ' + won[0].name); }, 600); }
   }
   function startChallenge(id) {
     var t = today(); S.ch[id] = { start: dayState(id, t) === 'missed' ? addDays(t, 1) : t }; save(); renderChal(); renderHome();
@@ -720,7 +715,7 @@ var big = amtN(tot || goal);
     $('#c-won').innerHTML = S.won.length ? '<div class="wa-sh"><h2>Done</h2><span>' + S.won.length + '</span></div><div class="wa-won">' + S.won.slice().reverse().map(function (w) { var c = CHOF[w.id]; return c ? '<div class="b">' + badge(c.art) + '<b>' + esc(c.name) + '</b><small>' + esc(nice(w.on, { day: 'numeric', month: 'short' })) + '</small></div>' : ''; }).join('') + '</div>' : '';
     $$('#c-try [data-start]').forEach(function (b) { b.onclick = function () { startChallenge(b.getAttribute('data-start')); }; });
     $$('#c-now [data-again]').forEach(function (b) { b.onclick = function () { startChallenge(b.getAttribute('data-again')); }; });
-    $$('#c-now [data-stop]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-stop'), keep = S.ch[id]; delete S.ch[id]; save(); renderChal(); renderHome(); UI.toast('Stopped ' + CHOF[id].name, { undo: function () { S.ch[id] = keep; save(); renderChal(); renderHome(); } }); }; });
+    $$('#c-now [data-stop]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-stop'), keep = S.ch[id]; delete S.ch[id]; save(); renderChal(); renderHome(); UI.toast(CHOF[id].name + ' stopped', { undo: function () { S.ch[id] = keep; save(); renderChal(); renderHome(); } }); }; });
   }
   var plural = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
 
@@ -734,7 +729,7 @@ var big = amtN(tot || goal);
   $('#s-goal').onclick = function () { GL = S.goal; paintGoal(); UI.sheet('sh-goal'); };
   function paintGoal() {
     $('#gl-amt').innerHTML = amtN(GL) + '<small>' + unitL() + '</small>';
-    $('#gl-pre').innerHTML = [1500, 2000, 2500, 3000].map(function (v) { return '<button class="ui-chip' + (GL === v ? ' on' : '') + '" type="button" data-g="' + v + '">' + amt(v) + '</button>'; }).join('');
+    $('#gl-pre').innerHTML = (S.unit === 'oz' ? [1420, 1893, 2366, 2839] : [1500, 2000, 2500, 3000]).map(function (v) { return '<button class="ui-chip' + (GL === v ? ' on' : '') + '" type="button" data-g="' + v + '">' + amt(v) + '</button>'; }).join('');
     $$('#gl-pre [data-g]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-g'); paintGoal(); }; });
     $('#gl-adv').innerHTML = ADVISED.map(function (x) { return '<button class="ui-chip' + (GL === x[1] ? ' on' : '') + '" type="button" data-adv="' + x[1] + '">' + x[0] + ', ' + amt(x[1]) + '</button>'; }).join('');
     $$('#gl-adv [data-adv]').forEach(function (b) { b.onclick = function () { GL = +b.getAttribute('data-adv'); paintGoal(); }; });
@@ -750,13 +745,13 @@ var big = amtN(tot || goal);
   $('#gl-cancel').onclick = function () { UI.close('sh-goal'); };
   $('#gl-save').onclick = function () { S.goal = GL; save(); UI.close('sh-goal'); renderSet(); renderHome(); UI.toast('Goal: ' + amt(GL)); };
   $('#s-cups').onclick = function () {
-    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ml</span><input enterkeyhint="done" class="ui-input" type="number" inputmode="numeric" min="25" max="2000" data-cp="' + i + '" value="' + Math.round(ml) + '">'; }).join('');
+    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ' + unitL() + '</span><input enterkeyhint="done" class="ui-input" type="number" inputmode="decimal" min="1" max="2000" data-cp="' + i + '" value="' + (S.unit === 'oz' ? Math.round(ml / OZ * 10) / 10 : Math.round(ml)) + '">'; }).join('');
     UI.sheet('sh-cups');
   };
   $('#cp-cancel').onclick = function () { UI.close('sh-cups'); };
   $('#cp-save').onclick = function () {
-    var vals = $$('#cp-list [data-cp]').map(function (i) { return parseInt(i.value, 10); }), bad = vals.findIndex(function (v) { return !(v >= 25 && v <= 2000); });
-    if (bad >= 0) { UI.need($$('#cp-list [data-cp]')[bad], 'Each cup is 25 to 2,000 ml'); return; }
+    var vals = $$('#cp-list [data-cp]').map(function (i) { return Math.round(parseFloat(i.value) * (S.unit === 'oz' ? OZ : 1)); }), bad = vals.findIndex(function (v) { return !(v >= 25 && v <= 2000); });
+    if (bad >= 0) { UI.need($$('#cp-list [data-cp]')[bad], 'Each cup is ' + amt(25) + ' to ' + amt(2000)); return; }
     S.cups = vals.sort(function (a, b) { return a - b; }); save(); UI.close('sh-cups'); renderSet(); renderHome(); UI.toast('Cups saved');
   };
   $('#s-copy').onclick = function () {

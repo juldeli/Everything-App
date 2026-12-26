@@ -50,14 +50,16 @@ def camera(k):
     fresh()
     w = k.phone()
     w.grow()
-    w.press(meal(w), 'Snap a photo', exact=False)
-    until(lambda: w.has('Add a photo'), 6000)
     opened = []
     w.page.on('filechooser', lambda c: opened.append(1))
-    w.tap('Take a photo', wait=300)
-    k.must(len(opened) == 1 and not w.has(OFF), 'with the camera allowed the first tap does not open it')
-    w.page.evaluate('window.__may = false')  # the phone's own question, on the first tap; and then a finger, which is not as quick as a test
-    w.on('Take a photo').click(delay=90)
+    w.press(meal(w), 'Snap a photo', exact=False)
+    until(lambda: w.has('I agree'), 6000)
+    w.tap('I agree', wait=900)  # Claude's question, once, and then the camera from the same tap (26 December 2026)
+    k.must(len(opened) == 1 and not w.has('Add a photo'), 'with the camera allowed "Snap a photo" does not go straight to it')
+    w.page.evaluate("window.__may = false; document.querySelector('input[capture]').dispatchEvent(new Event('cancel', { bubbles: true }))")  # the phone's own question, and a no
+    until(lambda: w.has('Add a photo'), 3000)
+    k.must(w.has(OFF), 'the camera was just refused, and nothing says so')
+    w.on('Take a photo').click(delay=90)  # a finger, which is not as quick as a test
     w.wait(700)
     pic(k, 'refused')
     k.must(w.has(OFF) and len(opened) == 1, f'the camera was just refused: the next tap says nothing (opened {len(opened)} times)')
@@ -189,8 +191,9 @@ def lookups(k):
     w.press(f, 'Describe it', exact=False)
     f.locator('#say-in').fill('two eggs on toast')
     w.press(f, 'Work it out', wait=1500)
-    k.must(w.has('This needs your OK to send it to Claude') and not [x for x in w.sent if x[1].get('kind') in ('ai', 'food')], 'after a yes to look-ups, Claude is asked with no yes of its own')
-    w.tap('Close', '.nk')
+    # Asked at once when they have just tapped for it in one of our own apps (26 December 2026: one pop-up fewer).
+    k.must(w.has('Can we send this to Claude?') and not [x for x in w.sent if x[1].get('kind') in ('ai', 'food')], 'after a yes to look-ups, Claude is asked with no yes of its own')
+    w.tap('Not now')
     w.page.evaluate("location.hash = '#/you'")
     w.wait(900)
     s = w.page.get_by_role('switch', name='Look-ups')
@@ -301,9 +304,9 @@ def voice(k):
     fresh()
     w = k.phone()
     R.begin(k, w, 'look')
-    w.page.wait_for_selector('.jn-look')
-    for x in w.page.locator('.jn-look').all():
-        name, shown = x.get_attribute('aria-label') or '', flat(x.locator('.jn-mock b').inner_text())
+    w.page.wait_for_selector('.q-look')
+    for x in w.page.locator('.aq-new .q-look').all():
+        name, shown = x.get_attribute('aria-label') or '', flat(x.locator('.jn-mock b, .aq-name').first.inner_text())
         k.must(shown in name and x.get_attribute('aria-pressed') == 'false', f'the look {shown} is read as "{name}", and whether it is chosen is not said')
 
 
@@ -372,7 +375,7 @@ def small(k):
     k.must(b >= 0, f'"Work it out" is cut by the bottom of the screen: {b:.0f}')
     f.locator('#say-in').fill('two eggs on toast')
     w.press(f, 'Work it out', wait=1500)
-    w.tap('Close', '.nk', wait=1200)
+    w.tap('Not now', wait=1200)
     pic(k, 'calories-no')
     t = flat(f.evaluate("document.querySelector('#est').innerText"))
     k.must('another way' not in t and 'OK to ask Claude' in t, f'after a no to Claude, Calories says: {t[:140]}')

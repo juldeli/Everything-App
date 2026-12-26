@@ -50,3 +50,5 @@ export const askable = (kind: string, parts: Feat[]): Feat[] => {
 };
 /** The parts that are out, once they have answered: what they were asked about and did not pick, never what they were not asked about. */
 export const leftOut = (kind: string, parts: Feat[], picks: string[]): Feat[] => askable(kind, parts).filter((f) => !picks.includes(f.label));
+/** What they want of the parts that were asked about: what they tapped, and what they had asked for in their own words already. */
+export const wantedParts = (q: { id: string; given?: string[] } | null, ans: Record<string, { picks: string[] } | undefined>): string[] => (q ? [...(q.given || []), ...(ans[q.id]?.picks || [])] : []);

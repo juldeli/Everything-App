@@ -4,6 +4,7 @@ import Capacitor
 import DeclaredAgeRange
 #endif
 import UIKit
+import UserNotifications
 
 /// What our page cannot do for itself to feel like an app (22 December 2026; its own half is in src/lib/native.ts).
 extension EverythingViewController {
@@ -15,6 +16,7 @@ extension EverythingViewController {
         // the list that is on the screen.
         NotificationCenter.default.addObserver(self, selector: #selector(clockTapped), name: .capacitorStatusBarTapped, object: nil)
         bridge?.registerPluginInstance(EverythingAllows())
+        bridge?.registerPluginInstance(EverythingBell())
         #if APPLE_AGE
         bridge?.registerPluginInstance(EverythingAge())
         #endif
@@ -44,6 +46,118 @@ extension EverythingViewController {
     static func takeOff() {
         sheet?.removeFromSuperview()
         sheet = nil
+    }
+}
+
+/// "Tally is ready", when somebody left while their app was being made and said they wanted to be told (26 December 2026; its page half is
+/// ringWhenReady in src/lib/native.ts). An iPhone stops our page, but goes on with a download and wakes the app when it is over. So one is
+/// begun that our server answers only once the app is written (bell, in supabase/functions/make/chain.ts), and then a notification of the
+/// phone's own is shown. No push, no key, and nothing of the app is in it. When somebody swipes Everything away the phone ends the download
+/// too, and nothing is said.
+final class Bell: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    static let shared = Bell()
+    static let name = "com.juldeli.everything.bell"
+    /// The phone's own word that it may put us to sleep again (AppDelegate).
+    var asleep: (() -> Void)?
+
+    private lazy var session: URLSession = {
+        let how = URLSessionConfiguration.background(withIdentifier: Bell.name)
+        how.isDiscretionary = false
+        how.sessionSendsLaunchEvents = true
+        how.timeoutIntervalForResource = 30 * 60
+        return URLSession(configuration: how, delegate: self, delegateQueue: .main)
+    }()
+
+    /// As the app is woken for it, so that what has come is heard.
+    func wake() { _ = session }
+
+    /// `note` is what the notification says, and what is asked of our server, to ask it again.
+    private struct Note: Codable {
+        let url: String
+        let body: String
+        let title: String
+        let text: String
+        let tries: Int
+    }
+
+    func ring(url: String, body: String, title: String, text: String) {
+        hush { [weak self] in self?.begin(Note(url: url, body: body, title: title, text: text, tries: 0)) }
+    }
+
+    private func begin(_ note: Note) {
+        guard let url = URL(string: note.url), let kept = try? JSONEncoder().encode(note) else { return }
+        var ask = URLRequest(url: url)
+        ask.httpMethod = "POST"
+        ask.setValue("text/plain", forHTTPHeaderField: "Content-Type")
+        ask.httpBody = Data(note.body.utf8)
+        let task = session.downloadTask(with: ask)
+        task.taskDescription = String(data: kept, encoding: .utf8)
+        task.resume()
+    }
+
+    /// Somebody is looking again: nothing is to be said, and what was said goes.
+    func hush(then: (@Sendable () -> Void)? = nil) {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Bell.name])
+        session.getAllTasks { tasks in
+            tasks.forEach { $0.cancel() }
+            DispatchQueue.main.async { then?() }
+        }
+    }
+
+    private func note(of task: URLSessionTask) -> Note? {
+        guard let kept = task.taskDescription else { return nil }
+        return try? JSONDecoder().decode(Note.self, from: Data(kept.utf8))
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        guard let note = note(of: downloadTask), let data = try? Data(contentsOf: location),
+              let said = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let state = said["state"] as? String else { return }
+        if state == "done" {
+            show(note)
+        } else if state == "writing", note.tries < 4 {
+            begin(Note(url: note.url, body: note.body, title: note.title, text: note.text, tries: note.tries + 1))
+        }
+    }
+
+    /// Never over the app itself: there the page says it.
+    private func show(_ note: Note) {
+        guard UIApplication.shared.applicationState != .active else { return }
+        let what = UNMutableNotificationContent()
+        what.title = note.title
+        what.body = note.text
+        what.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Bell.name, content: what, trigger: nil))
+    }
+
+    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        asleep?()
+        asleep = nil
+    }
+}
+
+final class EverythingBell: CAPInstancePlugin, CAPBridgedPlugin {
+    let identifier = "EverythingBell"
+    let jsName = "EverythingBell"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "ring", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hush", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func ring(_ call: CAPPluginCall) {
+        let (url, body, title, text) = (call.getString("url") ?? "", call.getString("body") ?? "", call.getString("title") ?? "", call.getString("text") ?? "")
+        // Only ever our own server.
+        guard url.hasPrefix("https://wzlxbzkpatcvcgdozpmt.supabase.co/functions/v1/"), !title.isEmpty else { return call.reject("no") }
+        DispatchQueue.main.async {
+            Bell.shared.ring(url: url, body: body, title: title, text: text)
+            call.resolve()
+        }
+    }
+
+    @objc func hush(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            Bell.shared.hush()
+            call.resolve()
+        }
     }
 }
 

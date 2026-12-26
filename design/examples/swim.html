@@ -1,0 +1,430 @@
+<!doctype html>
+<!--
+NAME: Swim Log
+IDEA: Your lido swims in a few taps, with metres big on pool blue and a week of painted changing doors on sunny yellow.
+SHORT: Metres, water temp and sauna
+PALETTE: #ffd84d, #1b47b0, #ffe88f, #14213a, #c8402f
+MODEL: Swim.com and MySwimPro lead with one bold distance figure and a large button, with past swims as stacked rows; this opens on today's lengths to set and save, with no tabs.
+KIND: workouts
+STYLE: sunny yellow ground, big lengths figure on a blue band, one screen with no bar, wide Save button, hairline rows
+SHAPE: figure (Happy Scale)
+-->
+<html data-ai="1" data-ai="1" lang="en-GB" data-kit="1" data-seed="#1b47b0" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swim Log</title>
+<!--KIT-->
+<style>
+:root{--sl-red:#c8402f}
+.sl-band{background:var(--accent);color:var(--accent-ink);padding:calc(var(--safe-top,0px) + 14px) var(--side) 16px;text-align:center}
+.sl-top{display:flex;justify-content:space-between;align-items:baseline;font:700 17px/22px var(--ui-font)}
+.sl-top span{font:600 15px/20px var(--ui-font)}
+.sl-count{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;margin-top:8px}
+.sl-count .ui-bignum{display:block;font-family:var(--ui-display);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.sl-count small{display:block;font:600 15px/20px var(--ui-font);margin-top:2px;font-variant-numeric:tabular-nums}
+.sl-pm{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--accent-ink);color:var(--accent);touch-action:manipulation;transition:transform .15s}
+.sl-pm:active{transform:scale(.92)}
+.sl-pm svg.ui-i{width:26px;height:26px}
+.sl-band .ui-chips{justify-content:center;margin:12px 0 0;padding:0}
+.sl-form{margin-top:14px}
+.sl-temp{color:var(--ink);font-variant-numeric:tabular-nums}
+.sl-save{padding:12px var(--side) 0}
+.sl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 var(--side);margin:24px 0 10px}
+.sl-head h2{margin:0}
+.sl-head span{color:var(--ink);font-variant-numeric:tabular-nums}
+.sl-doors{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 var(--side)}
+.sl-day{text-align:center;font:600 13px/18px var(--ui-font);color:var(--ink)}
+.sl-door{display:grid;place-items:center;height:64px;margin-bottom:4px;border-radius:14px 14px 4px 4px;background:var(--surface);font:700 17px/22px var(--ui-display);font-variant-numeric:tabular-nums}
+.sl-door.on{background:var(--accent);color:var(--accent-ink)}
+.sl-door.sauna{background:var(--sl-red);color:#fff}
+.sl-door.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.sl-key{display:flex;justify-content:center;gap:18px;margin:8px 0 0;font:400 13px/18px var(--ui-font);color:var(--ink)}
+.sl-key i{display:inline-block;width:10px;height:14px;border-radius:4px 4px 1px 1px;background:var(--accent);margin-right:6px;vertical-align:-2px}
+.sl-key i.r{background:var(--sl-red)}
+.sl-log{margin-bottom:28px}
+.sl-none{margin:0;padding:0 var(--side);color:var(--ink)}
+.sl-date{display:grid;place-content:center;text-align:center;width:44px;height:52px;border-radius:12px 12px 4px 4px;background:var(--accent);color:var(--accent-ink);font:700 17px/20px var(--ui-display);font-variant-numeric:tabular-nums}
+.sl-date small{font:600 12px/14px var(--ui-font)}
+.sl-date.sauna{background:var(--sl-red);color:#fff}
+.sl-dist{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.sl-figs{margin:14px var(--side) 0}
+.sl-mile{margin:14px var(--side) 0;padding:14px 16px;border-radius:18px;background:var(--surface)}
+</style>
+</head>
+
+<body>
+<div class="ui-app">
+<section class="ui-screen" id="home">
+<div class="ui-scroll">
+<div class="sl-band">
+<div class="sl-top">Metres today<button id="poolLabel">50 m pool</button></div>
+<div class="sl-count">
+<button class="sl-pm" id="less" aria-label="50 metres fewer"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-minus"/></svg></button>
+<button id="big"><b class="ui-bignum" id="lengths">1,000</b><small id="metres">metres</small></button>
+<button class="sl-pm" id="more" aria-label="50 metres more"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg></button>
+</div>
+<div class="ui-chips" id="quick"><button class="ui-chip">500</button><button class="ui-chip on">1,000</button><button class="ui-chip">1,500</button><button class="ui-chip">2,000</button><button class="ui-chip">Other</button></div>
+</div>
+<div id="bests"></div>
+<div class="ui-list sl-form">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Water</span><span class="ui-row-sub" id="tempSub">Tap + or − to set it</span></span><div class="ui-stepper sl-temp"><button id="colder" aria-label="Colder">−</button><span id="temp">–</span><button id="warmer" aria-label="Warmer">+</button></div></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sauna after</span></span><button class="ui-switch" id="sauna" role="switch" aria-checked="false" aria-label="Sauna after"></button></div>
+<div class="ui-row" id="minRow" hidden><span class="ui-row-main"><span class="ui-row-title">Sauna minutes</span></span><div class="ui-stepper sl-temp"><button id="minLess" aria-label="Fewer minutes">−</button><span id="mins">–</span><button id="minMore" aria-label="More minutes">+</button></div></div>
+</div>
+<div class="sl-mood"><span>Before</span><div class="sl-faces" id="mb"></div><span>After</span><div class="sl-faces" id="ma"></div></div>
+<p class="sl-safe" id="safe" hidden>Cold water: get out while you still feel well, warm up gently before anything hot, and never swim alone.</p>
+<div class="sl-save"><button class="ui-btn block" id="save">Save swim</button><button class="ui-btn plain block sm" id="other">Add a note or another day</button></div>
+<div class="sl-head"><h2 class="ui-title3">This week</h2><span class="ui-subhead" id="weekSum">Monday to Sunday</span></div>
+<div class="sl-doors" id="doors"></div>
+<p class="sl-key"><span><i></i>Swim</span><span><i class="r"></i>Swim and sauna</span></p>
+<div class="sl-head"><h2 class="ui-title3" id="monthHead">Your swims</h2><button class="ui-iconbtn bare" id="gear" aria-label="Settings"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button></div>
+<div class="sl-log" id="log"><p class="sl-none">Save your first swim and it will be listed here.</p></div>
+</div>
+</section>
+
+<section class="ui-screen" id="hist" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn sl-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">All swims</div><div class="ui-nav-r"><button class="ui-navbtn" id="histAdd" aria-label="Add a past swim"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg></button></div></header>
+<div class="ui-scroll">
+<div class="ui-search"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-search"/></svg><input id="find" placeholder="Search notes, pools, months" autocomplete="off"></div>
+<div class="ui-pad sl-gap"><div class="ui-chips" id="sort"></div></div>
+<div id="histList" class="sl-log"></div>
+</div>
+</section>
+
+<section class="ui-screen" id="prog" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn sl-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Progress</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<div class="sl-head"><h2 class="ui-title3">Through winter</h2></div>
+<div id="winter"></div>
+<div class="sl-head"><h2 class="ui-title3">Water temperature</h2></div>
+<div class="ui-pad"><div class="ui-seg" id="range"><button>3 months</button><button class="on">Year</button><button>All</button></div><div id="chart" class="sl-gap"></div><p class="sl-note" id="chartNote"></p></div>
+<div class="sl-head"><h2 class="ui-title3" id="calHead"></h2><div class="sl-arrows"><button class="ui-iconbtn" id="calPrev" aria-label="Month before"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button><button class="ui-iconbtn" id="calNext" aria-label="Month after"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-forward"/></svg></button></div></div>
+<div class="ui-pad"><div id="cal"></div></div>
+<div class="sl-head"><h2 class="ui-title3" id="yrHead"></h2><div class="sl-arrows"><button class="ui-iconbtn" id="yrPrev" aria-label="Year before"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button><button class="ui-iconbtn" id="yrNext" aria-label="Year after"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-forward"/></svg></button></div></div>
+<div id="year"></div>
+<div class="ui-pad"><div id="bars"></div></div>
+<div class="sl-head"><h2 class="ui-title3">Records</h2></div>
+<div id="records"></div>
+<div id="feel"></div>
+<div class="sl-gap2"></div>
+</div>
+</section>
+
+<section class="ui-screen" id="tick" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn sl-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Season ticket</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<div class="sl-value" id="value"></div>
+<div class="ui-pad">
+<label class="sl-lab">Ticket price in pounds<input class="ui-input" id="tPrice" inputmode="decimal" autocomplete="off" placeholder="What you paid"></label>
+<label class="sl-lab">Starts<input class="ui-input" id="tFrom" type="date"></label>
+<label class="sl-lab">Ends, if you know<input class="ui-input" id="tTo" type="date"></label>
+<label class="sl-lab">One swim at the gate, to compare<input class="ui-input" id="tGate" inputmode="decimal" autocomplete="off" placeholder="Optional"></label>
+<div class="sl-lab">Covers<div class="ui-chips" id="tPool"></div></div>
+</div>
+<div class="sl-gap2"></div>
+</div>
+</section>
+
+<section class="ui-screen ui-settings" id="set" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn sl-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title"></div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-headline">Temperature</h2></div><div class="ui-pad"><div class="ui-seg" id="unit"><button>°C</button><button>°F</button></div></div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-headline">Lidos and pools</h2></div><div class="ui-list" id="poolSet"></div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-headline">Cold water safety</h2></div><div class="ui-pad"><p class="ui-footnote">Cold water affects everyone differently, and differently from one day to the next. Get in slowly, leave while you still feel well, dress straight away and warm up gradually. Do not swim alone. If you have a heart or blood pressure condition or are pregnant, ask a doctor before cold swims or saunas. Call 999 if someone is confused, very drowsy or has chest pain.</p></div></div>
+<div class="ui-section"><div class="ui-list"><button class="ui-row" id="wipe" data-confirm="Delete every swim? This cannot be undone."><span class="ui-row-main"><span class="ui-row-title sl-bad">Delete every swim</span></span></button></div></div>
+</div>
+</section>
+</div>
+
+<div class="ui-sheet" id="swimSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn sl-x" data-s="swimSheet">Cancel</button><h2 id="swimTitle">Add a swim</h2><button class="ui-navbtn strong" id="swimSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad" id="swimBody"></div></div></div>
+<div class="ui-sheet" id="poolSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn sl-x" data-s="poolSheet">Close</button><h2>Where you swam</h2><button class="ui-navbtn strong" id="poolNew">Add</button></div><div class="ui-sheet-body"><div class="ui-list" id="poolPick"></div></div></div>
+<div class="ui-sheet" id="editPool" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn sl-x" data-s="editPool">Cancel</button><h2 id="epTitle">Pool</h2><button class="ui-navbtn strong" id="epSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad"><label class="sl-lab">Name<input class="ui-input" id="epName" autocomplete="off" placeholder="Lido name"></label><label class="sl-lab">Length in metres<input class="ui-input" id="epLen" inputmode="decimal" autocomplete="off" placeholder="50"></label><button class="ui-btn danger block" id="epDel">Delete pool</button></div></div></div>
+<div class="ui-sheet" id="numSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn sl-x" data-s="numSheet">Cancel</button><h2 id="numTitle">Metres</h2><button class="ui-navbtn strong" id="numSave">Done</button></div><div class="ui-sheet-body"><div class="ui-pad"><input class="ui-input" id="numIn" inputmode="decimal" autocomplete="off"></div></div></div>
+
+<style>
+.sl-top button{font:600 15px/20px var(--ui-font);color:inherit;min-height:44px;margin:-12px 0;text-decoration:underline;text-underline-offset:3px;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#big{color:inherit;min-width:0}
+.sl-mood{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;padding:0 var(--side);margin-top:14px;font:600 15px/20px var(--ui-font)}
+.sl-faces{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sl-faces button{min-height:44px;border-radius:10px;background:var(--surface);color:var(--ink);font:600 13px/18px var(--ui-font);padding:0}
+.sl-faces button.on{background:var(--accent);color:var(--accent-ink)}
+.sl-faces button:active,.sl-day:active{transform:scale(.95)}
+.sl-safe{margin:10px var(--side) 0;font:400 13px/18px var(--ui-font);color:var(--ink)}
+.sl-day{padding:0;min-width:0;color:var(--ink)}
+.sl-door{font-size:17px}
+#doors .sl-door{font-size:13px}
+.sl-gap{margin-top:12px}
+.sl-gap2{height:32px}
+.sl-note{font:400 13px/18px var(--ui-font);color:var(--ink);margin:8px 0 0}
+.sl-arrows{display:flex;gap:6px}
+.sl-lab{display:block;font:600 15px/20px var(--ui-font);margin:14px 0}
+.sl-lab .ui-input,.sl-lab .ui-chips,.sl-lab .sl-faces{display:flex;width:100%;margin-top:6px;box-sizing:border-box}
+.sl-lab .sl-faces{display:grid}
+.sl-lab .ui-chips{flex-wrap:wrap;padding:0}
+textarea.ui-input{min-height:84px;padding-top:10px;resize:none}
+.sl-sw{display:flex;justify-content:space-between;align-items:center}
+.sl-bad{color:var(--bad)}
+.sl-value{text-align:center;padding:18px var(--side) 6px}
+.sl-value b{display:block;font:700 64px/1.05 var(--ui-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.sl-value b.sl-ask{font-size:28px;letter-spacing:0}
+.sl-value p{margin:6px 0 0;font:400 15px/20px var(--ui-font)}
+.sl-months{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 var(--side);margin-top:14px}
+</style>
+
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+(async()=>{
+const $=i=>document.getElementById(i),H=window.host,MOOD=['Low','Flat','Okay','Good','Great'];
+let S={swims:[],pools:[],cur:'',unit:'C',aim:0,tick:{price:'',from:'',to:'',gate:'',pool:'all'}},D={m:1000,c:null,s:false,sm:0,b:null,a:null};
+let E=null,EP=null,numDone=null,sortBy=0,range=1,cal=new Date(),yr=new Date().getFullYear();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+try{
+const v=await H.get('swimlog');
+if(v&&Array.isArray(v.swims)){S=Object.assign(S,v);if(v.draft)D=Object.assign(D,v.draft);D.b=D.a=null;D.s=false}
+else{const im=Array.isArray(H.imported)?H.imported:[];im.forEach(l=>(l.rows||[]).forEach(r=>{const n=String(r.name||'').trim();if(n&&!S.pools.some(p=>p.name===n))S.pools.push({id:uid(),name:n,len:+r.length>0?+r.length:50})}))}
+}catch(e){}
+if(!S.pools.some(p=>!p.gone))S.pools.push({id:uid(),name:'My lido',len:50});
+const live=()=>S.pools.filter(p=>!p.gone);
+if(!live().some(p=>p.id===S.cur))S.cur=live()[0].id;
+if(D.n!=null){D.m=Math.round(D.n*live().find(p=>p.id===S.cur).len);delete D.n}
+const save=()=>{try{H.set('swimlog',Object.assign({},S,{draft:D}))}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pool=id=>S.pools.find(p=>p.id===id)||live()[0];
+const day=s=>{const a=s.split('-');return new Date(+a[0],a[1]-1,+a[2])};
+const today=()=>UI.ymd(new Date());
+const fmt=(s,o)=>day(s).toLocaleDateString('en-GB',o||{weekday:'short',day:'numeric',month:'short'});
+const metres=x=>Math.round(x.n*pool(x.p).len);
+const dist=m=>m>=10000?(m/1000).toFixed(1)+' km':m.toLocaleString('en-GB')+' m';
+const toU=c=>Math.round((S.unit==='F'?c*9/5+32:c)*10)/10;
+const fromU=v=>Math.round((S.unit==='F'?(v-32)*5/9:v)*100)/100;
+const deg=c=>c==null?'–':toU(c)+'°';
+const sum=a=>a.reduce((t,x)=>t+metres(x),0);
+const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+const gbp=v=>'£'+v.toFixed(2);
+const num=v=>{const n=parseFloat(String(v).replace(/[£,\s]/g,''));return isFinite(n)?n:null};
+const sorted=()=>S.swims.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const typical=()=>[7,7,8,10,13,16,18,19,17,14,11,8][new Date().getMonth()];
+const icon=n=>'<span class="ui-row-icon">'+UI.icon(n)+'</span>';
+const figs=a=>'<div class="ui-figures sl-figs">'+a.map(f=>'<div class="ui-figure"><b>'+f[0]+'</b><span>'+f[1]+'</span></div>').join('')+'</div>';
+const chips=(a,sel,attr)=>a.map(x=>'<button type="button" class="ui-chip'+(x[0]===sel?' on':'')+'" data-'+attr+'="'+x[0]+'">'+esc(x[1])+'</button>').join('');
+const faces=sel=>MOOD.map((m,i)=>'<button type="button" class="'+(sel===i?'on':'')+'" data-m="'+i+'" aria-pressed="'+(sel===i)+'">'+m+'</button>').join('');
+function ticket(){const t=S.tick,p=num(t.price);const list=S.swims.filter(x=>(!t.from||x.d>=t.from)&&(!t.to||x.d<=t.to)&&(t.pool==='all'||x.p===t.pool));return{p:p>0?p:null,list,n:list.length,each:p>0&&list.length?p/list.length:null}}
+
+function row(x){
+return '<div class="ui-swipe" data-id="'+x.id+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="ui-row has-icon" data-swim="'+x.id+'"><span class="ui-row-icon sl-date'+(x.s?' sauna':'')+'">'+day(x.d).getDate()+'<small>'+fmt(x.d,{month:'short'})+'</small></span><span class="ui-row-main"><span class="ui-row-title">'+esc(pool(x.p).name)+'</span><span class="ui-row-sub">'+[x.c!=null?'Water '+deg(x.c):'',x.s?'sauna'+(x.sm?' '+x.sm+' min':''):'',x.a!=null?'felt '+MOOD[x.a].toLowerCase():'',x.note?esc(x.note):''].filter(Boolean).join(', ')+'</span></span><span class="ui-row-value sl-dist">'+dist(metres(x))+'</span></button></div></div>'}
+function wire(el){el.querySelectorAll('.ui-swipe').forEach(w=>UI.swipeRow(w,()=>del(w.dataset.id)));el.querySelectorAll('[data-swim]').forEach(b=>b.onclick=()=>openSwim(b.dataset.swim))}
+function del(id){const x=S.swims.find(s=>s.id===id);if(!x)return;S.swims=S.swims.filter(s=>s!==x);save();refresh();UI.toast('Swim deleted',{undo:()=>{S.swims.push(x);save();refresh()}})}
+
+function draft(){
+const p=pool(S.cur);$('poolLabel').textContent=p.name+', '+p.len+' m';
+$('lengths').textContent=D.m.toLocaleString('en-GB');
+$('quick').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i<4?D.m===(i+1)*500:![500,1000,1500,2000].includes(D.m)));
+$('temp').textContent=deg(D.c);
+const last=sorted().find(x=>x.c!=null);
+let t='Tap + or − to set it';
+if(D.c!=null){t=S.unit==='F'?'Degrees Fahrenheit':'Degrees Celsius';if(last){const d=Math.round((toU(D.c)-toU(last.c))*10)/10;t=d?Math.abs(d)+'° '+(d<0?'colder':'warmer')+' than last swim':'Same as your last swim'}}
+$('tempSub').textContent=t;
+UI.sw($('sauna'),D.s);$('minRow').hidden=!D.s;$('mins').textContent=D.sm||'–';
+$('mb').innerHTML=faces(D.b);$('ma').innerHTML=faces(D.a);
+$('safe').hidden=!(D.c!=null&&D.c<12)}
+
+function home(){
+const mon=monday(new Date()),t=today();let h='';const wk=[];
+for(let i=0;i<7;i++){const k=UI.ymd(addD(mon,i)),a=S.swims.filter(x=>x.d===k);wk.push(...a);
+h+='<button class="sl-day" data-d="'+k+'" aria-label="'+fmt(k)+(a.length?', swam':'')+'"><span class="sl-door'+(a.some(x=>x.s)?' sauna':a.length?' on':'')+(k===t?' now':'')+'">'+(a.length?sum(a):'')+'</span>'+fmt(k,{weekday:'short'})+'</button>'}
+$('doors').innerHTML=h;
+const yNow=t.slice(0,4),inYear=S.swims.filter(x=>x.d.slice(0,4)===yNow),top=S.swims.length?S.swims.reduce((p,x)=>metres(x)>metres(p)?x:p):null;
+$('bests').innerHTML=top?'<div class="ui-figures sl-figs"><button class="ui-figure" id="topSwim"><b>'+dist(metres(top))+'</b><span>longest swim</span></button>'+(inYear.length?'<div class="ui-figure"><b>'+dist(sum(inYear))+'</b><span>total in '+yNow+'</span></div>':'')+'</div>':'';
+if(top)$('topSwim').onclick=()=>openSwim(top.id);
+$('doors').querySelectorAll('button').forEach(b=>b.onclick=()=>openDay(b.dataset.d));
+$('weekSum').textContent=wk.length?pl(wk.length,'swim')+', '+dist(sum(wk))+(S.aim?', aim '+S.aim:''):S.aim?'Aim: '+pl(S.aim,'swim'):'Monday to Sunday';
+const m=S.swims.filter(x=>x.d.slice(0,7)===t.slice(0,7)),all=sorted(),tk=ticket();
+$('monthHead').textContent=m.length?fmt(t,{month:'long'})+' so far':'Your swims';
+let o=m.length?figs([[m.length,m.length===1?'swim':'swims'],[dist(sum(m)),'swum'],[m.filter(x=>x.s).length,'saunas']]):'';
+o+=all.length?'<div class="ui-list ui-plain sl-gap">'+row(all[0])+'</div>':'<p class="sl-none">Save your first swim and it will be listed here.</p>';
+const run=weeks().run;
+const link=(go,ic,title,val)=>'<button class="ui-row has-icon" data-go="'+go+'">'+icon(ic)+'<span class="ui-row-main"><span class="ui-row-title">'+title+'</span></span><span class="ui-row-value">'+val+'</span></button>';
+o+='<div class="ui-list sl-gap">'+(all.length?link('hist','list','All swims',all.length):link('past','calendar','Add a past swim',''))+link('prog','snow','Winter and records',run?pl(run,'week'):'')+link('tick','wallet','Season ticket',tk.each!=null?gbp(tk.each)+' a swim':tk.p?gbp(tk.p):'Add price')+'</div>';
+$('log').innerHTML=o;wire($('log'));
+$('log').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='past')return openSwim(null);({hist,prog,tick})[g]();UI.push(g)})}
+
+function hist(){
+const q=$('find').value.trim().toLowerCase();
+$('sort').innerHTML=chips([[0,'Newest'],[1,'Longest'],[2,'Coldest']],sortBy,'k');
+$('sort').querySelectorAll('button').forEach(b=>b.onclick=()=>{sortBy=+b.dataset.k;hist()});
+let a=sorted().filter(x=>!q||(pool(x.p).name+' '+(x.note||'')+' '+fmt(x.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(x.s?' sauna':'')).toLowerCase().includes(q));
+if(sortBy===1)a.sort((x,y)=>metres(y)-metres(x));if(sortBy===2)a=a.filter(x=>x.c!=null).sort((x,y)=>x.c-y.c);
+let h='';
+if(!a.length)h='<div class="ui-empty"><p class="ui-subhead">'+(q?'No swims match that.':sortBy===2&&S.swims.length?'No water temperatures saved yet.':'No swims yet.')+'</p><button class="ui-btn md" id="hEmpty">Add a swim</button></div>';
+else if(!sortBy){const g={};a.forEach(x=>(g[x.d.slice(0,7)]=g[x.d.slice(0,7)]||[]).push(x));h=Object.keys(g).map(k=>'<div class="sl-head"><h2 class="ui-headline">'+fmt(k+'-01',{month:'long',year:'numeric'})+'</h2><span class="ui-subhead">'+dist(sum(g[k]))+'</span></div><div class="ui-list ui-plain">'+g[k].map(row).join('')+'</div>').join('')}
+else h='<div class="ui-list ui-plain sl-gap">'+a.map(row).join('')+'</div>';
+$('histList').innerHTML=h;wire($('histList'));const b=$('hEmpty');if(b)b.onclick=()=>openSwim(null)}
+
+function weeks(){
+const goal=S.aim||1,c={};S.swims.forEach(x=>{const k=UI.ymd(monday(day(x.d)));c[k]=(c[k]||0)+1});
+const now=monday(new Date());let w=now,run=0;
+if((c[UI.ymd(w)]||0)<goal)w=addD(w,-7);
+while((c[UI.ymd(w)]||0)>=goal){run++;w=addD(w,-7)}
+let best=0,cur=0,prev=null;
+Object.keys(c).sort().forEach(k=>{if(c[k]<goal)return;cur=prev&&UI.ymd(addD(day(prev),7))===k?cur+1:1;prev=k;best=Math.max(best,cur)});
+return{run,best}}
+
+function winter(){
+const n=new Date(),y=n.getMonth()<=2?n.getFullYear()-1:n.getFullYear(),from=y+'-09-01',to=(y+1)+'-03-31';
+const a=S.swims.filter(x=>x.d>=from&&x.d<=to),cs=a.filter(x=>x.c!=null).map(x=>x.c),w=weeks();
+let h=S.swims.length?figs([[w.run,w.run===1?'week running':'weeks running'],[a.length,'since Sept'],[cs.length?deg(Math.min(...cs)):'–','coldest']]):'<p class="sl-none">Your run starts with your first swim. It counts weeks, so rest days are fine.</p>';
+h+='<div class="sl-months">';
+for(let i=0;i<7;i++){const d=new Date(y,8+i,1),k=UI.ymd(d).slice(0,7),m=a.filter(x=>x.d.slice(0,7)===k);h+='<div class="sl-day"><span class="sl-door'+(m.length?' on':'')+(today().slice(0,7)===k?' now':'')+'">'+(m.length||'')+'</span>'+d.toLocaleDateString('en-GB',{month:'short'}).slice(0,3)+'</div>'}
+h+='</div><p class="sl-safe">Winter '+y+' to '+(y+1)+'. A shorter swim as the water cools still counts.</p>';
+const next=[4,8,12,20,26].find(k=>w.best<k);
+h+='<div class="sl-mile"><div class="ui-headline">'+(next?'Next: '+next+' weeks running':'26 weeks running reached')+'</div>'+(next?'<div class="ui-progress sl-gap"><i style="width:'+Math.min(100,w.run/next*100)+'%"></i></div><p class="sl-note">'+pl(next-w.run,'week')+' to go. Best so far: '+pl(w.best,'week')+'.</p>':'')+'</div>';
+h+='<div class="ui-pad sl-lab">Weekly aim<div class="ui-chips" id="aim">'+chips([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],S.aim,'a')+'</div><p class="sl-note">'+(S.aim?'A week counts with '+pl(S.aim,'swim')+'.':'A week counts with one swim.')+'</p></div>';
+$('winter').innerHTML=h;
+$('aim').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.aim=+b.dataset.a;save();winter();home()})}
+
+function chart(){
+const lim=range===2?'':UI.ymd(addD(new Date(),range?-365:-92));
+const a=S.swims.filter(x=>x.c!=null&&x.d>=lim).sort((x,y)=>x.d.localeCompare(y.d));
+$('chart').innerHTML='';
+if(a.length){UI.line($('chart'),{points:a.map(x=>({t:day(x.d).getTime(),v:toU(x.c)})),height:180,fmt:v=>Math.round(v*10)/10+'°'});
+const l=a[a.length-1],ago=S.swims.filter(x=>x.c!=null&&Math.abs(day(x.d)-addD(day(l.d),-365))<8*864e5)[0];
+$('chartNote').textContent='Latest '+deg(l.c)+' on '+fmt(l.d)+(ago?'. A year earlier it was '+deg(ago.c)+'.':'.')}
+else $('chartNote').textContent='Save a swim with its water temperature and the seasons will draw here.'}
+
+function calendar(){
+$('calHead').textContent=cal.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+$('cal').innerHTML='';
+UI.calendar($('cal'),{month:cal,mark:d=>S.swims.some(x=>x.d===d)?'on':'',onTap:openDay})}
+
+function year(){
+$('yrHead').textContent='Totals for '+yr;
+const a=S.swims.filter(x=>x.d.startsWith(yr+'-'));
+$('year').innerHTML=a.length?figs([[a.length,a.length===1?'swim':'swims'],[dist(sum(a)),'swum'],[a.filter(x=>x.s).length,'saunas']]):'<p class="sl-none">No swims saved for '+yr+'.</p>';
+$('bars').innerHTML='';
+if(a.length)UI.bars($('bars'),{height:140,fmt:v=>dist(Math.round(v)),items:'JFMAMJJASOND'.split('').map((l,i)=>({label:l,v:sum(a.filter(x=>+x.d.slice(5,7)===i+1))}))})}
+
+function records(){
+const a=S.swims,r=(t,s,v,id)=>'<button class="ui-row"'+(id?' data-swim="'+id+'"':'')+'><span class="ui-row-main"><span class="ui-row-title">'+t+'</span><span class="ui-row-sub">'+s+'</span></span><span class="ui-row-value sl-dist">'+v+'</span></button>';
+let h;
+if(!a.length)h='<p class="sl-none">Your longest swim, coldest water and busiest month will show here.</p>';
+else{const l=a.reduce((p,x)=>metres(x)>metres(p)?x:p),c=a.filter(x=>x.c!=null).sort((x,y)=>x.c-y.c)[0],m={};a.forEach(x=>m[x.d.slice(0,7)]=(m[x.d.slice(0,7)]||0)+1);const bm=Object.keys(m).sort((x,y)=>m[y]-m[x])[0];
+h='<div class="ui-list">'+r('Longest swim',fmt(l.d,{day:'numeric',month:'short',year:'numeric'}),dist(metres(l)),l.id)+(c?r('Coldest water',fmt(c.d,{day:'numeric',month:'short',year:'numeric'}),deg(c.c),c.id):'')+r('Most swims in a month',fmt(bm+'-01',{month:'long',year:'numeric'}),m[bm])+'</div>'}
+$('records').innerHTML=h;$('records').querySelectorAll('[data-swim]').forEach(b=>b.onclick=()=>openSwim(b.dataset.swim));
+const f=a.filter(x=>x.a!=null&&x.b!=null);
+$('feel').innerHTML=f.length?'<div class="sl-head"><h2 class="ui-title3">How it felt</h2></div>'+figs([[f.filter(x=>x.a>x.b).length,'came out better'],[f.filter(x=>x.a===x.b).length,'the same'],[f.filter(x=>x.a<x.b).length,'lower']])+'<p class="sl-safe">From '+pl(f.length,'swim')+' with a mood before and after.</p>':''}
+
+function prog(){winter();chart();calendar();year();records()}
+
+function value(){
+const t=ticket(),g=num(S.tick.gate);let h;
+if(!t.p)h='<b class="sl-ask">What did your ticket cost?</b><p>Add the price and each swim shows what it has cost you.</p>';
+else if(!t.n)h='<b>'+gbp(t.p)+'</b><p>Your next saved swim on this ticket starts the sum.</p>';
+else{h='<b>'+gbp(t.each)+'</b><p>a swim, from '+gbp(t.p)+' over '+pl(t.n,'swim')+'</p>';
+if(g>0){const d=g*t.n-t.p;h+='<p>'+(d>=0?gbp(d)+' less than paying at the gate':'Breaks even with the gate price at '+pl(Math.ceil(t.p/g),'swim'))+'</p>'}}
+$('value').innerHTML=h}
+function tick(){
+const t=S.tick;$('tPrice').value=t.price;$('tFrom').value=t.from;$('tTo').value=t.to;$('tGate').value=t.gate;
+$('tPool').innerHTML=chips([['all','All pools'],...live().map(p=>[p.id,p.name])],t.pool,'p');
+$('tPool').querySelectorAll('button').forEach(b=>b.onclick=()=>{t.pool=b.dataset.p;save();tick();home()});
+value()}
+[['tPrice','price'],['tFrom','from'],['tTo','to'],['tGate','gate']].forEach(([i,k])=>$(i).oninput=$(i).onchange=()=>{S.tick[k]=$(i).value;save();value();home()});
+
+function refresh(){draft();home();const t=UI.top(),id=t&&t.id?t.id:t;if(id==='hist')hist();else if(id==='prog')prog();else if(id==='tick')tick()}
+
+function openDay(d){
+const a=S.swims.filter(x=>x.d===d);
+if(a.length===1)openSwim(a[0].id);
+else if(a.length){$('find').value=fmt(d,{day:'numeric',month:'long',year:'numeric'});sortBy=0;hist();UI.push('hist')}
+else if(d<=today())openSwim(null,d);
+else UI.toast('That day has not come yet')}
+
+function openSwim(id,d){
+const x=S.swims.find(s=>s.id===id);
+E=x?Object.assign({},x):{d:d||today(),p:S.cur,n:D.m/pool(S.cur).len,c:d&&d!==today()?null:D.c,s:D.s,sm:D.sm,b:D.b,a:D.a,note:''};
+$('swimTitle').textContent=x?'Edit swim':'Add a swim';
+const tk=ticket(),cost=x&&tk.each!=null&&tk.list.some(s=>s.id===x.id)?'<p class="sl-note">This swim has cost you '+gbp(tk.each)+' on your season ticket.</p>':'';
+const ps=live();if(!ps.some(p=>p.id===E.p))ps.push(pool(E.p));
+$('swimBody').innerHTML=cost+'<label class="sl-lab">Day<input class="ui-input" type="date" id="fD" max="'+today()+'" value="'+E.d+'"></label><div class="sl-lab">Pool<div class="ui-chips" id="fP">'+chips(ps.map(p=>[p.id,p.name]),E.p,'p')+'</div></div><label class="sl-lab">Metres<input class="ui-input" id="fN" inputmode="numeric" autocomplete="off" value="'+metres(E)+'"></label><label class="sl-lab">Water °'+S.unit+'<input class="ui-input" id="fC" inputmode="decimal" autocomplete="off" value="'+(E.c==null?'':toU(E.c))+'"></label><div class="sl-lab sl-sw">Sauna after<button class="ui-switch" id="fS" role="switch" aria-label="Sauna after" aria-checked="'+E.s+'"></button></div><label class="sl-lab" id="fMl"'+(E.s?'':' hidden')+'>Sauna minutes, if you like<input class="ui-input" id="fM" inputmode="numeric" autocomplete="off" value="'+(E.sm||'')+'"></label><div class="sl-lab">Felt before<div class="sl-faces" id="fB">'+faces(E.b)+'</div></div><div class="sl-lab">Felt after<div class="sl-faces" id="fA">'+faces(E.a)+'</div></div><label class="sl-lab">Note<textarea class="ui-input" id="fT" placeholder="Weather, who with, how the water looked">'+esc(E.note)+'</textarea></label>'+(x?'<button class="ui-btn danger block" id="fDel">Delete swim</button>':'')+'<div class="sl-gap2"></div>';
+UI.sw($('fS'),E.s);
+$('fS').onclick=()=>{E.s=!E.s;UI.sw($('fS'),E.s);$('fMl').hidden=!E.s};
+$('fP').querySelectorAll('button').forEach(b=>b.onclick=()=>{E.p=b.dataset.p;$('fP').querySelectorAll('button').forEach(o=>o.classList.toggle('on',o===b))});
+[['fB','b'],['fA','a']].forEach(([i,k])=>$(i).onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;E[k]=E[k]===+b.dataset.m?null:+b.dataset.m;$(i).innerHTML=faces(E[k])});
+if(x)$('fDel').onclick=()=>{UI.close('swimSheet');del(x.id)};
+UI.sheet('swimSheet')}
+
+$('swimSave').onclick=()=>{
+const m=Math.round(num($('fN').value)),c=num($('fC').value),d=$('fD').value;
+if(!d||d>today())return UI.need($('fD'),'Choose today or an earlier day');
+if(!(m>0&&m<=100000))return UI.need($('fN'),'Add how many metres');
+const n=m/pool(E.p).len;
+if($('fC').value.trim()&&(c==null||fromU(c)<-2||fromU(c)>40))return UI.need($('fC'),'Check the water temperature');
+const x=Object.assign({},E,{d,n,c:c==null?null:fromU(c),sm:E.s?Math.max(0,Math.round(num($('fM').value)||0)):0,note:$('fT').value.trim()});
+const i=S.swims.findIndex(s=>s.id===x.id);
+if(i<0){x.id=uid();x.t=Date.now();S.swims.push(x);D.b=D.a=null;D.s=false}else S.swims[i]=x;
+save();UI.close('swimSheet');refresh();
+if(x.note)UI.saved('Swim saved');else UI.toast('Swim saved')};
+
+$('save').onclick=()=>{
+const b=$('save');b.disabled=true;setTimeout(()=>b.disabled=false,900);
+const keep=Object.assign({},D);
+const x={id:uid(),t:Date.now(),d:today(),p:S.cur,n:D.m/pool(S.cur).len,c:D.c,s:D.s,sm:D.s?D.sm:0,b:D.b,a:D.a,note:''};
+S.swims.push(x);D.b=D.a=null;D.s=false;save();refresh();
+UI.toast('Saved '+dist(metres(x)),{undo:()=>{S.swims=S.swims.filter(s=>s.id!==x.id);D=keep;save();refresh()}})};
+
+const set=()=>{save();draft()};
+function ask(title,val,done){$('numTitle').textContent=title;$('numIn').value=val;numDone=done;UI.sheet('numSheet')}
+$('numSave').onclick=()=>{const v=num($('numIn').value);if(v==null||!numDone(v))return UI.need($('numIn'),'Enter a sensible number');UI.close('numSheet');set()};
+const askN=()=>ask('Metres',D.m,v=>v>=1&&v<=100000&&(D.m=Math.round(v),true));
+$('less').onclick=()=>{D.m=Math.max(50,D.m-50);set()};
+$('more').onclick=()=>{D.m=Math.min(100000,D.m+50);set()};
+$('big').onclick=askN;
+$('quick').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i>3)return askN();D.m=(i+1)*500;set()});
+const temp=s=>{D.c=D.c==null?typical():Math.max(-2,Math.min(40,fromU(Math.round((toU(D.c)+s)*10)/10)));set()};
+$('colder').onclick=()=>temp(-1);$('warmer').onclick=()=>temp(1);
+$('temp').onclick=()=>ask('Water °'+S.unit,D.c==null?'':toU(D.c),v=>{const c=fromU(v);if(c<-2||c>40)return false;D.c=c;return true});
+$('sauna').onclick=()=>{D.s=!D.s;set()};
+$('minLess').onclick=()=>{D.sm=Math.max(0,D.sm-5);set()};
+$('minMore').onclick=()=>{D.sm=Math.min(120,D.sm+5);set()};
+[['mb','b'],['ma','a']].forEach(([i,k])=>$(i).onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;D[k]=D[k]===+b.dataset.m?null:+b.dataset.m;set()});
+$('other').onclick=()=>openSwim(null);$('histAdd').onclick=()=>openSwim(null);
+
+function poolList(){
+$('poolPick').innerHTML=live().map(p=>'<button class="ui-row" data-p="'+p.id+'"><span class="ui-row-main"><span class="ui-row-title">'+esc(p.name)+'</span><span class="ui-row-sub">'+p.len+' m</span></span><span class="ui-row-value">'+(p.id===S.cur?UI.icon('done'):'')+'</span></button>').join('');
+$('poolPick').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.cur=b.dataset.p;set();UI.close('poolSheet')});
+$('poolSet').innerHTML=live().map(p=>'<button class="ui-row" data-p="'+p.id+'"><span class="ui-row-main"><span class="ui-row-title">'+esc(p.name)+'</span></span><span class="ui-row-value">'+p.len+' m</span></button>').join('')+'<button class="ui-row" id="addPool2"><span class="ui-row-main"><span class="ui-row-title">Add a pool</span></span><span class="ui-row-value">'+UI.icon('add')+'</span></button>';
+$('poolSet').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPool(b.dataset.p));
+$('addPool2').onclick=()=>openPool(null)}
+function openPool(id){EP=id;const p=id&&pool(id);$('epTitle').textContent=p?'Edit pool':'Add a pool';$('epName').value=p?p.name:'';$('epLen').value=p?p.len:'';$('epDel').hidden=!p||live().length<2;UI.sheet('editPool')}
+$('poolLabel').onclick=()=>{poolList();UI.sheet('poolSheet')};
+$('poolNew').onclick=()=>openPool(null);
+$('epSave').onclick=()=>{
+const n=$('epName').value.trim(),l=num($('epLen').value);
+if(!n)return UI.need($('epName'),'Add a name first');
+if(!(l>=5&&l<=500))return UI.need($('epLen'),'Add the length, 5 to 500 m');
+if(EP)Object.assign(pool(EP),{name:n,len:l});else{const p={id:uid(),name:n,len:l};S.pools.push(p);S.cur=p.id;UI.close('poolSheet')}
+save();UI.close('editPool');poolList();refresh()};
+$('epDel').onclick=()=>{const p=pool(EP),was=S.cur,tp=S.tick.pool;p.gone=true;if(S.cur===p.id)S.cur=live()[0].id;if(tp===p.id)S.tick.pool='all';save();UI.close('editPool');poolList();refresh();UI.toast('Pool deleted, its swims are kept',{undo:()=>{delete p.gone;S.cur=was;S.tick.pool=tp;save();poolList();refresh()}})};
+
+$('gear').onclick=()=>{poolList();$('unit').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',(S.unit==='F')===!!i));UI.push('set')};
+$('unit').addEventListener('change',e=>{S.unit=e.detail.index?'F':'C';set();home()});
+$('wipe').addEventListener('click',()=>{S.swims=[];save();refresh();UI.toast('All swims deleted')});
+$('range').addEventListener('change',e=>{range=e.detail.index;chart()});
+$('find').oninput=hist;
+const shift=n=>{cal=new Date(cal.getFullYear(),cal.getMonth()+n,1);calendar()};
+$('calPrev').onclick=()=>shift(-1);$('calNext').onclick=()=>shift(1);
+$('yrPrev').onclick=()=>{yr--;year()};$('yrNext').onclick=()=>{if(yr<new Date().getFullYear()){yr++;year()}};
+document.querySelectorAll('.sl-back').forEach(b=>b.onclick=()=>{UI.pop();home()});
+document.querySelectorAll('.sl-x').forEach(b=>b.onclick=()=>UI.close(b.dataset.s));
+const last=sorted()[0];
+if(D.c==null&&last&&last.c!=null)D.c=last.c;
+draft();home();save();
+})();
+</script>
+<!--IDEAS: Cold swims: Show only my swims under 12° | Sauna minutes: Total my sauna minutes this year | Monthly averages: See average water temperature each month-->
+<!--TOUR: [{"sel":"#more","say":"Tap + or − to set how many metres you swam."},{"sel":"#save","say":"Tap Save swim to keep today's swim."},{"sel":"#doors","say":"Tap a door to see or add a swim on that day."}]-->
+</body>
+</html>

@@ -234,7 +234,7 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-fwd b { display: block; font: 800 30px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .gf-fwd span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 4px; }
 .gf-fwd .mid b { color: var(--accent); font-size: 40px; }
-.gf-fwart { display: block; width: calc(100% - 2 * var(--side)); height: 70px; margin: 10px var(--side) 0; }
+.gf-cb { margin: 12px var(--side) 0; }
 .gf-rings { margin: 0 var(--side); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; }
 .gf-rings .ui-ring { margin: 0 auto; }
 .gf-rings .ui-ring > div { position: absolute; inset: 0; display: grid; place-items: center; font: 700 19px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
@@ -351,13 +351,6 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-ap button.hit.on { background: var(--accent); color: #fff; }
 .gf-fpm button { font: 600 13px/1.1 var(--ui-font); padding: 0 2px; }
 .gf-drw { flex-wrap: wrap; row-gap: 8px; } .gf-drw .gf-dl { width: 100%; }
-.gf-tgt { position: relative; margin: 0 var(--side); }
-.gf-tgt svg { display: block; width: 100%; height: auto; }
-.gf-tgt b { position: absolute; transform: translate(-50%, -50%); text-align: center; font: 800 18px/1.1 var(--ui-display); font-variant-numeric: tabular-nums; }
-.gf-tgt b small { display: block; font: 600 11px/14px var(--ui-font); color: var(--ink2); }
-.gf-tgt .t-long { left: 50%; top: 15%; } .gf-tgt .t-short { left: 50%; top: 85%; } .gf-tgt .t-left { left: 10%; top: 50%; } .gf-tgt .t-right { left: 90%; top: 50%; }
-.gf-tgt .t-hit { left: 50%; top: 66%; color: #0f4d2f; font-size: 22px; }
-.gf-tgt .t-hit small { color: #2d6a48; }
 .gf-fpr { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; font: 500 15px/20px var(--ui-font); }
 .gf-fpr + .gf-fpr { border-top: 1px solid var(--line); }
 .gf-fpr small { display: block; font: 400 12px/16px var(--ui-font); color: var(--ink2); }
@@ -679,8 +672,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 <!-- copying -->
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Copy my rounds">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your rounds</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your rounds</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 
 <script>
@@ -716,7 +709,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ name: '', idx: null, units: 'yd', putts: true, fw: true, sand: true, pen: true, ap: true, fp: false, fmt: 'stroke', per: 10, vs: null }, S.set || {});
+  S.set = Object.assign({ name: '', idx: null, units: UI.units.local('m', 'yd', 'yd'), putts: true, fw: true, sand: true, pen: true, ap: true, fp: false, fmt: 'stroke', per: 10, vs: null }, S.set || {});
   S.courses = Array.isArray(S.courses) ? S.courses : [];
   S.rounds = Array.isArray(S.rounds) ? S.rounds : [];
   S.shots = Array.isArray(S.shots) ? S.shots : [];
@@ -1093,7 +1086,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $('#rd-body').innerHTML = html;
     fitRound();
     $$('[data-eh]', $('#rd-body')).forEach(function (b) { b.onclick = function () { openPlay(r, +b.getAttribute('data-eh')); }; });
-    $('#rd-copy').onclick = function () { var text = roundText(r); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Could not copy here'); }); };
+    $('#rd-copy').onclick = function () { var text = roundText(r); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
     var go = $('#rd-go'); if (go) go.onclick = function () { if (P.rid === r.id && UI.top() === 'rd') { UI.pop(); renderPlay(); } else openPlay(r); };
     $('#rd-del').onclick = function () {
       var i = S.rounds.indexOf(r); if (i < 0) return;
@@ -1117,8 +1110,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     return L.join('\n');
   }
   function resArt(k) {
-    return k === 'match' ? '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="var(--accent-soft)"/><path d="M13 31l9-18 9 18" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="22" cy="13" r="3" fill="var(--gold)"/><path d="M16 25h12" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/></svg>'
-      : '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="color-mix(in srgb, var(--gold) 20%, var(--surface))"/><ellipse cx="22" cy="29" rx="10" ry="3.6" fill="#c99200"/><ellipse cx="22" cy="25" rx="10" ry="3.6" fill="#e0a400"/><ellipse cx="22" cy="21" rx="10" ry="3.6" fill="#f5c84a"/><ellipse cx="22" cy="17" rx="10" ry="3.6" fill="#ffd970"/></svg>';
+    return k === 'match' ? '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="var(--accent-soft)"/><g transform="translate(10 10) scale(.09375)" fill="var(--accent)"><path d="M215.12,123.64a8,8,0,1,0-14.24-7.28,79.58,79.58,0,0,1-33.08,33.5l-18.24-41.05A36,36,0,0,0,136,44.91V24a8,8,0,0,0-16,0V44.91a36,36,0,0,0-13.56,63.9L56.69,220.75a8,8,0,1,0,14.62,6.5l25.14-56.56A95.48,95.48,0,0,0,128,176a99.13,99.13,0,0,0,31.6-5.21l25.09,56.46a8,8,0,0,0,14.62-6.5l-25-56.25A95.81,95.81,0,0,0,215.12,123.64ZM128,160a79.52,79.52,0,0,1-25-4l18.08-40.68a35.75,35.75,0,0,0,13.88,0l18.14,40.8A83.21,83.21,0,0,1,128,160Z"/></g></svg>'
+      : '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="color-mix(in srgb, var(--gold) 20%, var(--surface))"/><g transform="translate(10 10) scale(.09375)" fill="#b07c00"><path d="M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM56,146.87C36.41,141.4,24,132.39,24,124V109.93c8.16,5.78,19.09,10.44,32,13.57Zm80-23.37c12.91-3.13,23.84-7.79,32-13.57V124c0,8.39-12.41,17.4-32,22.87Zm-16,71.37C100.41,189.4,88,180.39,88,172v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41Zm0-44.62A163,163,0,0,1,96,152a163,163,0,0,1-24-1.75V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54Zm64,48a165.45,165.45,0,0,1-48,0V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54ZM232,172c0,8.39-12.41,17.4-32,22.87V171.5c12.91-3.13,23.84-7.79,32-13.57Z"/></g></svg>';
   }
   $('#rd-edit').onclick = function () { var r = rById(RD); if (!r) return; if (!r.done && P.rid === r.id && UI.top() === 'rd' && $('#play').classList.contains('is-under')) { UI.pop(); return; } openPlay(r, 0); };
 
@@ -1370,7 +1363,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $('#meas-body').innerHTML = html;
     var mk = $('#m-mark'); if (mk) mk.onclick = function () { M.o = M.cur; renderMeas(); };
     $$('[data-mc]', $('#meas-body')).forEach(function (b) { b.onclick = function () { M.club = M.club === b.getAttribute('data-mc') ? null : b.getAttribute('data-mc'); renderMeas(); }; });
-    var sv = $('#m-save'); if (sv) sv.onclick = function () { var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); save(); UI.toast(dist(yd) + (M.club ? ' with your ' + clubOf(M.club)[1].toLowerCase() : '') + ' kept'); M.o = null; renderMeas(); };
+    var sv = $('#m-save'); if (sv) sv.onclick = function () { var r = curR(); S.shots.unshift({ yd: Math.round(yd), at: Date.now(), h: r ? r.holes[P.h].no : null, club: M.club || null }); S.shots = S.shots.slice(0, 300); save(); UI.toast('Shot saved: ' + dist(yd) + (M.club ? ', ' + clubOf(M.club)[1].toLowerCase() : '')); M.o = null; renderMeas(); };
     var ag = $('#m-again'); if (ag) ag.onclick = function () { M.o = null; renderMeas(); };
   }
   new MutationObserver(function () { if ($('#sh-meas').hidden && M) { M = null; try { host.location.stop(); } catch (e) { /* fine */ } } }).observe($('#sh-meas'), { attributes: true, attributeFilter: ['hidden'] });
@@ -1449,7 +1442,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       '<button class="ui-btn block" type="button" id="dr-save">Save this session</button>' +
       (mine.length ? '<div class="gf-lab">Your sessions' + (best >= 0 ? ', best ' + best + ' of ' + d.of : '') + '</div><div class="gf-dhist">' + mine.slice(0, 10).reverse().map(function (x) { return '<span title="' + x.n + '"><i style="height:' + Math.max(6, Math.round(x.n / d.of * 100)) + '%"></i><small>' + x.n + '</small></span>'; }).join('') + '</div>' : '') + '<div style="height:10px"></div>';
     $$('[data-dn]', $('#dr-body')).forEach(function (b) { b.onclick = function () { DR.n = Math.max(0, Math.min(d.of, DR.n + +b.getAttribute('data-dn'))); renderDrill(); }; });
-    $('#dr-save').onclick = function () { S.prac.unshift({ id: uid(), d: d.id, n: DR.n, of: d.of, at: Date.now() }); S.prac = S.prac.slice(0, 300); save(); UI.close('sh-drill'); renderStats(); UI.toast(DR.n + ' of ' + d.of + ' saved' + (best >= 0 && DR.n > best ? '. Your best yet' : '')); };
+    $('#dr-save').onclick = function () { S.prac.unshift({ id: uid(), d: d.id, n: DR.n, of: d.of, at: Date.now() }); S.prac = S.prac.slice(0, 300); save(); UI.close('sh-drill'); renderStats(); UI.toast((best >= 0 && DR.n > best ? 'You set a personal record: ' : 'Drill saved: ') + DR.n + ' of ' + d.of); };
   }
   function openDrills() {
     $('#dl-body').innerHTML = ['putt', 'short', 'app', 'tee'].map(function (a) { return '<div class="gf-lab">' + AREAS[a] + '</div><div class="gf-dlist" style="margin:0">' + DRILLS.filter(function (d) { return d.area === a; }).map(function (d) { var mine = S.prac.filter(function (x) { return x.d === d.id; }); return '<button type="button" class="gf-dr2" data-drill="' + d.id + '" style="width:100%;text-align:left;color:var(--ink)"><span>' + esc(d.name) + '<small>' + (mine.length ? mine.length + ' session' + (mine.length === 1 ? '' : 's') + ', last ' + mine[0].n + '/' + d.of : 'Out of ' + d.of) + '</small></span><span></span><b>' + icon('forward') + '</b></button>'; }).join('') + '</div>'; }).join('') + '<div style="height:14px"></div>';
@@ -1514,7 +1507,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (o.fw.n) {
         var L = pct(o.fw.left, o.fw.n), Hh = pct(o.fw.hit, o.fw.n), Rr = pct(o.fw.right, o.fw.n);
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Off the tee</h2><span>' + o.fw.n + ' tee shots</span></div><div class="gf-fwd"><div><b>' + L + '%</b><span>Missed left</span></div><div class="mid"><b>' + Hh + '%</b><span>Fairways hit</span></div><div><b>' + Rr + '%</b><span>Missed right</span></div></div>' +
-          '<svg class="gf-fwart" viewBox="0 0 340 70" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="70" rx="14" fill="#cfe7d6"/><path d="M110 70C120 40 118 20 128 0h84c10 20 8 40 18 70z" fill="#9fd3b0"/><rect x="0" y="0" width="' + Math.round(340 * L / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><rect x="' + (340 - Math.round(340 * Rr / 100 * 0.9)) + '" y="0" width="' + Math.round(340 * Rr / 100 * 0.9) + '" height="70" rx="14" fill="#1c6b45" fill-opacity=".08"/><circle cx="170" cy="36" r="5" fill="#fff" stroke="#1c6b45" stroke-width="1.5"/></svg></div>';
+          '<div class="gf-cb" data-cb="Left,' + L + ',Fairway,' + Hh + ',Right,' + Rr + '"></div></div>';
       }
       if (o.girN) {
         html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Around the green</h2></div><div class="gf-rings">' +
@@ -1529,8 +1522,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     }
     if (UI.on('detail') && o.ap.n) {
       var A = o.ap, ap = function (k) { return pct(A[k], A.n); }, miss = ['short', 'long', 'left', 'right'].sort(function (x, y) { return A[y] - A[x]; })[0], mN = A.n - A.hit;
-      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-tgt"><svg viewBox="0 0 320 196" aria-hidden="true"><rect width="320" height="196" rx="20" fill="var(--fill)"/><ellipse cx="160" cy="98" rx="150" ry="88" fill="color-mix(in srgb, var(--accent) 9%, var(--surface))"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="#a9dbb8"/><ellipse cx="160" cy="98" rx="88" ry="52" fill="none" stroke="#7fc596" stroke-width="2"/><path d="M160 98V60" stroke="#14201a" stroke-width="2" stroke-linecap="round"/><path d="M161 61l16 5-16 5.4z" fill="#e0a400"/><ellipse cx="160" cy="99" rx="3.4" ry="1.6" fill="#14201a"/></svg>' +
-        '<b class="t-long">' + ap('long') + '%<small>Long</small></b><b class="t-short">' + ap('short') + '%<small>Short</small></b><b class="t-left">' + ap('left') + '%<small>Left</small></b><b class="t-right">' + ap('right') + '%<small>Right</small></b><b class="t-hit">' + ap('hit') + '%<small>On the green</small></b></div>' +
+      html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Approach shots</h2><span>' + A.n + ' approaches</span></div><div class="gf-cb" data-cb="' + ['Short', 'Left', 'Green', 'Right', 'Long'].map(function (w) { return w + ' ' + ap(w === 'Green' ? 'hit' : w.toLowerCase()) + '%,' + ap(w === 'Green' ? 'hit' : w.toLowerCase()); }).join(',') + '"></div>' +
         (mN >= 3 && A[miss] ? '<p class="gf-explain">' + (A[miss] / mN >= 0.45 ? 'Most of your misses are ' + miss + ': ' + (miss === 'short' ? 'take one more club when in doubt.' : miss === 'long' ? 'one less club, or a smoother swing.' : 'check your aim and the ball position.') : 'Your misses are spread around: no one side stands out.') + '</p>' : '') + '</div>';
     }
     if (UI.on('stats')) html += vsHtml(o) + pracHtml(o);
@@ -1554,6 +1546,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $$('[data-ring]', el).forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 92, 9, 'var(--accent)'); });
     var aw = $('#st-aw'); if (aw) aw.onclick = function () { AWO = !AWO; renderStats(); };
     wireVs(el); wirePrac(el); var sb = $('#st-bag'); if (sb) sb.onclick = openBag;
+    $$('.gf-cb').forEach(function (e) { var a = e.getAttribute('data-cb').split(','), it = []; for (var bi = 0; bi < a.length; bi += 2) it.push({ label: a[bi], v: +a[bi + 1], cls: /^(Fairway|Green)/.test(a[bi]) ? '' : 'dim' }); UI.bars(e, { items: it, height: 120, every: 1, fmt: function (v) { return v + '%'; } }); });
     var mo = $('#st-months'); if (mo) { var yr = new Date().getFullYear(), cnt = []; for (var mi = 0; mi < 12; mi++) cnt.push(0); all.forEach(function (r) { var d = new Date(r.date + 'T12:00'); if (d.getFullYear() === yr) cnt[d.getMonth()]++; }); UI.bars(mo, { items: cnt.map(function (v, i) { return { label: 'JFMAMJJASOND'[i], v: v }; }), height: 110, fmt: function (v) { return v + (v === 1 ? ' round' : ' rounds'); } }); }
     var ln = $('#st-line'); if (ln) UI.line(ln, { points: g.slice().reverse().map(function (x) { return { t: new Date(x.r.date + 'T12:00').getTime(), v: x.g }; }), height: 150, fmt: function (v) { return Math.round(v); } });
   }
@@ -1588,7 +1581,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     UI.sw($('#cl-on'), CL.on);
     $('#cl-on').onclick = function () { CL.on = !CL.on; UI.sw($('#cl-on'), CL.on); };
     $('#cl-yd').oninput = function () { var v = num(this.value); CL.yd = v == null || v <= 0 ? null : Math.round(S.set.units === 'm' ? v / 0.9144 : v); };
-    $$('[data-shot]', $('#cl-body')).forEach(function (x) { x.onclick = function () { var at = +x.getAttribute('data-shot'), i = S.shots.findIndex(function (q) { return q.at === at && q.club === b.id; }); if (i < 0) return; var was = S.shots.splice(i, 1)[0]; save(); renderClub(); UI.toast('Shot removed', { undo: function () { S.shots.splice(i, 0, was); save(); renderClub(); renderBag(); } }); }; });
+    $$('[data-shot]', $('#cl-body')).forEach(function (x) { x.onclick = function () { var at = +x.getAttribute('data-shot'), i = S.shots.findIndex(function (q) { return q.at === at && q.club === b.id; }); if (i < 0) return; var was = S.shots.splice(i, 1)[0]; save(); renderClub(); UI.toast('Shot deleted', { undo: function () { S.shots.splice(i, 0, was); save(); renderClub(); renderBag(); } }); }; });
     $('#cl-save').onclick = function () { b.on = CL.on; b.yd = CL.yd; save(); UI.close('sh-club'); renderBag(); if (!$('#st').hidden) renderStats(); };
   }
 
@@ -1681,7 +1674,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var then = CE.then, data = { id: CE.id || uid(), name: CE.name.trim(), place: (CE.place || '').trim(), n: CE.n, holes: CE.holes.map(function (H) { return { par: H.par, si: H.si || null, yd: H.yd || null }; }), tees: CE.tees };
     var old = cById(data.id); if (old) { data.last = old.last; data.lastTee = old.lastTee; S.courses[S.courses.indexOf(old)] = data; } else { data.last = Date.now(); S.courses.push(data); }
     save(); UI.pop(); renderAll(); if (CS === data.id) renderCourse();
-    UI.toast(old ? 'Course saved' : data.name + ' added');
+    UI.toast(old ? 'Course updated' : data.name + ' added');
     if (then === 'start') setTimeout(function () { openStart(data.id); }, 320);
   };
 
@@ -1760,7 +1753,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     doneRounds().sort(byDateAsc).forEach(function (r) { r.players.forEach(function (p) { r.holes.forEach(function (H, h) { var v = (r.sc[p.id] || [])[h]; lines.push([r.date, r.cname, r.tee ? r.tee.name : '', r.holes.length, r.fmt === 'stab' ? 'Stableford' : 'Stroke play', nameOf(p), H.no, H.par, H.si || '', v == null ? '' : v === 0 ? 'picked up' : v, p.me && r.pt[h] != null ? r.pt[h] : '', p.me && r.fw[h] ? r.fw[h] : '', p.me && r.sd[h] ? 'yes' : '', p.me ? (r.pn[h] || 0) : ''].join('\t')); }); }); });
     $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
   };
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () {
     var keep = JSON.stringify(S);
     S.courses = []; S.rounds = []; S.shots = []; S.mates = []; S.mateIdx = {}; S.cur = null; S.set.idx = null; S.prac = []; S.bag = CLUBS.map(function (c) { return { id: c[0], on: c[0] !== '4i', yd: null }; }); save();

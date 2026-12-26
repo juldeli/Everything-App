@@ -81,8 +81,6 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-dial.done .sub b { color: color-mix(in oklab, var(--eat) 66%, var(--ink)); }
 .fs-dial .flame { width: 34px; height: 34px; margin: 0 auto 2px; color: var(--accent); }
 .fs-dial.eat .flame { color: var(--eat); }
-@media (prefers-reduced-motion: no-preference) { .fs-dial.on .flame { animation: fs-flick 2.2s ease-in-out infinite; transform-origin: 50% 90%; } }
-@keyframes fs-flick { 50% { transform: scale(1.08) rotate(-2deg); } }
 
 .fs-se { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px var(--side) 0; }
 .fs-se button { text-align: left; padding: 12px 14px; border-radius: 18px; background: var(--surface); color: var(--ink); }
@@ -292,7 +290,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
 <div class="ui-sheet" id="sh-wt" hidden role="dialog" aria-label="Log weight">
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-wt">Cancel</button><h2 id="wt-t">Log weight</h2><button class="ui-navbtn strong" type="button" id="wt-save">Save</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><div class="fs-wtin" id="wt-in"></div><span class="fs-lab">When</span><input class="ui-input" id="wt-when" type="date"><div id="wt-del-w" hidden><button class="ui-btn gray block" type="button" id="wt-del" style="margin-top:16px;color:var(--bad)">Delete this weight</button></div><div style="height:18px"></div></div></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><div class="fs-wtin" id="wt-in"></div><div id="wt-u"></div><span class="fs-lab">When</span><input class="ui-input" id="wt-when" type="date"><div id="wt-del-w" hidden><button class="ui-btn danger block" type="button" id="wt-del" style="margin-top:16px">Delete this weight</button></div><div style="height:18px"></div></div></div>
 </div>
 
 <!-- good to know -->
@@ -314,7 +312,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     <span class="fs-lab">How did it feel?</span>
     <div class="fs-feel" id="en-feel"></div>
     <span class="fs-lab">A note</span><input enterkeyhint="done" class="ui-input" id="en-note" type="text" maxlength="80" placeholder="Optional">
-    <div id="en-del-w" hidden><button class="ui-btn gray block" type="button" id="en-del" style="margin-top:16px;color:var(--bad)">Delete this fast</button></div>
+    <div id="en-del-w" hidden><button class="ui-btn danger block" type="button" id="en-del" style="margin-top:16px">Delete this fast</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -366,7 +364,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
   S.plan = S.plan || 16; S.run = S.run || null; S.fasts = Array.isArray(S.fasts) ? S.fasts : []; S.weekly = S.weekly || 5; S.sound = S.sound !== false;
-  S.water = S.water && typeof S.water === 'object' ? S.water : {}; S.weights = Array.isArray(S.weights) ? S.weights : []; S.unit = S.unit || 'kg';
+  S.water = S.water && typeof S.water === 'object' ? S.water : {}; S.weights = Array.isArray(S.weights) ? S.weights : []; S.unit = S.unit || UI.units.local('kg', 'lb', 'st');
   var save = function () { UI.store.set(KEY, S); };
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
@@ -415,7 +413,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     var r = S.run, now = Date.now(), b = $('#t-big'), s = $('#t-sub'); if (!b) return;
     if (!r) { var last = S.fasts.slice().sort(function (a, c) { return c.e - a.e; })[0], win = windowOf(last); if (win > now) b.textContent = clock(win - now); else if (win && /:/.test(b.textContent)) renderHome(); return; }
     var goalMs = r.goal * HR, el = now - r.s;
-    if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.toast('You reached ' + planName(r.goal) + '. Nicely done.'); } return; }
+    if (el >= goalMs && !$('#dial').classList.contains('done')) { renderHome(); if (!chimed) { chimed = true; chime(); UI.toast('You reached ' + planName(r.goal)); } return; }
     b.textContent = clock(el); s.innerHTML = el >= goalMs ? '<b>+' + clock(el - goalMs) + '</b> over ' + planName(r.goal) : '<b>' + clock(goalMs - el) + '</b> to go';
     if (now % 30000 < 1000) renderHome(); // the ring moves on every half minute
   }
@@ -435,9 +433,9 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     var el = $('#water'); if (!el) return;
     if (!featOn('water')) { el.innerHTML = ''; return; }
     var k = ymd(), n = S.water[k] || 0, goal = 8, g = '';
-    for (var i = 0; i < Math.max(goal, n); i++) g += '<svg viewBox="0 0 14 18" aria-hidden="true"><path d="M1.5 1.5h11l-1.3 14.2a1 1 0 0 1-1 .8H3.8a1 1 0 0 1-1-.8z" fill="' + (i < n ? '#3aa0e8' : 'none') + '" stroke="' + (i < n ? '#3aa0e8' : 'var(--ink3)') + '" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    for (var i = 0; i < Math.max(goal, n); i++) g += '<svg viewBox="32 8 192 240" aria-hidden="true" fill="' + (i < n ? '#3aa0e8' : 'var(--ink3)') + '">' + (i < n ? '<path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/>' : '<path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/>') + '</svg>';
     el.innerHTML = '<div class="fs-water"><div><small>' + (n ? 'Water today' : 'Water, today\'s goal') + '</small><b>' + (n || goal) + (n === 1 ? ' glass' : ' glasses') + (n ? ', ' + String(Math.round(n * 25) / 100) + ' l' : '') + '</b><div class="fs-glasses">' + g + '</div></div><div class="fs-wbtns"><button type="button" id="w-m" aria-label="One glass less"' + (n ? '' : ' disabled style="opacity:.35"') + '>' + icon('minus') + '</button><button type="button" class="add" id="w-p" aria-label="Add a glass of water">' + icon('add') + '</button></div></div>';
-    $('#w-p').onclick = function () { S.water[k] = (S.water[k] || 0) + 1; save(); renderWater(); UI.toast(S.water[k] === goal ? 'Eight glasses today. Well done.' : 'A glass of water added'); };
+    $('#w-p').onclick = function () { S.water[k] = (S.water[k] || 0) + 1; save(); renderWater(); UI.toast(S.water[k] === goal ? 'You reached ' + goal + ' glasses today' : '1 glass added'); };
     $('#w-m').onclick = function () { if (!S.water[k]) return; S.water[k]--; if (!S.water[k]) delete S.water[k]; save(); renderWater(); };
   }
   // good to know, in our own words, from the pages in Sources
@@ -507,7 +505,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     if (t > Date.now()) { UI.need('#tm-in', 'That is in the future'); return; }
     if (Date.now() - t > 48 * HR) { UI.need('#tm-in', 'That is over two days ago'); return; }
     if (!S.run) { UI.close('sh-time'); return; } // the start was undone while this sheet was open
-    S.run.s = t; chimed = Date.now() - t >= S.run.goal * HR; save(); UI.close('sh-time'); renderHome(); UI.toast('Started at ' + when(t));
+    S.run.s = t; chimed = Date.now() - t >= S.run.goal * HR; save(); UI.close('sh-time'); renderHome(); UI.toast('Start time: ' + when(t));
   };
 
   /* ---------- ending, and editing a past fast ---------- */
@@ -543,7 +541,7 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     f.s = s; f.e = e; f.feel = EN.feel; f.note = $('#en-note').value.trim();
     var wasRun = !EN.f; if (wasRun) S.run = null;
     save(); UI.close('sh-end'); renderHome(); if (UI.top() === 'hist') renderHist();
-    UI.toast(wasRun ? 'Fast saved: ' + hrs(e - s) : 'Saved', wasRun ? { undo: function () { S.fasts = S.fasts.filter(function (x) { return x !== f; }); S.run = { s: s, goal: f.goal }; save(); renderHome(); } } : undefined);
+    UI.toast(wasRun ? 'Fast saved: ' + hrs(e - s) : 'Fast updated', wasRun ? { undo: function () { S.fasts = S.fasts.filter(function (x) { return x !== f; }); S.run = { s: s, goal: f.goal }; save(); renderHome(); } } : undefined);
   };
   $('#en-del').onclick = function () { var f = EN.f; UI.close('sh-end'); removeFast(f.id); };
   function removeFast(id) {
@@ -573,11 +571,11 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     var W = 330, Hh = 200, L = 34, T = 6, B = 20, n = 14, cw = (W - L - 4) / n, y = function (m) { return T + m / 1440 * (Hh - T - B); }, now = Date.now();
     var all = S.fasts.slice(); if (S.run) all.push({ s: S.run.s, e: now, run: 1 });
     var svg = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="When you fasted over the last 14 days">';
-    [0, 360, 720, 1080, 1440].forEach(function (m) { svg += '<line x1="' + L + '" x2="' + W + '" y1="' + y(m).toFixed(1) + '" y2="' + y(m).toFixed(1) + '" style="stroke:var(--line)" stroke-dasharray="2 4"/><text x="' + (L - 6) + '" y="' + (y(m) + 3.5).toFixed(1) + '" text-anchor="end" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + pad(m / 60) + ':00</text>'; });
+    [0, 360, 720, 1080, 1440].forEach(function (m) { svg += '<line x1="' + L + '" x2="' + W + '" y1="' + y(m).toFixed(1) + '" y2="' + y(m).toFixed(1) + '" style="stroke:var(--line)"/><text x="' + (L - 6) + '" y="' + (y(m) + 3.5).toFixed(1) + '" text-anchor="end" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + pad(m / 60) + ':00</text>'; });
     for (var i = 0; i < n; i++) {
       var d = new Date(now - (n - 1 - i) * DAY); d.setHours(0, 0, 0, 0); var a = d.getTime(), b = a + DAY, x = L + i * cw + cw * .2, bw = cw * .6;
       svg += '<rect x="' + x.toFixed(1) + '" y="' + y(0).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (y(1440) - y(0)).toFixed(1) + '" rx="' + (bw / 2).toFixed(1) + '" style="fill:color-mix(in srgb, var(--eat) 22%, transparent)"/>';
-      all.forEach(function (f) { var s1 = Math.max(f.s, a), e1 = Math.min(f.e, b); if (e1 <= s1) return; svg += '<rect x="' + x.toFixed(1) + '" y="' + y((s1 - a) / MIN).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y((e1 - a) / MIN) - y((s1 - a) / MIN)).toFixed(1) + '" rx="' + Math.min(bw / 2, 4).toFixed(1) + '" style="fill:var(--ember)"' + (f.run ? ' opacity=".7"' : '') + '/>'; });
+      all.forEach(function (f) { var s1 = Math.max(f.s, a), e1 = Math.min(f.e, b); if (e1 <= s1) return; svg += '<rect x="' + x.toFixed(1) + '" y="' + y((s1 - a) / MIN).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, y((e1 - a) / MIN) - y((s1 - a) / MIN)).toFixed(1) + '" rx="' + Math.min(bw / 2, 8).toFixed(1) + '" style="fill:var(--ember)"' + (f.run ? ' opacity=".7"' : '') + '/>'; });
       svg += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (Hh - 4) + '" text-anchor="middle" style="fill:' + (i === n - 1 ? 'var(--accent)' : 'var(--ink3)') + ';font:600 10px var(--ui-font)">' + d.toLocaleDateString('en-GB', { weekday: 'narrow' }) + '</text>';
     }
     $('#h-when').innerHTML = svg + '</svg><div class="fs-lg"><span><i style="background:var(--ember)"></i>Fasting</span><span><i style="background:color-mix(in srgb, var(--eat) 40%, transparent)"></i>Eating</span></div>';
@@ -610,17 +608,19 @@ html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display);
     $$('#wt [data-w]').forEach(function (b) { b.onclick = function () { openWeight(S.weights.filter(function (x) { return x.id === b.getAttribute('data-w'); })[0]); }; });
   }
   var WT = null;
-  function openWeight(w) {
-    WT = w || null; var kg = w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
+  function wtRead() { var a = parseFloat($('#wt-a').value), b = $('#wt-b') ? parseFloat($('#wt-b').value) || 0 : 0; return S.unit === 'st' ? (a * 14 + b) / 2.20462 : S.unit === 'lb' ? a / 2.20462 : a; }
+  function openWeight(w, typed) {
+    WT = w || null; var kg = typed ? typed : w ? w.kg : (S.weights.slice().sort(function (a, b) { return b.t - a.t; })[0] || {}).kg || '';
     $('#wt-t').textContent = w ? 'Edit weight' : 'Log weight';
     var lb = kg ? Math.round(kg * 2.20462 * 10) / 10 : '';
     $('#wt-in').innerHTML = S.unit === 'st' ? '<input enterkeyhint="done" class="small" id="wt-a" type="number" inputmode="numeric" min="3" max="50" value="' + (kg ? Math.floor(Math.round(lb) / 14) : '') + '"><span>st</span><input enterkeyhint="done" class="small" id="wt-b" type="number" inputmode="decimal" min="0" max="13.9" step="0.1" value="' + (kg ? Math.round(lb) % 14 : '') + '"><span>lb</span>'
       : '<input enterkeyhint="done" id="wt-a" type="number" inputmode="decimal" step="0.1" min="20" max="' + (S.unit === 'lb' ? 700 : 320) + '" value="' + (kg ? (S.unit === 'lb' ? lb : Math.round(kg * 10) / 10) : '') + '"><span>' + S.unit + '</span>';
+    UI.units.choose('wt-u', [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']], S.unit, function (v) { var had = wtRead(), on = $('#wt-when').value; S.unit = v; save(); renderWeight(); openWeight(WT, had); $('#wt-when').value = on; });
     $('#wt-when').value = ymd(w ? new Date(w.t) : new Date()); $('#wt-when').max = ymd(); $('#wt-del-w').hidden = !w;
     UI.sheet('sh-wt');
   }
   $('#wt-save').onclick = function () {
-    var a = parseFloat($('#wt-a').value), b = $('#wt-b') ? parseFloat($('#wt-b').value) || 0 : 0, kg = S.unit === 'st' ? (a * 14 + b) / 2.20462 : S.unit === 'lb' ? a / 2.20462 : a;
+    var kg = wtRead();
     if (!(kg >= 20 && kg <= 320)) { UI.need('#wt-a', 'Type your weight'); return; }
     var d = $('#wt-when').value, t = d ? new Date(d + 'T12:00').getTime() : Date.now(); if (!isFinite(t) || t > Date.now() + DAY) t = Date.now();
     if (WT) { WT.kg = Math.round(kg * 100) / 100; WT.t = t; } else S.weights.push({ id: uid(), t: t, kg: Math.round(kg * 100) / 100 });

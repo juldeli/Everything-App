@@ -9,7 +9,7 @@
 // The App Store version (STORE, 22 December 2026, rows 5.1 to 5.3 of tests/launch.md) goes further. It asks in the words
 // decided for it (ui/consent.tsx), under a key of its own, so everyone is asked again. The same yes is the "AI permission"
 // switch under You: with it off, or never said, nothing goes to our app writer, the AI or a look-up. And an app that is open
-// never brings the whole question up by itself: a note over it says what it needs, with a way to the question (askOver below).
+// never brings the whole question up by itself, without a tap on something that needs it: a note over it says what it needs, with a way to the question (askOver below).
 import { useSyncExternalStore } from 'react';
 import { STORE } from '../config';
 import { read, useStore, write } from './store';
@@ -49,6 +49,13 @@ export function agreeToAi(): Promise<boolean> {
   if (silent()) return Promise.resolve(false);
   if (aiAgreed()) return Promise.resolve(true);
   return STORE && openApp() ? askOver(false) : ask();
+}
+
+/** The same, without the small note first: they have this moment tapped "Snap a photo" or the like in one of our own apps, so what it is for is plain
+ *  and a note to tap before the question would be one pop-up more (Julian's dad, 26 December 2026: "Don't tell me all of those are required"). */
+export function agreeAtOnce(): Promise<boolean> {
+  if (silent()) return Promise.resolve(false);
+  return aiAgreed() ? Promise.resolve(true) : ask();
 }
 
 // When they last said "Not now" (22 December 2026, found by tests/ready.py). The morning brief looks several things up as it

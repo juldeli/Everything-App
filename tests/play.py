@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Four games as the AI would write them on the game kit (tests/games/kit-*.html), one for each control: tap, swipe, steer, and pull back and let go. Each
+"""Five games as the AI would write them on the game kit (tests/games/kit-*.html), one for each control: tap, swipe, steer, pull back and let go, and pick up and put down. Each
 is opened in the app itself, in its sealed frame, with the kit written in by the phone (src/lib/kit.ts), and played with a finger until it scores and ends.
 (24 December 2026, Julian: what he says of one app is about every app of its kind. Until then only our basketball page had any of it.)
 
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
 DIST, PORT = os.environ.get('DIST', 'dist'), int(os.environ.get('PORT', 9591))
-GAMES = {k: f'{i}aaaaaaa-0000-4000-8000-00000000000{i}' for i, k in enumerate(('tap', 'swipe', 'steer', 'sling'), 1)}
+GAMES = {k: f'{i}aaaaaaa-0000-4000-8000-00000000000{i}' for i, k in enumerate(('tap', 'swipe', 'steer', 'sling', 'carry'), 1)}
 HEAD = {'access-control-allow-origin': '*'}
 bad = []
 no = lambda s: (bad.append(s), print('  FAULT', s, flush=True))
@@ -87,6 +87,28 @@ def sling(P):
             P.wait(60)
             if P.at()['state'] != 'fly': break
     if not P.at()['score']: no(f'{P.tag}: eight aimed throws, and no tin is down')
+
+
+def carry(P):
+    m = P.pg.mouse; X = lambda x: P.box['x'] + x * P.k; Y = lambda y: P.box['y'] + y * P.k
+    at = P.at(); x, y, w, h = at['shelf'][0]
+    m.move(X(x), Y(y)); m.down(); m.move(X(x), Y(y - 100)); P.wait(260); up = P.at()['shelf'][0]
+    if abs(up[1] - (y - 148)) > 3: no(f'{P.tag}: a parcel taken 100 up should stand 48 clear of the thumb: {up[1] - y:.0f}')
+    m.move(X(20), Y(y - 40)); m.up(); P.wait(400); home = P.at()['shelf'][0]
+    if P.at()['score'] or abs(home[0] - x) > 1 or abs(home[1] - y) > 1: no(f'{P.tag}: a parcel put down where it does not fit should glide home: {home}')
+    for _ in range(40):
+        at = P.at()
+        if at['score'] >= 12 or at['state'] == 'over': break
+        S, van = at['S'], at['van']; go = None
+        for x, y, w, h in at['shelf']:
+            cw, ch = round(w / S), round(h / S)
+            for c in range(20):
+                cx, cy = c % 4, c // 4
+                if cx + cw <= 4 and cy + ch <= 5 and not any(van[(cy + b) * 4 + cx + a] for a in range(cw) for b in range(ch)): go = go or (x, y, at['X'] + cx * S + w / 2, at['Y'] + cy * S + h / 2)
+        if not go: no(f'{P.tag}: nothing fits, and it does not end'); break
+        m.move(X(go[0]), Y(go[1])); m.down(); m.move(X(go[2]), Y(go[3] + 48), steps=5); P.wait(180); P.shot('carrying'); m.up(); P.wait(80)
+        if P.at()['score'] == at['score']: no(f'{P.tag}: a parcel put where it fits does not go in'); break
+    if P.at()['score'] < 8: no(f'{P.tag}: the van should be filling: {P.at()["score"]}')
 
 
 class Phone:

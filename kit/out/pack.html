@@ -27,9 +27,10 @@ The rules are ours (25 December 2026, claude/Build process answer 23 Dec.md): se
   --shadow: 0 1px 2px rgba(18, 18, 30, .05), 0 6px 16px rgba(18, 18, 30, .06);
   --shadow-lift: 0 2px 6px rgba(18, 18, 30, .08), 0 18px 40px rgba(18, 18, 30, .12);
   /* shape (data-corners: soft | round | sharp) */
-  --r-card: 18px; --r-list: 14px; --r-btn: 14px; --r-field: 12px; --r-chip: 999px; --r-face: 24px;
+  /* The iPhone's sizes since iOS 26, as Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured them; before 25 December 2026 ours were the look from before it. */
+  --r-card: 24px; --r-list: 24px; --r-btn: 999px; --r-field: 14px; --r-chip: 999px; --r-seg: 999px; --r-face: 24px;
   /* space (data-density: airy | regular | compact) */
-  --side: 16px; --gap-in: 10px; --gap-out: 36px; --row-pad: 12px;
+  --side: 16px; --gap-in: 10px; --gap-out: 35px; --row-pad: 14px;
   /* motion */
   --ease: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1);
   --t-tick: 160ms; --t-row: 240ms; --t-screen: 420ms;
@@ -38,9 +39,17 @@ The rules are ours (25 December 2026, claude/Build process answer 23 Dec.md): se
 }
 :root[data-dark] { color-scheme: dark; --shadow: none; --shadow-lift: 0 18px 40px rgba(0, 0, 0, .45); }
 :root[data-corners="round"] { --r-card: 26px; --r-list: 20px; --r-btn: 999px; --r-field: 16px; --r-face: 32px; }
-:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-face: 8px; }
+:root[data-corners="sharp"] { --r-card: 6px; --r-list: 6px; --r-btn: 6px; --r-field: 4px; --r-chip: 6px; --r-seg: 6px; --r-face: 8px; }
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
+/* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
+   a tap its .bouncy one (0.5 s, bounce 0 and 0.3; written out by motion 15.0.3, MIT), "that didn't work" is headShake (Animate.css 3.7.2, MIT),
+   working is Tailwind's animate-spin and loading is react-loading-skeleton's (both MIT). design/motion-sources.md. */
+:root { --m-smooth: 420ms cubic-bezier(.2, .8, .2, 1); --m-bouncy: 420ms cubic-bezier(.34, 1.4, .64, 1); }
+@supports (animation-timing-function: linear(0, 1)) { :root {
+  --m-smooth: 900ms linear(0, .0426, .1386, .255, .3732, .4831, .5803, .6633, .7326, .7894, .8352, .8718, .9008, .9236, .9413, .9551, .9658, .974, .9803, .9851, .9887, .9915, .9936, .9952, .9964, .9973, .998, .9985, .9989, 1);
+  --m-bouncy: 850ms linear(0, .0465, .158, .3009, .4514, .5935, .7182, .821, .9013, .9605, 1.0011, 1.0267, 1.0405, 1.0457, 1.045, 1.0407, 1.0345, 1.0276, 1.0209, 1.0148, 1.0097, 1.0057, 1.0027, 1.0005, .9991, .9983, 1, 1);
+} }
 @media (prefers-reduced-motion: reduce) { :root { --t-tick: 1ms; --t-row: 120ms; --t-screen: 160ms; } }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -63,6 +72,7 @@ input, textarea, select { font: inherit; color: inherit; font-size: 17px; }
 /* typing never makes words jump between lines (the body's pretty wrapping re-balanced a text box as each word was typed) */
 textarea, [contenteditable] { text-wrap: wrap; }
 svg.ui-i { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tab.on svg.ui-i { fill: currentColor; --ui-line: 0; }
 svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28px; }
 .ui-num { font-variant-numeric: tabular-nums; }
 
@@ -133,6 +143,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-tag.warn { background: var(--warn-soft); color: color-mix(in oklab, var(--warn) 60%, var(--ink)); }
 .ui-tag.bad { background: var(--bad-soft); color: color-mix(in oklab, var(--bad) 78%, var(--ink)); }
 .ui-head .ui-largetitle + .ui-subhead { margin-top: 2px; }
+html[data-ai] .ui-pad > :is(.ui-largetitle, .ui-hosttitle) + :not(p, .ui-subhead, h1, h2, h3, [class*=-sub]) { margin-top: max(14px, var(--under, 14px)); } /* a page's title never sits on the control under it (26 December 2026, three apps in one night) */
 
 /* ---------- sections, lists, rows ---------- */
 .ui-section { margin-top: var(--gap-out); }
@@ -143,7 +154,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 .ui-list { margin: 0 var(--side); background: var(--surface); border-radius: var(--r-list); overflow: hidden; }
 .ui-plain { background: transparent; }
 .ui-row {
-  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px;
   padding: var(--row-pad) 16px; text-align: left; background: var(--surface); transition: background var(--t-tick) linear;
 }
 .ui-plain .ui-row { background: transparent; padding-left: var(--side); padding-right: var(--side); }
@@ -154,6 +165,8 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 a.ui-row { color: inherit; text-decoration: none; }
 button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(--fill); transition-duration: 0ms; }
 .ui-row-icon { color: var(--ink2); display: grid; place-items: center; width: 24px; }
+html[data-ai] .ui-scroll > .ui-seg { margin-left: var(--side); margin-right: var(--side); } /* the search box and the list beside it bring their own margin; a picker did not, and ran to the edge (tree names, 26 December 2026) */
+html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: none; } /* a 40 point disc in it pushed over the words (a dog walk log, 26 December 2026) */
 .ui-row-main { flex: 1; min-width: 0; }
 .ui-row-title { display: block; font: 400 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; }
 .ui-row-title.strong { font-weight: 600; }
@@ -181,7 +194,7 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 
 /* ---------- buttons ---------- */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px;
   border-radius: var(--r-btn); font: 600 17px/22px var(--ui-font); background: var(--accent); color: var(--accent-ink);
   transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; white-space: nowrap; /* its ground changes at once, as a chip's does: while it faded, the words were given a colour for a ground that was on its way out (22 December 2026) */
 }
@@ -194,6 +207,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
+/* Taking something away has one shape everywhere: a row of its own with red words, as Framework7's list button and an iPhone's Settings have it. It
+   was drawn four ways (26 December 2026: sources/side-by-side-2.md). */
+.ui-btn.danger.block { background: var(--surface); border-radius: var(--r-list); font-weight: 400; }
+.ui-sheet .ui-btn.danger.block { background: var(--bg); }
+:root[data-dark] .ui-sheet .ui-btn.danger.block { background: var(--fill); }
 .ui-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; }
 .ui-iconbtn:active { transform: scale(.92); opacity: .7; transition-duration: 60ms; }
 .ui-iconbtn.on { color: var(--accent); background: var(--accent-soft); }
@@ -204,16 +222,16 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-bar.clear::before { display: none; }
 
 /* segmented control */
-.ui-seg { display: flex; padding: 2px; border-radius: 10px; background: var(--fill); position: relative; }
-.ui-seg button { flex: 1; height: 32px; border-radius: 8px; font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
+.ui-seg { display: flex; padding: 2px; border-radius: min(var(--r-seg), 18px); background: var(--fill); position: relative; }
+.ui-seg button { flex: 1; height: 32px; border-radius: min(var(--r-seg), 16px); font: 500 14px/18px var(--ui-font); color: var(--ink); position: relative; z-index: 1; transition: color var(--t-tick) linear; }
 .ui-seg button.on { background: var(--surface2); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
 :root[data-dark] .ui-seg button.on { background: var(--fill2); }
 
 /* switch */
-.ui-switch { position: relative; width: 51px; height: 31px; flex: none; border-radius: 16px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
-.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
+.ui-switch { position: relative; width: 64px; height: 28px; flex: none; border-radius: 14px; background: var(--fill2); transition: background var(--t-row) var(--ease); }
+.ui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 39px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform var(--t-row) var(--ease); }
 .ui-switch[aria-checked="true"] { background: var(--good); }
-.ui-switch[aria-checked="true"]::after { transform: translateX(20px); }
+.ui-switch[aria-checked="true"]::after { transform: translateX(21px); }
 
 /* chips */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -225,9 +243,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-chip { height: 34px; padding: 0 14px; border-radius: var(--r-chip); background: var(--fill); color: var(--ink); font: 500 15px/20px var(--ui-font); display: inline-flex; align-items: center; gap: 6px; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .ui-chip:active { transform: scale(.96); transition-duration: 60ms; }
 .ui-chip.on { background: var(--accent); color: var(--accent-ink); transition: transform var(--t-tick) var(--ease); } /* changes at once: while its ground faded in, its words stayed dark after one tap in three (22 December 2026) */
+html[data-ai] [data-band] .ui-chip { background: rgba(255, 255, 255, .15) !important; color: #fff !important; }
+html[data-ai] [data-band] .ui-chip.on { background: #fff !important; color: var(--accent) !important; }
 
 /* stepper */
-.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.ui-stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: min(var(--r-seg), 16px); overflow: hidden; }
 .ui-stepper button { width: 46px; height: 32px; display: grid; place-items: center; color: var(--ink); }
 .ui-stepper button:active { background: var(--fill2); }
 .ui-stepper span { min-width: 34px; text-align: center; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -271,7 +291,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-backdrop:not(.is-open) { pointer-events: none; }
 .ui-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: calc(100% - 44px - var(--safe-top));
-  display: flex; flex-direction: column; background: var(--surface2); border-radius: 14px 14px 0 0;
+  display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
 .ui-sheet[hidden] { display: none; }
@@ -281,8 +301,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-sheet.full { height: calc(100% - 44px - var(--safe-top)); }
 .ui-sheet-grab { flex: none; height: 20px; display: grid; place-items: center; touch-action: none; }
 .ui-sheet-grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); }
-.ui-sheet-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px 6px; touch-action: none; }
-.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; }
+.ui-sheet-head { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; padding: 0 8px 6px; touch-action: none; }
+.ui-sheet-head h2 { font: 600 17px/22px var(--ui-font); margin: 0; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-sheet-head .ui-navbtn:last-child { justify-self: end; }
 .ui-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 calc(24px + var(--safe-bottom)); scrollbar-width: none; }
 .ui-sheet-body::-webkit-scrollbar { display: none; }
@@ -298,7 +318,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-pad > .ui-list { margin-left: 0; margin-right: 0; } /* the box round it has the side margin already (22 December 2026) */
 .ui-toast {
   position: fixed; left: 12px; right: 12px; bottom: calc(16px + var(--safe-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
-  min-height: 52px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--ink); color: var(--bg);
+  min-height: 52px; padding: 10px 14px 10px 18px; border-radius: 24px; background: var(--ink); color: var(--bg);
   font: 500 15px/20px var(--ui-font); box-shadow: var(--shadow-lift); transform: translateY(140%); opacity: 0;
   transition: transform var(--t-screen) var(--ease-sheet), opacity var(--t-row) linear, bottom var(--t-screen) var(--ease-sheet); pointer-events: none;
 }
@@ -314,7 +334,8 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 @media (max-height: 470px) { .ui-tabbar, .ui-tabadd, .ui-fab { opacity: 0; pointer-events: none; } }
 .ui-tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; padding: 6px 8px calc(4px + var(--safe-bottom)); background: var(--surface); }
 .ui-tabbar::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: .5px; background: var(--line); z-index: 0; } /* a raised + paints over the line, never under it */
-.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 10px/12px var(--ui-font); letter-spacing: .01em; }
+.ui-tab { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 50px; padding-top: 4px; color: var(--ink3); font: 500 12px/14px var(--ui-font); letter-spacing: -.012em; }
+.ui-tabbar.float .ui-tab { font-size: 11px; } /* up to four of them beside a round button */
 .ui-tab svg.ui-i { width: 26px; height: 26px; }
 .ui-tab.on { color: var(--accent); }
 /* iOS 26's floating tab bar (Happy Scale, Structured): a glass capsule inset from the edges, the current tab on a soft
@@ -386,7 +407,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-dots .missed i { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink3) 55%, transparent); }
 .ui-dots .today i { box-shadow: inset 0 0 0 2px var(--dots, var(--accent)); }
 .ui-dots .next i::before, .ui-dots .before i::before, .ui-dots .off i::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--ink3) 45%, transparent); }
-.ui-dots .new i { animation: ui-pop 320ms cubic-bezier(.3, 1.5, .5, 1); }
+.ui-dots .new i { animation: ui-pop var(--m-bouncy); }
 html.ui-still .ui-dots .new i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ui-dots .new i { animation: none; } }
 .ui-mile .ui-pad { text-align: center; }
@@ -427,34 +448,34 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; min-height: 0; border-radius: 7px 7px 2px 2px; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
 .ui-bars-col > i > em + em { border-bottom: 1.5px solid var(--surface); }
 .ui-bars-col.over > i { background: var(--warn); }
 .ui-bars-col.dim > i { opacity: .45; }
-.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); z-index: 1; pointer-events: none; }
+.ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink3); z-index: 1; pointer-events: none; }
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
-.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
+.ui-bars-x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 /* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
 .ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }
 .ui-line svg { display: block; overflow: visible; }
 .ui-line .g { stroke: var(--line); stroke-width: 1; }
-.ui-line text { fill: var(--ink3); font: 500 11px var(--ui-font); font-variant-numeric: tabular-nums; }
-.ui-line .goal { stroke: var(--ink3); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ui-line text { fill: var(--ink3); font: 500 12px var(--ui-font); font-variant-numeric: tabular-nums; }
+.ui-line .goal { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 4 4; }
 .ui-line text.goal { fill: var(--ink2); stroke: none; font-weight: 600; }
-.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ui-line .pt { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; }
-.ui-line .halo { fill: currentColor; opacity: .16; }
+.ui-line .ln { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-line .pt { fill: currentColor; }
 .ui-line .end { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
 
 /* ---------- empty screen ---------- */
 .ui-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 32px 24px; gap: 10px; }
-.ui-empty .mark { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 8px; }
-.ui-empty .mark svg.ui-i { width: 34px; height: 34px; stroke-width: 1.6; }
+.ui-empty .mark { width: 96px; height: 96px; display: grid; place-items: center; color: var(--accent); } /* a drawing on the page itself, one title, one line (after Calculator+'s empty page; it was a small sign in a tinted box) */
+.ui-empty .mark svg { width: 100%; height: 100%; }
+.ui-empty .mark svg.ui-i { width: 64px; height: 64px; stroke-width: 1.4; }
 .ui-empty .ui-subhead { max-width: 280px; }
 .ui-empty .acts { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 300px; margin-top: 18px; }
 
@@ -507,20 +528,20 @@ html.ui-still .ui-dots .new i { animation: none; }
 .ui-tile.long { font: 400 13px/17px var(--ui-font); }
 .ui-tile.on { box-shadow: inset 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
 .ui-tile.gone { opacity: 0; transform: scale(.8); pointer-events: none; }
-.ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 360ms var(--ease); }
-.ui-shake { animation: ui-shake 360ms var(--ease); }
-@keyframes ui-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.ui-tile.miss { background: var(--bad-soft); box-shadow: inset 0 0 0 2.5px var(--bad); animation: ui-shake 1s ease-in-out; }
+.ui-shake { animation: ui-shake 1s ease-in-out; }
+@keyframes ui-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.ui-rise { animation: ui-rise var(--t-row) var(--ease) both; }
+.ui-rise { animation: ui-rise var(--m-smooth) both; }
 @media (prefers-reduced-motion: reduce) { .ui-rise, .ui-tile.miss { animation: none; } }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade 200ms var(--ease) both; }
-.ui-pane.from-r { animation: ui-pane-r var(--t-row) var(--ease) both; }
-.ui-pane.from-l { animation: ui-pane-l var(--t-row) var(--ease) both; }
+.ui-screen.ui-enter { animation: ui-fade var(--m-smooth) both; }
+.ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
+.ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ui-screen.ui-enter, .ui-pane.from-r, .ui-pane.from-l { animation: ui-fade 120ms linear both; } }
 @media (hover: hover) { button.ui-row:hover, .ui-choice:hover { background: var(--fill); } .ui-btn:hover { filter: brightness(1.04); } }
@@ -539,7 +560,6 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 .ui-settings .ui-row.has-icon + .ui-row::before, .ui-settings .ui-row + .ui-row.has-icon::before { left: 58px; }
 .ui-sethead { display: flex; align-items: center; gap: 14px; margin: 18px var(--side) 6px; padding: 16px; border-radius: var(--r-list); background: var(--surface); box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 10px 26px -14px rgba(0, 0, 0, .22); position: relative; overflow: hidden; }
 :root[data-dark] .ui-sethead { box-shadow: 0 0 0 .5px var(--line); }
-.ui-sethead::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 60%); opacity: .9; pointer-events: none; }
 .ui-sethead > * { position: relative; }
 .ui-sethead-ic { width: 60px; height: 60px; flex: none; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, #fff 18%, var(--accent)), var(--accent)); color: var(--accent-ink); font: 700 30px/1 var(--ui-display); letter-spacing: -0.03em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px -4px rgba(0, 0, 0, .25); }
 .ui-sethead-ic i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: 2px; align-self: end; margin-bottom: 15px; opacity: .85; }
@@ -563,13 +583,11 @@ html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still 
 html[data-setlook] .ui-settings .ui-row-icon.ui-tile { --tile: var(--accent); }
 /* band: the top is a band of the app's colour */
 html[data-setlook=band] .ui-sethead { background: linear-gradient(150deg, color-mix(in srgb, #fff 14%, var(--accent)), var(--accent)); color: var(--accent-ink); box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .4); padding: 20px 18px; }
-html[data-setlook=band] .ui-sethead::before { background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .28), transparent 60%); }
 html[data-setlook=band] .ui-sethead-ic { background: var(--accent-ink); color: var(--accent); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .4); }
 html[data-setlook=band] .ui-sethead-s, html[data-setlook=band] .ui-sethead-s svg.ui-i { color: inherit; opacity: .85; }
 html[data-setlook=band] .ui-settings .ui-row-icon.ui-tile { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 /* soft: the app's icon centred and large, like its page in the App Store; glyphs without tiles */
 html[data-setlook=soft] .ui-sethead { flex-direction: column; text-align: center; background: none; box-shadow: none; padding: 8px 16px 4px; }
-html[data-setlook=soft] .ui-sethead::before { background: radial-gradient(60% 70% at 50% 30%, var(--accent-soft), transparent 70%); }
 html[data-setlook=soft] .ui-sethead-ic { width: 82px; height: 82px; border-radius: 21px; font-size: 40px; }
 html[data-setlook=soft] .ui-sethead-ic i { width: 9px; height: 9px; margin-bottom: 21px; }
 html[data-setlook=soft] .ui-sethead-s { justify-content: center; }
@@ -577,7 +595,6 @@ html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile { background: none; co
 html[data-setlook=soft] .ui-settings .ui-row-icon.ui-tile svg.ui-i { width: 23px; height: 23px; }
 /* mono: a quiet line with the name large; glyphs in rings of the app's colour */
 html[data-setlook=mono] .ui-sethead { background: none; box-shadow: none; padding: 4px 0 0; gap: 12px; overflow: visible; }
-html[data-setlook=mono] .ui-sethead::before { display: none; }
 html[data-setlook=mono][data-dark] .ui-sethead, html[data-setlook=soft][data-dark] .ui-sethead { box-shadow: none; } /* the dark line round a card is stronger than "none" above */
 html[data-setlook=mono] .ui-sethead-ic { width: 46px; height: 46px; border-radius: 13px; font-size: 23px; }
 html[data-setlook=mono] .ui-sethead-ic i { width: 5px; height: 5px; margin-bottom: 12px; }
@@ -596,15 +613,15 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 
 /* Motion in everything (0.42, Julian: "all apps have animations"; switching the focus time just jumped). */
 .ui-seg { isolation: isolate; }
-.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 8px; background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.ui-seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: min(var(--r-seg), 16px); background: var(--surface2); box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); transition: transform 320ms cubic-bezier(.2, .9, .25, 1), width 320ms cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on { animation: ui-pop 280ms cubic-bezier(.3, 1.5, .5, 1); }
+.ui-chip.on { animation: ui-pop var(--m-bouncy); }
 html.ui-still .ui-chip.on { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
-@keyframes ui-pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
-.ui-rolled-up { animation: ui-roll-up 300ms cubic-bezier(.2, .9, .25, 1); }
-.ui-rolled-down { animation: ui-roll-down 300ms cubic-bezier(.2, .9, .25, 1); }
+@keyframes ui-pop { from { transform: scale(.9); } }
+.ui-rolled-up { animation: ui-roll-up var(--m-smooth); }
+.ui-rolled-down { animation: ui-roll-down var(--m-smooth); }
 @keyframes ui-roll-up { from { transform: translateY(35%); opacity: .15; filter: blur(2px); } }
 @keyframes ui-roll-down { from { transform: translateY(-35%); opacity: .15; filter: blur(2px); } }
 .ui-switch { transition: background-color 220ms ease; }
@@ -659,25 +676,17 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
    Reduce Motion, and still in automated tests (html.ui-still, set by kit.js) so the checks see a steady page. */
 @layer kit {
   @media (prefers-reduced-motion: no-preference) {
-    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-sway 5.6s ease-in-out infinite; }
-    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; animation: ui-wave 3.4s ease-in-out infinite; }
-    .ui-bob { transform-box: fill-box; animation: ui-bob 4.8s ease-in-out infinite; }
-    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-twinkle 3.8s ease-in-out infinite; }
-    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-breathe 4.6s ease-in-out infinite; }
-    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; animation: ui-heave 4.2s ease-in-out infinite; }
-    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: ui-blink 5.4s linear infinite; }
-    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: ui-orbit 48s linear infinite; }
+    .ui-sway { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-wave { transform-box: fill-box; transform-origin: 0 50%; }
+    .ui-bob { transform-box: fill-box; }
+    .ui-twinkle { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-breathe { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-heave { transform-box: fill-box; transform-origin: 50% 100%; }
+    .ui-blink { transform-box: fill-box; transform-origin: 50% 50%; }
+    .ui-orbit { transform-box: view-box; transform-origin: 50% 50%; }
   }
   html.ui-still .ui-sway, html.ui-still .ui-wave, html.ui-still .ui-bob, html.ui-still .ui-twinkle, html.ui-still .ui-breathe,
   html.ui-still .ui-heave, html.ui-still .ui-blink, html.ui-still .ui-orbit { animation: none; }
-  @keyframes ui-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-  @keyframes ui-wave { 0%, 100% { transform: rotate(-5deg) scaleX(0.94); } 50% { transform: rotate(3deg) scaleX(1); } }
-  @keyframes ui-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-  @keyframes ui-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.35); } }
-  @keyframes ui-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes ui-heave { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.12); } }
-  @keyframes ui-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
-  @keyframes ui-orbit { to { transform: rotate(360deg); } }
 }
 /* Parts drawn from data: UI.rows, UI.form (22 December 2026). Only names of their own, so no app there is changes. */
 .ui-rows .ui-swipe + .ui-swipe .ui-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--line); }
@@ -722,6 +731,14 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-figs b { display: block; font: 700 22px/28px var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ui-raised .ui-row:has(> .ui-tile) + .ui-row::before, .ui-raised .ui-row + .ui-row:has(> .ui-tile)::before { left: 66px; }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
+/* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
+button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* More than eight choices: one row that says what is chosen and opens the list (kit.js, listsIn). */
+[data-list][data-walled] { display: none !important; }
+.ui-row.ui-choose { width: 100%; margin-top: 8px; border-radius: var(--r-field); background: var(--fill); text-align: left; }
+.ui-row.ui-choose .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.ui-choose.is-none .ui-row-title { color: var(--ink2); }
 
 </style>
 <script data-kit>
@@ -843,6 +860,14 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var m = kv.match(/^\s*([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,8})\s*$/i);
       if (m) { root.style.setProperty('--' + m[1], m[2]); if (m[1] === 'bg') p.bg = m[2]; else if (VARS[m[1]] === m[1] || m[1] === 'ink2' || m[1] === 'ink3' || m[1] === 'surface' || m[1] === 'ink') p[m[1]] = m[2]; }
     });
+    // An AI's app pins its page, its cards and its words: the quiet fills and lines between them are mixed from those, not from the accent, or an orange
+    // accent gives brown chips on a teal page (26 December 2026, a hospital shifts app).
+    if (root.getAttribute('data-ai') === '1' && /^#[0-9a-f]{6}$/i.test(p.bg) && /^#[0-9a-f]{6}$/i.test(p.surface) && /^#[0-9a-f]{6}$/i.test(p.ink) && /surface/.test(root.getAttribute(dark ? 'data-pin-dark' : 'data-pin') || '')) (function () {
+      var had = root.getAttribute(dark ? 'data-pin-dark' : 'data-pin'), f = hexRgb(dark ? p.surface : lum(p.surface) < lum(p.bg) ? p.surface : p.bg), i = hexRgb(p.ink), mix = function (t) { return rgbHex([0, 1, 2].map(function (n) { return f[n] + (i[n] - f[n]) * t; })); };
+      [['fill', 0.075], ['fill2', 0.14], ['line', dark ? 0.15 : 0.12]].forEach(function (q) { if (!new RegExp('(^|;)\\s*' + q[0] + '\\s*:').test(had)) { p[q[0]] = mix(q[1]); root.style.setProperty('--' + q[0], p[q[0]]); } });
+      // The quiet button too: a near-black one stood on a blue page, a pale blue one on a yellow page (26 December 2026).
+      if (!/(^|;)\s*accent-?soft\s*:/i.test(had) && /^#[0-9a-f]{6}$/i.test(p.accent)) { i = hexRgb(p.accent); f = hexRgb(p.surface); p.accentSoft = mix(dark ? 0.2 : 0.14); root.style.setProperty('--accent-soft', p.accentSoft); }
+    })();
     // The law of contrast holds for pinned colours too: quiet text (ink2, ink3) is moved towards the ink until it reads at
     // 4.6 to 1 on the page and on cards (Apple's and the web's 4.5), or 7 to 1 for someone who asked their phone for more.
     var least = mc && mc.matches ? 7 : 4.6;
@@ -883,105 +908,111 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   if (mq && mq.addEventListener) mq.addEventListener('change', theme);
   if (mc && mc.addEventListener) mc.addEventListener('change', theme);
 
-  /* ---------------- icons: one family, 24 grid, 1.8 line ---------------- */
+  /* ---------------- icons: Phosphor 2.1.1 (https://phosphoricons.com, MIT); scale and kettlebell are Tabler 3.62 (https://tabler.io/icons, MIT) ---------------- */
   var ICONS = {
-    settings: '<path d="M9.9 4.6 10.1 2.0 13.9 2.0 14.1 4.6 15.8 5.3 17.8 3.6 20.4 6.2 18.7 8.2 19.4 9.9 22.0 10.1 22.0 13.9 19.4 14.1 18.7 15.8 20.4 17.8 17.8 20.4 15.8 18.7 14.1 19.4 13.9 22.0 10.1 22.0 9.9 19.4 8.2 18.7 6.2 20.4 3.6 17.8 5.3 15.8 4.6 14.1 2.0 13.9 2.0 10.1 4.6 9.9 5.3 8.2 3.6 6.2 6.2 3.6 8.2 5.3Z"/><circle cx="12" cy="12" r="3.2"/>',
-    add: '<path d="M12 5v14M5 12h14"/>',
-    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
-    close: '<path d="M6 6l12 12M18 6 6 18"/>',
-    back: '<path d="M15 5l-7 7 7 7"/>',
-    forward: '<path d="M9 5l7 7-7 7"/>',
-    down: '<path d="M6 9l6 6 6-6"/>',
-    home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6.5H9V21H4.5a1 1 0 0 1-1-1z"/>',
-    calendar: '<path d="M6 5h12a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 18 21H6a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 6 5zM3.5 10h17M8 3v4M16 3v4"/>',
-    chart: '<path d="M5 20v-7M10 20V5M15 20v-9M20 20V8"/>',
-    done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    delete: '<path d="M4 7h16M10 3.5h4M6.5 7l1 13a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13M10 11v6M14 11v6"/>',
-    edit: '<path d="M14.5 4.5l5 5L9 20H4v-5zM12.5 6.5l5 5"/>',
-    search: '<path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 20 20"/>',
-    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',
-    profile: '<path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4.5 20.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>',
-    more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
-    share: '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
-    star: '<path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/>',
-    starfill: '<path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z" fill="currentColor"/>',
-    speaker: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
-    shuffle: '<path d="M3.5 7H7c4 0 6 10 10 10h3.5M17.5 14l3 3-3 3M3.5 17H7c1.6 0 2.8-1.6 3.8-3.6M13.2 9.6C14.2 8.1 15.4 7 17 7h3.5M17.5 4l3 3-3 3"/>',
-    undo: '<path d="M9 14 4.5 9.5 9 5M5 9.5h9.5a5 5 0 0 1 0 10H11"/>',
-    cards: '<path d="M7.5 6.5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2zM4.5 16V5.5a2 2 0 0 1 2-2H15"/>',
-    learn: '<path d="M12 4.5 2.5 9 12 13.5 21.5 9zM6.5 11v4.5c1.6 1.6 3.4 2.5 5.5 2.5s3.9-.9 5.5-2.5V11M21.5 9v5"/>',
-    test: '<path d="M8 4.5h8M9 3h6v3H9zM6.5 4.5H5.5a1.5 1.5 0 0 0-1.5 1.5v13.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5h-1M8 12.5l2.5 2.5 5-5"/>',
-    match: '<path d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"/>',
-    flame: '<path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-3.5-2.3-5.6-3.6-8.4-.4 1.9-1.4 3.2-2.7 3.9.2-2.7-.9-5.2-3.4-7C9.2 6.9 5.5 9.4 5.5 14.5A6.5 6.5 0 0 0 12 21zM12 21c-1.7 0-3-1.3-3-3 0-1.9 1.6-3 3-4.8 1.4 1.8 3 2.9 3 4.8 0 1.7-1.3 3-3 3z"/>',
-    import: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/>',
-    play: '<path d="M8 5.5v13l10.5-6.5z"/>',
-    timer: '<path d="M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 9.5V13.5l2.5 1.5M9.5 2.5h5"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    x: '<path d="M7 7l10 10M17 7 7 17"/>',
-    list: '<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />',
-    book: '<path d="M4.5 5.5a2 2 0 0 1 2-2H19.5v15H6.5a2 2 0 0 0-2 2zM4.5 20.5a2 2 0 0 0 2 2h13v-4"/>',
-    flag: '<path d="M5.5 21V4M5.5 4.5c4-2 7 2 13 .3v8.7c-6 1.7-9-2.3-13-.3"/>',
-    sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M8 14.5v5"/>',
-    copy: '<path d="M9 9h10.5v11.5H9zM15 9V4.5H4.5V15H9"/>',
-    clock: '<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2"/>',
-    drop: '<path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/>',
-    leaf: '<path d="M5.5 18.5C5 10.5 10 5 19.5 4.5c.5 9.5-5 14.5-13 14.5zM5.5 18.5 13 11"/>',
-    moon: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
-    sun: '<path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
-    dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
-    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.5 2.3C19.5 15.4 12 20 12 20z"/>',
-    walk: '<path d="M13.5 5.5a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zM10 21l2.5-6 2.5 2.5V21M8 12.5 10.5 8l3.5 1 2 3 2.5 1M10.5 8 9 14.5"/>',
-    nosmoke: '<path d="M3.5 14.5h11v4h-11zM18 14.5v4M20.5 14.5v4M18.5 11.5c0-2-1.5-2.5-1.5-4.5S18.5 4.5 18.5 4.5M4 4l16 16"/>',
-    glass: '<path d="M7 3.5h10l-1 8a4 4 0 0 1-8 0zM12 15.5v5M8.5 20.5h7"/>',
-    phone: '<path d="M8 2.5h8A1.5 1.5 0 0 1 17.5 4v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2"/>',
-    target: '<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12h.01"/>',
-    bed: '<path d="M3 18.5V6M3 14h18v4.5M21 14v-2.5a3 3 0 0 0-3-3h-7v5.5M7 11.5a1.75 1.75 0 1 0 0-.01"/>',
-    pill: '<path d="M10.2 20.3a5.2 5.2 0 0 1-7.4-7.4l6.1-6.1a5.2 5.2 0 0 1 7.4 7.4zM5.8 9.8l8.4 8.4"/>',
-    pen: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM13.5 8.5l2 2"/>',
-    camera: '<path d="M4.5 8h3l1.5-2.5h6L16.5 8h3A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-9A1.5 1.5 0 0 1 4.5 8zM12 16.75a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5z"/>',
-    barcode: '<path d="M4 6v12M7 6v12M9.5 6v9M12.5 6v12M15 6v9M17.5 6v12M20 6v12"/>',
-    scan: '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M7.5 12h9"/>',
-    mic: '<path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5v3"/>',
-    scale: '<path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5zM8 10a4 4 0 0 1 8 0zM12 10l1.6-2.2"/>',
-    fork: '<path d="M7 3v6a2 2 0 0 0 4 0V3M9 9v12M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
-    minus: '<path d="M5 12h14"/>',
-    bolt: '<path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/>',
-    chat: '<path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17h-1A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5zM7.5 9.5h9M7.5 13h6"/>',
-    barbell: '<path d="M2.5 12h19M5.5 8.5v7M8 6.5v11M16 6.5v11M18.5 8.5v7"/>',
-    kettlebell: '<path d="M9 10.3V8.2a3 3 0 0 1 6 0v2.1M12 21a5.8 5.8 0 1 0 0-11.6A5.8 5.8 0 0 0 12 21z"/>',
-    machine: '<path d="M7 9.5h10a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1zM6 13.3h12M6 17.1h12M12 9.5v-7"/>',
-    pulley: '<path d="M12 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 7.5v9M8 16.5h8v2.2a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/>',
-    person: '<path d="M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 9v6M6.5 10.5h11M12 15l-3 6M12 15l3 6"/>',
-    trophy: '<path d="M7.5 3.5h9V9a4.5 4.5 0 0 1-9 0zM7.5 5.5h-3V7a3 3 0 0 0 3 3M16.5 5.5h3V7a3 3 0 0 1-3 3M12 13.5V17M9.5 17h5v3.5h-5zM8 20.5h8"/>',
-    medal: '<path d="M8 2.5l3 6.5M16 2.5l-3 6.5M12 21.5a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 13l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/>',
-    repeat: '<path d="M17 2.5l3 3-3 3M20 5.5H8a4 4 0 0 0-4 4V11M7 21.5l-3-3 3-3M4 18.5h12a4 4 0 0 0 4-4V13"/>',
-    pause: '<path d="M8.5 5v14M15.5 5v14"/>',
-    history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 3.5V8H8M12 7.5V12l3 2"/>',
-    people: '<path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19.5c.8-3 2.9-4.8 5.5-4.8s4.7 1.8 5.5 4.8M16 10.6a2.6 2.6 0 1 0-.6-5.1M17.4 14.7c1.6.6 2.7 2.1 3.1 4.3"/>',
-    game: '<path d="M7.6 7.5h8.8a4.6 4.6 0 0 1 4.4 5.9l-1 3.3a2.2 2.2 0 0 1-3.8.8L14.6 16H9.4L8 17.5a2.2 2.2 0 0 1-3.8-.8l-1-3.3a4.6 4.6 0 0 1 4.4-5.9zM8.2 10.5v3.2M6.6 12.1h3.2M15.6 11.2h.01M17.4 13h.01"/>',
-    tv: '<path d="M4.5 7h15A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9A1.5 1.5 0 0 1 4.5 7zM8.5 3l3.5 4 3.5-4"/>',
-    music: '<path d="M9 18V5.6l11-2.1V16M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM9 9.6l11-2.1"/>',
-    briefcase: '<path d="M4.5 7.5h15A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5zM8.5 7.5V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5v2M3 12.5h18"/>',
-    cloud: '<path d="M7 18.5a4 4 0 0 1-.6-8 5.6 5.6 0 0 1 10.7-1.4A4.3 4.3 0 0 1 17 18.5z"/>',
-    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 7l2.4-2.4M9.6 19.4 12 17l2.4 2.4"/>',
-    cup: '<path d="M5 9.5h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c-.6.8-.6 1.7 0 2.5M11.5 3.5c-.6.8-.6 1.7 0 2.5"/>',
-    luggage: '<path d="M7 7.5h10a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2zM9.5 7.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2.5M9.5 11v5.5M14.5 11v5.5M8 20v1.5M16 20v1.5"/>',
-    cart: '<path d="M3 4h2.2l2.3 11h10.8l2-8H6.3M9 20a1.2 1.2 0 1 0 0-2.4A1.2 1.2 0 0 0 9 20zM17 20a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/>',
-    umbrella: '<path d="M3 12.5a9 9 0 0 1 18 0zM12 12.5v6a2 2 0 0 1-4 0M12 2.5v1"/>',
-    tree: '<path d="M12 21.5V14M12 14c3.6 0 6-2.4 6-5.5S15.3 2.5 12 2.5 6 5 6 8.5 8.4 14 12 14zM9 17.5l3 2 3-2"/>',
-    fir: '<path d="M12 2.5l4.5 6h-2l4 5.5h-3l4.5 4.5H4l4.5-4.5h-3l4-5.5h-2zM12 18.5v3"/>',
-    wallet: '<path d="M6 7h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM6 7l9.2-2.7a1.5 1.5 0 0 1 1.8 1.4V7M20 11h-3.5a2 2 0 0 0 0 4H20M16.5 13h.01"/>',
-    receipt: '<path d="M6.5 3.5h11v17l-1.85-1.2-1.85 1.2-1.85-1.2-1.85 1.2-1.85-1.2-1.75 1.2zM9.5 8h5M9.5 11.5h5M9.5 15h3"/>',
-    car: '<path d="M6.5 11l1.3-4a2 2 0 0 1 1.9-1.4h4.6a2 2 0 0 1 1.9 1.4l1.3 4M4.5 11h15a1 1 0 0 1 1 1v4.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1zM6.5 17.5V20M17.5 17.5V20M7 14.2h1.5M15.5 14.2H17"/>',
-    gift: '<path d="M4 8.5h16V12H4zM5.5 12v7.5h13V12M12 8.5v11M12 8.5C10.8 6 9.5 4.5 8 4.5a2 2 0 0 0 0 4zM12 8.5c1.2-2.5 2.5-4 4-4a2 2 0 0 1 0 4z"/>',
-    shirt: '<path d="M9 4.5 4.5 7l1.6 3.6 2.4-1.1v10h7v-10l2.4 1.1L19.5 7 15 4.5c-.4 1.3-1.6 2.1-3 2.1S9.4 5.8 9 4.5z"/>',
-    swap: '<path d="M7.5 4.5 4.5 7.5l3 3M4.5 7.5h13M16.5 13.5l3 3-3 3M19.5 16.5h-13"/>'
+    settings: 'M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z|M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z',
+    add: 'M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z',
+    lock: 'M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z|M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96Z',
+    close: 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z',
+    back: 'M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z',
+    forward: 'M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z',
+    down: 'M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z',
+    home: 'M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z|M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z',
+    calendar: 'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z|M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z',
+    chart: 'M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z|M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16h8V136a8,8,0,0,1,8-8H72a8,8,0,0,1,8,8v64H96V88a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V200h16V40a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8V200h8A8,8,0,0,1,232,208Z',
+    done: 'M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z',
+    delete: 'M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z|M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM112,168a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm0-120H96V40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Z',
+    edit: 'M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z|M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z',
+    search: 'M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z|M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z',
+    bell: 'M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z|M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216Z',
+    profile: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z|M172,120a44,44,0,1,1-44-44A44.05,44.05,0,0,1,172,120Zm60,8A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88.09,88.09,0,0,0-91.47-87.93C77.43,41.89,39.87,81.12,40,128.25a87.65,87.65,0,0,0,22.24,58.16A79.71,79.71,0,0,1,84,165.1a4,4,0,0,1,4.83.32,59.83,59.83,0,0,0,78.28,0,4,4,0,0,1,4.83-.32,79.71,79.71,0,0,1,21.79,21.31A87.62,87.62,0,0,0,216,128Z',
+    more: 'M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z',
+    share: 'M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z',
+    star: 'M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z|M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z',
+    starfill: 'M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z',
+    speaker: 'M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z|M160,32.25V223.69a8.29,8.29,0,0,1-3.91,7.18,8,8,0,0,1-9-.56l-65.57-51A4,4,0,0,1,80,176.16V79.84a4,4,0,0,1,1.55-3.15l65.57-51a8,8,0,0,1,10,.16A8.27,8.27,0,0,1,160,32.25ZM60,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H60a4,4,0,0,0,4-4V84A4,4,0,0,0,60,80Zm126.77,20.84a8,8,0,0,0-.72,11.3,24,24,0,0,1,0,31.72,8,8,0,1,0,12,10.58,40,40,0,0,0,0-52.88A8,8,0,0,0,186.74,100.84Zm40.89-26.17a8,8,0,1,0-11.92,10.66,64,64,0,0,1,0,85.34,8,8,0,1,0,11.92,10.66,80,80,0,0,0,0-106.66Z',
+    shuffle: 'M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-41.72-58.4A56.1,56.1,0,0,0,55.06,80H32a8,8,0,0,1,0-16H55.06a72.12,72.12,0,0,1,58.59,30.15l41.72,58.4A56.1,56.1,0,0,0,200.94,176h11.75l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l1.2-1.67A56.1,56.1,0,0,1,200.94,80h11.75L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H200.94a72.12,72.12,0,0,0-58.59,30.15l-1.2,1.67A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86l-1.2,1.67A56.1,56.1,0,0,1,55.06,176H32a8,8,0,0,0,0,16H55.06a72.12,72.12,0,0,0,58.59-30.15l1.2-1.67A8,8,0,0,0,113,149Z',
+    undo: 'M232,144a64.07,64.07,0,0,1-64,64H80a8,8,0,0,1,0-16h88a48,48,0,0,0,0-96H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,45.66L51.31,80H168A64.07,64.07,0,0,1,232,144Z',
+    cards: 'M184,72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V88A16,16,0,0,0,184,72Zm0,128H40V88H184V200ZM232,56V176a8,8,0,0,1-16,0V56H64a8,8,0,0,1,0-16H216A16,16,0,0,1,232,56Z|M200,88V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V88A16,16,0,0,1,40,72H184A16,16,0,0,1,200,88Zm16-48H64a8,8,0,0,0,0,16H216V176a8,8,0,0,0,16,0V56A16,16,0,0,0,216,40Z',
+    learn: 'M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z|M176,207.24a119,119,0,0,0,16-7.73V240a8,8,0,0,1-16,0Zm11.76-88.43-56-29.87a8,8,0,0,0-7.52,14.12L171,128l17-9.06Zm64-29.87-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V130.67L171,128l-43,22.93L43.83,106l0,0L25,96,128,41.07,231,96l-18.78,10-.06,0L188,118.94a8,8,0,0,1,4,6.93v73.64a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12Z',
+    test: 'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM224,48V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM208,208V48H48V208H208Z|M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm-34.34,77.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z',
+    match: 'M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z|M120,56v48a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40h48A16,16,0,0,1,120,56Zm80-16H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm-96,96H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm96,0H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Z',
+    flame: 'M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Zm77.27,15.93A47.8,47.8,0,0,0,176,184c0-44-42.09-69.79-43.88-70.86a8,8,0,0,0-8.24,0C122.09,114.21,80,140,80,184a47.8,47.8,0,0,0,2.73,15.93A71.88,71.88,0,0,1,56,144c0-34.41,20.4-63.15,37.52-81.19A216.21,216.21,0,0,1,128,33.54a215.77,215.77,0,0,1,34.48,29.27C193.49,95.5,200,125,200,144A71.88,71.88,0,0,1,173.27,199.93Z|M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z',
+    import: 'M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z',
+    play: 'M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z|M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z',
+    timer: 'M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm0,176a80,80,0,1,1,80-80A80.09,80.09,0,0,1,128,216ZM173.66,90.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32l40-40A8,8,0,0,1,173.66,90.34ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z|M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm45.66,61.66-40,40a8,8,0,0,1-11.32-11.32l40-40a8,8,0,0,1,11.32,11.32ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z',
+    check: 'M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z',
+    x: 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z',
+    list: 'M80,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H88A8,8,0,0,1,80,64Zm136,56H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z|M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM68,188a12,12,0,1,1,12-12A12,12,0,0,1,68,188Zm0-48a12,12,0,1,1,12-12A12,12,0,0,1,68,140Zm0-48A12,12,0,1,1,80,80,12,12,0,0,1,68,92Zm124,92H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-48H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-48H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Z',
+    book: 'M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z|M240,56V200a8,8,0,0,1-8,8H160a24,24,0,0,0-24,23.94,7.9,7.9,0,0,1-5.12,7.55A8,8,0,0,1,120,232a24,24,0,0,0-24-24H24a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H88a32,32,0,0,1,32,32v87.73a8.17,8.17,0,0,0,7.47,8.25,8,8,0,0,0,8.53-8V80a32,32,0,0,1,32-32h64A8,8,0,0,1,240,56Z',
+    flag: 'M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z|M232,56V176a8,8,0,0,1-2.76,6c-15.28,13.23-29.89,18-43.82,18-18.91,0-36.57-8.74-53-16.85C105.87,170,82.79,158.61,56,179.77V224a8,8,0,0,1-16,0V56a8,8,0,0,1,2.77-6h0c36-31.18,68.31-15.21,96.79-1.12C167,62.46,190.79,74.2,218.76,50A8,8,0,0,1,232,56Z',
+    sliders: 'M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z|M32,80a8,8,0,0,1,8-8H77.17a28,28,0,0,1,53.66,0H216a8,8,0,0,1,0,16H130.83a28,28,0,0,1-53.66,0H40A8,8,0,0,1,32,80Zm184,88H194.83a28,28,0,0,0-53.66,0H40a8,8,0,0,0,0,16H141.17a28,28,0,0,0,53.66,0H216a8,8,0,0,0,0-16Z',
+    copy: 'M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z|M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32Zm-8,128H176V88a8,8,0,0,0-8-8H96V48H208Z',
+    clock: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z|M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z',
+    drop: 'M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z|M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z',
+    leaf: 'M223.45,40.07a8,8,0,0,0-7.52-7.52C139.8,28.08,78.82,51,52.82,94a87.09,87.09,0,0,0-12.76,49c.57,15.92,5.21,32,13.79,47.85l-19.51,19.5a8,8,0,0,0,11.32,11.32l19.5-19.51C81,210.73,97.09,215.37,113,215.94q1.67.06,3.33.06A86.93,86.93,0,0,0,162,203.18C205,177.18,227.93,116.21,223.45,40.07ZM153.75,189.5c-22.75,13.78-49.68,14-76.71.77l88.63-88.62a8,8,0,0,0-11.32-11.32L65.73,179c-13.19-27-13-54,.77-76.71,22.09-36.47,74.6-56.44,141.31-54.06C210.2,114.89,190.22,167.41,153.75,189.5Z|M223.45,40.07a8,8,0,0,0-7.52-7.52C139.8,28.08,78.82,51,52.82,94a87.09,87.09,0,0,0-12.76,49A101.72,101.72,0,0,0,46.7,175.2a4,4,0,0,0,6.61,1.43l85-86.3a8,8,0,0,1,11.32,11.32L56.74,195.94,42.55,210.13a8.2,8.2,0,0,0-.6,11.1,8,8,0,0,0,11.71.43l16.79-16.79c14.14,6.84,28.41,10.57,42.56,11.07q1.67.06,3.33.06A86.93,86.93,0,0,0,162,203.18C205,177.18,227.93,116.21,223.45,40.07Z',
+    moon: 'M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z|M235.54,150.21a104.84,104.84,0,0,1-37,52.91A104,104,0,0,1,32,120,103.09,103.09,0,0,1,52.88,57.48a104.84,104.84,0,0,1,52.91-37,8,8,0,0,1,10,10,88.08,88.08,0,0,0,109.8,109.8,8,8,0,0,1,10,10Z',
+    sun: 'M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z|M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm8,24a64,64,0,1,0,64,64A64.07,64.07,0,0,0,128,64ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z',
+    dumbbell: 'M248,120h-8V88a16,16,0,0,0-16-16H208V64a16,16,0,0,0-16-16H168a16,16,0,0,0-16,16v56H104V64A16,16,0,0,0,88,48H64A16,16,0,0,0,48,64v8H32A16,16,0,0,0,16,88v32H8a8,8,0,0,0,0,16h8v32a16,16,0,0,0,16,16H48v8a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V136h48v56a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16v-8h16a16,16,0,0,0,16-16V136h8a8,8,0,0,0,0-16ZM32,168V88H48v80Zm56,24H64V64H88V192Zm104,0H168V64h24V175.82c0,.06,0,.12,0,.18s0,.12,0,.18V192Zm32-24H208V88h16Z|M200,64V192a16,16,0,0,1-16,16H168a16,16,0,0,1-16-16V136H104v56a16,16,0,0,1-16,16H72a16,16,0,0,1-16-16V64A16,16,0,0,1,72,48H88a16,16,0,0,1,16,16v56h48V64a16,16,0,0,1,16-16h16A16,16,0,0,1,200,64ZM36,72H32A16,16,0,0,0,16,88v32H8.27A8.18,8.18,0,0,0,0,127.47,8,8,0,0,0,8,136h8v32a16,16,0,0,0,16,16h4a4,4,0,0,0,4-4V76A4,4,0,0,0,36,72Zm220,55.47a8.18,8.18,0,0,0-8.25-7.47H240V88a16,16,0,0,0-16-16h-4a4,4,0,0,0-4,4V180a4,4,0,0,0,4,4h4a16,16,0,0,0,16-16V136h8A8,8,0,0,0,256,127.47Z',
+    heart: 'M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z|M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z',
+    walk: 'M152,80a32,32,0,1,0-32-32A32,32,0,0,0,152,80Zm0-48a16,16,0,1,1-16,16A16,16,0,0,1,152,32Zm64,112a8,8,0,0,1-8,8c-35.31,0-52.95-17.81-67.12-32.12-2.74-2.77-5.36-5.4-8-7.84l-13.43,30.88,37.2,26.57A8,8,0,0,1,160,176v56a8,8,0,0,1-16,0V180.12l-31.07-22.2L79.34,235.19A8,8,0,0,1,72,240a7.84,7.84,0,0,1-3.19-.67,8,8,0,0,1-4.15-10.52l54.08-124.37c-9.31-1.65-20.92,1.2-34.7,8.58a163.88,163.88,0,0,0-30.57,21.77,8,8,0,0,1-10.95-11.66c2.5-2.35,61.69-57.23,98.72-25.08,3.83,3.32,7.48,7,11,10.57C166.19,122.7,179.36,136,208,136A8,8,0,0,1,216,144Z|M120,48a32,32,0,1,1,32,32A32,32,0,0,1,120,48Zm88,88c-28.64,0-41.81-13.3-55.75-27.37-3.53-3.57-7.18-7.26-11-10.58-37-32.14-96.22,22.73-98.72,25.08a8,8,0,0,0,10.95,11.66A163.88,163.88,0,0,1,84,113c13.78-7.38,25.39-10.23,34.7-8.58L64.66,228.81a8,8,0,0,0,4.15,10.52A7.84,7.84,0,0,0,72,240a8,8,0,0,0,7.34-4.81l33.59-77.27L144,180.12V232a8,8,0,0,0,16,0V176a8,8,0,0,0-3.35-6.51l-37.2-26.57L132.88,112c2.64,2.44,5.26,5.07,8,7.84C155.05,134.19,172.69,152,208,152a8,8,0,0,0,0-16Z',
+    nosmoke: 'M201,60.08c8-14.23,7.42-21.71,6.36-24.91a7.79,7.79,0,0,0-2.64-3.86,8,8,0,1,1,6.5-14.62,22.57,22.57,0,0,1,11.32,13.44c3.36,10.14.81,22.85-7.6,37.79-8,14.23-7.42,21.72-6.36,24.92a7.79,7.79,0,0,0,2.64,3.85,8,8,0,1,1-6.5,14.62,22.53,22.53,0,0,1-11.32-13.44C190.07,87.73,192.62,75,201,60.08Zm-47.6,37.79a22.53,22.53,0,0,0,11.32,13.44,8,8,0,1,0,6.5-14.62,7.79,7.79,0,0,1-2.64-3.85c-1.06-3.2-1.64-10.69,6.36-24.92,8.41-14.94,11-27.65,7.6-37.79a22.57,22.57,0,0,0-11.32-13.44,8,8,0,1,0-6.5,14.62,7.79,7.79,0,0,1,2.64,3.86c1.06,3.2,1.64,10.68-6.36,24.91C152.62,75,150.07,87.73,153.43,97.87Zm60.49,112.75a8,8,0,1,1-11.84,10.76L175.37,192H32a16,16,0,0,1-16-16V144a16,16,0,0,1,16-16h85.19L42.08,45.38A8,8,0,1,1,53.92,34.62ZM32,176H80V144H32Zm128.82,0-29.09-32H96v32ZM224,128H178.52a8,8,0,1,0,0,16H224v32h-1.84a8,8,0,1,0,0,16H224a16,16,0,0,0,16-16V144A16,16,0,0,0,224,128Z|M201,60.08c8-14.23,7.42-21.71,6.36-24.91a7.79,7.79,0,0,0-2.64-3.86,8,8,0,1,1,6.5-14.62,22.57,22.57,0,0,1,11.32,13.44c3.36,10.14.81,22.85-7.6,37.79-8,14.23-7.42,21.72-6.36,24.92a7.79,7.79,0,0,0,2.64,3.85,8,8,0,1,1-6.5,14.62,22.53,22.53,0,0,1-11.32-13.44C190.07,87.73,192.62,75,201,60.08Zm-47.6,37.79a22.53,22.53,0,0,0,11.32,13.44,8,8,0,1,0,6.5-14.62,7.79,7.79,0,0,1-2.64-3.85c-1.06-3.2-1.64-10.69,6.36-24.92,8.41-14.94,11-27.65,7.6-37.79a22.57,22.57,0,0,0-11.32-13.44,8,8,0,1,0-6.5,14.62,7.79,7.79,0,0,1,2.64,3.86c1.06,3.2,1.64,10.68-6.36,24.91C152.62,75,150.07,87.73,153.43,97.87Zm60.49,112.75a8,8,0,1,1-11.84,10.76L175.37,192H32a16,16,0,0,1-16-16V144a16,16,0,0,1,16-16h85.19L42.08,45.38A8,8,0,1,1,53.92,34.62ZM160.82,176l-29.09-32H96v32ZM224,128H178.52a8,8,0,1,0,0,16H224v32h-1.84a8,8,0,1,0,0,16H224a16,16,0,0,0,16-16V144A16,16,0,0,0,224,128Z',
+    glass: 'M206,26.69A8,8,0,0,0,200,24H56a8,8,0,0,0-7.94,9l23.15,193A16,16,0,0,0,87.1,240h81.8a16,16,0,0,0,15.89-14.09L207.94,33A8,8,0,0,0,206,26.69ZM191,40,188.1,64H67.9L65,40ZM168.9,224H87.1L69.82,80H186.18Z|M206,26.69A8,8,0,0,0,200,24H56a8,8,0,0,0-7.94,9l23.15,193A16,16,0,0,0,87.1,240h81.8a16,16,0,0,0,15.89-14.09L207.94,33A8,8,0,0,0,206,26.69ZM191,40,188.1,64H67.9L65,40Z',
+    phone: 'M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z|M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM80,32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z',
+    target: 'M221.87,83.16A104.1,104.1,0,1,1,195.67,49l22.67-22.68a8,8,0,0,1,11.32,11.32l-96,96a8,8,0,0,1-11.32-11.32l27.72-27.72a40,40,0,1,0,17.87,31.09,8,8,0,1,1,16-.9,56,56,0,1,1-22.38-41.65L184.3,60.39a87.88,87.88,0,1,0,23.13,29.67,8,8,0,0,1,14.44-6.9Z|M221.87,83.16A104.1,104.1,0,1,1,195.67,49l22.67-22.68a8,8,0,0,1,11.32,11.32L167.6,99.71h0l-37.71,37.71-23.95,23.95a40,40,0,0,0,62-35.67,8,8,0,1,1,16-.9,56,56,0,0,1-95.5,42.79h0a56,56,0,0,1,73.13-84.43L184.3,60.39a87.88,87.88,0,1,0,23.13,29.67,8,8,0,0,1,14.44-6.9Z',
+    bed: 'M216,72H32V48a8,8,0,0,0-16,0V208a8,8,0,0,0,16,0V176H240v32a8,8,0,0,0,16,0V112A40,40,0,0,0,216,72ZM32,88h72v72H32Zm88,72V88h96a24,24,0,0,1,24,24v48Z|M216,72H32V48a8,8,0,0,0-16,0V208a8,8,0,0,0,16,0V176H240v32a8,8,0,0,0,16,0V112A40,40,0,0,0,216,72ZM32,88h72v72H32Z',
+    pill: 'M216.42,39.6a53.26,53.26,0,0,0-75.32,0L39.6,141.09a53.26,53.26,0,0,0,75.32,75.31h0L216.43,114.91A53.31,53.31,0,0,0,216.42,39.6ZM103.61,205.09h0a37.26,37.26,0,0,1-52.7-52.69L96,107.31,148.7,160ZM205.11,103.6,160,148.69,107.32,96l45.1-45.09a37.26,37.26,0,0,1,52.69,52.69ZM189.68,82.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,1,1-11.31-11.32l24-24A8,8,0,0,1,189.68,82.34Z|M216.43,39.6a53.27,53.27,0,0,0-75.33,0L39.6,141.09a53.26,53.26,0,0,0,75.32,75.31L216.43,114.91A53.32,53.32,0,0,0,216.43,39.6Zm-11.32,64-50.75,50.74-52.69-52.68,50.75-50.75a37.26,37.26,0,0,1,52.69,52.69ZM189.68,82.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,1,1-11.31-11.32l24-24A8,8,0,0,1,189.68,82.34Z',
+    pen: 'M227.32,73.37,182.63,28.69a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31l83.67-83.66,3.48,13.9-36.8,36.79a8,8,0,0,0,11.31,11.32l40-40a8,8,0,0,0,2.11-7.6l-6.9-27.61L227.32,96A16,16,0,0,0,227.32,73.37ZM48,179.31,76.69,208H48Zm48,25.38L51.31,160,136,75.31,180.69,120Zm96-96L147.32,64l24-24L216,84.69Z|M227.32,73.37,182.63,28.69a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31l83.67-83.66,3.48,13.9-36.8,36.79a8,8,0,0,0,11.31,11.32l40-40a8,8,0,0,0,2.11-7.6l-6.9-27.61L227.32,96A16,16,0,0,0,227.32,73.37ZM192,108.69,147.32,64l24-24L216,84.69Z',
+    camera: 'M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z|M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm-44,76a36,36,0,1,1-36-36A36,36,0,0,1,164,132Z',
+    barcode: 'M232,48V88a8,8,0,0,1-16,0V56H184a8,8,0,0,1,0-16h40A8,8,0,0,1,232,48ZM72,200H40V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16Zm152-40a8,8,0,0,0-8,8v32H184a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,224,160ZM32,96a8,8,0,0,0,8-8V56H72a8,8,0,0,0,0-16H32a8,8,0,0,0-8,8V88A8,8,0,0,0,32,96ZM80,80a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,80,80Zm104,88V88a8,8,0,0,0-16,0v80a8,8,0,0,0,16,0ZM144,80a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,144,80Zm-32,0a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,112,80Z|M224,40H32a8,8,0,0,0-8,8V208a8,8,0,0,0,8,8H224a8,8,0,0,0,8-8V48A8,8,0,0,0,224,40ZM40,64a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16H56V96a8,8,0,0,1-16,0ZM80,200H48a8,8,0,0,1-8-8V160a8,8,0,0,1,16,0v24H80a8,8,0,0,1,0,16Zm24-48a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm32,0a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm24,8a8,8,0,0,1-8-8V104a8,8,0,0,1,16,0v48A8,8,0,0,1,160,160Zm56,32a8,8,0,0,1-8,8H176a8,8,0,0,1,0-16h24V160a8,8,0,0,1,16,0Zm0-96a8,8,0,0,1-16,0V72H176a8,8,0,0,1,0-16h32a8,8,0,0,1,8,8Z',
+    scan: 'M224,40V80a8,8,0,0,1-16,0V48H176a8,8,0,0,1,0-16h40A8,8,0,0,1,224,40ZM80,208H48V176a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H80a8,8,0,0,0,0-16Zm136-40a8,8,0,0,0-8,8v32H176a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V176A8,8,0,0,0,216,168ZM40,88a8,8,0,0,0,8-8V48H80a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V80A8,8,0,0,0,40,88ZM80,72h96a8,8,0,0,1,8,8v96a8,8,0,0,1-8,8H80a8,8,0,0,1-8-8V80A8,8,0,0,1,80,72Zm8,96h80V88H88Z|M224,40V80a8,8,0,0,1-16,0V48H176a8,8,0,0,1,0-16h40A8,8,0,0,1,224,40ZM80,208H48V176a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H80a8,8,0,0,0,0-16Zm136-40a8,8,0,0,0-8,8v32H176a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V176A8,8,0,0,0,216,168ZM40,88a8,8,0,0,0,8-8V48H80a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V80A8,8,0,0,0,40,88Zm32-8v96a8,8,0,0,0,8,8h96a8,8,0,0,0,8-8V80a8,8,0,0,0-8-8H80A8,8,0,0,0,72,80Z',
+    mic: 'M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z|M80,128V64a48,48,0,0,1,96,0v64a48,48,0,0,1-96,0Zm128,0a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z',
+    scale: '<path d="M3 7a4 4 0 0 1 4 -4h10a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-10a4 4 0 0 1 -4 -4v-10 M12 7c1.956 0 3.724 .802 5 2.095l-2.956 2.904a3 3 0 0 0 -2.038 -.799a3 3 0 0 0 -2.038 .798l-2.956 -2.903a6.979 6.979 0 0 1 5 -2.095"/>',
+    fork: 'M72,88V40a8,8,0,0,1,16,0V88a8,8,0,0,1-16,0ZM216,40V224a8,8,0,0,1-16,0V176H152a8,8,0,0,1-8-8,268.75,268.75,0,0,1,7.22-56.88c9.78-40.49,28.32-67.63,53.63-78.47A8,8,0,0,1,216,40ZM200,53.9c-32.17,24.57-38.47,84.42-39.7,106.1H200ZM119.89,38.69a8,8,0,1,0-15.78,2.63L112,88.63a32,32,0,0,1-64,0l7.88-47.31a8,8,0,1,0-15.78-2.63l-8,48A8.17,8.17,0,0,0,32,88a48.07,48.07,0,0,0,40,47.32V224a8,8,0,0,0,16,0V135.32A48.07,48.07,0,0,0,128,88a8.17,8.17,0,0,0-.11-1.31Z|M216,40V224a8,8,0,0,1-16,0V176H152a8,8,0,0,1-8-8,268.75,268.75,0,0,1,7.22-56.88c9.78-40.49,28.32-67.63,53.63-78.47A8,8,0,0,1,216,40Zm-96.11-1.31a8,8,0,1,0-15.78,2.63L111.89,88H88V40a8,8,0,0,0-16,0V88H48.11l7.78-46.68a8,8,0,1,0-15.78-2.63l-8,48A8.17,8.17,0,0,0,32,88a48.07,48.07,0,0,0,40,47.32V224a8,8,0,0,0,16,0V135.32A48.07,48.07,0,0,0,128,88a8.17,8.17,0,0,0-.11-1.31Z',
+    minus: 'M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z',
+    bolt: 'M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z|M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z',
+    chat: 'M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z|M232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Z',
+    barbell: 'M248,120h-8V88a16,16,0,0,0-16-16H208V64a16,16,0,0,0-16-16H168a16,16,0,0,0-16,16v56H104V64A16,16,0,0,0,88,48H64A16,16,0,0,0,48,64v8H32A16,16,0,0,0,16,88v32H8a8,8,0,0,0,0,16h8v32a16,16,0,0,0,16,16H48v8a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V136h48v56a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16v-8h16a16,16,0,0,0,16-16V136h8a8,8,0,0,0,0-16ZM32,168V88H48v80Zm56,24H64V64H88V192Zm104,0H168V64h24V175.82c0,.06,0,.12,0,.18s0,.12,0,.18V192Zm32-24H208V88h16Z|M200,64V192a16,16,0,0,1-16,16H168a16,16,0,0,1-16-16V136H104v56a16,16,0,0,1-16,16H72a16,16,0,0,1-16-16V64A16,16,0,0,1,72,48H88a16,16,0,0,1,16,16v56h48V64a16,16,0,0,1,16-16h16A16,16,0,0,1,200,64ZM36,72H32A16,16,0,0,0,16,88v32H8.27A8.18,8.18,0,0,0,0,127.47,8,8,0,0,0,8,136h8v32a16,16,0,0,0,16,16h4a4,4,0,0,0,4-4V76A4,4,0,0,0,36,72Zm220,55.47a8.18,8.18,0,0,0-8.25-7.47H240V88a16,16,0,0,0-16-16h-4a4,4,0,0,0-4,4V180a4,4,0,0,0,4,4h4a16,16,0,0,0,16-16V136h8A8,8,0,0,0,256,127.47Z',
+    kettlebell: '<path d="M9 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M6.835 9h10.33a1 1 0 0 1 .984 .821l1.637 9a1 1 0 0 1 -.984 1.179h-13.604a1 1 0 0 1 -.984 -1.179l1.637 -9a1 1 0 0 1 .984 -.821"/>',
+    machine: 'M248,120h-8V88a16,16,0,0,0-16-16H208V64a16,16,0,0,0-16-16H168a16,16,0,0,0-16,16v56H104V64A16,16,0,0,0,88,48H64A16,16,0,0,0,48,64v8H32A16,16,0,0,0,16,88v32H8a8,8,0,0,0,0,16h8v32a16,16,0,0,0,16,16H48v8a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V136h48v56a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16v-8h16a16,16,0,0,0,16-16V136h8a8,8,0,0,0,0-16ZM32,168V88H48v80Zm56,24H64V64H88V192Zm104,0H168V64h24V175.82c0,.06,0,.12,0,.18s0,.12,0,.18V192Zm32-24H208V88h16Z',
+    pulley: 'M248,120h-8V88a16,16,0,0,0-16-16H208V64a16,16,0,0,0-16-16H168a16,16,0,0,0-16,16v56H104V64A16,16,0,0,0,88,48H64A16,16,0,0,0,48,64v8H32A16,16,0,0,0,16,88v32H8a8,8,0,0,0,0,16h8v32a16,16,0,0,0,16,16H48v8a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V136h48v56a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16v-8h16a16,16,0,0,0,16-16V136h8a8,8,0,0,0,0-16ZM32,168V88H48v80Zm56,24H64V64H88V192Zm104,0H168V64h24V175.82c0,.06,0,.12,0,.18s0,.12,0,.18V192Zm32-24H208V88h16Z',
+    person: 'M160,40a32,32,0,1,0-32,32A32,32,0,0,0,160,40ZM128,56a16,16,0,1,1,16-16A16,16,0,0,1,128,56Zm90.34,78.05L173.17,82.83a32,32,0,0,0-24-10.83H106.83a32,32,0,0,0-24,10.83L37.66,134.05a20,20,0,0,0,28.13,28.43l16.3-13.08L65.55,212.28A20,20,0,0,0,102,228.8l26-44.87,26,44.87a20,20,0,0,0,36.41-16.52L173.91,149.4l16.3,13.08a20,20,0,0,0,28.13-28.43Zm-11.51,16.77a4,4,0,0,1-5.66,0c-.21-.2-.42-.4-.65-.58L165,121.76A8,8,0,0,0,152.26,130L175.14,217a7.72,7.72,0,0,0,.48,1.35,4,4,0,1,1-7.25,3.38,6.25,6.25,0,0,0-.33-.63L134.92,164a8,8,0,0,0-13.84,0L88,221.05a6.25,6.25,0,0,0-.33.63,4,4,0,0,1-2.26,2.07,4,4,0,0,1-5-5.45,7.72,7.72,0,0,0,.48-1.35L103.74,130A8,8,0,0,0,91,121.76L55.48,150.24c-.23.18-.44.38-.65.58a4,4,0,1,1-5.66-5.65c.12-.12.23-.24.34-.37L94.83,93.41a16,16,0,0,1,12-5.41h42.34a16,16,0,0,1,12,5.41l45.32,51.39c.11.13.22.25.34.37A4,4,0,0,1,206.83,150.82Z|M100,36a28,28,0,1,1,28,28A28,28,0,0,1,100,36ZM215.42,140.78l-45.25-51.3a28,28,0,0,0-21-9.48H106.83a28,28,0,0,0-21,9.48l-45.25,51.3a16,16,0,0,0,22.56,22.69L89,142.7l-19.7,74.88a16,16,0,0,0,29.08,13.35L128,180l29.58,51a16,16,0,0,0,29.08-13.35L167,142.7l25.9,20.77a16,16,0,0,0,22.56-22.69Z',
+    trophy: 'M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z|M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z',
+    medal: 'M216,96A88,88,0,1,0,72,163.83V240a8,8,0,0,0,11.58,7.16L128,225l44.43,22.21A8.07,8.07,0,0,0,176,248a8,8,0,0,0,8-8V163.83A87.85,87.85,0,0,0,216,96ZM56,96a72,72,0,1,1,72,72A72.08,72.08,0,0,1,56,96ZM168,227.06l-36.43-18.21a8,8,0,0,0-7.16,0L88,227.06V174.37a87.89,87.89,0,0,0,80,0ZM128,152A56,56,0,1,0,72,96,56.06,56.06,0,0,0,128,152Zm0-96A40,40,0,1,1,88,96,40,40,0,0,1,128,56Z|M216,96A88,88,0,1,0,72,163.83V240a8,8,0,0,0,11.58,7.16L128,225l44.43,22.21A8.07,8.07,0,0,0,176,248a8,8,0,0,0,8-8V163.83A87.85,87.85,0,0,0,216,96ZM56,96a72,72,0,1,1,72,72A72.08,72.08,0,0,1,56,96Zm16,0a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z',
+    repeat: 'M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120Z',
+    pause: 'M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z|M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z',
+    history: 'M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z',
+    people: 'M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z|M164.47,195.63a8,8,0,0,1-6.7,12.37H10.23a8,8,0,0,1-6.7-12.37,95.83,95.83,0,0,1,47.22-37.71,60,60,0,1,1,66.5,0A95.83,95.83,0,0,1,164.47,195.63Zm87.91-.15a95.87,95.87,0,0,0-47.13-37.56A60,60,0,0,0,144.7,54.59a4,4,0,0,0-1.33,6A75.83,75.83,0,0,1,147,150.53a4,4,0,0,0,1.07,5.53,112.32,112.32,0,0,1,29.85,30.83,23.92,23.92,0,0,1,3.65,16.47,4,4,0,0,0,3.95,4.64h60.3a8,8,0,0,0,7.73-5.93A8.22,8.22,0,0,0,252.38,195.48Z',
+    game: 'M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z|M247.44,173.75a.68.68,0,0,0,0-.14L231.05,89.44c0-.06,0-.12,0-.18A60.08,60.08,0,0,0,172,40H83.89a59.88,59.88,0,0,0-59,49.52L8.58,173.61a.68.68,0,0,0,0,.14,36,36,0,0,0,60.9,31.71l.35-.37L109.52,160h37l39.71,45.09c.11.13.23.25.35.37A36.08,36.08,0,0,0,212,216a36,36,0,0,0,35.43-42.25ZM104,112H96v8a8,8,0,0,1-16,0v-8H72a8,8,0,0,1,0-16h8V88a8,8,0,0,1,16,0v8h8a8,8,0,0,1,0,16Zm40-8a8,8,0,0,1,8-8h24a8,8,0,0,1,0,16H152A8,8,0,0,1,144,104Zm84.37,87.47a19.84,19.84,0,0,1-12.9,8.23A20.09,20.09,0,0,1,198,194.31L167.8,160H172a60,60,0,0,0,51-28.38l8.74,45A19.82,19.82,0,0,1,228.37,191.47Z',
+    tv: 'M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A16,16,0,0,0,24,80V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,136H40V80H216V200Z|M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A16,16,0,0,0,24,80V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,136H40V80H216V200ZM200,100v80a4,4,0,0,1-4,4H60a4,4,0,0,1-4-4V100a4,4,0,0,1,4-4H196A4,4,0,0,1,200,100Z',
+    music: 'M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V110.25l112-28v51.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69ZM52,216a20,20,0,1,1,20-20A20,20,0,0,1,52,216ZM88,93.75V62.25l112-28v31.5ZM180,184a20,20,0,1,1,20-20A20,20,0,0,1,180,184Z|M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z',
+    briefcase: 'M216,56H176V48a24,24,0,0,0-24-24H104A24,24,0,0,0,80,48v8H40A16,16,0,0,0,24,72V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V72A16,16,0,0,0,216,56ZM96,48a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM216,72v41.61A184,184,0,0,1,128,136a184.07,184.07,0,0,1-88-22.38V72Zm0,128H40V131.64A200.19,200.19,0,0,0,128,152a200.25,200.25,0,0,0,88-20.37V200ZM104,112a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,112Z|M152,112a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,112Zm80-40V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V72A16,16,0,0,1,40,56H80V48a24,24,0,0,1,24-24h48a24,24,0,0,1,24,24v8h40A16,16,0,0,1,232,72ZM96,56h64V48a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8Zm120,57.61V72H40v41.61A184,184,0,0,0,128,136,184,184,0,0,0,216,113.61Z',
+    cloud: 'M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z|M160.06,40A88.1,88.1,0,0,0,81.29,88.67h0A87.48,87.48,0,0,0,72,127.73,8.18,8.18,0,0,1,64.57,136,8,8,0,0,1,56,128a103.66,103.66,0,0,1,5.34-32.92,4,4,0,0,0-4.75-5.18A64.09,64.09,0,0,0,8,152c0,35.19,29.75,64,65,64H160a88.09,88.09,0,0,0,87.93-91.48C246.11,77.54,207.07,40,160.06,40Z',
+    snow: 'M223.77,150.09a8,8,0,0,1-5.86,9.68l-24.64,6,6.46,24.11a8,8,0,0,1-5.66,9.8A8.25,8.25,0,0,1,192,200a8,8,0,0,1-7.72-5.93l-7.72-28.8L136,141.86v46.83l21.66,21.65a8,8,0,0,1-11.32,11.32L128,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L120,188.69V141.86L79.45,165.27l-7.72,28.8A8,8,0,0,1,64,200a8.25,8.25,0,0,1-2.08-.27,8,8,0,0,1-5.66-9.8l6.46-24.11-24.64-6a8,8,0,0,1,3.82-15.54l29.45,7.23L112,128,71.36,104.54l-29.45,7.23A7.85,7.85,0,0,1,40,112a8,8,0,0,1-1.91-15.77l24.64-6L56.27,66.07a8,8,0,0,1,15.46-4.14l7.72,28.8L120,114.14V67.31L98.34,45.66a8,8,0,0,1,11.32-11.32L128,52.69l18.34-18.35a8,8,0,0,1,11.32,11.32L136,67.31v46.83l40.55-23.41,7.72-28.8a8,8,0,0,1,15.46,4.14l-6.46,24.11,24.64,6A8,8,0,0,1,216,112a7.85,7.85,0,0,1-1.91-.23l-29.45-7.23L144,128l40.64,23.46,29.45-7.23A8,8,0,0,1,223.77,150.09Z|M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm42.37,119.22,18.94-6.76a8,8,0,1,1,5.38,15.08l-15.48,5.52,4.52,16.87a8,8,0,0,1-5.66,9.8A8.23,8.23,0,0,1,176,184a8,8,0,0,1-7.73-5.93l-5.57-20.8L136,141.86v30.83l13.66,13.65a8,8,0,0,1-11.32,11.32L128,187.31l-10.34,10.35a8,8,0,0,1-11.32-11.32L120,172.69V141.86L93.3,157.27l-5.57,20.8A8,8,0,0,1,80,184a8.23,8.23,0,0,1-2.07-.27,8,8,0,0,1-5.66-9.8l4.52-16.87-15.48-5.52a8,8,0,0,1,5.38-15.08l18.94,6.76L112,128,85.63,112.78l-18.94,6.76A8.18,8.18,0,0,1,64,120a8,8,0,0,1-2.69-15.54l15.48-5.52L72.27,82.07a8,8,0,0,1,15.46-4.14l5.57,20.8L120,114.14V83.31L106.34,69.66a8,8,0,0,1,11.32-11.32L128,68.69l10.34-10.35a8,8,0,0,1,11.32,11.32L136,83.31v30.83l26.7-15.41,5.57-20.8a8,8,0,0,1,15.46,4.14l-4.52,16.87,15.48,5.52A8,8,0,0,1,192,120a8.18,8.18,0,0,1-2.69-.46l-18.94-6.76L144,128Z',
+    cup: 'M80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,120,64Zm32,0a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,152,64Zm96,56v8a40,40,0,0,1-37.51,39.91,96.59,96.59,0,0,1-27,40.09H208a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H56.54A96.3,96.3,0,0,1,24,136V88a8,8,0,0,1,8-8H208A40,40,0,0,1,248,120ZM200,96H40v40a80.27,80.27,0,0,0,45.12,72h69.76A80.27,80.27,0,0,0,200,136Zm32,24a24,24,0,0,0-16-22.62V136a95.78,95.78,0,0,1-1.2,15A24,24,0,0,0,232,128Z|M208,80H32a8,8,0,0,0-8,8v48a96.3,96.3,0,0,0,32.54,72H32a8,8,0,0,0,0,16H208a8,8,0,0,0,0-16H183.46a96.59,96.59,0,0,0,27-40.09A40,40,0,0,0,248,128v-8A40,40,0,0,0,208,80Zm24,48a24,24,0,0,1-17.2,23,95.78,95.78,0,0,0,1.2-15V97.38A24,24,0,0,1,232,120ZM112,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm32,0V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0ZM80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Z',
+    luggage: 'M104,88v96a8,8,0,0,1-16,0V88a8,8,0,0,1,16,0Zm24-8a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V88A8,8,0,0,0,128,80Zm32,0a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V88A8,8,0,0,0,160,80Zm48-16V208a16,16,0,0,1-16,16H176v16a8,8,0,0,1-16,0V224H96v16a8,8,0,0,1-16,0V224H64a16,16,0,0,1-16-16V64A16,16,0,0,1,64,48H88V24A24,24,0,0,1,112,0h32a24,24,0,0,1,24,24V48h24A16,16,0,0,1,208,64ZM104,48h48V24a8,8,0,0,0-8-8H112a8,8,0,0,0-8,8Zm88,160V64H64V208H192Z|M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z',
+    cart: 'M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z|M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Z',
+    umbrella: 'M240,126.63A112.44,112.44,0,0,0,51.75,53.75a111.56,111.56,0,0,0-35.7,72.88A16,16,0,0,0,32,144h88v56a32,32,0,0,0,64,0,8,8,0,0,0-16,0,16,16,0,0,1-32,0V144h88a16,16,0,0,0,16-17.37ZM32,128l0,0a96.15,96.15,0,0,1,76.2-85.89C96.48,58,81.85,86.11,80.17,128Zm64.15,0c1.39-30.77,10.53-52.81,18.3-66.24A106.44,106.44,0,0,1,128,43.16a106.31,106.31,0,0,1,13.52,18.6C154.8,84.7,159,109.28,159.82,128Zm79.65,0c-1.68-41.89-16.31-70-28-85.94A96.07,96.07,0,0,1,224,128Z|M240,126.63A112.21,112.21,0,0,0,128,24h0A112.21,112.21,0,0,0,16.05,126.63,16,16,0,0,0,32,144h88v56a32,32,0,0,0,64,0,8,8,0,0,0-16,0,16,16,0,0,1-32,0V144h88a16,16,0,0,0,16-17.37ZM32,128a96.15,96.15,0,0,1,76.2-85.89C96.48,58,81.85,86.11,80.17,128H32Zm143.83,0c-1.68-41.89-16.31-70-28-85.94A96.07,96.07,0,0,1,224,128Z',
+    tree: 'M198.1,62.59a76,76,0,0,0-140.2,0A71.71,71.71,0,0,0,16,127.8C15.9,166,48,199,86.14,200A72.09,72.09,0,0,0,120,192.47V232a8,8,0,0,0,16,0V192.47A72.17,72.17,0,0,0,168,200l1.82,0C208,199,240.11,166,240,127.8A71.71,71.71,0,0,0,198.1,62.59ZM169.45,184a56.08,56.08,0,0,1-33.45-10v-41l43.58-21.78a8,8,0,1,0-7.16-14.32L136,115.06V88a8,8,0,0,0-16,0v51.06L83.58,120.84a8,8,0,1,0-7.16,14.32L120,156.94v17a56,56,0,0,1-33.45,10C56.9,183.23,31.92,157.52,32,127.84A55.77,55.77,0,0,1,67.11,76a8,8,0,0,0,4.53-4.67,60,60,0,0,1,112.72,0A8,8,0,0,0,188.89,76,55.79,55.79,0,0,1,224,127.84C224.08,157.52,199.1,183.23,169.45,184Z|M128,187.85a72.44,72.44,0,0,0,8,4.62V232a8,8,0,0,1-16,0V192.47A72.44,72.44,0,0,0,128,187.85ZM198.1,62.59a76,76,0,0,0-140.2,0A71.71,71.71,0,0,0,16,127.8C15.9,166,48,199,86.14,200A72.22,72.22,0,0,0,120,192.47V156.94L76.42,135.16a8,8,0,1,1,7.16-14.32L120,139.06V88a8,8,0,0,1,16,0v27.06l36.42-18.22a8,8,0,1,1,7.16,14.32L136,132.94v59.53A72.17,72.17,0,0,0,168,200l1.82,0C208,199,240.11,166,240,127.8A71.71,71.71,0,0,0,198.1,62.59Z',
+    fir: 'M230.32,187.09l-46-59.09H208a8,8,0,0,0,6.34-12.88l-80-104a8,8,0,0,0-12.68,0l-80,104A8,8,0,0,0,48,128H71.64l-46,59.09A8,8,0,0,0,32,200h88v40a8,8,0,0,0,16,0V200h88a8,8,0,0,0,6.32-12.91ZM48.36,184l46-59.09A8,8,0,0,0,88,112H64.25L128,29.12,191.75,112H168a8,8,0,0,0-6.31,12.91L207.64,184Z|M231.19,195.51A8,8,0,0,1,224,200H136v40a8,8,0,0,1-16,0V200H32a8,8,0,0,1-6.31-12.91l46-59.09H48a8,8,0,0,1-6.34-12.88l80-104a8,8,0,0,1,12.68,0l80,104A8,8,0,0,1,208,128H184.36l45.95,59.09A8,8,0,0,1,231.19,195.51Z',
+    wallet: 'M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,128H56a8,8,0,0,1-8-8V78.63A23.84,23.84,0,0,0,56,80H216Zm-48-60a12,12,0,1,1,12,12A12,12,0,0,1,168,132Z|M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm-36,80a12,12,0,1,1,12-12A12,12,0,0,1,180,144Z',
+    receipt: 'M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z|M216,40H40A16,16,0,0,0,24,56V208a8,8,0,0,0,11.58,7.15L64,200.94l28.42,14.21a8,8,0,0,0,7.16,0L128,200.94l28.42,14.21a8,8,0,0,0,7.16,0L192,200.94l28.42,14.21A8,8,0,0,0,232,208V56A16,16,0,0,0,216,40ZM176,144H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm0-32H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Z',
+    car: 'M240,104H229.2L201.42,41.5A16,16,0,0,0,186.8,32H69.2a16,16,0,0,0-14.62,9.5L26.8,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM69.2,48H186.8l24.89,56H44.31ZM64,200H40V184H64Zm128,0V184h24v16Zm24-32H40V120H216ZM56,144a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16H64A8,8,0,0,1,56,144Zm112,0a8,8,0,0,1,8-8h16a8,8,0,0,1,0,16H176A8,8,0,0,1,168,144Z|M240,104H229.2L201.42,41.5A16,16,0,0,0,186.8,32H69.2a16,16,0,0,0-14.62,9.5L26.8,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16v-8h96v8a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM80,152H56a8,8,0,0,1,0-16H80a8,8,0,0,1,0,16Zm120,0H176a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM44.31,104,69.2,48H186.8l24.89,56Z',
+    gift: 'M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08a13.69,13.69,0,0,1-4.5,10c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51Zm-64.09.36A16.63,16.63,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92-9.72-1-25.44-4-34.92-12.39a13.69,13.69,0,0,1-4.5-10A16.6,16.6,0,0,1,84.87,36.87ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80v32Z|M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16h60a4,4,0,0,0,4-4V120H40V88h80v32h16V88h80v32H136v92a4,4,0,0,0,4,4h60a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM84.51,59a13.69,13.69,0,0,1-4.5-10A16.62,16.62,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92C109.71,70.39,94,67.43,84.51,59Zm87,0c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08,13.69,13.69,0,0,1,171.49,59Z',
+    shirt: 'M247.59,61.22,195.83,33A8,8,0,0,0,192,32H160a8,8,0,0,0-8,8,24,24,0,0,1-48,0,8,8,0,0,0-8-8H64a8,8,0,0,0-3.84,1L8.41,61.22A15.76,15.76,0,0,0,1.82,82.48l19.27,36.81A16.37,16.37,0,0,0,35.67,128H56v80a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V128h20.34a16.37,16.37,0,0,0,14.58-8.71l19.27-36.81A15.76,15.76,0,0,0,247.59,61.22ZM35.67,112a.62.62,0,0,1-.41-.13L16.09,75.26,56,53.48V112ZM184,208H72V48h16.8a40,40,0,0,0,78.38,0H184Zm36.75-96.14a.55.55,0,0,1-.41.14H200V53.48l39.92,21.78Z|M247.59,61.22,195.83,33A8,8,0,0,0,192,32H160a8,8,0,0,0-8,8,24,24,0,0,1-48,0,8,8,0,0,0-8-8H64a8,8,0,0,0-3.84,1L8.41,61.22A15.76,15.76,0,0,0,1.82,82.48l19.27,36.81A16.37,16.37,0,0,0,35.67,128H56v80a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V128h20.34a16.37,16.37,0,0,0,14.58-8.71l19.27-36.81A15.76,15.76,0,0,0,247.59,61.22ZM35.67,112a.62.62,0,0,1-.41-.13L16.09,75.26,56,53.48V112Zm185.07-.14a.55.55,0,0,1-.41.14H200V53.48l39.92,21.78Z',
+    swap: 'M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z'
   };
   function icon(name, cls) { return '<svg class="ui-i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true"><use href="#ui-' + name + '"/></svg>'; }
+  // An icon is the shape itself on a grid of 256 and, after the |, the same one filled. The filled one shows where the app fills its icon
+  // (a star that is on), and in place of the other in the tab you are on (kit.css). The few on a grid of 24 are lines, as ours were.
+  function symbol(k, d) {
+    var two = d.split('|');
+    return '<symbol id="ui-' + k + '" viewBox="0 0 ' + (d[0] === '<' ? '24 24">' + d : '256 256"><path style="fill:currentColor;stroke:none' + (two[1] ? ';opacity:var(--ui-line,1)' : '') + '" d="' + two[0] + '"/>' + (two[1] ? '<path style="fill:inherit;stroke:none" d="' + two[1] + '"/>' : '')) + '</symbol>';
+  }
   function sprite() {
     if (doc.getElementById('ui-sprite')) return;
     var s = '<svg id="ui-sprite" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>';
-    for (var k in ICONS) s += '<symbol id="ui-' + k + '" viewBox="0 0 24 24">' + ICONS[k] + '</symbol>';
+    for (var k in ICONS) s += symbol(k, ICONS[k]);
     doc.body.insertAdjacentHTML('afterbegin', s + '</defs></svg>');
   }
 
@@ -1020,7 +1051,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.classList.remove('is-under', 'is-in'); } });
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
-    if (was && was !== id && el) { el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 260); }
+    if (was && was !== id && el) { el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 1000); } // as long as --m-smooth lasts
     return el;
   }
   // How deep in the app they are, for the phone's own swipe from the edge: it goes home only from the first screen.
@@ -1029,6 +1060,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   // chosen on. A segmented control with data-panes="id" does this by itself and then fires 'change' with {index}.
   function panes(wrap, i) {
     wrap = $(wrap); if (!wrap) return null;
+    // Given the picker itself (26 December 2026, a pub log: its second button was put away as if it were a pane): light that choice, move its panes.
+    if (wrap.classList.contains('ui-seg') && wrap.getAttribute('data-panes')) {
+      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      wrap = $(wrap.getAttribute('data-panes')); if (!wrap) return null;
+    }
     var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
     if (list.some(function (c) { return c.classList.contains('ui-pane'); })) list = list.filter(function (c) { return c.classList.contains('ui-pane'); });
     if (!list.length) return null;
@@ -1205,6 +1241,29 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     } catch (e) { /* not here */ }
   }
 
+  /* ---------------- a goal met, something long written: Everything's own small drawings, once a day at most ---------------- */
+  var quiet = 0, asks = 0;
+  function moment(m, no) {
+    var id = 'mo' + (++asks), t = setTimeout(end, 400), done = false;
+    function end(e) {
+      if (e && (e.source !== window.parent || !e.data || e.data.__host !== 1 || e.data.id !== id)) return;
+      if (done) return; done = true; clearTimeout(t); removeEventListener('message', end);
+      if (e && e.data.v === true) quiet = Date.now() + (m.v === 'saved' ? 2700 : 2500); else if (no) no();
+    }
+    if (!window.host || window.parent === window) { clearTimeout(t); if (no) no(); return; }
+    addEventListener('message', end); m.__host = 1; m.op = 'moment'; m.id = id; window.parent.postMessage(m, '*');
+  }
+  // UI.saved(text): a page or a note they wrote. The drawing says it, or the text does, as a toast.
+  function saved(text) { moment({ v: 'saved' }, function () { if (text) toast(text); }); }
+  // UI.reached(el): their goal for today is met just now. A marker rings that number, once it stands still. Not for a weight, food or a period.
+  function reached(el) {
+    setTimeout(function () {
+      el = typeof el === 'string' ? doc.querySelector(el) : el; if (!el || openSheets.length) return;
+      var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = r.width && y > 40 && y < innerHeight - 90 ? doc.elementFromPoint(x, y) : null;
+      if (at && (el.contains(at) || at.contains(el))) moment({ v: 'reached', r: [r.left, r.top, r.width, r.height], c: getComputedStyle(root).getPropertyValue('--accent').trim(), t: (el.textContent || '').trim().slice(0, 14) });
+    }, 750);
+  }
+
   /* ---------------- toast with Undo ---------------- */
   var toastEl = null, toastTimer = 0, toastAt = 0;
   // Where the toast sits: above a tab bar, above a short open sheet (never over its buttons), and a floating button moves up out of its way.
@@ -1263,7 +1322,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
   function copy(text, said) {
-    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn\u2019t copy here'); return false; };
+    var ok = function () { toast(said || 'Copied'); return true; }, no = function () { toast('Couldn’t copy'); return false; };
     var old = function () { var a = doc.createElement('textarea'), r = false; a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px'; doc.body.appendChild(a); a.select(); try { r = doc.execCommand('copy'); } catch (e) { r = false; } a.remove(); return r ? ok() : no(); };
     try { return navigator.clipboard.writeText(text).then(ok, old); } catch (e) { return Promise.resolve(old()); }
   }
@@ -1481,7 +1540,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       if (seen[hit[0]] && ymd(new Date(seen[hit[0]])) >= was.first) return; // seen before everything was deleted and begun again: it counts afresh
       MILES.forEach(function (m) { if (m[0] <= hit[0]) seen[m[0]] = Date.now(); }); store.set('miles:v1', seen);
       var tries = 0, open = function () {
-        if (openSheets.length && tries++ < 40) { setTimeout(open, 300); return; } // the sheet the entry was made in closes first
+        if ((openSheets.length || Date.now() < quiet) && tries++ < 40) { setTimeout(open, 300); return; } // the sheet the entry was made in closes first
         if (!mileEl) {
           mileEl = doc.createElement('div'); mileEl.className = 'ui-sheet ui-mile'; mileEl.id = 'ui-mile'; mileEl.hidden = true; mileEl.setAttribute('role', 'dialog'); mileEl.setAttribute('aria-labelledby', 'ui-mile-n');
           mileEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-body"><div class="ui-pad"><div class="ui-mile-ic"></div><h2 class="ui-mile-n" id="ui-mile-n"></h2><p class="ui-mile-t"></p><p class="ui-mile-p"></p><button class="ui-btn block" type="button">Keep going</button></div></div>';
@@ -1503,20 +1562,24 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var top = Math.max(o.goal || 0, Math.max.apply(null, items.map(function (x) { return x.v || 0; }).concat([0]))) * 1.12 || 1;
     var every = o.every || (items.length > 14 ? Math.ceil(items.length / 7) : 1);
     // and as many as have room beside each other: thirteen weeks named "14 Sept" lay on top of one another (22 December 2026)
-    if (!o.every && items.length > 1) every = Math.max(every, Math.ceil((Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5) * items.length / (el.clientWidth || 320)));
+// the first one starts at the side, half of what is wider than its bar further on than the rest ("14 Sept" lay on "28 Sept", 26 December 2026)
+    if (!o.every && items.length > 1) { var bar = (el.clientWidth || 320) / items.length, wide = Math.max.apply(null, items.map(function (x) { return String(x.label || '').length; })) * 5.8 + 5; every = Math.max(every, Math.ceil((wide + Math.max(0, wide - bar) / 2) / bar)); }
     var shown = function (i) { var end = items.length - 1; return every === 1 || i === end || (i % every === 0 && end - i >= every); };
-    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">';
+    // the numbers of shadcn's bar chart (MIT): corners of 8, a fifth of the room left between bars, no bar wider than 40
+    var gap = (20 / Math.max(1, items.length - .2)).toFixed(2) + '%';
+    var html = '<div class="ui-bars-plot" style="height:' + (o.height || 140) + 'px;--bar-gap:' + gap + '">';
     if (o.goal) html += '<i class="ui-bars-goal" style="bottom:' + (o.goal / top * 100).toFixed(2) + '%"><span>' + esc(o.goalLabel || fmt(o.goal)) + '</span></i>';
     items.forEach(function (x) {
       var h = (x.v || 0) / top * 100, inner = '';
       if (x.parts && x.parts.length && x.v) inner = x.parts.map(function (pt) { return '<em style="flex:' + Math.max(0, pt.v) * 1000 + ';background:' + (pt.color || pt.c || 'var(--accent)') + '"></em>'; }).join('');
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
-    html += '</div><div class="ui-bars-x" style="--bar-gap:' + (items.length > 14 ? 3 : items.length > 9 ? 6 : 10) + 'px">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
+    html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
     el.classList.add('ui-bars'); el.innerHTML = html;
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
   }
 
+  // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
   /* ---------------- a line over time, with a dashed goal and the latest point marked ---------------- */
   // round figures for the axis, in the units shown (per: how many of them one v is, 2.2 for kilos shown in pounds): steps of
   // 1, 2 or 5 and their tens, two to four of them, far enough apart to read and never the same twice (22 December 2026: a
@@ -1548,10 +1611,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var t0 = o.from != null ? o.from : pts[0].t, t1 = o.to != null ? o.to : pts[pts.length - 1].t; if (t1 <= t0) { t0 -= 864e5; t1 += 864e5; }
     var X = function (t) { return (t - t0) / (t1 - t0) * (W - padR - 6) + 6; }, Y = function (v) { return padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB); };
     var xy = pts.map(function (p) { return [X(p.t), Y(p.v)]; }), d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
-    for (var i = 1; i < xy.length; i++) {
-      var a = xy[i - 2] || xy[i - 1], b = xy[i - 1], c2 = xy[i], e = xy[i + 1] || c2;
-      d += ' C' + (b[0] + (c2[0] - a[0]) / 6).toFixed(1) + ' ' + (b[1] + (c2[1] - a[1]) / 6).toFixed(1) + ' ' + (c2[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + (c2[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1);
-    }
+    for (var i = 1; i < xy.length; i++) d += ' L' + xy[i][0].toFixed(1) + ' ' + xy[i][1].toFixed(1); // straight from point to point: a bent line showed a score nobody had
     var last = xy[xy.length - 1], gid = 'ui-lg' + Math.random().toString(36).slice(2, 7), grid = '';
     axis.forEach(function (v) { grid += (o.goal != null && Math.abs(Y(v) - Y(o.goal)) < 4 ? '' : '<line class="g" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>') + '<text x="' + (W - padR + 10) + '" y="' + (Y(v) + 4).toFixed(1) + '">' + esc(fmt(v)) + '</text>'; });
     var goal = o.goal != null ? '<line class="goal" x1="0" x2="' + (W - padR + 4) + '" y1="' + Y(o.goal).toFixed(1) + '" y2="' + Y(o.goal).toFixed(1) + '"/><text class="goal" x="6" y="' + (Y(o.goal) - 6).toFixed(1) + '">' + esc(o.goalLabel || ('Goal ' + fmt(o.goal))) + '</text>' : '';
@@ -1559,8 +1619,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     el.classList.add('ui-line');
     el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img"><defs><linearGradient id="' + gid + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".13"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
       grid + goal + (xy.length > 1 ? '<path class="area" fill="url(#' + gid + ')" d="' + d + ' L' + last[0].toFixed(1) + ' ' + (H - padB) + ' L' + xy[0][0].toFixed(1) + ' ' + (H - padB) + 'Z"/>' : '') +
-      '<path class="ln" d="' + d + '"/>' + (xy.length < 40 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6"/>'; }).join('') : '') +
-      '<circle class="halo" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="9"/><circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
+      '<path class="ln" d="' + d + '"/>' + (xy.length < 9 ? xy.map(function (q) { return '<circle class="pt" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3"/>'; }).join('') : '') +
+      '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
     if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1589,6 +1649,11 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   // padding, down to what the tab bar needs, so it fits instead.
   function snug() {
     snugQ = 0;
+    // Large words in an app the AI wrote, whatever they are written in: two even lines, never one word left alone on the second (26 December 2026).
+    if (root.hasAttribute('data-ai')) Array.prototype.forEach.call(doc.querySelectorAll('.ui-screen:not([hidden]) p, .ui-screen:not([hidden]) div, .ui-screen:not([hidden]) span'), function (e) {
+      if (e._even || e.children.length || !e.textContent.trim()) return;
+      e._even = 1; if (parseFloat(getComputedStyle(e).fontSize) >= 20) e.style.textWrap = 'balance';
+    });
     var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
     for (var i = 0; i < all.length; i++) {
       var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
@@ -1737,6 +1802,17 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       r.style.paddingLeft = want + 'px'; r.style.paddingRight = want + 'px'; r.style.scrollPaddingLeft = want + 'px';
     });
   }
+  // Chips on a band in the app's own colour: the chosen one, in that same colour, was a bare word with no chip round it. There the
+  // chosen one is white and the others a wash (a swimming log's lengths, 26 December 2026). Only in apps the AI wrote.
+  function chipsShow() {
+    if (!document.documentElement.hasAttribute('data-ai')) return;
+    [].forEach.call(document.querySelectorAll('.ui-chip.on'), function (c) {
+      var g = c.parentElement, u = null; if (!g || !c.offsetWidth || g.hasAttribute('data-band')) return;
+      for (var b = g; b && !u; b = b.parentElement) { var s = getComputedStyle(b); if (s.backgroundImage !== 'none') return; var f = rdRgba(s.backgroundColor); if (f && f.a >= 0.95) u = f; }
+      var own = rdRgba(getComputedStyle(c).backgroundColor);
+      if (u && own && own.a >= 0.95 && rdLum(u) < 0.45 && rdCr(own, u) < 1.25) g.setAttribute('data-band', '');
+    });
+  }
   // Words always read (the law of contrast: 4.5 to 1, or 3 to 1 for large words). After each change of the page, any words
   // whose own colour is too close to what is behind them are given a deeper (or lighter) shade of a colour that reads:
   // their own colour pushed towards black or white, or, where light words sit on a light fill, a deep shade of the fill.
@@ -1762,6 +1838,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var ps = getComputedStyle(b, q ? '::after' : '::before'); if (!ps || ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
       var pc = rdRgba(ps.backgroundColor); if (!pc || pc.a < 0.5) continue;
       var pw = parseFloat(ps.width), ph = parseFloat(ps.height); if (!(pw >= r.width * 0.8 && ph >= r.height * 0.8)) continue;
+      // and it has to lie under the words: a dot in the corner of a chosen tile, as wide as a "6", was taken for what the 6 stands on,
+      // so the 6 went as pale as its tile (the shopping app, 25 December 2026)
+      if (ps.position === 'absolute' && getComputedStyle(b).position !== 'static') {
+        var br = b.getBoundingClientRect(), px = br.left + b.clientLeft + parseFloat(ps.left), py = br.top + b.clientTop + parseFloat(ps.top), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (px === px && py === py && (cx < px || cx > px + pw || cy < py || cy > py + ph)) continue;
+      }
       return pc;
     }
     return null;
@@ -1772,7 +1854,9 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     var held = [];
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
     var done = doc.querySelectorAll('[data-rd]');
-    for (var i = 0; i < done.length; i++) { hold(done[i]); done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); done[i].removeAttribute('data-rd'); }
+    for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-rd'); }
+    var deep = doc.querySelectorAll('[data-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
+    for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-rf'); }
     var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
     while ((n = w.nextNode())) {
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
@@ -1782,14 +1866,14 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       // the small title waits out of sight until the big one has gone under the bar: faded out, not badly written. Brought back
       // here, "Settings" stood on the screen twice (found by looking at a described app's settings, 22 December 2026)
       if (el.classList.contains('ui-nav-title') && !el.closest('.is-scrolled, .show-title')) continue;
-      var lay = [], pic = false, up = 1;
+      var lay = [], pic = false, up = 1, fill = null;
       for (var b = el; b && b.nodeType === 1; b = b.parentElement) {
         var s2 = getComputedStyle(b); if (s2.backgroundImage && s2.backgroundImage !== 'none') { pic = true; break; }
         if (b !== el) { var ob = parseFloat(s2.opacity); if (ob >= 0 && ob < 1) up *= ob; }
         // a fill drawn by a ::before or ::after behind the words counts too (the chosen day's disc in the week rings was
         // missed, so white on green was "fixed" to dark grey: fresh-eyes review, 21 Dec)
         var pf = rdPseudoFill(b, el); if (pf) { lay.push(pf); if (pf.a >= 0.95) break; }
-        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) break; }
+        var c = rdRgba(s2.backgroundColor); if (c && c.a > 0) { lay.push(c); if (c.a >= 0.95) { fill = b; break; } }
       }
       if (pic) continue;
       var bg = { r: 255, g: 255, b: 255, a: 1 }; for (var k = lay.length - 1; k >= 0; k--) bg = rdOnto(lay[k], bg);
@@ -1803,6 +1887,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
       }
       if (drawn) continue;
+      // white words on a thin white wash over a strong colour (the second button on a coloured card) turned black. The wash is
+      // what is wrong, not the words: it is thinned until they read ("Log fuel", 26 December 2026)
+      var wash = rdRgba(st.backgroundColor);
+      if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
+        var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
+        for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-rd', 'w'); continue; }
+      }
+      // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
+      // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
+      if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
+        var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-rf', ''); continue; }
+      }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
       var base = (rdLum(fg) > rdLum(bg)) === (to === light) ? fg : bg, pick = null;
@@ -1812,7 +1910,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       }
       if (!pick) pick = to;
       hold(el);
+      // a colour the page wrote on the element itself is put back on the next pass, not lost with ours (26 December 2026)
+      el._rdOwn = el.style.color;
       el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
+      el._rdSet = el.style.color;
       if (op < 1) el.style.setProperty('opacity', '1');
       el.setAttribute('data-rd', op < 1 ? 'o' : '');
     }
@@ -1901,19 +2002,20 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     });
   }
   function titleFit() {
-    var scs = doc.querySelectorAll('section.ui-screen');
+    // In an app the AI wrote, big bold words are the heading only when they say the title: "Paid up" stood there and nothing said whose page it was (26 December 2026).
+    var scs = doc.querySelectorAll('section.ui-screen'), ai = root.hasAttribute('data-ai');
     for (var i = 0; i < scs.length; i++) {
       var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
-      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector(ai ? '.ui-navbtn.back, [data-back], [aria-label="Back"]' : '.ui-navbtn.back, [data-back]')) continue;
       if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
       var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
       var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
-      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; if (ai && /^(B|STRONG)$/.test(h.tagName) && h.textContent.indexOf(nt.textContent.trim()) < 0) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
       if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }
   }
-  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
+  function snugSoon() { if (!snugQ) snugQ = setTimeout(function () { try { bigFit(); } catch (e) { /* fine */ } try { tabFit(); } catch (e) { /* fine */ } try { dressSettings(); } catch (e) { /* fine */ } snug(); try { hostFit(); } catch (e) { /* fine */ } try { stripFit(); } catch (e) { /* fine */ } try { titleFit(); } catch (e) { /* fine */ } try { chipsFit(); } catch (e) { /* fine */ } try { fitWords(); } catch (e) { /* fine */ } try { tapFit(); } catch (e) { /* fine */ } try { chipsShow(); } catch (e) { /* fine */ } try { readable(); } catch (e) { /* fine */ } try { snug(); } catch (e) { /* fine */ } }, 60); }  // snug again last: fitted words can wrap and add a few points (21 Dec)
   // What the return key says, it does (22 December 2026): "done" and "search" on a one-line box close the keyboard, unless the app did
   // something with it (the box was emptied for the next thing, or another box has the cursor by now).
   doc.addEventListener('keydown', function (e) {
@@ -2104,6 +2206,46 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -2154,7 +2296,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2175,7 +2317,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
   function drop(from, thing, done, said) {
     var i = from.indexOf(thing); if (i < 0) return;
     from.splice(i, 1); done();
-    toast(said || 'Deleted', { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
+    toast(said || (thing && typeof thing.name === 'string' && thing.name ? thing.name + ' deleted' : 'Item deleted'), { undo: function () { from.splice(Math.min(i, from.length), 0, thing); done(); } });
   }
 
   /* things: what to show, already in order. row(thing): {title, sub, value, icon, tick, cls}. tick: true or false, a round box to tick in
@@ -2269,7 +2411,22 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     openSheet(formEl);
   }
 
-  window.UI = { rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  // A picture of a thing, drawn by Microsoft (Fluent Emoji 3D, MIT, public/kit3d; the names are in its index.json), inside an svg of any size:
+  // A face for how somebody feels, from bad to great (Tabler Icons, filled, MIT). 1 to 5, or a name; the colour is the mood's own.
+  var FACE = { awful: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m11.786 4.75a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -6.428 0a1 1 0 0 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0zm-5.993 -5.957a1 1 0 0 0 1.414 1.414l1.5 -1.5a1 1 0 0 0 0 -1.414l-1.5 -1.5a1 1 0 0 0 -1.414 1.414l.793 .793l-.793 .793zm7 1.414a1 1 0 0 0 1.414 -1.414l-.793 -.793l.793 -.793a1 1 0 0 0 -1.414 -1.414l-1.5 1.5a1 1 0 0 0 0 1.414l1.5 1.5z', sad: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-5 9.86a4.5 4.5 0 0 0 -3.214 1.35a1 1 0 1 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -3.214 -1.35zm-2.99 -4.2l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm6 0l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007z', flat: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-2 10.66h-6l-.117 .007a1 1 0 0 0 0 1.986l.117 .007h6l.117 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm-5.99 -5l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm6 0l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007z', good: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-1.8 10.946a1 1 0 0 0 -1.414 .014a2.5 2.5 0 0 1 -3.572 0a1 1 0 0 0 -1.428 1.4a4.5 4.5 0 0 0 6.428 0a1 1 0 0 0 -.014 -1.414zm-6.19 -5.286l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993zm6 0l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993z', great: 'M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-2 9.66h-6a1 1 0 0 0 -1 1v.05a3.975 3.975 0 0 0 3.777 3.97l.227 .005a4.026 4.026 0 0 0 3.99 -3.79l.006 -.206a1 1 0 0 0 -1 -1.029zm-5.99 -5l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993zm6 0l-.127 .007a1 1 0 0 0 .117 1.993l.127 -.007a1 1 0 0 0 -.117 -1.993z', calm: 'M12 22a10 10 0 1 1 0 -20a10 10 0 1 1 0 20m-2.894 -11.553a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.923 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm7 0a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.924 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm-.892 5.253a1 1 0 0 0 -1.428 -1.4a2.5 2.5 0 0 1 -3.572 0a1 1 0 0 0 -1.428 1.4a4.5 4.5 0 0 0 6.428 0z', cross: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10 -10 10a10 10 0 1 1 0 -20m0 12a4.5 4.5 0 0 0 -3.214 1.35a1 1 0 1 0 1.428 1.4a2.5 2.5 0 0 1 3.572 0a1 1 0 0 0 1.428 -1.4a4.5 4.5 0 0 0 -3.214 -1.35m-3.553 -5.895a1 1 0 0 0 -.894 1.788l2 1a1 1 0 0 0 .894 -1.788zm8.447 .447a1 1 0 0 0 -1.341 -.447l-2 1a1 1 0 0 0 .894 1.788l2 -1a1 1 0 0 0 .447 -1.341', worried: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m6 -2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m-6.707 5.293a1 1 0 0 0 1.414 1.414l1.293 -1.293l1.293 1.293a1 1 0 0 0 1.414 0l1.293 -1.293l1.293 1.293a1 1 0 0 0 1.414 -1.414l-2 -2a1 1 0 0 0 -1.414 0l-1.293 1.293l-1.293 -1.293a1 1 0 0 0 -1.414 0l-2 2z', low: 'M2 12a10 10 0 1 1 20 0a10 10 0 1 1 -20 0m8.649 3.064a1 1 0 0 0 .702 1.872l4 -1.5a1 1 0 0 0 -.702 -1.872l-4 1.5zm-1.543 -4.617a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.923 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105zm7 0a1 1 0 0 0 1.788 -.894c-.224 -.447 -.603 -.796 -1.078 -1.02c-.393 -.185 -.854 -.283 -1.316 -.283c-.462 0 -.924 .098 -1.316 .283c-.475 .224 -.854 .573 -1.078 1.02a1 1 0 0 0 1.788 .894c.026 -.053 .085 -.079 .141 -.105c.138 -.065 .302 -.092 .465 -.092c.163 0 .326 .027 .465 .092c.056 .026 .114 .052 .141 .105z', sick: 'M12 22a10 10 0 1 1 0 -20a10 10 0 1 1 0 20m-4 -12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m6 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0m-6.707 5.293a1 1 0 0 0 1.414 1.414l.42 -.42l.818 .545a1 1 0 0 0 1.11 0l.945 -.63l.945 .63a1 1 0 0 0 1.11 0l.818 -.545l.42 .42a1 1 0 0 0 1.414 -1.414l-1 -1a1 1 0 0 0 -1.262 -.125l-.945 .63l-.945 -.63a1 1 0 0 0 -1.11 0l-.945 .63l-.945 -.63a1 1 0 0 0 -1.262 .125l-1 1z' };
+  function face(n, col, cls) {
+    var d = FACE[n] || FACE[[0, 'awful', 'sad', 'flat', 'good', 'great'][n]] || FACE.flat;
+    return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="1.5 1.5 21 21" aria-hidden="true"><path style="fill:' + (col || 'currentColor') + '" d="' + d + '"/></svg>';
+  }
+  // its name, the svg's width and height, how much of the shorter side it takes, and whether it has yet to be earned (grey).
+  function obj3(name, w, h, share, off) {
+    var s = Math.min(w, h) * (share || 1), base = doc.documentElement.getAttribute('data-kit3d') || 'kit3d/';
+    return '<image href="' + esc(base + name + '.webp') + '" x="' + ((w - s) / 2).toFixed(1) + '" y="' + ((h - s) / 2).toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '"' + (off ? ' style="filter:grayscale(1);opacity:.35"' : '') + '/>';
+  }
+
+  // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
+  function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
+  window.UI = { obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2289,13 +2446,19 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 
      var g = UI.game('#stage', { gravity: 1, step: fn(dt), draw: fn(ctx, g) });      a canvas as big as its box, sharp on every phone
      var ball = g.ball(x, y, r, { bounce: .6 });   g.wall(x1, y1, x2, y2);   g.peg(x, y, r)
+     g.push(body, ax, ay)    in step: wind, a current, a pull, in points a second each second
      g.through(body, { x1, x2, y, dir: 'down' }, fn)      fn(speed) as the middle of a body goes through that line, that way, and no other time
      g.sling(body, { max: 150, power: .16, from: 90, on: fn(vx, vy) })   pull back and let go: the angle and the power are the finger's, dots show the way
      tap: fn(m, g)    swipe: fn('left'|'right'|'up'|'down', g)    press: fn(down, m, g)      in the options: a finger on the game (a swipe is told as the
                       finger goes, not when it lifts; with a swipe as well, a tap is one that did not move). Arrows and the space bar do the same
      g.steer(thing, { axis: 'x'|'y'|'both', min, max })     {x, y} or a body goes as far as the finger goes, from wherever the finger is put down
+     g.carry(pieces, { drop: fn(piece), over: fn(piece), pick: fn(piece), lift: 48 })     pieces {x, y, w, h} are dragged and put down; one that
+                      drop() does not say true to glides home
      g.every(seconds, fn)  .set(seconds)  .off()     by the game's own clock      g.to(thing, { x, y, any number }, ms, then)    a soft move
      g.hits(a, b)     two things touch: a body, { x, y, r } or { x, y, w, h } (x and y are its middle)
+     g.thing('apple', x, y, 48, { a, sx, sy, see })   one of our objects, by name (things: ['apple'] in the options has it ready before it is needed)
+     g.tile(x, y, w, h, colour, { text, deep, round })   a block, a tile or a card      g.text('12', x, y, size, colour, { weight, align })
+     holds: fn       in the options: the places {x, y} a finger is meant for, when only some of the game answers it (a ring of letters, a row of keys)
      g.look(y)        the view follows, softly          g.burst(x, y, colour)   g.say(x, y, 'Swish')   g.shake(6)   g.buzz('light'|'heavy')
      g.score(n)  g.best()  g.stop()  g.go()  g.clear(body)
 
@@ -2315,7 +2478,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     box.appendChild(cv);
     var eng = M.Engine.create({ positionIterations: 8, velocityIterations: 6 }), G = 0.001 * (o.gravity == null ? 1 : o.gravity);
     eng.gravity.y = 1; eng.gravity.scale = G;
-    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [], steers = [], beats = [], moves = [], sw = null;
+    var g = { W: 390, H: 700, engine: eng, time: 0, cam: 0, running: true }, k = 1, dpr = 1, camTo = 0, lines = [], bits = [], words = [], jolt = 0, slings = [], bodies = [], steers = [], beats = [], moves = [], carries = [], sw = null;
     g.down = false;
     var drawn = 0;
     function fit() {
@@ -2333,6 +2496,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     g.hold = function (b, x, y) { M.Body.setStatic(b, true); if (x != null) M.Body.setPosition(b, { x: x, y: y }); b.was = { x: b.position.x, y: b.position.y, a: b.angle }; };
     g.free = function (b, vx, vy) { M.Body.setStatic(b, false); M.Body.setVelocity(b, { x: vx || 0, y: vy || 0 }); };
     // a line that knows when something goes through it: between the last step and this one, that way, and with its middle between the two ends
+    /* wind, a current, a magnet: called in every step, it speeds a body up by so many points a second, each second (what falls gains about 1000) */
+    g.push = function (b, ax, ay) { b.force.x += b.mass * (ax || 0) * 1e-6; b.force.y += b.mass * (ay || 0) * 1e-6; };
     g.through = function (b, l, fn) { var t = { b: b, l: l, fn: fn }; lines.push(t); return { off: function () { lines = lines.filter(function (x) { return x !== t; }); } }; };
     g.look = function (y, now) { camTo = y; if (now) g.cam = y; };
     g.buzz = function (h) { try { navigator.vibrate(h === 'heavy' ? 24 : 9); } catch (e) { /* no buzzer */ } };
@@ -2351,6 +2516,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     };
     var spot = function (t) { return t.position || t; };
     g.steer = function (t, p) { p = Object.assign({ axis: 'x' }, p); var s = { t: t, p: p, id: null, x: spot(t).x, y: spot(t).y }; steers.push(s); return { off: function () { steers = steers.filter(function (q) { return q !== s; }); } }; };
+    // A piece picked up and put down (26 December 2026, parcels for a van; the block puzzles lift the piece clear of the thumb): it rises above
+    // the finger as it is taken, goes where the finger goes, and glides home when drop() says no.
+    g.carry = function (list, p) { var s = { of: typeof list === 'function' ? list : function () { return list; }, p: Object.assign({ lift: 48 }, p), id: null, t: null }; carries.push(s); return { off: function () { carries = carries.filter(function (q) { return q !== s; }); } }; };
+    var under = function (s, m) { var best = null, far = 1e9; (s.of() || []).forEach(function (t) { if (!t || t.fixed) return; var dx = Math.abs(m.x - t.x), dy = Math.abs(m.y - t.y), hw = Math.max(26, t.r || (t.w || 0) / 2), hh = Math.max(26, t.r || (t.h || 0) / 2), d = Math.hypot(dx, dy); if (dx <= hw && dy <= hh && d < far) { far = d; best = t; } }); return best; };
     var aim = function (s, dx, dy) {
       var p = s.p, fit1 = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }, wide = p.axis === 'x' || p.axis === 'both', high = p.axis === 'y' || p.axis === 'both';
       if (wide) s.x = fit1(s.x + dx, p.min != null && p.axis === 'x' ? p.min : 0, p.max != null && p.axis === 'x' ? p.max : g.W);
@@ -2361,6 +2530,27 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       moves = moves.filter(function (m) { if (m.o === o2) for (var n in to) delete m.to[n]; return m.o !== o2 || Object.keys(m.to).length; });
       var from = {}; for (var n in to) from[n] = +o2[n] || 0; moves.push({ o: o2, to: Object.assign({}, to), from: from, t: 0, d: Math.max(1, calm.matches ? Math.min(60, ms || 160) : ms || 160) / 1000, then: then });
     };
+    /* one of our objects (public/kit3d, Microsoft's Fluent set), its middle at x, y, d across: { a: turned, sx, sy: squashed, see: how plain }. The
+       picture comes from the app that opened the page (src/lib/things.ts); until it is there, and where there is none, nothing is drawn and it says false. */
+    g.thing = function (name, x, y, d, p) {
+      var i = pics[name] || (pics[name] = load(name)); if (!i.complete || !i.naturalWidth) return false;
+      p = p || {}; c.save(); c.translate(x, y); if (p.a) c.rotate(p.a); if (p.sx || p.sy) c.scale(p.sx || 1, p.sy || 1); if (p.see != null) c.globalAlpha *= Math.max(0, Math.min(1, p.see));
+      c.drawImage(i, -d / 2, -d / 2, d, d); c.restore(); return true;
+    };
+    var pics = {}, load = function (n) { var i = new Image(), u = window.UI_THINGS && window.UI_THINGS(n); i.decoding = 'async'; if (u) i.src = u; return i; };
+    (o.things || []).forEach(function (n) { pics[n] = load(n); });
+    /* a tile, a block, a card or a peg: its middle, its size, its colour. It stands 4 thick ({ deep }), the thickness in a darker shade of its own, and a
+       face can carry a word ({ text, ink, size }) or nothing. Pressed or held: deep 0 with y moved by as much. */
+    g.tile = function (x, y, w, h, col, p) {
+      p = p || {}; var r = Math.min(p.round == null ? 10 : p.round, w / 2, h / 2), deep = p.deep == null ? 4 : p.deep, l = x - w / 2, t = y - h / 2;
+      if (deep) { c.fillStyle = col; box2(l, t + deep, w, h, r); c.fillStyle = 'rgba(0,0,0,.24)'; box2(l, t + deep, w, h, r); }
+      c.fillStyle = col; box2(l, t, w, h, r);
+      if (p.text != null) g.text(p.text, x, y, p.size || h * 0.46, p.ink || '#fff');
+    };
+    var box2 = function (l, t, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(l, t, w, h, r); else c.rect(l, t, w, h); c.fill(); };
+    /* words on the picture itself, in the app's own letters, their middle at x, y */
+    g.text = function (t, x, y, size, col, p) { p = p || {}; c.fillStyle = col || '#fff'; c.font = (p.weight || 700) + ' ' + size + 'px ' + face; c.textAlign = p.align || 'center'; c.textBaseline = 'middle'; c.fillText(String(t), x, y + size * 0.04); };
+    var face = getComputedStyle(root).getPropertyValue('--ui-display') || 'sans-serif';
     g.hits = function (a, b) {
       var of = function (t) { var p = spot(t), q = t.position ? t.circleRadius : t.r; return q ? { x: p.x, y: p.y, r: q } : t.bounds ? { x: p.x, y: p.y, w: t.bounds.max.x - t.bounds.min.x, h: t.bounds.max.y - t.bounds.min.y } : { x: p.x, y: p.y, w: t.w || 0, h: t.h || 0 }; };
       a = of(a); b = of(b); if (b.r && !a.r) { var z = a; a = b; b = z; }
@@ -2374,7 +2564,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       var m = at(e); g.down = true; g.finger = m; if (o.press) o.press(true, m, g);
       if (o.swipe) sw = { id: e.pointerId, x: m.x, y: m.y - g.cam, went: '' }; else if (o.tap) o.tap(m, g);
       steers.forEach(function (s) { if (s.id != null) return; s.id = e.pointerId; s.fx = m.x; s.fy = m.y - g.cam; s.x = spot(s.t).x; s.y = spot(s.t).y; });
-      if (o.swipe || steers.length) try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
+      carries.forEach(function (s) { if (s.id != null || !g.running) return; var t = under(s, m); if (!t) return; s.id = e.pointerId; s.t = t; s.hx = t.x; s.hy = t.y; s.ox = t.x - m.x; s.oy = t.y - m.y; s.up = 0; s.fx = m.x; s.fy = m.y; t.held = true; g.to(s, { up: s.p.lift }, 110); g.buzz('light'); if (s.p.pick) s.p.pick(t); });
+      if (o.swipe || steers.length || carries.length) try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ }
       slings.forEach(function (s) { if (!s.on || !g.running || Math.hypot(m.x - s.b.position.x, m.y - s.b.position.y) > s.p.from) return; s.id = e.pointerId; s.x = m.x; s.y = m.y - g.cam; s.pull = 0; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } }); // a new finger takes the place of an old one
     });
     cv.addEventListener('pointermove', function (e) {
@@ -2384,12 +2575,15 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
         if (big > 24 && big > 1.25 * Math.min(Math.abs(sx), Math.abs(sy))) { var way = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : sy > 0 ? 'down' : 'up'; sw.x = w.x; sw.y = w.y - g.cam; if (way !== sw.went) { sw.went = way; if (g.running) o.swipe(way, g); } }
       }
       steers.forEach(function (s) { if (s.id !== e.pointerId) return; var q = at(e), y = q.y - g.cam; if (g.running) aim(s, q.x - s.fx, y - s.fy); s.fx = q.x; s.fy = y; });
+      carries.forEach(function (s) { if (s.id !== e.pointerId) return; var q = at(e); s.fx = q.x; s.fy = q.y; });
       slings.forEach(function (s) { if (s.id !== e.pointerId) return; var m = at(e), dx = s.x - m.x, dy = s.y - (m.y - g.cam), d = Math.hypot(dx, dy), t = Math.min(d, s.p.max), was = s.pull; s.pull = t; s.vx = d ? dx / d * t * s.p.power : 0; s.vy = d ? dy / d * t * s.p.power : 0; if (Math.floor(was / 30) !== Math.floor(t / 30)) g.buzz('light'); });
     });
+    var follow = function (s, t) { t.x = s.fx + s.ox; t.y = s.fy + s.oy - s.up; if (s.p.over) s.p.over(t); };
     var up = function (e) {
       g.down = false; if (o.press) o.press(false, at(e), g);
       if (sw && sw.id === e.pointerId) { if (!sw.went && e.type === 'pointerup' && o.tap) o.tap(at(e), g); sw = null; }
       steers.forEach(function (s) { if (s.id === e.pointerId) s.id = null; });
+      carries.forEach(function (s) { if (s.id !== e.pointerId) return; var t = s.t; s.id = null; s.t = null; t.held = false; if (e.type === 'pointerup') follow(s, t); var ok = e.type === 'pointerup' && s.p.drop ? s.p.drop(t) : false; if (ok) g.buzz('light'); else g.to(t, { x: s.hx, y: s.hy }, 220); });
       slings.forEach(function (s) { if (s.id !== e.pointerId) return; s.id = null; var p = s.pull; s.pull = 0; if (e.type === 'pointercancel' || p < s.p.min) return; g.free(s.b, s.vx, s.vy); M.Body.setAngularVelocity(s.b, s.vx * 0.02); g.buzz('light'); if (s.p.on) s.p.on(s.vx, s.vy); }); };
     addEventListener('keydown', function (e) {
       if (!cv.isConnected || !g.running || document.querySelector('.ui-sheet.is-open') || /INPUT|TEXTAREA|SELECT|BUTTON/.test((document.activeElement || {}).tagName || '')) return;
@@ -2404,9 +2598,10 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
       bodies.forEach(function (b) { b.was.x = b.position.x; b.was.y = b.position.y; b.was.a = b.angle; });
       M.Engine.update(eng, STEP); g.time += STEP / 1000;
       lines.slice().forEach(function (t) { var b = t.b, l = t.l, y0 = b.was.y, y1 = b.position.y, down = y0 <= l.y && y1 > l.y, upw = y0 >= l.y && y1 < l.y; if (l.dir === 'up' ? !upw : l.dir === 'both' ? !(down || upw) : !down) return; var f = (l.y - y0) / ((y1 - y0) || 1), x = b.was.x + (b.position.x - b.was.x) * f; if (x > Math.min(l.x1, l.x2) && x < Math.max(l.x1, l.x2)) t.fn(b.speed); });
+      carries.forEach(function (s) { if (s.t) follow(s, s.t); });
       steers.forEach(function (s) {
         var p = spot(s.t), f = 1 - Math.exp(-STEP / 1000 * 42), x = p.x + (s.x - p.x) * f, y = p.y + (s.y - p.y) * f;
-        if (!s.t.position) { if (s.p.axis !== 'y') s.t.x = x; if (s.p.axis !== 'x') s.t.y = y; } else { M.Body.setVelocity(s.t, { x: 0, y: s.p.axis === 'x' && !s.t.isStatic ? s.t.velocity.y : 0 }); M.Body.setPosition(s.t, { x: s.p.axis === 'y' ? p.x : x, y: s.p.axis === 'x' ? p.y : y }); }
+        if (!s.t.position) { if (s.p.axis !== 'y') s.t.x = x; if (s.p.axis !== 'x') s.t.y = y; } else { M.Body.setVelocity(s.t, { x: 0, y: s.p.axis === 'x' && !s.t.isStatic ? M.Body.getVelocity(s.t).y : 0 }); M.Body.setPosition(s.t, { x: s.p.axis === 'y' ? p.x : x, y: s.p.axis === 'x' ? p.y : y }); }
       });
       beats.slice().forEach(function (b) { b.t += STEP / 1000; if (b.t >= b.s) { b.t -= b.s; b.fn(g); } });
       if (o.step) o.step(STEP / 1000, g);
@@ -2438,7 +2633,7 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
     }
     requestAnimationFrame(frame);
     /* where a thumb can take hold of something, on the canvas: for the check that plays a new game once before it opens (src/lib/walk.ts) */
-    g.holds = function () { return slings.map(function (s) { return { x: s.b.position.x * k, y: (s.b.position.y - g.cam) * k }; }); };
+    g.holds = function () { var out = slings.map(function (s) { return { x: s.b.position.x * k, y: (s.b.position.y - g.cam) * k }; }); carries.forEach(function (s) { (s.of() || []).forEach(function (t) { if (t && !t.fixed) out.push({ x: t.x * k, y: (t.y - g.cam) * k }); }); }); (o.holds ? o.holds() : []).forEach(function (t) { out.push({ x: t.x * k, y: (t.y - g.cam) * k }); }); return out; };
     UI.game.last = g;
     return g;
   };

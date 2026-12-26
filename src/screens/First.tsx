@@ -213,9 +213,6 @@ function Box({ text, setText, area, hint, label, go: goLabel, onGo, onTyping, on
           ) : full || d.ear === 'none' ? (
             <button type="button" className={cx('fi-go h-send', d.on && 'is-hearing')} aria-label={goLabel} disabled={!full} onMouseDown={stay} onClick={(e) => send(e.currentTarget)}>
               <span className="h-arrows">
-                {arrow('h-ar h-ar-t3')}
-                {arrow('h-ar h-ar-t2')}
-                {arrow('h-ar h-ar-t1')}
                 {arrow('h-ar h-ar-go')}
                 {arrow('h-ar h-ar-back')}
               </span>

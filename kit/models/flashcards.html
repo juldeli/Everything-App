@@ -297,10 +297,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 @keyframes fc-sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .fc-shimmer { animation: none; } }
 .fc-streakhead { text-align: center; padding: 4px var(--side) 18px; }
-.fc-streakhead .flame { width: 76px; height: 76px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; background: var(--warn-soft); color: var(--warn); }
-.fc-streakhead .flame svg.ui-i { width: 40px; height: 40px; }
-.fc-streakhead b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
-.fc-streakhead p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px auto 0; max-width: 310px; text-wrap: balance; }
+.fc-streakhead > b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
+.fc-streakhead > p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px auto 0; max-width: 310px; text-wrap: balance; }
 .fc-nudge { animation: ui-shake 360ms var(--ease); }
 
 /* spaced review */
@@ -491,6 +489,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-rvcard { position: relative; } #flash .ui-stage { padding-top: 22px; padding-bottom: 30px; } .fc-rate button, .fc-rate .again, .fc-rate .hard, .fc-rate .good { background: rgba(255, 255, 255, .16); color: #fff; } .fc-rate .good, .fc-rate .easy { background: var(--sun); color: #1c2450; } .fc-rate .easy { background: #fff; }
 
 :root[data-dark] { --blue: color-mix(in srgb, var(--accent) 34%, #0c1115); }
+.fc-streakhead #sk-week { margin: 0 0 18px; }
 </style>
 </head>
 <body>
@@ -932,8 +931,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     },
     badge: {
       first: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('gold-medal', 64, 64, 1) + '</svg>',
-      streak3: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('fire', 64, 64, 1) + '</svg>',
-      streak7: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('fire', 64, 64, 1) + '</svg>',
+      streak3: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('calendar', 64, 64, 1) + '</svg>',
+      streak7: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('calendar', 64, 64, 1) + '</svg>',
       perfect: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('shield', 64, 64, 1) + '</svg>',
       speedy: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('bolt', 64, 64, 1) + '</svg>',
       learned: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('graduation', 64, 64, 1) + '</svg>',
@@ -950,6 +949,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     ['hundred', '100 cards known', 'Know 100 cards across your sets.']
   ];
   function donut(parts, size, w, inner) {
+    w = size * .2; // a hole three fifths across, as in shadcn's chart (MIT)
     var r = (size - w) / 2, c = 2 * Math.PI * r, total = parts.reduce(function (n, p) { return n + p.v; }, 0) || 1, at = 0;
     var arcs = parts.map(function (p) { var len = c * p.v / total, s = '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + p.c + '" stroke-width="' + w + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (c - len).toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '"/>'; at += len; return p.v ? s : ''; }).join('');
     return '<div style="position:relative;width:' + size + 'px;height:' + size + 'px;flex:none"><svg width="' + size + '" height="' + size + '" style="transform:rotate(-90deg)"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--fill)" stroke-width="' + w + '"/>' + arcs + '</svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center">' + (inner || '') + '</div></div>';
@@ -1047,7 +1047,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var known = S.sets.reduce(function (n, s) { return n + stats(s).known; }, 0), now = Date.now(), got1 = [], best = run().best;
     var got = { first: S.sets.length > 0, streak3: best >= 3, streak7: best >= 7, perfect: S.sets.some(function (s) { return s.test === 100; }), speedy: S.sets.some(function (s) { return s.best && s.best < 30000; }), learned: S.sets.some(function (s) { return s.cards.length && s.cards.every(function (c) { return (S.prog[c.id] || {}).m === 2; }); }), hundred: known >= 100 };
     AWARDS.forEach(function (a) { if (got[a[0]] && !S.ach[a[0]]) { S.ach[a[0]] = now; got1.push(a[1]); } });
-    if (got1.length) { save(); UI.toast('New achievement: ' + got1[0]); }
+    if (got1.length) { save(); UI.toast('You earned a badge: ' + got1[0]); }
   }
 
   /* ---------- spaced review, kept simple ---------- */
@@ -1209,7 +1209,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   }
   function openStreak() {
     var r = run();
-    $('#sk-head').innerHTML = '<div class="flame">' + icon('flame') + '</div><b>' + (r.n ? plural(r.n, 'day') + ' in a row' : 'Best run: ' + plural(r.best, 'day')) + '</b><p>' + (r.today ? 'You have studied today.' : r.n ? 'Study any set today to make it ' + (r.n + 1) + '.' : 'Study any set today to start a new one.') + (r.n ? ' ' + r.note + '.' : '') + '</p>';
+    $('#sk-head').innerHTML = '<div id="sk-week"></div><b>' + (r.n ? plural(r.n, 'day') + ' in a row' : 'Best run: ' + plural(r.best, 'day')) + '</b><p>' + (r.today ? 'You have studied today.' : r.n ? 'Study any set today to make it ' + (r.n + 1) + '.' : 'Study any set today to start a new one.') + (r.n ? ' ' + r.note + '.' : '') + '</p>';
+    UI.week($('#sk-week'), { end: ymd(new Date()), run: r, frac: function (k) { return S.days[k] ? 1 : null; } });
     UI.calendar($('#sk-cal'), { month: new Date(), mark: function (k) { return S.days[k] ? 'on' : r.state(k) === 'freeze' ? 'frz' : ''; } });
     UI.sheet('streak');
   }
@@ -1226,7 +1227,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var cards = []; S.sets.forEach(function (s) { s.cards.forEach(function (c) { if (hit(c.t) || hit(c.d)) cards.push([s, c]); }); });
     $('#results').innerHTML = (sets.length ? '<div class="fc-sec" style="margin-top:22px"><div class="fc-sechead"><h2>Sets</h2></div><div class="fc-sets">' + sets.map(function (s) { return '<button class="fc-rcard" type="button" data-set="' + s.id + '"><b>' + esc(s.title) + '</b><span>' + plural(s.cards.length, 'card') + '</span></button>'; }).join('') + '</div></div>' : '') +
       (cards.length ? '<div class="fc-sec" style="margin-top:22px"><div class="fc-sechead"><h2>Cards</h2></div><div class="fc-sets">' + cards.slice(0, 60).map(function (p) { return '<button class="fc-rcard" type="button" data-set="' + p[0].id + '"><b>' + esc(p[1].t) + '</b><span>' + esc(p[1].d) + '</span><em>' + esc(p[0].title) + '</em></button>'; }).join('') + '</div></div>' : '') +
-      (!sets.length && !cards.length ? '<div class="fc-empty"><h3>Nothing found</h3><p>No set or card has “' + esc(sIn.value.trim()) + '” in it.</p></div>' : '');
+      (!sets.length && !cards.length ? '<div class="fc-empty"><h3>No results for “' + esc(sIn.value.trim()) + '”</h3><p>Check the spelling or try a new search.</p></div>' : '');
     $$('#results [data-set]').forEach(function (b) { b.onclick = function () { openSet(b.getAttribute('data-set')); }; });
   };
   $('#search-clr').onclick = function () { sIn.value = ''; sIn.oninput(); sIn.focus(); };
@@ -1267,7 +1268,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (sortBy === 'learning') list = list.filter(function (c) { return stateOf(c) === 'learning'; });
     $('#terms').innerHTML = list.length ? list.map(function (c) {
       return '<div class="fc-term"><div style="min-width:0"><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div><div class="acts"><button class="fc-ibtn' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button>' + (UI.canSay() ? '<button class="fc-ibtn" type="button" data-say="' + c.id + '" aria-label="Read aloud">' + icon('speaker') + '</button>' : '') + '</div></div>';
-    }).join('') : '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : 'Nothing here yet.') + '</p></div>';
+    }).join('') : '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : 'Add a card and it shows here.') + '</p></div>';
     $$('#terms [data-star]').forEach(function (b) { b.onclick = function () { var c = cur.cards.find(function (x) { return x.id === b.getAttribute('data-star'); }); c.star = !c.star; save(); b.classList.toggle('on', c.star); b.innerHTML = icon(c.star ? 'starfill' : 'star'); }; });
     $$('#terms [data-say]').forEach(function (b) { b.onclick = function () { var c = cur.cards.find(function (x) { return x.id === b.getAttribute('data-say'); }); UI.say(c.t, cur.tl); }; });
   }
@@ -1280,13 +1281,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $$('#mo-list [data-mo]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-mo'); UI.close('more'); setTimeout(function () {
       if (k === 'edit') openEdit(cur); if (k === 'copy') openCopy(cur); if (k === 'notes') openNotes(cur); if (k === 'exam') openExam();
       if (k === 'reset') { var before = cur.cards.map(function (c) { return [c.id, S.prog[c.id], S.srs[c.id]]; }); cur.cards.forEach(function (c) { delete S.prog[c.id]; delete S.srs[c.id]; }); save(); renderSet(); UI.toast('Progress cleared', { undo: function () { before.forEach(function (p) { if (p[1]) S.prog[p[0]] = p[1]; if (p[2]) S.srs[p[0]] = p[2]; }); save(); renderSet(); } }); }
-      if (k === 'del') { var set = cur, i = S.sets.indexOf(set); S.sets.splice(i, 1); if (S.last === set.id) S.last = ''; save(); UI.pop(); renderHome(); UI.toast('Deleted ' + set.title, { undo: function () { S.sets.splice(i, 0, set); save(); renderHome(); } }); }
+      if (k === 'del') { var set = cur, i = S.sets.indexOf(set); S.sets.splice(i, 1); if (S.last === set.id) S.last = ''; save(); UI.pop(); renderHome(); UI.toast(set.title + ' deleted', { undo: function () { S.sets.splice(i, 0, set); save(); renderHome(); } }); }
     }, 260); }; });
     UI.sheet('more');
   };
   $('#mo-done').onclick = function () { UI.close('more'); };
   function startMode(m) {
-    if (!cur || !cur.cards.length) { UI.toast('Add a few cards to this set first.'); return; }
+    if (!cur || !cur.cards.length) { UI.toast('Add at least one card to this set'); return; }
     if (UI.on && !UI.on(m === 'flash' ? 'flash' : m)) m = 'flash';
     if (UI.stack().indexOf('set') < 0) { renderSet(); UI.push('set', { quiet: true }); }
     cur.lastMode = m; S.last = cur.id; save();
@@ -1298,7 +1299,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $('#cp-go').onclick = async function () {
     var t = $('#cp-text'), ok = false;
     try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.removeAttribute('readonly'); t.select(); ok = document.execCommand('copy'); t.setAttribute('readonly', ''); } catch (x) { ok = false; } }
-    UI.toast(ok ? 'Copied' : 'Press and hold the text to copy it');
+    UI.toast(ok ? 'Copied' : 'Couldn’t copy. Press and hold the text instead');
   };
   $('#cp-done').onclick = function () { UI.close('copy'); };
 
@@ -1341,7 +1342,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function flashDone() {
     var n = F.cards.length, left = F.cards.filter(function (c) { return prog(c).k === 0; }), seen = F.know + F.learn;
     $('#fl-line').style.width = '100%';
-    $('#fl-done').innerHTML = ART.cheer() + '<h2>' + (seen && F.know === seen ? 'You know every card' : 'Nice work, keep going') + '</h2><p>' + (left.length ? 'Go through the ' + plural(left.length, 'card') + ' you are still learning while they are fresh.' : 'Learn will keep them there, or try a practice test.') + '</p>' +
+    $('#fl-done').innerHTML = ART.cheer() + '<h2>' + (seen && F.know === seen ? 'You know every card' : F.know + ' of ' + plural(n, 'card') + ' known') + '</h2><p>' + (left.length ? 'Go through the ' + plural(left.length, 'card') + ' you are still learning while they are fresh.' : 'Learn will keep them there, or try a practice test.') + '</p>' +
       '<div class="fc-sumrow">' + donut([{ v: F.know, c: 'var(--good)' }, { v: F.learn, c: 'var(--warn)' }, { v: Math.max(0, n - seen), c: 'var(--fill2)' }], 96, 12, '<b style="font:800 20px/1 var(--ui-display)">' + (seen ? Math.round(F.know / seen * 100) : 0) + '%</b>') +
       '<ul><li><span class="fc-dot" style="background:var(--good)"></span>Know<b>' + F.know + '</b></li><li><span class="fc-dot" style="background:var(--warn)"></span>Still learning<b>' + F.learn + '</b></li>' + (n - seen ? '<li><span class="fc-dot" style="background:var(--fill2)"></span>Played through<b>' + (n - seen) + '</b></li>' : '') + '</ul></div>' +
       '<div class="acts">' + (left.length ? '<button class="ui-btn block" type="button" id="fd-left">Keep reviewing ' + plural(left.length, 'card') + '</button>' : '') + '<button class="ui-btn block ' + (left.length ? 'tinted' : '') + '" type="button" id="fd-learn">Practise with questions</button><button class="ui-btn block gray" type="button" id="fd-again">Restart Flashcards</button></div>';
@@ -1428,7 +1429,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     studied(); cur.studied = Date.now(); save(); learnBar();
     var label = $('#ln-label');
     label.className = 'fc-anslabel ' + (right ? 'good' : 'bad');
-    label.textContent = right ? (close ? 'Close enough. Watch the spelling' : ['Nice work', 'You’ve got this', 'Exactly right', 'Brilliant'][Math.floor(Math.random() * 4)]) : 'Not quite, you’re still learning';
+    label.textContent = right ? (close ? 'Close enough. Watch the spelling' : 'Correct') : 'Not quite, you’re still learning';
     if (kind === 'wr') {
       var said = typed && typed.trim();
       var box = (!right && said ? '<div class="fc-box bad"><small>Your answer</small><div>' + esc(said) + '</div></div>' : '') + '<div class="fc-box good"><small>' + (right ? 'Answer' : 'Correct answer') + '</small><div>' + esc(back(c)) + '</div></div>' + (!right && said ? '<button class="fc-dk" type="button" id="ln-over">Override: I was right</button>' : '');
@@ -1623,15 +1624,15 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
         '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
         '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
     }).join('');
-    $$('#ed-cards input').forEach(function (inp) { inp.oninput = function () { var c = E.cards.find(function (x) { return x.id === inp.closest('[data-c]').getAttribute('data-c'); }); c[inp.getAttribute('data-f')] = inp.value; }; });
-    $$('#ed-cards [data-del]').forEach(function (b) { b.onclick = function () { var i = E.cards.findIndex(function (x) { return x.id === b.getAttribute('data-del'); }); var gone = E.cards.splice(i, 1)[0]; renderEditCards(); UI.toast('Card deleted', { undo: function () { E.cards.splice(i, 0, gone); renderEditCards(); } }); }; });
-    $$('#ed-cards [data-img]').forEach(function (b) { b.onclick = function () { openPic(E.cards.find(function (x) { return x.id === b.getAttribute('data-img'); })); }; });
+    $$('#ed-cards input').forEach(function (inp) { inp.oninput = function () { if (!E) return; var c = E.cards.find(function (x) { return x.id === inp.closest('[data-c]').getAttribute('data-c'); }); c[inp.getAttribute('data-f')] = inp.value; }; });
+    $$('#ed-cards [data-del]').forEach(function (b) { b.onclick = function () { if (!E) return; var i = E.cards.findIndex(function (x) { return x.id === b.getAttribute('data-del'); }); var gone = E.cards.splice(i, 1)[0]; renderEditCards(); UI.toast('Card deleted', { undo: function () { E.cards.splice(i, 0, gone); renderEditCards(); } }); }; });
+    $$('#ed-cards [data-img]').forEach(function (b) { b.onclick = function () { if (!E) return; openPic(E.cards.find(function (x) { return x.id === b.getAttribute('data-img'); })); }; });
   }
-  $('#ed-add').onclick = function () { E.cards.push({ id: uid(), t: '', d: '' }); renderEditCards(); var all = $$('#ed-cards [data-f="t"]'); var last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { last.focus({ preventScroll: true }); }, 260); } };
+  $('#ed-add').onclick = function () { if (!E) return; E.cards.push({ id: uid(), t: '', d: '' }); renderEditCards(); var all = $$('#ed-cards [data-f="t"]'); var last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { last.focus({ preventScroll: true }); }, 260); } };
   $('#ed-cancel').onclick = function () { UI.pop(); };
   $('#ed-done').onclick = function () {
     var cards = E.cards.filter(function (c) { return c.t.trim() && c.d.trim(); }).map(function (c) { return { id: c.id, t: c.t.trim(), d: c.d.trim(), star: !!c.star, img: c.img || undefined, cr: c.img && c.cr ? c.cr : undefined }; });
-    if (!cards.length) { UI.toast('Add at least one card with a term and a definition.'); return; }
+    if (!cards.length) { UI.toast('Enter a term and a definition for at least one card'); return; }
     var meta = { title: $('#ed-name').value.trim() || 'Untitled set', desc: $('#ed-desc').value.trim(), tl: $('#ed-tl').value, dl: $('#ed-dl').value };
     if (E.set) { Object.assign(E.set, meta, { cards: cards }); cur = E.set; save(); E = null; UI.pop(); renderSet(); return; }
     var set = Object.assign({ id: uid(), cards: cards, made: Date.now() }, meta); S.sets.push(set); S.last = set.id; save(); E = null; cur = set;
@@ -1661,11 +1662,11 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   }
   function addCards(cards, name) {
     if (!cards.length) return;
-    if (impTarget === 'edit' && E) { E.cards = E.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).concat(cards); renderEditCards(); UI.toast('Added ' + plural(cards.length, 'card')); return; }
-    if (impTarget && impTarget.id) { impTarget.cards = impTarget.cards.concat(cards); save(); renderSet(); UI.toast('Added ' + plural(cards.length, 'card')); return; }
+    if (impTarget === 'edit' && E) { E.cards = E.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).concat(cards); renderEditCards(); UI.toast(plural(cards.length, 'card') + ' added'); return; }
+    if (impTarget && impTarget.id) { impTarget.cards = impTarget.cards.concat(cards); save(); renderSet(); UI.toast(plural(cards.length, 'card') + ' added'); return; }
     var set = { id: uid(), title: String(name || 'Imported set').replace(/\.(csv|txt|tsv)$/i, '').slice(0, 80), cards: cards, made: Date.now() };
     S.sets.push(set); S.last = set.id; save(); cur = set; renderHome();
-    UI.toast('Added ' + plural(cards.length, 'card')); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
+    UI.toast(plural(cards.length, 'card') + ' added'); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
   }
   $('#im-text').oninput = function () { var n = parse(this.value).length; $('#im-count').textContent = this.value.trim() ? (n ? plural(n, 'card') + ' found' : 'No cards found yet. Put a tab, or " - ", between each term and its definition.') : ''; $('#im-add').disabled = !n; $('#im-add').textContent = n ? 'Add ' + n : 'Add'; };
   $('#im-cancel').onclick = function () { UI.close('import'); };
@@ -1693,12 +1694,12 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     long(); $('#nt-text').oninput = function () { N.text = this.value; long(); };
     $$('#nt-n .ui-chip').forEach(function (c) { c.onclick = function () { var v = c.getAttribute('data-n'); if (v === 'own') { $('#nt-own').hidden = false; UI.need('#nt-own-n'); return; } N.n = +v; renderNotes(); }; });
     $('#nt-own-n').oninput = function () { var x = parseInt(this.value, 10); if (x > 0) N.n = Math.min(60, x); };
-    var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo(); if (p) N.photo = p; renderNotes(); };
+    var ph = $('#nt-photo'); if (ph) ph.onclick = async function () { var p = await host.photo({ read: true }); if (p) N.photo = p; renderNotes(); };
     $('#nt-go').onclick = makeFromNotes;
   }
   async function makeFromNotes() {
     var text = (N.text || '').trim();
-    if (!text && !N.photo) { UI.toast('Paste some notes, or add a photo of them.'); return; }
+    if (!text && !N.photo) { UI.toast('Enter some notes, or add a photo of them'); return; }
     N.busy = true; renderNotes();
     // One of the phone's own jobs (22 December 2026): the notes they pasted, or their photo, and how many cards.
     var r = null;
@@ -1707,7 +1708,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     N.busy = false;
     if (r && r.no) { N.cards = null; renderNotes(); var said = $('#nt-body .ui-subhead'); if (said) said.textContent = r.no; return; }
     N.cards = Array.isArray(list) ? list.map(function (c) { return c && (c.term || c.t) && (c.definition || c.d) ? { id: uid(), t: String(c.term || c.t).slice(0, 400), d: String(c.definition || c.d).slice(0, 800), star: false } : null; }).filter(Boolean) : null;
-    if (!N.cards || !N.cards.length) { N.cards = null; renderNotes(); UI.toast(!r && await saidNo() ? 'Nothing was made. Tap to try again.' : 'That did not work this time. Try again in a moment.'); return; }
+    if (!N.cards || !N.cards.length) { N.cards = null; renderNotes(); UI.toast(!r && await saidNo() ? 'No cards made. Tap to try again' : 'Couldn’t make the cards. Try again in a moment'); return; }
     renderNotes();
   }
   $('#nt-cancel').onclick = function () { UI.close('notes'); };
@@ -1915,8 +1916,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       (c.img ? '<button class="ui-btn block danger" type="button" id="pc-del">Remove the picture</button>' : '') + '</div><div style="height:10px"></div>';
     $('#pc-body').innerHTML = h;
     var f = $('#pc-find'); if (f) f.onclick = async function () { PC.busy = true; PC.found = null; PC.none = false; paintPic(); var r = null; try { r = await host.web('image', { q: q }); } catch (e) { r = null; } if (r && r.found && r.image) { var sm = await shrink(r.image, 420); PC.found = { image: sm || r.image, credit: r.credit || '' }; } else PC.none = r ? true : 'not'; PC.busy = false; paintPic(); }; // no answer at all ("Not now", no signal) is not "none found"
-    var u = $('#pc-use'); if (u) u.onclick = function () { if (!roomForPics()) { UI.toast('No room for more pictures. Remove some first.'); return; } c.img = PC.found.image; c.cr = PC.found.credit || ''; PC.found = null; renderEditCards(); paintPic(); };
-    var ph = $('#pc-photo'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { if (!roomForPics()) { UI.toast('No room for more pictures. Remove some first.'); return; } c.img = r.thumb; c.cr = ''; renderEditCards(); paintPic(); } };
+    var u = $('#pc-use'); if (u) u.onclick = function () { if (!roomForPics()) { UI.toast('Can’t add more pictures. Remove some first'); return; } c.img = PC.found.image; c.cr = PC.found.credit || ''; PC.found = null; renderEditCards(); paintPic(); };
+    var ph = $('#pc-photo'); if (ph) ph.onclick = async function () { var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { if (!roomForPics()) { UI.toast('Can’t add more pictures. Remove some first'); return; } c.img = r.thumb; c.cr = ''; renderEditCards(); paintPic(); } };
     var dl = $('#pc-del'); if (dl) dl.onclick = function () { delete c.img; delete c.cr; renderEditCards(); paintPic(); };
   }
   $('#pc-done').onclick = function () { UI.close('pic'); };
@@ -2004,7 +2005,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (had) { openSet(had.id); return; }
     var set = { id: uid(), lib: l.id, title: l.title, tl: l.tl, dl: l.dl, made: Date.now(), cards: l.cards.map(function (pr) { return { id: uid(), t: pr[0], d: pr[1], star: false }; }) };
     S.sets.push(set); S.last = set.id; save(); renderLibrary(); renderHome();
-    UI.toast('Added ' + l.title, { undo: function () { var i = S.sets.indexOf(set); if (i >= 0) S.sets.splice(i, 1); if (S.last === set.id) S.last = ''; save(); renderLibrary(); renderHome(); } });
+    UI.toast(l.title + ' added', { undo: function () { var i = S.sets.indexOf(set); if (i >= 0) S.sets.splice(i, 1); if (S.last === set.id) S.last = ''; save(); renderLibrary(); renderHome(); } });
   }
   var LS = null;
   function openLibSet(id) { LS = LIB.find(function (x) { return x.id === id; }); paintLibSet(); UI.sheet('libset'); }

@@ -31,7 +31,7 @@ sys.path.insert(0, HERE)
 import feelb as F  # noqa: E402  (a phone with a library in it)
 
 PORT = int(os.environ['PORT'])
-DIST = OPT.get('dist', os.path.join(ROOT, 'dist'))
+DIST = OPT.get('dist') or os.environ.get('WEB') or os.path.join(ROOT, 'dist')
 bad = []
 
 

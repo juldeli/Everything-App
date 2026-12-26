@@ -61,6 +61,10 @@ def yes(ok, what):
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
+
+        def end_headers(self):  # as the live link does, so that a sealed frame may have a font
+            self.send_header('Access-Control-Allow-Origin', '*')
+            super().end_headers()
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     s = socketserver.ThreadingTCPServer(('127.0.0.1', PORT), functools.partial(Quiet, directory=str(DIST)))
     s.daemon_threads = True
@@ -460,7 +464,7 @@ def part_sheets(b, o):
 # The steps of making an app: what is on the page at each frame round a tap.
 STEPS = """([ms, act]) => new Promise((ok) => { const all = []; const t0 = performance.now(); eval(act);
   const seen = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
-  (function f() { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2:not(.sr-only), .jn-waiting .un-name')].filter((e) => !e.closest('.un-over')).pop(); all.push({ t: Math.round(performance.now() - t0), say: h ? h.textContent.slice(0, 30) : '', o: h ? seen(h) : 0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""
+  (function f() { const h = [...document.querySelectorAll('.q-ask, .q-step h2:not(.sr-only), .jn-waiting .un-name')].filter((e) => !e.closest('.un-over')).pop(); all.push({ t: Math.round(performance.now() - t0), say: h ? h.textContent.slice(0, 30) : '', o: h ? Math.max(seen(h), ...[...document.querySelectorAll('.aq-ask')].map(seen)) : 0 }); performance.now() - t0 < ms ? requestAnimationFrame(f) : ok(all); })(); })"""  # the one that slides away can still be read while the next slides in
 
 
 def part_steps(b, o):
@@ -472,13 +476,13 @@ def part_steps(b, o):
     p.wait_for_selector('.h-ask textarea', timeout=9000)
     p.locator('.h-ask textarea').fill('a press-up counter')
     p.locator('.h-send').tap()
-    p.wait_for_selector('.jn-look:not(.jn-ghost)', timeout=20000)
+    p.wait_for_selector('.q-look:not(.jn-ghost)', timeout=20000)
     p.wait_for_timeout(1200)
     ims = [s.shot()]
     for k in range(6):
-        pick = p.evaluate("() => { const e = ['.jn-look:not(.jn-ghost)', '.jn-opt', '.jn-font'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); if (!e) return ''; e.setAttribute('data-pick', ''); return e.className; }")
+        pick = p.evaluate("() => { const e = ['.q-look:not(.jn-ghost)', '.q-opt', '.q-font'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); if (!e) return ''; e.setAttribute('data-pick', ''); return e.className; }")
         if not pick: break
-        was = p.evaluate("() => { const h = [...document.querySelectorAll('.jn-ask, .jn-q h2:not(.sr-only), .jn-waiting .un-name')].pop(); return h ? h.textContent.slice(0, 30) : ''; }")
+        was = p.evaluate("() => { const h = [...document.querySelectorAll('.q-ask, .q-step h2:not(.sr-only), .jn-waiting .un-name')].pop(); return h ? h.textContent.slice(0, 30) : ''; }")
         a = p.evaluate(STEPS, [900, "document.querySelector('[data-pick]').click()"])
         p.evaluate("() => document.querySelectorAll('[data-pick]').forEach((e) => e.removeAttribute('data-pick'))")
         gone = [x for x in a if x['o'] < 0.3]
@@ -487,10 +491,10 @@ def part_steps(b, o):
         print(f'     {o["tag"]} step {was!r} to {last!r}: {len(a)} frames, {len(gone)} of them empty', flush=True)
         p.wait_for_timeout(300)
         ims.append(s.shot())
-        if last == was:
-            go = p.locator('.jn-foot .k-slab, .jn-next')
+        if last == was or (last in was) or (was in last):
+            go = p.locator('.q-foot button:not(.k-icon), .jn-next')
             if not go.count(): break
-            p.evaluate(STEPS, [600, "[...document.querySelectorAll('.jn-foot .k-slab, .jn-next')].pop().click()"])
+            p.evaluate(STEPS, [600, "[...document.querySelectorAll('.q-foot button:not(.k-icon), .jn-next')].pop().click()"])
     sheet(o['tag'] + ' steps', ims)
     s.end('steps')
 
@@ -510,7 +514,7 @@ def part_made(b, o):
     p.locator('.h-send').tap()
     t0 = time.time()
     while time.time() - t0 < 45 and not p.evaluate("() => location.hash.startsWith('#/t/')"):
-        p.evaluate("""() => { const e = ['.jn-look:not(.jn-ghost)', '.jn-opt', '.jn-font', '.jn-chip', '.jn-none'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); const w = document.querySelector('.jn-ask')?.textContent; if (e && window.__was !== w) { window.__was = w; e.click(); } else { const go = [...document.querySelectorAll('.jn-foot .k-slab, .jn-foot button, .scr-foot .k-slab')].filter((x) => !x.disabled && !x.classList.contains('jn-typebar')).pop(); if (go) go.click(); } }""")
+        p.evaluate("""() => { const e = ['.q-look:not(.jn-ghost)', '.q-opt', '.q-font', '.q-chip', '.q-none'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); const w = document.querySelector('.q-ask')?.textContent; if (e && window.__was !== w) { window.__was = w; e.click(); } else { const go = [...document.querySelectorAll('.q-foot button:not(.k-icon), .q-foot button, .scr-foot .k-slab')].filter((x) => !x.disabled && !x.classList.contains('jn-typebar')).pop(); if (go) go.click(); } }""")
         p.wait_for_timeout(700)
     try: p.wait_for_selector('.ap-frame.is-loaded', timeout=15000)
     except Exception:
@@ -538,10 +542,12 @@ def part_remove(b, o):
     p.wait_for_selector('.h-hold-act.is-danger', timeout=4000)
     p.wait_for_timeout(700)
     p.locator('.h-hold-act.is-danger').tap()
-    p.wait_for_timeout(500)
+    sure = p.locator('.sh-rm .t-danger')  # asked on a page of its own since 26 December (RemoveSheet.tsx)
+    sure.wait_for(timeout=4000)
+    p.wait_for_timeout(700)
     gone = p.locator('.h-ban').first.get_attribute('data-tid')
     p.evaluate("(js) => { window.__g = (0, eval)(js)(1700); }", GLIDE)
-    p.locator('.h-hold-act.is-danger').tap()
+    sure.tap()
     a = p.evaluate('() => window.__g')
     yes(p.locator('.h-ban').count() == 2, 'remove: the card is still there')
     for k in a[0]['c']:

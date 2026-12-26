@@ -398,7 +398,7 @@ def part_menu(browser):
     p.page.locator('.hb-gear').click()
     p.page.wait_for_timeout(200)
     p.press('Remove this app')
-    p.press('Tap again to remove it and everything in it')
+    p.press('Remove it')
     if p.read('app:aiapp001') is not None: fault('menu', 'Remove left the app on the phone')
     p.done('menu')
     say(f'menu: Report and Remove in our own menu of {n} of {len(tools)} apps, all {len(MODELS)} of ours among them; the mark on {len(marked)} and on none of ours')
@@ -623,7 +623,7 @@ def part_refused(browser):
     if 'We don’t make drinking games.' in p.words():
         if p.page.locator('.sh-say').inner_text() != 'We don’t make drinking games.' or 'Here’s one that needs no drink.' not in p.words(): fault('refused', f'the reason is not a heading and a line under it: "{p.words()[:120]}"')
         p.page.get_by_role('button', name='A party game with forfeits').click()
-        try: p.page.wait_for_selector('.jn-q', timeout=6000)
+        try: p.page.wait_for_selector('.q-step', timeout=6000)
         except Exception: fault('refused', 'the safe version does not start a build')
         for _ in range(40):  # on a quick machine the questions can be on the screen before the browser has told us what was sent
             if len(p.to('make', 'ask')) > 1: break
@@ -644,7 +644,7 @@ def part_refused(browser):
         if w == 'test':
             eg.nth(1).click()
             p.page.get_by_role('button', name='Make it', exact=True).click()
-            p.page.wait_for_selector('.jn-q', timeout=6000)
+            p.page.wait_for_selector('.q-step', timeout=6000)
             for _ in range(40):
                 if p.to('make', 'ask'): break
                 p.page.wait_for_timeout(50)
@@ -654,7 +654,7 @@ def part_refused(browser):
     p = Phone(browser, make={'ask': ASK_LINES})
     p.page.fill('.h-start .h-box', 'gym')
     p.page.click('.h-send')
-    p.page.wait_for_selector('.jn-q', timeout=6000)
+    p.page.wait_for_selector('.q-step', timeout=6000)
     p.done('refused')
     say('refused: turned down, for over-18s and care each draw their screen; "Tell us" is a button, says what it sends, and the plane flies when it has gone; "test", "asdf", one letter and "make me an app" get a question and nothing is sent')
 
@@ -779,7 +779,7 @@ def part_hold(browser):
     p.page.locator('.h-hold-act', has_text='Remove').click()
     p.page.wait_for_timeout(200)
     if p.read('app:chgapp01') is None: fault('hold', 'Remove does not ask twice')
-    p.page.locator('.h-hold-act', has_text='Tap again').click()
+    p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
     p.page.wait_for_timeout(1300)
     if p.read('app:chgapp01') is not None or p.page.locator('.h-ban').count() != 4 or p.page.locator('.h-opt').count() != 4: fault('hold', 'Remove did not take the app away, card and button')
     hold(p, 'longapp1')
@@ -1255,7 +1255,7 @@ def part_moments(browser):
         p.page.locator('.hb-gear').click()
         p.page.wait_for_timeout(300)
         p.press('Remove this app')
-        p.page.locator('.k-sheet').get_by_role('button', name='Tap again to remove it and everything in it').click()
+        p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
         p.page.wait_for_selector('.pn .mo-stage svg', timeout=4000)
         p.page.wait_for_timeout(1300)  # timing: why: half way through the shredder
         pic(p, 'shredder')
@@ -1270,7 +1270,7 @@ def part_moments(browser):
         p.page.locator('.hb-gear').click()
         p.page.wait_for_timeout(300)
         p.press('Remove this app')
-        p.page.locator('.k-sheet').get_by_role('button', name='Tap again to remove it and everything in it').click()
+        p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
         p.page.wait_for_selector('.pn', timeout=4000)
         p.page.wait_for_timeout(400)
         p.page.locator('.pn').click()

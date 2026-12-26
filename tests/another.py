@@ -224,7 +224,7 @@ def part_tap(browser):
     p.opened('tap', key.replace('kit-', ''))
     p.page.wait_for_timeout(700)
     if len(p.ours()) != asked: fault('tap', f'opening one of ours asked our server: {p.ours()[asked:]}')
-    if p.page.locator('.k-consent:visible, .jn-q:visible').count(): fault('tap', 'opening one of ours asks something')
+    if p.page.locator('.k-consent:visible, .q-step:visible').count(): fault('tap', 'opening one of ours asks something')
     if len(p.store('tools')) != 2: fault('tap', f'{len(p.store("tools"))} apps saved after opening one more')
     p.done('tap')
     # With no signal at all, too.

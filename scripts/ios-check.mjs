@@ -561,9 +561,9 @@ function thePhone() {
 // Nothing may behave differently for Apple, a reviewer, a country or a test shop. So no code of ours, on the phone, in the
 // shell or on the server, may ask any of these; a new one is added to KNOWN_WHY with the reason, or it is a fault.
 const WHO = [
-  { re: /navigator\.(?:languages?|userLanguage)\b/g, say: 'asks which language the phone is in' },
+  { re: /navigator\??\.(?:languages?|userLanguage)\b/g, say: 'asks which language the phone is in' },
   { re: /navigator\.(?:userAgent|platform|vendor|userAgentData)\b/g, say: 'asks what kind of phone or browser this is' },
-  { re: /resolvedOptions\(\)|\bIntl\.Locale\b|\bLocale\.current\b|\bTimeZone\.current\b|\bNSLocale\b/g, say: 'asks where the phone is set to' },
+  { re: /resolvedOptions\(\)|\bIntl\.Locale\b|\bLocale\.current\b(?:\.\w+)?|\bTimeZone\.current\b|\bNSLocale\b/g, say: 'asks where the phone is set to' },
   { re: /storefront|countryCode|cf-ipcountry|x-vercel-ip|x-country|accept-language|geoip(?!_disable)|ip-?country/gi, say: 'asks which country this is' },
   { re: /appStoreReceipt|sandboxReceipt|isTestFlight|testflight|environment\s*===?\s*["'`]sandbox|isSandbox/gi, say: 'asks whether this is a test shop or a test copy' },
   { re: /\b(?:is|for|if|when)?_?(?:apple)?_?review(?:er|ing)?(?:mode|_mode|Mode)\b|\bdemo_?account\b|\b17\.\d+\.\d+\.\d+\b/gi, say: 'looks for a reviewer' },
@@ -572,6 +572,9 @@ const KNOWN_WHY = {
   'src/lib/dictate.ts': /navigator\.language/, // speech is turned into words in the language they speak
   'src/lib/say.ts': /navigator\.language/, // and read out in it
   'src/lib/util.ts': /navigator\.(?:userAgent|platform)/, // the web link: how to put it on a home screen, iPhone or not
+  // Pounds or kilos, £, $ or €, and 911 or 999 (26 December 2026): what an app starts with, never what it can do, and there is a switch where it asks
+  'src/lib/units.ts': /navigator\?\.language/,
+  'ios/App/App/Bridge.swift': /^Locale\.current\.(?:measurementSystem|currency)$/,
   'src/pieces/Brief.tsx': /countryCode/, // a town somebody typed is looked for in one country (the place's, not the person's)
   'supabase/functions/net/index.ts': /countryCode/, // the same
 };

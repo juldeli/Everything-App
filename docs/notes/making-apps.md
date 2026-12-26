@@ -401,6 +401,21 @@ Julian, of one basketball game: "no drag for power and angle, no smoothness, ani
 - **What to pull back stands 170 above the bottom:** lower, and there is no room for the thumb.
 - **Tests:** `tests/play.py` plays four games written as the AI would (`tests/games/kit-*.html`: a plane, a shelf of jars, a basket, tins on a wall) in the app itself, both engines; `tests/lint.py` finds nothing wrong with them. **Not shown yet:** that the AI itself writes good ones. That is a paid test and waits for Julian's yes.
 
+## Eight finished games to build from (26 December 2026)
+Job 5 of Julian's five. A wish for a game was handed the first screen of a budget or a diary as its example, and the AI made up the way to play, the art and the feel each time.
+- **The games** (`design/games/<way>.js` in `shell.html`, joined by `scripts/games.py`): fit (Block Blast), cards (Solitaire), logic (Sudoku.com), words (Wordscapes), cross (Crossy Road), throw (Paper Toss, Basketball Stars), stack (Stack), quiz (Trivia Crack). What the leaders share, from their own store pictures: one strong ground over the whole screen, the score alone and large at the top middle, a board as wide as the phone, no title page and no rules.
+- **What the AI gets** (`supabase/functions/make/games.ts`, `wayOf` picks the nearest by the words of the wish): the page without its script at the design step, the script at the code step. Only from a phone that says `gameart`.
+- **New in the kit:** `g.thing` (our objects on the canvas), `g.tile`, `g.text`, `g.push` (wind), `holds`, `things`. A body's own `.velocity` is for half a step: read it with `Matter.Body.getVelocity`.
+- **Robots** (`tests/games8.py`, in the part `play`): a clumsy and a good player, on a clock of ours, so a minute of play takes a second. They found a level whose word had no place, a wind that stopped the ball, and a road too fast at the start.
+- **After changing one:** `python3 scripts/games.py`, then commit `games-list.ts`.
+- **Not shown yet:** a game the AI builds from them.
+
+## The calm level: what each part is (26 December 2026)
+- `calm.ts` puts its sections in place of the older look rules, when settings `ai` has `"looks":"calm"` (off for everybody until 1.0 is out) and the phone says `calm`. `examples.ts` holds the first screens of our own apps, `things.ts` puts Microsoft's objects in (`thing:apple`).
+- The server's page check knows `thing:` and a data field named `src`: both were once taken for an outside address, and a freezer app never opened.
+- What goes back to the writer after that check never quotes the page: those words are signed and read by nobody, so a page could have asked for anything.
+- `data-list="Name"` on a set of chips turns it into one row that opens a list (nine choices or more). After a change the app says in one line what changed and where, or why it can't be done (`EDIT_SAID`).
+
 ## Games: a choice is a promise (23 December 2026, 0.89.0)
 
 Julian's basketball game said you go through the hoops and scored for flying past them. `supabase/functions/make/play.ts`: a game's questions settle what scores first; each picked choice is a numbered line the code has to meet, kept in the page as a `<!--PLAY` note; the read every finished app gets already also says which line is missed, and a free check looks for a hoop, net or goal whose score is only a side-to-side test. One edit puts it right (`games-phone`, in `Journey.tsx`); it can never leave somebody without an app. A wish that is no game sees none of it.

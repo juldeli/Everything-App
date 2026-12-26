@@ -3,6 +3,7 @@
 // The answer arrives as it is written, so the screen can show the app taking shape. What comes back is a web page
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
+import { type Units, callsHere, moneyHere, unitsHere } from './units';
 import { kit3dBase } from './depth';
 import { CODE_WAY, MAKE_URL, NATIVE, PLAN_WAY, STORE } from '../config';
 import { heardWhy } from './ai';
@@ -24,11 +25,12 @@ import { holds, seeThrough } from './hold';
 import { intoHead, seal } from './seal';
 import { keepPast, noLongerOurs, pastOf, sameApp, sameName, stubOf, tooLong, undone, wishSince } from './remake';
 import { type Lost, careId, limitsFor } from './care';
+import { mayRemind } from './host';
 import { appBack, edgeSwipe, footInset, showBox, tapAway, toTop } from './native';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
 /** left: the line about a part that was left out, in the App Store version (lib/pass.ts). how: 'plan' when html is a description (lib/plans.ts). */
-export type Made = { ok: true; html: string; how?: 'edit' | 'page' | 'plan'; left?: string } | { ok: false; why: string };
+export type Made = { ok: true; html: string; how?: 'edit' | 'page' | 'plan'; left?: string; /** What changed and where it is, in one line (saidOf). */ say?: string } | { ok: false; why: string };
 
 /** Strips the code fences a model sometimes wraps its answer in. */
 export const tidy = (t: string): string =>
@@ -93,6 +95,15 @@ export async function send(body: Record<string, unknown>, tell: (soFar: string) 
   if (body.kind !== 'check' && body.kind !== 'suggest') heardWhy(r.why); // the day's limit, no signal: the first screen says so too
   return r;
 }
+/** A step with everything that goes beside it: the pass, what this phone can draw, and who is asking. */
+export const wholeOf = (body: Record<string, unknown>): Record<string, unknown> => ({
+  ...body,
+  ...passOf(body),
+  ...(/^(code|whole|change|edit)$/.test(String(body.kind)) ? { units: unitsHere() } : {}), // its kit has UI.units, and the server says which way this phone measures
+  ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true, carry: true, moments: true } : {}), // this phone can write the game kit into a page (lib/kit.ts), and draws a page saved and a goal met (pieces/Moment.tsx)
+  ...(/plan/.test(String(body.kind)) ? {} : { raised: true, calm: true, gameart: true }), // (`gameart`: the game kit draws our objects and tiles, kit/v1/game.js) (a description is drawn by our own code: nothing to say there) and its kit has the parts for depth: the band, the raised groups, the tiles (kit/v1/kit.css, "raised"); it puts the objects an app names in place too (lib/things.ts, "calm")
+  ...who(),
+});
 /** The call itself. why 'network': the line broke, before the answer or in the middle of it. */
 async function once(body: Record<string, unknown>, onText: (soFar: string) => void, signal?: AbortSignal): Promise<Sent> {
   let renewed = false;
@@ -105,13 +116,7 @@ async function once(body: Record<string, unknown>, onText: (soFar: string) => vo
       r = await fetch(long ? `${MAKE_URL}-${COPIES[(turn += 1) % COPIES.length]}` : MAKE_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({
-          ...body,
-          ...passOf(body),
-          ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true, moments: true } : {}), // this phone can write the game kit into a page (lib/kit.ts), and draws a page saved and a goal met (pieces/Moment.tsx)
-          ...(/plan/.test(String(body.kind)) ? {} : { raised: true }), // (a description is drawn by our own code: nothing to say there) and its kit has the parts for depth: the band, the raised groups, the tiles (kit/v1/kit.css, "raised")
-          ...who(),
-        }),
+        body: JSON.stringify(wholeOf(body)),
         signal,
       });
       if (r.ok) break;
@@ -375,10 +380,21 @@ export function applyEdits(html: string, raw: string): { ok: true; html: string;
  * of the time a whole new page takes, and nothing the person did not ask about could move. If the edits do not fit,
  * or the AI says the change needs the page written again, the whole page is written as before.
  */
+let cannot = '';
+/** Why a change can't be made at all, in the AI's own line (the failure "cannot"). */
+export const whyCannot = (): string => cannot;
+/**
+ * The line under a change: what is different and where to find it (26 December 2026: "make the words way bigger" was made on a page two taps
+ * away, and the page they stood on said nothing). `kind`: SAID for a change made, CANNOT for one a page in our frame can't do.
+ */
+export function saidOf(text: string, kind: 'SAID' | 'CANNOT'): string {
+  const m = [...text.matchAll(new RegExp(`<!--\\s*${kind}:\\s*([^<>]{8,220}?)\\s*-->`, 'g'))].pop();
+  return m ? m[1].replace(/\s+/g, ' ').replace(/\s*[—–]\s*/g, ', ').replace(/!+/g, '.').trim().slice(0, 160) : '';
+}
 async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; anew?: boolean; again?: string; /** The faults of our own check, and nothing anybody asked for. */ fix?: boolean }, signal?: AbortSignal, retried = false, onText: (soFar: string) => void = () => undefined): Promise<Made> {
   // anew: this phone can have the app made again whole, so our server may say "rewrite" sooner (EDIT_ANEW in make/index.ts). again: why the
   // same edit did not fit a moment ago.
-  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass, anew: ask.anew || undefined, again: ask.again, fix: ask.fix || undefined }, onText, signal);
+  const r = await send({ kind: 'edit', wish: ask.wish, html: ask.html, ask: ask.ask, pass: ask.pass, anew: ask.anew || undefined, again: ask.again, fix: ask.fix || undefined, said: ask.fix ? undefined : true, bell: (NATIVE && !ask.fix && mayRemind(ask.html)) || undefined }, onText, signal);
   if (!r.ok) return r;
   // A line of explanation sometimes comes first despite being told not to: the edits are read wherever they are.
   const t = r.text.trim().replace(/^```[a-z]*\s*/i, '');
@@ -387,6 +403,8 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; 
   if (said) heardNo(t);
   if (said) return { ok: false, why: said[1] ? 'declined_care' : 'declined' };
   if (/<!--\s*rewrite\s*-->/i.test(lead)) return { ok: false, why: 'rewrite' };
+  cannot = ask.fix || t.includes('<<<<<<< SEARCH') ? '' : saidOf(t, 'CANNOT');
+  if (cannot) return { ok: false, why: 'cannot' };
   const e = applyEdits(ask.html, t);
   if (!e.ok || !whole(e.html)) return { ok: false, why: 'edits' };
   // Edits that fit can still break the code: then the whole page is written instead, as for edits that do not fit.
@@ -398,7 +416,7 @@ async function editApp(ask: Extract<Ask, { kind: 'change' }> & { pass?: string; 
     if (retried) return { ok: false, why: 'edits_broke' };
     return editApp({ ...ask, ask: ask.ask + '\n\nYour last try gave the id ' + dup.map((d) => '"' + d + '"').join(', ') + ' to a second element, which breaks the page: every id must be used once only. Pick new ids that the page does not already use.' }, signal, true, onText);
   }
-  return { ok: true, html: e.html, how: 'edit', left: r.left };
+  return { ok: true, html: e.html, how: 'edit', left: r.left, say: ask.fix ? '' : saidOf(t.slice(t.lastIndexOf('>>>>>>> REPLACE')), 'SAID') };
 }
 
 /** Ids that the edited page gives to two or more elements while the page before gave them to one at most. */
@@ -451,7 +469,7 @@ export async function writeApp(ask: Ask, onText: (soFar: string) => void, signal
     if (!quick.ok && quick.why === 'edits' && kept && !kept.noEdits) quick = await editApp({ ...ask, again: 'edits' }, signal, false, onText);
     if (quick.ok && hand) return { ...quick, html: sameName(page, quick.html) };
     // unread: nobody could read the change (the App Store version), and a whole page would only be asked about again.
-    if (quick.ok || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
+    if (quick.ok || quick.why === 'cannot' || quick.why === 'consent' || quick.why === 'stopped' || quick.why === 'unread' || quick.why.startsWith('declined')) return quick;
     if (NO_FIT.includes(quick.why)) kept?.unfit?.();
     if (kept && (hand || tooLong(page))) return NO_FIT.includes(quick.why) ? remakeApp(ask, kept, onText, signal) : quick;
     if (hand) return quick;
@@ -521,6 +539,8 @@ export type Q = {
    * tracking?"): "Keep it as it is" for a copy's extras, "I'm new to this", "Not sure yet". '' when the AI gave none.
    */
   none: string;
+  /** Parts they asked for in their own words: in, and not offered again (lib/first.ts askedParts). Never shown as ticked for them (26 December 2026). */
+  given?: string[];
 };
 export type Brief = {
   name: string;
@@ -552,11 +572,18 @@ export type Brief = {
   left: string;
 };
 /** What the person answered: options tapped, words of their own, or left to the AI. */
+/**
+ * A question nobody should have to puzzle over (26 December 2026, Julian: "wording should be for 5-year-olds"): too long, or with a word in it that
+ * people do not say. The AI is told how to ask; one that slips through is left out here, since an app without that answer is still their app.
+ */
+const HARD = /\b(features?|functionality|prioriti[sz]e|priorit(?:y|ies)|optimi[sz]\w*|customi[sz]\w*|preferences?|prefer|workflow|metrics?|parameters?|configur\w*|integrat\w*|interface|analytics|insights?|methodology|granular\w*|automat\w*|frequency|utili[sz]e|streamline|categor\w+)\b/i;
+export const tooHard = (q: Pick<Q, 'ask' | 'opts'>): boolean => q.ask.split(/\s+/).length > 10 || HARD.test(q.ask) || q.opts.some((o) => o.l.split(/\s+/).length > 5 || HARD.test(o.l));
 /** auto: nothing picked; none: they tapped the question's no-answer choice ("Keep it as it is", "Not sure yet"). */
 export type Answer = { picks: string[]; own: string; auto?: boolean; none?: boolean };
 /** The no-answer choice's words for a question: the AI's, else "You choose". Never "Not sure yet": it makes a sure person
  *  sound unsure (20 Dec 2026, Julian: "What do you mean 'Not sure yet'? I am sure."). */
-export const noneOf = (q: Q): string => (!q.none || /^(not sure|unsure|don.?t know|no idea)/i.test(q.none) ? 'You choose' : q.none);
+// And where several can be picked it is "Keep it simple" (26 December 2026: Julian's dad wanted his app as it was, and could not find how to say so).
+export const noneOf = (q: Q): string => (!q.none || /^(not sure|unsure|don.?t know|no idea|you choose)/i.test(q.none) ? (q.pick === 'many' ? 'Keep it simple' : 'You choose') : q.none);
 
 const clip = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const hex = (v: unknown, or: string): string => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim().toLowerCase() : or);
@@ -659,6 +686,10 @@ export function readBrief(text: string, ended: boolean, most = MOST_QS): Brief {
       const name = clip(o.name, 24);
       if (!name) continue;
       const bg = hex(o.bg, '#ffffff');
+      // Never the navy page with an orange or gold accent that every generated app has: the look's second colour leads instead. It is put
+      // right here, before anybody sees it. It used to be found in the finished page and repaired there, so a picked indigo came back
+      // green and pink (a knitting app, 26 December 2026). Our own apps' looks are written by hand and stay as they are.
+      if (!o.ours && navyGold(bg, hex(o.acc, '')) && !navyGold(bg, hex(o.acc2, '')) && hex(o.acc2, '')) [o.acc, o.acc2] = [o.acc2, o.acc];
       // Every look reads, whatever the AI wrote (13 December, night): text at 7 to 1 on its page, the accent at 3 to 1
       // (a bright orange on cream was 2.4). The second accent is left alone: it is for fills and highlights.
       out.looks.push({
@@ -701,6 +732,7 @@ export function readBrief(text: string, ended: boolean, most = MOST_QS): Brief {
         (/s$/i.test(plural) && !/(ss|us|is)$/i.test(plural));
       const pick = o.pick === 'text' || opts.length < 2 ? 'text' : o.pick === 'many' || several ? 'many' : 'one';
       seen.add(id);
+      if (pick !== 'text' && tooHard({ ask, opts })) continue;
       out.qs.push({
         id,
         when,
@@ -784,7 +816,7 @@ export function extrasText(b: Brief, ans: Record<string, Answer>, about = ''): s
   if (about) parts.unshift(`Before anything was asked, in their own words:\n- ${about.slice(0, 420)}`);
   if (!parts.length) return '';
   const lead =
-    'While their app was being made they told us this. Make it fit them: add each thing they asked for that the app does not do yet, built the way the rest of the app is built, and set sensible defaults from the rest (their subject, their level). Change nothing else.\n\n';
+    'While their app was being made they told us this. Make it fit them: add each thing they asked for that the app does not do yet, built the way the rest of the app is built, and set sensible defaults from the rest (their subject, their level). When what they first asked for names one part of this app (pocket money, in a chore chart), that part comes first: its page is the one that opens, and what an empty first page says is about it. Change nothing else.\n\n';
   return (lead + parts.join('\n\n')).slice(0, 990);
 }
 /** The things they picked from the questions that ask for several (what they wish it did), as short ideas to tap later. */
@@ -963,7 +995,7 @@ const csp = () => {
 // opens was read, could not be used, and the strip turned pale until the sheet shut (22 December 2026).
 // data-top on a band of an app's own colour at its top: its plain colour is what our bar takes (23 December 2026). Mixed colours come out
 // of the browser as oklab(...), which nothing here can read, so one point is painted and looked at.
-const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};var j=null;if(o.job){j={};['job','what','way','to','about','from','until','n','quiz','taken'].forEach(function(k){var x=o[k];if(x===true||typeof x==='string'||typeof x==='number')j[k]=x;else if(Array.isArray(x))j[k]=x.map(String)})}return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null,job:j})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(){return call('photo','',{})},adult:function(){return call('adult','',{})},open:function(k){parent.postMessage({__host:1,op:'open',v:String(k||'')},'*')},cover:function(on){parent.postMessage({__host:1,op:'cover',v:on===true},'*')},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function flat(c){try{var x=document.createElement('canvas');x.width=x.height=1;x=x.getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);var d=x.getImageData(0,0,1,1).data;return'rgb('+d[0]+', '+d[1]+', '+d[2]+')'}catch(y){return c}}function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(e.hasAttribute('data-top'))return flat(c);if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\(|transparent|\\/ 0?\\.\\d/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
+const SHIM = `<script>(function(){var n=0,w={},LF=null;addEventListener('message',function(e){if(e.source!==parent)return;var d=e.data;if(d&&d.__host===1&&d.op==='loc'){if(LF)try{LF(d.v)}catch(x){}return}if(d&&d.__host===1&&d.op==='inset'&&d.v){var R=document.documentElement;R.style.setProperty('--host-top',(+d.v.top||0)+'px');R.style.setProperty('--host-cap',(+d.v.cap||0)+'px');R.classList.add('in-host');try{dispatchEvent(new Event('host-inset'))}catch(x){}return}if(d&&d.__host===1&&(d.op==='tap'||d.op==='inset'))return;if(d&&d.__host===1&&w[d.id]){w[d.id](d.v);delete w[d.id]}});function call(op,k,v){return new Promise(function(r){var id=++n;w[id]=r;parent.postMessage({__host:1,id:id,op:op,k:k,v:v},'*')})}window.host={get:function(k){return call('get',String(k))},set:function(k,v){return call('set',String(k),v===undefined?null:v)},importRows:function(s){return call('import','',s&&typeof s==='object'?{what:String(s.what||'your data'),from:String(s.from||''),fields:s.fields}:{})},web:function(s,q){return call('web','',{src:String(s||''),q:q&&typeof q==='object'?q:{}})},ai:function(a,o){o=o||{};var j=null;if(o.job){j={};['job','what','way','to','about','from','until','n','quiz','taken'].forEach(function(k){var x=o[k];if(x===true||typeof x==='string'||typeof x==='number')j[k]=x;else if(Array.isArray(x))j[k]=x.map(String)})}return call('ai','',{ask:String(a||''),photo:pid(o.photo),json:o.json===true,max:typeof o.max==='number'?o.max:null,job:j})},food:function(o){o=typeof o==='string'?{text:o}:(o||{});return call('food','',{text:String(o.text||''),photo:pid(o.photo)})},photo:function(o){return call('photo','',o||{})},adult:function(){return call('adult','',{})},open:function(k){parent.postMessage({__host:1,op:'open',v:String(k||'')},'*')},cover:function(on){parent.postMessage({__host:1,op:'cover',v:on===true},'*')},location:{start:function(f){LF=typeof f==='function'?f:null;parent.postMessage({__host:1,op:'loc',v:'start'},'*')},stop:function(){LF=null;parent.postMessage({__host:1,op:'loc',v:'stop'},'*')}}};function pid(p){return p&&typeof p==='object'?String(p.id||''):String(p||'')}function up(m){try{parent.postMessage({__host:1,op:'err',m:String(m).slice(0,300)},'*')}catch(e){}}addEventListener('error',function(e){up(e.message||'error')});addEventListener('unhandledrejection',function(e){up((e.reason&&e.reason.message)||e.reason||'error')});addEventListener('click',function(e){try{var t=e.target,el=t&&t.closest?t.closest('button,a,summary,label,input,select,textarea,[role],[onclick],[data-tab],[data-act]')||t:t;if(!el||!el.getAttribute)return;var tag=String(el.tagName||'').toLowerCase(),r=el.getAttribute('role')||'',l='';if(el.closest('[data-tab],[role="tab"],[role="tablist"],.ui-tabbar'))l=String(el.getAttribute('aria-label')||el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24);var c=el.getAttribute('class')||'';parent.postMessage({__host:1,op:'use',v:{tag:tag,id:String(el.id||'').slice(0,30),c:c.split(' ').slice(0,2).join(' ').slice(0,40),r:r.slice(0,12),l:l}},'*')}catch(x){}},true);var L={},T=null,q=0;function flat(c){try{var x=document.createElement('canvas');x.width=x.height=1;x=x.getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);var d=x.getImageData(0,0,1,1).data;return'rgb('+d[0]+', '+d[1]+', '+d[2]+')'}catch(y){return c}}function bgAt(){var A=document.elementsFromPoint?document.elementsFromPoint(innerWidth/2,3):[document.elementFromPoint(innerWidth/2,3)],i=0,e;while((e=A[i++])&&e.nodeType===1){if(e.namespaceURI==='http://www.w3.org/2000/svg')continue;var st=getComputedStyle(e),c=st.backgroundColor,g=st.backgroundImage;if(e.hasAttribute('data-top'))return flat(c);if(g&&g.indexOf('gradient')>=0){var m=g.match(/rgba?\\([^)]*\\)/);if(m)return m[0]}if(c&&!/rgba\\(|transparent|\\/ 0?\\.\\d/.test(c))return c}return getComputedStyle(document.documentElement).backgroundColor||''}function vis(t){if(!t||t===document||t===document.documentElement||t===document.body)return true;var r=t.getBoundingClientRect();if(r.width<2||r.height<2)return false;var e=document.elementFromPoint(innerWidth/2,Math.min(80,r.bottom-2));return !!e&&t.contains(e)}function y(t){return !t||t===document||t===document.documentElement?(document.scrollingElement||document.documentElement).scrollTop:t.scrollTop||0}function look(){q=0;try{var s=vis(T)&&y(T)>2,n=!!document.querySelector('.ui-nav.is-scrolled');if(n){var r=document.querySelector('.ui-nav.is-scrolled').getBoundingClientRect();n=r.top<4&&r.height>0&&getComputedStyle(document.querySelector('.ui-nav.is-scrolled')).opacity>.5}var v={bg:bgAt(),s:s,n:n};if(v.bg!==L.bg||v.s!==L.s||v.n!==L.n){L=v;parent.postMessage({__host:1,op:'look',v:v},'*')}}catch(x){}}function soon(){if(!q)q=requestAnimationFrame(look)}addEventListener('scroll',function(e){T=e.target;soon()},true);addEventListener('click',function(){setTimeout(look,420)},true);addEventListener('load',function(){setTimeout(look,60);setTimeout(look,500);setTimeout(look,1500)});try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(look,80)})}catch(x){}})();<\/script>`;
 
 /**
  * The document handed to the frame. `live` adds the way to save and to report errors; without it (while the app is
@@ -1008,7 +1040,7 @@ else if(d.op==='size'&&document.body&&+d.v&&+d.v!==size){size=+d.v;document.body
 const EDGE = (side: string) => new RegExp(`env\\(\\s*safe-area-inset-(?:${side})\\s*(?:,(?:[^()]|\\([^()]*\\))*)?\\)`, 'gi');
 const fitSafe = (doc: string, live: boolean): string => (NATIVE ? doc.replace(EDGE('top|left|right'), '0px').replace(EDGE('bottom'), live ? `var(--foot,${footInset()}px)` : '0px') : doc);
 
-export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, inset?: { top: number; cap: number } | null): string {
+export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, inset?: { top: number; cap: number } | null, units?: Units): string {
   // A page built on the design kit gets its kit here, and a picked colour becomes the colour all its others come from.
   const kit = !!kitOf(html);
   let doc = pageOf(liveParts(html));
@@ -1022,7 +1054,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
   // The answers to the set-up questions are written into the page as data: every < is escaped, so nothing in them can end the script.
   const given = live
     ? // Under 13 an app has nothing to ask with, so it hides the parts that would (22 December 2026): their buttons did nothing. From 13 to 17 it has look-ups and no AI.
-      `<script>${silent() || tooYoung() ? 'delete window.host.ai;delete window.host.food;' : ''}${silent() ? 'delete window.host.web;' : ''}window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
+      `<script>${silent() || tooYoung() ? 'delete window.host.ai;delete window.host.food;' : ''}${silent() ? 'delete window.host.web;' : ''}window.host.units='${units || unitsHere()}';window.host.money='${moneyHere()}';window.host.sos='${callsHere()}';window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
     : '';
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
   // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
@@ -1062,7 +1094,7 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
     (moving
       ? ''
       : `var n=0;window.requestAnimationFrame=function(cb){if(++n>360)return 0;return setTimeout(function(){cb(performance.now())},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};` +
-        `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a};`) +
+        `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a},Element.prototype.animate.was=A;`) +
     `})();<\/script>`;
   const still = moving ? '' : `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;
   const type = font ? `<style>${fontCss(font)}</style>` : '';
@@ -1266,6 +1298,21 @@ export function renameApp(html: string, from: string, to: string): string {
     .split(/(<script\b[^>]*>[\s\S]*?<\/script>)/i)
     .map((part, i) => pairs.reduce((p, [x, y]) => (i % 2 ? swap(code(x) === x ? p : swap(p, code(x), code(y)), x, code(y)) : swap(p, x, y)), part))
     .join('');
+}
+
+/** The colours every generated app falls back to: a deep navy page with an orange or gold accent. */
+export function navyGold(bg: string, acc: string): boolean {
+  const hsl = (c: string) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(c);
+    if (!m) return null;
+    const v = parseInt(m[1], 16);
+    const r = (v >> 16) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return { h: 0, s: 0, l };
+    return { h: (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60, s: d / (1 - Math.abs(2 * l - 1)), l };
+  };
+  const p = hsl(bg), a = hsl(acc);
+  return !!p && !!a && p.l < 0.25 && p.h >= 200 && p.h <= 250 && p.s > 0.15 && a.h >= 15 && a.h <= 50 && a.s > 0.5;
 }
 
 const toHsl = (hex: string): [number, number, number] => {

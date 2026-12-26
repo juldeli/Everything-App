@@ -454,6 +454,11 @@
       // Still for a tenth of a second, or never still at all (a button that breathes): then as it is. A scroll may be slow to begin.
       if ((now - still < 100 && now - from < 2500) || (away && !there && now - from < 900)) return requestAnimationFrame(look);
       if (!there) return skip();
+      // Put exactly where the scroll was going, which ends it: Safari's could still go its last point under the tip.
+      if (away)
+        try {
+          el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        } catch (e) {}
       seen[it.sel] = 1;
       post({ __host: 1, op: 'tour', v: 'seen', k: it.sel });
       say.textContent = it.say;

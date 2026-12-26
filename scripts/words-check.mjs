@@ -71,6 +71,8 @@ const FINE = [
   [/^(?:Paid through the )?App Store$|For the App Store, Apple handles refunds/, 'the subscriptions app says where a subscription was bought, so it can be stopped there'],
   [/^Harvard Health Publishing$/, 'who wrote a page in Sources, by its own name'],
   [/^Hinge forward from your hips/, 'an exercise'],
+  [/Could not load worker/, 'what the confetti library writes to the log, never on a screen (kit/v1/vendor/confetti-1.9.4.js, kept as published)'],
+  [/^Microsoft Fluent Emoji 3D \(MIT\), github\.com\/microsoft\/fluentui-emoji$/, 'who drew the pictures, written in the list of their names (public/kit3d/index.json); no screen shows it'],
 ];
 // Files whose texts nobody reads on a screen: words to match a wish with, and faults told to the AI.
 const UNSEEN = /^src\/lib\/(?:match|fussy|lint|walk|lint-rules)\.ts$/;

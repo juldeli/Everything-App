@@ -228,7 +228,8 @@ def seen(where, rows, sheets=(), calm=False, cut=0, pushed=False):
         jumps = [(b, far(a[key], b[key])) for a, b in pairs if a[key] and b[key] and far(a[key], b[key]) > 0.6 and not (a['it'] and b['it'] and far(a['it'], b['it']) > 0.6)]
         if jumps: no(f'{where}: {what} moves while it can be seen, {len(jumps)} times, by up to {max(j for _, j in jumps):.0f} points at once (first at {at(jumps[0][0])})')
     slid = [b for a, b in pairs if a['say'] == b['say'] and a['it'] and b['it'] and far(a['it'], b['it']) > 0.6]
-    if not pushed: say('the page moves under a tip', slid)
+    how = next((f' (from {a["it"]} to {b["it"]}, dark {a["dim"]} then {b["dim"]})' for a, b in pairs if a['say'] == b['say'] and a['it'] and b['it'] and far(a['it'], b['it']) > 0.6), '')
+    if not pushed: say('the page moves under a tip' + how, slid)
     say('the words change while they can be read', [b for a, b in pairs if a['say'] != b['say'] and max(a['to'], b['to']) > 0.05])
     # One fade in and one out for each tip, each going one way.
     turns, way, v, n = 0, 0, 0.0, 1
@@ -251,6 +252,11 @@ def walk(s, kind, where, calm=False):
     f = s.open(kind)
     if s.plan.get('wait') and f.evaluate(THERE, [s.plan['wait'], '']): return print(f'     {where}: waits for its first question', flush=True)
     want = [t['say'] for t in s.plan['tips'] if f.evaluate(THERE, [t['sel'], t.get('need', '')])]
+    # The Safari engine can still be laying out the bar at the bottom when it is first asked (26 December 2026: Water's Challenges, one size in twelve).
+    for _ in range(6):
+        if len(want) == len(s.plan['tips']): break
+        s.p.wait_for_timeout(250)  # timing: why: the page has opened and settles; a button that is not there stays so after a second and a half
+        want = [t['say'] for t in s.plan['tips'] if f.evaluate(THERE, [t['sel'], t.get('need', '')])]
     if not s.again():
         return no(f'{where}: there is no way to "Show the tips again"')
     had, t = [], s.tip()

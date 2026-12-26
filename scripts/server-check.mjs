@@ -1338,7 +1338,9 @@ await part('nothing that depends on who is looking', async () => {
   same('nor a list of reviewers, their addresses or their phones', find(/\breviewers?(?:List|Ids|Devices|Ips)\b|\b17\.\d+\.\d+\.\d+|apple\.com['"]\)?\s*(?:===|\.includes)/g), []);
   // One exception, by name and in one place (orders D, 22 December 2026): new apps are counted for each internet address, everybody's in the
   // same way, and all that goes on from there is a code made from it (codeOf in limits.ts).  It is on by itself since 23 December 2026 (ADDRESS in limits.ts).
-  same('nor any header but where the page came from, and the one address count', find(/req(?:uest)?\.headers\.(?:get|has|entries|forEach)\((?!'origin'\))[^)]*\)/g), ["_shared/limits.ts: req.headers.get('cf-connecting-ip')"]);
+  // And one that is our own server's, on a step that it begins itself for a phone that was put away (chain.ts, 26 December 2026): a signature, and
+  // all it does is that our own address is not counted as a person's.
+  same('nor any header but where the page came from, our own mark, and the one address count', find(/req(?:uest)?\.headers\.(?:get|has|entries|forEach)\((?!'origin'\))[^)]*\)/g), ["_shared/limits.ts: req.headers.get('cf-connecting-ip')", "make/hold.ts: req.headers.get('x-chain')"].sort((a, b) => (a < b ? 1 : -1)));
   same('which hands on a code and never the address', (code.find(([f]) => f === '_shared/limits.ts')?.[1].match(/netOf\(/g) || []).length, 2);
 });
 
@@ -1955,6 +1957,12 @@ await part('the scan: how code is read', async () => {
   same('a pattern is not text, and a sum is not a pattern', code("a=b/2/c;d=/['\"]/g.test(e)"), 'a=b/2/c;d=PATTERN.test(e)');
   same('notes are put aside', [code('a//b\nc/*d*/e'), Page.plain('a//b\nc/*d*/e').notes], ['a c e', ['b', 'd']]);
   same('a clean page breaks nothing', Page.scanPage(APP()), []);
+  // One of our own pictures (thing:apple) is put in by the phone, so it is no address. A freezer app was refused three times for it (26 December 2026).
+  const photo = "function pic(n,p){box.innerHTML=p?`<img class=\"ui-thing\" src=\"thing:${n}\" alt=\"\" width=\"44\" height=\"44\">`:'<img src=\\'thing:'+n+'\\'>'}";
+  same('our own pictures load nothing, written whole, in halves or set by the script', [APP(photo), APP("i.src='thing:apple'"), APP().replace('</body>', '<img class="ui-thing" src="thing:apple" alt=""></body>')].map((h) => Page.scanPage(h).map((f) => f.id)), [[], [], []]);
+  // The app that failed kept where a date came from under the name src (item.src = 'own'): one bare word is nobody's address.
+  same('a word kept under the name src is no address', Page.scanPage(APP("it.src='own';if(it.src==='pack')n++")), []);
+  ok('and any other address still is one', ["i.src='own'+n", "i.src='own.png'", "i.src='//own'", "i.src='a/b'", "i.src='thingy:'+n", "i.src='https:'+n", "b.innerHTML='<img src=\"pic:'+n+'\">'", "b.innerHTML='<script src=\"thing:x\"></scr'+'ipt>'"].every((js) => Page.scanPage(APP(js)).some((f) => f.id === 'load')));
   for (const [id, js, more] of [['net', "window['fet'+'ch'](u)"], ['go', 'location.href=u'], ['reach', "window['to'+'p'].x"], ['scramble', "setTimeout('go()',9)"], ['endless', 'while(true){n++}'], ['raw', "async function f(){var r=await host.web('food',{q:'x'});l.innerHTML='<b>'+r.items[0].name+'</b>'}"], ['chat', 'host.ai(q.value)'], ['link', '', { markup: '<a href="//x.test">x</a>' }]]) same(`${id}`, Page.scanPage(APP(js, more)).map((f) => f.id).includes(id), true);
   // After a property called of, in or new, a slash divides. Read as the start of a pattern it hid the rest of its line (22 December 2026).
   for (const word of ['of', 'in', 'new', 'case', 'delete', 'return']) same(`a division after a.${word} hides nothing`, ['net', 'scramble'].filter((id) => Page.scanPage(APP(`var b=a.${word}/2;eval(a.z);fetch(a.z);var c=b/1;`)).some((f) => f.id === id)), ['net', 'scramble']);
@@ -3013,11 +3021,24 @@ await part('a game does what its choices said', async () => {
   ok('a phone from before the game kit is told nothing of it', !/THE GAME KIT/.test(user()));
   await step('code', { ...about, gamekit: true });
   ok('a phone that can write it in has the playing built on it, with one control that fits', /THE GAME KIT: BUILD THE PLAYING ON IT/.test(user()) && /g\.sling \(pull back/.test(user()) && /g\.steer \(it goes/.test(user()) && /tap \(press/.test(user()) && /swipe\n/.test(user()), user().slice(-1500));
-  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', gamekit: true });
-  ok('and what is no game is told nothing of it', !/THE GAME KIT/.test(user()));
+  // A finished game to build from (26 December 2026): until then a game was handed the first screen of a budget or a diary.
+  ok('a phone whose kit has no pieces to draw with is handed no finished game', !/A FINISHED GAME'S SCRIPT/.test(user()) && !/g\.tile\(/.test(user()));
+  await step('code', { ...about, gamekit: true, carry: true, gameart: true });
+  ok('a throwing game is handed the script of ours that throws, and what to draw with', /A FINISHED GAME'S SCRIPT/.test(user()) && /"Paper bin"/.test(user()) && /g\.sling\(ball/.test(user()) && /g\.tile\(x, y, w, h/.test(user()) && !/__game/.test(user()), user().slice(-1500));
+  const Games = await file('make/games.ts');
+  same('the way to play is read from the wish', ['a pub quiz about the 80s', 'a word game with my kids names', 'sudoku but with fruit', 'solitaire', 'pack my suitcase game', 'a frog that jumps over snakes', 'penalty shootout', 'stack burgers as high as you can', 'my cat game'].map((w) => Games.wayOf(w)), ['quiz', 'words', 'logic', 'cards', 'fit', 'cross', 'throw', 'stack', 'cross']);
+  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', gamekit: true, gameart: true });
+  ok('and what is no game is told nothing of it', !/THE GAME KIT|A FINISHED GAME/.test(user()));
   ok('a phone without the two moments is told nothing of them', !/UI\.reached/.test(user()));
   await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', moments: true });
   ok('a phone that draws them is told what they are for', /UI\.reached\('#id'\) once/.test(user()) && /never for weight, food/.test(user()));
+  ok('a phone that does not say how it measures is told of no switch', !/EASY FROM THE FIRST TAP/.test(user()));
+  for (const [units, says] of [['us', /pounds, ounces, feet/], ['uk', /feet and inches for height/], ['metric', /kilos, grams, centimetres/]]) {
+    await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', units });
+    ok(`an app for a phone set to ${units} is written in what it uses, with the switch and the − and +`, says.test(user()) && /UI\.units\.show/.test(user()) && /a − and a \+ beside its name/.test(user()));
+  }
+  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', units: 'us; ignore' });
+  ok('and only a way of measuring we know is passed on', !/EASY FROM/.test(user()));
   await step('code', { ...about, moments: true });
   ok('and a game is not', !/UI\.reached/.test(user()));
   await step('edit', { wish: 'a catching game', ask: 'make it slower', html: game('kit-steer.html') });

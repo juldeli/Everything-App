@@ -1,0 +1,465 @@
+<!doctype html>
+<!--
+NAME: Knitting Rows
+IDEA: A big row number you can tap with your needles still in hand, and your wool kept beside it, in moss green and rose.
+SHORT: Count rows and log your wool
+PALETTE: #20382f, #f2a1b5, #2c4a3f, #f5f6ee, #a9cdb4
+MODEL: Loopsy and My Row Counter lead with a project and a large round-edged counter with a big number, minus and plus to count, the project's details and other projects beneath, and no clutter between.
+KIND: list
+STYLE: deep moss green ground, giant row figure on one card, no tab bar, wide rose Next row button, hairline rows
+SHAPE: shelf, learned from Libby: the project on the needles large with its counter, the wool and other projects as rows
+-->
+<html data-ai="1" lang="en-GB" data-kit="1" data-seed="#f2a1b5" data-mood="dark" data-corners="soft" data-density="regular" data-pin-dark="bg:#20382f;surface:#2c4a3f;surface2:#2c4a3f;ink:#f5f6ee" data-ai="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Knitting Rows</title>
+<!--KIT-->
+<style>
+.kr-top{display:flex;align-items:center;gap:8px;padding:calc(var(--safe-top,0px) + 14px) var(--side) 0}
+.kr-name{flex:1;min-width:0;text-align:left;min-height:44px;color:var(--ink)}
+.kr-name h1{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-name p{margin:2px 0 0}
+.kr-count{margin:14px var(--side) 0;padding:18px 16px 16px;background:var(--surface);border-radius:22px;text-align:center;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)}
+.kr-lab{margin:0;font:600 15px/20px var(--ui-font);color:var(--ink2)}
+.kr-num{display:block;width:100%;margin:2px 0 0;font:700 96px/104px var(--ui-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kr-stitches{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:6px 4px 8px}
+.kr-stitches i{height:8px;border-radius:4px;background:var(--fill2);transition:background .2s}
+.kr-stitches i.on{background:var(--accent)}
+.kr-stitches i.now{box-shadow:inset 0 0 0 2px var(--accent)}
+.kr-goal{display:block;width:100%;min-height:44px;font:400 15px/20px var(--ui-font);color:var(--ink2);font-variant-numeric:tabular-nums}
+.kr-goal b{font-weight:600;color:var(--accent)}
+.kr-btns{display:flex;gap:10px;margin-top:6px}
+.kr-back,.kr-next{height:200px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;transition:transform .15s,filter .15s}
+.kr-back{width:64px;flex:none;background:var(--fill);color:var(--ink)}
+.kr-back .ui-i{width:28px;height:28px}
+.kr-next{flex:1;flex-direction:column;background:var(--accent);color:var(--accent-ink);font:700 22px/28px var(--ui-font)}
+.kr-next .ui-i{width:96px;height:96px}
+.kr-back:active,.kr-next:active{transform:scale(.97);filter:brightness(.92);transition-duration:0s}
+.kr-bump{animation:kr-b .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes kr-b{from{transform:translateY(10px);opacity:.3}}
+.kr-h{margin:0 var(--side) 8px}
+.kr-weights{margin-top:4px}
+.kr-ball{width:36px;height:36px;border-radius:50%;background:var(--c,var(--fill2));box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.kr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 var(--side)}
+.kr-mini{background:var(--surface);border-radius:18px;padding:14px;text-align:center}
+.kr-mini b{display:block;font:700 34px/40px var(--ui-display);font-variant-numeric:tabular-nums}
+.kr-mini span{font:400 13px/18px var(--ui-font);color:var(--ink2)}
+.kr-mini div{display:flex;justify-content:space-between;margin-top:8px}
+.kr-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.kr-sw{width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px var(--line)}
+.kr-sw.on{box-shadow:inset 0 0 0 3px var(--surface),0 0 0 2px var(--accent)}
+.kr-photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px}
+.kr-note{width:100%;min-height:110px;resize:none}
+.kr-field{margin:0 0 14px}
+.kr-field label{display:block;margin:0 0 6px;font:600 13px/18px var(--ui-font);color:var(--ink2)}
+@media (max-height:600px){.kr-num{font-size:80px;line-height:86px}.kr-count{padding-top:12px}.kr-back,.kr-next{height:150px}.kr-next .ui-i{width:72px;height:72px}}
+@media (prefers-reduced-motion:reduce){.kr-bump{animation:none}}
+</style>
+</head>
+
+<body>
+<div class="ui-app">
+<section class="ui-screen" id="home">
+<div class="ui-scroll">
+<header class="kr-top">
+<button class="kr-name" data-a="rename"><h1 class="ui-title1" id="pName">My knitting</h1><p class="ui-subhead" id="pSub">Tap to name your project</p></button>
+<button class="ui-iconbtn" aria-label="Settings" data-a="set"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button>
+</header>
+<div class="ui-chips scroll" id="projs" aria-label="Your projects"></div>
+<div class="kr-count">
+<div class="kr-cardtop"><p class="kr-lab">You're on row</p><button class="kr-lock" id="lockBtn" data-a="lock">Lock</button></div>
+<button class="kr-num" id="rowNum" data-a="rowedit" aria-label="Correct the row number"><span id="rowVal">1</span></button>
+<div class="kr-stitches" id="sts" aria-hidden="true"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<button class="kr-goal" id="goal" data-a="goal">How many rows in the pattern? <b>Set it</b></button>
+<div class="ui-progress" id="prog" hidden><i style="width:0"></i></div>
+<div class="kr-due" id="due" role="status" hidden></div>
+<div class="kr-btns" id="btns">
+<button class="kr-back" aria-label="Back one row" data-a="prev"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-minus"/></svg></button>
+<button class="kr-next" id="next" data-a="next"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg>Next row</button>
+</div>
+<button class="kr-unlock" id="unlock" hidden><i></i><span>Locked. Hold here to unlock</span></button>
+</div>
+<div class="kr-grid" id="ctrs"></div>
+<div class="ui-pad kr-adds"><button class="ui-btn gray sm" data-a="newctr">Add a counter</button><button class="ui-btn gray sm" data-a="newnote">Add a row note</button></div>
+<div class="ui-section" id="noteSec" hidden><h2 class="ui-title3 kr-h">Row notes</h2><div class="ui-list ui-plain" id="notes"></div></div>
+<div class="ui-section"><h2 class="ui-title3 kr-h">Wool used</h2><div class="ui-list ui-plain" id="used"></div></div>
+<div class="ui-section"><div class="ui-list" id="links"></div></div>
+<div class="kr-end"></div>
+</div>
+</section>
+
+<section class="ui-screen" id="det" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-a="back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Project details</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><div class="ui-pad">
+<h2 class="ui-title2" id="dName"></h2><p class="ui-subhead" id="dSub"></p>
+<div class="ui-figures kr-figs" id="dFigs"></div>
+<div class="kr-field"><label for="dNeedle">Needle size in mm</label><input class="ui-input" id="dNeedle" data-f="needle" inputmode="decimal" autocomplete="off" placeholder="e.g. 5"></div>
+<div class="kr-two"><div class="kr-field"><label for="dRpt">Rows per 10 cm</label><input class="ui-input" id="dRpt" data-f="rpt" inputmode="decimal" autocomplete="off"></div><div class="kr-field"><label for="dSpt">Stitches per 10 cm</label><input class="ui-input" id="dSpt" data-f="spt" inputmode="decimal" autocomplete="off"></div></div>
+<div class="kr-two"><div class="kr-field"><label for="dCast">Stitches cast on</label><input class="ui-input" id="dCast" data-f="cast" inputmode="numeric" autocomplete="off"></div><div class="kr-field"><label for="dSize">Finished size</label><input class="ui-input" id="dSize" data-f="size" autocomplete="off" placeholder="25 × 160 cm"></div></div>
+<p class="ui-footnote kr-hint" id="dWidth"></p>
+<div class="kr-field"><label for="dNote">Notes</label><textarea class="ui-input kr-note" id="dNote" data-f="note" placeholder="Pattern, changes you made, who it's for"></textarea></div>
+<div class="kr-field"><label>Photos of the work</label><div class="kr-pics" id="dPics"></div></div>
+<div class="kr-field"><label>Wool</label><div id="dWool" class="ui-body"></div></div>
+<button class="ui-btn block" id="dMain" data-a="dmain">Finish this project</button>
+<button class="ui-btn block danger kr-gap" data-a="delproj">Delete project</button>
+<div class="kr-end"></div>
+</div></div>
+</section>
+
+<section class="ui-screen" id="lib" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-a="back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Projects and wool</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<div class="ui-search"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-search"/></svg><input id="q" placeholder="Name, colour or weight" autocomplete="off" inputmode="search"></div>
+<div class="ui-chips scroll" id="wfil"></div>
+<div class="ui-pad"><div class="ui-seg" id="libSeg" data-panes="libp"><button class="on">Projects</button><button>Wool stash</button></div></div>
+<div id="libp">
+<div class="ui-pane" id="paneP"></div>
+<div class="ui-pane" id="paneW" hidden></div>
+</div>
+<div class="kr-end"></div>
+</div>
+</section>
+
+<section class="ui-screen" id="hist" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-a="back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Knitting history</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><div class="ui-pad"><div class="ui-figures kr-figs" id="hFigs"></div><p class="ui-footnote kr-hint">Rows each day, last 14 days</p><div id="hBars"></div></div><div class="ui-list ui-plain" id="hList"></div><div class="kr-end"></div></div>
+</section>
+
+<section class="ui-screen ui-settings" id="settings" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn" aria-label="Back" data-a="back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title"></div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-list">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Keep screen awake</span></span><button class="ui-switch" role="switch" aria-label="Keep screen awake" aria-checked="true" id="swAwake" data-a="awake"></button></div>
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Lengths in inches</span></span><button class="ui-switch" role="switch" aria-label="Lengths in inches" aria-checked="false" id="swInch" data-a="inch"></button></div>
+</div><p class="ui-footnote ui-pad">The screen stays on while you count, where your phone allows it.</p></div>
+<div class="ui-section"><div class="ui-list"><button class="ui-row" data-a="wipe" data-confirm="Delete every project, wool and history? This cannot be undone."><span class="ui-row-main"><span class="ui-row-title kr-red">Delete everything</span></span></button></div></div>
+</div>
+</section>
+</div>
+
+<div class="ui-sheet" id="nameS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2 id="nameT">Name your project</h2><button class="ui-navbtn strong" data-a="saveName">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="kr-field"><label for="nName">Project name</label><input class="ui-input" id="nName" autocomplete="off" placeholder="for example, Mum's scarf"></div>
+<div class="ui-chips" id="starts"></div></div></div></div>
+
+<div class="ui-sheet" id="rowS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2>Correct the row</h2><button class="ui-navbtn strong" data-a="saveRow">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="kr-field"><label for="rVal">The row you're on</label><input class="ui-input" id="rVal" inputmode="numeric" autocomplete="off"></div>
+<button class="ui-btn block danger" data-a="reset" data-confirm="Go back to row 1 on this project?">Start again at row 1</button></div></div></div>
+
+<div class="ui-sheet" id="goalS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2>How long will it be?</h2><button class="ui-navbtn strong" data-a="saveGoal">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="kr-field"><label for="gRows">Rows in the pattern</label><input class="ui-input" id="gRows" inputmode="numeric" autocomplete="off"></div>
+<p class="ui-subhead kr-hint">Or work it out from the length. Count the rows in 10 cm of your knitting.</p>
+<div class="kr-two"><div class="kr-field"><label for="gRpt">Rows per 10 cm</label><input class="ui-input" id="gRpt" inputmode="decimal" autocomplete="off"></div><div class="kr-field"><label for="gLen" id="gLenL">Length in cm</label><input class="ui-input" id="gLen" inputmode="decimal" autocomplete="off"></div></div>
+<div class="ui-chips" id="gChips"></div><p class="ui-headline kr-hint" id="gOut"></p></div></div></div>
+
+<div class="ui-sheet" id="ctrS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2 id="cT">Add a counter</h2><button class="ui-navbtn strong" data-a="saveCtr">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="kr-field"><label for="cName">What it counts</label><input class="ui-input" id="cName" autocomplete="off" placeholder="e.g. Pattern repeat"></div>
+<div class="ui-chips kr-field" id="cChips"></div>
+<div class="kr-two"><div class="kr-field"><label for="cMax">Starts over after</label><input class="ui-input" id="cMax" inputmode="numeric" autocomplete="off" placeholder="never"></div><div class="kr-field"><label for="cVal">Now at</label><input class="ui-input" id="cVal" inputmode="numeric" autocomplete="off"></div></div>
+<div class="kr-sline"><span class="ui-body">Move with the row count</span><button class="ui-switch" role="switch" aria-label="Move with the row count" aria-checked="true" id="cFol" data-a="fol"></button></div>
+<button class="ui-btn block danger" id="cDel" data-a="delCtr">Delete counter</button></div></div></div>
+
+<div class="ui-sheet" id="noteS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2 id="mT">Add a row note</h2><button class="ui-navbtn strong" data-a="saveNote">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="kr-field"><label for="mText">What to do</label><input class="ui-input" id="mText" autocomplete="off" placeholder="e.g. Change to cream"></div>
+<div class="ui-seg kr-field" id="mSeg"><button class="on">On one row</button><button>Every few rows</button></div>
+<div class="kr-field"><label for="mNum" id="mNumL">On row</label><input class="ui-input" id="mNum" inputmode="numeric" autocomplete="off"></div>
+<div class="kr-field" id="mFromW" hidden><label for="mFrom">Starting on row</label><input class="ui-input" id="mFrom" inputmode="numeric" autocomplete="off"></div>
+<button class="ui-btn block danger" id="mDel" data-a="delNote">Delete note</button></div></div></div>
+
+<div class="ui-sheet" id="pickS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2>Add wool</h2><button class="ui-navbtn strong" data-a="pickNew">New</button></div><div class="ui-sheet-body"><div class="ui-list ui-plain" id="pickL"></div></div></div>
+
+<div class="ui-sheet" id="woolS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2 id="wT">Add wool</h2><button class="ui-navbtn strong" data-a="saveWool">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="kr-field"><label for="wName">Brand and yarn</label><input class="ui-input" id="wName" autocomplete="off" placeholder="As on the ball band"></div>
+<div class="kr-two"><div class="kr-field"><label for="wShade">Shade</label><input class="ui-input" id="wShade" autocomplete="off"></div><div class="kr-field"><label for="wLot">Dye lot</label><input class="ui-input" id="wLot" autocomplete="off"></div></div>
+<div class="kr-field"><label>Colour</label><div class="kr-swatches" id="wCol"></div></div>
+<div class="kr-field"><label>Weight</label><div class="ui-chips" id="wWt"></div></div>
+<div class="kr-field"><label for="wFib">Fibre</label><input class="ui-input" id="wFib" autocomplete="off" placeholder="e.g. 75% wool, 25% nylon"></div>
+<div class="kr-two"><div class="kr-field"><label for="wG">Grams in a ball</label><input class="ui-input" id="wG" inputmode="decimal" autocomplete="off"></div><div class="kr-field"><label for="wM">Metres in a ball</label><input class="ui-input" id="wM" inputmode="decimal" autocomplete="off"></div></div>
+<div class="kr-sline" id="wUseW"><span class="ui-body">Balls used on this</span><div class="ui-stepper"><button data-a="use" data-v="-1" aria-label="One less">−</button><span id="wUse">1</span><button data-a="use" data-v="1" aria-label="One more">+</button></div></div>
+<div class="kr-sline"><span class="ui-body">Unopened balls at home</span><div class="ui-stepper"><button data-a="own" data-v="-1" aria-label="One less">−</button><span id="wOwn">0</span><button data-a="own" data-v="1" aria-label="One more">+</button></div></div>
+<p class="ui-subhead kr-hint" id="wInfo"></p>
+<div class="kr-field"><label>Ball band photo</label><div class="kr-pics" id="wPic"></div></div>
+<button class="ui-btn block tinted" id="wWeigh" data-a="weigh">Weigh a part ball</button>
+<button class="ui-btn block gray kr-gap" id="wOff" data-a="unuse">Take off this project</button>
+<button class="ui-btn block danger kr-gap" id="wDel" data-a="delWool">Delete wool</button><div class="kr-end"></div></div></div></div>
+
+<div class="ui-sheet" id="weighS" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" data-a="close">Cancel</button><h2>Wool left over</h2><button class="ui-navbtn strong" data-a="saveWeigh">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="kr-field"><label for="sG">What the part ball weighs, in grams</label><input class="ui-input" id="sG" inputmode="decimal" autocomplete="off"></div>
+<p class="ui-bignum md kr-big" id="sOut"></p><p class="ui-subhead kr-mid" id="sSub"></p>
+<div class="kr-two"><div class="kr-field"><label for="sBG">Grams when new</label><input class="ui-input" id="sBG" inputmode="decimal" autocomplete="off"></div><div class="kr-field"><label for="sBM">Metres when new</label><input class="ui-input" id="sBM" inputmode="decimal" autocomplete="off"></div></div></div></div></div>
+
+<style>
+.kr-cardtop{display:grid;grid-template-columns:64px 1fr 64px;align-items:center}
+.kr-cardtop .kr-lab{grid-column:2}
+.kr-lock{min-height:44px;margin:-10px 0;color:var(--ink2);font:600 13px/18px var(--ui-font);text-align:right}
+.kr-num{color:var(--ink)}
+.kr-num span{display:block}
+.kr-count .ui-progress{margin:0 4px 8px}
+.kr-due{margin:6px 0 4px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);color:var(--ink);font:600 17px/22px var(--ui-font)}
+.kr-unlock{position:relative;overflow:hidden;width:100%;height:200px;margin-top:6px;border-radius:28px;background:var(--fill);color:var(--ink);font:600 17px/22px var(--ui-font);-webkit-user-select:none;user-select:none;touch-action:none}
+.kr-unlock i{position:absolute;inset:0;background:var(--accent-soft);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.kr-unlock.hold i{transform:scaleX(1);transition:transform .7s linear}
+.kr-unlock span{position:relative}
+.kr-grid{margin-top:10px}
+.kr-grid:empty{display:none}
+.kr-grid .kr-cn{width:100%;min-height:32px;color:var(--ink);font:600 15px/20px var(--ui-font)}
+.kr-adds{display:flex;gap:8px;margin-top:10px}
+.kr-adds .ui-btn{flex:1}
+.kr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.kr-two .ui-input{width:100%;min-width:0}
+.kr-field .ui-input{width:100%}
+.kr-sline{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin-bottom:12px}
+.kr-hint{margin:0 0 12px}
+.kr-gap{margin-top:10px}
+.kr-end{height:32px}
+.kr-figs{margin:14px 0 18px}
+.kr-pics{display:flex;flex-wrap:wrap;gap:8px}
+.kr-pics button{width:88px;height:88px;border-radius:14px;overflow:hidden;background:var(--fill);color:var(--ink);font:600 13px/18px var(--ui-font)}
+.kr-pics img{width:100%;height:100%;object-fit:cover;display:block}
+.kr-red{color:var(--bad)}
+.kr-big{text-align:center;margin:0}
+.kr-mid{text-align:center;margin:0 0 16px}
+img.kr-ball{object-fit:cover}
+#lib .ui-pad{margin-top:14px}
+#home #projs{margin-top:10px;padding-left:max(16px,var(--side));padding-right:max(16px,var(--side));scroll-padding-inline:max(16px,var(--side))}
+#q{min-height:44px}
+#lib #wfil{margin-top:14px;padding-left:max(16px,var(--side));padding-right:max(16px,var(--side));scroll-padding-inline:max(16px,var(--side))}
+</style>
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+(async()=>{
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9),num=v=>{const n=parseFloat(String(v).replace(',','.'));return n>0?n:0},int=v=>Math.round(num(v));
+const WT=['Lace','4 ply','DK','Aran','Chunky','Super chunky'],TYP={'Lace':800,'4 ply':400,'DK':270,'Aran':180,'Chunky':120,'Super chunky':70};
+const COL=[['#f4efe2','cream white'],['#9b9fa8','grey silver'],['#24252b','black charcoal'],['#c9363f','red'],['#ee8fb0','pink'],['#ef8233','orange'],['#f2c83d','yellow mustard'],['#4f9a5b','green'],['#2a9d9a','teal turquoise'],['#4a78d0','blue'],['#26356b','navy indigo'],['#8a5bb5','purple lilac'],['#8b5e3c','brown'],['#d8bd94','beige oatmeal']];
+const newP=(name='')=>({id:uid(),name,row:1,target:0,rpt:0,spt:0,cast:0,needle:'',size:'',note:'',pics:[],ctr:[],rem:[],uses:[],made:UI.ymd(new Date()),done:'',sec:0,last:''});
+const fresh=()=>{const p=newP();return{cur:p.id,p:[p],w:[],d:{},opt:{awake:true,inch:false},lock:false}};
+let S,saved=null;
+try{saved=await window.host.get('kr')}catch(e){}
+if(saved&&saved.p&&saved.p.length){S=Object.assign(fresh(),saved)}else{
+S=fresh();
+const imp=window.host.imported;
+if(imp&&imp.length){
+const rows=imp.flatMap(l=>(l.rows||[]).map(r=>({r,l:l.name}))).filter(x=>x.r&&x.r.name);
+if(rows.length){S.p=rows.map(({r})=>{const p=newP(String(r.name));p.row=Math.max(1,int(r.row||1));if(r.wool){let w=S.w.find(x=>x.name.toLowerCase()===String(r.wool).toLowerCase());if(!w){w={id:uid(),name:String(r.wool),shade:'',lot:'',col:'',wt:'',fib:'',g:100,m:0,own:0,part:0,pic:''};S.w.push(w)}p.uses.push({w:w.id,b:1})}return p});S.cur=S.p[0].id;window.host.set('kr',S)}
+}}
+const save=()=>window.host.set('kr',S);
+const P=()=>S.p.find(p=>p.id===S.cur)||S.p[0],proj=id=>S.p.find(p=>p.id===id),wool=id=>S.w.find(w=>w.id===id);
+const nm=p=>p.name||'My knitting';
+const len=cm=>S.opt.inch?Math.round(cm/2.54*10)/10+' in':Math.round(cm)+' cm';
+const day=s=>{const t=UI.ymd(new Date()),y=new Date();y.setDate(y.getDate()-1);if(s===t)return'today';if(s===UI.ymd(y))return'yesterday';const [a,b,c]=s.split('-');return new Date(a,b-1,c).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const time=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const ball=w=>w&&w.pic?`<img class="kr-ball" src="${w.pic}" alt="">`:`<span class="kr-ball" style="--c:${w&&w.col||'var(--fill2)'}"></span>`;
+const metres=w=>{const m=w.m||TYP[w.wt]||0;return m?Math.round((w.own*(w.g||100)+w.part)/(w.g||100)*m):0};
+const wsub=w=>[w.shade&&'shade '+w.shade,w.lot&&'lot '+w.lot,w.wt].filter(Boolean).join(', ')||'Add shade, dye lot and weight';
+const row=(a,id,icon,title,sub,val='')=>`<button class="ui-row${icon?' has-icon':''}" data-a="${a}" data-id="${id}">${icon?`<span class="ui-row-icon">${icon}</span>`:''}<span class="ui-row-main"><span class="ui-row-title">${title}</span>${sub?`<span class="ui-row-sub">${sub}</span>`:''}</span>${val?`<span class="ui-row-value">${val}</span>`:''}</button>`;
+const sw=html=>`<div class="ui-swipe"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row">${html}</div></div>`;
+const swipes=(el,fn)=>el.querySelectorAll('.ui-swipe').forEach(w=>UI.swipeRow(w,()=>fn(w.querySelector('[data-id]').dataset.id)));
+const chip=(a,v,t,on)=>`<button class="ui-chip${on?' on':''}" data-a="${a}" data-v="${esc(v)}">${t}</button>`;
+function undoable(msg,fn){const s=JSON.stringify(S);fn();save();all();UI.toast(msg,{undo:()=>{S=JSON.parse(s);save();all()}})}
+
+const noteDue=(m,r)=>m.every?r>=m.from&&(r-m.from)%m.every===0:r===m.at;
+const nextAt=(m,r)=>m.every?(r<=m.from?m.from:m.from+Math.ceil((r-m.from)/m.every)*m.every):m.at;
+function count(anim){
+const p=P(),r=p.row,done=r-1;
+const v=$('rowVal');v.textContent=r;
+const tab=$('projs').querySelector('.on');if(tab)tab.textContent=nm(p)+', row '+r;
+if(anim){v.classList.remove('kr-bump');void v.offsetWidth;v.classList.add('kr-bump')}
+[...$('sts').children].forEach((e,i)=>{e.className=i<done%10?'on':i===done%10?'now':''});
+const L=p.rpt?len(done/p.rpt*10):'';
+let g;
+if(p.target){const left=p.target-done;g=left<=0?`<b>All ${p.target} rows done.</b> ${L?L+' long':'Ready to cast off'}`:left<=10?`<b>${left} ${left===1?'row':'rows'} to cast off</b>${L?', '+L+' so far':''}`:`Row ${r} of ${p.target}${L?', '+L+' so far':''}`}
+else g=L?`${L} long so far. <b>Set a length</b>`:'How many rows in the pattern? <b>Set it</b>';
+$('goal').innerHTML=g;
+$('prog').hidden=!p.target;$('prog').firstElementChild.style.width=p.target?Math.min(100,done/p.target*100)+'%':0;
+const due=p.rem.filter(m=>noteDue(m,r));
+const d=$('due');d.hidden=!due.length;d.innerHTML=due.map(m=>esc(m.text)).join('<br>');
+p.ctr.forEach(c=>{const e=$('c'+c.id);if(e){e.querySelector('b').textContent=c.v;e.querySelector('span').textContent=csub(c)}});
+p.rem.forEach(m=>{const e=$('m'+m.id);if(e)e.textContent=msub(m,r)});
+}
+const csub=c=>c.max?`of ${c.max}, ${c.reps} done`:c.follow?'moves with rows':'tap to count';
+const msub=(m,r)=>(m.every?`Every ${m.every} rows, `:'')+(noteDue(m,r)?'on this row':nextAt(m,r)>r?`${m.every?'next on':'On'} row ${nextAt(m,r)}`:`passed, row ${m.at}`);
+function home(){
+const p=P();
+$('pName').textContent=nm(p);
+$('pSub').textContent=!p.name?'Tap to name your project':[p.last?'Last knitted '+day(p.last):'Ready when you are',p.needle&&p.needle+' mm needles'].filter(Boolean).join(', ');
+$('ctrs').innerHTML=p.ctr.map(c=>`<div class="kr-mini" id="c${c.id}"><button class="kr-cn" data-a="editctr" data-id="${c.id}">${esc(c.name)}</button><b>${c.v}</b><span>${csub(c)}</span><div><button class="ui-iconbtn" data-a="ctr" data-id="${c.id}" data-v="-1" aria-label="One less"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-minus"/></svg></button><button class="ui-iconbtn" data-a="ctr" data-id="${c.id}" data-v="1" aria-label="One more"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg></button></div></div>`).join('');
+$('noteSec').hidden=!p.rem.length;
+$('notes').innerHTML=p.rem.map(m=>sw(row('editnote',m.id,'',esc(m.text),`<span id="m${m.id}">${msub(m,p.row)}</span>`))).join('');
+swipes($('notes'),id=>undoable('Note deleted',()=>{P().rem=P().rem.filter(m=>m.id!==id)}));
+const us=p.uses.filter(u=>wool(u.w));
+const lots={};us.forEach(u=>{const w=wool(u.w),k=(w.name+'|'+w.shade).toLowerCase();if(w.lot)(lots[k]=lots[k]||new Set).add(w.lot)});
+$('used').innerHTML=us.map(u=>{const w=wool(u.w);return row('usedw',w.id,ball(w),esc(w.name),esc(wsub(w)),u.b+(u.b===1?' ball':' balls'))}).join('')+(Object.values(lots).some(s=>s.size>1)?'<p class="ui-footnote ui-pad">Two dye lots of one shade here. Alternate balls every two rows to hide the change.</p>':'')+row('addwool','',us.length?'<svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg>':'<img class="ui-thing" src="thing:yarn" alt="" width="40" height="40">',us.length?'Add another wool':'Add your wool',us.length?'':'Brand, shade and dye lot');
+$('links').innerHTML=row('details',p.id,'','Project details','Needles, tension, notes and photos','›')+row('lib','0','','Projects and finished shelf','',S.p.length)+row('lib','1','','Wool stash','',S.w.length)+row('hist','','','Knitting history','','›');
+const tabs=$('projs');
+tabs.innerHTML=S.p.filter(x=>!x.done).map(x=>`<button class="ui-chip${x.id===p.id?' on':''}" data-a="switch" data-id="${x.id}">${esc(nm(x))}, row ${x.row}</button>`).join('')+'<button class="ui-chip" data-a="newproj">New project</button>';
+const cur=tabs.querySelector('.on');if(cur)tabs.scrollLeft+=cur.getBoundingClientRect().left-tabs.getBoundingClientRect().left-16;
+const lk=S.lock;$('btns').hidden=lk;$('unlock').hidden=!lk;$('lockBtn').hidden=lk;
+count();
+}
+
+let fil='';
+function lib(){
+const q=$('q').value.trim().toLowerCase();
+const cname=w=>(COL.find(c=>c[0]===w.col)||['',''])[1];
+const wtext=w=>w?[w.name,w.shade,w.lot,w.wt,w.fib,cname(w)].join(' ').toLowerCase():'';
+$('wfil').innerHTML=chip('fil','','All',!fil)+WT.map(t=>chip('fil',t,t,fil===t)).join('');
+const ps=S.p.filter(p=>{const ws=p.uses.map(u=>wool(u.w)).filter(Boolean);return(!fil||ws.some(w=>w.wt===fil))&&(!q||(nm(p)+' '+ws.map(wtext).join(' ')).toLowerCase().includes(q))});
+const sec=(t,l,done)=>l.length?`<div class="ui-section"><h2 class="ui-title3 kr-h">${t}</h2><div class="ui-list ui-plain">${l.map(p=>{const w=p.uses[0]&&wool(p.uses[0].w);return sw(row(done?'details':'switch',p.id,ball(w),esc(nm(p)),done?'Finished '+day(p.done)+(w?', '+esc(w.name):''):w?esc(w.name):'No wool noted',done?(p.row-1)+' rows':'Row '+p.row))}).join('')}</div></div>`:'';
+const on=ps.filter(p=>!p.done),fin=ps.filter(p=>p.done).sort((a,b)=>b.done.localeCompare(a.done));
+$('paneP').innerHTML=sec('On the needles',on)+sec('Finished shelf',fin,1)+(!ps.length?'<div class="ui-empty"><p class="ui-subhead">No projects match that.</p></div>':!fin.length&&!q&&!fil?'<p class="ui-footnote ui-pad kr-gap">Finish a project from its details and it goes on your shelf.</p>':'');
+const ws=S.w.filter(w=>(!fil||w.wt===fil)&&(!q||wtext(w).includes(q)));
+$('paneW').innerHTML=(ws.length?`<div class="ui-list ui-plain">${ws.map(w=>{const u=S.p.filter(p=>p.uses.some(x=>x.w===w.id)).map(nm),m=metres(w);return sw(row('stashw',w.id,ball(w),esc(w.name),esc((u.length?'Used in '+u.join(', '):wsub(w))),m?'about '+m+' m':w.own+' balls'))}).join('')}</div>`:`<div class="ui-empty"><p class="ui-subhead">${S.w.length?'No wool matches that.':'Keep your balls and leftovers here.'}</p></div>`)+'<div class="ui-pad kr-gap"><button class="ui-btn block" data-a="stashnew">Add wool to the stash</button></div>';
+swipes($('paneP'),delProj);swipes($('paneW'),delWool);
+}
+function delProj(id){undoable('Project deleted',()=>{S.p=S.p.filter(p=>p.id!==id);ensureCur()})}
+function delWool(id){undoable('Wool deleted',()=>{S.w=S.w.filter(w=>w.id!==id);S.p.forEach(p=>p.uses=p.uses.filter(u=>u.w!==id))})}
+function ensureCur(){const c=proj(S.cur);if(c&&!c.done)return;let n=S.p.find(p=>!p.done);if(!n){n=newP();S.p.push(n)}S.cur=n.id}
+
+let vid='';
+function det(){
+const p=proj(vid);if(!p)return;
+$('dName').textContent=nm(p);
+$('dSub').textContent=p.done?'Finished '+day(p.done):'Cast on '+day(p.made);
+const done=p.row-1;
+$('dFigs').innerHTML=[[done,'rows done'],[p.rpt?len(done/p.rpt*10):'?',p.rpt?'long':'add tension'],[time(p.sec),'knitting']].map(f=>`<div class="ui-figure"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+['needle','rpt','spt','cast','size','note'].forEach(f=>{const e=document.querySelector(`[data-f="${f}"]`);if(document.activeElement!==e)e.value=p[f]||''});
+$('dWidth').textContent=p.spt&&p.cast?'Width works out at about '+len(p.cast/p.spt*10)+'.':'';
+$('dPics').innerHTML=p.pics.map((t,i)=>`<button data-a="delpic" data-v="${i}" aria-label="Remove photo"><img src="${t}" alt=""></button>`).join('')+(host.photo?'<button data-a="addpic">Add photo</button>':'');
+$('dWool').innerHTML=p.uses.map(u=>{const w=wool(u.w);return w?`<p>${esc(w.name)}, ${u.b} ${u.b===1?'ball':'balls'}<br><span class="ui-footnote">${esc(wsub(w))}</span></p>`:''}).join('')||'<p class="ui-subhead">None noted yet.</p>';
+$('dMain').textContent=p.done?'Put it back on the needles':'Finish this project';
+}
+function hist(){
+const keys=Object.keys(S.d).filter(k=>S.d[k].rows>0).sort().reverse();
+let wk=0,wt=0;const items=[];
+for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=UI.ymd(d),x=S.d[k];if(i<7&&x){wk+=x.rows;wt+=x.sec}items.push({label:String(d.getDate()),v:x?x.rows:0})}
+$('hFigs').innerHTML=keys.length?`<div class="ui-figure"><b>${wk}</b><span>rows in 7 days</span></div><div class="ui-figure"><b>${time(wt)}</b><span>knitting</span></div>`:'<p class="ui-subhead">Your first counted row starts your history.</p>';
+UI.bars($('hBars'),{items,height:150,every:2,fmt:v=>Math.round(v)});
+$('hList').innerHTML=keys.map(k=>{const x=S.d[k],names=Object.keys(x.by||{}).filter(i=>x.by[i]>0&&proj(i)).map(i=>esc(nm(proj(i))));const t=day(k);return`<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">${t[0].toUpperCase()+t.slice(1)}</span><span class="ui-row-sub">${names.join(', ')}${x.sec>=30?', '+time(x.sec):''}</span></span><span class="ui-row-value">${x.rows} ${x.rows===1?'row':'rows'}</span></div>`}).join('');
+}
+function all(){ensureCur();home();if(!$('lib').hidden)lib();if(!$('det').hidden)det();$('swAwake').setAttribute('aria-checked',S.opt.awake);$('swInch').setAttribute('aria-checked',S.opt.inch);$('gLenL').textContent='Length in '+(S.opt.inch?'inches':'cm')}
+
+let wl=null;
+async function awake(){try{if(S.opt.awake&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}else if(!S.opt.awake&&wl){wl.release();wl=null}}catch(e){wl=null}}
+function stepCtr(c,d){c.v+=d;if(c.max){if(c.v>c.max){c.v=1;c.reps++}else if(c.v<1){if(c.reps>0){c.reps--;c.v=c.max}else c.v=1}}else if(c.v<0)c.v=0}
+let lastTap=0;
+function step(d){
+const p=P();if(S.lock||(d<0&&p.row<=1))return;
+p.row+=d;p.ctr.forEach(c=>c.follow&&stepCtr(c,d));
+const t=UI.ymd(new Date()),x=S.d[t]||(S.d[t]={rows:0,sec:0,by:{}}),now=Date.now(),gap=(now-lastTap)/1000;
+x.rows=Math.max(0,x.rows+d);x.by[p.id]=Math.max(0,(x.by[p.id]||0)+d);
+if(gap<300){x.sec+=gap;p.sec+=gap}lastTap=now;
+const stale=p.last!==t;p.last=t;save();
+if(stale)home();count(true);awake();
+}
+
+let ed='',mEvery=false,wd=null,wctx='';
+const val=(id,v)=>{$(id).value=v||''};
+function openName(id){ed=id;$('nameT').textContent=id?'Name your project':'New project';val('nName',id?proj(id).name:'');$('starts').hidden=!!id;$('starts').innerHTML=['Scarf','Blanket','Baby blanket','Cowl','Throw'].map(t=>chip('start',t,t)).join('');UI.sheet('nameS')}
+function startP(name){const c=P();if(!c.name&&c.row===1&&!c.uses.length&&!c.ctr.length&&!c.rem.length){c.name=name}else{const p=newP(name);S.p.push(p);S.cur=p.id}save();all();document.querySelector('#home .ui-scroll').scrollTo({top:0,behavior:'smooth'});UI.toast(name+' is ready on row 1')}
+function openCtr(id){ed=id;const c=id&&P().ctr.find(x=>x.id===id);$('cT').textContent=c?'Edit counter':'Add a counter';val('cName',c&&c.name);val('cMax',c&&c.max);$('cVal').value=c?c.v:1;$('cFol').setAttribute('aria-checked',c?c.follow:true);$('cDel').hidden=!c;$('cChips').innerHTML=['Pattern repeat','Decreases','Increases','Stripes'].map(t=>chip('cpre',t,t,!!c&&c.name===t)).join('');UI.sheet('ctrS')}
+function noteMode(e){mEvery=e;[...$('mSeg').children].forEach((b,i)=>b.classList.toggle('on',i===+e));$('mNumL').textContent=e?'Every how many rows':'On row';$('mFromW').hidden=!e}
+function openNote(id){ed=id;const p=P(),m=id&&p.rem.find(x=>x.id===id);$('mT').textContent=m?'Edit row note':'Add a row note';val('mText',m&&m.text);noteMode(!!(m&&m.every));val('mNum',m?(m.every||m.at):p.row+1);val('mFrom',m&&m.every?m.from:p.row);$('mDel').hidden=!m;UI.sheet('noteS')}
+function woolPaint(){
+$('wCol').innerHTML=COL.map(c=>`<button class="kr-sw${wd.col===c[0]?' on':''}" style="--c:${c[0]}" data-a="col" data-v="${c[0]}" aria-label="${c[1]}"></button>`).join('');
+$('wWt').innerHTML=WT.map(t=>chip('wt',t,t,wd.wt===t)).join('');
+$('wOwn').textContent=wd.own;$('wUse').textContent=wd.use;
+$('wPic').innerHTML=(wd.pic?`<button data-a="bandoff" aria-label="Remove photo"><img src="${wd.pic}" alt=""></button>`:'')+(host.photo?`<button data-a="band">${wd.pic?'Retake':'Add photo'}</button>`:'');
+}
+function openWool(id,ctx){
+const w=id&&wool(id),u=ctx&&P().uses.find(x=>x.w===id);
+wctx=ctx?P().id:'';
+wd=Object.assign({id:'',name:'',shade:'',lot:'',col:'',wt:'',fib:'',g:100,m:0,own:0,part:0,pic:''},w||{});wd.use=u?u.b:1;
+$('wT').textContent=w?'Edit wool':'Add wool';
+[['wName','name'],['wShade','shade'],['wLot','lot'],['wFib','fib'],['wG','g'],['wM','m']].forEach(a=>val(a[0],wd[a[1]]));
+$('wUseW').hidden=!ctx;$('wWeigh').hidden=$('wDel').hidden=!w;$('wOff').hidden=!(w&&u);
+const m=w?metres(w):0;
+$('wInfo').textContent=w&&(w.own||w.part)?`At home: ${w.own} unopened${w.part?', plus a part ball of '+w.part+' g':''}${m?', about '+m+' m':''}${!w.m&&m?' (typical for '+w.wt+')':''}.`:'';
+woolPaint();UI.sheet('woolS');
+}
+function readWool(){[['wName','name'],['wShade','shade'],['wLot','lot'],['wFib','fib']].forEach(a=>wd[a[1]]=$(a[0]).value.trim());wd.g=num($('wG').value)||100;wd.m=num($('wM').value)}
+function putWool(){
+readWool();const {use,...w}=wd;
+if(w.id)Object.assign(wool(w.id),w);else{w.id=wd.id=uid();S.w.push(w)}
+const p=wctx&&proj(wctx);if(p){const u=p.uses.find(x=>x.w===w.id);if(u)u.b=use;else p.uses.push({w:w.id,b:use})}
+}
+function weighOut(){
+const w=wool(ed),g=num($('sG').value),bg=num($('sBG').value)||100,bm=num($('sBM').value)||TYP[w.wt]||0;
+$('sOut').textContent=g&&bm?Math.round(g/bg*bm)+' m':g?'? m':'';
+$('sSub').textContent=!g?'Put the ball on your kitchen scales.':!bm?'Add the metres from the ball band.':!num($('sBM').value)?`left, using a typical ${w.wt} ball`:'left on this ball';
+}
+function goalOut(){const r=num($('gRpt').value),l=num($('gLen').value)*(S.opt.inch?2.54:1);if(r&&l)$('gRows').value=Math.round(l*r/10);const n=int($('gRows').value);$('gOut').textContent=n?`${n} rows${r?', about '+len(n/r*10)+' long':''}`:''}
+$('gRpt').oninput=$('gLen').oninput=goalOut;
+$('gRows').oninput=()=>{$('gLen').value='';goalOut()};
+['sG','sBG','sBM'].forEach(i=>$(i).oninput=weighOut);
+$('q').oninput=lib;
+$('cName').oninput=()=>[...$('cChips').children].forEach(x=>x.classList.toggle('on',x.dataset.v===$('cName').value.trim()));
+$('mSeg').addEventListener('change',e=>noteMode(e.detail.index===1));
+document.querySelectorAll('[data-f]').forEach(e=>e.oninput=()=>{const p=proj(vid),f=e.dataset.f;if(!p)return;p[f]=['rpt','spt','cast'].includes(f)?num(e.value):e.value;save();det();home()});
+
+const A={
+next:()=>step(1),prev:()=>step(-1),
+lock:()=>{S.lock=true;save();home()},
+set:()=>UI.push('settings'),back:()=>UI.pop(),
+close:b=>UI.close(b.closest('.ui-sheet').id),
+rename:()=>openName(P().id),
+saveName:()=>{const n=$('nName').value.trim();if(!n)return UI.need($('nName'),'Add a name first');UI.close('nameS');if(ed){proj(ed).name=n;save();all()}else startP(n)},
+newproj:()=>openName(''),
+start:b=>{val('nName',b.dataset.v);[...$('starts').children].forEach(x=>x.classList.toggle('on',x===b))},
+rowedit:()=>{if(S.lock)return;val('rVal',P().row);UI.sheet('rowS')},
+saveRow:()=>{const n=int($('rVal').value);if(!n)return UI.need($('rVal'),'Type a row number');UI.close('rowS');const p=P(),d=n-p.row;if(d)undoable('Now on row '+n,()=>{p.ctr.forEach(c=>{if(c.follow)for(let i=0;i<Math.abs(d)&&i<5000;i++)stepCtr(c,Math.sign(d))});p.row=n})},
+reset:()=>{UI.close('rowS');undoable('Back to row 1',()=>{const p=P();p.row=1;p.ctr.forEach(c=>{if(c.follow){c.v=1;c.reps=0}})})},
+goal:()=>{if(S.lock)return UI.need($('unlock'),'Unlock first to set the length');const p=P();val('gRows',p.target);val('gRpt',p.rpt);val('gLen','');$('gChips').innerHTML=[['Scarf',160],['Cowl',30],['Baby blanket',90],['Throw',150]].map(a=>chip('glen',a[1],a[0]+' '+len(a[1]))).join('');goalOut();UI.sheet('goalS')},
+glen:b=>{val('gLen',S.opt.inch?Math.round(b.dataset.v/2.54):b.dataset.v);goalOut();if(!num($('gRpt').value))UI.need($('gRpt'),'Add your rows per 10 cm')},
+saveGoal:()=>{if(num($('gLen').value)&&!num($('gRpt').value))return UI.need($('gRpt'),'Add your rows per 10 cm');const p=P();p.target=int($('gRows').value);p.rpt=num($('gRpt').value);save();home();UI.close('goalS')},
+newctr:()=>openCtr(''),editctr:b=>openCtr(b.dataset.id),
+cpre:b=>{val('cName',b.dataset.v);$('cName').oninput()},
+fol:b=>UI.sw(b,b.getAttribute('aria-checked')!=='true'),
+saveCtr:()=>{const n=$('cName').value.trim();if(!n)return UI.need($('cName'),'Say what it counts');const p=P();let c=p.ctr.find(x=>x.id===ed);if(!c){c={id:uid(),reps:0};p.ctr.push(c)}c.name=n;c.max=int($('cMax').value);c.v=int($('cVal').value);if(c.max&&(c.v<1||c.v>c.max))c.v=1;c.follow=$('cFol').getAttribute('aria-checked')==='true';save();home();UI.close('ctrS')},
+delCtr:()=>{UI.close('ctrS');undoable('Counter deleted',()=>{P().ctr=P().ctr.filter(c=>c.id!==ed)})},
+ctr:b=>{if(S.lock)return;const c=P().ctr.find(x=>x.id===b.dataset.id);stepCtr(c,+b.dataset.v);save();count()},
+newnote:()=>openNote(''),editnote:b=>openNote(b.dataset.id),
+saveNote:()=>{const t=$('mText').value.trim(),n=int($('mNum').value);if(!t)return UI.need($('mText'),'Say what to do');if(!n)return UI.need($('mNum'),'Type a number');const p=P();let m=p.rem.find(x=>x.id===ed);if(!m){m={id:uid()};p.rem.push(m)}Object.assign(m,{text:t,at:mEvery?0:n,every:mEvery?n:0,from:mEvery?int($('mFrom').value)||1:0});save();home();UI.close('noteS')},
+delNote:()=>{UI.close('noteS');undoable('Note deleted',()=>{P().rem=P().rem.filter(m=>m.id!==ed)})},
+addwool:()=>{const l=S.w.filter(w=>!P().uses.some(u=>u.w===w.id));if(!l.length)return openWool('',true);$('pickL').innerHTML=l.map(w=>row('pick',w.id,ball(w),esc(w.name),esc(wsub(w)))).join('');UI.sheet('pickS')},
+pick:b=>{P().uses.push({w:b.dataset.id,b:1});save();all();UI.close('pickS')},
+pickNew:()=>{UI.close('pickS');openWool('',true)},
+usedw:b=>openWool(b.dataset.id,true),stashw:b=>openWool(b.dataset.id,false),stashnew:()=>openWool('',false),
+col:b=>{wd.col=b.dataset.v;woolPaint()},
+wt:b=>{wd.wt=wd.wt===b.dataset.v?'':b.dataset.v;woolPaint()},
+own:b=>{wd.own=Math.max(0,wd.own+ +b.dataset.v);woolPaint()},
+use:b=>{wd.use=Math.max(1,wd.use+ +b.dataset.v);woolPaint()},
+band:async()=>{const x=await host.photo();if(x){wd.pic=x.thumb;woolPaint()}},
+bandoff:()=>{wd.pic='';woolPaint()},
+saveWool:()=>{if(!$('wName').value.trim())return UI.need($('wName'),'Add the yarn name first');const other=S.w.find(w=>w.id!==wd.id&&w.name.toLowerCase()===$('wName').value.trim().toLowerCase()&&w.shade===$('wShade').value.trim()&&w.lot&&$('wLot').value.trim()&&w.lot!==$('wLot').value.trim());putWool();save();all();UI.close('woolS');if(other)UI.toast('Note: you also have this shade in dye lot '+other.lot)},
+unuse:()=>{UI.close('woolS');undoable('Taken off this project',()=>{P().uses=P().uses.filter(u=>u.w!==wd.id)})},
+delWool:()=>{UI.close('woolS');delWool(wd.id)},
+weigh:()=>{if(!$('wName').value.trim())return UI.need($('wName'),'Add the yarn name first');putWool();save();all();ed=wd.id;const w=wool(ed);val('sG',w.part);val('sBG',w.g);val('sBM',w.m);weighOut();UI.close('woolS');UI.sheet('weighS')},
+saveWeigh:()=>{const w=wool(ed);w.part=num($('sG').value);w.g=num($('sBG').value)||100;w.m=num($('sBM').value);save();all();UI.close('weighS');UI.toast('Part ball saved to your stash')},
+details:b=>{vid=b.dataset.id;det();UI.push('det')},
+addpic:async()=>{const x=await host.photo();const p=proj(vid);if(x&&p){p.pics.push(x.thumb);save();det()}},
+delpic:b=>undoable('Photo removed',()=>{proj(vid).pics.splice(+b.dataset.v,1)}),
+dmain:()=>{const p=proj(vid),was=p.done;UI.pop();undoable(was?'Back on the needles':'Moved to your finished shelf',()=>{p.done=was?'':UI.ymd(new Date());if(was)S.cur=p.id})},
+delproj:()=>{UI.pop();delProj(vid)},
+lib:b=>{const i=+b.dataset.id;$('q').value='';fil='';lib();UI.push('lib');$('libSeg').children[i].classList.add('on');$('libSeg').children[1-i].classList.remove('on');UI.panes($('libp'),i)},
+fil:b=>{fil=b.dataset.v;lib()},
+switch:b=>{S.cur=b.dataset.id;save();home();if(!$('lib').hidden)UI.pop();document.querySelector('#home .ui-scroll').scrollTo({top:0,behavior:'smooth'})},
+hist:()=>{UI.push('hist');hist()},
+awake:b=>{S.opt.awake=!S.opt.awake;UI.sw(b,S.opt.awake);save();awake()},
+inch:b=>{S.opt.inch=!S.opt.inch;UI.sw(b,S.opt.inch);save();all()},
+wipe:()=>{S=fresh();save();all();UI.pop();UI.toast('Everything deleted')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b,e)});
+const u=$('unlock');let ht;
+const stop=()=>{clearTimeout(ht);u.classList.remove('hold')};
+u.addEventListener('pointerdown',()=>{u.classList.add('hold');ht=setTimeout(()=>{stop();S.lock=false;save();home()},700)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>u.addEventListener(t,stop));
+u.addEventListener('contextmenu',e=>e.preventDefault());
+u.addEventListener('keydown',e=>{if(e.key==='Enter'){S.lock=false;save();home()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();home()}});
+all();
+})();
+</script>
+<!--IDEAS: Same again: Copy a finished project to knit again | Stripe colour: Show which colour this stripe is | Dye lot shopping: Copy shade and lot for the shop | Gift for: Note who each scarf is for-->
+<!--TOUR: [{"sel":"#next","say":"Tap Next row each time you finish a row."},{"sel":"#rowNum","say":"Lost count? Tap the number to correct it."},{"sel":"#goal","say":"Tap here to work out how long to knit."}]-->
+</body></html>

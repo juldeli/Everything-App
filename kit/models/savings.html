@@ -252,11 +252,6 @@ MODEL: Money Goals, Loot, Piggy Goals, 52 Week Money Saving Challenge, Moneybox,
 .sv-ch b { display: block; font: 700 16px/21px var(--ui-font); }
 .sv-ch small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 .sv-ch > svg.ui-i { width: 18px; height: 18px; color: var(--ink3); flex: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .sv-drop { animation: sv-drop 3.4s cubic-bezier(.45, 0, .7, .4) infinite; }
-  @keyframes sv-drop { 0% { transform: translateY(-16px); opacity: 0; } 18% { opacity: 1; } 62% { transform: translateY(22px); opacity: 1; } 74%, 100% { transform: translateY(30px); opacity: 0; } }
-}
-html.ui-still .sv-drop { animation: none !important; }
 
 /* overview */
 .sv-ovtop { margin: 4px var(--side) 0; }
@@ -276,14 +271,6 @@ html.ui-still .sv-drop { animation: none !important; }
 .sv-yay p { margin: 0 auto; max-width: 320px; font: 400 16px/22px var(--ui-font); color: var(--ink2); }
 .sv-yay .big { font: 800 40px/1.1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 10px; }
 .sv-yay .acts { display: grid; gap: 10px; margin-top: 22px; }
-.sv-conf { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.sv-yay > :not(.sv-conf) { position: relative; z-index: 1; }
-.sv-conf i { position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 2px; opacity: .95; }
-@media (prefers-reduced-motion: no-preference) {
-  .sv-conf i { animation: sv-fall var(--d, 2.8s) linear var(--w, 0s) infinite; }
-  @keyframes sv-fall { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(560px) rotate(var(--r, 540deg)); } }
-}
-html.ui-still .sv-conf i { animation: none !important; top: var(--y, 20%); }
 
 /* an envelope, opened */
 .sv-open { text-align: center; padding: 8px 0 4px; }
@@ -305,7 +292,9 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
 .sv-amtbox span { font: 700 40px/1 var(--ui-display); color: var(--ink3); }
 .sv-amtbox input { width: 2.4ch; max-width: 78%; border: 0; outline: 0; background: none; text-align: center; font: 800 56px/1.1 var(--ui-display); letter-spacing: -0.035em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .sv-amtbox input::placeholder { color: var(--fill2); }
-.sv-pics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.sv-pics, .sv-things { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.sv-things .sv-thing { aspect-ratio: 1; min-height: 44px; padding: 6px; border-radius: 14px; background: var(--fill); }
+.sv-things .sv-thing.on { background: color-mix(in srgb, var(--c) 18%, var(--surface)); box-shadow: inset 0 0 0 2px var(--c); }
 .sv-pic { aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; background: var(--fill); color: var(--ink2); overflow: hidden; padding: 0; }
 .sv-pic svg { width: 24px; height: 24px; }
 .sv-pic.on { background: var(--c, var(--accent)); color: #fff; }
@@ -389,7 +378,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Show reached goals</span><span class="ui-row-sub">Goals you reached, at the end of the list</span></span><button class="ui-switch" type="button" role="switch" id="st-fin" aria-label="Show reached goals"></button></div>
         </div></div>
       <div class="ui-section"><div class="ui-list">
-        <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my goals</span><span class="ui-row-sub">Every payment in and out, as a spreadsheet</span></span></button>
+        <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my goals</span><span class="ui-row-sub">Every payment in and out</span></span></button>
         <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Every goal and every payment in and out. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
       <p class="sv-explain" style="margin-top:6px">This keeps count of what you put aside. It can’t see or move money in your bank, so regular payments here are a record of the ones you set up with your bank.</p>
@@ -434,8 +423,8 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
 
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Your goals">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your goals</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your goals</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 <script>
 (async function () {
@@ -509,7 +498,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ cur: '£', fin: true, lay: 'list', sort: 'date' }, S.set || {});
+  S.set = Object.assign({ cur: UI.money.local(), fin: true, lay: 'list', sort: 'date' }, S.set || {});
   S.goals = Array.isArray(S.goals) ? S.goals : [];
   S.goals.forEach(function (g) {
     g.pays = Array.isArray(g.pays) ? g.pays : [];
@@ -698,7 +687,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       if (img.animate) img.animate([{ transform: 'none' }, { transform: 'translateY(-9px) rotate(-1.5deg)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
       (function step(t) { var k = Math.min(1, (t - t0) / 500); n.textContent = money(k < 1 ? Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))) : b); if (k < 1 && n.isConnected) requestAnimationFrame(step); })(t0);
     }
-    UI.toast('+' + money(v) + ' to ' + g.name, { undo: function () { g.pays = g.pays.filter(function (x) { return x !== p; }); save(); renderHome(); } });
+    UI.toast(money(v) + ' added to ' + g.name, { undo: function () { g.pays = g.pays.filter(function (x) { return x !== p; }); save(); renderHome(); } });
   }
   function bindFront(list) {
     var fr = $('#fr'); if (!fr) { $('#h-title').textContent = S.goals.length ? 'Your goals' : 'Savings'; $('#h-by').textContent = ''; return; }
@@ -734,7 +723,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   }
   // small drawings of each challenge
   function chalArt(k) {
-    if (k === 'w52') { var sq = ''; for (var i = 0; i < 18; i++) { var r = Math.floor(i / 6), c = i % 6; sq += '<rect x="' + (2 + c * 8.3) + '" y="' + (6 + r * 11.5) + '" width="6.8" height="9.5" rx="1.8" fill="' + (i < 8 ? '#e0a11b' : i === 8 ? '#fff' : '#e3e9e5') + '"' + (i === 8 ? ' stroke="#e0a11b" stroke-width="1.4"' : '') + '/>'; } return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + sq + '</svg>'; }
+    if (k === 'w52') return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('calendar', 52, 44, 1) + '</svg>';
     if (k === 'env') return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('envelope', 52, 44, 1) + '</svg>';
     return '<svg class="mini" viewBox="0 0 52 44" aria-hidden="true">' + UI.obj3('coin', 52, 44, 1) + '</svg>';
   }
@@ -865,12 +854,12 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   }
   function bindGoal(g) {
     $('#gl-in').onclick = function () { openMoney(g.id, 1); };
-    $('#gl-out').onclick = function () { if (saved(g) <= 0) { UI.toast('There’s nothing in this goal yet'); return; } openMoney(g.id, -1); };
+    $('#gl-out').onclick = function () { if (saved(g) <= 0) { UI.toast('Add some money to this goal first'); return; } openMoney(g.id, -1); };
     $('#gl-add2').onclick = function () { openMoney(g.id, 1); };
     var b;
     if ((b = $('#gl-reg'))) b.onclick = function () { openReg(g.id); };
-    if ((b = $('#gl-skip'))) b.onclick = function () { var was = g.reg.next; g.reg.next = addPer(was, 1, g.reg.every); save(); renderGoal(); renderHome(); UI.toast('Skipped ' + wk(was), { undo: function () { g.reg.next = was; save(); renderGoal(); renderHome(); } }); };
-    if ((b = $('#gl-resume'))) b.onclick = function () { var n = g.reg.next; while (n < today()) n = addPer(n, 1, g.reg.every); g.reg.next = n; g.reg.on = true; save(); afterRegs(); renderGoal(); renderHome(); UI.toast('It’s on again. Next on ' + wk(g.reg.next)); };
+    if ((b = $('#gl-skip'))) b.onclick = function () { var was = g.reg.next; g.reg.next = addPer(was, 1, g.reg.every); save(); renderGoal(); renderHome(); UI.toast('Payment skipped: ' + wk(was), { undo: function () { g.reg.next = was; save(); renderGoal(); renderHome(); } }); };
+    if ((b = $('#gl-resume'))) b.onclick = function () { var n = g.reg.next; while (n < today()) n = addPer(n, 1, g.reg.every); g.reg.next = n; g.reg.on = true; save(); afterRegs(); renderGoal(); renderHome(); UI.toast('Skip removed. Next payment ' + wk(g.reg.next)); };
     if ((b = $('#gl-kept'))) b.onclick = function () { openGoalForm(g.id, null, 'kept'); };
     if ((b = $('#gl-int'))) b.onclick = function () { openMoney(g.id, 1, '', today(), { k: 'int', note: 'Interest' }); };
     if ((b = $('#gl-bonus'))) b.onclick = function () { openMoney(g.id, 1, '', today(), { k: 'bonus', note: 'Government bonus' }); };
@@ -879,18 +868,17 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var r = $('#pl-r');
     if (r) r.oninput = function () { var st = planState(g); PL = { g: g.id, fr: st.fr, n: +r.value, amt: null }; paintPlan(g); };
     $$('#pl-q [data-amt]').forEach(function (x) { x.onclick = function () { var st = planState(g), v = +x.getAttribute('data-amt'); PL = { g: g.id, fr: st.fr, n: Math.max(1, Math.min(MAXN[st.fr], Math.ceil(st.left / v))), amt: v }; if (r) r.value = PL.n; paintPlan(g); }; });
-    if ((b = $('#pl-use'))) b.onclick = function () { var st = planState(g); g.freq = st.fr; if (PL && PL.amt) { g.how = 'each'; g.each = PL.amt; g.date = null; } else { g.how = 'date'; g.date = st.end; g.each = null; } PL = null; save(); renderGoal(); renderHome(); UI.toast(g.how === 'each' ? money(g.each) + ' ' + FREQ[g.freq][1] + ' it is' : 'Plan saved: ' + nice(g.date)); };
+    if ((b = $('#pl-use'))) b.onclick = function () { var st = planState(g); g.freq = st.fr; if (PL && PL.amt) { g.how = 'each'; g.each = PL.amt; g.date = null; } else { g.how = 'date'; g.date = st.end; g.each = null; } PL = null; save(); renderGoal(); renderHome(); UI.toast(g.how === 'each' ? 'Plan saved: ' + money(g.each) + ' ' + FREQ[g.freq][1] : 'Plan saved: ' + nice(g.date)); };
     $$('#gl-body [data-due]').forEach(function (x) { x.onclick = function () { var p = periods(g)[+x.getAttribute('data-due')], per = perPeriod(g); if (!p) return; var left = Math.max(0, Math.round((per - p.got) * 100) / 100); openMoney(g.id, 1, left || per, p.a <= today() ? (today() < p.b ? today() : addDays(p.b, -1)) : today()); }; });
     bindChart(g);
-    $$('#gl-hist [data-pay]').forEach(function (row) { UI.swipeRow(row, function () { var id = row.getAttribute('data-pay'), i = g.pays.findIndex(function (p) { return p.id === id; }); if (i < 0) return; var was = g.pays.splice(i, 1)[0], fin = g.fin; if (!done(g)) g.fin = null; save(); renderGoal(); renderHome(); UI.toast('Deleted', { undo: function () { g.pays.splice(i, 0, was); g.fin = fin; save(); renderGoal(); renderHome(); } }); }); });
+    $$('#gl-hist [data-pay]').forEach(function (row) { UI.swipeRow(row, function () { var id = row.getAttribute('data-pay'), i = g.pays.findIndex(function (p) { return p.id === id; }); if (i < 0) return; var was = g.pays.splice(i, 1)[0], fin = g.fin; if (!done(g)) g.fin = null; save(); renderGoal(); renderHome(); UI.toast('Payment deleted', { undo: function () { g.pays.splice(i, 0, was); g.fin = fin; save(); renderGoal(); renderHome(); } }); }); });
     $('#gl-del').onclick = function () { var i = S.goals.indexOf(g); S.goals.splice(i, 1); save(); UI.pop(); renderHome(); UI.toast('Goal deleted', { undo: function () { S.goals.splice(i, 0, g); save(); renderHome(); } }); };
   }
   $('#gl-edit').onclick = function () { openGoalForm(GL); };
 
   /* ---------- challenge charts ---------- */
   function envSvg(on, col) {
-    return on ? '<svg viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><rect x=".75" y=".75" width="38.5" height="28.5" rx="4" fill="' + col + '"/><path d="M2.5 3.2L20 15 37.5 3.2" fill="none" stroke="' + inkOn(col) + '" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/></svg>'
-      : '<svg viewBox="0 0 40 30" preserveAspectRatio="none" aria-hidden="true"><rect x=".75" y=".75" width="38.5" height="28.5" rx="4" style="fill:var(--surface);stroke:var(--fill2)" stroke-width="1.5"/><path d="M2.5 3.2L20 15 37.5 3.2" fill="none" style="stroke:var(--fill2)" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    return on ? '<svg viewBox="24 14 208 200" fill="' + col + '" aria-hidden="true"><path d="M228.44,89.34l-96-64a8,8,0,0,0-8.88,0l-96,64A8,8,0,0,0,24,96V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V96A8,8,0,0,0,228.44,89.34ZM96.72,152,40,192V111.53Zm16.37,8h29.82l56.63,40H56.46Zm46.19-8L216,111.53V192Z"/></svg>' : '<svg viewBox="24 48 208 160" style="fill:var(--ink3)" aria-hidden="true"><path d="M224,50H32a6,6,0,0,0-6,6V192a14,14,0,0,0,14,14H216a14,14,0,0,0,14-14V56A6,6,0,0,0,224,50Zm-96,85.86L47.42,62H208.58ZM101.67,128,38,186.36V69.64Zm8.88,8.14L124,148.42a6,6,0,0,0,8.1,0l13.4-12.28L208.58,194H47.43ZM154.33,128,218,69.64V186.36Z"/></svg>';
   }
   function chartHtml(g) {
     var t = today(), cs = 'style="--c:' + g.col + ';--ci:' + inkOn(g.col) + '"';
@@ -917,10 +905,10 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var b;
     $$('#gl-body [data-wk]').forEach(function (x) { x.onclick = function () {
       var i = +x.getAttribute('data-wk'), p = periods(g)[i]; if (!p) return;
-      if (isOk(p)) { var mine = g.pays.filter(function (q) { return q.n === i; }); if (!mine.length) { UI.toast('Week ' + (i + 1) + ' is done'); return; } var keep = g.pays.slice(), fin = g.fin; g.pays = g.pays.filter(function (q) { return q.n !== i; }); if (!done(g)) g.fin = null; save(); renderGoal(); renderHome(); UI.toast('Week ' + (i + 1) + ' unticked', { undo: function () { g.pays = keep; g.fin = fin; save(); renderGoal(); renderHome(); } }); return; }
+      if (isOk(p)) { var mine = g.pays.filter(function (q) { return q.n === i; }); if (!mine.length) { UI.toast('Week ' + (i + 1) + ' completed'); return; } var keep = g.pays.slice(), fin = g.fin; g.pays = g.pays.filter(function (q) { return q.n !== i; }); if (!done(g)) g.fin = null; save(); renderGoal(); renderHome(); UI.toast('Week ' + (i + 1) + ' marked as not done', { undo: function () { g.pays = keep; g.fin = fin; save(); renderGoal(); renderHome(); } }); return; }
       openMoney(g.id, 1, Math.round((p.due - p.got) * 100) / 100, p.a <= today() ? (today() < p.b ? today() : addDays(p.b, -1)) : today(), { n: i, note: 'Week ' + (i + 1) });
     }; });
-    $$('#gl-body [data-env]').forEach(function (x) { x.onclick = function () { var k = +x.getAttribute('data-env'), op = opened(g); if (op[k]) { UI.toast('Envelope ' + k + ' was opened on ' + short(op[k].d)); return; } openEnv(g.id, k); }; });
+    $$('#gl-body [data-env]').forEach(function (x) { x.onclick = function () { var k = +x.getAttribute('data-env'), op = opened(g); if (op[k]) { UI.toast('You opened envelope ' + k + ' on ' + short(op[k].d)); return; } openEnv(g.id, k); }; });
     if ((b = $('#ch-pick'))) b.onclick = function () { var op = opened(g), left = []; for (var k = 1; k <= (g.envN || 100); k++) if (!op[k]) left.push(k); if (left.length) openEnv(g.id, left[Math.floor(Math.random() * left.length)]); };
     if ((b = $('#ch-today'))) b.onclick = function () { var c = curPer(g); if (c) openMoney(g.id, 1, Math.round((c.due - c.got) * 100) / 100, today(), { n: c.i, note: 'Day ' + (c.i + 1) }); };
     if ((b = $('#ch-catch'))) b.onclick = function () {
@@ -928,7 +916,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       var keep = g.pays.slice(), was = done(g);
       ps.forEach(function (p) { g.pays.push({ id: uid(), d: addDays(p.b, -1), v: Math.round((p.due - p.got) * 100) / 100, n: p.i, note: 'Day ' + (p.i + 1) }); });
       if (!was && done(g)) g.fin = t; save(); renderGoal(); renderHome();
-      UI.toast(ps.length + ' days caught up', { undo: function () { g.pays = keep; if (!done(g)) g.fin = null; save(); renderGoal(); renderHome(); } });
+      UI.toast(ps.length === 1 ? '1 day added' : ps.length + ' days added', { undo: function () { g.pays = keep; if (!done(g)) g.fin = null; save(); renderGoal(); renderHome(); } });
       if (!was && done(g)) celebrate(g);
     };
   }
@@ -947,7 +935,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     g.pays.push({ id: uid(), d: today(), v: v, n: EV.k, note: 'Envelope ' + EV.k });
     if (!was && done(g)) g.fin = today();
     save(); UI.close('sh-env'); renderGoal(); renderHome();
-    if (!was && done(g)) celebrate(g); else UI.toast('+' + m2(v) + '. ' + (g.envN - Object.keys(opened(g)).length) + ' envelopes left');
+    if (!was && done(g)) celebrate(g); else UI.toast(m2(v) + ' added. ' + (g.envN - Object.keys(opened(g)).length) + ' envelopes left');
   };
 
   /* ---------- starting a challenge ---------- */
@@ -978,7 +966,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var c = CH, t = today(), name = c.k === 'w52' ? '52-week challenge' : c.k === 'env' ? c.N + ' envelopes' : 'A penny a day';
     var g = { id: uid(), name: name, pic: c.k === 'w52' ? 'trophy' : c.k === 'env' ? 'star' : 'coin', col: c.k === 'env' ? COLS[5] : COLS[4], target: chTotal(c), date: c.k === 'env' ? null : addDays(t, 364), freq: 'week', kind: c.k, step: c.k === 'p365' ? 1 : c.step, dir: c.dir, envN: c.k === 'env' ? c.N : undefined, start: t, how: null, pays: [] };
     S.goals.push(g); save(); UI.close('sh-chal'); renderHome(); openGoal(g.id);
-    UI.toast(c.k === 'w52' ? 'Started. Week 1 is ' + m2(chalDue(g, 0)) : c.k === 'env' ? 'Started. Open your first envelope' : 'Started. Today is ' + m2(chalDue(g, 0)));
+    UI.toast(c.k === 'w52' ? 'Challenge started. Week 1 is ' + m2(chalDue(g, 0)) : c.k === 'env' ? 'Challenge started. Open your first envelope' : 'Challenge started. Today is ' + m2(chalDue(g, 0)));
   };
 
   /* ---------- money in or out ---------- */
@@ -1035,7 +1023,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var after = frac(g) || 0, hit = [0.25, 0.5, 0.75].filter(function (m) { return before < m && after >= m; }).pop();
     if (!was && done(g)) { celebrate(g); return; }
     if (to && !toWas && done(to)) { celebrate(to); return; }
-    UI.toast(MF.sign > 0 ? '+' + money(v, 2) + ' to ' + g.name + (hit && UI.on('miles') ? '. ' + (hit === 0.5 ? 'Halfway there' : Math.round(hit * 100) + '% there') : '') + (MF.rep ? '. It repeats ' + FREQ[MF.every][1] : '') : to ? money(v, 2) + ' moved to ' + to.name : money(v, 2) + ' taken out');
+    UI.toast(MF.sign > 0 ? money(v, 2) + ' added to ' + g.name + (hit && UI.on('miles') ? '. You reached ' + Math.round(hit * 100) + '%' : '') + (MF.rep ? '. Repeats ' + FREQ[MF.every][1] : '') : to ? money(v, 2) + ' moved to ' + to.name : money(v, 2) + ' taken out');
   };
 
   /* ---------- regular payments ---------- */
@@ -1086,7 +1074,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   function afterRegs(quiet) {
     var r = runRegs(); if (!r.added) return;
     if (r.hit.length) celebrate(r.hit[0], true);
-    else if (!quiet) UI.toast(r.added === 1 ? 'A regular payment was added' : r.added + ' regular payments were added');
+    else if (!quiet) UI.toast(r.added === 1 ? '1 regular payment added' : r.added + ' regular payments added');
   }
 
   /* ---------- the party when a goal is reached ---------- */
@@ -1094,12 +1082,11 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (g.reg && g.reg.on) { g.reg.on = false; regPaused = true; save(); }
     var first = g.pays.map(function (p) { return p.d; }).sort()[0], took = first ? between(first, g.fin || today()) : 0;
     var dur = took >= 60 ? Math.round(took / 30.44) + ' months' : took >= 14 ? Math.round(took / 7) + ' weeks' : took > 1 ? took + ' days' : '';
-    var conf = '', cols = [g.col, '#f3b23c', '#e0603a', '#2f6fd6', '#8a55d6', '#1b9aaa'], R = rng(g.id + 'y');
-    for (var i = 0; i < 34; i++) conf += '<i style="left:' + (R() * 100).toFixed(1) + '%;background:' + cols[i % cols.length] + ';--d:' + (2.2 + R() * 1.8).toFixed(2) + 's;--w:' + (R() * 2.2).toFixed(2) + 's;--r:' + Math.round(200 + R() * 600) + 'deg;--y:' + (R() * 90).toFixed(0) + '%;transform:rotate(' + Math.round(R() * 180) + 'deg);width:' + (5 + R() * 5).toFixed(1) + 'px"></i>';
-    $('#yy-body').innerHTML = '<div class="sv-yay"><div class="sv-conf" aria-hidden="true">' + conf + '</div>' + thing(g) + '<h2>Goal reached</h2><div class="big">' + money(saved(g)) + '</div><p>saved for ' + esc(g.name) + (dur ? ', in ' + dur : '') + '.</p>' +
+    
+    $('#yy-body').innerHTML = '<div class="sv-yay">' + thing(g) + '<h2>Goal reached</h2><div class="big">' + money(saved(g)) + '</div><p>saved for ' + esc(g.name) + (dur ? ', in ' + dur : '') + '.</p>' +
       (regPaused ? '<p class="sv-note" style="text-align:left">Its regular payment has stopped here. If you set up a standing order with your bank, remember to stop that too.</p>' : '') +
       '<div class="acts"><button class="ui-btn block" type="button" id="yy-new">Start a new goal</button><button class="ui-btn gray block" type="button" id="yy-more">Keep saving into it</button><button class="ui-btn plain block" type="button" id="yy-ok">Done</button></div></div>';
-    UI.sheet('sh-yay');
+    UI.sheet('sh-yay'); if (UI.confetti) UI.confetti();
     $('#yy-new').onclick = function () { UI.close('sh-yay'); setTimeout(function () { openGoalForm(null); }, 280); };
     $('#yy-more').onclick = function () { UI.close('sh-yay'); setTimeout(function () { openGoalForm(g.id, null, 'target'); }, 280); };
     $('#yy-ok').onclick = function () { UI.close('sh-yay'); };
@@ -1165,14 +1152,14 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $$('[data-col]', body).forEach(function (b) { b.onclick = function () { p.col = b.getAttribute('data-col'); renderGF(); }; });
     on('#gf-unph', function () { p.photo = null; p.credit = ''; renderGF(); });
     on('#gf-ph', async function () {
-      if (!photoRoom(p.id)) { UI.toast('No room for more photos. Remove one from another goal first.'); return; }
+      if (!photoRoom(p.id)) { UI.toast('Can’t add more photos. Remove one from another goal first'); return; }
       var r = null; try { r = await host.photo(); } catch (e) { r = null; }
-      if (r && r.thumb) { var s = await shrink(r.thumb, 640); if (s) { p.photo = s; p.credit = ''; renderGF(); } else UI.toast('That photo didn’t work'); }
+      if (r && r.thumb) { var s = await shrink(r.thumb, 640); if (s) { p.photo = s; p.credit = ''; renderGF(); } else UI.toast('Couldn’t open that photo. Try another one'); }
     });
     on('#gf-find', function () { FIND.open = !FIND.open; if (FIND.open && !FIND.q) FIND.q = p.name; renderGF(); var q = $('#gf-q'); if (q) q.focus(); });
     var q = $('#gf-q'); if (q) { q.oninput = function () { FIND.q = this.value; }; q.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } }; }
     on('#gf-go', search);
-    on('#gf-use', function () { if (!photoRoom(p.id)) { UI.toast('No room for more photos. Remove one from another goal first.'); return; } p.photo = FIND.res.img; p.credit = FIND.res.credit || ''; FIND = { open: false, q: '', busy: false, res: null, none: false }; renderGF(); });
+    on('#gf-use', function () { if (!photoRoom(p.id)) { UI.toast('Can’t add more photos. Remove one from another goal first'); return; } p.photo = FIND.res.img; p.credit = FIND.res.credit || ''; FIND = { open: false, q: '', busy: false, res: null, none: false }; renderGF(); });
     on('#gf-again', function () { FIND.res = null; FIND.none = false; renderGF(); var q2 = $('#gf-q'); if (q2) { q2.focus(); q2.select(); } });
     $$('#gf-lim [data-v]', body).forEach(function (b) { b.onclick = function () { p.noLimit = b.getAttribute('data-v') === '0'; renderGF(); }; });
     var later = function (el, fn) { clearTimeout(el._t); el._t = setTimeout(function () { var id = el.id, pos = el.selectionStart; fn(); renderGF(); var n = $('#' + id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* not a text box */ } } }, 700); };
@@ -1207,7 +1194,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     if (done(g) && !g.fin) g.fin = today(); if (!done(g)) g.fin = null;
     PL = null; save(); UI.close('sh-goal'); renderHome();
     if (UI.top() === 'gl') renderGoal(); else if (p.isNew) openGoal(g.id);
-    if (reached) celebrate(g); else UI.toast(p.isNew ? g.name + ' added' : 'Saved');
+    if (reached) celebrate(g); else { if (p.isNew) UI.toast(g.name + ' added'); }
   };
 
   /* ---------- all your saving ---------- */
@@ -1263,11 +1250,16 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   $$('#st-sort [data-v]').forEach(function (b) { b.onclick = function () { S.set.sort = b.getAttribute('data-v'); save(); renderSet(); renderHome(); }; });
   $('#st-fin').onclick = function () { S.set.fin = !S.set.fin; save(); UI.sw(this, S.set.fin); renderHome(); };
   $('#st-copy').onclick = function () {
-    var lines = ['goal\ttarget\tby\tdate\tin or out\tamount\tkind\tnote'];
-    S.goals.forEach(function (g) { g.pays.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).forEach(function (p) { lines.push([g.name, g.target || '', g.date || '', p.d, p.v < 0 ? 'out' : 'in', Math.abs(p.v).toFixed(2), ({ int: 'interest', bonus: 'bonus', auto: 'regular', move: 'moved' })[p.k] || '', p.note || ''].join('\t')); }); if (!g.pays.length) lines.push([g.name, g.target || '', g.date || '', '', '', '', '', ''].join('\t')); });
-    $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
+    // One line for each payment, to read as it stands: the table with tabs broke its lines on a phone (26 December 2026)
+    var lines = [], on = function (d) { return new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+    S.goals.forEach(function (g) {
+      lines.push(g.name + (g.target ? ', ' + money(g.target) : '') + (g.date ? ' by ' + on(g.date) : ''));
+      g.pays.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).forEach(function (p) { lines.push(on(p.d) + ', ' + money(Math.abs(p.v)) + (p.v < 0 ? ' out' : ' in') + (({ int: ', interest', bonus: ', bonus', auto: ', regular', move: ', moved' })[p.k] || '') + (p.note && !(p.k === 'auto' && /^regular$/i.test(p.note)) ? ', ' + p.note : '')); });
+      lines.push('');
+    });
+    $('#tx-text').value = lines.join('\n').trim(); UI.sheet('sh-text');
   };
-  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Select it and copy'); }); else UI.toast(ok ? 'Copied' : 'Select it and copy'); };
+  $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () { var keep = JSON.stringify(S); S.goals = []; save(); UI.pop(); renderHome(); UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderHome(); } }); };
 
   /* ---------- moving around ---------- */
@@ -1279,7 +1271,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   var r0 = runRegs();
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
-  if (r0.hit.length) celebrate(r0.hit[0], true); else if (r0.added) UI.toast(r0.added === 1 ? 'A regular payment was added' : r0.added + ' regular payments were added');
+  if (r0.hit.length) celebrate(r0.hit[0], true); else if (r0.added) UI.toast(r0.added === 1 ? '1 regular payment added' : r0.added + ' regular payments added');
 })();
 </script>
 </body>

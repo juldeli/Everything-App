@@ -1,0 +1,571 @@
+<!doctype html>
+<!--
+NAME: Bike Service
+IDEA: Log your miles and see which part of your bike needs changing next, in cool racing mint with saddle leather.
+SHORT: Know when bike parts need swaps
+PALETTE: #d8efe8, #94481a, #f3fbf8, #10261f, #4f8f80
+MODEL: ProBikeGarage and Strava's gear tracking lead with the bike and its parts, each with its distance against its service life, moving by back links with no tab bar.
+KIND: list
+STYLE: mint ground, one large miles-left figure on a card, no tab bar, wide Add a ride button, hairline rows with wear bars
+SHAPE: due (Planta)
+-->
+<html data-ai="1" lang="en-GB" data-kit="1" data-seed="#94481a" data-mood="light" data-corners="soft" data-density="regular" data-pin="bg:#d8efe8;surface:#f3fbf8;surface2:#f3fbf8;ink:#10261f" data-ai="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bike Service</title>
+<!--KIT-->
+<style>
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+.bk-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(var(--safe-top,0px) + 12px) var(--side) 0}
+.bk-bike{display:flex;align-items:center;gap:6px;min-width:0;min-height:44px;background:none;border:0;padding:0;color:var(--ink);font:700 var(--fs-title2,22px)/28px var(--ui-display);letter-spacing:-.02em;touch-action:manipulation}
+.bk-bike span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-bike svg.ui-i{width:18px;height:18px;color:var(--ink2);flex:none}
+.bk-acts{display:flex;flex:none}
+.bk-bikes{margin-top:6px;margin-bottom:6px}
+.bk-hero{margin:8px var(--side) 0;padding:18px 18px 16px;background:var(--surface);border-radius:20px;box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.bk-hero h2{margin:0}
+.bk-big{display:flex;align-items:baseline;gap:8px;margin-top:2px;font-variant-numeric:tabular-nums}
+.bk-big b{font:700 80px/84px var(--ui-display);letter-spacing:-.045em}
+.bk-big.bad b{color:var(--bad)}
+.bk-links{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin:10px 0 12px}
+.bk-links i{height:14px;border-radius:4px;background:var(--fill2)}
+.bk-links i.on{background:#4f8f80}
+.bk-links.warn i.on{background:var(--accent)}
+.bk-links.bad i.on{background:var(--bad)}
+.bk-hero p{margin:0}
+.bk-quick{margin:18px var(--side) 0}
+.bk-quick p{margin:0 0 8px}
+.bk-qrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bk-qrow .ui-btn{min-height:48px;padding:0 4px;font-variant-numeric:tabular-nums;background:var(--surface);color:var(--ink)}
+.bk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px var(--side) 4px}
+.bk-head h2{margin:0}
+.bk-head .ui-btn{padding:0 2px;min-height:44px}
+.bk-part .ui-row-main{display:flex;flex-direction:column;min-width:0}
+.bk-line{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bk-val{font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap;font-size:var(--fs-sub,15px)}
+.bk-val.warn{color:var(--accent);font-weight:600}
+.bk-val.bad{color:var(--bad);font-weight:600}
+.bk-bar{display:block;height:5px;margin-top:8px;border-radius:3px;background:var(--fill2);overflow:hidden}
+.bk-bar i{display:block;height:100%;width:100%;background:#4f8f80;transform-origin:left;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.bk-bar.warn i{background:var(--accent)}
+.bk-bar.bad i{background:var(--bad)}
+.bk-end{height:112px}
+.bk-dock{position:absolute;left:0;right:0;bottom:0;padding:10px var(--side) calc(var(--safe-bottom,0px) + 14px);background:var(--bg);border-top:.5px solid var(--line)}
+.bk-phero{padding:8px var(--side) 0}
+.bk-acts2{display:flex;gap:8px;margin:16px var(--side) 0}
+.bk-acts2 .ui-btn{flex:1}
+.bk-figs{margin:16px var(--side) 0;padding:14px 0;background:var(--surface);border-radius:20px}
+.bk-hist{font-variant-numeric:tabular-nums}
+.bk-num{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:8px 0 14px}
+.bk-num input{width:180px;border:0;border-bottom:2px solid var(--accent);background:none;text-align:center;color:var(--ink);font:700 64px/72px var(--ui-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;outline:0;border-radius:0}
+.bk-field{margin-top:14px}
+.bk-field label{display:block;margin-bottom:6px}
+.bk-done{animation:bk-ok .5s ease-out}
+@keyframes bk-ok{40%{transform:translateY(-4px);opacity:.7}}
+@media (prefers-reduced-motion:reduce){.bk-done{animation:none}.bk-bar i{transition:none}}
+</style>
+</head>
+
+<body>
+<div class="ui-app">
+<section class="ui-screen" id="home">
+<div class="ui-scroll">
+<div class="bk-top"><button class="bk-bike" id="bikeBtn"><span id="bikeName">My bike</span><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-down"/></svg></button><div class="bk-acts"><button class="ui-iconbtn bare" id="ridesBtn" aria-label="Ride history"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-history"/></svg></button><button class="ui-iconbtn bare" id="setBtn" aria-label="Settings"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button></div></div>
+<div class="ui-chips scroll bk-bikes" id="bikeChips"></div>
+<div class="bk-ask" id="ask" hidden></div>
+<div class="bk-hero" id="hero"><h2 class="ui-headline" id="hTitle">A chain lasts about</h2><div class="bk-big" id="hBig"><b id="hNum">3,200</b><span class="ui-title3" id="hUnit">km</span></div><div class="bk-links" id="hLinks" aria-hidden="true"></div><p class="ui-subhead" id="hSub">Add a ride and the wear count starts.</p></div>
+<div class="bk-quick"><p class="ui-footnote" id="qLabel">Just been out? Tap the kilometres</p><div class="bk-qrow" id="quick"><button class="ui-btn gray">15</button><button class="ui-btn gray">30</button><button class="ui-btn gray">50</button><button class="ui-btn gray">80</button></div></div>
+<div class="ui-list bk-check"><button class="ui-row" id="checkBtn"><span class="ui-row-main"><span class="ui-row-title">Pre-ride check</span><span class="ui-row-sub" id="checkSub">A quick safety list before you set off</span></span><span class="ui-row-value" id="checkVal">Start</span></button></div>
+<div class="bk-head"><h2 class="ui-title3">Parts</h2><button class="ui-btn plain sm" id="importBtn"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-import"/></svg>Import rides</button></div>
+<div class="ui-list" id="parts"></div>
+<div class="bk-head"><button class="ui-btn plain sm" id="addPart"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg>Add a part</button></div>
+<div class="bk-end"></div>
+</div>
+<div class="bk-dock"><button class="ui-btn block" id="addRide"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-add"/></svg>Add a ride</button></div>
+</section>
+
+<section class="ui-screen" id="part" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn bk-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title" id="pTitle">Part</div><div class="ui-nav-r"><button class="ui-navbtn" id="pEdit">Edit</button></div></header>
+<div class="ui-scroll">
+<div class="bk-phero"><p class="ui-subhead" id="pLead"></p><div class="bk-big" id="pBig"><b id="pNum"></b><span class="ui-title3" id="pUnit"></span></div><span class="bk-bar" id="pBar"><i></i></span><p class="ui-subhead bk-gap" id="pWhen"></p></div>
+<div class="bk-acts2"><button class="ui-btn" id="pRep">Replaced</button><button class="ui-btn tinted" id="pSer">Serviced</button></div>
+<div class="ui-figures bk-figs"><div class="ui-figure"><b id="pF1"></b><span id="pL1"></span></div><div class="ui-figure"><b id="pF2"></b><span>lasts about</span></div><div class="ui-figure"><b id="pF3"></b><span>fitted</span></div></div>
+<p class="ui-subhead ui-pad bk-gap" id="pNote"></p>
+<div class="ui-pad" id="pAvg" hidden><p class="ui-subhead" id="pAvgText"></p><button class="ui-btn tinted sm" id="pUse"></button></div>
+<div class="bk-head"><h2 class="ui-title3">History</h2></div>
+<div class="ui-list bk-hist" id="pLog"></div>
+<div class="bk-space"></div>
+</div>
+</section>
+
+<section class="ui-screen" id="hist" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn bk-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">History</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<div class="ui-pad"><div class="ui-seg" data-panes="hp"><button class="on">Rides</button><button>Replacements</button></div></div>
+<div id="hp">
+<div class="ui-pane">
+<div class="ui-figures bk-figs"><div class="ui-figure"><b id="rTot"></b><span id="rTotL"></span></div><div class="ui-figure"><b id="rN"></b><span>rides</span></div><div class="ui-figure"><b id="rMon"></b><span>this month</span></div></div>
+<div class="ui-pad bk-gap" id="chart"></div>
+<div class="ui-pad bk-gap" id="rSearchWrap"><div class="ui-search"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-search"/></svg><input id="rSearch" placeholder="Search rides" autocomplete="off"></div></div>
+<div class="ui-list ui-plain bk-hist" id="rList"></div>
+<div class="ui-pad bk-gap"><button class="ui-btn tinted block" id="moreRides" hidden>Show more</button><button class="ui-btn plain block" id="importBtn2">Import rides</button></div>
+</div>
+<div class="ui-pane" hidden>
+<p class="ui-subhead ui-pad bk-gap" id="cost"></p>
+<div class="ui-list bk-hist bk-gap" id="allLog"></div>
+</div>
+</div>
+<div class="bk-space"></div>
+</div>
+</section>
+
+<section class="ui-screen ui-settings" id="set" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn bk-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title"></div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-footnote">Distance</h2></div><div class="ui-pad"><div class="ui-seg" id="unitSeg"><button>Miles</button><button>Kilometres</button></div></div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-footnote">Call a part due soon when this much life is left</h2></div><div class="ui-pad"><div class="ui-seg" id="soonSeg"><button>10%</button><button>15%</button><button>25%</button></div></div></div>
+<div class="ui-section"><div class="ui-list">
+<button class="ui-row" id="sBikes"><span class="ui-row-main"><span class="ui-row-title">Bikes</span></span><span class="ui-row-value" id="sBikesN"></span></button>
+<button class="ui-row" id="importBtn3"><span class="ui-row-main"><span class="ui-row-title">Import rides</span></span></button>
+</div></div>
+<div class="ui-section"><div class="ui-list"><button class="ui-row" id="wipe" data-confirm="Erase every bike, part and ride? This cannot be undone."><span class="ui-row-main"><span class="ui-row-title bk-red">Erase everything</span></span></button></div></div>
+</div>
+</section>
+</div>
+
+<div class="ui-sheet" id="rideSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn bk-x">Cancel</button><h2 id="rHead">Add a ride</h2><button class="ui-navbtn strong" id="rSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="ui-seg" id="modeSeg"><button class="on">This ride</button><button>Bike's total</button></div>
+<div class="bk-num"><input id="rDist" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Distance"><span class="ui-title3" id="rUnit">km</span></div>
+<p class="ui-footnote bk-mid" id="rHint"></p>
+<div id="rMore">
+<div class="bk-field"><label class="ui-footnote">Date</label><input class="ui-input" type="date" id="rDate"></div>
+<div class="bk-field"><label class="ui-footnote">Ride name (optional)</label><input class="ui-input" id="rName" autocomplete="off" placeholder="Sunday loop"></div>
+<div class="bk-sw"><span><span class="ui-body">Wet or muddy</span><span class="ui-footnote">Counts half as much again on chain, cassette and pads</span></span><button class="ui-switch" role="switch" aria-checked="false" id="rWet" aria-label="Wet or muddy"></button></div>
+</div>
+<button class="ui-btn danger block bk-field" id="rDel">Delete ride</button>
+</div></div></div>
+
+<div class="ui-sheet" id="partSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn bk-x">Cancel</button><h2 id="eHead">Add a part</h2><button class="ui-navbtn strong" id="eSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="ui-chips" id="lib"></div>
+<div class="bk-field"><label class="ui-footnote">Part</label><input class="ui-input" id="eName" autocomplete="off" placeholder="Chain"></div>
+<div class="ui-seg bk-field" id="typeSeg"><button class="on">By distance</button><button>By time</button></div>
+<div class="bk-field"><label class="ui-footnote" id="eLifeL"></label><input class="ui-input" id="eLife" inputmode="decimal" autocomplete="off"></div>
+<div class="bk-field"><label class="ui-footnote" id="eUsedL"></label><input class="ui-input" id="eUsed" inputmode="decimal" autocomplete="off" placeholder="0 if it is new"></div>
+<div class="bk-field"><label class="ui-footnote">Fitted on (rides from this day count)</label><input class="ui-input" type="date" id="eSince"></div>
+<div class="bk-field"><label class="ui-footnote">Notes (model, size)</label><input class="ui-input" id="eNote" autocomplete="off" placeholder="28 mm, 11 speed"></div>
+<div class="bk-sw"><span><span class="ui-body">Wears faster in the wet</span></span><button class="ui-switch" role="switch" aria-checked="false" id="eWet" aria-label="Wears faster in the wet"></button></div>
+<button class="ui-btn danger block bk-field" id="eDel">Delete part</button>
+</div></div></div>
+
+<div class="ui-sheet" id="logSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn bk-x">Cancel</button><h2 id="lHead">Replacement</h2><button class="ui-navbtn strong" id="lSave">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="bk-field"><label class="ui-footnote">Cost (£)</label><input class="ui-input" id="lCost" inputmode="decimal" autocomplete="off"></div>
+<div class="bk-field"><label class="ui-footnote">Date</label><input class="ui-input" type="date" id="lDate"></div>
+<div class="bk-field"><label class="ui-footnote">Notes</label><input class="ui-input" id="lNote" autocomplete="off" placeholder="What you fitted, or what you saw"></div>
+<button class="ui-btn danger block bk-field" id="lDel">Delete record</button>
+</div></div></div>
+
+<div class="ui-sheet" id="bikeSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn bk-x">Close</button><h2>Your bikes</h2><span></span></div><div class="ui-sheet-body">
+<div class="ui-list" id="bikes"></div>
+<div class="ui-pad"><div class="bk-field"><label class="ui-footnote">Name of the bike on screen</label><input class="ui-input" id="bName" autocomplete="off"></div>
+<button class="ui-btn danger block bk-field" id="bDel">Delete this bike</button></div>
+</div></div>
+
+<div class="ui-sheet" id="newSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn bk-x">Cancel</button><h2>Add a bike</h2><button class="ui-navbtn strong" id="bAdd">Save</button></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="bk-field"><label class="ui-footnote">Bike name</label><input class="ui-input" id="bNew" autocomplete="off" placeholder="Gravel bike"></div>
+<p class="ui-footnote bk-gap">Each bike keeps its own parts, rides and history.</p>
+</div></div></div>
+
+<div class="ui-sheet" id="checkSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn" id="cReset">Untick</button><h2>Pre-ride check</h2><button class="ui-navbtn strong bk-x">Done</button></div><div class="ui-sheet-body">
+<p class="ui-subhead ui-pad" id="cWorn"></p>
+<div class="ui-list" id="cList"></div>
+<div class="ui-pad"><div class="bk-inline bk-field"><input class="ui-input" id="cNew" autocomplete="off" placeholder="Add your own check"><button class="ui-btn md" id="cAdd">Add</button></div></div>
+</div></div>
+
+<div class="ui-sheet" id="impSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><button class="ui-navbtn bk-x">Cancel</button><h2>Import rides</h2><span></span></div><div class="ui-sheet-body"><div class="ui-pad">
+<p class="ui-subhead">Which unit are the distances in your file? A Strava account export is usually in kilometres.</p>
+<div class="ui-seg bk-field" id="impSeg"><button class="on">Miles</button><button>Kilometres</button></div>
+<button class="ui-btn block bk-field" id="impGo">Choose or paste rides</button>
+</div></div></div>
+
+<style>
+.bk-gap{margin-top:14px}.bk-space{height:40px}.bk-mid{text-align:center;margin:0 0 6px}.bk-red{color:var(--bad)}
+.bk-check{margin-top:18px}
+.bk-hero{touch-action:manipulation}
+.bk-phero .bk-bar{height:10px}
+.bk-big b{white-space:nowrap}
+.bk-sw{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.bk-sw>span{display:flex;flex-direction:column}
+.bk-inline{display:flex;gap:8px}.bk-inline input{flex:1;min-width:0}
+.bk-ask{margin:8px var(--side) 4px;padding:14px;background:var(--surface);border-radius:20px}
+.bk-ask p{margin:0 0 8px}.bk-ask .ui-chips{margin-bottom:10px}
+.bk-tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink3);display:grid;place-items:center;flex:none;color:transparent;margin-right:12px}
+.bk-tick.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bk-tick svg{width:16px;height:16px}
+</style>
+<script>
+(async()=>{
+document.addEventListener('touchstart',()=>{},{passive:true});
+const H=window.host,$=id=>document.getElementById(id),KM=1.609344;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9),today=()=>UI.ymd(new Date());
+const dt=s=>new Date(s+'T12:00:00'),nice=s=>s?dt(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:s.slice(0,4)==today().slice(0,4)?undefined:'2-digit'}):'';
+const daysFrom=s=>Math.max(0,Math.round((dt(today())-dt(s))/864e5));
+const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:null};
+const ago=m=>{const d=new Date();d.setMonth(d.getMonth()-m);return UI.ymd(d)};
+/* name, tip, type, life (miles or months), wet */
+const DEF=[['Chain','Check for stretch with a chain tool','d',2000,1],['Brake pads','Sooner after a wet winter','d',1500,1],['Rear tyre','Watch for a squared-off middle','d',2500],['Front tyre','Look for cuts and cracks','d',3500],['Cassette','Skipping gears mean it is worn','d',6000,1],['Gear and brake cables','Stiff levers or slow shifting','d',4000],['Bar tape','Replace when torn or slippery','d',5000],['Tubeless sealant','Top up before it dries out','t',4],['Brake fluid','Bleed if the lever feels spongy','t',12]];
+const LIB=[['Chainrings','Hooked teeth mean wear','d',15000,1],['Brake rotors','Check thickness','d',10000,1],['Bottom bracket','Listen for creaks and grinding','d',8000,1],['Jockey wheels','Sharp teeth or wobble','d',8000,1],['Wheel bearings','Spin the wheel and feel for grit','d',8000],['Cleats','Replace when clipping feels loose','d',3000],['Headset service','Clean and grease','t',12],['Fork service','Seals and oil','t',12],['Shift batteries','Charge electronic gears','t',1]];
+const CHECKS=['Tyres pumped, no cuts or glass','Both brakes bite firmly','Wheels tight and running true','Chain oiled and running quietly','Bars and saddle tight','Lights charged','Tube, pump and multitool packed'];
+const roundKm=m=>Math.round(m*KM/100)*100/KM;
+const mkPart=a=>({id:uid(),n:a[0],tip:a[1],type:a[2],life:a[2]==='d'&&!(S&&S.unit==='mi')?roundKm(a[3]):a[3],w:a[4]?1:0,base:0,since:'',at:0,note:''});
+const mkBike=n=>({id:uid(),name:n,parts:DEF.map(mkPart),odo:null});
+const fresh=()=>{const b=mkBike('My bike');return{unit:'km',kmSet:1,soon:.15,start:today(),bikes:[b],bike:b.id,rides:[],log:[],checks:CHECKS.slice(),checked:{},ask:null}};
+let S,loaded=null;
+try{loaded=await H.get('bike')}catch(e){}
+S=loaded&&loaded.bikes&&loaded.bikes.length?Object.assign(fresh(),loaded):fresh();
+const save=()=>{try{H.set('bike',S)}catch(e){}};
+if(loaded&&!loaded.kmSet){
+ S.unit='km';S.kmSet=1;
+ S.bikes.forEach(b=>b.parts.forEach(p=>{if(p.type==='d'&&DEF.concat(LIB).some(a=>a[0]===p.n&&a[3]===p.life))p.life=roundKm(p.life)}));
+ save();
+}
+const bike=()=>S.bikes.find(b=>b.id===S.bike)||S.bikes[0];
+const k=()=>S.unit==='km'?KM:1,U=()=>S.unit,UL=()=>S.unit==='km'?'km':'miles';
+const f=m=>Math.round(m*k()).toLocaleString('en-GB');
+const f1=m=>(Math.round(m*k()*10)/10).toLocaleString('en-GB');
+const bikeRides=b=>S.rides.filter(r=>r.bike===b.id);
+const counts=(p,r)=>p.since?(r.date>p.since||(r.date===p.since&&(r.add||0)>p.at)):!r.imp;
+const sum=(b,p)=>bikeRides(b).reduce((t,r)=>t+(counts(p,r)?r.d*(r.wet&&p.w?1.5:1):0),0);
+function state(b,p){
+ let used,life,left,frac;
+ if(p.type==='t'){used=p.base*30.44+daysFrom(p.since||S.start);life=p.life*30.44}
+ else{used=Math.max(0,p.base+sum(b,p));life=p.life}
+ left=life-used;frac=life?used/life:0;
+ return{used,life,left,frac,cls:frac>=1?'bad':frac>=1-S.soon?'warn':''};
+}
+const hasData=b=>S.log.some(l=>l.bike===b.id)||b.parts.some(p=>p.base||p.since||sum(b,p)>0);
+const unitOf=(p,v)=>p.type==='t'?(Math.round(Math.abs(v))===1?'day':'days'):UL();
+const amt=(p,v)=>p.type==='t'?Math.round(Math.abs(v)).toLocaleString('en-GB'):f(Math.abs(v));
+const lifeText=p=>p.type==='t'?p.life+(p.life===1?' month':' months'):f(p.life)+' '+U();
+function pace(b){
+ const rs=bikeRides(b);if(!rs.length)return 0;
+ const first=rs.reduce((a,r)=>r.date<a?r.date:a,today());
+ const span=Math.min(42,Math.max(14,daysFrom(first)+1));
+ return rs.reduce((t,r)=>t+(daysFrom(r.date)<span?r.d:0),0)/span;
+}
+function forecast(b,p,s){
+ if(s.left<=0)return'';
+ let d=s.left;
+ if(p.type!=='t'){const r=pace(b);if(!r)return'';d=s.left/r}
+ return d<14?'About '+Math.max(1,Math.round(d))+' days to go':d<90?'About '+Math.round(d/7)+' weeks to go':'About '+Math.round(d/30.44)+' months to go';
+}
+function bar(el,s,show){el.className='bk-bar '+s.cls;const i=el.firstChild;i.style.transform='scaleX('+(show?Math.min(1,s.frac):0)+')'}
+function sorted(b){const a=b.parts.map(p=>({p,s:state(b,p)}));return hasData(b)?a.sort((x,y)=>y.s.frac-x.s.frac):a}
+
+$('hLinks').innerHTML='<i></i>'.repeat(20);
+let heroPart=null;
+function home(){
+ const b=bike(),has=hasData(b),list=sorted(b);
+ $('bikeName').textContent=b.name;
+ const bc=$('bikeChips');
+ bc.innerHTML=S.bikes.map(x=>'<button class="ui-chip'+(x.id===b.id?' on':'')+'" data-id="'+x.id+'" aria-pressed="'+(x.id===b.id)+'">'+esc(x.name)+'</button>').join('')+'<button class="ui-chip" data-new="1">'+UI.icon('add','sm')+' Add bike</button>';
+ bc.querySelectorAll('button').forEach(c=>c.onclick=()=>{
+  if(c.dataset.new){$('bNew').value='';UI.sheet('newSheet');return}
+  S.bike=c.dataset.id;cur=null;shown=40;save();refresh();
+ });
+ const top=has?list[0]:list.find(x=>x.p.n==='Chain')||list[0];
+ heroPart=top?top.p.id:null;
+ const L=$('hLinks').children;
+ if(!top){$('hTitle').textContent='No parts on this bike yet';$('hNum').textContent='';$('hUnit').textContent='';$('hSub').textContent='Tap Add a part below.';$('hBig').className='bk-big';[...L].forEach(i=>i.className='')}
+ else{
+  const{p,s}=top,over=s.left<0;
+  $('hTitle').textContent=!has?'A '+p.n.toLowerCase()+' lasts about':p.n+(s.frac>=1?(over?' is overdue by':' is due now'):' has this long left');
+  $('hNum').textContent=has?amt(p,s.left):p.type==='t'?p.life:f(p.life);
+  $('hUnit').textContent=has?unitOf(p,s.left):p.type==='t'?'months':UL();
+  $('hBig').className='bk-big '+(has?s.cls:'');
+  $('hNum').style.fontSize=$('hNum').textContent.length>5?'60px':'';
+  const on=has?Math.min(20,Math.round(s.frac*20)):0;
+  [...L].forEach((i,n)=>i.className=n<on?'on':'');$('hLinks').className='bk-links '+s.cls;
+  const more=list.slice(1).filter(x=>x.s.cls).map(x=>x.p.n.toLowerCase());
+  $('hSub').textContent=!has?'Add a ride and the wear count starts. Changed something a while back? Tap it below to say how far it has gone.':(more.length?'Also check: '+more.join(', ')+'.':forecast(b,p,s)||(p.type==='t'?'Checked by date':amt(p,s.used)+' of '+f(p.life)+' '+UL()+' used'));
+ }
+ const box=$('parts'),old={};
+ [...box.children].forEach(e=>old[e.dataset.id]=e);
+ list.forEach(({p,s},n)=>{
+  let e=old[p.id];
+  if(!e){e=document.createElement('button');e.className='ui-row bk-part';e.dataset.id=p.id;e.innerHTML='<span class="ui-row-main"><span class="bk-line"><span class="ui-row-title"></span><span class="bk-val"></span></span><span class="ui-row-sub"></span><span class="bk-bar"><i></i></span></span>';e.onclick=()=>openPart(p.id)}
+  delete old[p.id];
+  e.querySelector('.ui-row-title').textContent=p.n;
+  const v=e.querySelector('.bk-val');v.className='bk-val '+(has?s.cls:'');
+  v.textContent=!has?lifeText(p):amt(p,s.left)+' '+(p.type==='t'?unitOf(p,s.left):U())+(s.left<0?' over':' left');
+  e.querySelector('.ui-row-sub').textContent=has?(p.type==='t'?Math.round(s.used)+' days since '+(p.since?'done':'you started'):f(s.used)+' '+U()+' ridden')+(p.note?', '+p.note:''):p.note||p.tip;
+  if(box.children[n]!==e)box.insertBefore(e,box.children[n]||null);
+  bar(e.querySelector('.bk-bar'),s,has);
+ });
+ Object.values(old).forEach(e=>e.remove());
+ const q=S.unit==='km'?[15,30,50,80]:[10,20,35,50];
+ const last=bikeRides(b).filter(r=>!r.imp).sort((x,y)=>(y.add||0)-(x.add||0))[0];
+ if(last){const v=Math.round(last.d*k()*10)/10;if(v>0&&!q.includes(v))q[3]=v}
+ [...$('quick').children].forEach((e,i)=>{e.textContent=q[i];e.dataset.v=q[i];e.setAttribute('aria-label','Add '+q[i]+' '+UL())});
+ $('qLabel').textContent='Just been out? Tap the '+(S.unit==='km'?'kilometres':'miles');
+ const c=chk(),n=S.checks.filter(x=>c.items.includes(x)).length,all=S.checks.length&&n===S.checks.length;
+ $('checkSub').textContent=all?'All checked today. Enjoy the ride':'A quick safety list before you set off';
+ $('checkVal').textContent=all?'Done':n?n+' of '+S.checks.length:'Start';
+ askCard();
+}
+function refresh(){home();if(UI.top&&cur)partView();histView();setView()}
+
+function addRide(r){S.rides.push(r);save();refresh()}
+function dropRide(id){
+ const i=S.rides.findIndex(r=>r.id===id);if(i<0)return;const[r]=S.rides.splice(i,1);save();refresh();
+ UI.toast('Ride deleted',{undo:()=>{S.rides.push(r);save();refresh()}});
+}
+[...$('quick').children].forEach(e=>e.onclick=()=>{
+ const v=num(e.dataset.v||e.textContent),r={id:uid(),bike:bike().id,date:today(),add:Date.now(),d:v/k(),name:''};
+ addRide(r);
+ UI.toast(v+' '+U()+' added',{undo:()=>{S.rides=S.rides.filter(x=>x.id!==r.id);save();refresh()}});
+});
+
+let editR=null,odoMode=0;
+function rideHint(){
+ const b=bike(),t=b.odo==null?null:b.odo+bikeRides(b).filter(r=>!r.imp).reduce((a,r)=>a+r.d,0);
+ $('rHint').textContent=!odoMode?'Adds to every part on '+b.name:t==null?'Type what your computer shows. Next time the difference is added as a ride':'Last total '+f1(t)+' '+U()+'. The difference is added';
+}
+function openRide(r){
+ editR=r;odoMode=0;
+ [...$('modeSeg').children].forEach((e,i)=>e.classList.toggle('on',!i));
+ $('modeSeg').hidden=!!r;$('rHead').textContent=r?'Edit ride':'Add a ride';$('rDel').hidden=!r;
+ $('rUnit').textContent=U();$('rDist').value=r?Math.round(r.d*k()*10)/10:'';
+ $('rDate').value=r?r.date:today();$('rName').value=r?r.name:'';UI.sw($('rWet'),!!(r&&r.wet));rideHint();
+ UI.sheet('rideSheet');
+}
+$('addRide').onclick=()=>openRide(null);
+$('modeSeg').addEventListener('change',e=>{odoMode=e.detail.index;rideHint()});
+['rWet','eWet'].forEach(id=>$(id).onclick=()=>UI.sw($(id),$(id).getAttribute('aria-checked')!=='true'));
+$('rSave').onclick=()=>{
+ let v=num($('rDist').value);
+ if(v==null||v<=0)return UI.need($('rDist'),'Type a distance first');
+ v/=k();const b=bike(),date=$('rDate').value||today(),name=$('rName').value.trim(),wet=$('rWet').getAttribute('aria-checked')==='true';
+ if(editR){Object.assign(editR,{d:v,date,name,wet});save();refresh();UI.close('rideSheet');return}
+ if(odoMode){
+  const s=bikeRides(b).filter(r=>!r.imp).reduce((a,r)=>a+r.d,0);
+  if(b.odo==null){b.odo=v-s;save();UI.close('rideSheet');UI.toast('Total saved');return}
+  const diff=v-(b.odo+s);
+  if(diff<.05)return UI.need($('rDist'),'That is not more than the last total');
+  v=diff;
+ }
+ UI.close('rideSheet');addRide({id:uid(),bike:b.id,date,add:Date.now(),d:v,name,wet});UI.toast(f1(v)+' '+U()+' added');
+};
+$('rDel').onclick=()=>{UI.close('rideSheet');dropRide(editR.id)};
+
+let cur=null;
+const curPart=()=>bike().parts.find(p=>p.id===cur);
+function openPart(id){cur=id;partView();UI.push('part')}
+$('hero').onclick=()=>{if(heroPart)openPart(heroPart)};
+const logRow=(l,named)=>'<div class="ui-swipe" data-id="'+l.id+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+esc(named?l.pname+' '+l.kind.toLowerCase():l.kind)+'</span><span class="ui-row-sub">'+nice(l.date)+', after '+(l.type==='t'?l.days+' days':f(l.dist)+' '+U())+(l.note?', '+esc(l.note):'')+'</span></span><span class="ui-row-value">'+(l.cost!=null?'£'+l.cost.toFixed(2):'Add cost')+'</span></button></div></div>';
+function wire(box,fnTap,fnDel){box.querySelectorAll('.ui-swipe').forEach(w=>{w.querySelector('.ui-row').onclick=()=>fnTap(w.dataset.id);UI.swipeRow(w,()=>fnDel(w.dataset.id))})}
+const byDate=(a,b)=>b.date.localeCompare(a.date)||(b.add||0)-(a.add||0);
+function partView(){
+ const b=bike(),p=curPart();if(!p)return;const s=state(b,p),t=p.type==='t';
+ $('pTitle').textContent=p.n;
+ $('pLead').textContent=s.left<0?'Overdue by':s.cls?'Due soon':'Still to go';
+ $('pNum').textContent=amt(p,s.left);$('pUnit').textContent=unitOf(p,s.left);$('pBig').className='bk-big '+s.cls;
+ bar($('pBar'),s,true);
+ $('pWhen').textContent=s.frac>=1?'Time to deal with it.':forecast(b,p,s)?forecast(b,p,s)+(t?'':' at your recent pace'):'Add rides to see when it will be due.';
+ $('pF1').textContent=amt(p,s.used);$('pL1').textContent=t?'days gone':U()+' ridden';
+ $('pF2').textContent=t?p.life+' mo':f(p.life);$('pF3').textContent=p.since&&p.since>'1901'?nice(p.since):'Not set';
+ $('pNote').textContent=[p.tip,p.note].filter(Boolean).join('. ');
+ const logs=S.log.filter(l=>l.part===p.id).sort(byDate),done=logs.filter(l=>l.kind==='Replaced'&&(t?l.days:l.dist)>0);
+ const avg=done.length?done.reduce((a,l)=>a+(t?l.days/30.44:l.dist),0)/done.length:0;
+ const use=t?Math.max(1,Math.round(avg)):avg;
+ $('pAvg').hidden=!avg;
+ if(avg){const txt=t?use+' months':f(use)+' '+U();$('pAvgText').textContent='Going by '+done.length+' replaced, yours last about '+txt+'.';$('pUse').textContent='Use '+txt+' from now';$('pUse').hidden=Math.abs(use-p.life)<1;$('pUse').onclick=()=>{const was=p.life;p.life=use;save();refresh();UI.toast('Estimate updated',{undo:()=>{p.life=was;save();refresh()}})}}
+ $('pLog').innerHTML=logs.length?logs.map(l=>logRow(l)).join(''):'<div class="ui-row"><span class="ui-row-sub">Each replacement and service is kept here, with how long it lasted.</span></div>';
+ wire($('pLog'),openLog,dropLog);
+}
+function mark(kind){
+ const b=bike(),p=curPart(),s=state(b,p),was={base:p.base,since:p.since,at:p.at};
+ const l={id:uid(),bike:b.id,part:p.id,pname:p.n,type:p.type,kind,date:today(),add:Date.now(),dist:p.type==='t'?0:s.used,days:p.type==='t'?Math.round(s.used):0,cost:null,note:''};
+ S.log.push(l);p.base=0;p.since=today();p.at=Date.now();save();refresh();
+ UI.toast(p.n+' '+kind.toLowerCase()+', count reset',{undo:()=>{Object.assign(p,was);S.log=S.log.filter(x=>x!==l);save();refresh()}});
+}
+$('pRep').onclick=()=>mark('Replaced');$('pSer').onclick=()=>mark('Serviced');
+
+let editL=null;
+function openLog(id){editL=S.log.find(l=>l.id===id);if(!editL)return;$('lHead').textContent=editL.pname;$('lCost').value=editL.cost==null?'':editL.cost;$('lDate').value=editL.date;$('lNote').value=editL.note;UI.sheet('logSheet')}
+function dropLog(id){const l=S.log.find(x=>x.id===id);S.log=S.log.filter(x=>x!==l);save();refresh();UI.toast('Record deleted',{undo:()=>{S.log.push(l);save();refresh()}})}
+$('lSave').onclick=()=>{const c=num($('lCost').value);Object.assign(editL,{cost:c,date:$('lDate').value||editL.date,note:$('lNote').value.trim()});save();refresh();UI.close('logSheet')};
+$('lDel').onclick=()=>{UI.close('logSheet');dropLog(editL.id)};
+
+let editP=null,type='d',usedShown='';
+function labels(){$('eLifeL').textContent=type==='t'?'Do it every (months)':'Replace every ('+U()+')';$('eUsedL').textContent=type==='t'?'Months since last done':'Already ridden on it ('+U()+')'}
+function setType(t){type=t;[...$('typeSeg').children].forEach((e,i)=>e.classList.toggle('on',i===(t==='t'?1:0)));labels()}
+let tip='';
+function openEdit(p){
+ editP=p;tip=p?p.tip:'';$('eHead').textContent=p?'Edit part':'Add a part';$('eDel').hidden=!p;
+ setType(p?p.type:'d');
+ $('eName').value=p?p.n:'';$('eLife').value=p?(p.type==='t'?p.life:Math.round(p.life*k())):'';
+ let u='';if(p){const s=state(bike(),p);u=String(p.type==='t'?Math.round(s.used/30.44):Math.round(s.used*k()))}
+ $('eUsed').value=usedShown=u;$('eSince').value=p&&p.since>'1901'?p.since:'';$('eNote').value=p?p.note:'';UI.sw($('eWet'),!!(p&&p.w));
+ const have=bike().parts.map(x=>x.n);
+ $('lib').innerHTML=p?'':LIB.concat(DEF).filter(a=>!have.includes(a[0])).map(a=>'<button class="ui-chip">'+a[0]+'</button>').join('');
+ $('lib').querySelectorAll('button').forEach(c=>c.onclick=()=>{
+  const a=LIB.concat(DEF).find(x=>x[0]===c.textContent);
+  [...$('lib').children].forEach(x=>x.classList.toggle('on',x===c));
+  setType(a[2]);tip=a[1];$('eName').value=a[0];$('eLife').value=a[2]==='t'?a[3]:S.unit==='km'?Math.round(a[3]*KM/100)*100:a[3];UI.sw($('eWet'),!!a[4]);
+ });
+ UI.sheet('partSheet');
+}
+$('typeSeg').addEventListener('change',e=>{type=e.detail.index?'t':'d';labels()});
+$('addPart').onclick=()=>openEdit(null);$('pEdit').onclick=()=>openEdit(curPart());
+$('eSave').onclick=()=>{
+ const n=$('eName').value.trim(),life=num($('eLife').value),b=bike();
+ if(!n)return UI.need($('eName'),'Name the part first');
+ if(!life||life<=0)return UI.need($('eLife'),'Say how often to change it');
+ const p=editP||mkPart([n,'',type,1]),changedType=editP&&p.type!==type,used=$('eUsed').value;
+ const since=$('eSince').value||(p.since<'1901'?p.since:'');
+ if(since!==p.since){p.since=since;p.at=0}
+ Object.assign(p,{n,tip,type,life:type==='t'?life:life/k(),note:$('eNote').value.trim(),w:$('eWet').getAttribute('aria-checked')==='true'?1:0});
+ if(!editP||used!==usedShown||changedType){
+  const v=num(used)||0;
+  p.base=type==='t'?v-daysFrom(p.since||S.start)/30.44:v/k()-sum(b,p);
+ }
+ if(!editP)b.parts.push(p);
+ save();refresh();UI.close('partSheet');
+};
+$('eDel').onclick=()=>{
+ const b=bike(),p=editP,i=b.parts.indexOf(p);b.parts.splice(i,1);cur=null;save();UI.close('partSheet');UI.pop();refresh();
+ UI.toast(p.n+' deleted',{undo:()=>{b.parts.splice(i,0,p);save();refresh()}});
+};
+
+let shown=40;
+function histView(){
+ const b=bike(),all=bikeRides(b).sort(byDate),q=$('rSearch').value.trim().toLowerCase();
+ $('rTot').textContent=f(all.reduce((a,r)=>a+r.d,0));$('rTotL').textContent=UL();$('rN').textContent=all.length;
+ $('rMon').textContent=f(all.filter(r=>r.date.slice(0,7)===today().slice(0,7)).reduce((a,r)=>a+r.d,0));
+ $('chart').hidden=!all.length;$('rSearchWrap').hidden=all.length<6;
+ if(all.length&&!$('hist').hidden){
+  const items=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const m=UI.ymd(d).slice(0,7);items.push({label:d.toLocaleDateString('en-GB',{month:'short'}),v:Math.round(all.filter(r=>r.date.slice(0,7)===m).reduce((a,r)=>a+r.d,0)*k())})}
+  UI.bars($('chart'),{items,height:150,fmt:v=>Math.round(v).toLocaleString('en-GB')});
+ }
+ const list=q?all.filter(r=>(r.name+' '+nice(r.date)).toLowerCase().includes(q)):all;
+ $('rList').innerHTML=list.length?list.slice(0,shown).map(r=>'<div class="ui-swipe" data-id="'+r.id+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="ui-row"><span class="ui-row-main"><span class="ui-row-title">'+esc(r.name||'Ride')+'</span><span class="ui-row-sub">'+nice(r.date)+(r.wet?', wet':'')+'</span></span><span class="ui-row-value">'+f1(r.d)+' '+U()+'</span></button></div></div>').join(''):'<div class="ui-empty"><p class="ui-subhead">'+(q?'No rides match that.':'Rides you add to '+esc(b.name)+' are listed here.')+'</p></div>';
+ wire($('rList'),id=>openRide(S.rides.find(r=>r.id===id)),dropRide);
+ $('moreRides').hidden=list.length<=shown;
+ const logs=S.log.filter(l=>l.bike===b.id).sort(byDate),yr=today().slice(0,4);
+ const spent=logs.filter(l=>l.date.slice(0,4)===yr).reduce((a,l)=>a+(l.cost||0),0);
+ $('cost').textContent=logs.length?'£'+spent.toFixed(2)+' spent on '+b.name+' this year.':'Nothing replaced yet. Open a part and tap Replaced when you change it.';
+ $('allLog').hidden=!logs.length;$('allLog').innerHTML=logs.map(l=>logRow(l,true)).join('');
+ wire($('allLog'),openLog,dropLog);
+}
+$('rSearch').oninput=()=>{shown=40;histView()};
+$('moreRides').onclick=()=>{shown+=60;histView()};
+$('ridesBtn').onclick=()=>{UI.push('hist');histView()};
+
+function bikeView(){
+ $('bikes').innerHTML=S.bikes.map(b=>{const due=b.parts.filter(p=>state(b,p).cls).length;return'<button class="ui-row" data-id="'+b.id+'"><span class="ui-row-main"><span class="ui-row-title">'+esc(b.name)+'</span><span class="ui-row-sub">'+f(bikeRides(b).reduce((a,r)=>a+r.d,0))+' '+U()+' logged'+(due&&hasData(b)?', '+due+' due':'')+'</span></span><span class="ui-row-value">'+(b.id===bike().id?UI.icon('check'):'')+'</span></button>'}).join('');
+ $('bikes').querySelectorAll('button').forEach(e=>e.onclick=()=>{S.bike=e.dataset.id;cur=null;save();refresh();UI.close('bikeSheet')});
+ $('bName').value=bike().name;$('bDel').hidden=S.bikes.length<2;
+}
+const openBikes=()=>{bikeView();UI.sheet('bikeSheet')};
+$('bikeBtn').onclick=openBikes;$('sBikes').onclick=openBikes;
+$('bName').onchange=()=>{const v=$('bName').value.trim();if(v){bike().name=v;save();refresh();bikeView()}};
+$('bAdd').onclick=()=>{const v=$('bNew').value.trim();if(!v)return UI.need($('bNew'),'Name the bike first');const b=mkBike(v);S.bikes.push(b);S.bike=b.id;cur=null;save();refresh();UI.close('newSheet');UI.toast(v+' added')};
+$('bDel').onclick=()=>{
+ const b=bike(),i=S.bikes.indexOf(b),r=bikeRides(b),l=S.log.filter(x=>x.bike===b.id);
+ S.bikes.splice(i,1);S.rides=S.rides.filter(x=>x.bike!==b.id);S.log=S.log.filter(x=>x.bike!==b.id);S.bike=S.bikes[0].id;cur=null;save();refresh();UI.close('bikeSheet');
+ UI.toast(b.name+' deleted',{undo:()=>{S.bikes.splice(i,0,b);S.rides.push(...r);S.log.push(...l);S.bike=b.id;save();refresh()}});
+};
+
+function chk(){const c=S.checked[bike().id];return c&&c.date===today()?c:(S.checked[bike().id]={date:today(),items:[]})}
+function checkView(){
+ const b=bike(),worn=hasData(b)?sorted(b).filter(x=>x.s.cls).map(x=>x.p.n.toLowerCase()):[];
+ $('cWorn').textContent=worn.length?'Give these a close look on '+b.name+': '+worn.join(', ')+'.':'';
+ const c=chk();
+ $('cList').innerHTML=S.checks.map((x,i)=>'<div class="ui-swipe" data-id="'+i+'"><div class="ui-swipe-act">Delete</div><div class="ui-swipe-row"><button class="ui-row" aria-pressed="'+c.items.includes(x)+'"><span class="bk-tick'+(c.items.includes(x)?' on':'')+'">'+UI.icon('check')+'</span><span class="ui-row-main"><span class="ui-row-title bk-wrap">'+esc(x)+'</span></span></button></div></div>').join('');
+ $('cList').querySelectorAll('.ui-swipe').forEach(w=>{
+  const i=+w.dataset.id,x=S.checks[i],btn=w.querySelector('.ui-row');
+  btn.onclick=()=>{const c=chk(),on=!c.items.includes(x);c.items=on?c.items.concat(x):c.items.filter(y=>y!==x);btn.querySelector('.bk-tick').classList.toggle('on',on);btn.setAttribute('aria-pressed',on);save();home();if(on&&S.checks.every(y=>c.items.includes(y)))UI.toast('All checked. Ready to ride')};
+  UI.swipeRow(w,()=>{S.checks.splice(i,1);save();checkView();home();UI.toast('Check removed',{undo:()=>{S.checks.splice(i,0,x);save();checkView();home()}})});
+ });
+}
+$('checkBtn').onclick=()=>{checkView();UI.sheet('checkSheet')};
+$('cReset').onclick=()=>{chk().items=[];save();checkView();home()};
+$('cAdd').onclick=()=>{const v=$('cNew').value.trim();if(!v||S.checks.includes(v))return UI.need($('cNew'),'Type a new check first');S.checks.push(v);$('cNew').value='';save();checkView();home()};
+
+/* rows from a file; unit is what the file used */
+function takeRows(rows,unit){
+ const batch=uid();let added=0;
+ (rows||[]).forEach(row=>{
+  let d=num(row.distance);if(!d||d<=0||!row.date)return;
+  if(row.sport&&!/ride|cycl|bik|gravel/i.test(row.sport))return;
+  if(d>2000)d=d/1000/(unit==='km'?1:KM);
+  d/=unit==='km'?KM:1;
+  const bn=String(row.bike||'').trim();let b=bike();
+  if(bn){
+   let m=S.bikes.find(x=>x.name.toLowerCase()===bn.toLowerCase());
+   if(!m){if(S.bikes.length===1&&S.bikes[0].name==='My bike'&&!S.rides.length){m=S.bikes[0];m.name=bn}else{m=mkBike(bn);S.bikes.push(m)}}
+   b=m;
+  }
+  const date=String(row.date).slice(0,10),name=String(row.name||'').trim();
+  if(S.rides.some(r=>r.bike===b.id&&r.date===date&&r.name===name&&Math.abs(r.d-d)<.1&&r.imp!==batch))return;
+  S.rides.push({id:uid(),bike:b.id,date,d,name,imp:batch,add:0});added++;
+ });
+ if(added){S.ask={batch,n:added,unit,from:'new'};if(!bikeRides(bike()).length)S.bike=S.rides[S.rides.length-1].bike}
+ return added;
+}
+function askCard(){
+ const a=S.ask,el=$('ask');el.hidden=!a;if(!a)return;
+ const chips=(k2,list)=>'<div class="ui-chips">'+list.map(([v,t])=>'<button class="ui-chip'+(a[k2]===v?' on':'')+'" data-k="'+k2+'" data-v="'+v+'">'+t+'</button>').join('')+'</div>';
+ el.innerHTML='<p class="ui-headline">'+a.n+(a.n===1?' ride':' rides')+' brought in</p><p class="ui-footnote">Which should count as wear on your parts?</p>'+chips('from',[['new','New rides only'],['3','Last 3 months'],['6','Last 6 months'],['all','All of them']])+'<p class="ui-footnote">The distances in the file were in</p>'+chips('unit',[['mi','Miles'],['km','Kilometres']])+'<button class="ui-btn md block">Done</button>';
+ el.querySelectorAll('.ui-chip').forEach(c=>c.onclick=()=>{
+  const v=c.dataset.v;
+  if(c.dataset.k==='unit'){if(v!==a.unit){S.rides.forEach(r=>{if(r.imp===a.batch)r.d*=v==='km'?1/KM:KM});a.unit=v}}
+  else{
+   const since=v==='new'?'':v==='all'?'1900-01-01':ago(+v);
+   const ids=new Set(S.rides.filter(r=>r.imp===a.batch).map(r=>r.bike));
+   S.bikes.forEach(b=>{if(ids.has(b.id))b.parts.forEach(p=>{if(p.type==='d'&&!S.log.some(l=>l.part===p.id)){p.since=since;p.at=0}})});
+   a.from=v;
+  }
+  save();refresh();
+ });
+ el.querySelector('.ui-btn').onclick=()=>{S.ask=null;save();home()};
+}
+let impUnit=S.unit;
+const canImp=typeof H.importRows==='function';
+['importBtn','importBtn2','importBtn3'].forEach(id=>{$(id).hidden=!canImp;$(id).onclick=()=>{impUnit=S.unit;[...$('impSeg').children].forEach((e,i)=>e.classList.toggle('on',i===(impUnit==='km'?1:0)));UI.sheet('impSheet')}});
+$('impSeg').addEventListener('change',e=>impUnit=e.detail.index?'km':'mi');
+$('impGo').onclick=async()=>{
+ $('impGo').disabled=true;
+ try{
+  const r=await H.importRows({what:'your past rides',from:'On the Strava website, download your account data and choose activities.csv. Garmin Connect can export activities as CSV, or paste rows from a spreadsheet.',fields:[{id:'date',label:'Date',type:'date',need:true,hints:['date','activity date','start time','start date']},{id:'distance',label:'Distance',type:'number',need:true,hints:['distance','distance km','distance mi','total distance']},{id:'name',label:'Ride name',type:'text',hints:['name','activity name','title']},{id:'bike',label:'Bike',type:'text',hints:['bike','activity gear','gear','equipment']},{id:'sport',label:'Activity type',type:'text',hints:['activity type','sport','type']}]});
+  if(r){const n=takeRows(r.rows,impUnit);save();UI.close('impSheet');refresh();UI.toast(n?n+(n===1?' ride':' rides')+' added'+(UI.top&&!$('home').hidden?'':'. See the home screen'):'No new rides found')}
+ }catch(e){UI.toast('That did not import. Try again')}
+ $('impGo').disabled=false;
+};
+
+const SOON=[.1,.15,.25];
+function setView(){
+ [...$('unitSeg').children].forEach((e,i)=>e.classList.toggle('on',i===(S.unit==='km'?1:0)));
+ [...$('soonSeg').children].forEach((e,i)=>e.classList.toggle('on',SOON[i]===S.soon));
+ $('sBikesN').textContent=S.bikes.length;
+}
+$('unitSeg').addEventListener('change',e=>{S.unit=e.detail.index?'km':'mi';save();refresh()});
+$('soonSeg').addEventListener('change',e=>{S.soon=SOON[e.detail.index];save();refresh()});
+$('setBtn').onclick=()=>{setView();UI.push('set')};
+$('wipe').onclick=()=>{S=fresh();cur=null;save();UI.pop();refresh()};
+document.querySelectorAll('.bk-back').forEach(b=>b.onclick=()=>UI.pop());
+document.querySelectorAll('.bk-x').forEach(b=>b.onclick=()=>UI.close(b.closest('.ui-sheet').id));
+
+if(!loaded){
+ if(Array.isArray(H.imported))H.imported.forEach(x=>takeRows(x.rows,S.unit));
+ save();
+}
+refresh();
+})();
+</script>
+<!--IDEAS: Buy list: Show parts to order before they're due | Last wash: Log when I cleaned the chain | Tyre pressure: Save my front and rear pressures | Winter mode: Mark every ride wet until spring-->
+<!--TOUR: [{"sel":"#addRide","say":"Tap here after a ride to add how far you went."},{"sel":"#parts .bk-part","say":"Tap a part to mark it replaced or set its miles."},{"sel":"#checkBtn","say":"Tap for a quick safety list before you set off."}]-->
+</body>
+</html>

@@ -93,9 +93,9 @@ with sync_playwright() as p:
             if pg.locator('.jn-wait').count(): break
             inp = pg.locator('.jn input[type=text], .jn input:not([type])')
             if inp.count() and inp.first.is_visible() and not inp.first.input_value(): inp.first.fill('Sam')
-            if pg.locator('.jn-look:not(.jn-ghost)').count():
-                pg.locator('.jn-look:not(.jn-ghost)').nth(n if 'Pick its look' in pg.inner_text('body') else 0).click(); continue
-            if pg.locator('.jn-none').count(): pg.locator('.jn-none').first.click(); continue
+            if pg.locator('.q-look:not(.jn-ghost)').count():
+                pg.locator('.q-look:not(.jn-ghost)').nth(n if 'Pick its look' in pg.inner_text('body') else 0).click(); continue
+            if pg.locator('.q-none').count(): pg.locator('.q-none').first.click(); continue
             for nm in ('Next', 'Not now', 'Add later', 'Done', 'Keep its own', 'Keep it'):
                 bb = pg.get_by_role('button', name=nm, exact=True)
                 if bb.count() and bb.first.is_enabled(): bb.first.click(); break

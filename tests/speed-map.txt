@@ -6,8 +6,8 @@
 # tests/part.sh and from what each test imports.
 
 # Groups. A part is named without its share or its engine: feel is feel-webkit and feel-chromium, apps every share of it.
-@kit = apps lint laws crit streaks sheet_cover health opts game play plan
-@build = ai live survive uncover askpics ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer reviewer2 consent sheets native shell privacy privacy2 plans2
+@kit = apps lint laws crit streaks sheet_cover health opts game play plan stage ease
+@build = ai live survive uncover askpics stage ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer reviewer2 consent sheets native shell privacy privacy2 plans2 ease
 @buy = ai live pay plans2 freefix feelc planflow reviewer reviewer2 fixwalks fixwalks2 less change privacy2 sheets moves native ends
 @host = main ai live sealed escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library another planflow reviewer reviewer2 consent less uncover shell links plans2
 @home = main logs live ai library landing first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers menus privacy
@@ -23,6 +23,7 @@ reports/**                     none
 .claude/**                     quick
 .github/**                     quick
 tests/faults.md                none
+tests/food.md                  none
 tests/wander.*                 none
 tests/launch.md                none
 tests/apps-pass.json           apps
@@ -53,6 +54,7 @@ tools/impeccable/**            reviewer reviewer2
 tools/**                       quick
 scripts/kit-build.sh           all
 scripts/lint-docs.mjs          lint links quick
+scripts/calm-examples.py       quick
 scripts/hold-check.mjs         quick survive change less reviewer reviewer2
 scripts/server-check.mjs       quick ready
 scripts/selftest-build.mjs     selftest quick
@@ -74,6 +76,9 @@ ios/**                         quick selftest native links escape consent
 
 # Our own apps. (tests/apps.py skips a page that has not changed since it passed.)
 kit/games/**                   quick game laws
+design/games/**                   quick play
+tests/games8.py                   play
+scripts/games*                    quick play
 tests/games/kit-*.html           quick play
 tests/looks-kit/**               quick sheet_cover
 public/kit3d/**                 quick plan sealed
@@ -97,8 +102,9 @@ src/uncover.css                quick @build
 src/pieces/Bored.tsx            quick uncover keepy less
 src/bored.css                  quick uncover less
 src/pieces/AskPics.tsx         quick @build
-src/pieces/Travel.tsx          quick @build
-src/lib/travel-run.js          quick @build
+src/pieces/ShowPhone.tsx       quick stage askpics
+src/lib/units.ts               quick ease @build
+src/lib/show-run.js            quick stage askpics
 src/pieces/Making.tsx          quick @build testers
 src/lib/post.ts                quick sheets reviewer reviewer2 privacy2
 src/pieces/Plane.tsx           quick sheets
@@ -112,7 +118,7 @@ src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask
 src/pieces/{choice.tsx,part-names.ts,AppPic.tsx,Brief.tsx}  quick @build @host
 src/pieces/Customise.tsx       quick @host
 src/customise.css              quick @host
-src/askpics.css                quick @build @host
+src/askpics.css                quick stage @build @host
 src/change.css                 quick @made
 src/screens/Make.tsx           quick @made @host
 src/lib/remake.ts              quick @made

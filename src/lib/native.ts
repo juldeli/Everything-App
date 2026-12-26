@@ -4,11 +4,12 @@
 // Reminders come from this app, never from an app the AI wrote: those stay sealed off from everything on the phone
 // (App Review Guidelines 4.7.2), and the AI is told they have no notifications of their own.
 import { useEffect } from 'react';
-import { LOOK, NATIVE } from '../config';
+import { LOOK, MAKE_URL, NATIVE } from '../config';
 import { PAYS } from './plan'; // PAY
 import { go } from './router';
 import { read, write } from './store';
 import { buzzOn } from './track';
+import { who } from './who';
 
 /** A buzz, by what it is for (order H, 22 December 2026; section 4 of the research called refs): tick, an ordinary thing falling into its
  *  place; light, a choice or something of theirs; medium, a step taken; knock, three in a row at the end of the reveal, from the published
@@ -438,6 +439,42 @@ export async function onLink(tell: (url: string) => void): Promise<void> {
     /* no links on this phone */
   }
 }
+
+/* ---------- "It's ready", when somebody left while their app was being made (26 December 2026) ---------- */
+
+type Bell = { ring(o: { url: string; body: string; title: string; text: string }): Promise<void>; hush(): Promise<void> };
+// (Never handed on through a promise: that asks the plug-in for a "then", which the phone refuses.)
+const bell = (f: (b: Bell) => Promise<void>): void => void import('@capacitor/core').then(({ registerPlugin }) => void f(registerPlugin<Bell>('EverythingBell')).catch(() => undefined)).catch(() => undefined);
+/** Whether the phone may tell them: 'ask' before they have ever been asked, 'no' when they said no, or off the iPhone app. */
+export async function mayTell(): Promise<'yes' | 'ask' | 'no'> {
+  if (!NATIVE || LOOK) return 'no';
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const { display } = await LocalNotifications.checkPermissions();
+    may = display === 'granted' ? 'yes' : display === 'denied' ? 'no' : 'ask';
+  } catch {
+    may = 'no';
+  }
+  return may;
+}
+let may: 'yes' | 'ask' | 'no' = 'no';
+/** The phone's own question, after a tap on "Tell me when it's ready". */
+export async function askToTell(): Promise<'yes' | 'ask' | 'no'> {
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    await LocalNotifications.requestPermissions();
+  } catch {
+    /* no notifications on this phone */
+  }
+  return mayTell();
+}
+/** As the page is hidden: the phone says it when our server has written the app (Bell, in ios/App/App/Feel.swift). `id`: what handOn gave.
+ *  The name stays on this phone. */
+export function ringWhenReady(id: string, name: string): void {
+  if (!NATIVE || LOOK || may !== 'yes') return;
+  bell((b) => b.ring({ url: MAKE_URL, body: JSON.stringify({ kind: 'bell', id, ...who() }), title: `${name} is ready`, text: 'Tap to open it. It gets one last check first.' }));
+}
+export const hushBell = (): void => void (NATIVE && !LOOK && bell((b) => b.hush()));
 
 /** At start-up on the iPhone: a tapped reminder opens its tool. */
 export async function nativeBoot(): Promise<void> {

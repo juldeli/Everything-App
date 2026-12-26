@@ -58,7 +58,7 @@ export const ASKED: Record<Asked, string> = {
 export const HOST: readonly HostRow[] = [
   { op: 'set', part: 'use', icon: 'lock', who: 'any', ask: '', name: 'Keep what you put in it', say: 'On this phone, in a space of its own.', can: 'what you save in it' },
   { op: 'get', part: 'use', icon: 'folder', who: 'any', ask: '', name: 'Read back what it kept', say: 'Only its own. No app can see what is in another.' },
-  { op: 'photo', part: 'use', icon: 'camera', who: AI_PHOTOS ? 'any' : 'ours', ask: 'each', name: 'A photo', say: 'Only the one you take or choose, in our own sheet.', can: 'photos you hand it', by: /\bhost\.photo\b/ },
+  { op: 'photo', part: 'use', icon: 'camera', who: AI_PHOTOS ? 'any' : 'ours', ask: 'each', name: 'A photo', say: 'Only the one you take or choose, each time.', can: 'photos you hand it', by: /\bhost\.photo\b/ },
   { op: 'web', part: 'use', icon: 'globe', who: 'any', ask: 'made', name: 'Look something up', say: 'Through our server, like the weather or a food. Only what it searches for is sent.', can: 'look-ups', by: /\bhost\.web\b/ },
   { op: 'ai', part: 'use', icon: 'sparkle', who: 'any', ask: 'first', name: 'Ask Claude', say: 'An AI made by Anthropic. Your question goes to it, with what it needs to answer, and only soon after a tap.', can: 'Claude', by: /\bhost\.(?:ai|food)\b/ },
   { op: 'food', part: 'use', icon: 'food', who: 'any', ask: 'first', name: 'Read a meal', say: 'Claude reads it from your words or your photo, and only soon after a tap.' },

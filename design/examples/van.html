@@ -1,0 +1,527 @@
+<!doctype html>
+<!--
+NAME: Van Packing
+IDEA: Fit awkward cardboard parcels into your van until every space is filled, on a depot-concrete floor with hi-vis yellow markings.
+SHORT: Fit odd parcels into the van
+PALETTE: #383834, #c6f135, #494943, #f6f5ee, #c98d52
+MODEL: Block Blast! and Pack Master lead with one large board filling the screen under a big centred number, with pieces waiting below to be dragged in and only small round buttons to move around.
+KIND: game
+STYLE: depot concrete ground, open-backed van grid on top, no tab bar, drag the parcel itself, a loading shelf of three
+SHAPE: own, the board and tray of Block Blast! with the large count of the scores shape
+-->
+<html data-ai="1" lang="en-GB" data-kit="1" data-seed="#c6f135" data-mood="dark" data-corners="soft" data-density="regular" data-pin-dark="bg:#383834;surface:#494943;surface2:#494943;ink:#f6f5ee" data-ai="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Van Packing</title>
+<!--KIT-->
+<style>
+.vp-scroll.ui-scroll{display:flex;flex-direction:column;overflow:hidden;padding-bottom:max(12px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}
+.vp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(var(--safe-top) + 8px) var(--side) 8px;flex:none}
+.vp-lv b{display:block;font:700 20px/24px var(--ui-display);white-space:nowrap}
+.vp-lv span,.vp-count span{display:block;font-size:13px;line-height:16px;color:var(--ink2)}
+.vp-count{text-align:center}
+.vp-count b{display:block;font:700 64px/60px var(--ui-display);letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums}
+.vp-btns{display:flex;justify-content:flex-end;gap:4px}
+.vp-stage{flex:1;min-height:0;container-type:size;display:flex;justify-content:center;align-items:center;margin:0 var(--side)}
+.vp-van{position:relative;width:min(100cqw,calc((100cqh - 24px)*.8333 + 18px));padding:16px 9px 8px;border:5px solid var(--ink);border-bottom:0;border-radius:30px 30px 0 0;background:var(--surface);box-sizing:border-box}
+.vp-van::before{content:"";position:absolute;left:22%;right:22%;top:5px;height:5px;border-radius:3px;background:var(--accent)}
+.vp-van::after{content:"";position:absolute;left:-12px;right:-12px;bottom:0;height:30px;pointer-events:none;border:solid var(--accent);border-width:0 7px}
+.vp-bay{position:relative;aspect-ratio:5/6;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(6,1fr)}
+.vp-cell{margin:2px;border-radius:6px;background:var(--bg);transition:background .15s}
+.vp-cell.vp-ghost{background:color-mix(in srgb,var(--accent) 45%,var(--bg))}
+.vp-cell.vp-bad{background:var(--bad-soft)}
+.vp-cell.vp-hint{box-shadow:inset 0 0 0 2px var(--accent)}
+.vp-p{position:absolute;display:block;overflow:visible;transform-origin:center}
+.vp-p path{fill:currentColor;stroke:currentColor;stroke-width:.16;stroke-linejoin:round}
+.vp-p .vp-tape{fill:none;stroke:#f1d6a8;stroke-width:.18;stroke-linejoin:miter}
+.vp-k1{color:#c98d52}.vp-k2{color:#dca96d}.vp-k3{color:#ad7440}
+.vp-in{animation:vp-in .18s cubic-bezier(.34,1.56,.64,1)}
+@keyframes vp-in{from{transform:scale(1.08)}}
+.vp-drag{position:fixed;z-index:30;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
+.vp-shelf{flex:none;display:grid;grid-template-columns:repeat(3,1fr);margin:12px var(--side) 0;height:96px;background:var(--surface);border-radius:20px}
+.vp-slot{display:grid;place-items:center;min-width:0;touch-action:none;transition:transform .15s}
+.vp-slot+.vp-slot{border-left:1px solid var(--line)}
+.vp-slot:active{transform:scale(.94)}
+.vp-slot .vp-p{position:static}
+.vp-turn{animation:vp-turn .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes vp-turn{from{transform:rotate(-90deg)}}
+.vp-no{animation:vp-no .25s}
+@keyframes vp-no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.vp-tip{flex:none;text-align:center;font-size:13px;line-height:18px;color:var(--ink2);margin:8px var(--side)}
+.vp-acts{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 var(--side)}
+.vp-acts .ui-btn{display:flex;align-items:center;justify-content:center;gap:8px}
+.vp-away{animation:vp-away .7s cubic-bezier(.6,0,.7,.4) forwards}
+@keyframes vp-away{to{transform:translateY(-120vh)}}
+.vp-arrive{animation:vp-arrive .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes vp-arrive{from{transform:translateY(60px);opacity:0}}
+.vp-end{text-align:center;padding:8px 0 16px}
+.vp-end .ui-thing{display:block;margin:0 auto 8px}
+.vp-end b{display:block;font:700 64px/68px var(--ui-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+@media (max-height:600px){.vp-count b{font-size:44px;line-height:44px}.vp-shelf{height:80px;margin-top:8px}.vp-tip{margin:4px var(--side)}.vp-slot .vp-p{zoom:.85}}
+@media (prefers-reduced-motion:reduce){.vp-in,.vp-turn,.vp-no,.vp-arrive{animation:none}.vp-away{animation:none;opacity:0}}
+</style>
+</head>
+
+<body>
+<!--PLAY (what the player was promised)
+1. No rush (Pack at your pace, then drive off)
+2. Fragile parcels (They must not touch heavy parcels)
+3. Stars per van (Up to three for a fuller load)
+-->
+<div class="ui-app">
+<section class="ui-screen" id="home">
+<div class="ui-scroll vp-scroll">
+<div class="vp-top">
+<button class="vp-lv" id="vp-lv" aria-label="All vans"><b id="vp-van">Van 1</b><span id="vp-stars"></span></button>
+<div class="vp-count"><b id="vp-left">16</b><span id="vp-of">spaces to fill</span></div>
+<div class="vp-btns"><button class="ui-iconbtn" aria-label="Pause" id="vp-pause"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-pause"/></svg></button><button class="ui-iconbtn" aria-label="Settings" id="vp-set"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-settings"/></svg></button></div>
+</div>
+<div class="ui-progress vp-meter"><i id="vp-fill" style="width:0"></i></div>
+<div id="stage"></div>
+<p class="vp-tip" id="vp-tip">Drag parcels into the van. Each space filled scores a point.</p>
+<div class="vp-acts">
+<button class="ui-btn tinted md" id="vp-hint"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-target"/></svg>Show a hint</button>
+<button class="ui-btn gray md" id="vp-undo"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-undo"/></svg>Undo</button>
+<button class="ui-btn md" id="vp-go">Drive off</button>
+</div>
+</div>
+</section>
+<section class="ui-screen" id="vans" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn vp-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title">Your vans</div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll"><div class="ui-figures" id="vp-figs"></div><div class="ui-section"><div class="ui-list" id="vp-list"></div></div></div>
+</section>
+<section class="ui-screen ui-settings" id="set" hidden>
+<header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn vp-back" aria-label="Back"><svg class="ui-i" viewBox="0 0 24 24"><use href="#ui-back"/></svg></button></div><div class="ui-nav-title"></div><div class="ui-nav-r"></div></header>
+<div class="ui-scroll">
+<h1 class="ui-largetitle">Settings</h1>
+<div class="ui-section"><div class="ui-list">
+<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Sound</span></span><button class="ui-switch" role="switch" aria-checked="true" aria-label="Sound" id="vp-snd"></button></div>
+<button class="ui-row" id="vp-teach"><span class="ui-row-main"><span class="ui-row-title">Play the first round again</span></span></button>
+</div></div>
+<div class="ui-section"><div class="ui-section-head"><h2 class="ui-title3">How it scores</h2></div><div class="ui-pad"><p class="ui-subhead">Each space filled is one point. A van earns one star at 60% full, two at 80% and three when every space is filled. Fragile and heavy parcels must not share a side.</p></div></div>
+<div class="ui-section"><div class="ui-list"><button class="ui-row" id="vp-reset" data-confirm="Clear all stars and start again at Van 1?"><span class="ui-row-main"><span class="ui-row-title vp-red">Reset progress</span></span></button></div></div>
+</div>
+</section>
+</div>
+<div class="ui-sheet" id="pauseSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2>Paused</h2><span></span></div><div class="ui-sheet-body"><div class="ui-pad vp-stack">
+<button class="ui-btn block" id="vp-resume">Carry on packing</button>
+<button class="ui-btn gray block" id="vp-restart">Restart this van</button>
+<button class="ui-btn plain block" id="vp-allv">All vans</button>
+</div></div></div>
+<div class="ui-sheet" id="endSheet" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2 id="vp-eh">Delivered</h2><span></span></div><div class="ui-sheet-body"><div class="ui-pad">
+<div class="vp-end"><div class="vp-big" id="vp-es"></div><b id="vp-en"></b><p class="ui-subhead" id="vp-et"></p></div>
+<div class="vp-stack"><button class="ui-btn block" id="vp-e1"></button><button class="ui-btn gray block" id="vp-e2"></button></div>
+</div></div></div>
+<style>
+.vp-top{padding-top:8px}
+.vp-lv{background:none;border:0;padding:0;color:var(--ink);text-align:left;min-height:44px}
+#vp-stars{display:flex;gap:2px;color:var(--accent)}
+#vp-stars .ui-i{width:16px;height:16px}
+.vp-count b{font-size:48px;line-height:48px}
+.vp-meter{margin:6px var(--side) 4px;flex:none}
+#stage{flex:1;min-height:0;position:relative;touch-action:none}
+.vp-tip{margin:6px var(--side);min-height:36px}
+.vp-acts{grid-template-columns:1fr 1.3fr;gap:8px}
+#vp-hint{grid-column:1/-1}
+.vp-stack{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+.vp-big{display:flex;justify-content:center;gap:8px;color:var(--accent);margin-bottom:8px}
+.vp-big .ui-i{width:52px;height:52px}
+.vp-red{color:var(--bad)}
+.vp-rs{display:flex;gap:2px;color:var(--accent)}
+.vp-rs .ui-i{width:18px;height:18px}
+@media (max-height:600px){.vp-count b{font-size:36px;line-height:36px}.vp-tip{margin:2px var(--side);min-height:0}}
+</style>
+<script>
+document.addEventListener('touchstart',()=>{},{passive:true});
+(async()=>{
+const $=id=>document.getElementById(id);
+const SH={'1':'#','2':'##',I3:'###',V3:'##/#.',I4:'####',O:'##/##',T:'###/.#.',L:'#./#./##',J:'.#/.#/##',S:'.##/##.',Z:'##./.##',P:'##/##/#.',U:'#.#/###',V:'#../#../###',X:'.#./###/.#.'};
+const LV=[[4,4,'V3 O I3 V3',0,0,''],[4,5,'V3 I3 O L T',1,1,''],[5,5,'V3 O L J T I4',1,1,''],[5,6,'O L J T S Z I4 V3',2,2,''],[5,6,'O L J T S P I4',2,2,'0,3 4,3'],[6,6,'L J T S Z P U I4',2,2,''],[6,6,'L T S P U V X O',2,2,'0,3 5,3'],[6,7,'L J T Z P U V X I4',3,2,'0,4 5,4']];
+let D={lv:1,max:1,stars:{},best:{},sound:true,tut:0,cur:null};
+try{const s=await window.host.get('vp');if(s&&typeof s==='object')D=Object.assign(D,s)}catch(e){}
+const save=()=>{window.host.set('vp',D)};
+
+const norm=a=>{const x=Math.min(...a.map(q=>q[0])),y=Math.min(...a.map(q=>q[1]));return a.map(q=>[q[0]-x,q[1]-y]).sort((p,q)=>p[1]-q[1]||p[0]-q[0])};
+const rot=a=>norm(a.map(q=>[-q[1],q[0]]));
+const parse=s=>{const a=[];s.split('/').forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch=='#')a.push([x,y])}));return norm(a)};
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const mix=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const cfg=n=>n<=LV.length?LV[n-1]:LV[5+(n-LV.length-1)%3];
+const key=(x,y)=>x+','+y;
+const near=[[1,0],[-1,0],[0,1],[0,-1]];
+function make(n){
+const [w,h,names,nh,nf,bl]=cfg(n),r=rng(n*7919+13),block=new Set(bl?bl.split(' '):[]);
+let best=null,score=1e9;
+for(let t=0;t<120;t++){
+ const used=new Set(block),ps=[];let small=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(used.has(key(x,y)))continue;
+  const list=mix(names.split(' '),r).concat(['V3','I3','2','1']);
+  for(let i=0;i<list.length;i++){
+   let c=parse(SH[list[i]]);for(let k=r()*4|0;k>0;k--)c=rot(c);
+   const ox=x-c[0][0],oy=y-c[0][1],abs=c.map(q=>[q[0]+ox,q[1]+oy]);
+   if(abs.every(q=>q[0]>=0&&q[0]<w&&q[1]<h&&q[1]>=0&&!used.has(key(q[0],q[1])))){
+    abs.forEach(q=>used.add(key(q[0],q[1])));ps.push({sol:abs,type:0});
+    if(c.length<3)small+=3-c.length;break}
+  }
+ }
+ if(small>=score)continue;
+ const order=mix(ps.map((p,i)=>i),r),touch=(a,b)=>a.sol.some(q=>near.some(d=>b.sol.some(s=>s[0]==q[0]+d[0]&&s[1]==q[1]+d[1])));
+ ps.forEach(p=>p.type=0);
+ let H=0,F=0;
+ order.forEach(i=>{if(H<nh&&ps[i].sol.length>2){ps[i].type=1;H++;const free=ps.some(q=>!q.type&&!ps.some(z=>z.type==1&&touch(q,z)));if(!free){ps[i].type=0;H--}}});
+ order.forEach(i=>{const p=ps[i];if(F<nf&&!p.type&&!ps.some(z=>z.type==1&&touch(p,z))){p.type=2;F++}});
+ if((nh&&!H)||(nf&&!F))continue;
+ best=ps;score=small;if(!small)break;
+}
+best.forEach((p,i)=>{p.id=i;p.c=norm(p.sol);for(let k=r()*4|0;k>0;k--)p.c=rot(p.c);p.x=p.y=null;p.v=i%3;p.sq=0;p.turn=0;p.nx=0});
+let q=mix(best.map(p=>p.id),r);
+if(n==1){
+ const odd=p=>String(rot(p.c))!=String(p.c);
+ const b=q.find(i=>odd(best[i]))??q[1],a=q.find(i=>i!=b);
+ q=[a,b,...q.filter(i=>i!=a&&i!=b)];
+ best[a].c=norm(best[a].sol);
+ if(String(best[b].c)==String(norm(best[b].sol)))best[b].c=rot(best[b].c);
+}
+return{w,h,block,P:best,q,open:w*h-block.size};
+}
+
+let L,shelf,queue,hist,drag=null,busy=false,hint=null,paused=false,tstep=9;
+const van={y:0,door:0};
+let ptr={x:0,y:0};
+const snap=()=>JSON.stringify([L.P.map(p=>[p.x,p.y,p.c]),shelf,queue]);
+function restore(s){const [a,sh,q]=s;a.forEach((v,i)=>{const p=L.P[i];p.x=v[0];p.y=v[1];p.c=v[2]});shelf=sh.slice();queue=q.slice()}
+const refill=()=>{for(let i=0;i<3;i++)if(shelf[i]==null&&queue.length)shelf[i]=queue.shift()};
+function keep(){D.cur={lv:D.lv,s:JSON.parse(snap()),h:hist.slice(-20)};save()}
+function load(n,fresh){
+D.lv=n;L=make(n);shelf=[null,null,null];queue=L.q.slice();hist=[];refill();
+const c=D.cur;
+if(!fresh&&c&&c.lv==n&&c.s&&c.s[0].length==L.P.length){restore(c.s);hist=c.h||[]}
+drag=null;busy=false;hint=null;van.door=0;van.y=0;
+tstep=(n==1&&!D.tut&&!hist.length)?0:9;
+keep();hud();
+tip(tstep==0?'Drag a parcel into the van. Each space filled scores a point.':n==2?'Fragile parcels must not share a side with heavy ones.':'Each space filled scores a point. Drive off when ready.');
+}
+const filled=()=>L.P.reduce((a,p)=>a+(p.x==null?0:p.c.length),0);
+const starsFor=f=>f>=L.open?3:f>=Math.ceil(L.open*.8)?2:f>=Math.ceil(L.open*.6)?1:0;
+const stars=n=>[0,1,2].map(i=>UI.icon(i<n?'starfill':'star')).join('');
+const tip=t=>{$('vp-tip').textContent=t};
+function hud(){
+const f=filled();
+$('vp-van').textContent='Van '+D.lv;
+$('vp-stars').innerHTML=stars(starsFor(f));
+$('vp-left').textContent=f||L.open;
+$('vp-of').textContent=f?'of '+L.open+' packed':'spaces to fill';
+$('vp-fill').style.width=(f/L.open*100)+'%';
+}
+function occ(skip){const m=new Map();L.P.forEach(p=>{if(p.x!=null&&p!==skip)p.c.forEach(q=>m.set(key(q[0]+p.x,q[1]+p.y),p))});return m}
+function verdict(p,x,y){
+const m=occ(p),cells=p.c.map(q=>[q[0]+x,q[1]+y]);
+if(!cells.every(q=>q[0]>=0&&q[1]>=0&&q[0]<L.w&&q[1]<L.h&&!L.block.has(key(q[0],q[1]))&&!m.has(key(q[0],q[1]))))return'fit';
+if(p.type){const other=3-p.type;if(cells.some(q=>near.some(d=>{const z=m.get(key(q[0]+d[0],q[1]+d[1]));return z&&z.type==other})))return'touch'}
+return'';
+}
+
+let ac=null;
+function tone(f,to,d,type,vol,at){
+if(!D.sound||!ac)return;
+try{const t=ac.currentTime+(at||0),o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+const thud=()=>tone(150,45,.18,'sine',.5),click=()=>tone(900,500,.04,'square',.08),horn=()=>{[0,.25].forEach(a=>{tone(330,325,.19,'sawtooth',.09,a);tone(415,410,.19,'sawtooth',.09,a)})};
+
+const stage=$('stage');
+let g;
+function lay(){
+const H=g.H,sh=Math.min(104,Math.max(76,H*.22)),nh=28,sy=H-nh-sh,vh=sy-10;
+const s=Math.min(330/L.w,(vh-40)/L.h,70);
+return{H,sh,nh,sy,vh,s,x0:(390-s*L.w)/2,y0:26+(vh-34-s*L.h)/2};
+}
+function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+const COL=[[['#c6965f','#7c532d'],['#d3a66e','#896035'],['#b88750','#724a27']],['#a87945','#5c3d20'],['#d8b27e','#8b663c']];
+function blob(c,cells,s,inset,col,dy){
+const has=new Set(cells.map(q=>key(q[0],q[1]))),r=s*.07,w=s-inset*2;
+c.fillStyle=col;
+cells.forEach(([a,b])=>{const x=a*s+inset,y=b*s+inset+dy;
+ rr(c,x,y,w,w,r);c.fill();
+ const R=has.has(key(a+1,b)),B=has.has(key(a,b+1));
+ if(R)c.fillRect(x+w/2,y,s,w);
+ if(B)c.fillRect(x,y+w/2,w,s);
+ if(R&&B&&has.has(key(a+1,b+1)))c.fillRect(x+w/2,y+w/2,s,s);
+});
+}
+function parcel(c,p,x,y,s){
+const cells=p.c,mx=(Math.max(...cells.map(q=>q[0]))+1)*s/2,my=(Math.max(...cells.map(q=>q[1]))+1)*s/2;
+const col=p.type?COL[p.type]:COL[0][p.v];
+const k=Math.sin(p.sq*Math.PI*2.5)*.13*p.sq+p.sq*.04;
+c.save();c.translate(x+mx+p.nx,y+my);c.rotate(p.turn*Math.PI/180);c.scale(1+k,1-k);c.translate(-mx,-my);
+blob(c,cells,s,s*.035,col[1],s*.02);
+blob(c,cells,s,s*.045,'#e2bb86',-s*.06);
+blob(c,cells,s,s*.065,col[0],-s*.045);
+const has=new Set(cells.map(q=>key(q[0],q[1])));
+cells.forEach(([a,b],n)=>{
+ for(let i=0;i<7;i++){c.fillStyle=i%2?'rgba(80,48,20,.2)':'rgba(255,232,190,.25)';c.fillRect((a+.12+((i*37+n*23)%74)/100)*s,(b+.08+((i*53+n*31)%72)/100)*s,Math.max(1,s*.035),Math.max(1,s*.015))}
+ const L0=has.has(key(a-1,b)),R=has.has(key(a+1,b)),U=has.has(key(a,b-1)),B=has.has(key(a,b+1)),across=L0||R;
+ const t0=(across?L0:U)?0:s*.065,t1=s-((across?R:B)?0:s*.085);
+ const strip=(at,wide,colour)=>{c.fillStyle=colour;if(across)c.fillRect(a*s+t0,(b+at)*s-wide/2,t1-t0,wide);else c.fillRect((a+at)*s-wide/2,b*s+t0,wide,t1-t0)};
+ const mid=across?.45:.5;
+ if(p.type==1){strip(mid-.16,s*.08,'#33281d');strip(mid+.16,s*.08,'#33281d');strip(mid,Math.max(1,s*.025),'rgba(70,40,15,.55)')}
+ else{
+  strip(mid,s*.22,p.type==2?'#b9382d':'rgba(118,76,34,.5)');
+  strip(mid-.075,Math.max(1,s*.025),'rgba(255,240,210,.45)');
+  if(p.type==2){c.fillStyle='#fff';for(let i=.12;i<.9;i+=.3){if(across)c.fillRect((a+i)*s,(b+mid)*s-s*.02,s*.14,s*.04);else c.fillRect((a+mid)*s-s*.02,(b+i)*s,s*.04,s*.14)}}
+  else strip(mid,Math.max(1,s*.02),'rgba(70,40,15,.45)');
+ }
+});
+const f=cells[0];
+c.strokeStyle='#4d3218';c.lineWidth=Math.max(1,s*.03);c.lineCap='butt';c.lineJoin='miter';
+[.72,.84].forEach(i=>{const ax=(f[0]+i)*s,ay=(f[1]+.1)*s;c.beginPath();c.moveTo(ax,ay+s*.15);c.lineTo(ax,ay);c.moveTo(ax-s*.04,ay+s*.05);c.lineTo(ax,ay);c.lineTo(ax+s*.04,ay+s*.05);c.stroke()});
+if(!p.type){
+ const l=cells[cells.length-1],lx=(l[0]+.13)*s,ly=(l[1]+.58)*s;
+ c.fillStyle='#f4f1e8';c.fillRect(lx,ly,s*.46,s*.28);
+ c.fillStyle='#2d2a26';c.fillRect(lx+s*.04,ly+s*.04,s*.27,s*.025);c.fillRect(lx+s*.04,ly+s*.09,s*.18,s*.025);
+ [0,.035,.085,.11,.165,.2,.25,.285,.33].forEach((i,n)=>c.fillRect(lx+s*(.04+i),ly+s*.15,s*(n%3?.015:.025),s*.09));
+}
+if(p.type){
+ const q=cells.reduce((b,z)=>Math.hypot((z[0]+.5)*s-mx,(z[1]+.5)*s-my)<Math.hypot((b[0]+.5)*s-mx,(b[1]+.5)*s-my)?z:b);
+ const fs=Math.max(11,s*.24),t=p.type==1?'heavy':'fragile',tx=(q[0]+.5)*s,ty=(q[1]+.48)*s;
+ c.font='700 '+fs+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+ const tw=c.measureText(t).width+8;
+ c.fillStyle=p.type==1?'#c6f135':'#c4483a';rr(c,tx-tw/2,ty-fs*.75,tw,fs*1.5,5);c.fill();
+ c.fillStyle=p.type==1?'#24180f':'#fff';c.fillText(t,tx,ty+.5);
+}
+c.restore();
+}
+function slotBox(p,i,o){
+const w=Math.max(...p.c.map(q=>q[0]))+1,h=Math.max(...p.c.map(q=>q[1]))+1,s=Math.min(27,(o.sh-12)/h,104/w);
+return{s,x:16+i*119.33+59.67-w*s/2,y:o.sy+o.sh/2-h*s/2};
+}
+function target(o){
+const p=drag.p,ox=ptr.x-drag.gx,oy=ptr.y-drag.gy-drag.lift;
+const x=Math.round((ox-o.x0)/o.s),y=Math.round((oy-o.y0)/o.s);
+const w=Math.max(...p.c.map(q=>q[0]))+1,h=Math.max(...p.c.map(q=>q[1]))+1;
+const inZone=x>-1.5&&y>-1.5&&x+w<L.w+1.5&&y+h<L.h+1.5&&ptr.y<o.sy+4;
+return{ox,oy,x,y,inZone,v:inZone?verdict(p,x,y):'out'};
+}
+function draw(c){
+if(!L)return;
+const o=lay(),{s,x0,y0}=o;
+c.fillStyle='#383834';c.fillRect(0,0,390,o.H);
+c.save();c.translate(0,van.y);
+const bw=s*L.w,bh=s*L.h,vx=x0-12,vy=y0-22,vw=bw+24,vhh=bh+34;
+c.fillStyle='#272724';[vx-10,vx+vw-4].forEach(x=>{rr(c,x,vy+vhh*.14,14,34,5);c.fill();rr(c,x,vy+vhh*.68,14,34,5);c.fill()});
+rr(c,vx,vy,vw,vhh,26);c.fillStyle='#494943';c.fill();c.strokeStyle='#f6f5ee';c.lineWidth=5;c.stroke();
+c.fillStyle='#c6f135';rr(c,195-bw*.25,vy+7,bw*.5,6,3);c.fill();
+c.fillRect(vx-3,vy+vhh-32,8,35);c.fillRect(vx+vw-5,vy+vhh-32,8,35);
+for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){
+ rr(c,x0+x*s+2,y0+y*s+2,s-4,s-4,7);
+ if(L.block.has(key(x,y))){c.fillStyle='#272724';c.fill();c.strokeStyle='#85857b';c.lineWidth=3;c.beginPath();c.moveTo(x0+x*s+9,y0+y*s+9);c.lineTo(x0+(x+1)*s-9,y0+(y+1)*s-9);c.stroke()}
+ else{c.fillStyle='#383834';c.fill()}
+}
+const outline=(cells,col)=>{c.strokeStyle=col;c.lineWidth=3;c.setLineDash([6,5]);cells.forEach(q=>{rr(c,x0+q[0]*s+4,y0+q[1]*s+4,s-8,s-8,7);c.stroke()});c.setLineDash([])};
+L.P.forEach(p=>{if(p.x!=null&&!(drag&&drag.moved&&drag.p===p))parcel(c,p,x0+p.x*s,y0+p.y*s,s)});
+if(hint)outline(hint,'#c6f135');
+let t=null;
+if(drag&&drag.moved){
+ t=target(o);
+ if(t.inZone)drag.p.c.forEach(q=>{const x=q[0]+t.x,y=q[1]+t.y;if(x<0||y<0||x>=L.w||y>=L.h)return;rr(c,x0+x*s+2,y0+y*s+2,s-4,s-4,7);c.fillStyle=t.v?'rgba(255,80,70,.6)':'rgba(198,241,53,.55)';c.fill()});
+}
+if(van.door>0){
+ const dw=(bw/2+5)*van.door;
+ [[x0-5,0],[x0+bw+5-dw,1]].forEach(([x,i])=>{c.fillStyle='#dddcd3';rr(c,x,y0-5,dw,bh+12,6);c.fill();c.strokeStyle='#85857b';c.lineWidth=3;c.stroke();if(van.door>.8){c.fillStyle='#c6f135';c.fillRect(x+6,y0+bh-18,Math.max(0,dw-12),12);c.fillStyle='#383834';c.fillRect(i?x+7:x+dw-13,y0+bh/2-14,6,28)}});
+}
+c.restore();
+c.fillStyle='#494943';rr(c,16,o.sy,358,o.sh,20);c.fill();
+c.fillStyle='rgba(255,255,255,.12)';c.fillRect(135,o.sy+12,1,o.sh-24);c.fillRect(254,o.sy+12,1,o.sh-24);
+shelf.forEach((id,i)=>{if(id==null||(drag&&drag.moved&&drag.p.id===id))return;const p=L.P[id],b=slotBox(p,i,o);parcel(c,p,b.x,b.y,b.s)});
+const ny=o.H-o.nh/2;
+c.font='13px system-ui,sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#cfcec4';
+c.fillText(queue.length?'Next':'No more waiting',20,ny);
+let nx=60;
+queue.slice(0,5).forEach(id=>{const p=L.P[id],w=Math.max(...p.c.map(q=>q[0]))+1,h=Math.max(...p.c.map(q=>q[1]))+1,m=6.5;
+ p.c.forEach(q=>{c.fillStyle=p.type==1?'#c6f135':p.type==2?'#ff7d6c':'#c98d52';c.fillRect(nx+q[0]*m,ny-h*m/2+q[1]*m,m-1,m-1)});nx+=w*m+16});
+if(queue.length>5){c.fillStyle='#cfcec4';c.fillText('+'+(queue.length-5),nx,ny)}
+if(t){parcel(c,drag.p,t.ox,t.oy,s)}
+if(!drag&&!busy&&tstep<2&&shelf[tstep]!=null){
+ const p=L.P[shelf[tstep]],b=slotBox(p,tstep,o),ax=16+tstep*119.33+60,ay=o.sy+o.sh/2,n=performance.now();
+ let px=ax,py=ay,r=14+Math.sin(n/160)*4;
+ if(tstep==0&&p.x==null){
+  outline(p.sol,'#f6f5ee');
+  const k=Math.min(1,(n%1900)/1400),e=k*k*(3-2*k);
+  const tx=x0+(p.sol.reduce((a,q)=>a+q[0],0)/p.sol.length+.5)*s,ty=y0+(p.sol.reduce((a,q)=>a+q[1],0)/p.sol.length+.5)*s;
+  px=ax+(tx-ax)*e;py=ay+(ty-ay)*e;r=15;
+ }
+ c.beginPath();c.arc(px,py,r,0,7);c.fillStyle='rgba(255,255,255,.4)';c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();
+}
+}
+
+const shake=p=>g.to(p,{nx:9},60,()=>g.to(p,{nx:-7},80,()=>g.to(p,{nx:0},80)));
+function press(down){
+if(busy||paused||!L)return;
+const o=lay();
+if(down){
+ drag=null;
+ const sx=ptr.x,sy=ptr.y;
+ g.burst(sx,sy,'#c6f135');g.buzz('light');click();
+ if(sy>=o.sy-6&&sy<=o.sy+o.sh+6){
+  const i=Math.max(0,Math.min(2,(sx-16)/119.33|0)),id=shelf[i];
+  if(id==null)return;
+  const p=L.P[id],w=Math.max(...p.c.map(q=>q[0]))+1,h=Math.max(...p.c.map(q=>q[1]))+1;
+  drag={p,slot:i,sx,sy,gx:w*o.s/2,gy:h*o.s/2,lift:h*o.s/2+36,moved:false};
+ }else{
+  const cx=Math.floor((sx-o.x0)/o.s),cy=Math.floor((sy-o.y0)/o.s),p=occ().get(key(cx,cy));
+  if(p)drag={p,slot:null,sx,sy,gx:sx-(o.x0+p.x*o.s),gy:sy-(o.y0+p.y*o.s),lift:34,moved:false};
+  else{
+   const i=shelf.findIndex(id=>id!=null);
+   if(i<0)return;
+   const n=L.P[shelf[i]],w=Math.max(...n.c.map(q=>q[0]))+1,h=Math.max(...n.c.map(q=>q[1]))+1;
+   drag={p:n,slot:i,sx,sy,gx:w*o.s/2,gy:h*o.s/2,lift:0,up:h*o.s/2+36,moved:true};
+   hint=null;
+  }
+ }
+ drag.p.sq=.6;g.to(drag.p,{sq:0},220);
+}else release(o);
+}
+function turn(p){
+const c=rot(p.c);
+if(p.x!=null){
+ const old=p.c,px=p.x,py=p.y;p.c=c;
+ let ok=null;
+ for(const [dx,dy] of [[0,0],[-1,0],[0,-1],[1,0],[0,1],[-1,-1]])if(!verdict(p,px+dx,py+dy)){ok=[px+dx,py+dy];break}
+ p.c=old;
+ if(!ok){shake(p);tip('No room to turn it there. Drag it out first.');return}
+ hist.push(snap());p.c=c;p.x=ok[0];p.y=ok[1];
+}else p.c=c;
+p.turn=-90;g.to(p,{turn:0},160);click();hint=null;
+if(tstep==1&&shelf[1]===p.id){
+ if(String(p.c)==String(norm(p.sol))){tstep=2;D.tut=1;tip('Fill the van, then press Drive off. Packed parcels can be moved.')}
+ else tip('Tap again until it suits the gap.');
+}
+keep();
+}
+function place(p,x,y,slot){
+hist.push(snap());
+p.x=x;p.y=y;
+if(slot!=null){shelf[slot]=null;refill()}
+p.sq=1;g.to(p,{sq:0},340);thud();g.buzz('light');
+const o=lay(),q=p.c[0],bx=o.x0+(x+q[0]+.5)*o.s,by=o.y0+(y+q[1]+.5)*o.s;
+g.burst(bx,by,'#c6f135');
+if(slot!=null)g.say(bx,by,'+'+p.c.length);
+hint=null;
+g.burst(bx,by,'#f6f5ee');
+if(filled()==L.open)tip('Full load. Press Drive off.');
+else if(tstep==0){tstep=1;tip('Now tap the middle parcel on the shelf to turn it.')}
+else if(tstep!=1)tip('Drag to move, tap to turn. Drive off when ready.');
+}
+function release(o){
+const d=drag;if(!d)return;
+if(!d.moved){drag=null;turn(d.p);hud();return}
+const t=target(o),p=d.p;
+drag=null;
+if(!t.v)place(p,t.x,t.y,d.slot);
+else if(d.slot==null&&ptr.y>o.sy-10){
+ hist.push(snap());
+ const i=Math.max(0,Math.min(2,(ptr.x-16)/119.33|0)),free=shelf[i]==null?i:shelf.indexOf(null),j=free<0?i:free;
+ if(shelf[j]!=null)queue.unshift(shelf[j]);
+ shelf[j]=p.id;p.x=p.y=null;hint=null;thud();
+}else{
+ shake(p);g.buzz('light');tone(200,140,.1,'square',.07);
+ if(t.v=='touch')tip('Fragile and heavy parcels must not share a side.');
+ else if(t.inZone)tip('It will not fit there. Try another space or turn it.');
+}
+hud();keep();
+}
+function xy(e){
+const el=stage.querySelector('canvas')||stage,r=el.getBoundingClientRect(),k=390/(r.width||390);
+ptr={x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k};
+}
+stage.addEventListener('pointerdown',e=>{
+if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(x){}}
+if(ac&&ac.state=='suspended')ac.resume();
+xy(e)},true);
+stage.addEventListener('pointermove',e=>{xy(e);if(drag&&(!drag.moved||drag.up)&&Math.hypot(ptr.x-drag.sx,ptr.y-drag.sy)>10){drag.moved=true;hint=null;if(drag.up){drag.lift=drag.up;drag.up=0}}},true);
+stage.addEventListener('pointerup',xy,true);
+stage.addEventListener('pointercancel',()=>{drag=null},true);
+
+g=UI.game('#stage',{gravity:0,name:'van-packing',says:'A van seen from above with a grid to pack and three waiting parcels below',draw:c=>draw(c),press:down=>press(down)});
+
+let end=null;
+function drive(){
+if(busy)return;
+const f=filled();
+if(!f){tip('Pack a parcel first, then drive off.');UI.toast('Pack a parcel first');return}
+busy=true;drag=null;hint=null;tstep=9;
+const st=starsFor(f),n=D.lv,was=D.best[n]||0,fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
+D.best[n]=Math.max(was,f);D.stars[n]=Math.max(D.stars[n]||0,st);
+if(st)D.max=Math.max(D.max,n+1);
+D.tut=1;D.cur=null;save();hud();
+g.to(van,{door:1},fast?1:320,()=>{thud();g.buzz('heavy');horn();
+ g.to(van,{y:-g.H-60},fast?1:750,()=>{
+  g.stop();
+  $('vp-eh').textContent='Van '+n+(st?' delivered':' sent half empty');
+  $('vp-es').innerHTML=stars(st);
+  $('vp-en').textContent=f;
+  const need=Math.ceil(L.open*.6);
+  $('vp-et').textContent='of '+L.open+' spaces packed. '+(f>was&&was?'New best for this van.':'Best for this van: '+D.best[n]+'.')+(st?'':' Pack '+need+' for a star.');
+  $('vp-e1').textContent=st?'Load the next van':'Pack it again';
+  $('vp-e2').textContent=st?'Pack it again':'All vans';
+  end={st,n};
+  UI.sheet('endSheet',{onClose:()=>{if(end)finish(end.st?end.n+1:end.n)}});
+ });
+});
+}
+function finish(n){end=null;van.door=0;load(n,true);g.go();van.y=80;g.to(van,{y:0},360);click()}
+$('vp-go').onclick=drive;
+$('vp-e1').onclick=()=>{if(!end)return;const n=end.st?end.n+1:end.n;finish(n);UI.close('endSheet')};
+$('vp-e2').onclick=()=>{if(!end)return;const {st,n}=end;finish(n);UI.close('endSheet');if(!st)vans()};
+$('vp-undo').onclick=()=>{
+if(busy)return;
+if(!hist.length){tip('Nothing to undo yet.');return}
+restore(JSON.parse(hist.pop()));hint=null;click();hud();keep();tip('Last move undone.');
+};
+$('vp-hint').onclick=()=>{
+if(busy)return;
+hint=null;
+for(const id of shelf){
+ if(id==null)continue;
+ const p=L.P[id],old=p.c,x=Math.min(...p.sol.map(q=>q[0])),y=Math.min(...p.sol.map(q=>q[1]));
+ p.c=norm(p.sol);
+ if(!verdict(p,x,y)){
+  if(String(old)!=String(p.c)){p.turn=-90;g.to(p,{turn:0},180)}
+  hint=p.sol;shake(p);click();keep();tip('The shaking parcel goes in the outlined space.');return}
+ p.c=old;
+}
+const cells=(a,x,y)=>a.map(q=>key(q[0]+x,q[1]+y)).sort().join(' ');
+const wrong=L.P.find(p=>p.x!=null&&!L.P.some(z=>z.type==p.type&&cells(z.sol,0,0)==cells(p.c,p.x,p.y)));
+if(wrong){hint=wrong.c.map(q=>[q[0]+wrong.x,q[1]+wrong.y]);shake(wrong);tip('Try moving the outlined parcel to make room.')}
+else tip(filled()==L.open?'Full load. Press Drive off.':'Place a waiting parcel, then ask again.');
+};
+function vans(){
+const all=Object.values(D.stars).reduce((a,b)=>a+b,0),full=Object.values(D.stars).filter(x=>x==3).length;
+$('vp-figs').innerHTML=`<div class="ui-figure"><b>${all}</b><span>stars</span></div><div class="ui-figure"><b>${full}</b><span>full loads</span></div><div class="ui-figure"><b>${D.max}</b><span>vans open</span></div>`;
+let h='';
+for(let n=D.max;n>=1;n--){const v=cfg(n);h+=`<button class="ui-row" data-n="${n}"><span class="ui-row-main"><span class="ui-row-title">Van ${n}</span><span class="ui-row-sub">${v[0]} by ${v[1]} bay${D.best[n]?', best '+D.best[n]:''}</span></span><span class="ui-row-value vp-rs">${stars(D.stars[n]||0)}</span></button>`}
+$('vp-list').innerHTML=h;
+UI.push('vans');
+}
+$('vp-list').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;if(n!=D.lv){load(n,true);g.go()}UI.pop()};
+$('vp-lv').onclick=()=>{if(!busy)vans()};
+const unpause=()=>{paused=false};
+$('vp-pause').onclick=()=>{if(busy)return;paused=true;drag=null;keep();UI.sheet('pauseSheet',{onClose:unpause})};
+$('vp-resume').onclick=()=>{unpause();UI.close('pauseSheet')};
+$('vp-restart').onclick=()=>{unpause();UI.close('pauseSheet');const old=snap();load(D.lv,true);g.go();UI.toast('Van emptied',{undo:()=>{restore(JSON.parse(old));keep();hud()}})};
+$('vp-allv').onclick=()=>{unpause();UI.close('pauseSheet');vans()};
+$('vp-set').onclick=()=>UI.push('set');
+document.querySelectorAll('.vp-back').forEach(b=>b.onclick=()=>UI.pop());
+UI.sw($('vp-snd'),D.sound);
+$('vp-snd').onclick=()=>{D.sound=!D.sound;UI.sw($('vp-snd'),D.sound);save();click()};
+$('vp-teach').onclick=()=>{D.tut=0;load(1,true);g.go();UI.pop()};
+$('vp-reset').onclick=()=>{D={lv:1,max:1,stars:{},best:{},sound:D.sound,tut:0,cur:null};load(1,true);g.go();UI.pop();UI.toast('Progress reset')};
+
+try{load(D.lv||1,false)}catch(e){D.cur=null;load(1,true)}
+g.go();
+})();
+</script>
+<!--IDEAS: Rush bonus: Show how long each load took | Driver name: Paint your name on the van | Parcel count: Show how many parcels are left | Full streak: Count full loads in a row-->
+<!--TOUR: [{"sel":"#stage","say":"Drag a parcel into the van. Tap a waiting one to turn it."},{"sel":"#vp-go","say":"Tap Drive off to send the van and earn your stars."},{"sel":"#vp-hint","say":"Stuck? Tap Show a hint to see a move to try."},{"sel":"#vp-undo","say":"Tap Undo to take back your last move."}]-->
+</body></html>

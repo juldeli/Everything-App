@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- NAME: Pack the van
+IDEA: Drag parcels from the shelf into a van until none of them fits. -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#2f6fde" data-mood="light" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pack the van</title>
+<!--KIT-->
+<style>
+.gm { display: flex; flex-direction: column; height: 100%; }
+.gm-top { display: flex; justify-content: space-between; align-items: baseline; padding: 14px var(--side) 8px; }
+.gm-top b { font: 700 34px/40px var(--ui-display); }
+.gm-top span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+#stage { flex: 1; min-height: 0; position: relative; }
+.gm-end { position: absolute; left: 16px; right: 16px; bottom: 28px; padding: 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); text-align: center; }
+.gm-end[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen gm" id="play">
+<div class="gm-top"><b id="score">0</b><span id="best"></span></div>
+<div id="stage"></div>
+<div class="gm-end" id="end" hidden><p id="say"></p><button class="ui-btn block" id="again">Play again</button></div>
+</section></div>
+<script>
+(function () {
+  'use strict';
+  // A van of 4 by 5 squares and a shelf of three parcels, each dragged in with g.carry: one that does not fit glides home.
+  var $ = function (i) { return document.getElementById(i); }, S = 64, X = 67, Y = 24, score = 0, state = 'play', van, shelf, g;
+  var SHAPES = [[1, 1], [2, 1], [1, 2], [2, 2]], COL = ['#b5651d', '#c9803a', '#8f4f17', '#a8683a'];
+  var show = function () { $('score').textContent = score; $('best').textContent = g && g.best() ? 'Best ' + g.best() : ''; };
+  function deal() { shelf = [0, 1, 2].map(function (i) { var n = Math.floor(Math.random() * 4), q = SHAPES[n]; return { w: q[0] * S, h: q[1] * S, cw: q[0], ch: q[1], c: COL[n], x: 70 + i * 125, y: g.H - 80 }; }); }
+  function cell(p) { return { x: Math.round((p.x - p.w / 2 - X) / S), y: Math.round((p.y - p.h / 2 - Y) / S) }; }
+  function fits(p, x, y) { for (var a = 0; a < p.cw; a++) for (var b = 0; b < p.ch; b++) if (x + a < 0 || y + b < 0 || x + a > 3 || y + b > 4 || van[(y + b) * 4 + x + a]) return false; return true; }
+  function room() { return shelf.some(function (p) { for (var i = 0; i < 20; i++) if (fits(p, i % 4, Math.floor(i / 4))) return true; return false; }); }
+  function drop(p) {
+    var q = cell(p); if (!fits(p, q.x, q.y)) return false;
+    for (var a = 0; a < p.cw; a++) for (var b = 0; b < p.ch; b++) van[(q.y + b) * 4 + q.x + a] = p.c;
+    shelf.splice(shelf.indexOf(p), 1); score += p.cw * p.ch; g.score(score); g.say(p.x, p.y, '+' + p.cw * p.ch, '#1f2937'); show();
+    if (!shelf.length) deal();
+    if (!room()) { state = 'over'; g.buzz('heavy'); g.stop(); $('say').textContent = 'No parcel left fits'; $('end').hidden = false; }
+    return true;
+  }
+  function begin() { van = []; state = 'play'; deal(); }
+  g = UI.game('#stage', { gravity: 0, name: 'van', says: 'A van to fill with parcels that you drag up from the shelf.', draw: function (c) {
+    c.fillStyle = '#e8eef8'; c.fillRect(0, g.cam, g.W, g.H);
+    for (var i = 0; i < 20; i++) { c.fillStyle = van[i] || '#ffffff'; c.fillRect(X + i % 4 * S + 1, Y + Math.floor(i / 4) * S + 1, S - 2, S - 2); }
+    shelf.forEach(function (p) { if (p.held) { var q = cell(p); if (fits(p, q.x, q.y)) { c.fillStyle = 'rgba(47,111,222,.25)'; c.fillRect(X + q.x * S, Y + q.y * S, p.w, p.h); } } });
+    shelf.slice().sort(function (a, b) { return !!a.held - !!b.held; }).forEach(function (p) { c.fillStyle = p.c; c.fillRect(p.x - p.w / 2 + 1, p.y - p.h / 2 + 1, p.w - 2, p.h - 2); });
+  } });
+  g.carry(function () { return shelf; }, { drop: drop });
+  $('again').onclick = function () { $('end').hidden = true; score = 0; begin(); show(); g.go(); };
+  begin(); show();
+  window.__game = { g: g, at: function () { return { state: state, score: score, shelf: shelf.map(function (p) { return [p.x, p.y, p.w, p.h]; }), van: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map(function (i) { return !!van[i]; }), X: X, Y: Y, S: S }; } };
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { NATIVE, STORE } from '../config';
+import { NATIVE } from '../config';
 import { kept, unasked } from './kept';
 import { exampleScreen } from './example-tops';
 import type { ModelId } from './models';
@@ -35,40 +35,40 @@ export type Example = {
 // Another app's name in the tags is what people type for the kind of thing it is: only ever matched, never shown, and not in the
 // iPhone app at all (22 December 2026, row 4.3 of tests/launch.md).
 export const EXAMPLES: Example[] = [
+  // The surprises are apps our own AI wrote in the tests of 26 December 2026, photographed as they came (design/examples, scripts/example-made.py). The
+  // five before them were cartoon scenes it had drawn: "nothing in the entire app should be made purely by AI" (Julian, 25 December).
   // Three that people already pay for, then a surprise that shows how far it goes (Julian, 15 and 16 December). Chosen
   // to read at a glance: one big thing on each screen (a ring, a glass, a timer, a drawing), never a busy list, so the
   // calendar, the budget, the planner and the like are left to be found by asking.
   { key: 'kit-calories', words: 'calorie tracker', glow: '#eaa394', tags: ['calorie', 'calories', 'food', 'macros', 'protein', 'diet'], form: 'tracker', area: 'food' },
   { key: 'kit-water', words: 'water tracker', glow: '#8fc2ea', tags: ['water', 'drink', 'drinking', 'hydration'], form: 'tracker', area: 'body' },
   { key: 'kit-periods', words: 'period tracker', glow: '#ec9fb0', tags: ['period', 'periods', 'cycle'], form: 'tracker', area: 'body' },
-  { key: 'cat1', words: 'study timer with a cat', wild: true, glow: '#edc16e', tags: ['cat', 'kitty', 'study', 'studying', 'timer'], form: 'timer', area: 'study' },
+  { key: 'van', words: 'puzzle about packing a van', wild: true, glow: '#c9ab7c', tags: ['puzzle', 'puzzles', 'packing', 'parcels', 'van', 'blocks'], form: 'game', area: 'day' },
   { key: 'kit-fasting', words: 'fasting tracker', glow: '#dd92cb', tags: ['fasting', 'fast'], form: 'tracker', area: 'food' },
   { key: 'kit-flashcards', words: 'flashcards for my Spanish', glow: '#97a8ee', tags: ['flashcards', 'cards', 'french', 'spanish', 'vocab', ...(NATIVE ? [] : ['quizlet'])], form: 'cards', area: 'study' },
   { key: 'kit-sleep', words: 'sleep tracker', glow: '#8990d2', tags: ['sleep', 'sleeping', 'bedtime', 'nap'], form: 'tracker', area: 'sleep' },
   { key: 'kit-quit', words: 'quit vaping tracker', glow: '#9cc3d0', tags: ['quit', 'quitting', 'vape', 'vaping', 'smoking', 'sober'], form: 'tracker', area: 'habits' },
   { key: 'kit-focus', words: 'study timer', glow: '#f0b26a', tags: ['study', 'studying', 'focus', 'pomodoro', 'timer'], form: 'timer', area: 'study' },
   { key: 'kit-weight', words: 'weight tracker', glow: '#89d2cb', tags: ['weight', 'weigh', 'scale', 'kg'], form: 'tracker', area: 'body' },
-  { key: 'zombies', words: 'running log where zombies chase me', wild: true, glow: '#f08a5d', tags: ['zombie', 'zombies', 'horde'], form: 'game', area: 'fitness' },
+  { key: 'bike', words: 'bike log for when parts wear out', wild: true, glow: '#9fd9c0', tags: ['bike', 'bikes', 'cycling', 'chain', 'rides'], form: 'log', area: 'fitness' },
   { key: 'kit-shopping', words: 'shopping list', glow: '#a9cf8f', tags: ['shopping', 'groceries', 'grocery', 'list', 'supermarket', 'food'], form: 'list', area: 'home' },
   { key: 'kit-running', words: 'running coach', glow: '#b3a0f3', tags: ['running', 'run', 'runs', '5k', 'marathon', 'coach'], form: 'coach', area: 'fitness' },
   { key: 'kit-revision', words: 'revision timetable', glow: '#8fa8ff', tags: ['revision', 'revise', 'exams', 'exam', 'timetable', 'study', 'gcse', 'gcses', 'levels', 'a-level', 'a-levels'], form: 'planner', area: 'study' },
-  { key: 'grumpy', words: 'weather with a grumpy robot', wild: true, glow: '#f2a541', tags: ['weather', 'rain', 'forecast', 'robot'], form: 'daily', area: 'day' },
+  { key: 'swim', words: 'swim log for the lido', wild: true, glow: '#7fb0f2', tags: ['swim', 'swims', 'swimming', 'pool', 'lido', 'lengths'], form: 'log', area: 'fitness' },
   { key: 'kit-journal', words: 'mood journal', glow: '#dcc9a6', tags: ['mood', 'journal', 'diary', 'feelings', 'gratitude', 'grateful'], form: 'journal', area: 'mind' },
   { key: 'kit-workouts', words: 'gym workout log', glow: '#89a5d2', tags: ['gym', 'workout', 'workouts', 'lifting', 'weights'], form: 'log', area: 'fitness' },
   { key: 'kit-subs', words: 'subscription tracker', glow: '#a99bff', tags: ['subscription', 'subscriptions', 'bills', 'renewals', 'trial', 'trials'], form: 'tracker', area: 'money' },
-  { key: 'walk', words: 'step goal that walks me across Britain', wild: true, glow: '#9fc4a0', tags: ['steps', 'walk', 'walking', 'britain', 'hike'], form: 'challenge', area: 'fitness' },
+  { key: 'knit', words: 'row counter for my knitting', wild: true, glow: '#efa3b8', tags: ['knit', 'knitting', 'crochet', 'wool', 'yarn', 'rows'], form: 'log', area: 'home' },
   { key: 'kit-meditate', words: 'meditation app', glow: '#a9bdb2', tags: ['meditate', 'meditation', 'mindfulness', 'breathing', 'calm', ...(NATIVE ? [] : ['headspace'])], form: 'guide', area: 'mind' },
   { key: 'kit-pregnancy', words: 'pregnancy tracker', glow: '#a5cdb0', tags: ['pregnancy', 'pregnant', 'bump', 'due', 'kicks', 'contractions'], form: 'tracker', area: 'family' },
   { key: 'kit-habits', words: 'habit tracker', glow: '#86d3de', tags: ['habit', 'habits', 'streak', 'streaks'], form: 'tracker', area: 'habits' },
-  { key: 'sleepy', words: 'sleep tracker with sleepy animals', wild: true, glow: '#8990d2', tags: ['animals', 'sleepy', 'sleep'], form: 'tracker', area: 'sleep' },
+  { key: 'choir', words: 'choir songs to learn by heart', wild: true, glow: '#7f9cf0', tags: ['choir', 'song', 'songs', 'singing', 'lyrics'], form: 'cards', area: 'mind' },
 ];
 
 // The pictures of our own apps, as they are now (scripts/example-all.py).
 export const exampleImg = (key: string) => import.meta.env.BASE_URL + 'gallery/ex-' + key + '.webp';
 
-// The picture of the sleepy animals shows a score for a night's sleep, and nothing here gives a night a score any more (22 December
-// 2026, row 2.8 of tests/launch.md): not in the App Store version, where a picture has to be of what is made.
-const held = (e: Example): boolean => kept(e.words) || (STORE && e.key === 'sleepy');
+const held = (e: Example): boolean => kept(e.words);
 
 /** The ones this person is shown: not the ones kept from under 18s (kept.ts). */
 export const examplesFor = (): Example[] => EXAMPLES.filter((e) => !held(e) && !unasked(e.words));
@@ -100,6 +100,6 @@ const AS_IT_COMES: Partial<Record<ModelId, string>> = { flashcards: 'flashcards'
 /** The cards for this person, best first (`another` in rank.ts). `off`: whether a ready-made app is switched off for everyone. */
 export const cardsFor = (who: Who, count: number, off: (id: ModelId) => boolean = () => false): Card[] =>
   another(who, { count: count + 8, drawn: DRAWN })
-    .filter((c) => !(c.model && off(c.model)) && !(STORE && c.key === 'sleepy'))
+    .filter((c) => !(c.model && off(c.model)))
     .slice(0, count)
     .map((c) => ({ ...c, words: (c.model && AS_IT_COMES[c.model]) || c.words }));

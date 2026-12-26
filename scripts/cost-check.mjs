@@ -16,6 +16,7 @@
 // tokens that the log has as its average). Rules that nobody has used for five minutes are paid for again, a quarter dearer: "afresh".
 //
 // What this cannot show: which parts Haiku picks, and how good what is written comes out. That is the judged round, with the real AI.
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -133,7 +134,7 @@ async function writer(base) {
 }
 const now = await writer(root);
 const was = await writer(older);
-const [Trim, Out, Store, Phone, Raised] = await Promise.all(['supabase/functions/make/trim.ts', 'supabase/functions/make/outline.ts', 'supabase/functions/make/store.ts', 'src/lib/make.ts', 'supabase/functions/make/raised.ts'].map((f) => load(join(root, f))));
+const [Trim, Out, Store, Phone, Raised, Calm, Examples] = await Promise.all(['supabase/functions/make/trim.ts', 'supabase/functions/make/outline.ts', 'supabase/functions/make/store.ts', 'src/lib/make.ts', 'supabase/functions/make/raised.ts', 'supabase/functions/make/calm.ts', 'supabase/functions/make/examples.ts'].map((f) => load(join(root, f))));
 
 // Words changed on purpose since then: what was, said in today's words, so that nothing else can slip through.
 const SINCE = [
@@ -259,6 +260,48 @@ await part('looks: three levels of depth, for a phone that has the parts', async
   const told = [...new Set(read('supabase/functions/make/raised.ts').match(/\bui-(?:band|bigfig|over|raised|tile|figs)\b/g))];
   same('every part it names is in the kit', told.filter((c) => !css.includes(`.${c} {`)), []);
   S.ai = {};
+});
+
+await part('looks: the calm level, with nothing drawn by the AI', async () => {
+  const CALM = { calm: true, near: ['weight', 'calories'], lately: ['ring', 'made up'] };
+  const words = async (kind, more = {}) => wordsOf(big(await ask(now, { ...full(kind), ...more }))[0]);
+  // Each thing it takes the place of is in some step, as the steps go out today (short rules on) and as they went before.
+  S.ai = {};
+  const all = {};
+  for (const kind of ['ask', 'design', 'code', 'whole']) all[kind] = await words(kind);
+  S.ai = { trim: true };
+  for (const kind of ['design', 'code']) all[`${kind}, short`] = await words(kind);
+  same('each section and line it takes the place of is there', Calm.calmMisses(Object.values(all).join('\n')).filter((m) => Object.values(all).every((w) => Calm.calmMisses(w).includes(m))), []);
+  S.ai = {};
+  for (const kind of ['design', 'code']) same(`${kind}: while it is off, a phone that has it is told what every phone is`, await words(kind, CALM), all[kind]);
+  // On, in every version: no step may still ask for a drawing.
+  const DRAWS = /signature (?:thing|illustration)|main scene|WORLD line|DRAW line|at least forty shapes|proper illustration|like a professional illustrator|small drawing|living illustration|How should it be drawn|(?<!Never )(?<!never )draw(?:s|n)? (?:it(?!self)|the real|a scene|each one|your own)/i;
+  for (const settings of [{ looks: 'calm' }, { looks: 'calm', trim: true, outline: true, shared: true, near: true, writer: '5.6' }]) {
+    S.ai = settings;
+    for (const version of ['the web link', 'the App Store version'])
+      for (const kind of ['ask', 'design', 'code', 'whole']) {
+        const more = version === 'the web link' ? {} : await store(now, 'a small app');
+        const has = await words(kind, { ...CALM, ...more });
+        const hit = has.split('\n').find((l) => DRAWS.test(l) && !/^- (?:Before drawing|The level is|A picture is|Things that fall)/.test(l));
+        ok(`${version}, ${kind}: nothing asks for a drawing`, !hit, hit && `${hit.match(DRAWS)[0]}: ${hit.slice(0, 300)}`);
+        if (kind !== 'ask') ok(`${version}, ${kind}: it is told the level, the shapes and the objects`, /THE LOOK: A CALM, FINISHED IPHONE APP/.test(has) && /CHOOSE ITS SHAPE/.test(has) && has.includes(Calm.THINGS));
+      }
+    ok('a phone that cannot put the pictures in is told nothing of them', !/thing:apple/.test(await words('design')));
+  }
+  S.ai = { looks: 'calm' };
+  const design = big(await ask(now, { ...full('design'), ...CALM }))[0].messages[0].content;
+  ok('the design is handed the nearest finished app, and what the last ones opened with', /A FINISHED APP AT THE LEVEL/.test(design) && design.includes(Examples.EXAMPLES.weight.css) && /SHAPES USED LATELY\nring(?:\n|$)/.test(design));
+  ok('one near none of ours still gets one', /A FINISHED APP AT THE LEVEL/.test(Examples.exampleFor([], 'who has my drill')) && /A FINISHED APP AT THE LEVEL/.test(Examples.exampleFor(['constructor'], 'x')));
+  const edit = async (html) => wordsOf(big(await ask(now, { ...full('edit'), calm: true, html }))[0]);
+  ok('a change to an app with drawings keeps the rules it was written by', !/A CALM, FINISHED/.test(await edit(KIT_PAGE)) && /A CALM, FINISHED/.test(await edit(KIT_PAGE.replace(/\nWORLD:|\nSTYLE:/, (x) => '\nSHAPE: list' + x).replace(/\nPALETTE:/, '\nSHAPE: list\nPALETTE:'))));
+  S.ai = {};
+  // What it names has to be there, and the examples as new as their apps.
+  const pics = new Set(JSON.parse(read('public/kit3d/index.json')).names);
+  same('every object it names is in the set', Calm.THINGS.split(' ').filter((n) => !pics.has(n) || !existsSync(join(root, `public/kit3d/${n}.webp`))), []);
+  same('every shape that names an app of ours has its example', Calm.SHAPES.filter((s) => s.ours && !Examples.EXAMPLES[s.ours]).map((s) => s.id), []);
+  const sum = (id) => createHash('sha256').update(read(`kit/models/${id}.html`)).digest('hex').slice(0, 16);
+  same('no example is older than its app (python3 scripts/calm-examples.py)', Object.keys(Examples.EXAMPLES).filter((id) => Examples.EXAMPLES[id].of !== sum(id)), []);
+  return `${Calm.SHAPES.length} shapes, ${Object.keys(Examples.EXAMPLES).length} examples`;
 });
 
 await part('trim: only what is measured goes', async () => {

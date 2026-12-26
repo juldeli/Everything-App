@@ -31,6 +31,7 @@ Phone.
 
 It ends with every fault once, and the pictures it is in. A fault that is a line of `known` was there on 22 December (the report of
 walker-a says where it comes from and how to put it right): take the line out once it is gone, and from then on it may not come back."""
+import asking
 from shares import mine
 import gzip, json, os, pathlib, re, subprocess, sys, time, urllib.request
 
@@ -325,19 +326,20 @@ class Phone(ready.Phone):
             if 'the wait' not in seen and self.page.locator('.un-pic img').count():
                 seen.append('the wait')
                 self.stop('the-wait', 500)
-            ask = self.page.locator('.jn-ask')
+            ask = self.page.locator('.q-ask')
             t = ask.first.inner_text() if ask.count() else ''
             if t and t not in seen:
                 seen.append(t)
                 self.stop(re.sub(r'\W+', '-', t.lower()).strip('-')[:28])
                 if until and until in t: return seen
             try:
-                go = self.page.locator('.jn-foot').get_by_role('button', name='Next', exact=True)
-                foot = self.page.locator('.jn-foot .k-slab:not(.k-icon)')
-                if self.page.locator('.jn-look:not(.jn-ghost)').count() and 'look' in t: self.page.locator('.jn-look').first.click(timeout=2000)
+                go = self.page.locator('.q-foot').get_by_role('button', name='Next', exact=True)
+                foot = self.page.locator('.q-foot button:not(.k-icon)')
+                if self.page.locator('.q-look:not(.jn-ghost)').count() and 'look' in t: asking.take(self.page, '.q-look')
+                elif self.page.locator('.q-font').count(): asking.take(self.page, '.q-font')
                 elif go.count() and go.first.is_enabled(): go.first.click(timeout=2000)
-                elif self.page.locator('.jn-type').count(): self.page.locator('.jn-none').first.click(timeout=2000)
-                elif self.page.locator('.jn-opt').count(): self.page.locator('.jn-opt').first.click(timeout=2000)
+                elif self.page.locator('.q-type').count(): self.page.locator('.q-none').first.click(timeout=2000)
+                elif self.page.locator('.q-opt').count(): self.page.locator('.q-opt').first.click(timeout=2000)
                 elif foot.count(): foot.last.click(timeout=2000)
             except Exception: pass  # the screen moved on under the finger
             self.wait(300)
@@ -484,6 +486,7 @@ def walk1(w):
     w.touch('Steadily', exact=False)
     f = w.app(0)
     f.get_by_text('Male', exact=True).click()
+    f.locator('#g-units button[data-v="kg"]').click()  # a phone from the United States starts in pounds and feet (26 December 2026)
     for box, v in (('#g-age', '30'), ('#g-cm', '180'), ('#g-kg-a', '85'), ('#g-tg-a', '78')): f.locator(box).fill(v)
     w.stop('calories-about-you', 200)
     w.touch('Next')
@@ -607,7 +610,7 @@ def walk2(w):
     asked_for = w.answers(until='budget')
     w.must(bool(asked_for), 'no question was asked')
 
-    w.page.locator('.jn-type').first.click()
+    w.page.locator('.q-type').first.click()
     w.stop('type-an-answer', 900)
     w.page.locator('.k-sheet input, .k-sheet textarea').first.fill('£150')
     w.tap('Use this', 900)
@@ -691,7 +694,7 @@ def walk2(w):
     w.tap('Settings', 900)
     w.tap('Remove this app', 700)
     w.stop('remove')
-    w.tap('Tap again to remove it*', 1600)
+    w.tap('Remove it', 1600)
     w.stop('removed')
     left = [k for k in w.page.evaluate("Object.keys(JSON.parse(localStorage.getItem('__files') || '{}'))") if re.match(r'(app|d)[%:]|app-', k)]
     w.must(not left, f'removed, and still on the phone: {left}', 'lost')
@@ -739,7 +742,7 @@ def walk3(w):
     w.page.wait_for_selector('.pn', state='detached', timeout=8000)
     w.tap(row('R1')['tap'], 2600)
     w.stop('the-safe-version')
-    w.must(w.page.locator('.jn-look').count() > 0, 'the safe version does not start')
+    w.must(w.page.locator('.q-look').count() > 0, 'the safe version does not start')
     w.tap('Stop', 900)
     w.stop('stopped')
 
@@ -756,7 +759,7 @@ def walk3(w):
     w.home()
     w.wish('une liste de courses par rayon, pour toute la famille', 3000)
     w.stop('french')
-    w.page.locator('.jn-look').first.click()
+    asking.take(w.page, '.q-look')
     w.stop('french-question', 1000)
 
     w.tap('Stop', 700)
@@ -809,7 +812,7 @@ def walk4(w, age):
         for model, name in (('planner', 'Planner'), ('flashcards', 'Flashcards')):
             w.tap_ready(model)
             w.tap('Customise', 1000)
-            w.must(not re.search(r'\bAI\b|Claude|Cards from your notes', w.stop(f'{model}-customise')), f'13 to 17: {name} offers a part that needs the AI')
+            w.must(not re.search(r'\bAI\b|Claude|Cards from your notes|From notes', w.stop(f'{model}-customise')), f'13 to 17: {name} offers a part that needs the AI')
             w.tap('Close', 700)
             w.tap('Home', 1300)
             w.must('Claude' not in w.hold_card(name), f'13 to 17: the library says {name} can use Claude')
@@ -819,10 +822,12 @@ def walk4(w, age):
     w.tap_ready('chores')
     w.touch('Add a child', 900)
     w.stop('chores-add')
+    opened = []
+    w.page.on('filechooser', lambda c: opened.append(1))
     w.touch('Use a photo instead', 900)
     said = w.stop('photo-sheet')
+    w.must(opened and not w.page.locator('.k-sheet').count(), f"{AGES[age]}: Chores' photo does not go straight to the phone's own camera")
     w.must('Claude' not in said, f'{AGES[age]}: Chores never asks Claude anything' + (', and nothing can be sent for a child' if age == 12 else '') + ', and its photo sheet says "If the app reads it, the photo is sent to Claude"', 'untrue')
-    w.tap('Close', 700)
     n = len(w.log)
     w.tap('Settings', 900)
     w.tap('Report this app', 900)
@@ -878,7 +883,7 @@ def taps(w):
     w.tap('Settings', 800)
     w.must(w.there('Report this app') and w.there('Remove this app') and w.there('How your apps are kept safe'), 'Report, Remove or the safety page is not in the menu of an app')
     path('Report', 'an open app', 'the gear at its top right', 'Report this app', 'a reason')
-    path('Remove', 'an open app', 'the gear at its top right', 'Remove this app', 'Tap again to remove it and everything in it')
+    path('Remove', 'an open app', 'the gear at its top right', 'Remove this app', 'Remove it')
     w.tap('Close', 600)
     w.tap('Home', 1300)
     said = w.hold_card('To Do')

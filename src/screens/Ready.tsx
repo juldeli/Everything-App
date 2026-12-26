@@ -14,6 +14,7 @@ import { oneFirst } from '../lib/making';
 import { GROUPS, type Match, match, shelfOn } from '../lib/match';
 import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
 import { MODEL_CARD, type ModelId, loadModel } from '../lib/models';
+import { plainly } from '../lib/ours';
 import { type AppsOff, OFF_KEY, modelIsOff } from '../lib/off';
 import { isReady, payOn, readyNeedsPlan } from '../lib/plan';
 import { go } from '../lib/router';
@@ -146,6 +147,9 @@ function Row({ id, mine, busy, onTap }: { id: ModelId; mine: boolean; busy: bool
   );
 }
 
+/** What is plainly one of ours is no "nearest" one: "keep an eye on my subscriptions" was told that none of these does exactly that (26 December 2026). */
+const sureOf = (m: Match, id: ModelId | null): Match => (id && !m.care && !m.sure ? { ...m, ids: [id, ...m.ids.filter((x) => x !== id)], sure: true } : m);
+
 export function Ready({ words }: { words?: string }) {
   const tools = useTools();
   const ai = useAi();
@@ -166,7 +170,7 @@ export function Ready({ words }: { words?: string }) {
   // Where there are plans, one they changed with the AI counts as made for them, and may be locked: ours as it comes is another app.
   const mine = useMemo(() => mineOf(payOn() ? tools.filter((t) => isReady(t.id)) : tools), [tools]);
   // The app's own list of worrying words is asked as well (lib/ai.ts), so a phrase added to it later is minded here too.
-  const said = useMemo((): Match => (needsCare(text) ? { asked: true, care: true, ids: [], sure: false } : match(text)), [text]);
+  const said = useMemo((): Match => (needsCare(text) ? { asked: true, care: true, ids: [], sure: false } : sureOf(match(text), plainly(text))), [text]);
   const calm = useLeftAlone(text);
   const offList = useStore<AppsOff>(OFF_KEY, null);
   // Nor one that is switched off for everyone (lib/off.ts): it would only open shut.

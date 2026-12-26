@@ -96,7 +96,10 @@ def play(b, name):
     check(best == went, 'the best is kept as it goes', best)
     if st()['state'] == 'rest': pull(9, -9); land()
     check(st()['state'] == 'over', 'one that falls off ends the go'); pg.wait_for_timeout(500); shot('over')
-    pg.click('#again'); pg.wait_for_timeout(300)
+    # A new go within a second of the tap, looked at from inside the page so that this machine's own wait is not counted (plan of 26 December, job 3).
+    again = pg.evaluate("() => new Promise((r) => { const t = performance.now(); document.querySelector('#again').click(); const go = () => __pack.at().state === 'rest' ? r(performance.now() - t) : requestAnimationFrame(go); go(); })")
+    check(again < 1000, 'the next go is there within a second', f'{again:.0f} ms')
+    pg.wait_for_timeout(300)
     s = st()
     check(s['state'] == 'rest' and s['score'] == 0, 'one tap and the next go starts')
     pull(*pg.evaluate('__pack.aim()')); pg.wait_for_timeout(60)

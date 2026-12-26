@@ -497,7 +497,7 @@ class Real(App):
 
 
 def part_app(b, rep):
-    dist = os.path.join(ROOT, 'dist')
+    dist = os.environ.get('WEB') or os.path.join(ROOT, 'dist')
     if not os.path.isfile(os.path.join(dist, 'index.html')):
         return bad('app', 'there is no dist: run npm run build first')
     H = type('H', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None, '__init__': lambda self, *a, **k: http.server.SimpleHTTPRequestHandler.__init__(self, *a, directory=dist, **k)})

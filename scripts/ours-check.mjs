@@ -41,6 +41,11 @@ ok('there are hundreds of searches to hold it against', pairs.length > 250, pair
 ok('it takes none for another app', taken.every(([w, id]) => O.plainly(w) === id), taken.filter(([w, id]) => O.plainly(w) !== id).map(([w, id]) => [w, O.plainly(w), id]));
 for (const w of ['a sleep tracker for night shifts', 'make me a quizlet', 'a habit tracker like Streaks', 'a water tracker for my plants', 'meal planner for two on a budget', 'french flashcards', 'a gym log in club colours', 'a list', 'a journal\nIn my own words: I am a nurse', 'a fishing journal', 'a timer', 'tracker', '', 'a budget wedding', 'days without eating', 'golf swing', 'a running total'])
   ok(`"${w}" is asked about as ever`, O.plainly(w) === null, O.plainly(w));
+// The everyday ways to say it, and near ones that mean something else (26 December 2026).
+for (const [w, id] of [['keep an eye on my subscriptions', 'subs'], ['Help me keep track of what I eat', 'calories'], ['log my runs', 'running'], ['somewhere to write my thoughts', 'journal'], ['an app that helps me manage my money', 'budget'], ['help me build better habits', 'habits'], ['remind me to drink enough water.', 'water'], ['who owes what', 'split'], ['How well am I sleeping?', 'sleep'], ['a chore chart for the kids', 'chores'], ['how many weeks pregnant am I', 'pregnancy']])
+  ok(`"${w}" opens ours`, O.plainly(w) === id, O.plainly(w));
+for (const w of ['log my babys weight', 'track my spending on my car', 'count calories for my dog', 'keep an eye on my nan', 'log my blood sugar', 'track my sleep and my migraines', 'a record of my fishing trips', 'keep track of who has my books', 'remember to water my plants', 'count my steps', 'manage my shifts', 'help me stop smoking', 'track my cats weight', 'my money box game', 'see my friends more', 'write down my recipes from nan', 'list of baby names', 'plan my wedding', 'track my running shoes', 'keep a record of my bets'])
+  ok(`"${w}" is asked about as ever`, O.plainly(w) === null, O.plainly(w));
 await vite.close();
 for (const p of problems) console.log('  - ' + p);
 console.log(`ours, with no AI: ${checks} checks, ${problems.length} problems. ${taken.length} of ${pairs.length} searches are taken`);

@@ -29,10 +29,10 @@
 // Plain code: no network, no Deno.
 
 type Json = Record<string, unknown>;
-export type Cost = { trim: boolean; outline: boolean; shared: boolean; /** Sonnet 5.6 writes the apps (writer.ts). */ next: boolean; /** Three levels of depth (raised.ts). */ raised: boolean; /** Haiku asks the questions (writer.ts, `asks`). */ asker: boolean; /** Our own check's faults go with a short set of rules (FIX_SYS, index.ts). */ shortfix: boolean; /** The questions are told about the nearest ready-made apps only (nearAsk, below). */ near: boolean; /** The code step does not write the design's drawings again (drawings.ts). */ drawn: boolean };
+export type Cost = { trim: boolean; outline: boolean; shared: boolean; /** Sonnet 5.6 writes the apps (writer.ts). */ next: boolean; /** The dearer AI writes, in a test of the lead's own (writer.ts, BIG). */ big: boolean; /** Three levels of depth (raised.ts). */ raised: boolean; /** The calm level: no drawn scenes, a shape from a published app (calm.ts). */ calm: boolean; /** Haiku asks the questions (writer.ts, `asks`). */ asker: boolean; /** Our own check's faults go with a short set of rules (FIX_SYS, index.ts). */ shortfix: boolean; /** The questions are told about the nearest ready-made apps only (nearAsk, below). */ near: boolean; /** The code step does not write the design's drawings again (drawings.ts). */ drawn: boolean };
 const read = (v: unknown): Cost => {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {};
-  return { trim: o.trim === true, outline: o.outline === true, shared: o.shared === true || o.shared_cache === true, next: o.writer === '5.6', raised: o.looks === 'raised', asker: o.asker === 'haiku', shortfix: o.shortfix === true, near: o.asks === 'near', drawn: o.drawings === 'kept' };
+  return { trim: o.trim === true, outline: o.outline === true, shared: o.shared === true || o.shared_cache === true, next: o.writer === '5.6', big: o.writer === 'opus', raised: o.looks === 'raised', calm: o.looks === 'calm', asker: o.asker === 'haiku', shortfix: o.shortfix === true, near: o.asks === 'near', drawn: o.drawings === 'kept' };
 };
 // The setting as this worker last read it. It is the same for everyone, and gate() reads it for every request anyway.
 let now = read(null);

@@ -14,6 +14,7 @@ About five minutes for each engine. What it cannot show: what a real iPhone does
 order to try it in), and that Supabase keeps a worker on for a phone that has gone.
 
 Nothing leaves this machine: what the page would send to our server goes to the stand-in, and everything else is refused."""
+import asking
 import functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time, urllib.request
 from playwright.sync_api import sync_playwright
 
@@ -61,7 +62,9 @@ def server(o=None):
 
 def fresh(**o):
     # A step goes on after its phone has gone, which is the point of all this: the one before has to have ended, or it is counted here.
-    until(lambda: not server()['locks'], ms=20000)
+    # So does an app that is finished with nobody watching: between its two steps nothing is held, and its code would be counted here (26 December 2026).
+    still = lambda s: s['locks'] or any(c[0] in ('waiting', 'writing') for c in s.get('chains', []))
+    until(lambda: not still(server()), ms=25000)
     server({'forget': True, 'texts': {'ask': LOOKS, 'design': DRAWN, 'code': CODE, 'edit': '<!--none-->'}, 'takes': 1500, **o})
 
 
@@ -76,8 +79,8 @@ def until(so, ms=12000, every=0.12):
 
 WHERE = """() => { const q = (s) => document.querySelector(s);
   if ([...document.querySelectorAll('.cu-make .k-empty')].some((e) => getComputedStyle(e).visibility === 'visible')) return 'lost'; if (q('.cu.is-making')) return 'writing';  // a change is made over the app
-  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.jn-fonts')) return 'keep';
-  if (q('.jn-look:not(.jn-ghost)')) return 'look'; if (q('.jn-opts')) return 'opt'; if (q('.jn-waiting')) return 'wait'; if (q('.jn-reading')) return 'reading';
+  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.q-font')) return 'keep';
+  if (q('.q-look:not(.jn-ghost)')) return 'look'; if (q('.q-opts')) return 'opt'; if (q('.jn-waiting')) return 'wait'; if (q('.q-reading')) return 'reading';
   if (q('.mk-status')) return 'writing'; if (q('.mk-text')) return 'box'; if (q('.h-start')) return 'start'; return q('.scr') ? 'other' : ''; }"""
 
 
@@ -143,12 +146,14 @@ class Phone:
                 return at
             try:
                 if at == 'look':
-                    self.page.locator('.jn-look').nth(1).click(timeout=2000)
+                    asking.take(self.page, '.q-look', 1)
                 elif at == 'opt':
-                    n = 0 if 'Question a' in self.text('.jn-ask') else 1
-                    self.page.locator('.jn-opt', has_text=answers[n]).first.click(timeout=2000)
+                    n = 0 if 'Question a' in self.text('.q-ask') else 1
+                    self.page.locator('.q-opt', has_text=answers[n]).first.click(timeout=2000)
+                elif at == 'keep' and self.page.locator('.q-font').count():
+                    asking.take(self.page, '.q-font')
                 elif at == 'keep':
-                    self.page.locator('.jn-foot .k-slab:not(.k-icon)').last.click(timeout=2000)
+                    self.page.locator('.q-foot button:not(.k-icon)').last.click(timeout=2000)
             except Exception:
                 pass  # the screen moved on under the finger
             time.sleep(0.12)
@@ -356,13 +361,13 @@ def again(ios=False):
         w.shot('still-ios' if ios else 'still')
         # 2. with a look picked and one question answered, while it is drawn
         w.drive('look')
-        w.page.locator('.jn-look').nth(1).click()
-        w.page.wait_for_selector('.jn-opt')
-        w.page.locator('.jn-opt', has_text='Two').first.click()
-        w.page.wait_for_function("() => document.querySelector('.jn-ask')?.textContent === 'Question b'")
+        asking.take(w.page, '.q-look', 1)
+        w.page.wait_for_selector('.q-opt')
+        w.page.locator('.q-opt', has_text='Two').first.click()
+        w.page.wait_for_function("() => document.querySelector('.q-ask')?.textContent === 'Question b'")
         w.wait(400)
         w.open()
-        ok(until(lambda: w.where() == 'opt', 8000) and w.text('.jn-ask') == 'Question b', f'not at the same step: {w.where()}, "{w.text()[:120]}"')
+        ok(until(lambda: w.where() == 'opt', 8000) and w.text('.q-ask') == 'Question b', f'not at the same step: {w.where()}, "{w.text()[:120]}"')
         ok('Tally is still being made' in w.text('body'), 'it does not name the app: ' + w.text('body')[:140])
         # 3. on the font, while the code is written
         w.drive('keep')
@@ -406,6 +411,135 @@ def t_frozen(b, e):
     return w
 
 
+# ---------- the next step begins without the phone (26 December 2026) ----------
+
+KINDS = lambda: [k for k, *_ in server()['ai'] if k != 'edit']  # (an edit: what the look check puts right on the phone, as ever)
+ASKED = lambda: next(m for k, _, m in reversed(server()['ai']) if k == 'code')  # the very words the code was asked for with
+
+
+def gone(w, at, takes):
+    """Everything is switched off at `at`, which hands over what is left, and it is waited for with no page there at all."""
+    w.drive(at)
+    server({'takes': takes})
+    w.wait(300)  # timing: why: what they are looking at has settled, as when somebody leaves
+    w.page.evaluate('__put(true)')
+    ok(until(lambda: server()['chains'], 4000), f'at "{at}" nothing was handed over: {w.read("build-now")}')
+    w.wait(300)  # timing: why: the phone gives a page a moment as it is put away
+    w.page.goto('about:blank')
+
+
+def left(ios=False):
+    def t(b, e):
+        """Closed on the first question, while it is being drawn. After a minute our server goes on alone, and the app is there: each step written once."""
+        fresh(takes=1500)
+        w = Phone(b, e, ios=ios)
+        w.start()
+        gone(w, 'opt', 1500)
+        ok(until(lambda: server()['builds'] and all(x[1] == 'done' for x in server()['builds']), 9000), 'the drawing did not end')
+        time.sleep(1)  # timing: why: long enough for something that must not begin
+        ok(KINDS() == ['ask', 'design'], f'it did not wait for their answers: {KINDS()}')
+        server({'minute': True})
+        ok(until(lambda: ['code', 'done'] in [x[:2] for x in server()['builds']], 9000), f'the app was not written: {server()["builds"]} {server()["chains"]}')
+        ok('you choose' in ASKED().lower() or 'left to you' in ASKED().lower() or 'sensible defaults' in ASKED().lower(), 'the open questions were not left to the AI')
+        w.open()
+        w.drive()
+        ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+        w.made()
+        w.clean('an app that was finished alone')
+        return w
+    return t
+
+
+t_left = left()
+t_leftios = left(ios=True)
+
+
+def t_answered(b, e):
+    """Everything answered and closed during the drawing: the code begins the moment it is drawn, without waiting for a minute or a phone."""
+    fresh(takes=1500)
+    w = Phone(b, e)
+    w.start()
+    w.drive('opt')
+    server({'takes': 6000})
+    gone(w, 'keep', 1500)
+    ok(until(lambda: ['code', 'done'] in [x[:2] for x in server()['builds']], 15000), f'the app was not written: {server()["builds"]} {server()["chains"]}')
+    w.open()
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+    w.clean('an app that was finished alone')
+    return w
+
+
+def t_glance(b, e):
+    """Another app for a moment, on the first question: nothing is decided for them, and their own answers count."""
+    fresh(takes=1500)
+    w = Phone(b, e)
+    w.start()
+    w.drive('opt')
+    w.wait(300)  # timing: why: what they are looking at has settled, as when somebody leaves
+    w.page.evaluate('__put(true)')
+    ok(until(lambda: server()['chains'], 4000), 'nothing was handed over')
+    w.page.evaluate('__put(false)')
+    ok(until(lambda: server()['chains'][0][0] == 'off', 4000), f'it was not taken back: {server()["chains"]}')
+    server({'minute': True})
+    time.sleep(1)  # timing: why: long enough for something that must not begin
+    ok('code' not in KINDS(), 'it was written while they were answering')
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'] and 'Two' in ASKED(), f'their answers are not in it: {KINDS()}')
+    w.clean('after another app for a moment')
+    return w
+
+
+def t_theirs(b, e):
+    """A question about their body is never answered for them: the drawing is finished, and the app waits."""
+    fresh(takes=1200)
+    server({'texts': {'ask': LOOKS.replace('Question a', 'How much do you weigh')}})
+    w = Phone(b, e)
+    w.start()
+    gone(w, 'opt', 1200)
+    server({'minute': True})
+    time.sleep(2.5)  # timing: why: long enough for something that must not begin
+    server({'minute': True})
+    time.sleep(1)  # timing: why: long enough for something that must not begin
+    ok(KINDS() == ['ask', 'design'], f'it was decided for them: {KINDS()}')
+    w.open()
+    ok(until(lambda: w.where() == 'opt', 8000), f'it does not open on the question: {w.where()}')
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+    w.clean('after a question that waited')
+    return w
+
+
+def t_tell(b, e):
+    """In the iPhone app: asked once, by a tap, whether to say when it is ready. Left, the phone is given a bell for that very app; back, it is quiet."""
+    fresh(takes=1200)
+    w = Phone(b, e, ios=True)
+    w.page.evaluate("localStorage.setItem('__unasked', '1')")
+    w.start()
+    w.drive('opt')
+    w.wait(1500)  # timing: why: the drawing ends before the code is made slow
+    server({'takes': 9000})
+    w.drive('wait')
+    w.shot('tell-1')
+    ok(not w.page.evaluate("__calls.some((c) => c[0] === 'LocalNotifications.requestPermissions')"), 'the phone was asked without a tap')
+    w.page.click('text=Tell me when it’s ready')
+    w.page.wait_for_selector('text=We’ll tell you when it’s ready')
+    w.shot('tell-2')
+    w.page.evaluate('__put(true)')
+    calls = lambda k: w.page.evaluate("(k) => __calls.filter((c) => c[0] === 'EverythingBell.' + k).map((c) => c[1])", k)
+    ok(until(lambda: calls('ring'), 4000), 'the phone was given no bell')
+    ring = calls('ring')[0]
+    ok(ring['title'] == 'Tally is ready' and json.loads(ring['body'])['kind'] == 'bell' and 'Tally' not in ring['body'], f'the bell: {ring}')
+    rung = json.loads(urllib.request.urlopen(urllib.request.Request(ring['url'].replace('https://wzlxbzkpatcvcgdozpmt.supabase.co', OURS), data=ring['body'].encode()), timeout=40).read())
+    ok(rung == {'ok': True, 'state': 'done'} and any(x[:2] == ['code', 'done'] for x in server()['builds']), f'it rang before the app was written: {rung} {server()["builds"]}')
+    w.page.evaluate('__put(false)')
+    ok(until(lambda: calls('hush'), 4000), 'it still rings although they are back')
+    w.drive()
+    ok(KINDS() == ['ask', 'design', 'code'], f'something was written twice: {KINDS()}')
+    w.clean('after a bell')
+    return w
+
+
 # ---------- a real Stop, an older server, and a change to an app ----------
 
 def t_stop(b, e):
@@ -416,7 +550,7 @@ def t_stop(b, e):
     w.start()
     w.drive('look')
     server({'takes': 40000})
-    w.page.locator('.jn-look').first.click()
+    asking.take(w.page, '.q-look')
     ok(until(lambda: [k for k, *_ in server()['ai']] == ['ask', 'design']), 'the drawing never began')
     w.wait(900)
     w.page.click('button[aria-label="Stop"]')
@@ -433,7 +567,7 @@ def t_stop(b, e):
     w.start()
     w.drive('look')
     server({'takes': 40000})
-    w.page.locator('.jn-look').first.click()
+    asking.take(w.page, '.q-look')
     ok(until(lambda: [k for k, *_ in server()['ai']] == ['ask', 'design']), 'the drawing never began')
     w.wait(900)
     w.open()
@@ -626,8 +760,8 @@ def t_half(b, e):
     w = Phone(b, e)
     w.start()
     w.drive('look')
-    w.page.locator('.jn-look').nth(1).click()
-    w.page.wait_for_selector('.jn-opt')
+    asking.take(w.page, '.q-look', 1)
+    w.page.wait_for_selector('.q-opt')
     ok(until(lambda: any(k == 'design' for k, *_ in server()['ai'])), 'the drawing never began')
     server({'settings': {'daily_usd': 0}})
     w.drive('lost')
@@ -653,7 +787,7 @@ def look_tapped(b, e, **o):
     w = Phone(b, e)
     w.start()
     w.drive('look')
-    w.page.locator('.jn-look').nth(1).click()
+    asking.take(w.page, '.q-look', 1)
     return w
 
 

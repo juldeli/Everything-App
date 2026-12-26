@@ -1,11 +1,14 @@
 // The colour at the very top of each example picture (scripts: read from public/gallery), so a preview can start
 // below the phone's rounded corner on its own background (20 Dec 2026, Julian: the frame crowded the titles).
 export const EXAMPLE_TOP: Record<string, string> = {
+ "bike": "#d8efe8",
+ "van": "#383834",
+ "swim": "#1b47b0",
+ "knit": "#20382f",
+ "choir": "#2449b5",
  "kit-budget": "#f0efe9",
  "kit-meals": "#f7f8ef",
  "kit-todo": "#ffffff",
- "cat1": "#fce5bf",
- "grumpy": "#1c2227",
  "kit-calories": "#ffffff",
  "kit-fasting": "#fdf5fa",
  "kit-flashcards": "#1c3ba5",
@@ -24,19 +27,18 @@ export const EXAMPLE_TOP: Record<string, string> = {
  "kit-water": "#eaf4fc",
  "kit-weight": "#f4f8f7",
  "kit-workouts": "#ffffff",
- "sleepy": "#1f2046",
- "walk": "#f3ebd9",
- "zombies": "#1c1425",
-  'game-hoop': '#0e1d33',
+  'game-hoop': '#0e1d33'
 };
 
 // The colour along the sides at the very bottom of each picture (the app's own page there), read the same way. A drawn
 // phone is a real iPhone's length (20 Dec 2026), longer than the picture, so the screen under the picture takes this
 // colour, never the top's (the design review: a band of the wrong colour under the side phones on the first screen).
 export const EXAMPLE_BOTTOM: Record<string, string> = {
- "cat1": "#fcf1e0",
- "game-hoop": "#15264c",
- "grumpy": "#1c2227",
+ "bike": "#f3fbf8",
+ "van": "#494943",
+ "swim": "#f2f6fd",
+ "knit": "#21382f",
+ "choir": "#e8eef8",
  "kit-budget": "#1d7c55",
  "kit-calories": "#ffffff",
  "kit-fasting": "#fbf6fa",
@@ -57,10 +59,7 @@ export const EXAMPLE_BOTTOM: Record<string, string> = {
  "kit-todo": "#ffffff",
  "kit-water": "#ffffff",
  "kit-weight": "#ffffff",
- "kit-workouts": "#ffffff",
- "sleepy": "#1e2146",
- "walk": "#f3ebd9",
- "zombies": "#1c1425"
+ "kit-workouts": "#ffffff"
 };
 
 

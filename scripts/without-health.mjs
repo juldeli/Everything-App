@@ -12,7 +12,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 export const FOUR = ['periods', 'pregnancy', 'sleep', 'quit'];
-const GONE = new Set([...FOUR, ...FOUR.map((x) => 'kit-' + x), 'sleepy']); // sleepy: the sleep tracker with animals in it
+const GONE = new Set([...FOUR, ...FOUR.map((x) => 'kit-' + x)]);
 /** The files our lists are in. */
 const LISTS = /\/src\/(?:lib\/(?:models|match|first-words|examples|example-tops|top-ten|ideas|rank|suggest|look|make)|screens\/(?:Ready|Make)|pieces\/Back)\.tsx?$/;
 /** Words of ours that name one of them in passing: [the file, what it says, what it says in this build]. Each has to be found. */

@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- A puzzle that answers only where a piece is, and a chip that writes its word into a box (26 December 2026): neither does nothing. -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="#2f6fde" data-mood="light" data-corners="soft" data-density="regular">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Pack the van</title>
+<!--KIT-->
+<style>.gm{display:flex;flex-direction:column;height:100%}#stage{flex:1;min-height:0;position:relative}</style></head>
+<body><div class="ui-app"><section class="ui-screen gm" id="play">
+<div class="ui-head"><h1 class="ui-title">Pack the van</h1></div>
+<div class="ui-pad"><input class="ui-input" id="name" aria-label="Name this van" placeholder="Name this van"><div class="ui-chips" style="margin:12px 0"><button class="ui-chip" data-v="Red van">Red van</button><button class="ui-chip" data-v="Blue van">Blue van</button></div></div>
+<div id="stage"></div>
+</section></div>
+<script>
+(function () {
+  var piece = null, held = false;
+  document.querySelectorAll('.ui-chip').forEach(function (b) { b.onclick = function () { document.getElementById('name').value = b.dataset.v; }; });
+  var g = UI.game('#stage', { gravity: 0, name: 'van', says: 'A van to fill with parcels that you drag up from the tray.',
+    press: function (down, m) { held = down && Math.abs(m.x - piece.x) < 45 && Math.abs(m.y - piece.y) < 45; },
+    step: function () { if (held && g.finger) { piece.x = g.finger.x; piece.y = g.finger.y; } },
+    draw: function (c) { c.fillStyle = '#e8eef8'; c.fillRect(0, 0, g.W, g.H); c.fillStyle = '#ffffff'; c.fillRect(40, 30, g.W - 80, g.H * 0.55); c.fillStyle = '#b5651d'; c.fillRect(piece.x - 35, piece.y - 35, 70, 70); } });
+  piece = { x: g.W / 2, y: g.H * 0.88 }; g.go();
+})();
+</script></body></html>

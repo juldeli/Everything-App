@@ -28,8 +28,8 @@
   .pv .pv-big button[aria-pressed='true'] b, .pv .pv-h { font-size: 26px; }
 }
 /* While the shop has not answered: a soft bar where the price will stand. */
-.pv .pv-wait { width: 72%; height: 28px; margin-top: 2px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 9%, transparent); animation: pl-wait 1.4s ease-in-out infinite; }
-@keyframes pl-wait { 50% { opacity: .45; } }
+.pv .pv-wait { width: 72%; height: 28px; margin-top: 2px; border-radius: 9px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 55%, transparent), transparent) 100% 0 / 200% 100% no-repeat color-mix(in srgb, var(--ink) 9%, transparent); animation: pl-wait 1.5s ease-in-out infinite; }
+@keyframes pl-wait { from { background-position: 200% 0; } to { background-position: -100% 0; } }
 
 /* The one page before the plans says what it will cost, in the largest letters on it. */
 .pv.pv-runup .pv-h { font-size: 24px; }
