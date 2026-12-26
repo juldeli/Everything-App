@@ -1461,6 +1461,46 @@
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -1511,7 +1551,7 @@
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });

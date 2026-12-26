@@ -1428,8 +1428,6 @@ html[data-dark='1'] .h-hold-dot { background: #2c2c2e; box-shadow: 0 0 0 .5px rg
 .h-hold-act:active .h-hold-dot { transform: scale(.9); }
 .h-hold-act.is-danger { color: #ff3b30; }
 .h-hold-act.is-danger .h-hold-dot { color: #ff3b30; }
-.h-hold-act.is-sure .h-hold-dot { background: #ff3b30; color: #fff; animation: h-shake 1s ease-in-out; }
-@keyframes h-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 .h-hold-lab { white-space: nowrap; font-weight: 600; text-shadow: 0 1px 0 color-mix(in srgb, var(--paper, #fff) 60%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   .h-hold, .h-hold-lift, .h-hold-act, .h-hold.is-out, .h-hold.is-out .h-hold-act, .h-hold.is-out .h-hold-lift { animation-duration: 120ms; animation-name: h-hold-in; animation-delay: 0ms; }

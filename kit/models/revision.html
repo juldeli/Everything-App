@@ -387,7 +387,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     <div class="ui-seg" id="x-len"><button type="button" data-v="60">1 h</button><button type="button" data-v="90">1 h 30</button><button type="button" data-v="105">1 h 45</button><button type="button" data-v="120">2 h</button><button type="button" data-v="0">Not sure</button></div>
     <span class="rv-lab">Where</span>
     <input enterkeyhint="done" class="ui-input" id="x-room" type="text" maxlength="40" placeholder="Like Sports hall, seat 42" autocomplete="off">
-    <div id="x-delw" hidden><button class="ui-btn gray block" type="button" id="x-del" style="margin-top:18px;color:var(--bad)">Delete this paper</button></div>
+    <div id="x-delw" hidden><button class="ui-btn danger block" type="button" id="x-del" style="margin-top:18px">Delete this paper</button></div>
     <div style="height:20px"></div>
   </div></div>
 </div>
@@ -411,7 +411,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     </div>
     <span class="rv-lab">Colour</span>
     <div class="rv-cols" id="j-cols"></div>
-    <button class="ui-btn gray block" type="button" id="j-del" style="margin-top:22px;color:var(--bad)">Delete this subject</button>
+    <button class="ui-btn danger block" type="button" id="j-del" style="margin-top:22px">Delete this subject</button>
     <div style="height:20px"></div>
   </div></div>
 </div>
@@ -436,17 +436,17 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="pp-cancel">Cancel</button><h2 id="pp-t">Log a past paper</h2><button class="ui-navbtn strong" type="button" id="pp-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <div id="pp-sw"><span class="rv-lab" style="margin-top:4px">Subject</span><div class="rv-chips" id="pp-s"></div></div>
+    <div id="pp-sw"><span class="rv-lab" style="margin-top:4px">Subject</span><div class="rv-chips" data-list="Subject" id="pp-s"></div></div>
     <span class="rv-lab">Which paper</span>
     <input enterkeyhint="done" class="ui-input" id="pp-n" type="text" maxlength="50" placeholder="Like June 2024 Paper 1" autocomplete="off">
     <div class="rv-chips" id="pp-q" style="margin-top:10px"></div>
     <span class="rv-lab">Your mark</span>
     <div class="rv-mark"><input enterkeyhint="done" class="ui-input" id="pp-got" type="number" inputmode="numeric" min="0" max="999" placeholder="52" aria-label="Marks you got"><span>out of</span><input enterkeyhint="done" class="ui-input" id="pp-of" type="number" inputmode="numeric" min="1" max="999" placeholder="80" aria-label="Marks it was out of"><b id="pp-pct"></b></div>
     <div data-f="grades"><span class="rv-lab">Grade it got</span><div class="rv-gseg" id="pp-g"></div><p class="ui-footnote" style="margin:8px 0 0">Use the grade boundaries for that paper, which your exam board publishes. Leave it blank if you’re not sure.</p></div>
-    <div id="pp-ww"><span class="rv-lab">Topics that cost you marks</span><div class="rv-chips" id="pp-w"></div><p class="ui-footnote" style="margin:8px 0 0">These turn red, so your timetable comes back to them first.</p></div>
+    <div id="pp-ww"><span class="rv-lab">Topics that cost you marks</span><div class="rv-chips" data-list="Topics" data-many id="pp-w"></div><p class="ui-footnote" style="margin:8px 0 0">These turn red, so your timetable comes back to them first.</p></div>
     <span class="rv-lab">When</span>
     <input class="ui-input" id="pp-d" type="date">
-    <div id="pp-delw" hidden><button class="ui-btn gray block" type="button" id="pp-del" style="margin-top:20px;color:var(--bad)">Delete this paper</button></div>
+    <div id="pp-delw" hidden><button class="ui-btn danger block" type="button" id="pp-del" style="margin-top:20px">Delete this paper</button></div>
     <div style="height:20px"></div>
   </div></div>
 </div>
@@ -463,7 +463,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     <span class="rv-lab">Due</span>
     <div class="rv-chips" id="hw-d"></div>
     <input class="ui-input" id="hw-date" type="date" style="margin-top:10px" aria-label="Due date">
-    <div id="hw-delw" hidden><button class="ui-btn gray block" type="button" id="hw-del" style="margin-top:20px;color:var(--bad)">Delete this homework</button></div>
+    <div id="hw-delw" hidden><button class="ui-btn danger block" type="button" id="hw-del" style="margin-top:20px">Delete this homework</button></div>
     <div style="height:20px"></div>
   </div></div>
 </div>

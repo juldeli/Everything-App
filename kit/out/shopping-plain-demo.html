@@ -255,6 +255,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
+/* Taking something away has one shape everywhere: a row of its own with red words, as Framework7's list button and an iPhone's Settings have it. It
+   was drawn four ways (26 December 2026: sources/side-by-side-2.md). */
+.ui-btn.danger.block { background: var(--surface); border-radius: var(--r-list); font-weight: 400; }
+.ui-sheet .ui-btn.danger.block { background: var(--bg); }
+:root[data-dark] .ui-sheet .ui-btn.danger.block { background: var(--fill); }
 .ui-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; }
 .ui-iconbtn:active { transform: scale(.92); opacity: .7; transition-duration: 60ms; }
 .ui-iconbtn.on { color: var(--accent); background: var(--accent-soft); }
@@ -776,6 +781,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
 /* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
 button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* More than eight choices: one row that says what is chosen and opens the list (kit.js, listsIn). */
+[data-list][data-walled] { display: none !important; }
+.ui-row.ui-choose { width: 100%; margin-top: 8px; border-radius: var(--r-field); background: var(--fill); text-align: left; }
+.ui-row.ui-choose .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.ui-choose.is-none .ui-row-title { color: var(--ink2); }
 
 </style>
 <script data-kit>
@@ -2242,6 +2253,46 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -2292,7 +2343,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -2886,8 +2937,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Your list as text">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your list</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="14" readonly style="min-height:340px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your list</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="14" readonly style="min-height:340px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 <script>
 (async function () {
@@ -3627,7 +3678,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<span class="sp-lab">Aisle</span><div class="ui-chips sp-cats" id="i-cats"></div>' +
       '<div id="i-fav-sec" data-f="recent"><div class="ui-list sp-inlist" style="margin-top:20px"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">One of your usuals</span><span class="ui-row-sub">Kept at the top of your usuals</span></span><button class="ui-switch" type="button" role="switch" id="i-fav" aria-label="One of your usuals"></button></div></div></div>' +
       (others.length ? '<div id="i-move-sec" data-f="lists"><span class="sp-lab">Move it to another list</span><div class="ui-chips sp-move" id="i-move">' + others.map(function (l) { return '<button class="ui-chip" type="button" data-mv="' + l.id + '"><em style="background:' + LCOLS[l.col || 0] + '"></em>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
-      '<div class="sp-btns"><button class="ui-btn block" type="button" id="i-buy">' + (inBk ? 'Put it back on the list' : 'It’s in the basket') + '</button><button class="ui-btn gray block" type="button" id="i-del" style="color:var(--bad)">' + (inBk ? 'Take it out of the basket' : 'Take it off the list') + '</button></div><div style="height:12px"></div>';
+      '<div class="sp-btns"><button class="ui-btn block" type="button" id="i-buy">' + (inBk ? 'Put it back on the list' : 'It’s in the basket') + '</button><button class="ui-btn danger block" type="button" id="i-del">' + (inBk ? 'Take it out of the basket' : 'Take it off the list') + '</button></div><div style="height:12px"></div>';
     paintPhoto(); paintQty(); paintSpecs(); paintCats(); UI.sw($('#i-fav'), IF.fav);
     $('#i-name').oninput = paintSpecs;
     $('#i-amt').oninput = function () { if (this.value.trim()) { IF.text = this.value.trim(); IF.q = null; } else IF.text = ''; paintQty(); };
@@ -3724,7 +3775,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<div id="le-budget-sec" data-f="prices"><span class="sp-lab">Budget for a shop</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="le-budget" type="text" inputmode="decimal" placeholder="No budget" aria-label="Budget" value="' + (l && l.budget ? l.budget : '') + '"></div><p class="sp-note">Your total shows against it as you go round.</p></div>' +
       '<div id="le-card-sec" data-f="cards"><span class="sp-lab">Loyalty card</span><div class="ui-chips" id="le-card"></div></div>' +
       '<span class="sp-lab">Your shop’s aisle order</span><p class="sp-note" style="margin:0 0 10px">Put the aisles in the order you walk round, and your list follows it.</p><div class="sp-order" id="le-order"></div><button class="ui-btn plain" type="button" id="le-reset" style="margin-top:6px">Back to the usual order</button>' +
-      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn gray block" type="button" id="le-del" style="color:var(--bad)">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
+      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn danger block" type="button" id="le-del">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
     paintLE(); paintOrder();
     $('#le-reset').onclick = function () { LE.order = CATS.map(function (c) { return c.id; }); paintOrder(); UI.toast('Shop order reset'); };
     var t = $('#le-tpl'); if (t) t.onclick = function () { saveTpl(l); };
@@ -3845,7 +3896,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<div class="ui-chips sp-pick">' + t.items.map(function (x, i) { var have = inList(x.name); return '<button class="ui-chip ' + (have ? 'have' : !TV.off[i] ? 'on' : '') + '" type="button" data-ti="' + i + '"><em style="background:' + catOf(x.cat || guess(x.name)).c + '"></em>' + esc(x.name) + (have ? ' · on your list' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="sp-btns"><button class="ui-btn block" type="button" id="t-add">' + (on ? 'Add ' + on + ' to ' + esc(l.name) : 'It’s all on your list') + '</button>' +
       '<button class="ui-btn gray block" type="button" id="t-new" data-f="lists">Make it a new list</button>' +
-      (t.own ? '<button class="ui-btn gray block" type="button" id="t-del" style="color:var(--bad)">Delete this one</button>' : '') + '</div><div style="height:12px"></div>';
+      (t.own ? '<button class="ui-btn danger block" type="button" id="t-del">Delete this one</button>' : '') + '</div><div style="height:12px"></div>';
     $$('#t-body [data-ti]').forEach(function (x) { x.onclick = function () { var i = +x.getAttribute('data-ti'), it = t.items[i]; if (inList(it.name)) { UI.toast(it.name + ' is already on your list'); return; } TV.off[i] = !TV.off[i]; paintTpl(); }; });
     var pick = function () { return t.items.filter(function (x, i) { return !TV.off[i]; }); };
     $('#t-add').onclick = function () {
@@ -3976,7 +4027,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<span class="sp-lab">What you spent</span><div class="sp-big"><span>' + S.cur$ + '</span><input enterkeyhint="done" id="tp-v" type="text" inputmode="decimal" placeholder="0.00" value="' + (t && t.spent != null ? t.spent.toFixed(2) : '') + '" aria-label="What you spent"></div>' +
       (t && t.est ? '<p class="sp-note">Worked out from your prices. Change it to what your receipt says.</p>' : '') +
       (t && arr(t.items).length ? '<span class="sp-lab">What you got</span><p class="sp-note" style="margin:0">' + esc(t.items.join(', ')) + '</p>' : '') +
-      (t ? '<button class="ui-btn gray block" type="button" id="tp-del" style="margin-top:22px;color:var(--bad)">Delete this shop</button>' : '') + '<div style="height:12px"></div>';
+      (t ? '<button class="ui-btn danger block" type="button" id="tp-del" style="margin-top:22px">Delete this shop</button>' : '') + '<div style="height:12px"></div>';
     $$('#tp-shops [data-shop]').forEach(function (x) { x.onclick = function () { $('#tp-shop').value = x.getAttribute('data-shop'); $$('#tp-shops .ui-chip').forEach(function (y) { y.classList.toggle('on', y === x); }); }; });
     var d = $('#tp-del'); if (d) d.onclick = function () { var i = S.trips.indexOf(t); if (i < 0) return; S.trips.splice(i, 1); save(); UI.close('sh-trip'); renderTrips(); UI.toast('Shop deleted', { undo: function () { S.trips.splice(i, 0, t); save(); renderTrips(); } }); };
     UI.sheet('sh-trip');
@@ -4041,7 +4092,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<span class="sp-lab">Number on the card</span><input enterkeyhint="done" class="ui-input" id="cf-num" type="text" inputmode="numeric" maxlength="44" placeholder="Under the barcode" aria-label="Number on the card" value="' + esc(c ? c.num : '') + '">' +
       (canRead ? '<button class="ui-btn gray block" type="button" id="cf-read" style="margin-top:10px">' + icon('camera') + '<span>Read it from a photo of the card</span></button><p class="sp-note" id="cf-msg"></p>' : '') +
       '<span class="sp-lab">Colour</span><div class="sp-cols" id="cf-cols"></div>' +
-      (c ? '<button class="ui-btn gray block" type="button" id="cf-del" style="margin-top:24px;color:var(--bad)">Delete this card</button>' : '') + '<div style="height:12px"></div>';
+      (c ? '<button class="ui-btn danger block" type="button" id="cf-del" style="margin-top:24px">Delete this card</button>' : '') + '<div style="height:12px"></div>';
     var paint = function () { $('#cf-cols').innerHTML = LCOLS.map(function (col, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + col + '"' + (CF.col === i ? ' class="on"' : '') + '></button>'; }).join(''); $$('#cf-cols [data-i]').forEach(function (x) { x.onclick = function () { CF.col = +x.getAttribute('data-i'); paint(); }; }); };
     paint();
     var rd = $('#cf-read'); if (rd) rd.onclick = async function () {

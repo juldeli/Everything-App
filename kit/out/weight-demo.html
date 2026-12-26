@@ -255,6 +255,11 @@ button.ui-card:active { transform: scale(.98); transition-duration: 60ms; }
 .ui-btn.gray { background: var(--fill); color: var(--ink); }
 .ui-btn.plain { background: transparent; color: var(--accent); padding: 0 10px; }
 .ui-btn.danger { background: var(--bad-soft); color: var(--bad); }
+/* Taking something away has one shape everywhere: a row of its own with red words, as Framework7's list button and an iPhone's Settings have it. It
+   was drawn four ways (26 December 2026: sources/side-by-side-2.md). */
+.ui-btn.danger.block { background: var(--surface); border-radius: var(--r-list); font-weight: 400; }
+.ui-sheet .ui-btn.danger.block { background: var(--bg); }
+:root[data-dark] .ui-sheet .ui-btn.danger.block { background: var(--fill); }
 .ui-iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease), opacity var(--t-tick) linear; }
 .ui-iconbtn:active { transform: scale(.92); opacity: .7; transition-duration: 60ms; }
 .ui-iconbtn.on { color: var(--accent); background: var(--accent-soft); }
@@ -776,6 +781,12 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-over .ui-btn:not(.tinted):not(.gray):not(.plain):not(.danger) { box-shadow: 0 6px 14px -6px rgba(22, 22, 34, .38); }
 /* the way to the pages a health fact comes from: plainly a link, never a heading with nothing under it (Julian's screenshot, 24 December 2026) */
 button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
+
+/* More than eight choices: one row that says what is chosen and opens the list (kit.js, listsIn). */
+[data-list][data-walled] { display: none !important; }
+.ui-row.ui-choose { width: 100%; margin-top: 8px; border-radius: var(--r-field); background: var(--fill); text-align: left; }
+.ui-row.ui-choose .ui-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.ui-choose.is-none .ui-row-title { color: var(--ink2); }
 
 </style>
 <script data-kit>
@@ -2242,6 +2253,46 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     confirmEl.querySelector('.ui-confirm-ok').textContent = o.ok || 'Delete everything';
     confirmGo = onOk; openSheet(confirmEl);
   }
+  // More than eight choices are a row that opens a list, the way an iPhone's Settings and the big workout apps do it, and never a wall of
+  // round buttons (26 December 2026). An app writes its choices as chips in a box with data-list="Equipment"; data-many when several count.
+  // The chips stay where they are, unseen, and a tap in the list taps the chip: so nothing in the app has to know.
+  var listEl = null;
+  function listsIn() {
+    [].forEach.call(doc.querySelectorAll('[data-list]'), function (box) {
+      var bs = box.querySelectorAll('button'), row = box._row;
+      if (row && !row.isConnected) row = box._row = null;
+      if (bs.length <= 8) { if (row) { row.remove(); box._row = null; } box.removeAttribute('data-walled'); return; }
+      if (!row) {
+        row = box._row = doc.createElement('button'); row.type = 'button'; row.className = 'ui-row ui-choose';
+        row.innerHTML = '<span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('forward', 'ui-chev');
+        row.onclick = function () { listOpen(box); };
+        box.parentNode.insertBefore(row, box); box.setAttribute('data-walled', '');
+      }
+      var on = [].filter.call(bs, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.textContent.trim(); }).join(', '), t = row.querySelector('.ui-row-title');
+      if (t.textContent !== (on || 'Choose')) { t.textContent = on || 'Choose'; row.setAttribute('aria-label', box.getAttribute('data-list') + ': ' + (on || 'not chosen')); }
+      row.classList.toggle('is-none', !on);
+    });
+  }
+  function listOpen(box) {
+    if (!listEl) {
+      listEl = doc.createElement('div'); listEl.className = 'ui-sheet'; listEl.hidden = true; listEl.setAttribute('role', 'dialog');
+      listEl.innerHTML = '<div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2></h2><button class="ui-navbtn strong" type="button">Done</button></div><div class="ui-sheet-body"><div class="ui-list"></div><div style="height:18px"></div></div>';
+      doc.body.appendChild(listEl); listEl.querySelector('.ui-navbtn').onclick = function () { closeSheet(listEl); };
+    }
+    // An app may draw its chips again at every tap, in a new box: the one that stands where this one stood is asked each time.
+    var id = box.id, name = box.getAttribute('data-list'), many = box.hasAttribute('data-many'), list = listEl.querySelector('.ui-list');
+    var now = function () { return box.isConnected ? box : (id && $(id)) || doc.querySelector('[data-list="' + name + '"]'); };
+    var draw = function () {
+      var bs = [].slice.call((now() || box).querySelectorAll('button'));
+      if (list.children.length !== bs.length) list.innerHTML = bs.map(function () { return '<button class="ui-row" type="button"><span class="ui-row-main"><span class="ui-row-title"></span></span>' + icon('check') + '</button>'; }).join('');
+      bs.forEach(function (b, i) {
+        var r = list.children[i], on = b.classList.contains('on');
+        r.querySelector('.ui-row-title').textContent = b.textContent.trim(); r.setAttribute('aria-pressed', on); r.querySelector('svg').style.visibility = on ? '' : 'hidden';
+        r.onclick = function () { var c = now(); if (c) c.querySelectorAll('button')[i].click(); draw(); if (!many) setTimeout(function () { closeSheet(listEl); }, 160); };
+      });
+    };
+    listEl.setAttribute('aria-label', name); listEl.querySelector('h2').textContent = name; list.innerHTML = ''; draw(); openSheet(listEl);
+  }
   doc.addEventListener('click', function (e) {
     var el = e.target && e.target.closest && e.target.closest('[data-confirm]'); if (!el) return;
     if (el._confirmed) { el._confirmed = false; return; }
@@ -2292,7 +2343,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function motionWatch() {
     try {
-      new MutationObserver(function (m) { rolls(m); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      new MutationObserver(function (m) { rolls(m); listsIn(); requestAnimationFrame(function () { sides(); segThumbs(); }); }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
     } catch (e) { /* old browser: no motion */ }
     window.addEventListener('resize', segThumbs); setTimeout(function () { sides(); segThumbs(); }, 50);
     $$all('.ui-roll, .ui-bignum, [data-roll]').forEach(function (el) { if (rollWas) rollWas.set(el, el.textContent); });
@@ -3112,7 +3163,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       (UI.on('body') || (UI.on('photos') && hasPhoto()) ? '<div class="wt-lgx">' + (UI.on('body') ? '<button type="button" class="wt-lgb" id="lg-bdrow">' + icon('scale') + '<span><b>Waist and body fat</b><small>' + esc(bodyLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') +
         (UI.on('photos') && hasPhoto() ? '<button type="button" class="wt-lgb" id="lg-phrow">' + icon('camera') + '<span><b>Add a progress photo</b><small>' + esc(phLine(LG.d)) + '</small></span>' + icon('forward', 'ui-chev') + '</button>' : '') + '</div>' : '') +
       '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="lg-go" style="height:50px">' + (LG.had ? 'Save' : 'Log ' + esc(LG.d === today() ? "today's weight" : 'this weight')) + '</button>' +
-      (LG.had ? '<button class="ui-btn plain block" type="button" id="lg-del" style="margin-top:6px;color:var(--bad)">Delete this weight</button>' : '') + '</div><div style="height:12px"></div>';
+      (LG.had ? '<button class="ui-btn danger block" type="button" id="lg-del" style="margin-top:6px">Delete this weight</button>' : '') + '</div><div style="height:12px"></div>';
     var was = function () { var el = $('#lg-was'); if (!el) return; el.textContent = LG.kg == null ? 'Type what the scale says' : before ? delta(LG.kg - before.kg) + ' since ' + (daysBetween(before.d, LG.d) === 1 ? 'the day before' : nice(before.d, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Your first weigh-in'; };
     var read = function () {
       if (U() === 'st') { var st = num($('#lg-st').value), lb = num($('#lg-lb').value); if (st != null && lb != null) LG.kg = (st * 14 + lb) / LB; }
@@ -3185,7 +3236,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         '<label class="lb" for="gl-by">Or reach it by a date</label><input class="ui-input" id="gl-by" type="date" min="' + addDays(today(), 7) + '" value="' + (GL.by || '') + '" style="margin-top:6px">' +
         '<p class="wt-res" id="gl-res"></p>' +
         '<label class="lb">A milestone every</label><div class="ui-chips" id="gl-m" style="margin-top:8px">' + miles.map(function (v) { return '<button type="button" class="ui-chip' + (Math.abs(mileOr(GL.mile) - v) < 0.01 ? ' on' : '') + '" data-v="' + v + '">' + esc(delta(v, { sign: false })) + '</button>'; }).join('') + '</div>' +
-        (S.set.goal ? '<button class="ui-btn plain block" type="button" id="gl-del" style="margin-top:18px;color:var(--bad)">Remove goal</button>' : '')) + '<div style="height:20px"></div>';
+        (S.set.goal ? '<button class="ui-btn danger block" type="button" id="gl-del" style="margin-top:18px">Remove goal</button>' : '')) + '<div style="height:20px"></div>';
     var keep = function () {
       if (GL.adult === false) return;
       if (GL.hunit === 'cm') { var c = num($('#gl-cm').value); GL.h = c > 50 && c < 260 ? c : null; } else { var f = num($('#gl-ft').value), i = num($('#gl-in').value) || 0; GL.h = f ? (f * 12 + i) * 2.54 : null; }
@@ -3228,7 +3279,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     $('#ev-t').textContent = e ? 'Edit event' : 'New event';
     $('#ev-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="ev-n" maxlength="32" placeholder="Like Holiday, or Sam’s wedding" value="' + esc(e ? e.name : '') + '" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Event name">' +
       '<input class="ui-input" id="ev-d" type="date" min="' + addDays(today(), 1) + '" value="' + (e ? e.d : addDays(today(), 42)) + '" style="margin-top:10px" aria-label="Date">' +
-      (e ? '<button class="ui-btn plain block" type="button" id="ev-del" style="margin-top:14px;color:var(--bad)">Delete event</button>' : '') + '<div style="height:16px"></div>';
+      (e ? '<button class="ui-btn danger block" type="button" id="ev-del" style="margin-top:14px">Delete event</button>' : '') + '<div style="height:16px"></div>';
     var del = $('#ev-del'); if (del) del.onclick = function () { var i = S.events.indexOf(EV); if (i < 0) return; var gone = S.events.splice(i, 1)[0]; save(); UI.close('sh-event'); renderAll(); UI.toast(gone.name + ' deleted', { undo: function () { S.events.splice(i, 0, gone); save(); renderAll(); } }); };
     UI.sheet('sh-event');
     if (!e) setTimeout(function () { $('#ev-n').focus(); }, 380);
@@ -3516,7 +3567,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<p class="wt-note">Find the bottom of your ribs and the top of your hips. Measure around your middle halfway between them, after breathing out.</p>' +
       '<label class="lb" for="bd-f">Body fat, as a percentage</label><input enterkeyhint="done" class="ui-input" id="bd-f" inputmode="decimal" autocomplete="off" placeholder="Optional" value="' + (BD.fat ? esc(String(BD.fat)) : '') + '">' +
       '<p class="wt-note">From a body fat scale, if you have one. Use the same scale, at the same time of day.</p></div>' +
-      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="bd-go" style="height:50px">Save</button>' + (BD.had ? '<button class="ui-btn plain block" type="button" id="bd-del" style="margin-top:6px;color:var(--bad)">Delete these measurements</button>' : '') + '</div><div style="height:12px"></div>';
+      '<div style="padding:16px var(--side) 4px"><button class="ui-btn block" type="button" id="bd-go" style="height:50px">Save</button>' + (BD.had ? '<button class="ui-btn danger block" type="button" id="bd-del" style="margin-top:6px">Delete these measurements</button>' : '') + '</div><div style="height:12px"></div>';
     var keep = function () { var w = num($('#bd-w').value), f = num($('#bd-f').value); BD.waist = w ? (inch() ? w * 2.54 : w) : null; BD.fat = f || null; };
     var go = function (n) { keep(); var d = addDays(BD.d, n); if (d > today()) return; var e = bodyOn(d); BD = { d: d, waist: e ? e.waist : null, fat: e ? e.fat : null, had: !!e }; renderBody(); };
     $('#bd-prev').onclick = function () { go(-1); }; $('#bd-next').onclick = function () { go(1); };
@@ -3648,7 +3699,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<p class="wt-pvcap">' + esc(nice(x.d, { weekday: 'long', day: 'numeric', month: 'long' })) + (w != null ? ', ' + esc(show(w)) : '') + '</p>' +
       '<div class="wt-sbody"><label class="lb">Which view</label><div class="ui-seg" id="pv-pose" style="margin-top:6px">' + POSES.map(function (p) { var on = x.pose === p[0]; return '<button type="button" data-v="' + p[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + p[1] + '</button>'; }).join('') + '</div>' +
       '<label class="lb" for="pv-d">Taken on</label><input class="ui-input" id="pv-d" type="date" max="' + today() + '" value="' + x.d + '"></div>' +
-      '<div style="padding:16px var(--side) 4px">' + (same.length ? '<button class="ui-btn gray block" type="button" id="pv-cmp">Compare with another photo</button>' : '') + '<button class="ui-btn plain block" type="button" id="pv-del" style="margin-top:6px;color:var(--bad)">Delete this photo</button></div><div style="height:12px"></div>';
+      '<div style="padding:16px var(--side) 4px">' + (same.length ? '<button class="ui-btn gray block" type="button" id="pv-cmp">Compare with another photo</button>' : '') + '<button class="ui-btn danger block" type="button" id="pv-del" style="margin-top:6px">Delete this photo</button></div><div style="height:12px"></div>';
     var redraw = function () { save(); renderPv(); renderSummary(); if (UI.top() === 'ph') renderPhotos(); };
     $$('#pv-pose button').forEach(function (b) { b.onclick = function () { x.pose = b.getAttribute('data-v'); redraw(); }; });
     $('#pv-d').addEventListener('change', function () { var d = $('#pv-d').value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today()) { x.d = d; redraw(); } });

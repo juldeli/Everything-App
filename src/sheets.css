@@ -20,8 +20,8 @@
 .app[data-jn] .sh-menu { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .app[data-jn] .sh-menu > * { flex: none; }
 /* Red words are there to be read: 4.5 to 1 on the grey they lie on. */
-.app[data-jn] .sh-menu .k-slab.t-danger, .app[data-jn] .sh-no .k-slab.y-danger { color: #c8281e; }
-html[data-dark='1'] .app[data-jn] .sh-menu .k-slab.t-danger, html[data-dark='1'] .app[data-jn] .sh-no .k-slab.y-danger { color: #ff6f66; }
+.app[data-jn] .sh-menu .k-slab.t-danger, .app[data-jn] .sh-no .k-slab.y-danger, .app[data-jn] .sh-rm .k-slab.t-danger { color: #c8281e; }
+html[data-dark='1'] .app[data-jn] .sh-menu .k-slab.t-danger, html[data-dark='1'] .app[data-jn] .sh-no .k-slab.y-danger, .app[data-jn] .sh-rm .k-slab.t-danger { color: #ff6f66; }
 /* A title that names an app, or says a whole sentence, goes onto a second line rather than ending in dots. */
 .app[data-jn] .k-sheet:has(.sh-wrap) .k-sheet-head { align-items: flex-start; padding: 10px 0 8px; }
 .app[data-jn] .k-sheet:has(.sh-wrap) .k-sheet-head .h2 { white-space: normal; overflow: visible; text-wrap: balance; padding-top: 3px; }

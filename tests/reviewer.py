@@ -691,7 +691,7 @@ def walk2(w):
     w.tap('Settings', 900)
     w.tap('Remove this app', 700)
     w.stop('remove')
-    w.tap('Tap again to remove it*', 1600)
+    w.tap('Remove it', 1600)
     w.stop('removed')
     left = [k for k in w.page.evaluate("Object.keys(JSON.parse(localStorage.getItem('__files') || '{}'))") if re.match(r'(app|d)[%:]|app-', k)]
     w.must(not left, f'removed, and still on the phone: {left}', 'lost')
@@ -878,7 +878,7 @@ def taps(w):
     w.tap('Settings', 800)
     w.must(w.there('Report this app') and w.there('Remove this app') and w.there('How your apps are kept safe'), 'Report, Remove or the safety page is not in the menu of an app')
     path('Report', 'an open app', 'the gear at its top right', 'Report this app', 'a reason')
-    path('Remove', 'an open app', 'the gear at its top right', 'Remove this app', 'Tap again to remove it and everything in it')
+    path('Remove', 'an open app', 'the gear at its top right', 'Remove this app', 'Remove it')
     w.tap('Close', 600)
     w.tap('Home', 1300)
     said = w.hold_card('To Do')

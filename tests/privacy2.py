@@ -113,7 +113,7 @@ def part_report(browser):
     last = p.page.locator('.sh-no .scr-foot button').last
     last.click(); p.wait(200)
     if p.store('d:aa1') is None: fault('report', 'Remove did it at the first tap')
-    last.click(); p.wait(700)
+    p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click(); p.wait(700)
     if p.store('app:aa1') or p.store('d:aa1'): fault('report', 'Remove left it on the phone')
     p.done('report')
     return 'report: "Hidden after your report", there and in the library; Show again brings it back with everything in it; Remove asks twice'

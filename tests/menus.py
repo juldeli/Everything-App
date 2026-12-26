@@ -57,7 +57,9 @@ def main():
                                 if not p.page.get_by_role('button', name=x).count(): bad.append(f'{end} {m}: no "{x}"')
                             if m == APPS[0]:
                                 p.page.get_by_role('button', name='Remove this app').click(); shot('sure')
-                                if 'Tap again to remove it and everything in it' not in words(p, '.k-sheet .mn'): bad.append(end + ': removing does not say what goes')
+                                p.page.wait_for_timeout(300)
+                                if 'Everything you saved in it goes too' not in words(p, '.sh-rm'): bad.append(end + ': removing does not say what goes')
+                                p.page.keyboard.press('Escape'); p.page.wait_for_timeout(300); p.page.locator('.hb-gear').click(); p.page.wait_for_timeout(400)
                         if m == APPS[0]:
                             p.page.get_by_role('button', name='How your apps are kept safe').click(); p.page.wait_for_timeout(400); shot('safe')
                             w = words(p, '.k-sheet .sf')

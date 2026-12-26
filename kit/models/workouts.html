@@ -1657,12 +1657,12 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     renderNX(); UI.sheet('sh-newex');
   }
   function renderNX() {
-    var opt = function (list, cur, attr) { return '<div class="ui-chips" style="margin-top:8px">' + list.map(function (o) { return '<button class="ui-chip' + (o[0] === cur || (Array.isArray(cur) && cur.indexOf(o[0]) >= 0) ? ' on' : '') + '" type="button" data-' + attr + '="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
+    var opt = function (list, cur, attr, name) { return '<div class="ui-chips"' + (name ? ' data-list="' + name + '"' + (attr === 'nxs' ? ' data-many' : '') : '') + ' style="margin-top:8px">' + list.map(function (o) { return '<button class="ui-chip' + (o[0] === cur || (Array.isArray(cur) && cur.indexOf(o[0]) >= 0) ? ' on' : '') + '" type="button" data-' + attr + '="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; };
     $('#nx-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="nx-name" maxlength="40" placeholder="Name, like Cable Fly (Low to High)" value="' + esc(NX.name) + '" autocomplete="off" style="height:50px;font:600 18px/24px var(--ui-font)">' +
-      '<label class="lb">Equipment</label>' + opt(Object.keys(EQ).map(function (k) { return [k, EQ[k][0]]; }), NX.eq, 'nxe') +
+      '<label class="lb">Equipment</label>' + opt(Object.keys(EQ).map(function (k) { return [k, EQ[k][0]]; }), NX.eq, 'nxe', 'Equipment') +
       '<label class="lb">How you count a set</label>' + opt(Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; }), NX.k, 'nxk') +
-      '<label class="lb">Main muscle</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.p, 'nxm') +
-      '<label class="lb">Also works</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.s, 'nxs') + '<div style="height:20px"></div>';
+      '<label class="lb">Main muscle</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.p, 'nxm', 'Main muscle') +
+      '<label class="lb">Also works</label>' + opt(Object.keys(MUSCLES).map(function (k) { return [k, MUSCLES[k]]; }), NX.s, 'nxs', 'Also works') + '<div style="height:20px"></div>';
     $('#nx-name').oninput = function () { NX.name = this.value; };
     $$('#nx-body [data-nxe]').forEach(function (b) { b.onclick = function () { NX.eq = b.getAttribute('data-nxe'); renderNX(); }; });
     $$('#nx-body [data-nxk]').forEach(function (b) { b.onclick = function () { NX.k = b.getAttribute('data-nxk'); renderNX(); }; });

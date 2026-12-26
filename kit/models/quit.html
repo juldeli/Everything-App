@@ -695,7 +695,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       <label><span>What for</span><input enterkeyhint="done" class="ui-input" id="g-name" type="text" maxlength="32" autocomplete="off" placeholder="A weekend away"></label>
       <label><span id="g-price-l">Price (£)</span><input enterkeyhint="done" class="ui-input" id="g-price" type="number" inputmode="decimal" min="1" step="1" placeholder="e.g. 300"></label>
     </div></div>
-    <div class="ui-pad" style="margin-top:18px" id="g-del-wrap"><button class="ui-btn gray block" type="button" id="g-del">Remove this goal</button></div>
+    <div class="ui-pad" style="margin-top:18px" id="g-del-wrap"><button class="ui-btn danger block" type="button" id="g-del">Remove this goal</button></div>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -1815,7 +1815,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       var sl = slips(it).filter(function (s) { return inDay(s.t); });
       sl.forEach(function (s) { rows.push(['close', 'A slip at ' + clock(s.t), (s.trig || []).join(', ') || 'Nothing noted']); });
       $('#d-s').textContent = sl.length ? 'A slip, and you kept going.' : t0 > Date.now() ? 'Still to come.' : k === ymd() ? 'Free so far today.' : 'A free day.';
-      act.innerHTML = sl.length ? '<button class="ui-btn gray block" type="button" id="d-unslip">Remove the slip</button>' : '<button class="ui-btn gray block" type="button" id="d-slip">Add a slip on this day</button>';
+      act.innerHTML = sl.length ? '<button class="ui-btn danger block" type="button" id="d-unslip">Remove the slip</button>' : '<button class="ui-btn gray block" type="button" id="d-slip">Add a slip on this day</button>';
       if ($('#d-slip')) $('#d-slip').onclick = function () {
         UI.close('day-s');
         var at = k === ymd() ? Date.now() - MIN : t0 + 20 * HR;

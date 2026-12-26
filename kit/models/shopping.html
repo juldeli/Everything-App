@@ -515,8 +515,8 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
 
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Your list as text">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your list</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="14" readonly style="min-height:340px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your list</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="14" readonly style="min-height:340px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 <script>
 (async function () {
@@ -1256,7 +1256,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       '<span class="sp-lab">Aisle</span><div class="ui-chips sp-cats" id="i-cats"></div>' +
       '<div id="i-fav-sec" data-f="recent"><div class="ui-list sp-inlist" style="margin-top:20px"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">One of your usuals</span><span class="ui-row-sub">Kept at the top of your usuals</span></span><button class="ui-switch" type="button" role="switch" id="i-fav" aria-label="One of your usuals"></button></div></div></div>' +
       (others.length ? '<div id="i-move-sec" data-f="lists"><span class="sp-lab">Move it to another list</span><div class="ui-chips sp-move" id="i-move">' + others.map(function (l) { return '<button class="ui-chip" type="button" data-mv="' + l.id + '"><em style="background:' + LCOLS[l.col || 0] + '"></em>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
-      '<div class="sp-btns"><button class="ui-btn block" type="button" id="i-buy">' + (inBk ? 'Put it back on the list' : 'It’s in the basket') + '</button><button class="ui-btn gray block" type="button" id="i-del" style="color:var(--bad)">' + (inBk ? 'Take it out of the basket' : 'Take it off the list') + '</button></div><div style="height:12px"></div>';
+      '<div class="sp-btns"><button class="ui-btn block" type="button" id="i-buy">' + (inBk ? 'Put it back on the list' : 'It’s in the basket') + '</button><button class="ui-btn danger block" type="button" id="i-del">' + (inBk ? 'Take it out of the basket' : 'Take it off the list') + '</button></div><div style="height:12px"></div>';
     paintPhoto(); paintQty(); paintSpecs(); paintCats(); UI.sw($('#i-fav'), IF.fav);
     $('#i-name').oninput = paintSpecs;
     $('#i-amt').oninput = function () { if (this.value.trim()) { IF.text = this.value.trim(); IF.q = null; } else IF.text = ''; paintQty(); };
@@ -1353,7 +1353,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       '<div id="le-budget-sec" data-f="prices"><span class="sp-lab">Budget for a shop</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="le-budget" type="text" inputmode="decimal" placeholder="No budget" aria-label="Budget" value="' + (l && l.budget ? l.budget : '') + '"></div><p class="sp-note">Your total shows against it as you go round.</p></div>' +
       '<div id="le-card-sec" data-f="cards"><span class="sp-lab">Loyalty card</span><div class="ui-chips" id="le-card"></div></div>' +
       '<span class="sp-lab">Your shop’s aisle order</span><p class="sp-note" style="margin:0 0 10px">Put the aisles in the order you walk round, and your list follows it.</p><div class="sp-order" id="le-order"></div><button class="ui-btn plain" type="button" id="le-reset" style="margin-top:6px">Back to the usual order</button>' +
-      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn gray block" type="button" id="le-del" style="color:var(--bad)">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
+      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn danger block" type="button" id="le-del">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
     paintLE(); paintOrder();
     $('#le-reset').onclick = function () { LE.order = CATS.map(function (c) { return c.id; }); paintOrder(); UI.toast('Shop order reset'); };
     var t = $('#le-tpl'); if (t) t.onclick = function () { saveTpl(l); };
@@ -1474,7 +1474,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       '<div class="ui-chips sp-pick">' + t.items.map(function (x, i) { var have = inList(x.name); return '<button class="ui-chip ' + (have ? 'have' : !TV.off[i] ? 'on' : '') + '" type="button" data-ti="' + i + '"><em style="background:' + catOf(x.cat || guess(x.name)).c + '"></em>' + esc(x.name) + (have ? ' · on your list' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="sp-btns"><button class="ui-btn block" type="button" id="t-add">' + (on ? 'Add ' + on + ' to ' + esc(l.name) : 'It’s all on your list') + '</button>' +
       '<button class="ui-btn gray block" type="button" id="t-new" data-f="lists">Make it a new list</button>' +
-      (t.own ? '<button class="ui-btn gray block" type="button" id="t-del" style="color:var(--bad)">Delete this one</button>' : '') + '</div><div style="height:12px"></div>';
+      (t.own ? '<button class="ui-btn danger block" type="button" id="t-del">Delete this one</button>' : '') + '</div><div style="height:12px"></div>';
     $$('#t-body [data-ti]').forEach(function (x) { x.onclick = function () { var i = +x.getAttribute('data-ti'), it = t.items[i]; if (inList(it.name)) { UI.toast(it.name + ' is already on your list'); return; } TV.off[i] = !TV.off[i]; paintTpl(); }; });
     var pick = function () { return t.items.filter(function (x, i) { return !TV.off[i]; }); };
     $('#t-add').onclick = function () {
@@ -1605,7 +1605,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       '<span class="sp-lab">What you spent</span><div class="sp-big"><span>' + S.cur$ + '</span><input enterkeyhint="done" id="tp-v" type="text" inputmode="decimal" placeholder="0.00" value="' + (t && t.spent != null ? t.spent.toFixed(2) : '') + '" aria-label="What you spent"></div>' +
       (t && t.est ? '<p class="sp-note">Worked out from your prices. Change it to what your receipt says.</p>' : '') +
       (t && arr(t.items).length ? '<span class="sp-lab">What you got</span><p class="sp-note" style="margin:0">' + esc(t.items.join(', ')) + '</p>' : '') +
-      (t ? '<button class="ui-btn gray block" type="button" id="tp-del" style="margin-top:22px;color:var(--bad)">Delete this shop</button>' : '') + '<div style="height:12px"></div>';
+      (t ? '<button class="ui-btn danger block" type="button" id="tp-del" style="margin-top:22px">Delete this shop</button>' : '') + '<div style="height:12px"></div>';
     $$('#tp-shops [data-shop]').forEach(function (x) { x.onclick = function () { $('#tp-shop').value = x.getAttribute('data-shop'); $$('#tp-shops .ui-chip').forEach(function (y) { y.classList.toggle('on', y === x); }); }; });
     var d = $('#tp-del'); if (d) d.onclick = function () { var i = S.trips.indexOf(t); if (i < 0) return; S.trips.splice(i, 1); save(); UI.close('sh-trip'); renderTrips(); UI.toast('Shop deleted', { undo: function () { S.trips.splice(i, 0, t); save(); renderTrips(); } }); };
     UI.sheet('sh-trip');
@@ -1670,7 +1670,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       '<span class="sp-lab">Number on the card</span><input enterkeyhint="done" class="ui-input" id="cf-num" type="text" inputmode="numeric" maxlength="44" placeholder="Under the barcode" aria-label="Number on the card" value="' + esc(c ? c.num : '') + '">' +
       (canRead ? '<button class="ui-btn gray block" type="button" id="cf-read" style="margin-top:10px">' + icon('camera') + '<span>Read it from a photo of the card</span></button><p class="sp-note" id="cf-msg"></p>' : '') +
       '<span class="sp-lab">Colour</span><div class="sp-cols" id="cf-cols"></div>' +
-      (c ? '<button class="ui-btn gray block" type="button" id="cf-del" style="margin-top:24px;color:var(--bad)">Delete this card</button>' : '') + '<div style="height:12px"></div>';
+      (c ? '<button class="ui-btn danger block" type="button" id="cf-del" style="margin-top:24px">Delete this card</button>' : '') + '<div style="height:12px"></div>';
     var paint = function () { $('#cf-cols').innerHTML = LCOLS.map(function (col, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + col + '"' + (CF.col === i ? ' class="on"' : '') + '></button>'; }).join(''); $$('#cf-cols [data-i]').forEach(function (x) { x.onclick = function () { CF.col = +x.getAttribute('data-i'); paint(); }; }); };
     paint();
     var rd = $('#cf-read'); if (rd) rd.onclick = async function () {

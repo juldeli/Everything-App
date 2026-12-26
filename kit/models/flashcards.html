@@ -297,10 +297,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 @keyframes fc-sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .fc-shimmer { animation: none; } }
 .fc-streakhead { text-align: center; padding: 4px var(--side) 18px; }
-.fc-streakhead .flame { width: 76px; height: 76px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; background: var(--warn-soft); color: var(--warn); }
-.fc-streakhead .flame svg.ui-i { width: 40px; height: 40px; }
-.fc-streakhead b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
-.fc-streakhead p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px auto 0; max-width: 310px; text-wrap: balance; }
+.fc-streakhead > b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
+.fc-streakhead > p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px auto 0; max-width: 310px; text-wrap: balance; }
 .fc-nudge { animation: ui-shake 360ms var(--ease); }
 
 /* spaced review */
@@ -491,6 +489,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-rvcard { position: relative; } #flash .ui-stage { padding-top: 22px; padding-bottom: 30px; } .fc-rate button, .fc-rate .again, .fc-rate .hard, .fc-rate .good { background: rgba(255, 255, 255, .16); color: #fff; } .fc-rate .good, .fc-rate .easy { background: var(--sun); color: #1c2450; } .fc-rate .easy { background: #fff; }
 
 :root[data-dark] { --blue: color-mix(in srgb, var(--accent) 34%, #0c1115); }
+.fc-streakhead #sk-week { margin: 0 0 18px; }
 </style>
 </head>
 <body>
@@ -932,8 +931,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     },
     badge: {
       first: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('gold-medal', 64, 64, 1) + '</svg>',
-      streak3: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('fire', 64, 64, 1) + '</svg>',
-      streak7: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('fire', 64, 64, 1) + '</svg>',
+      streak3: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('calendar', 64, 64, 1) + '</svg>',
+      streak7: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('calendar', 64, 64, 1) + '</svg>',
       perfect: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('shield', 64, 64, 1) + '</svg>',
       speedy: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('bolt', 64, 64, 1) + '</svg>',
       learned: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('graduation', 64, 64, 1) + '</svg>',
@@ -1210,7 +1209,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   }
   function openStreak() {
     var r = run();
-    $('#sk-head').innerHTML = '<div class="flame">' + icon('flame') + '</div><b>' + (r.n ? plural(r.n, 'day') + ' in a row' : 'Best run: ' + plural(r.best, 'day')) + '</b><p>' + (r.today ? 'You have studied today.' : r.n ? 'Study any set today to make it ' + (r.n + 1) + '.' : 'Study any set today to start a new one.') + (r.n ? ' ' + r.note + '.' : '') + '</p>';
+    $('#sk-head').innerHTML = '<div id="sk-week"></div><b>' + (r.n ? plural(r.n, 'day') + ' in a row' : 'Best run: ' + plural(r.best, 'day')) + '</b><p>' + (r.today ? 'You have studied today.' : r.n ? 'Study any set today to make it ' + (r.n + 1) + '.' : 'Study any set today to start a new one.') + (r.n ? ' ' + r.note + '.' : '') + '</p>';
+    UI.week($('#sk-week'), { end: ymd(new Date()), run: r, frac: function (k) { return S.days[k] ? 1 : null; } });
     UI.calendar($('#sk-cal'), { month: new Date(), mark: function (k) { return S.days[k] ? 'on' : r.state(k) === 'freeze' ? 'frz' : ''; } });
     UI.sheet('streak');
   }

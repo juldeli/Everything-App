@@ -561,8 +561,8 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
 
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Your routine">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your routine</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 14px/20px var(--ui-font)"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your routine</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 14px/20px var(--ui-font)"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 
 <div class="ui-sheet full" id="sh-chk" hidden role="dialog" aria-label="Check a product">
@@ -902,7 +902,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
     var L0 = steps(SEL, SHOW), k0 = ticks(SEL, SHOW), n0 = L0.filter(function (p) { return k0.indexOf(p.id) >= 0; }).length;
     $('#t-date').textContent = (SEL === t ? (L0.length ? (n0 === L0.length ? 'All done' : n0 + ' of ' + L0.length + ' done') : nice(t)) : nice(SEL)) + (r.state(SEL) === 'freeze' ? '. Your freeze covered it.' : '');
     $('#t-title').textContent = SEL === t ? 'Skincare' : SEL === addDays(t, -1) ? 'Yesterday' : nice(SEL, { weekday: 'long' });
-    sk.hidden = r.n < 2; sk.innerHTML = icon('flame') + r.n; sk.setAttribute('role', 'img'); sk.setAttribute('aria-label', r.n + ' days in a row');
+    sk.hidden = r.n < 2; sk.textContent = r.n + ' days'; sk.setAttribute('role', 'img'); sk.setAttribute('aria-label', r.n + ' days in a row');
     /*lines>*/
     $('#t-ask').hidden = !(UI.on('check') && canAsk());
     /*<lines*/
@@ -980,7 +980,7 @@ MODEL: Skan, SkinSort, Skin Bliss, AcneTrack, FeelinMySkin -->
   // The sheet at 3, 7, 30 and 100 days, once each. It waits until they have stopped ticking, and never breaks into the
   // step-by-step player: a routine is several taps, and only the last of them is the end of it.
   var MW = 0;
-  function mile() { clearTimeout(MW); MW = setTimeout(function () { if (UI.top() === 'play') { mile(); return; } UI.milestone(run(today()), run(), { icon: 'flame' }); }, 1600); }
+  function mile() { clearTimeout(MW); MW = setTimeout(function () { if (UI.top() === 'play') { mile(); return; } UI.milestone(run(today()), run(), { icon: 'calendar' }); }, 1600); }
   function tick(w, id) {
     var d = S.done[SEL] = S.done[SEL] || { am: [], pm: [] }; d[w] = d[w] || [];
     var i = d[w].indexOf(id); if (i >= 0) d[w].splice(i, 1); else d[w].push(id);

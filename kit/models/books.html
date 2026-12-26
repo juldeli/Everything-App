@@ -758,7 +758,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
       '<p class="bk-tlab">How many each day?</p><div class="bk-chips" style="padding:0" id="dg-p">' + picks.map(function (v) { var o = DG.v === v; return '<button type="button" data-v="' + v + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + v + (DG.kind === 'pages' ? ' pages' : ' min') + '</button>'; }).join('') + '</div>' +
       '<input enterkeyhint="done" class="ui-input" id="dg-n" inputmode="numeric" placeholder="Or your own number" value="' + (DG.v && picks.indexOf(DG.v) < 0 ? DG.v : '') + '" style="margin-top:12px">' +
       '<p class="bk-empty" style="padding:10px 0 0">Pages come from Update page and the timer. Minutes come from the timer.</p>' +
-      (S.daily ? '<button class="ui-btn gray block" type="button" id="dg-off" style="margin-top:14px;color:var(--bad)">No goal each day</button>' : '');
+      (S.daily ? '<button class="ui-btn danger block" type="button" id="dg-off" style="margin-top:14px">No goal each day</button>' : '');
     $$('#dg-k [data-v]').forEach(function (b) { b.onclick = function () { DG.kind = b.getAttribute('data-v'); DG.v = 0; paintDaily(); }; });
     $$('#dg-p [data-v]').forEach(function (b) { b.onclick = function () { DG.v = +b.getAttribute('data-v'); paintDaily(); }; });
     var off = $('#dg-off'); if (off) off.onclick = function () { var was = S.daily; S.daily = null; save(); UI.close('dg'); renderStreak(); renderSet(); UI.toast('Daily goal off', { undo: function () { S.daily = was; save(); renderStreak(); renderSet(); } }); };
@@ -799,7 +799,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var paint = function () {
       $('#ls-t').textContent = LS.l ? 'Edit list' : 'A new list';
       $('#ls-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="ls-name" type="text" maxlength="30" autocomplete="off" placeholder="Like Book club" value="' + esc(LS.name) + '"><p class="bk-tlab">Colour</p><div class="bk-chips" style="padding:0" id="ls-c">' + LCOL.map(function (c) { return '<button type="button" data-c="' + c + '" style="--c:' + c + ';width:34px;padding:0;justify-content:center" class="' + (LS.c === c ? 'on' : '') + '" aria-label="Colour" aria-pressed="' + (LS.c === c) + '"><i></i></button>'; }).join('') + '</div>' +
-        (LS.l ? '<button class="ui-btn gray block" type="button" id="ls-del" style="margin-top:20px;color:var(--bad)">Delete this list</button><p class="bk-empty" style="padding:8px 0 0">The books stay on your shelves.</p>' : '');
+        (LS.l ? '<button class="ui-btn danger block" type="button" id="ls-del" style="margin-top:20px">Delete this list</button><p class="bk-empty" style="padding:8px 0 0">The books stay on your shelves.</p>' : '');
       $$('#ls-c [data-c]').forEach(function (b) { b.onclick = function () { LS.name = $('#ls-name').value; LS.c = b.getAttribute('data-c'); paint(); }; });
       var d = $('#ls-del'); if (d) d.onclick = function () {
         var l = LS.l, i = S.lists.indexOf(l), had = S.books.filter(function (b) { return b.lists.indexOf(l.id) >= 0; });

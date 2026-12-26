@@ -378,7 +378,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
           <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Show reached goals</span><span class="ui-row-sub">Goals you reached, at the end of the list</span></span><button class="ui-switch" type="button" role="switch" id="st-fin" aria-label="Show reached goals"></button></div>
         </div></div>
       <div class="ui-section"><div class="ui-list">
-        <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my goals</span><span class="ui-row-sub">Every payment in and out, as a spreadsheet</span></span></button>
+        <button class="ui-row" type="button" id="st-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my goals</span><span class="ui-row-sub">Every payment in and out</span></span></button>
         <button class="ui-row danger" type="button" id="st-wipe" data-confirm="Every goal and every payment in and out. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>
       </div></div>
       <p class="sv-explain" style="margin-top:6px">This keeps count of what you put aside. It can’t see or move money in your bank, so regular payments here are a record of the ones you set up with your bank.</p>
@@ -423,8 +423,8 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
 
 <div class="ui-sheet full" id="sh-text" hidden role="dialog" aria-label="Your goals">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your goals</h2><button class="ui-navbtn strong" type="button" id="tx-copy">Copy</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 13px/18px ui-monospace,Menlo,monospace"></textarea></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-text">Close</button><h2>Your goals</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad"><textarea class="ui-input" id="tx-text" rows="12" readonly style="min-height:320px;height:auto;padding:12px;font:400 15px/21px var(--ui-font)"></textarea><button class="ui-btn block" type="button" id="tx-copy" style="margin-top:12px">Copy</button></div></div>
 </div>
 <script>
 (async function () {
@@ -1250,9 +1250,14 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   $$('#st-sort [data-v]').forEach(function (b) { b.onclick = function () { S.set.sort = b.getAttribute('data-v'); save(); renderSet(); renderHome(); }; });
   $('#st-fin').onclick = function () { S.set.fin = !S.set.fin; save(); UI.sw(this, S.set.fin); renderHome(); };
   $('#st-copy').onclick = function () {
-    var lines = ['goal\ttarget\tby\tdate\tin or out\tamount\tkind\tnote'];
-    S.goals.forEach(function (g) { g.pays.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).forEach(function (p) { lines.push([g.name, g.target || '', g.date || '', p.d, p.v < 0 ? 'out' : 'in', Math.abs(p.v).toFixed(2), ({ int: 'interest', bonus: 'bonus', auto: 'regular', move: 'moved' })[p.k] || '', p.note || ''].join('\t')); }); if (!g.pays.length) lines.push([g.name, g.target || '', g.date || '', '', '', '', '', ''].join('\t')); });
-    $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
+    // One line for each payment, to read as it stands: the table with tabs broke its lines on a phone (26 December 2026)
+    var lines = [], on = function (d) { return new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+    S.goals.forEach(function (g) {
+      lines.push(g.name + (g.target ? ', ' + money(g.target) : '') + (g.date ? ' by ' + on(g.date) : ''));
+      g.pays.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).forEach(function (p) { lines.push(on(p.d) + ', ' + money(Math.abs(p.v)) + (p.v < 0 ? ' out' : ' in') + (({ int: ', interest', bonus: ', bonus', auto: ', regular', move: ', moved' })[p.k] || '') + (p.note && !(p.k === 'auto' && /^regular$/i.test(p.note)) ? ', ' + p.note : '')); });
+      lines.push('');
+    });
+    $('#tx-text').value = lines.join('\n').trim(); UI.sheet('sh-text');
   };
   $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () { var keep = JSON.stringify(S); S.goals = []; save(); UI.pop(); renderHome(); UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderHome(); } }); };

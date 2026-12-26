@@ -24,7 +24,7 @@ export function menuColours(bg: string, acc: string): CSSProperties {
   return { ['--mcard' as string]: light ? `color-mix(in srgb, #fff 72%, ${b})` : `color-mix(in srgb, #fff 9%, ${b})`, ['--mcard2' as string]: light ? `color-mix(in srgb, #fff 86%, ${b})` : `color-mix(in srgb, #fff 17%, ${b})`, ['--mbg' as string]: b, ['--mink' as string]: ink, ['--macc' as string]: readable(acc || '#5b5b63', b, 3), ['--mbad' as string]: readable('#d92d20', card, 4.7) } as CSSProperties;
 }
 
-export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, onRemove, sure, note, foot }: { tool: Tool; open: boolean; onClose: () => void; bg: string; rows: MenuRow[]; safe?: MenuRow; undo?: () => void; onReport: () => void; onRemove: () => void; sure: boolean; note?: ReactNode; foot?: ReactNode }): ReactElement {
+export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, onRemove, note, foot }: { tool: Tool; open: boolean; onClose: () => void; bg: string; rows: MenuRow[]; safe?: MenuRow; undo?: () => void; onReport: () => void; onRemove: () => void; note?: ReactNode; foot?: ReactNode }): ReactElement {
   const look = useLook(tool);
   const kind = useKind(tool);
   const art = `${import.meta.env.BASE_URL}posters/kit-${kind}.webp`;
@@ -86,9 +86,9 @@ export function AppMenu({ tool, open, onClose, bg, rows, safe, undo, onReport, o
         <div className="mn-card">
           {list.map(row)}
           {safe && row(safe, 99)}
-          <button type="button" className={cx('mn-row mn-bad', sure && 'is-sure')} onClick={() => (sfx('back'), onRemove())} aria-label={sure ? 'Tap again to remove it and everything in it' : 'Remove this app'}>
+          <button type="button" className={'mn-row mn-bad'} onClick={() => (sfx('back'), onRemove())}>
             <I.trash />
-            <span role={sure ? 'status' : undefined}>{sure ? 'Tap again to remove it and everything in it' : 'Remove this app'}</span>
+            <span>Remove this app</span>
           </button>
         </div>
         {foot}

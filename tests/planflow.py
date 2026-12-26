@@ -706,7 +706,7 @@ def part_remove(b):
     p = phone(b, tools=[tool(id, PLAN[k]['name'])], kept={id: TEXT[k]}, saved={id: example(k)}, things={'app-plan-prev:' + id: TEXT[k], 'app-font:' + id: 'newsreader', 'app-import:' + id: []})
     p.enter(id)
     from_settings(p, 'Remove this app')
-    p.page.locator('.k-sheet').get_by_role('button', name=re.compile('Tap again')).click()
+    p.page.locator('.k-sheet').get_by_role('button', name='Remove it').click()
     p.page.wait_for_timeout(900)
     left = [x for x in keys_of(p) if id in x]
     if left: fault('remove', f'left behind: {left}')

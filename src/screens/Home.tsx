@@ -34,6 +34,7 @@ import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
 import { LockMark, PlanLine } from './Locked';
+import { RemoveSheet } from '../pieces/RemoveSheet';
 import { ReportSheet } from '../pieces/Report';
 import { shelfOn } from '../lib/match';
 import { Ready, makeReady, useShelf } from './Ready';
@@ -567,6 +568,7 @@ export function HoldMenu() {
   const [naming, setNaming] = useState<Tool | null>(null);
   const [wrong, setWrong] = useState<Tool | null>(null); // the app being reported, kept while its sheet slides away
   const [telling, setTelling] = useState(false);
+  const [going, setGoing] = useState<Tool | null>(null); // the app being removed, kept while its sheet slides away
   const box = useRef<HTMLDivElement>(null);
   const col = useRef<HTMLDivElement>(null);
   const from = useRef<HTMLElement | null>(null); // the button it was opened from, for somebody who cannot hold
@@ -642,7 +644,7 @@ export function HoldMenu() {
     }
     window.setTimeout(() => setH(null), 220);
   };
-  if (!h && !naming && !wrong) return null;
+  if (!h && !naming && !wrong && !going) return null;
   // Inside the library's own layer, so the lifted card (in that layer too) can sit above the blur.
   const root = document.querySelector('.h-lib2 .scr-body') || document.querySelector('.app') || document.body;
   const tool = h?.tool;
@@ -689,23 +691,14 @@ export function HoldMenu() {
           : []),
         {
           id: 'rm',
-          label: sure ? 'Tap again' : 'Remove',
+          label: 'Remove',
           icon: <I.trash />,
           danger: true,
           go: () => {
-            if (!sure) {
-              setSure(true);
-              sfx('pick');
-              return;
-            }
-            track('tool_removed', { def: tool.def, age_days: Math.floor((Date.now() - tool.made) / 86400000), how: 'hold' });
-            // One movement: the lifted card itself shrinks away where it is while the blur lifts, then its place closes
-            // and the cards under it glide up. Nothing else on the page changes size when it is finally taken out.
-            close(true);
-            leaveCard(tool.id, () => {
-              // No message: the card going away is the answer, and a toast at the top covered the name.
-              removeTool(tool.id);
-            });
+            sfx('tap');
+            setGoing(tool);
+            setSure(true);
+            close();
           },
         },
       ]
@@ -714,7 +707,7 @@ export function HoldMenu() {
     <button
       key={a.id}
       type="button"
-      className={cx('h-hold-act', a.danger && 'is-danger', a.danger && sure && 'is-sure')}
+      className={cx('h-hold-act', a.danger && 'is-danger')}
       style={{ ['--i' as string]: i }}
       onClick={(e) => {
         e.stopPropagation();
@@ -751,6 +744,18 @@ export function HoldMenu() {
       )}
       <NameSheet tool={naming} onDone={() => setNaming(null)} />
       {wrong && <ReportSheet tool={wrong} open={telling} onClose={() => setTelling(false)} />}
+      {going && (
+        <RemoveSheet
+          name={going.name}
+          open={sure}
+          onClose={() => setSure(false)}
+          onGo={() => {
+            track('tool_removed', { def: going.def, age_days: Math.floor((Date.now() - going.made) / 86400000), how: 'hold' });
+            // Its card shrinks away where it is, then its place closes and the cards under it glide up. No message: the card going away is the answer.
+            leaveCard(going.id, () => removeTool(going.id));
+          }}
+        />
+      )}
     </>,
     root,
   );

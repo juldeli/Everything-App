@@ -430,7 +430,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     <span class="bb-lab" style="margin-top:0">Colour, if dirty</span><div class="bb-cols" id="np-cols"></div><p class="bb-cnote" id="np-note"></p>
     <div class="bb-nap" id="np-btns"></div>
     <span class="bb-lab">When</span><input class="ui-input" id="np-when" type="datetime-local">
-    <div id="np-del-w" hidden><button class="ui-btn gray block" type="button" id="np-del" style="margin-top:16px;color:var(--bad)">Delete</button></div>
+    <div id="np-del-w" hidden><button class="ui-btn danger block" type="button" id="np-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -443,7 +443,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     <div id="lg-body"></div>
     <span class="bb-lab">When</span><input class="ui-input" id="lg-when" type="datetime-local">
     <div id="lg-warn"></div>
-    <div id="lg-del-w" hidden><button class="ui-btn gray block" type="button" id="lg-del" style="margin-top:16px;color:var(--bad)">Delete</button></div>
+    <div id="lg-del-w" hidden><button class="ui-btn danger block" type="button" id="lg-del" style="margin-top:16px">Delete</button></div>
     <div style="height:18px"></div>
   </div></div>
 </div>
@@ -1150,8 +1150,8 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
     $('#fi-body').innerHTML = (f ? '<div class="bb-fhead"><span class="ic">' + bi('first') + '</span><b>' + esc(f[1]) + '</b></div>' : '<span class="bb-lab" style="margin-top:0">What was it?</span><input enterkeyhint="done" class="ui-input" id="fi-title" type="text" maxlength="40" autocomplete="off" placeholder="First swim, first holiday" value="' + esc(FI.title) + '">') +
       '<span class="bb-lab">When</span><input class="ui-input" id="fi-d" type="date" max="' + ymd() + '"' + (S.baby && S.baby.born ? ' min="' + S.baby.born + '"' : '') + ' value="' + FI.d + '">' +
       '<span class="bb-lab">A note</span><input enterkeyhint="done" class="ui-input" id="fi-note" type="text" maxlength="80" autocomplete="off" placeholder="Where you were, who was there" value="' + esc(FI.note) + '">' +
-      (FI.img ? '<div class="bb-fimg"><img src="' + esc(FI.img) + '" alt="The photo"></div><button class="ui-btn gray block" type="button" id="fi-noph" style="margin-top:10px">Remove the photo</button>' : canPhoto ? '<button class="ui-btn gray block" type="button" id="fi-ph" style="margin-top:16px">' + icon('camera') + ' Add a photo</button>' : '') +
-      (FI.x ? '<button class="ui-btn gray block" type="button" id="fi-del" style="margin-top:10px;color:var(--bad)">Delete</button>' : '') + '<div style="height:18px"></div>';
+      (FI.img ? '<div class="bb-fimg"><img src="' + esc(FI.img) + '" alt="The photo"></div><button class="ui-btn danger block" type="button" id="fi-noph" style="margin-top:10px">Remove the photo</button>' : canPhoto ? '<button class="ui-btn gray block" type="button" id="fi-ph" style="margin-top:16px">' + icon('camera') + ' Add a photo</button>' : '') +
+      (FI.x ? '<button class="ui-btn danger block" type="button" id="fi-del" style="margin-top:10px">Delete</button>' : '') + '<div style="height:18px"></div>';
     var keep = function () { var t = $('#fi-title'); if (t) FI.title = t.value; FI.d = $('#fi-d').value || FI.d; FI.note = $('#fi-note').value; };
     var ph = $('#fi-ph'); if (ph) ph.onclick = async function () { keep(); var room = S.firsts.reduce(function (n, y) { return n + (y.img || '').length; }, 0); if (room > 1200000) { UI.toast('Can’t add more photos. Remove one first'); return; } var r = null; try { r = await host.photo(); } catch (e) { r = null; } if (r && r.thumb) { FI.img = r.thumb; paintFirst(); } };
     var np = $('#fi-noph'); if (np) np.onclick = function () { keep(); FI.img = ''; paintFirst(); };
