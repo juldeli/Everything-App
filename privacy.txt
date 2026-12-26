@@ -1,0 +1,9 @@
+   noticed on the phone: 66 of 66; let through: 71 of 71
+   child: 0 requests before the age question, 0 after it
+   child took 18s
+   iphone: 0 pieces of recording, 63 events
+   iphone took 33s
+   stranger took 9s
+   helper: 40 pieces of recording, 126 events
+   adult took 97s
+0 problem(s) in 97s

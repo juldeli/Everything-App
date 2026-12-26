@@ -1,0 +1,40 @@
+share 2 of 2: ('2', <function walk2 at 0x7f80514c5080>), ('4a', <function main.<locals>.<lambda> at 0x7f80514c5c60>), ('taps', <function taps at 0x7f80514c5260>) (3 of 7 parts)
+walk 2, webkit, 375x667: walked to its end, 38 pictures, 126 seconds
+  4a: Under 13: every request that left the phone: ['report']; elsewhere: nowhere
+walk 4a, webkit, 375x667: walked to its end, 9 pictures, 20 seconds
+  taps: How your apps are kept safe: the person at the top right > How your apps are kept safe
+  taps: Terms of Use: the person at the top right > Terms of Use
+  taps: Content rules: the person at the top right > Content rules
+  taps: Privacy Policy: the person at the top right > Privacy Policy (it opens in Safari)
+  taps: AI permission: the person at the top right > the AI permission switch
+  taps: Delete my data: the person at the top right > Delete my data > Delete everything
+  taps: An app with no AI and no network: Planner under the box on the first screen > the arrow > Not now > any row
+  taps: Report: an open app > the gear at its top right > Report this app > a reason
+  taps: Remove: an open app > the gear at its top right > Remove this app > Remove it
+  taps: The list of mini apps (4.7.4): the E. at the top right of an open app > every card is one mini app
+  taps: What a mini app is, when it came and what it can use: the library > touch and hold its card
+  taps: Report, from the library: the library > touch and hold a card > Report > a reason
+  taps: A refusal: type "a tracker for my football bets with the odds" on the first screen > the arrow > I agree
+walk taps, webkit, 375x667: walked to its end, 5 pictures, 31 seconds
+share 2 of 2: ('2', <function walk2 at 0x7f80514c5080>), ('4a', <function main.<locals>.<lambda> at 0x7f8049e7de40>), ('taps', <function taps at 0x7f80514c5260>) (3 of 7 parts)
+walk 2, webkit, 402x874: walked to its end, 38 pictures, 122 seconds
+  4a: Under 13: every request that left the phone: ['report']; elsewhere: nowhere
+walk 4a, webkit, 402x874: walked to its end, 9 pictures, 20 seconds
+  taps: How your apps are kept safe: the person at the top right > How your apps are kept safe
+  taps: Terms of Use: the person at the top right > Terms of Use
+  taps: Content rules: the person at the top right > Content rules
+  taps: Privacy Policy: the person at the top right > Privacy Policy (it opens in Safari)
+  taps: AI permission: the person at the top right > the AI permission switch
+  taps: Delete my data: the person at the top right > Delete my data > Delete everything
+  taps: An app with no AI and no network: Planner under the box on the first screen > the arrow > Not now > any row
+  taps: Report: an open app > the gear at its top right > Report this app > a reason
+  taps: Remove: an open app > the gear at its top right > Remove this app > Remove it
+  taps: The list of mini apps (4.7.4): the E. at the top right of an open app > every card is one mini app
+  taps: What a mini app is, when it came and what it can use: the library > touch and hold its card
+  taps: Report, from the library: the library > touch and hold a card > Report > a reason
+  taps: A refusal: type "a tracker for my football bets with the odds" on the first screen > the arrow > I agree
+walk taps, webkit, 402x874: walked to its end, 5 pictures, 30 seconds
+look: pictures on the first screen older than their app: budget, calories, flashcards, habits, meals, meditate, periods, pregnancy, quit, revision, running, shopping, sleep, subs, todo, workouts
+gone: "counting starts at the age answer": take it out of KNOWN, so that it cannot come back
+gone: "The list of apps has no way back": take it out of KNOWN, so that it cannot come back
+reviewer: 0 faults, 0 of them new; 0 walks stopped; pictures in /tmp/reviewer

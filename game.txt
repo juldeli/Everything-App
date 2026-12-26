@@ -1,0 +1,39 @@
+chromium
+  ok   the dots are the way the ball goes (0.000 of a point off at most)
+  ok   a tiny pull throws nothing
+  ok   a call coming in throws nothing
+  ok   down through it counts once (1)
+  ok   past its end does not (0)
+  ok   up through it does not (0)
+  ok   under it does not (0)
+  ok   fast and slanting, down through it, does (1)
+  ok   throws aimed by the dots go in (14 of 14)
+  ok   a full phone goes and an empty one comes
+  ok   the best is kept as it goes (14)
+  ok   one that falls off ends the go
+  ok   the next go is there within a second (1 ms)
+  ok   one tap and the next go starts
+  ok   it waits while a sheet is open
+  ok   drawing one picture is quick (0.2 ms)
+  ok   the best is there the next time
+  ok   no errors
+webkit
+  ok   the dots are the way the ball goes (0.000 of a point off at most)
+  ok   a tiny pull throws nothing
+  ok   a call coming in throws nothing
+  ok   down through it counts once (1)
+  ok   past its end does not (0)
+  ok   up through it does not (0)
+  ok   under it does not (0)
+  ok   fast and slanting, down through it, does (1)
+  ok   throws aimed by the dots go in (14 of 14)
+  ok   a full phone goes and an empty one comes
+  ok   the best is kept as it goes (14)
+  ok   one that falls off ends the go
+  ok   the next go is there within a second (2 ms)
+  ok   one tap and the next go starts
+  ok   it waits while a sheet is open
+  ok   drawing one picture is quick (1.0 ms)
+  ok   the best is there the next time
+  ok   no errors
+faults: 0

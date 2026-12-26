@@ -1,0 +1,19 @@
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 900 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+age: 7 answers, and Apple is never asked in this build
+  age: 16s
+count: 32 for an adult, 29 at 13 to 17, 26 under 13
+  count: 3s
+wide: 7 windows, six screens each, and the keyboard up at two
+  wide: 51s
+laws: 70 screens
+  laws: 150s
+five: a server that sends nine
+  five: 23s
+four: three ages, twelve searches, seven pages, and the four themselves on a phone that has them
+  four: 28s
+SHELL 0 fault(s)
+EXIT 0

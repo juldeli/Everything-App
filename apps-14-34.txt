@@ -1,0 +1,4 @@
+countdown-plain: 70 taps, 5 screens, 0 faults, 103s
+shopping-plain: 200 taps, 6 screens, 0 faults, 303s
+
+Apps: 2, faults: 0

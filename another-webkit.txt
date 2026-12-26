@@ -1,0 +1,12 @@
+row: 375, 1 apps: 1 rows, 30 swipes and no end, 27 ideas and then the first again
+row: 375, 2 apps: 1 rows, 30 swipes and no end, 26 ideas and then the first again
+row: 402, 1 apps: 2 rows, 30 swipes and no end, 27 ideas and then the first again
+row: 402, 2 apps: 1 rows, 30 swipes and no end, 26 ideas and then the first again
+row: 402, 3 apps: 1 rows, 30 swipes and no end, 25 ideas and then the first again
+phones: every name whole, on one line and clear of the next; ideas read: 375x667 with 1: 27, 375x667 with 2: 26, 390x700 with 1: 27, 390x700 with 2: 26, 360x780 with 1: 27, 360x780 with 2: 26, 390x844 with 1: 27, 390x844 with 2: 26, 402x874 with 1: 27, 402x874 with 2: 26, 402x874 with 3: 25, 430x932 with 1: 27, 430x932 with 2: 26, 430x932 with 3: 25, 440x956 with 1: 27, 440x956 with 2: 26, 440x956 with 3: 25, 820x1180 with 1: 27, 820x1180 with 2: 26, 820x1180 with 3: 25, 1280x800 with 1: 31, 1280x800 with 2: 30
+tap: one of ours opens at once with nothing asked or sent, with no signal too; one for the AI starts its build
+gone: no "Ready now", no button with three lines, no words about ready-made apps, on the first screen or in the library
+you: a held card in the library says what the app is and can use, with Report, in the App Store version; no row for a list in You; the web link as it was, and "Reset the app" can be reached on a small phone
+where: no way to the list while the AI works; there with no signal, full, off, blocked, under 13 and after "Not now", four taps from a first open
+
+0 faults

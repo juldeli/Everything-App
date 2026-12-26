@@ -1,0 +1,28 @@
+    ours Pick its look 10; Add any extras? 8; How should it show the days? 17; Pick its font 13; Name it 4
+    made Pick its look 19; Who do you buy for? 12; What matters most? 11; How should it show the days? 17; What is your budget for presents? 11; Pick its font 13; Name it 4
+words: no tray over fifteen, no page over forty-eight, every name in a tray within three
+names: 200 parts, eight words at most for a kind
+extras: 32 kinds, no kind asked about one thing or more than four; Calories is not asked and opens with everything; Water opens without the one that was not picked
+    after the finger lifts, ms: {'mark': 13}
+live: a part goes in where it is in the app, in sight
+whole: the app is on the phone in 325 pictures, and the phone never moved
+one: goes on by itself, the last tap counts, Back keeps what was said
+typed: their words are shown; the care check is what it was
+voice: every tile says its sentence
+calm: it only fades
+laws: 80 screens
+    words: 12 Customise Streak History Challenges Caffeine Hot days Usual drinks Say a change
+custom: parts go in and out in view, quick taps too, nothing is blank and nothing saved is touched
+wait: the app is there in every frame, five times over
+change: made on the same screen, crossed by the line, pulled back, undone
+halts: stopped, switched off, turned down
+quickstop: stopped as the picture comes up, it goes
+keys: the box stands over the keyboard, the app over the box
+known: "a water tracker" opened after ['Pick its look', 'Add any extras?', 'Pick its font', 'Name it'], and the AI was sent nothing
+known: "subscriptions" opened after ['Pick its look', 'Add any extras?', 'Pick its font', 'Name it'], and the AI was sent nothing
+known: with more in the words, or with ?ours=0, the AI is asked as ever, and told which of ours is near
+  WAITS off: OLD=, a build from before
+iphone: the questions and Customise as everybody has them
+game: it keeps its size under Customise
+ASKPICS 20 part(s) in webkit: 0 fault(s), 1 left out
+EXIT 0

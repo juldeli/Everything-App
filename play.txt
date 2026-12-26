@@ -1,0 +1,20 @@
+  chromium tap: 3 scored
+  chromium swipe: 20 scored
+  chromium steer: 4 scored
+  chromium sling: 3 scored
+  chromium carry: 15 scored
+  webkit   tap: 3 scored
+  webkit   swipe: 16 scored
+  webkit   steer: 4 scored
+  webkit   sling: 1 scored
+  webkit   carry: 14 scored
+0 faults
+  fit    beginner   83 in   27 s (shortest 16)   good 1111, best 3341, in   66 s   slowest picture 6 ms
+  cards  beginner   20 in   28 s (shortest 24)   good   82, best 131, in   18 s   slowest picture 12 ms
+  logic  beginner    0 in    6 s (shortest 5)   good    4, best 4, in   16 s   slowest picture 7 ms
+  words  beginner  215 in  145 s (shortest 113)   good  215, best 215, in   43 s   slowest picture 6 ms
+  cross  beginner    5 in    3 s (shortest 3)   good   51, best 115, in   26 s   slowest picture 5 ms
+  throw  beginner    2 in   15 s (shortest 10)   good    8, best 89, in   30 s   slowest picture 4 ms
+  stack  beginner    6 in   12 s (shortest 11)   good  117, best 117, in  120 s   slowest picture 7 ms
+  quiz   beginner    0 in   17 s (shortest 17)   good 1671, best 1671, in  200 s   slowest picture 4 ms
+GAMES8 0 fault(s)

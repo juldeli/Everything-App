@@ -1,0 +1,15 @@
+share 1 of 2: states, trial, turn, goes, calm, off (6 of 12 parts)
+states: 87 still pages looked at
+  (states: 0 faults, 149s)
+trial: with no free days the run is the plans alone, and there is no word of them anywhere in it
+  (trial: 0 faults, 13s)
+turn: only the words move, by one page, in about 320 ms; quick taps are never lost and never buy
+  (turn: 0 faults, 32s)
+goes: with a plan the phone grows until its screen is the whole screen, then the page after paying; without one the page stands as it was
+  (goes: 0 faults, 42s)
+calm: with less motion asked for the words fade in their place, the line is drawn already and the phone stays its size
+  (calm: 0 faults, 70s)
+off: not compared (no --before build)
+  (off: 0 faults, 0s)
+
+0 faults in 307s

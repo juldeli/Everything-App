@@ -1,0 +1,4 @@
+fasting: 52 taps, 10 screens, 0 faults, 130s
+skincare: 200 taps, 17 screens, 0 faults, 370s
+
+Apps: 2, faults: 0

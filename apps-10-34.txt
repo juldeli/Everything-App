@@ -1,0 +1,4 @@
+calories-plain: 118 taps, 17 screens, 0 faults, 202s
+running-plain: 40 taps, 8 screens, 0 faults, 58s
+
+Apps: 2, faults: 0

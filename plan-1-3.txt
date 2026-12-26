@@ -1,0 +1,8 @@
+SUMS  576 checked, 0 wrong
+OPEN  12 apps, empty and with content
+USE   12 apps used by tapping, closed and opened again
+LAWS  416 looks at 12 apps, 0 laws broken
+TAPS  24 apps checked
+LOOK  36 apps checked
+BAD   500 broken or hostile descriptions: 284 refused with a reason, 216 cleaned and opened (slowest 0.2 s; checking all of them took 3.9 s)
+Plan engine: 0 problems

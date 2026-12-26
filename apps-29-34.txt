@@ -1,0 +1,4 @@
+meals: 200 taps, 13 screens, 0 faults, 383s
+workouts: 188 taps, 22 screens, 0 faults, 442s
+
+Apps: 2, faults: 0

@@ -1,0 +1,10 @@
+grid: 342 of 342 touches answered in the next frame drawn (9 ms in the middle, 15 ms for 95 in 100), at 375x667 and 402x874
+calm: 175 of 175 touches answered in the next frame drawn (9 ms in the middle, 14 ms for 95 in 100), at 375x667
+feel: 174 of 174 touches answered in the next frame drawn (9 ms in the middle, 16 ms for 95 in 100), at 402x874
+many: two fingers (sent as events), and 24 taps at 12 a second or more: every one counts, and the page does not zoom
+near: from the floor, a tap on the ball lifts it 152 points, one from the far corner 93
+  now, 375 wide: 0 of 100 ignored (0 too far from where the ball had got to, 0 just after a drop)
+  now, 402 wide: 0 of 100 ignored (0 too far from where the ball had got to, 0 just after a drop)
+person: none of 100 honest taps is ignored
+KEEPY in webkit: 0 fault(s)
+EXIT 0

@@ -1,0 +1,4 @@
+focus: 93 taps, 9 screens, 0 faults, 177s
+split: 160 taps, 15 screens, 0 faults, 301s
+
+Apps: 2, faults: 0

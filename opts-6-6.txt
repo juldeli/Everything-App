@@ -1,0 +1,46 @@
+chores: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+golf: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+meditate: Pick its look / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+running: Pick its look / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+subs: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+OPTS 172 questions of 5 kinds at 4 sizes, 0 fault(s)
+EXIT 0
+chores: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+golf: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 60732)
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 687, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 694, in do_GET
+    self.copyfile(f, self.wfile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 896, in copyfile
+    shutil.copyfileobj(source, outputfile)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/shutil.py", line 204, in copyfileobj
+    fdst_write(buf)
+    ~~~~~~~~~~^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+OPTS 72 questions of 2 kinds at 4 sizes, 0 fault(s)
+EXIT 0

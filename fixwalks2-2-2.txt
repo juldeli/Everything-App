@@ -1,0 +1,13 @@
+share 2 of 2: begun, slow, lookups, deleted, voice, small (6 of 13 parts)
+ok   begun     se   chromium light 123s
+ok   begun     pro  chromium light 129s
+ok   slow      se   chromium light 46s
+ok   slow      pro  chromium light 41s
+ok   lookups   se   chromium light 32s
+ok   lookups   pro  chromium light 32s
+ok   deleted   se   chromium light 7s
+ok   deleted   pro  chromium light 7s
+ok   voice     se   chromium light 8s
+ok   voice     pro  chromium light 8s
+ok   small     se   chromium light 35s
+ok   small     pro  chromium light 35s

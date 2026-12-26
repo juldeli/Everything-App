@@ -1,0 +1,98 @@
+prices: 55 pay screens on two sizes of phone, in three kinds of money: the price that will be charged has the largest letters of any price (26, 28 points)
+  (prices: 0 faults, 65s)
+wish: what somebody said about themselves is on no pay screen, before buying or after, and still reaches the app writer once they have paid
+  (wish: 0 faults, 7s)
+trial: for somebody the shop will not give free days to, there is no word of them on any screen, before buying or after
+  (trial: 0 faults, 7s)
+shop: a quiet wait, "Try again" after ten seconds or when there is nothing, and plain words for each way a purchase or Restore can end
+  (shop: 0 faults, 34s)
+facts: the block of key facts is there for every buyer, right above the button on both sizes, and the screens for the United Kingdom, the United States and France differ in nothing but the money
+  (facts: 0 faults, 29s)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 35220)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 35236)
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 687, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 687, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 694, in do_GET
+    self.copyfile(f, self.wfile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 896, in copyfile
+    shutil.copyfileobj(source, outputfile)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 694, in do_GET
+    self.copyfile(f, self.wfile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/shutil.py", line 204, in copyfileobj
+    fdst_write(buf)
+    ~~~~~~~~~~^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 896, in copyfile
+    shutil.copyfileobj(source, outputfile)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/shutil.py", line 204, in copyfileobj
+    fdst_write(buf)
+    ~~~~~~~~~~^^^^^
+----------------------------------------
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+locks: 13 states, with both answers to which apps stay open: each opens or locks the right ones, says why, and keeps what is in them
+  (locks: 0 faults, 29s)
+small: five small ready-made apps are open to everybody and count for nothing, and only when it is switched on
+  (small: 0 faults, 10s)
+plan: "Your plan" is in You in all 13 states and says each in words with its day; Cancel leads to Apple’s own page in two taps, on one screen
+  (plan: 0 faults, 17s)
+count: a full library says how to make room, a month’s swaps run out, there is always the way to the larger plan, and a change counts once, when it has opened
+  (count: 0 faults, 24s)
+phone: in the iPhone app the prices, the free days, buying, Restore, Apple’s sheet and what it changes all come from the shop; notes are asked for once, after buying
+  (phone: 0 faults, 38s)
+ipad: 8 pay screens on an iPad keep to the same rules, and every buyer is shown the key facts
+  (ipad: 0 faults, 17s)
+off: the iPhone app while plans are off has no pay screen, no plan page, no lock and none of their words in it
+  (off: 0 faults, 8s)
+laws: 208 screens measured on two iPhones and an iPad, light and dark
+  (laws: 0 faults, 285s)
+
+0 faults

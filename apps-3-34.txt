@@ -1,0 +1,4 @@
+books: 200 taps, 15 screens, 0 faults, 359s
+pregnancy: 112 taps, 21 screens, 0 faults, 286s
+
+Apps: 2, faults: 0

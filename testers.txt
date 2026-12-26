@@ -1,0 +1,15 @@
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 900 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+page: nothing without the key; the sums, the rows and all four buttons; a name is only ever words
+sheets: the name once, the message once, and our server is told of both
+designs: Plants: the row under You, each opens with its pictures, and his own apps are there after
+page: nothing without the key; the sums, the rows and all four buttons; a name is only ever words
+sheets: the name once, the message once, and our server is told of both
+designs: Plants: the row under You, each opens with its pictures, and his own apps are there after
+0 faults
+iPhone app: nothing hidden (634 files, 66 of them code). Privacy manifest: in the app, 12 kinds of data, no tracking. 4 permission texts, no background, the locks and Capacitor's fix are in. 235 files of code, on the phone and the server, and none asks who is looking. No other company is named: 32 apps of our own are in it without the line that names those they were measured against, and are still known as ours.
+Built to make apps as pages: 11.96 MB, its main script 1,652 KB (548 KB packed). As descriptions (VITE_DESIGN=plan): 12.47 MB, its main script 1,629 KB (539 KB packed). Each holds its own way and nothing of the other.
+Without periods, pregnancy, sleep and quitting (VITE_NO_HEALTH=1, for the day Apple asks): 28 ready-made apps, and none of 41 lines about the four.

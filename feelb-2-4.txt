@@ -1,0 +1,11 @@
+open
+     baby 375x667: nothing said (#tiles is not on the screen)
+     periods 375x667: nothing said ([data-act] is not on the screen)
+     pregnancy 375x667: nothing said (#home-wk is not on the screen)
+     skincare 375x667: nothing said (#t-plan is not on the screen)
+     baby 402x874: nothing said (#tiles is not on the screen)
+     periods 402x874: nothing said ([data-act] is not on the screen)
+     pregnancy 402x874: nothing said (#home-wk is not on the screen)
+  65 first openings asked for a press, 7 said nothing; the ring alone, with no free place for its sentence: calories 375x667, todo 375x667, calories 402x874, intervals 402x874, skincare 402x874, calories 820x1180
+     pressed: the ring and the sentence are gone in [185, 186, 185] ms
+0 problem(s) in 516s

@@ -1,0 +1,11 @@
+  FAULT pages: books, part goal: cut in two at the top: The Salt Road
+  FAULT pages: brief, part otd: cut in two at the top: The Gull Rock Lighthouse stand
+pages: 2 fault(s), above
+  pages: 65 s
+  FAULT walk: 375: the phone moved from [92.5, 747, 190, 398] to [92.5, 80, 190, 398]
+walk: 3 fault(s), above
+  walk: 28 s
+made: 3 fault(s), above
+  made: 24 s
+STAGE in webkit: 3 fault(s)
+EXIT 1

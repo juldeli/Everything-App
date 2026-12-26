@@ -1,0 +1,15 @@
+5 nosignal     pro    webkit   light  11 stops,   0 found,   32s
+5 lookups      pro    webkit   light   3 stops,   0 found,   43s
+5 halfway      pro    webkit   light   4 stops,   0 found,   53s
+    it says: It could not reach the AI. What you asked for is kept, and it tries again by itself when there is a connection. Some apps still open.
+5 silent       pro    webkit   light   4 stops,   0 found,   20s
+5 slow         pro    webkit   light   4 stops,   0 found,   32s
+5 slowbuild    pro    webkit   light   5 stops,   0 found,   31s
+5 full         pro    webkit   light   6 stops,   0 found,   19s
+    it says: The AI has done all it can for today. What you asked for is kept, and it starts again tomorrow. Some apps still open.
+5 fullhalf     pro    webkit   light   3 stops,   0 found,   36s
+5 away         pro    webkit   light   2 stops,   0 found,   59s
+5 killed       pro    webkit   light   4 stops,   0 found,   11s
+5 reopened     pro    webkit   light   5 stops,   0 found,   27s
+    it says: It could not reach the AI. What you asked for is kept, and it tries again by itself when there is a connection. Your app works as it did.
+5 change       pro    webkit   light   5 stops,   0 found,   20s

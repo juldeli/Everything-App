@@ -1,0 +1,4 @@
+brief-plain: 37 taps, 6 screens, 0 faults, 60s
+quit-plain: 70 taps, 11 screens, 0 faults, 105s
+
+Apps: 2, faults: 0

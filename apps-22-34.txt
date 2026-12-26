@@ -1,0 +1,4 @@
+golf-plain: 73 taps, 12 screens, 0 faults, 112s
+subs-plain: 100 taps, 7 screens, 0 faults, 161s
+
+Apps: 2, faults: 0

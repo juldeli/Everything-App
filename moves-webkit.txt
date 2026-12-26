@@ -1,0 +1,112 @@
+     webkit 402 light library to You: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 402 light You to library: 17 frames, 380 ms; filled in after it landed 0.9%
+     webkit 402 light library to first screen: 17 frames, 380 ms; filled in after it landed 0.1%
+     webkit 402 light first screen to library: 17 frames, 380 ms; filled in after it landed 0.1%
+     webkit 402 light Make another to the build: 24 frames, 540 ms; filled in after it landed 13.3%
+webkit 402 light screens: 63 s
+webkit 402 light over: 27 s
+     webkit 402 light step 'Pick its look' to 'What are you counting?': 48 frames, 0 of them empty
+     webkit 402 light step 'What are you counting?' to 'Pick its font': 56 frames, 0 of them empty
+     webkit 402 light step 'Pick its font' to 'Pick its font': 58 frames, 0 of them empty
+     webkit 402 light step 'Name it' to 'Tally': 47 frames, 0 of them empty
+webkit 402 light steps: 11 s
+     webkit 402 light made: the app was whole 176 ms after its page came up; the change of screens took 48 ms
+webkit 402 light made: 12 s
+webkit 402 light remove: 6 s
+     webkit 402 dark library to You: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 402 dark You to library: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 402 dark library to first screen: 17 frames, 380 ms; filled in after it landed 0.1%
+     webkit 402 dark first screen to library: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 402 dark Make another to the build: 24 frames, 540 ms; filled in after it landed 13.3%
+webkit 402 dark screens: 55 s
+     webkit 402 dark step 'Pick its look' to 'What are you counting?': 55 frames, 0 of them empty
+     webkit 402 dark step 'What are you counting?' to 'Pick its font': 55 frames, 0 of them empty
+     webkit 402 dark step 'Pick its font' to 'Pick its font': 58 frames, 0 of them empty
+     webkit 402 dark step 'Name it' to 'Tally': 47 frames, 0 of them empty
+webkit 402 dark steps: 11 s
+     webkit 402 dark made: the app was whole 171 ms after its page came up; the change of screens took 54 ms
+webkit 402 dark made: 12 s
+Task was destroyed but it is pending!
+task: <Task pending name='Task-997' coro=<Page._on_route() running at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_page.py:310> wait_for=<Future pending cb=[Task.task_wakeup()]> cb=[Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542]>
+     webkit 375 light library to You: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 375 light You to library: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 375 light library to first screen: 17 frames, 380 ms; filled in after it landed 0.1%
+     webkit 375 light first screen to library: 17 frames, 380 ms; filled in after it landed 0.0%
+webkit 375 light screens: 46 s
+webkit 375 light over: 24 s
+     webkit 375 light step 'Pick its look' to 'What are you counting?': 50 frames, 0 of them empty
+     webkit 375 light step 'What are you counting?' to 'Pick its font': 58 frames, 0 of them empty
+     webkit 375 light step 'Pick its font' to 'Pick its font': 58 frames, 0 of them empty
+     webkit 375 light step 'Name it' to 'Tally': 51 frames, 0 of them empty
+webkit 375 light steps: 11 s
+     webkit 375 light made: the app was whole 167 ms after its page came up; the change of screens took 41 ms
+webkit 375 light made: 12 s
+webkit 375 light remove: 6 s
+     webkit 375 dark library to You: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 375 dark You to library: 17 frames, 380 ms; filled in after it landed 0.0%
+     webkit 375 dark library to first screen: 17 frames, 380 ms; filled in after it landed 0.1%
+     webkit 375 dark first screen to library: 17 frames, 380 ms; filled in after it landed 0.0%
+webkit 375 dark screens: 43 s
+     webkit 375 dark step 'Pick its look' to 'What are you counting?': 54 frames, 0 of them empty
+     webkit 375 dark step 'What are you counting?' to 'Pick its font': 58 frames, 1 of them empty
+     webkit 375 dark step 'Pick its font' to 'Pick its font': 58 frames, 0 of them empty
+     webkit 375 dark step 'Name it' to 'Tally': 52 frames, 0 of them empty
+webkit 375 dark steps: 11 s
+     webkit 375 dark made: the app was whole 170 ms after its page came up; the change of screens took 44 ms
+webkit 375 dark made: 12 s
+Exception in callback Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542
+handle: <Handle Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/asyncio/events.py", line 89, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 543, in _done_callback
+    exc = future.exception()
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_page.py", line 310, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_helper.py", line 484, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+Exception in callback Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542
+handle: <Handle Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/asyncio/events.py", line 89, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 543, in _done_callback
+    exc = future.exception()
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_page.py", line 310, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_helper.py", line 484, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+Exception in callback Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542
+handle: <Handle Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542>
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/asyncio/events.py", line 89, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 543, in _done_callback
+    exc = future.exception()
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_page.py", line 310, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_helper.py", line 484, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+0 faults

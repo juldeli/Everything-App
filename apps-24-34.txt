@@ -1,0 +1,4 @@
+habits-plain: 90 taps, 7 screens, 0 faults, 128s
+todo-plain: 132 taps, 13 screens, 0 faults, 193s
+
+Apps: 2, faults: 0

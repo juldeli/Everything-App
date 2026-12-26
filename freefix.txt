@@ -1,0 +1,16 @@
+strip: "Not quite right?" stands where Customise does, 44 points to tap, on two sizes, light and dark, and nothing moves by a tenth of a point
+  (strip: 0 faults, 13s)
+sheet: one question, "What is wrong?", and nothing else to choose from
+  (sheet: 0 faults, 9s)
+fixed: once put right the words go for good, the try begins again on the new version, and one more change leads to the plans
+  (fixed: 0 faults, 43s)
+not: a fix that does not fit, is turned down, refused or stopped leaves the words where they were
+  (not: 0 faults, 15s)
+own: not on a second app, a ready-made one, after the first paywall or with a plan
+  (own: 0 faults, 6s)
+  left out: BASE is not given, a build from before this
+  (off: 0 faults, 0s)
+counted: which end the try came to, whether the fix was used, and what came after, as ids and never their words
+  (counted: 0 faults, 39s)
+
+0 faults

@@ -1,0 +1,4 @@
+chores: 137 taps, 14 screens, 0 faults, 275s
+savings: 200 taps, 10 screens, 0 faults, 332s
+
+Apps: 2, faults: 0

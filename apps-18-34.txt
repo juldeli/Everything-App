@@ -1,0 +1,4 @@
+flashcards-plain: 104 taps, 14 screens, 0 faults, 159s
+sleep-plain: 66 taps, 9 screens, 0 faults, 105s
+
+Apps: 2, faults: 0

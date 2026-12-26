@@ -1,0 +1,3 @@
+periods-plain: 138 taps, 7 screens, 0 faults, 185s
+
+Apps: 1, faults: 0

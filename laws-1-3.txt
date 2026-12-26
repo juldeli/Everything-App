@@ -1,0 +1,67 @@
+BREAKER caught 114 of 114 (38 kinds of break on 3 screens); false alarms on the correct pieces: 0
+  words touch the disc beside them: touching
+  words that run on under the arrow beside them: covered_words
+  button on the left edge: margin
+  button on the right edge: margin
+  chip row that scrolls, starting at the edge: margin
+  two cards overlap: overlap
+  two rounded cards touch: touch, uneven_gap
+  a title cut off by its box: cut_off
+  a title cut short with dots: cut_off, dots
+  words running off the side of their card: cut_off, margin
+  one word alone on the last line of a heading: lone_word, tap_small
+  one thing in a row knocked off the line: align_row
+  a button too small to tap: tap_small
+  two small buttons crowded together: tap_crowded, touch
+  words too faint to read: contrast, fussy
+  a stretched phone: phone_shape
+  a squashed phone: phone_shape
+  words touching the inside of their card: card_margin, fussy
+  a card shoved off the side: margin
+  words on top of words: covered_words, overlap, words_on_words
+  words covered by a box: covered_words
+  words hidden whole by a blank shape: covered_words, margin
+  a shape that ignores taps lying over words: covered_words
+  squares to tap lying over the end of a name: covered_words
+  words that end in dots by less than a point: dots
+  words too small: small_words
+  uneven gaps between like things: fussy, uneven_gap
+  a coloured glow under a button: glow
+  a shadow cut off flat: cut_shadow
+  two things share an id: fussy
+  words nearly on the edge of the page: margin
+  a label pushed onto two lines: label_wrap
+  words with no room in their pill: card_margin, fussy
+  a card four points in from the others: fussy
+  a corner button not square to the corner: corner, fussy
+  an icon off centre in its round button: icon_centre
+  a row of labels not on one line: fussy
+  a card title crowded by a picture beside it: covered_words
+  caught: to-do: the quick-add title box collapsed to a sliver of its hint (fresh-eyes review, 21 Dec)  <- cut_off
+  caught: habit tracker: the chosen day in the week rings, dark grey on its green disc (fresh-eyes review, 21 Dec)  <- contrast
+  caught: habit tracker: "All" chip touching the left edge (21 Dec)  <- margin
+  caught: journal: a line running through the raised + (19 Dec)  <- fussy:line_through
+  caught: journal: tab icons further apart at the ends than in the middle (18 Dec)  <- uneven_slots
+  caught: journal: a green glow under the + (18 Dec)  <- glow, margin
+  caught: paywall: a stretched, too-long phone (20 Dec)  <- fussy:near_edges, phone_shape
+  caught: library: a title crowded by the phone beside it (20 Dec)  <- covered_words
+  caught: cards: words that end in dots ("Shopping list, a…", 14 Dec)  <- cut_off, dots, margin
+  caught: Make another: a lopsided two-line title, one word alone (20 Dec)  <- lone_word
+  caught: first screen: squashed example picture (19 Dec)  <- fussy:near_edges, phone_shape
+  caught: urge log: the number pushed off the centre of its ring by a drawing (13 Dec)  <- words_on_words
+  caught: urge log: breathing circle grown over the words above and below it (14 Dec)  <- covered_words
+  caught: bar above an app: Home closer to the top than the side (13 Dec)  <- corner
+  caught: Christmas app: the "All" chip squashed and cut at its left and top (16 Dec)  <- align_row, fussy:near_edges
+  caught: to-do: the Add task row under the floating + (21 Dec)  <- fussy:covered
+  caught: kit cards: words drawn on top of words (13 Dec)  <- fussy:covered
+  caught: library: words at the very edge of a card ("Shopping / list" lopsided, 20 Dec)  <- card_margin, covered_words
+  caught: to-do: past days in the week strip faded below reading (18 Dec)  <- contrast, fussy:faint_text
+  caught: settings: a second settings button beside the gear (16 Dec)  <- fussy:dup_id
+  caught: focus: a tap target too small to hit (15 Dec)  <- tap_crowded, tap_small
+  caught: chores: names not on the margin (18 Dec)  <- margin
+EXAM caught 22 of 22
+  breaker: a title 6 points in on one tab: caught
+  breaker: five more text styles: caught
+SAMENESS text styles per app: golf 20, intervals 19, journal 19, quit 18, sleep 17, water 17, workouts 17, periods 16, weight 16, budget 15, chores 15, skincare 15, calories 14, habits 14, planner 14, pregnancy 14, revision 14, running 14, subs 14, todo 14, meals 13, brief 12, meditate 12, books 11, fasting 11, split 10, countdown 9, flashcards 9, savings 9, baby 8, focus 8, shopping 8
+SAMENESS 0 broken
+EXIT 0

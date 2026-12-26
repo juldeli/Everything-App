@@ -1,0 +1,3 @@
+meditate-plain: 10 taps, 2 screens, 0 faults, 16s
+
+Apps: 1, faults: 0

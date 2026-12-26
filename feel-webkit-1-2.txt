@@ -1,0 +1,13 @@
+share 1 of 2: rule, plan, ends, times, skip, straight, once, same, looks, iphone (10 of 19 parts)
+rule: on the three apps the AI really wrote 10 of 12, 10 of 12, 7 of 12 lines land while they are written, each in its turn and spread out, none before its words are there, and "Cards to send" never (that app has none)
+plan: at every one of 14 moments the board says the parts that have begun and no more; the second try leaves it standing; a short wait has the line and no game
+ends: back from a question, cut short, tried again, stopped and turned down, each on its own screen, with nothing played again
+times: every movement of section 5.3 at its moment, for its time and on its curve, with three answers; with two, one and none the gaps close up
+skip: a tap puts everything in place in 147 (4 frames), 141 (4 frames), 104 (2 frames) ms, and the button waits for one of its own
+straight: ready before a wait is seen, the app's screen simply opens and the reveal begins there; and the browser's own change of screens is not seen after a wait
+once: loaded again, looked away from, opened again from the library, or ready while nobody was looking: never played twice, and always all there
+same: with the switch on and off the same page is saved, with the same name, colour, font and answers, from the same questions to the AI, and it opens the same
+looks: 44 still states at 375x667 and 402x874, light and dark: the laws of layout, the phone rule, nothing cut and nothing over anything
+iphone: nothing of it in the iPhone app
+FEEL 19 part(s) in webkit: 0 fault(s), 0 left out for want of a build
+EXIT 0

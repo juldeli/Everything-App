@@ -1,0 +1,17 @@
+share 1 of 2: camera, place, full, safe, running, plans, fade (7 of 13 parts)
+ok   camera    se   chromium light 14s
+ok   camera    pro  chromium light 14s
+ok   place     se   chromium light 11s
+ok   place     pro  chromium light 12s
+ok   full      se   chromium light 15s
+ok   full      pro  chromium light 15s
+ok   safe      se   chromium light 1s
+ok   safe      pro  chromium light 1s
+ok   running   se   chromium light 35s
+ok   running   pro  chromium light 36s
+ok   plans     se   chromium light 12s
+ok   plans     pro  chromium light 12s
+    se: lowest contrast 6.11 at 1 ms, under 4.4 in 0 of 56 frames
+ok   fade      se   chromium light 8s
+    pro: lowest contrast 6.11 at 1 ms, under 4.4 in 0 of 57 frames
+ok   fade      pro  chromium light 8s

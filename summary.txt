@@ -1,0 +1,120 @@
+106 of 114 parts passed, on ea7e468f79d5f9b6c21eaa536b7b1b8f0d8ea3f6
+47 minutes in all, 6 of them lost to waiting (819 minutes of work on 20 machines)
+slowest: plan-2-3 15, apps-29-34 15, survive-webkit 13, plan-1-3 13, laws-1-3 12
+first to start: opts-2-6, opts-1-6, apps-11-34, opts-3-6, stage-webkit
+
+did NOT pass stage-webkit, 118 seconds
+did NOT pass ai-2-2, 417 seconds
+did NOT pass ai-1-2, 418 seconds
+did NOT pass tips-webkit-2-4, 595 seconds
+did NOT pass native-webkit, 536 seconds
+did NOT pass planflow-1-2, 639 seconds
+did NOT pass less, 362 seconds
+did NOT pass planflow-2-2, 263 seconds
+
+passed       plan-2-3, 848 seconds
+passed       apps-29-34, 826 seconds
+passed       opts-3-6, 425 seconds
+passed       opts-2-6, 406 seconds
+passed       opts-1-6, 391 seconds
+passed       opts-4-6, 462 seconds
+passed       survive-webkit, 695 seconds
+passed       plan-1-3, 694 seconds
+passed       opts-6-6, 382 seconds
+passed       opts-5-6, 338 seconds
+passed       apps-11-34, 608 seconds
+passed       apps-3-34, 645 seconds
+passed       apps-7-34, 629 seconds
+passed       apps-27-34, 617 seconds
+passed       apps-13-34, 606 seconds
+passed       laws-1-3, 664 seconds
+passed       selftest-webkit, 595 seconds
+passed       feel-webkit-1-2, 640 seconds
+passed       tips-webkit-1-4, 588 seconds
+passed       tips-webkit-3-4, 575 seconds
+passed       apps-23-34, 562 seconds
+passed       reviewer-webkit-1-2, 546 seconds
+passed       sheets, 550 seconds
+passed       apps-30-34, 564 seconds
+passed       tips-webkit-4-4, 561 seconds
+passed       uncover-2-2, 554 seconds
+passed       apps-17-34, 565 seconds
+passed       apps-25-34, 545 seconds
+passed       pay, 574 seconds
+passed       fixwalks2-2-2, 505 seconds
+passed       apps-21-34, 512 seconds
+passed       feelb-2-4, 517 seconds
+passed       apps-5-34, 522 seconds
+passed       askpics, 505 seconds
+passed       apps-15-34, 500 seconds
+passed       apps-19-34, 478 seconds
+passed       apps-1-34, 482 seconds
+passed       apps-9-34, 490 seconds
+passed       fixwalks, 517 seconds
+passed       crit-webkit, 480 seconds
+passed       feelc-2-2, 480 seconds
+passed       laws-2-3, 509 seconds
+passed       laws-3-3, 468 seconds
+passed       keepy-webkit, 424 seconds
+passed       apps-28-34, 393 seconds
+passed       apps-14-34, 406 seconds
+passed       apps-2-34, 390 seconds
+passed       main, 406 seconds
+passed       apps-8-34, 405 seconds
+passed       escape-webkit, 412 seconds
+passed       reviewer2-webkit-1-4, 385 seconds
+passed       logs, 379 seconds
+passed       reviewer-webkit-2-2, 356 seconds
+passed       moves-webkit, 363 seconds
+passed       another-webkit, 366 seconds
+passed       feel-webkit-2-2, 340 seconds
+passed       apps-4-34, 355 seconds
+passed       apps-26-34, 340 seconds
+passed       quick, 379 seconds
+passed       change-1-2, 345 seconds
+passed       apps-33-34, 313 seconds
+passed       apps-24-34, 322 seconds
+passed       apps-12-34, 318 seconds
+passed       shell-webkit, 273 seconds
+passed       live, 286 seconds
+passed       links, 298 seconds
+passed       feelc-1-2, 307 seconds
+passed       change-2-2, 286 seconds
+passed       privacy2, 275 seconds
+passed       landing, 228 seconds
+passed       apps-22-34, 274 seconds
+passed       uncover-1-2, 267 seconds
+passed       apps-20-34, 266 seconds
+passed       apps-18-34, 265 seconds
+passed       apps-10-34, 260 seconds
+passed       feelb-1-4, 254 seconds
+passed       reviewer2-webkit-3-4, 235 seconds
+passed       ready, 212 seconds
+passed       reviewer2-webkit-2-4, 232 seconds
+passed       feelb-3-4, 204 seconds
+passed       lint, 197 seconds
+passed       fixwalks2-1-2, 197 seconds
+passed       apps-34-34, 186 seconds
+passed       reviewer2-webkit-4-4, 165 seconds
+passed       streaks, 160 seconds
+passed       consent, 155 seconds
+passed       apps-6-34, 166 seconds
+passed       play, 177 seconds
+passed       sealed-webkit, 153 seconds
+passed       first, 142 seconds
+passed       health, 169 seconds
+passed       plans2, 138 seconds
+passed       apps-16-34, 121 seconds
+passed       freefix, 125 seconds
+passed       menus-webkit, 123 seconds
+passed       apps-31-34, 102 seconds
+passed       game, 101 seconds
+passed       privacy, 98 seconds
+passed       listen-webkit, 101 seconds
+passed       sheet_cover, 94 seconds
+passed       ends, 45 seconds
+passed       testers, 41 seconds
+passed       library, 40 seconds
+passed       plan-3-3, 29 seconds
+passed       apps-32-34, 16 seconds
+passed       feelb-4-4, 1 seconds

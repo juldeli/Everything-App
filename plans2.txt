@@ -1,0 +1,20 @@
+free: three ready-made apps use nothing; the first one to be made is made after them, and the plans show ten seconds after its first save
+  (free: 0 faults, 32s)
+all32: a wish for each of the 32 says that it is ready and opens it, with nothing asked of the app writer, nothing counted and nothing locked
+  (all32: 0 faults, 24s)
+own: "Make my own version" is made by the app writer though it is told of a ready-made one, counts as the free app, and is remembered over the plans
+  (own: 0 faults, 19s)
+room: with ready-made apps beside them, 9 made leave room for one more on Monthly and 19 on Yearly, and a full library still opens a ready-made one
+  (room: 0 faults, 9s)
+dates: the page before the plans, five paywalls, the page after paying, the plan page and cancelling name one reminder, one last moment (28 December, 12:56) and one day of the charge
+  (dates: 0 faults, 8s)
+fresh: the free days are the shop’s word for this visit; a yes that comes later and a renewal after a gap open things with no tap; each return to the app asks the shop; two storefronts, one screen
+  (fresh: 0 faults, 31s)
+noai: without the AI "Your plan" says "No plan needed", with no price and nothing to buy
+  (noai: 0 faults, 4s)
+pick: from Yearly to Monthly with 13 apps nothing is deleted; they choose the 10 that stay open, can choose again, and Yearly opens them all
+  (pick: 0 faults, 4s)
+words: the limits are "keep up to 10" and "up to 20" everywhere, never what they can make
+  (words: 0 faults, 4s)
+
+0 faults

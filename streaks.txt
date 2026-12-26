@@ -1,0 +1,13 @@
+runs
+  water: sheets [(9, '3 daysThree days in a ro'), (14, '7 daysA week in a rowMis')], badges and history kept
+  calories: sheets [(9, '3 daysThree days in a ro'), (14, '7 daysA week in a rowMis')], badges and history kept
+  journal: sheets [(9, '3 daysThree days in a ro'), (14, '7 daysA week in a rowMis')], badges and history kept
+  flashcards: sheets [], badges and history kept
+  books: sheets [], badges and history kept
+  meditate: sheets [], badges and history kept
+  skincare: sheets [(9, '3 daysThree days in a ro'), (14, '7 daysA week in a rowMis')], badges and history kept
+  habits: sheets [], badges and history kept
+old
+open
+nothing
+559 checks passed, 0 faults

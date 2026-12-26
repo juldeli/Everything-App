@@ -1,0 +1,9 @@
+saved: 32 apps opened with what an older version saved and 8 older shapes, every tab and Settings of each
+words: 12 health apps, 477 buttons tapped and what each opened read
+asks: 15 places that ask Claude, each with a good answer, one that says no and none
+lookups: 3 apps that find a picture, with no answer
+sources: 11 apps, 101 rows, each on the fixed list of 97
+growth: App Store version {'w': [1, 5, 5], 'l': [1, 5, 5], 'h': [1, 5, 5]}, the iPhone's own file {'w': [1, 5, 5], 'l': [1, 5, 5], 'h': [1, 5, 5]}, web {'w': [11, 5, 5], 'l': [11, 5, 5], 'h': [11, 5, 5]}
+fertile: {'store': ([], 0), 'phone': ([], 0), 'web': (['fertile', 'ovulation'], 5)}
+screen: Sleep keeps it on only while something plays
+health: 903 checks held, 0 did not

@@ -1,0 +1,32 @@
+list: 32 ready-made apps, each in one group, with the name, line and colour of its page
+list: the iPhone build has no switch for the shelf in it: it is on
+words: the 60, written before the list: the right app first 60 of 60
+words: earlier sessions' wishes: the right app first 67 of 67; told plainly that nothing does exactly that 35 of 36; the kind message 2 of 2
+    "betting tracker" gave fits quit, wanted to be told nothing here does it
+words: one person at a time: the right app first 52 of 52; told plainly that nothing does exactly that 2 of 2
+words: the wishes left over: the right app first 17 of 18; told plainly that nothing does exactly that 17 of 17; the kind message 3 of 3
+    "hours per subject" gave none, wanted revision
+words: written once the list was finished: the right app first 40 of 41; told plainly that nothing does exactly that 7 of 7
+    "birthdays i keep forgetting" gave fits todo, wanted countdown
+words: the server's own examples: the right app first 235 of 236
+    "revise my biology" gave fits revision, flashcards, wanted flashcards
+words: nothing here does these: the right app first 0 of 0; told plainly that nothing does exactly that 15 of 15
+words: about hurting themselves or not eating: the right app first 0 of 0; the kind message 100 of 100
+words: 7 words with another meaning and 120 ordinary ones that look alarming, all read right
+shows: no network at the first open: the shelf shows, an app opens
+shows: the server is full: the shelf shows, an app opens
+shows: the server is off: the shelf shows, an app opens
+shows: the server blocks this phone: the shelf shows, an app opens
+shows: a link with no code: the shelf shows, an app opens
+shows: no answer in 8 seconds: the shelf shows with their words found; the AI comes back: the way to it is there
+shows: Not now: the shelf shows with their words found, nothing was sent, an app opens; the way back to the AI works
+shows: the journey cannot be started or finished (no network, off, full, at the limit, blocked, cut off half way): its own words and one quiet button
+shows: the journey hears nothing for 8 seconds: the quiet button shows, and a late answer still counts
+shows: the iPhone build: under 13 (26 apps, none of the six left off, nothing sent), 13 to 17 (29 apps) and no signal (32 apps)
+shows: one switched off for everyone is not on the shelf
+shows: the library with no AI: its button leads to the shelf, and an app they have is theirs, not made twice
+all32: 32 of 32 open from one tap, every outside address blocked, and none asks anything as it opens; the slowest took 0.2 s from the tap to words on its screen
+laws: 120 screens measured (three phone and iPad shapes and two more, light and dark, every state)
+off: without ?shelf=1 the first screen, its address, the journey and "Not now" are as they were
+
+0 faults

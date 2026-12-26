@@ -1,0 +1,4 @@
+intervals: 200 taps, 12 screens, 0 faults, 354s
+water: 98 taps, 9 screens, 0 faults, 191s
+
+Apps: 2, faults: 0

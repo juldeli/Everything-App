@@ -1,0 +1,4 @@
+journal: 200 taps, 14 screens, 0 faults, 410s
+weight: 97 taps, 12 screens, 0 faults, 206s
+
+Apps: 2, faults: 0

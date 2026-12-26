@@ -1,0 +1,4 @@
+baby-plain: 89 taps, 9 screens, 0 faults, 124s
+planner-plain: 200 taps, 5 screens, 0 faults, 266s
+
+Apps: 2, faults: 0

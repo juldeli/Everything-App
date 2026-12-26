@@ -1,0 +1,4 @@
+calories: 153 taps, 20 screens, 0 faults, 361s
+running: 49 taps, 11 screens, 0 faults, 128s
+
+Apps: 2, faults: 0

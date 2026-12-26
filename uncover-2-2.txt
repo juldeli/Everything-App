@@ -1,0 +1,10 @@
+share 2 of 2: number, draw, lit, cases, calm, looks, bored (7 of 14 parts)
+number: 16 times what lib/percent.ts says, from 27 to 100 and never back; the line lies where it says; nothing is drawn in a silence
+draw: a drawing of the same page, thing for thing, under the finished one; the line parts them where the number says; nothing lies over the page
+lit: 3 parts lit up once in the first, 1 over the sheet, each where it is on the page, and went out
+cases: no signal, written again, a fault put right, ours with and without extras, a description, answers that come last, a phone put away or switched off, and left: each is right
+calm: the line and the number move, and nothing else; the app fades in
+looks: 32 still states, both ways, light and dark: the laws of layout, nothing cut and nothing off the page
+bored: a button that waits to be tapped, a round with the percentage in sight, back in one tap, and a ready app waits until they open it
+UNCOVER 14 part(s) in chromium: 0 fault(s), 0 left out for want of a build
+EXIT 0

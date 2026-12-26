@@ -1,0 +1,17 @@
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 900 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+share 1 of 2: make, own, wait, saved, closed, send, three, engine (8 of 16 parts)
+make: 24 of 24 from the wish to the open app, one request each, kept as the description, in the look, colour, font and name that were picked
+own: one of our own apps, in their look and under their name, asked nothing about parts that every habit tracker has, with one request in all
+wait: two and a half seconds at the least; in a long one it goes from 30 to 95 per cent and never back, and names what has come (Its look, Its drawing, What it keeps, How it adds up, Who it is for)
+saved: 12 described apps used by tapping in the built app and loaded again 14 times, with everything in them
+  FAULT closed: what they had picked is gone: Tin of Joy, sourceserif, #e9f7f0
+closed: 1 fault(s), above
+send: a report and what a helper sends are the description, under the name the AI gave it, with no page and none of our code
+three: an app the AI wrote, one of our own and a described one open on one phone, whichever way new ones are made; twenty are drawn from 20 readings
+engine: a dare fits in every frame, type and place at 375 (75 looked at), and an empty first screen has its main action as a button
+PLANFLOW 16 part(s): 1 fault(s), 0 waiting for a line in a file that is not ours
+EXIT 1

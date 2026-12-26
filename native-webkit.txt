@@ -1,0 +1,57 @@
+ok   webkit   375x667   ourbuzz     4.6s  
+ok   webkit   375x667   messages    4.8s  
+ok   webkit   375x667   font        2.9s  
+ok   webkit   375x667   insets      5.0s  
+ok   webkit   375x667   swipe      29.6s  
+ok   webkit   375x667   net        13.8s  
+FAIL webkit   375x667   build      45.8s  Page.inner_text: Timeout 30000ms exceeded. | - waiting for locator(".scr-body")
+ok   webkit   375x667   wish        6.0s  
+ok   webkit   375x667   counter     8.1s  
+ok   webkit   375x667   clock      21.5s  
+ok   webkit   375x667   launch      1.0s  
+ok   webkit   375x667   focus      11.5s  
+ok   webkit   375x667   buzz        4.8s  
+ok   webkit   375x667   keys       38.3s  
+ok   webkit   375x667   fill       11.2s  
+ok   webkit   375x667   peeks      20.4s  
+ok   webkit   375x667   text        3.3s  
+ok   webkit   375x667   edges       0.0s  
+Task was destroyed but it is pending!
+task: <Task pending name='Task-2276' coro=<BrowserContext._on_route() running at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_browser_context.py:267> wait_for=<Future pending cb=[Task.task_wakeup()]> cb=[Connection.dispatch.<locals>._done_callback() at /opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/site-packages/playwright/_impl/_connection.py:542]>
+ok   webkit   375x667   alerts     18.3s  
+ok   webkit   375x667   refused    12.4s  
+       note: the iPhone app still holds the words "This link cannot make new apps" (shown or not: see below)
+ok   webkit   375x667   words       6.1s  
+ok   webkit   375x667   renew      10.7s  
+ok   webkit   375x667   cover       6.9s  
+ok   webkit   375x667   stars      12.9s  
+ok   webkit   375x667   web         1.9s  
+ok   webkit   375x667   late        2.1s  
+ok   webkit   375x667   busy        6.4s  
+ok   webkit   402x874   ourbuzz     3.5s  
+ok   webkit   402x874   messages    4.8s  
+ok   webkit   402x874   font        2.9s  
+ok   webkit   402x874   insets      5.0s  
+ok   webkit   402x874   swipe      29.8s  
+ok   webkit   402x874   net        13.8s  
+FAIL webkit   402x874   build      45.8s  Page.inner_text: Timeout 30000ms exceeded. | - waiting for locator(".scr-body")
+ok   webkit   402x874   wish        6.1s  
+ok   webkit   402x874   counter     8.2s  
+ok   webkit   402x874   clock      21.1s  
+ok   webkit   402x874   launch      1.0s  
+ok   webkit   402x874   focus      11.5s  
+ok   webkit   402x874   buzz        5.0s  
+ok   webkit   402x874   keys       12.7s  
+ok   webkit   402x874   fill        0.0s  
+ok   webkit   402x874   peeks      20.3s  
+ok   webkit   402x874   text        3.4s  
+ok   webkit   402x874   edges       0.0s  
+ok   webkit   402x874   alerts     18.2s  
+ok   webkit   402x874   refused    12.2s  
+ok   webkit   402x874   words       0.0s  
+ok   webkit   402x874   renew       0.0s  
+ok   webkit   402x874   cover       0.0s  
+ok   webkit   402x874   stars       0.0s  
+ok   webkit   402x874   web         0.0s  
+ok   webkit   402x874   late        0.0s  
+ok   webkit   402x874   busy        0.0s  

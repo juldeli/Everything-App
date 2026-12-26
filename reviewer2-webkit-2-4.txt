@@ -1,0 +1,56 @@
+    journal tips ["Tap how you feel to start today's entry.", 'Or answer three short prompts, morning or evening.']
+6 camera       pro    webkit   light   5 stops,   0 found,   33s
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 40518)
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 687, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 694, in do_GET
+    self.copyfile(f, self.wfile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 896, in copyfile
+    shutil.copyfileobj(source, outputfile)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/shutil.py", line 204, in copyfileobj
+    fdst_write(buf)
+    ~~~~~~~~~~^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+6 cameralater  pro    webkit   light   1 stops,   0 found,   16s
+    it says: Location is off for this app. You can turn it on in your phone's Settings
+    golf tips []
+    ies − 0 + Round so far No holes yet – Strokes – To par 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 Next hole Hole 2 · Par 4 Measure a shot Done Stand by your ball Tap below where your ball is now. Then walk to where it lands, and the distance shows here. My ball is here Location is off for this app
+6 place        pro    webkit   light   6 stops,   0 found,   36s
+    weeks · run 30 minutes now, 10K by the end Half marathon 12 weeks · for when 10K feels fine Plan Runs Progress Free run Running 0:02 0 minutes – distance – pace /km 0:02 time GPS not allowed, so no distance Run as long as you like, then tap End. End Pause Skip
+6 placeclosed  pro    webkit   light   2 stops,   0 found,   15s
+    it says: Notifications are off for this app. You can turn them on in your phone's Settings
+6 notes        pro    webkit   light   3 stops,   0 found,   14s
+6 ai           pro    webkit   light   7 stops,   0 found,   30s
+    How your apps are kept safe: you?in=safe
+    Terms of Use: you?in=terms
+    Content rules: you?in=rules
+    Privacy Policy: the page https://juldeli.github.io/Everything-App/privacy.html
+    Help and contact juliandelorenzo1@gmail.com: the page https://juldeli.github.io/Everything-App/support.html
+8 rows         pro    webkit   light  11 stops,   0 found,   25s
+8 switches     pro    webkit   light   4 stops,   0 found,   16s
+8 delete       pro    webkit   light   4 stops,   0 found,   33s
+8 ages         pro    webkit   light   6 stops,   0 found,   12s

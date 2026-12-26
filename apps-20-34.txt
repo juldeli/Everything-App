@@ -1,0 +1,4 @@
+focus-plain: 50 taps, 6 screens, 0 faults, 73s
+split-plain: 133 taps, 13 screens, 0 faults, 192s
+
+Apps: 2, faults: 0

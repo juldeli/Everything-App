@@ -1,0 +1,6 @@
+iphone-se: 1, 4 and 12 apps, three opened
+iphone-17-pro: 1, 4 and 12 apps, three opened
+ipad: 1, 4 and 12 apps, three opened
+ipad-turned: 1, 4 and 12 apps, three opened
+
+0 faults

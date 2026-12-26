@@ -1,0 +1,12 @@
+chromium 17dec-kit-sleep    3 sheets all can be tapped
+chromium 17dec-kit-urge     6 sheets all can be tapped
+chromium 17dec-kit-xmas     5 sheets all can be tapped
+chromium a title that was the name: hidden, then back with its new words
+chromium a page a little too long: scrolls by 60, and stays at its end
+webkit   17dec-kit-sleep    3 sheets all can be tapped
+webkit   17dec-kit-urge     6 sheets all can be tapped
+webkit   17dec-kit-xmas     5 sheets all can be tapped
+webkit   a title that was the name: hidden, then back with its new words
+webkit   a page a little too long: scrolls by 60, and stays at its end
+pickers: 10 ways of writing one, 2 engine(s), 0 faults
+raised: 12 dresses, 0 faults

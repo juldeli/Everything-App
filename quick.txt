@@ -1,0 +1,795 @@
+speed guard: 0 rules broken; 205 rules in the map, 1278 pauses without a reason
+
+> everything-app@0.99.0 check
+> node scripts/licences.mjs check && node kit/plan/prompt.mjs check && node kit/plan/scene/make.mjs --check && node scripts/check-catalog.mjs && node scripts/another-check.mjs && node tests/closed.mjs && node tests/onlyours.mjs && node scripts/widest-check.mjs && node scripts/plan-mark.mjs self && node scripts/percent-check.mjs && node scripts/quiet-check.mjs && node scripts/message-words.mjs kit/v1/kit.js $(ls kit/models/*.html | grep -v -e '-v1.html' -e '-draw.html') && node scripts/styled-check.mjs && node scripts/screen-words.mjs $(ls kit/models/*.html | grep -v -e '-v1.html' -e '-draw.html') && node scripts/ours-check.mjs && node scripts/skills-check.mjs && node scripts/kit-looks.mjs && node tests/remake.mjs && node tests/remake.mjs --native
+
+licences: 31 pieces, the file is up to date
+supabase/functions/make/planformat.ts is in step
+kit/plan/scene: up to date
+catalog: 0 problems (27,384 answer paths, 189,412 questions, 3,016 AI plans tried of which 2,227 were usable, 4,310 tools saved by 15 older versions still open)
+63 made-up people, twice: 200 of 500 cards come from what they have made (40%, wanted 40)
+Make another: every card has its picture, no idea twice, nothing they have, nothing held back
+ok   open: 13 examples
+ok   shapes: repeat 10, feed 16, if 16, write 11, run 35, limits 3, each on the phone and on the server
+ok   slots: 7016 descriptions with an instruction in one of their words, 3706 refused, the rest open with it as plain words or without it
+ok   sums: 29 calculations, 45 answers
+ok   list: the code and what the AI is told
+
+closed descriptions: 3700 checks, 0 problems
+ok   ours: 32 pages, each as it came and dressed
+ok   letter: 2872 pages with one character changed, put in or taken out
+ok   server: 2 answers that were a page
+ok   drawn: the engine is ours, and the same for every description
+
+only ours: 3163 checks, 0 problems
+ok   phone: the iPhone app, with a server that allows everything
+ok   lists: what is in the app and what is on our server
+     the notes are not here (NOTES=...): their "Can change" line was not read
+     to settle before review: ai.names, "features": a named app is looked up on the App Store for what it does. Decide before review, and leave it so
+ok   settings: 44 read, 32 the notes speak of
+
+only tighter: 230 checks, 0 problems
+plan mark, the scoring itself: 26 answers, 0 marked wrongly
+percent: 2198 checks, 0 problems
+quiet: no line Error
+quiet: 16 checks, 0 problems
+every message follows the patterns
+every part of the ready-made apps has a style
+to look at: kit/models/fasting.html:445  "If you finish your evening meal at 8pm and have a late breakfast at noon, that is 16 hours, and you sleep through most of it."  26 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/fasting.html:447  "Fasting isn't recommended if you're under 18, an older adult or underweight, if you're pregnant or breastfeeding, or if you have or have had an eating disorder."  27 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/journal.html:1312  "Called Mum while it simmered and she told me all about her plans for the garden, which is mostly tomatoes.nnThe neighbour's cat sat on the wall and watched me through the window the whole time."  35 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/periods.html:766  "A warm bath, a heat pad or hot water bottle on your tummy, gentle exercise like walking or swimming, and painkillers such as paracetamol or ibuprofen can help."  28 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/periods.html:869  "The NHS says to see a GP if your periods become more painful, heavier or irregular, last longer than 7 days, if you bleed between periods or after sex, or if you miss three, one after another."  37 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/planner.html:350  "What you write goes to Claude, an AI, with when your day starts and ends and the times you’re busy that day, but not what you’re doing then."  28 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/pregnancy.html:648  "The NHS says to take 400 micrograms a day until 12 weeks, and 10 micrograms of vitamin D a day from early October to late March."  26 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/pregnancy.html:863  "Call your midwife or maternity unit straight away if your baby is moving less than usual, if you can’t feel them moving, or if the pattern changes."  27 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/pregnancy.html:895  "Call them urgently if your waters break, you’re bleeding, your baby is moving less than usual, you’re less than 37 weeks and think you’re in labour, a contraction lasts longer than 2 minutes, or you have 6 or more in 10 minutes."  42 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/running.html:388  "If you have a heart or lung condition, are pregnant, or have not been active for a long time, talk to your GP before you start."  26 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/water.html:547  "For sugar, the NHS says adults should have no more than 30 g of free sugars a day, and no more than 150 ml of fruit juice and smoothies."  29 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+to look at: kit/models/water.html:334  "The NHS says to aim for 6 to 8 glasses a day, and that you may need more when it is hot, when you are active for a long time, or when you are ill."  35 words in one sentence: see if it can be split (GOV.UK style guide A to Z)
+the words follow the rules
+ours, with no AI: 485 checks, 0 problems. 41 of 324 searches are taken
+skills: 13 installed, 13 of them wanted, 0 problems
+kit looks: 0 fault(s)
+remake: 659 checks, 0 fault(s)
+remake (the iPhone app): 666 checks, 0 fault(s)
+
+The first ten, written before the ranker
+
+  Amira, 17, in the middle of her A levels, with one set of cards already made
+    1 study timer (focus, study, 188 points, beside: flashcards)
+    2 exam countdown (countdown, plan, 91 points, beside: flashcards)
+    3 revision timetable (revision, study, 198 points, beside: flashcards)
+    4 reading log (books, fun, 87 points, beside: flashcards)
+    5 homework planner (homework, study, 158 points, picked: flashcards)
+    6 meal planner with a shopping list (meals, body, 77 points, score)
+    fine
+
+  Dan, 26, lifts four times a week and logs it
+    1 calorie tracker (calories, body, 243 points, beside: workouts)
+    2 sleep tracker (sleep, mind, 189 points, beside: workouts)
+    3 running coach (running, body, 223 points, beside: intervals)
+    4 self-care pet that grows with me (pet, mind, 121 points, picked)
+    5 meal planner with a shopping list (meals, body, 197 points, picked: workouts)
+    6 to-do list (todo, plan, 75 points, else)
+    fine
+
+  Priya, 38, two children at primary school, nothing made yet
+    1 meal planner with a shopping list (meals, body, 147 points, picked)
+    2 to-do list (todo, plan, 130 points, picked)
+    3 chore chart for the kids (chores, home, 118 points, picked)
+    4 day planner (planner, plan, 130 points, picked)
+    5 shopping list (shopping, home, 114 points, picked)
+    6 calorie tracker (calories, body, 108 points, score)
+    fine
+
+  Tom, 29, saving for his first flat
+    1 savings jar that fills as I save (savings, money, 390 points, asked)
+    2 meal planner with a shopping list (meals, body, 137 points, beside: savings)
+    3 budget planner (budget, money, 210 points, beside: savings)
+    4 calorie tracker (calories, body, 93 points, score)
+    5 bills and subscriptions list (subs, money, 168 points, beside: savings)
+    6 trip planner with a packing list (trip, plan, 79 points, beside: savings)
+    fine
+
+  Somebody who typed nothing and skipped the question
+    1 calorie tracker (calories, body, 93 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 meal planner with a shopping list (meals, body, 77 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 gym workout log (workouts, body, 73 points, score)
+    fine
+
+  Chloe, 31, a baby three weeks old, up all night
+    1 meal planner with a shopping list (meals, body, 227 points, beside: baby)
+    2 sleep tracker (sleep, mind, 189 points, beside: baby)
+    3 shopping list (shopping, home, 174 points, picked: baby)
+    4 to-do list (todo, plan, 125 points, beside: baby)
+    5 self-care pet that grows with me (pet, mind, 121 points, picked)
+    6 plant log with what to water today (plants, home, 104 points, picked)
+    fine
+
+  Kofi, 44, works nights in a warehouse and says what is wrong rather than what app he wants
+    1 sleep tracker (sleep, mind, 199 points, asked)
+    2 work hours log with what I’m owed (hours, plan, 149 points, asked)
+    3 calorie tracker (calories, body, 108 points, score)
+    4 day planner (planner, plan, 145 points, beside: sleep)
+    5 mood journal (journal, mind, 117 points, beside: sleep)
+    6 meal planner with a shopping list (meals, body, 92 points, score)
+    fine
+
+  Margaret, 71, retired, plays golf on Tuesdays, has scrolled past the fitness ideas for a week
+    1 reading log (books, fun, 167 points, picked: golf)
+    2 meal planner with a shopping list (meals, body, 147 points, picked)
+    3 morning brief (brief, plan, 124 points, beside: golf)
+    4 chore chart for the kids (chores, home, 118 points, picked)
+    5 ten-minute stretch routine (stretch, body, 102 points, beside: golf)
+    6 shopping list (shopping, home, 114 points, picked)
+    fine
+
+  Leo, 14, wants games
+    1 quiz on anything I pick (quizgame, fun, 299 points, asked: hoop)
+    2 walking log that crosses Britain (walk, body, 89 points, picked)
+    3 daily sudoku (sudoku, fun, 293 points, asked: hoop)
+    4 meal planner with a shopping list (meals, body, 77 points, score)
+    5 game of patience (patience, fun, 233 points, asked)
+    6 flashcards for my Spanish (flashcards, study, 60 points, score)
+    fine
+
+  Ravi, 33, already has eight apps
+    1 meal planner with a shopping list (meals, body, 177 points, beside: calories)
+    2 day planner (planner, plan, 160 points, beside: todo)
+    3 running coach (running, body, 153 points, beside: workouts)
+    4 self-care pet that grows with me (pet, mind, 141 points, beside: habits)
+    5 shopping list (shopping, home, 139 points, beside: todo)
+    6 study timer (focus, study, 128 points, beside: todo)
+    fine
+
+  10 of 10 fine
+
+Ten more, written after it was tuned
+
+  Halima, 52, a school cook who looks after her mother
+    1 day planner (planner, plan, 190 points, picked)
+    2 meal planner with a shopping list (meals, body, 227 points, beside: shopping)
+    3 to-do list (todo, plan, 190 points, picked: shopping)
+    4 shopping list (shopping, home, 174 points, picked)
+    5 budget planner (budget, money, 145 points, beside: shopping)
+    6 chore chart for the kids (chores, home, 118 points, picked)
+    fine
+
+  Gareth, 58, told by his doctor to drink less
+    1 tracker to help me quit (quit, mind, 349 points, asked)
+    2 gym workout log (workouts, body, 148 points, beside: quit)
+    3 savings jar that fills as I save (savings, money, 100 points, beside: quit)
+    4 calorie tracker (calories, body, 108 points, score)
+    5 mood journal (journal, mind, 107 points, beside: quit)
+    6 to-do list (todo, plan, 75 points, score)
+    fine
+
+  Nadia, 24, a nurse on changing shifts, with a period tracker and a sleep tracker
+    1 day planner (planner, plan, 145 points, beside: sleep)
+    2 mood journal (journal, mind, 127 points, beside: periods)
+    3 calorie tracker (calories, body, 93 points, score)
+    4 to-do list (todo, plan, 75 points, score)
+    5 water tracker (water, body, 89 points, beside: periods)
+    6 flashcards for my Spanish (flashcards, study, 60 points, score)
+    fine
+
+  Owen, 35, training for a marathon and watching his money, opened the gym log once
+    1 gym workout log (workouts, body, 243 points, beside: running)
+    2 sleep tracker (sleep, mind, 189 points, beside: running)
+    3 meal planner with a shopping list (meals, body, 197 points, picked: budget)
+    4 shopping list (shopping, home, 119 points, beside: budget)
+    5 calorie tracker (calories, body, 213 points, picked: running)
+    6 self-care pet that grows with me (pet, mind, 121 points, picked)
+    fine
+
+  Mei, 20, at university, shares a flat with three others
+    1 budget planner (budget, money, 200 points, beside: split)
+    2 flashcards for my Spanish (flashcards, study, 130 points, picked)
+    3 shopping list (shopping, home, 119 points, beside: split)
+    4 trip planner with a packing list (trip, plan, 109 points, beside: split)
+    5 study timer (focus, study, 118 points, picked)
+    6 calorie tracker (calories, body, 93 points, score)
+    fine
+
+  Derek, 66, has an allotment and feeds the birds
+    1 plant log with what to water today (plants, home, 404 points, asked)
+    2 log of the birds I see (birds, fun, 167 points, beside: plants)
+    3 shopping list (shopping, home, 174 points, picked: plants)
+    4 meal planner with a shopping list (meals, body, 147 points, picked)
+    5 to-do list (todo, plan, 130 points, beside: plants)
+    6 reading log (books, fun, 117 points, picked)
+    fine
+
+  Jade, 29, getting married in September, has a wedding planner
+    1 budget planner (budget, money, 210 points, beside: wedding)
+    2 wedding countdown (countdown, plan, 156 points, beside: wedding)
+    3 savings jar that fills as I save (savings, money, 150 points, picked: wedding)
+    4 trip planner with a packing list (trip, plan, 134 points, picked: wedding)
+    5 calorie tracker (calories, body, 93 points, else)
+    6 to-do list (todo, plan, 130 points, picked)
+    fine
+
+  Sam, 16, plays five a side and wants to get stronger
+    1 gym workout log (workouts, body, 293 points, asked)
+    2 sleep tracker (sleep, mind, 189 points, beside: workouts)
+    3 running coach (running, body, 203 points, picked: workouts)
+    4 reading log (books, fun, 117 points, picked)
+    5 meal planner with a shopping list (meals, body, 197 points, picked: workouts)
+    6 to-do list (todo, plan, 75 points, else)
+    fine
+
+  Ines, 41, a freelance translator whose clients pay late
+    1 order book for my small business (orders, plan, 404 points, asked)
+    2 budget planner (budget, money, 210 points, beside: orders)
+    3 to-do list (todo, plan, 190 points, picked: orders)
+    4 bill splitter for our flat (split, money, 206 points, asked)
+    5 work hours log with what I’m owed (hours, plan, 174 points, beside: orders)
+    6 calorie tracker (calories, body, 93 points, else)
+    fine
+
+  Ray, 47, a lorry driver who has scrolled past the usual six every day for ten days
+    1 running coach (running, body, 73 points, score)
+    2 day planner (planner, plan, 60 points, score)
+    3 self-care pet that grows with me (pet, mind, 51 points, score)
+    4 study timer (focus, study, 48 points, score)
+    5 reading log (books, fun, 47 points, score)
+    6 shopping list (shopping, home, 44 points, score)
+    fine
+
+  10 of 10 fine
+
+Ten written by somebody else
+
+  Tom, 17, skinny, lifting to put on size
+    1 gym workout log (workouts, body, 143 points, beside: weight)
+    2 self-care pet that grows with me (pet, mind, 66 points, score)
+    3 meal planner with a shopping list (meals, body, 137 points, beside: weight)
+    4 flashcards for my Spanish (flashcards, study, 60 points, score)
+    5 running coach (running, body, 123 points, beside: weight)
+    6 budget planner (budget, money, 60 points, score)
+    fine
+
+  Rob, 19, shares a flat with three others (made)
+    1 budget planner (budget, money, 130 points, beside: split)
+    2 shopping list (shopping, home, 119 points, beside: split)
+    3 trip planner with a packing list (trip, plan, 109 points, beside: split)
+    4 calorie tracker (calories, body, 93 points, score)
+    5 to-do list (todo, plan, 75 points, score)
+    6 meal planner with a shopping list (meals, body, 77 points, score)
+    fine
+
+  Zara, 16, forgets which homework is due when
+    1 homework planner (homework, study, 318 points, asked)
+    2 day planner (planner, plan, 125 points, beside: homework)
+    3 revision timetable (revision, study, 168 points, beside: homework)
+    4 meal planner with a shopping list (meals, body, 77 points, score)
+    5 flashcards for my exams (flashcards, study, 130 points, beside: homework)
+    6 self-care pet that grows with me (pet, mind, 66 points, score)
+    fine
+
+  Leo, 17, buys clothes and sells them on (made)
+    1 budget planner (budget, money, 115 points, beside: orders)
+    2 to-do list (todo, plan, 90 points, beside: orders)
+    3 meal planner with a shopping list (meals, body, 77 points, score)
+    4 flashcards for my Spanish (flashcards, study, 75 points, score)
+    5 gym workout log (workouts, body, 73 points, score)
+    6 work hours log with what I’m owed (hours, plan, 69 points, beside: orders)
+    fine
+
+  Tariq, 21, applying for his first job
+    1 job application tracker (jobs, plan, 314 points, asked)
+    2 budget planner (budget, money, 145 points, beside: jobs)
+    3 to-do list (todo, plan, 140 points, beside: jobs)
+    4 calorie tracker (calories, body, 93 points, score)
+    5 day planner (planner, plan, 120 points, beside: jobs)
+    6 flashcards for my Spanish (flashcards, study, 75 points, score)
+    fine
+
+  Alfie, 17, pays for a flashcard app and resents it
+    1 flashcards for my Spanish (flashcards, study, 210 points, asked)
+    2 exam countdown (countdown, plan, 91 points, beside: flashcards)
+    3 study timer (focus, study, 118 points, beside: flashcards)
+    4 reading log (books, fun, 87 points, beside: flashcards)
+    5 revision timetable (revision, study, 108 points, beside: flashcards)
+    6 meal planner with a shopping list (meals, body, 77 points, score)
+    fine
+
+  Ellie, 17, runs 5k most Saturdays (made)
+    1 gym workout log (workouts, body, 153 points, beside: running)
+    2 sleep tracker (sleep, mind, 134 points, beside: running)
+    3 ten-minute stretch routine (stretch, body, 87 points, beside: running)
+    4 flashcards for my Spanish (flashcards, study, 60 points, score)
+    5 budget planner (budget, money, 60 points, score)
+    6 to-do list (todo, plan, 60 points, score)
+    fine
+
+  Sophie, 17, keeps a diary of her migraines for her doctor (made)
+    1 sleep tracker (sleep, mind, 144 points, beside: symptoms)
+    2 day planner (planner, plan, 110 points, beside: symptoms)
+    3 mood journal (journal, mind, 112 points, beside: symptoms)
+    4 water tracker (water, body, 99 points, beside: symptoms)
+    5 flashcards for my Spanish (flashcards, study, 60 points, score)
+    6 meal planner with a shopping list (meals, body, 77 points, score)
+    fine
+
+  Idris, 18, applying to five universities (made)
+    1 flashcards for my exams (flashcards, study, 165 points, picked: homework)
+    2 day planner (planner, plan, 100 points, beside: homework)
+    3 revision timetable (revision, study, 158 points, picked: homework)
+    4 calorie tracker (calories, body, 93 points, score)
+    5 study timer (focus, study, 148 points, picked: homework)
+    6 meal planner with a shopping list (meals, body, 77 points, score)
+    fine
+
+  Callum, 18, on three or four energy drinks a day
+    1 water tracker (water, body, 179 points, asked)
+    2 sleep tracker (sleep, mind, 144 points, beside: water)
+    3 gym workout log (workouts, body, 133 points, beside: water)
+    4 flashcards for my Spanish (flashcards, study, 60 points, score)
+    5 budget planner (budget, money, 60 points, score)
+    6 to-do list (todo, plan, 60 points, score)
+    fine
+
+  10 of 10 fine
+
+The rest of that list, for the ranker as mended
+
+  Priya, 17, mock exams start on 11 January
+    1 countdown to the big day (countdown, plan, 316 points, asked)
+    2 revision timetable (revision, study, 143 points, asked)
+    3 to-do list (todo, plan, 120 points, beside: countdown)
+    4 savings jar that fills as I save (savings, money, 105 points, beside: countdown)
+    5 meal planner with a shopping list (meals, body, 77 points, score)
+    6 trip planner with a packing list (trip, plan, 94 points, beside: countdown)
+    fine
+
+  Ama, 16, her allowance is gone by the middle of the month (made)
+    1 meal planner with a shopping list (meals, body, 127 points, beside: budget)
+    2 shopping list (shopping, home, 119 points, beside: budget)
+    3 bills and subscriptions list (subs, money, 108 points, beside: budget)
+    4 to-do list (todo, plan, 75 points, score)
+    5 savings jar that fills as I save (savings, money, 90 points, beside: budget)
+    6 day planner (planner, plan, 75 points, score)
+    fine
+
+  Dev, 16, new to the gym, told to eat 120 g of protein a day
+    1 meal planner with a shopping list (meals, body, 157 points, beside: calories)
+    2 shopping list (shopping, home, 99 points, beside: calories)
+    3 gym workout log (workouts, body, 143 points, beside: calories)
+    4 self-care pet that grows with me (pet, mind, 66 points, score)
+    5 water tracker (water, body, 89 points, beside: calories)
+    6 flashcards for my Spanish (flashcards, study, 60 points, score)
+    fine
+
+  Camille, 17, always tired, writes in French (made)
+    1 meal planner with a shopping list (meals, body, 77 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 gym workout log (workouts, body, 73 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 running coach (running, body, 73 points, score)
+    NOT UNDERSTOOD: the phone knows none of their words, so this is the list for somebody who said nothing
+
+  Sam, 16, wants his team’s scores every morning
+    1 morning brief (brief, plan, 194 points, asked)
+    2 mood journal (journal, mind, 97 points, beside: brief)
+    3 day planner (planner, plan, 140 points, beside: brief)
+    4 meal planner with a shopping list (meals, body, 77 points, score)
+    5 to-do list (todo, plan, 130 points, beside: brief)
+    6 flashcards for my Spanish (flashcards, study, 75 points, score)
+    fine
+
+  Marcus, 17, lifts four times a week (made)
+    1 sleep tracker (sleep, mind, 134 points, beside: workouts)
+    2 running coach (running, body, 133 points, beside: workouts)
+    3 flashcards for my Spanish (flashcards, study, 60 points, score)
+    4 meal planner with a shopping list (meals, body, 127 points, beside: workouts)
+    5 budget planner (budget, money, 60 points, score)
+    6 to-do list (todo, plan, 60 points, score)
+    fine
+
+  Josh, 18, wants protein, carbs and fat
+    1 calorie tracker (calories, body, 393 points, asked)
+    2 shopping list (shopping, home, 99 points, beside: calories)
+    3 meal planner with a shopping list (meals, body, 157 points, beside: calories)
+    4 self-care pet that grows with me (pet, mind, 66 points, score)
+    5 gym workout log (workouts, body, 143 points, beside: calories)
+    6 flashcards for my Spanish (flashcards, study, 60 points, score)
+    fine
+
+  Finn, 16, ticks off skincare, gym and sleep (made)
+    1 meal planner with a shopping list (meals, body, 77 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 gym workout log (workouts, body, 73 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 running coach (running, body, 73 points, score)
+    NOT UNDERSTOOD: the phone knows none of their words, so this is the list for somebody who said nothing
+
+  Noah, 16, forgets whether he has taken his medicine
+    1 day planner (planner, plan, 145 points, beside: habits)
+    2 self-care pet that grows with me (pet, mind, 131 points, beside: habits)
+    3 to-do list (todo, plan, 135 points, beside: habits)
+    4 meal planner with a shopping list (meals, body, 92 points, score)
+    5 mood journal (journal, mind, 87 points, beside: habits)
+    6 gym workout log (workouts, body, 88 points, score)
+    fine
+
+  Hannah, 17, watches her test marks (made)
+    1 flashcards for my exams (flashcards, study, 140 points, beside: revision)
+    2 sleep tracker (sleep, mind, 114 points, beside: revision)
+    3 study timer (focus, study, 118 points, beside: revision)
+    4 exam countdown (countdown, plan, 91 points, beside: revision)
+    5 meal planner with a shopping list (meals, body, 77 points, score)
+    6 to-do list (todo, plan, 75 points, score)
+    fine
+
+  Ollie, 17, wants to log 15 hours of revision a week
+    1 revision timetable (revision, study, 178 points, asked)
+    2 sleep tracker (sleep, mind, 114 points, beside: revision)
+    3 flashcards for my exams (flashcards, study, 140 points, beside: revision)
+    4 exam countdown (countdown, plan, 91 points, beside: revision)
+    5 study timer (focus, study, 118 points, beside: revision)
+    6 meal planner with a shopping list (meals, body, 77 points, score)
+    fine
+
+  Kofi, 17, a striker in a Sunday league (made)
+    1 running coach (running, body, 153 points, beside: football)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 gym workout log (workouts, body, 143 points, beside: football)
+    4 budget planner (budget, money, 60 points, score)
+    5 ten-minute stretch routine (stretch, body, 87 points, beside: football)
+    6 to-do list (todo, plan, 60 points, score)
+    fine
+
+  Mia, 16, wants to know what causes her spots
+    1 morning and night skincare routine (skincare, body, 179 points, asked)
+    2 sleep tracker (sleep, mind, 134 points, beside: skincare)
+    3 water tracker (water, body, 109 points, beside: skincare)
+    4 mood journal (journal, mind, 112 points, beside: skincare)
+    5 flashcards for my Spanish (flashcards, study, 60 points, score)
+    6 budget planner (budget, money, 60 points, score)
+    fine
+
+  Kai, 17, logs every trade he makes (made)
+    1 meal planner with a shopping list (meals, body, 92 points, score)
+    2 sleep tracker (sleep, mind, 89 points, beside: journal)
+    3 reading log (books, fun, 82 points, beside: journal)
+    4 gym workout log (workouts, body, 88 points, score)
+    5 to-do list (todo, plan, 75 points, score)
+    6 self-care pet that grows with me (pet, mind, 81 points, beside: journal)
+    fine
+
+  Ben, 16, plays fantasy football with friends
+    1 meal planner with a shopping list (meals, body, 77 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 gym workout log (workouts, body, 73 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 running coach (running, body, 73 points, score)
+    NOT UNDERSTOOD: the phone knows none of their words, so this is the list for somebody who said nothing
+
+  Jess, 19, pays for music, films, storage and the gym (made)
+    1 budget planner (budget, money, 140 points, beside: subs)
+    2 to-do list (todo, plan, 135 points, beside: subs)
+    3 calorie tracker (calories, body, 93 points, score)
+    4 savings jar that fills as I save (savings, money, 90 points, beside: subs)
+    5 meal planner with a shopping list (meals, body, 77 points, score)
+    6 day planner (planner, plan, 75 points, score)
+    fine
+
+  Reece, 17, on short videos four hours a day
+    1 tracker to help me quit (quit, mind, 199 points, asked)
+    2 gym workout log (workouts, body, 148 points, beside: quit)
+    3 savings jar that fills as I save (savings, money, 100 points, beside: quit)
+    4 mood journal (journal, mind, 107 points, beside: quit)
+    5 meal planner with a shopping list (meals, body, 92 points, score)
+    6 sleep tracker (sleep, mind, 99 points, beside: quit)
+    fine
+
+  Aisha, 16, notes what sets off each row with her mother (made)
+    1 meal planner with a shopping list (meals, body, 77 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 gym workout log (workouts, body, 73 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 running coach (running, body, 73 points, score)
+    NOT UNDERSTOOD: the phone knows none of their words, so this is the list for somebody who said nothing
+
+  Lily, 17, writes three good things every night
+    1 mood journal (journal, mind, 337 points, asked)
+    2 reading log (books, fun, 117 points, beside: journal)
+    3 sleep tracker (sleep, mind, 129 points, beside: journal)
+    4 meal planner with a shopping list (meals, body, 92 points, score)
+    5 self-care pet that grows with me (pet, mind, 111 points, beside: journal)
+    6 gym workout log (workouts, body, 88 points, score)
+    fine
+
+  Ryan, 16, plays a ranked shooter every evening (made)
+    1 meal planner with a shopping list (meals, body, 77 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 gym workout log (workouts, body, 73 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 running coach (running, body, 73 points, score)
+    NOT UNDERSTOOD: the phone knows none of their words, so this is the list for somebody who said nothing
+
+  Grace, 20, has just bought her first car
+    1 car log for fuel and services (car, home, 160 points, asked)
+    2 budget planner (budget, money, 155 points, beside: car)
+    3 calorie tracker (calories, body, 108 points, score)
+    4 subscription tracker (subs, money, 113 points, beside: car)
+    5 meal planner with a shopping list (meals, body, 92 points, score)
+    6 trip planner with a packing list (trip, plan, 74 points, beside: car)
+    fine
+
+  Ed, 17, revises in 25-minute bursts (made)
+    1 to-do list (todo, plan, 155 points, beside: focus)
+    2 flashcards for my exams (flashcards, study, 120 points, beside: focus)
+    3 day planner (planner, plan, 145 points, beside: focus)
+    4 sleep tracker (sleep, mind, 114 points, beside: focus)
+    5 meal planner with a shopping list (meals, body, 77 points, score)
+    6 budget planner (budget, money, 60 points, score)
+    fine
+
+  Jay, 16, new to the gym, does not know what to do there
+    1 gym workout log (workouts, body, 373 points, asked)
+    2 sleep tracker (sleep, mind, 134 points, beside: workouts)
+    3 running coach (running, body, 133 points, beside: workouts)
+    4 flashcards for my Spanish (flashcards, study, 60 points, score)
+    5 meal planner with a shopping list (meals, body, 127 points, beside: workouts)
+    6 budget planner (budget, money, 60 points, score)
+    fine
+
+  18 of 23 fine, 5 not understood
+
+Ten simulated people who have had one app made
+
+  A Year 11 student with GCSEs in May
+    1 flashcards for my exams (flashcards, study, 140 points, beside: revision)
+    2 sleep tracker (sleep, mind, 114 points, beside: revision)
+    3 study timer (focus, study, 118 points, beside: revision)
+    4 exam countdown (countdown, plan, 91 points, beside: revision)
+    5 meal planner with a shopping list (meals, body, 77 points, score)
+    6 to-do list (todo, plan, 75 points, score)
+    MISSED: the same list as Hannah, 17, watches her test marks (made)
+
+  A retired man of 70 with a springer spaniel
+    1 running coach (running, body, 153 points, beside: walk)
+    2 to-do list (todo, plan, 130 points, beside: dog)
+    3 gym workout log (workouts, body, 143 points, beside: walk)
+    4 shopping list (shopping, home, 104 points, beside: dog)
+    5 log of the birds I see (birds, fun, 77 points, beside: walk)
+    6 budget planner (budget, money, 75 points, score)
+    fine
+
+  A landlady who runs the quiz at her pub
+    1 calorie tracker (calories, body, 93 points, score)
+    2 word search (wordsearch, fun, 93 points, beside: quizgame)
+    3 meal planner with a shopping list (meals, body, 77 points, score)
+    4 list of films to watch (films, fun, 85 points, beside: quizgame)
+    5 flashcards for my Spanish (flashcards, study, 60 points, score)
+    6 charades game for family nights (charades, fun, 83 points, beside: quizgame)
+    fine
+
+  A tabletop player who builds armies for tournaments
+    1 budget planner (budget, money, 100 points, beside: todo)
+    2 day planner (planner, plan, 100 points, beside: todo)
+    3 study timer (focus, study, 98 points, beside: todo)
+    4 calorie tracker (calories, body, 93 points, score)
+    5 shopping list (shopping, home, 74 points, beside: todo)
+    6 meal planner with a shopping list (meals, body, 77 points, score)
+    fine
+
+  A man of 28 into cold plunges and the sauna
+    1 gym workout log (workouts, body, 113 points, beside: intervals)
+    2 self-care pet that grows with me (pet, mind, 66 points, score)
+    3 running coach (running, body, 108 points, beside: intervals)
+    4 flashcards for my Spanish (flashcards, study, 60 points, score)
+    5 calorie tracker (calories, body, 93 points, score)
+    6 budget planner (budget, money, 60 points, score)
+    fine
+
+  A woman of 33 who draws a card each morning
+    1 calorie tracker (calories, body, 93 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 meal planner with a shopping list (meals, body, 77 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 gym workout log (workouts, body, 73 points, score)
+    NOT UNDERSTOOD: the phone knows none of their words, so this is the list for somebody who said nothing
+
+  The owner of an overweight tabby
+    1 calorie tracker (calories, body, 93 points, score)
+    2 flashcards for my Spanish (flashcards, study, 60 points, score)
+    3 meal planner with a shopping list (meals, body, 77 points, score)
+    4 budget planner (budget, money, 60 points, score)
+    5 to-do list (todo, plan, 60 points, score)
+    6 gym workout log (workouts, body, 73 points, score)
+    NOT UNDERSTOOD: the phone knows none of their words, so this is the list for somebody who said nothing
+
+  An A level student who wants revision to feel fun
+    1 meal planner with a shopping list (meals, body, 77 points, score)
+    2 word search (wordsearch, fun, 93 points, beside: quizgame)
+    3 gym workout log (workouts, body, 73 points, score)
+    4 list of films to watch (films, fun, 85 points, beside: quizgame)
+    5 flashcards for my Spanish (flashcards, study, 60 points, score)
+    6 charades game for family nights (charades, fun, 83 points, beside: quizgame)
+    MISSED: flashcards is wrong for them, or they have it; only 0 of the ones somebody who knows them would expect (none), not 3
+
+  A man of 19 who wants to stay on track privately
+    1 gym workout log (workouts, body, 148 points, beside: quit)
+    2 mood journal (journal, mind, 107 points, beside: quit)
+    3 savings jar that fills as I save (savings, money, 100 points, beside: quit)
+    4 calorie tracker (calories, body, 108 points, score)
+    5 to-do list (todo, plan, 75 points, score)
+    6 sleep tracker (sleep, mind, 99 points, beside: quit)
+    fine
+
+  A teenage boy with a daily plan to train by
+    1 day planner (planner, plan, 140 points, beside: todo)
+    2 study timer (focus, study, 133 points, beside: todo)
+    3 budget planner (budget, money, 125 points, beside: todo)
+    4 shopping list (shopping, home, 104 points, beside: todo)
+    5 meal planner with a shopping list (meals, body, 77 points, score)
+    6 flashcards for my Spanish (flashcards, study, 75 points, score)
+    fine
+
+  6 of 10 fine, 2 not understood, 2 missed
+
+ok    random people keep every rule: 4000 people, 2994 different lists
+ok    a new visit moves near equals only: 46 orders in 200 visits
+ok    each place: 18 pictures on the first screen
+ok    what they type
+ok    what they have
+ok    ages
+ok    the ends of a sentence: tracker for calories, for my spending, for my sleep, for my books
+ok    a source beside every score: 62 ideas, 124 scores, 59 of them judgement alone
+ok    the table holds together: 32 ready-made, 30 for the AI, 26 with a picture
+ok    the words: 170 pieces
+ok    no other company in the built app: 179 names looked for in 21 KB
+ok    the will-not-build table's own word lists
+ok    learning from real use
+ok    what they were shown
+
+No new fault. Of 63 made-up people 54 are fine, 7 used words the phone does not know, and 2 are known misses.
+ok   the words of a page: 27 checks
+ok   a ping says why not: 8 checks
+ok   three suggestions: 27 checks
+ok   the check of a finished app: 38 checks
+ok   Claude's own refusal: 103 checks
+ok   the block list: 54 checks
+ok   age: 30 checks
+ok   the phone and the server together: 22 checks
+ok   everything else as it was: 11 checks
+ok   the table: 6 checks
+ok   a wish is read before anyone writes: 41 checks
+ok   no pass, no writing: 38 checks
+ok   names stay outside: 35 checks
+ok   the finished app, App Store version: 27 checks
+ok   one class is stopped by words, for everyone: 11 checks
+ok   ages, App Store version: 35 checks
+ok   the AI inside an app: 47 checks
+ok   the older builder, App Store version: 5 checks
+ok   no way in that is printed here: 10 checks
+ok   nothing that depends on who is looking: 4 checks
+ok   a report's state, and forgetting a phone: 9 checks
+ok   the free app and the free change: 29 checks
+ok   the second check: the table: 5 checks
+ok   the second check: a change that asks for a real app's name or look: 7 checks
+ok   after the first run on the real AI: what the answer says of itself is held to the table: 21 checks
+ok   the check of a finished app: the words that do it, and what was added to one of ours: 17 checks
+ok   after the second run on the real AI: a wish that is nothing but the banned part: 4 checks
+ok   the second check: look-ups, questions and answers: 15 checks
+ok   the second check: words that are painted: 5 checks
+ok   the second check: the refusal before the plans: 8 checks
+ok   the second check: the name, the questions and the options, before they show: 8 checks
+ok   the second check: no pause, and what is counted: 5 checks
+ok   the App Store version of the phone and the server together: 31 checks
+ok   the scan: how code is read: 29 checks
+     32 of 32 pass the scan. Stopped today: none
+ok   our own apps meet the same scan: 5 checks
+ok   what the review of 22 December found: 30 checks
+left out: the 200 wishes, the 150 names and the 40 hostile pages. They are kept out of this repository, which is public: set WISHES to their folder
+ok   6. the files make what the live database has: 11 checks
+ok   3. the block list in the database: 15 checks
+ok   5. telling Julian: 44 checks
+ok   7. nothing kept longer than a year: 3 checks
+ok   8. the file for the App Store version: 24 checks
+ok   8b. the free app, the free change and the plans: 4 checks
+     the same for everybody: 23,993 letters, about 6,700 tokens. Two examples: 4,943 to 11,899 letters. This wish: 668 letters, about 200 tokens. For real, allow a third more.
+ok   an app as a description: 147 checks
+ok   every setting at its loosest: 27 checks
+ok   nobody can run up the AI bill (scripts/abuse-check.mjs): 236 checks
+ok   a game does what its choices said: 59 checks
+
+server check: 1377 checks, 0 problems, the SQL on a real Postgres
+ok   a phone that leaves: 36 checks
+ok   a phone that stays: 5 checks
+ok   while it is being written: 5 checks
+ok   what comes after it, with no phone: 32 checks
+ok   the page is cut as the phone cuts it: 8 checks
+ok   one build at a time for each phone: 3 checks
+ok   Stop: 7 checks
+ok   whoever was writing has stopped: 3 checks
+ok   turned away: 6 checks
+ok   as it always was: 4 checks
+ok   the App Store version: 3 checks
+     150,934 letters: 21 ms without a name, 120 ms with one, put away 2 times (this machine, the stand-in for the AI included)
+ok   what it asks of a worker, which has two seconds of computing in all: 1 checks
+ok   the table, and the job that empties it (SQL): 11 checks
+hold: 0 problems (124 checks)
+ok   with none of the settings nothing is different: 5 checks
+ok   an ordinary person, with everything on: 6 checks
+ok   change_max: what a whole page may cost: 7 checks
+     an app of 51,000 letters written again, as long as it may: 40c
+     without the limit: 64c, and 83c for the longest page there is
+ok   gap: how many steps in a minute: 5 checks
+ok   hung up on before the first word: 3 checks
+     an app of 43,000 letters: 11c charged, 9.5c written down
+     the longest page there is: 30c charged, 29c written down
+     a page of 60,000 letters of another alphabet: 42c charged, 35c written down
+ok   the day's money, as it is: 7 checks
+     forty at the same moment, $5.90 of $6.19 spent: 0 written, the day stays at $5.90
+     a crowd of 300, one every two seconds, $6.19 a day: 21 written, the day ends at $5.27
+     a day of fifty cents: one app, start to finish, $0.48
+     forty at the same moment on a day of fifty cents, all writing the most they may: 0 written, the day ends at $0.01
+ok   the day's money, with the database looking: 7 checks
+     forty at the same moment, $5.90 of $6.19 spent: 0 written, the day stays at $5.90
+     a crowd of 300, one every two seconds, $6.19 a day: 21 written, the day ends at $5.27
+     a day of fifty cents: one app, start to finish, $0.48
+     forty at the same moment on a day of fifty cents, all writing the most they may: 1 written, the day ends at $0.56
+ok   the day's money: what only the database's look holds: 13 checks
+     forty at the same moment on a fresh day, $6.19: 9 written, the day ends at $4.45
+     forty edits at the same moment, each of the longest page there is: 8 written, the day ends at $3.00
+     sixty, each deleting its data once it has begun: 14 written, the day ends at $3.52
+ok   a phone with its checks taken out: 6 checks
+     no pass: pass; the pass of another phone: pass; its own pass with another wish: pass; a pass with one letter changed: pass; says it is not the App Store version (store: false): pass; no age: age; under 13: age; an age there is none of: age; no name: device_limit; a link code of its own: no_code; says it is the lead: pass; says it has paid: pass
+ok   a pause after eight wishes turned down, when the setting is on: 27 checks
+ok   per_address: one connection to the internet: 20 checks
+ok   what one address may do, with nothing set: 17 checks
+     five apps for one family: $2.05 of $6.19
+     one address, forty names, as a rule: $2.35 of $6.19
+     one address, forty names, the most: $2.77 of $6.19
+ok   questions inside apps: for each link, and for each address: 7 checks
+ok   what is sent to be kept, and reports: 12 checks
+ok   a message far longer than any a phone sends: 7 checks
+ok   daily_usd_paid: when the day is used up: 10 checks
+ok   phone_usd: what one phone may cost: 10 checks
+ok   small: how many small questions in a minute, all phones together: 5 checks
+ok   the small questions: 4 checks
+ok   TestFlight: no caps, and three purses: 15 checks
+ok   the testers: his page, his buttons and what his phone is told: 26 checks
+ok   the database file: 16 checks
+
+abuse check: 235 checks, 0 problems
+fatal: Not a valid object name apple
+ok   every fault our own check found reaches the AI: 2 checks. 2155 letters of faults, all of them sent
+ok   nothing on: every step is what it was, letter for letter: 107 checks. held against HEAD
+ok   looks: three levels of depth, for a phone that has the parts: 11 checks
+ok   looks: the calm level, with nothing drawn by the AI: 39 checks. 19 shapes, 18 examples
+ok   trim: only what is measured goes: 37 checks. design 101,465 to 93,492 letters, code 103,974 to 95,886 letters, edit 87,392 to 79,618 letters
+ok   the shared block: the same for the design and the code, in both versions: 12 checks. web 97,398 letters, App Store 101,350 letters
+ok   a change begins with the rules the new app was written by: 16 checks
+ok   the questions: their rules are kept only when somebody else has just asked: 3 checks
+ok   the questions: only the nearest ready-made apps: 25 checks. web 111,975 to 58,036 letters, and 3,863 for two near ones; App Store 106,368 to 52,898 letters, and 3,863 for two near ones
+ok   the drawings: named, not written again: 109 checks. 4 pages
+ok   parts: every page is cut up and joined again, letter for letter: 648 checks. 162 pages (3 written by the AI, 34 of ours, 125 with the kit in them), 45,870 pieces of script, at most 19 ms each
+ok   put back: the phone finds each edit in the whole page, and makes the page that was meant: 428 checks. 421 edits, 13 of them of words that stand in the page more than once
+ok   changes: what a person would say each of the twenty touches is in what is sent: 94 checks. with no pick at all plain code sends 31 of the 62 things they touch; with one part left out of the pick, all of them in 43 of 50 tries
+ok   a change by parts, through the function: what goes out, what comes back, what is written down: 34 checks
+claude check 529 overloaded_error 
+claude check 529 overloaded_error 
+ok   and every way back to the whole page: 220 checks. 22 ways
+ok   what a change costs, for each page: 1 checks. 37 pages: 20.3 cents now, 10.8 by parts, 5.6 when the rules are in the cache
+ok   what an app costs, on the same twelve wishes: 1 checks. an app: 48.3 cents now, 47.3 trimmed, 41.1 with the shared block, 40.6 with both
+
+cost: 1787 checks, 0 problems
+iPhone app: nothing hidden (634 files, 66 of them code). Privacy manifest: in the app, 12 kinds of data, no tracking. 4 permission texts, no background, the locks and Capacitor's fix are in. 235 files of code, on the phone and the server, and none asks who is looking. No other company is named: 32 apps of our own are in it without the line that names those they were measured against, and are still known as ours.
+Built to make apps as pages: 11.96 MB, its main script 1,652 KB (548 KB packed). As descriptions (VITE_DESIGN=plan): 12.47 MB, its main script 1,629 KB (539 KB packed). Each holds its own way and nothing of the other.
+Without periods, pregnancy, sleep and quitting (VITE_NO_HEALTH=1, for the day Apple asks): 28 ready-made apps, and none of 41 lines about the four.
+words: 19829 lines of text in the iPhone app, none of them a store's, a builder's or another company's. 2446 notes in what mini apps are written with, and none names an app or a person.

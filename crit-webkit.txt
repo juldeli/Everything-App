@@ -1,0 +1,23 @@
+delete: nothing wrong (10 s)
+hero: nothing wrong (30 s)
+week: nothing wrong (11 s)
+made: nothing wrong (13 s)
+est: nothing wrong (18 s)
+  photos: 22 look-ups in all
+photos: nothing wrong (48 s)
+slip: nothing wrong (8 s)
+since: nothing wrong (8 s)
+middle: nothing wrong (30 s)
+off: nothing wrong (7 s)
+dots: nothing wrong (17 s)
+strip: nothing wrong (32 s)
+  bg: 93 tabs
+bg: nothing wrong (40 s)
+inset: nothing wrong (8 s)
+empty: nothing wrong (9 s)
+small: nothing wrong (20 s)
+calm: nothing wrong (16 s)
+CRIT 260 right, 0 wrong, 323 s
+EXIT 0
+The plate: 0 problems
+The wallet: 0 problems

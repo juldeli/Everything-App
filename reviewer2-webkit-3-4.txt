@@ -1,0 +1,43 @@
+    Restore purchases: "There is no plan to restore on this Apple Account"
+    Privacy Policy: the page https://juldeli.github.io/Everything-App/privacy.html
+    Terms of Use: the sheet "Terms of Use"
+    Continue: the same screen, changed
+    Restore purchases: "There is no plan to restore on this Apple Account"
+    Privacy Policy: the page https://juldeli.github.io/Everything-App/privacy.html
+    Terms of Use: the sheet "Terms of Use"
+    Not now: "Saved. Unlock it any time."
+    Restore purchases: "There is no plan to restore on this Apple Account"
+    See plans: pay?w=open&t=oldapp1
+7 first        pro    webkit   light   8 stops,   0 found,   42s
+    Back to your apps: the library
+    Restore purchases: "Your plan is on"
+    Restore purchases: "Your plan is on"
+    Change plan: the page https://apps.apple.com/account/subscriptions
+    Cancel: the sheet "Cancel your plan"
+    Continue: the page https://apps.apple.com/account/subscriptions
+7 buy          pro    webkit   light   6 stops,   0 found,   28s
+    Make it: make?k=rt253pu8
+7 more         pro    webkit   light   3 stops,   0 found,   20s
+    slow: ""
+    none: ""
+    stop: ""
+    wait: "It needs a yes from a parent or carer. Your plan starts by itself when it comes"
+    fail: "That did not go through. Please try again"
+    away: "We could not reach Apple. Check your connection and try again"
+    shut: "Buying is switched off in this phone's settings"
+7 trouble      pro    webkit   light  13 stops,   0 found,   69s
+    Change plan: the page https://apps.apple.com/account/subscriptions
+    Change plan: the page https://apps.apple.com/account/subscriptions
+    Restore purchases: "There is no plan to restore on this Apple Account"
+    Change plan: the page https://apps.apple.com/account/subscriptions
+    Restore purchases: "There is no plan to restore on this Apple Account"
+    Check how you pay: the page https://apps.apple.com/account/billing
+    Change plan: the page https://apps.apple.com/account/subscriptions
+    Check how you pay: the page https://apps.apple.com/account/billing
+    Restore purchases: "There is no plan to restore on this Apple Account"
+    Check how you pay: the page https://apps.apple.com/account/billing
+    Restore purchases: "There is no plan to restore on this Apple Account"
+    Check again: "We still could not check it. Is this phone online?"
+    Restore purchases: "There is no plan to restore on this Apple Account"
+7 states       pro    webkit   light  23 stops,   0 found,   68s
+7 iphone       pro    webkit   light   1 stops,   0 found,    6s

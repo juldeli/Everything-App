@@ -1,0 +1,10 @@
+OPEN  12 apps, empty and with content
+LAWS  492 looks at 12 apps, 0 laws broken
+TAPS  24 apps checked
+LOOK  36 apps checked
+Plan engine: 0 problems
+OPEN  10 apps, empty and with content
+LAWS  444 looks at 10 apps, 0 laws broken
+TAPS  20 apps checked
+Plan engine: 0 problems
+Finished designs: 0 problems

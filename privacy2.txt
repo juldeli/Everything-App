@@ -1,0 +1,47 @@
+report: "Hidden after your report", there and in the library; Show again brings it back with everything in it; Remove asks twice (5s)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 56372)
+Traceback (most recent call last):
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 687, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 694, in do_GET
+    self.copyfile(f, self.wfile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/http/server.py", line 896, in copyfile
+    shutil.copyfileobj(source, outputfile)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/shutil.py", line 204, in copyfileobj
+    fdst_write(buf)
+    ~~~~~~~~~~^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+share: nothing to PostHog from a new phone until "Yes, share"; asked once, after the first app, of adults only; the web link is as it was (64s)
+start: before "I agree" neither the age group nor a name for the phone goes; under 13 nothing starts at all (3s)
+made: the very words are shown before each send, "Not now" sends nothing and holds until a tap, "Send" sends exactly them; the web link is as it was (19s)
+ready: 13 buttons in our own apps, each app full of marked things; a mark goes only for a card and a recipe, and the line stands there first; 28 of 32 marked (8s)
+calls: phone, text and email from an app made with AI get no answer; from one of ours only a bare address goes, shown whole first (19s)
+box: no coach in quit, sleep and skincare, ours or changed, whatever the page asks; the tips stay; the care screen has the numbers, a way back and no app (10s)
+erase: it says what stays, and our server does it (3s)
+words: 18 and over only where the setting says so; reports are looked at within 24 hours and never promised an answer; the privacy page says what the app does (0s)
+laws: 52 screens, every button whole, in view and big enough (144s)
+
+0 faults

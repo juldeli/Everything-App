@@ -1,0 +1,12 @@
+back
+  the return at every size, with one app, two and five
+     apart: [300, 300, 0, 900, 330] ms; from the first to the end 1830 ms, and 500 before it
+     a tap ends it all in [160, 160, 160] ms
+     quit       asleep: 'aping Drinking Vape free for 23 days 8 h 28 min 51 s Next: 1 month 7 d'   awake: 'aping Drinking Vape free for 27 days 8 h 28 min 52 s Next: 1 month 3 d'
+     countdown  asleep: 'Countdowns Pinned 8 17:51:06 days Lisbon with Sam Thu 31 D'   awake: 'Countdowns Pinned 4 17:51:04 days Lisbon with Sam Thu 31 D'
+     pregnancy  asleep: 'Due 10 April Tuesday 22 December 24 weeks and 3 days,'   awake: 'Due 10 April Saturday 26 December 25 weeks 15 weeks t'
+     savings    asleep: ' Dec £39.65 New laptop by Thu 24 Dec £40.00 52-week challenge Week 10,'   awake: ' Dec £39.65 New laptop by Thu 31 Dec £40.00 52-week challenge Week 10,'
+     baby       asleep: 'Ava Ava 9 weeks old Feed 1h 12m ago, L 10m, R 8m Sleep '   awake: 'Ava Ava 9 weeks, 4 days old Feed 97h 12m ago, L 10m, R '
+     revision   asleep: 'Revision 26 days Maths Paper 1 27 days English Lit'   awake: 'Revision 22 days Maths Paper 1 23 days English Lit'
+     subs       asleep: 'ecember 2026 £201.95 in all, £84.46 to go M T W T F S S 1 2 3 4 5 6 7 '   awake: 'ecember 2026 £201.95 in all, £50.97 to go M T W T F S S 1 2 3 4 5 6 7 '
+0 problem(s) in 204s

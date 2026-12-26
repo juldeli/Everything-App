@@ -1,0 +1,26 @@
+share 2 of 2: words, dates, comes, picks, pay, iphone (6 of 12 parts)
+words: 18 pages say what they say today, in the same letters; only the two days are new
+  (words: 0 faults, 104s)
+dates: 15 moments in 7 places: the day on the page is the calendar’s, the key facts’ and the one the reminder is booked for, and it moves on at midnight
+  (dates: 0 faults, 57s)
+comes: the app shrinks into the drawn phone in step with it, the phone is never empty, and Continue and Not now work on the way
+  (comes: 0 faults, 46s)
+picks: on 64 pages, in versions a, b and c, picking the other plan moves nothing but its own words
+  (picks: 0 faults, 97s)
+prices: 55 pay screens on two sizes of phone, in three kinds of money: the price that will be charged has the largest letters of any price (26, 28 points)
+  (pay, prices: 0 faults)
+wish: what somebody said about themselves is on no pay screen, before buying or after, and still reaches the app writer once they have paid
+  (pay, wish: 0 faults)
+trial: for somebody the shop will not give free days to, there is no word of them on any screen, before buying or after
+  (pay, trial: 0 faults)
+shop: a quiet wait, "Try again" after ten seconds or when there is nothing, and plain words for each way a purchase or Restore can end
+  (pay, shop: 0 faults)
+facts: the block of key facts is there for every buyer, right above the button on both sizes, and the screens for the United Kingdom, the United States and France differ in nothing but the money
+  (pay, facts: 0 faults)
+locks: 13 states, with both answers to which apps stay open: each opens or locks the right ones, says why, and keeps what is in them
+  (pay, locks: 0 faults)
+  (pay: 0 faults, 174s)
+iphone: none of it in the 634 files of /home/runner/work/Everything-App/Everything-App/dist-ios
+  (iphone: 0 faults, 0s)
+
+0 faults in 480s

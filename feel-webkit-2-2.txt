@@ -1,0 +1,12 @@
+share 2 of 2: board, extras, ball, answers, open, tips, calm, with, off (9 of 19 parts)
+board: 11 landings, each with its words in what had come and one row at a time; still in a silence; a lump is there at once; the line goes down, and it is written afresh
+extras: what it has is in at once; a line lands with its own edit and not by the clock; what does not fit is never ticked and never shown as in it
+ball: on its line where the app has come to, still in a silence, the same game when tapped, home when dropped, and at the end for the last checks
+answers: their own, in the order they were asked, three at the most, and none when they gave none
+open: the phone grows until its screen is the phone's own, the app's picture lies on the app to the point, the name is in the strip, and the app is there underneath; pulled, let go of, and pulled again
+tips: the first tip comes once the reveal has gone, and not under it
+calm: the same moments, each a fade of 150 ms where it stands; rows and ball stand at their new places
+with: ?apple=1, ?pay=1 and ?first=a as well, and each of the two alone
+  WAITS off: OLD=, a build from before this
+FEEL 19 part(s) in webkit: 0 fault(s), 1 left out for want of a build
+EXIT 0

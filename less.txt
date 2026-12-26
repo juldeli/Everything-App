@@ -1,0 +1,11 @@
+iphone-made: 14 taps, 10 questions, 419 words on 12 screens   (at most 14, 10, 513)
+web-made: 12 taps, 8 questions, 400 words on 10 screens   (at most 12, 8, 415)
+iphone-ours: 14 taps, 9 questions, 340 words on 11 screens   (at most 14, 9, 340)
+web-ours: 12 taps, 7 questions, 271 words on 9 screens   (at most 12, 7, 271)
+iphone-ready: 6 taps, 3 questions, 245 words on 5 screens   (at most 6, 3, 271)
+iphone-home: 4 taps, 1 questions, 73 words on 4 screens   (at most 4, 1, 95)
+web-home: 4 taps, 1 questions, 126 words on 4 screens   (at most 4, 1, 148)
+iphone-day: 1 taps, 0 questions, 17 words on 1 screens   (at most 1, 0, 29)
+iphone-using: 6 taps, 6 questions, 262 words on 6 screens   (at most 6, 6, 262)
+FAULT iphone-made: only 419 words now, 513 before. Good: bring CAPS down to it, so that it stays
+less: 9 walks, 1 faults

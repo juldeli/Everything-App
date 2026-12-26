@@ -1,0 +1,23 @@
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 900 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+share 2 of 2: back, today, bring, change, dress, remove, fault, store (8 of 16 parts)
+    cut short: “the description is not JSON (Expected ',' or ']' after array element in JSON at position 2850 (line 21 column ”
+    a name that is not there: “the sum "gap9" cannot be worked out: nothing is called "nothinghere"”
+    a part left out: “screen last, block 4 (chart) was left out: nothing is called "nothinghere"”
+back: sent back once with the reason and never twice; then one of our own apps, or the screen that says so with everything kept
+today: with nothing on the link apps are made as they were; ?design=b holds for the tab and ?design=a ends it
+bring: what they typed in is in the list it is for, once, and went nowhere; an app with no list for it is sent back, and if it still has none they are told
+    a name lost: “"payins" is gone. What they have written down is kept under those names, so keep each of them exactly as it was, and mak”
+    a kind changed: “"children.budget" was a money and is now a text. What they have written down is kept under those names, so keep each of ”
+change: used only when everything they have written down is still there under its name and kind; one try more with the reason; else as it was; undo both ways
+  FAULT dress: the font picked is not in it: sourceserif
+  FAULT dress: the font picked is not the one on the screen
+dress: 2 fault(s), above
+remove: nothing of it is left on the phone
+fault: a fault in a described app is never sent to be mended, and nothing of what it said leaves the phone
+store: read before it opens, with the wish’s own pass; put right once in our server’s words and read again; stopped twice, it never opens
+PLANFLOW 16 part(s): 2 fault(s), 0 waiting for a line in a file that is not ours
+EXIT 1

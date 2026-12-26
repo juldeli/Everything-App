@@ -1,0 +1,25 @@
+look
+  48 looks
+turn
+  chrome 375x667: a new app after 2980 to 2990 ms; at worst 14 pieces, 0.000 apart at the start and 2 of 255 at the end, 22 points between two frames, stretched 4.8 times, tipped to 0.00, flash 0.0
+  chrome 402x874: a new app after 2980 to 2980 ms; at worst 14 pieces, 0.000 apart at the start and 2 of 255 at the end, 25 points between two frames, stretched 4.5 times, tipped to 0.00, flash 0.0
+  webkit 402x874: a new app after 2985 to 2990 ms; at worst 14 pieces, 0.000 apart at the start and 0 of 255 at the end, 25 points between two frames, stretched 4.5 times, tipped to 0.02, flash 0.0
+button
+says Failed to load resource: the server responded with a status of 400 (Bad Request)
+  the button at once, from all twelve, in the middle of six changes; the question; three apps
+still
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+says Failed to load resource: net::ERR_FAILED
+  out of sight, less motion, late frames ([20, 14, 14, 0] sides of pieces), no picture, two apps at the start
+island
+says Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+  the library: {'kids': ['IFRAME.h-peek-frame is-shown'], 'down': 0.352941, 'round': 21}
+0 problem(s) in 228s

@@ -1,0 +1,10 @@
+share 1 of 2: off, words, cuts, end, facts, voice, iphone (7 of 14 parts)
+off: without a switch everybody has the app over its sheet; with ?wait=0 the wait is the one there was, and nothing of this is fetched
+words: one line of what has really gone in, 9 parts in the last of two apps, never closer than 1720 ms
+cuts: 12 screens of three apps begin at their first content and end between two parts; the sheet is as tall as what is in it and never moves
+end: the screens change under a picture of themselves, the page only grows and ends to the point where the app is, its name is there once and nothing is left over
+facts: "Usually 2 to 3 minutes" only while that is still to come, and that they can leave only when our server has said that it goes on
+voice: 6 words in a whole build (30 percent, 40 percent, 50 percent...), a heading, and a way out
+iphone: the iPhone app has the same wait with no switch, and it ends in the app
+UNCOVER 14 part(s) in chromium: 0 fault(s), 0 left out for want of a build
+EXIT 0

@@ -1,0 +1,24 @@
+words
+  SAY: the first suggestion fits 40 of 40; one of the three fits 40 of 40
+  FRESH: the first suggestion fits 30 of 30; one of the three fits 30 of 30
+  264 names and lines read
+  under 18: 17 ways to say losing weight, 6 apps they named, 9 that only sound like it, 81 others
+  the server's half reads its own example; its instructions are 5701 letters
+iphone
+  the iPhone app: 634 files looked through
+wish
+  a, the phone suggests: 'A calorie tracker. Nothing to weigh. Snap the plate and it counts for you.\nIn my own words: I want to lose 5 kg by June but I hate weighing food'
+  a, the AI suggests: 'An app that gives me one number to spend each week.\nIn my own words: my money is gone by the 20th every month, and I am paid weekly'
+  a, under 18: 'A gym workout log. Workouts for the gym or at home, ready to follow.'
+  a, nothing like it: 'a tracker for my sourdough starter'
+films
+ready
+  from the question: the ready-made apps, back again, and one opened
+one
+  the App Store version: the same first screen in 10 looks, words kept, tries again by itself
+  the question: the same first screen in 6 looks, words kept, tries again by itself
+  silent for good, under 13, and today’s link
+fitted
+  a ready-made app: 'A calorie tracker that counts from a photo of my plate.\nIn my own words: a calorie tracker, I am breastfeeding so I need 500 more a day, and I scan barcodes and photos of my plate'
+  the change asked for: 'While their app was being made they told us this. Make it fit them: add each thing they asked for that the app does not do yet, built the way the rest of the app is built, and set sensible defaults from the rest (their subject, their level). When what they first asked for names one part of this app (pocket money, in a chore chart), that part comes first: its page is the one that opens, and what an empty first page says is about it. Change nothing else.\n\nBefore anything was asked, in their own words:\n- a calorie tracker, I am breastfeeding so I need 500 more a day, and I scan barcodes and photos of my plate'
+0 problem(s) in 142s

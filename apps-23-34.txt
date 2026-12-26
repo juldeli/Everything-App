@@ -1,0 +1,4 @@
+habits: 143 taps, 9 screens, 0 faults, 255s
+todo: 175 taps, 13 screens, 0 faults, 307s
+
+Apps: 2, faults: 0

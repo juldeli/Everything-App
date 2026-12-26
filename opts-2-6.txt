@@ -1,0 +1,12 @@
+books: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+fasting: Pick its look / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+habits-v1: Pick its look / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+planner: Pick its look / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+shopping: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+water: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+OPTS 204 questions of 6 kinds at 4 sizes, 0 fault(s)
+EXIT 0
+books: Pick its look / Add any extras? / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+fasting: Pick its look / What are you counting, mostly? / What keeps you coming back to it each day? / What should it call you? / How hard should it push? / Pick its font / Name it / Bring in your Quizlet sets
+OPTS 68 questions of 2 kinds at 4 sizes, 0 fault(s)
+EXIT 0

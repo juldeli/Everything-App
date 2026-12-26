@@ -1,0 +1,4 @@
+budget-plain: 116 taps, 9 screens, 0 faults, 160s
+revision-plain: 183 taps, 12 screens, 0 faults, 244s
+
+Apps: 2, faults: 0

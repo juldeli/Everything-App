@@ -1,0 +1,59 @@
+/tmp/tmpbo5buwgb/stack.html 266081 characters
+slop.html          gradient_text glow pulse_dot loop_text gradient_hero no_picture bare_empty lost_drawing shouty greeting hype caps_labels edge_text text_on_drawing law_margin law_contrast law_glow
+fussy.html         glow no_picture uneven_row row_lines faint_text cramped cut_shadow covered line_through dup_id near_edges law_card_margin law_contrast law_glow law_cut_shadow
+noughts.html       empty_space no_picture noughts
+drew.html          empty_space drew_it
+water.html         no_picture
+habits.html        drawing_covers
+calories.html      (clean)
+quit.html          (clean)
+flashcards.html    (clean)
+baby.html          (clean)
+sleep.html         (clean)
+budget.html        no_picture
+meals.html         (clean)
+periods.html       (clean)
+todo.html          (clean)
+water-demo.html    no_picture
+habits-demo.html   no_picture
+calories-demo.html (clean)
+quit-demo.html     type_sizes
+flashcards-demo.html type_sizes no_picture
+baby-demo.html     no_picture
+sleep-demo.html    type_sizes
+budget-demo.html   no_picture
+meals-demo.html    type_sizes
+periods-demo.html  type_sizes drawing_covers no_picture
+todo-demo.html     no_picture
+kit-carry.html     (clean)
+kit-sling.html     (clean)
+kit-steer.html     (clean)
+kit-swipe.html     (clean)
+kit-tap.html       (clean)
+taps taps.html           walk_wrap walk_clip walk_snap walk_dead walk_error walk_spill walk_band walk_tbar walk_gear
+taps own.html            walk_own
+taps sheetfault.html     walk_faint_text walk_law_contrast
+taps shut.html           walk_shut
+taps tray.html           (clean) play: idle 0.000, it answers, 0.0 ms a picture
+taps tabs.html           walk_same walk_near_edges walk_law_margin
+taps water-demo.html     (clean)
+taps habits-demo.html    (clean)
+taps calories-demo.html  (clean)
+taps quit-demo.html      (clean)
+taps flashcards-demo.html (clean)
+taps baby-demo.html      (clean)
+taps sleep-demo.html     (clean)
+taps budget-demo.html    (clean)
+taps meals-demo.html     (clean)
+taps periods-demo.html   (clean)
+taps todo-demo.html      (clean)
+taps kit-carry.html      (clean) play: idle 0.000, it answers, 0.1 ms a picture
+taps kit-sling.html      (clean) play: idle 0.000, it answers, 0.1 ms a picture
+taps kit-steer.html      (clean) play: idle 0.000, it answers, 0.0 ms a picture
+taps kit-swipe.html      (clean) play: idle 0.000, it answers, 0.1 ms a picture
+taps kit-tap.html        (clean) play: idle 0.003, it answers, 0.0 ms a picture
+taps game-deaf.html      walk_play play: idle 0.003, nothing, 0.0 ms a picture
+taps game-throws.html    walk_play play: idle 0.003, nothing, 0.0 ms a picture
+taps game-words.html     walk_field ['behind "0": 18.7%']
+taps game-slow.html      walk_play play: idle 0.002, it answers, 135.8 ms a picture
+Look check: 0 problems

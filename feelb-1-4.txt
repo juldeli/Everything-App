@@ -1,0 +1,17 @@
+words
+  10 times away, across a clock change, a month and a year
+iphone
+  634 files of the iPhone app looked through
+first
+  18 states looked at
+     as people have it: the block is off in 628 ms, the browser's own change of screens done in 65 ms, moving nothing
+webkit
+     webkit countdown 375x667: Tap to add a birthday, a holiday or an exam.
+     webkit fasting 375x667: Tap to start your fast. It counts the hours for you.
+     webkit todo 375x667: the ring alone
+     webkit books 375x667: Tap + to add a book: search for it or type it in.
+     webkit countdown 402x874: Tap to add a birthday, a holiday or an exam.
+     webkit fasting 402x874: Tap to start your fast. It counts the hours for you.
+     webkit todo 402x874: Tap here and type a task, like 'call Mum tomorrow 6pm'.
+     webkit books 402x874: Tap + to add a book: search for it or type it in.
+0 problem(s) in 253s
