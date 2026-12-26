@@ -108,7 +108,7 @@ async function once(body: Record<string, unknown>, onText: (soFar: string) => vo
         body: JSON.stringify({
           ...body,
           ...passOf(body),
-          ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true, moments: true } : {}), // this phone can write the game kit into a page (lib/kit.ts), and draws a page saved and a goal met (pieces/Moment.tsx)
+          ...(body.kind === 'code' || body.kind === 'whole' ? { gamekit: true, carry: true, moments: true } : {}), // this phone can write the game kit into a page (lib/kit.ts), and draws a page saved and a goal met (pieces/Moment.tsx)
           ...(/plan/.test(String(body.kind)) ? {} : { raised: true, calm: true }), // (a description is drawn by our own code: nothing to say there) and its kit has the parts for depth: the band, the raised groups, the tiles (kit/v1/kit.css, "raised"); it puts the objects an app names in place too (lib/things.ts, "calm")
           ...who(),
         }),
