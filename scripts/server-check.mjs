@@ -1338,7 +1338,9 @@ await part('nothing that depends on who is looking', async () => {
   same('nor a list of reviewers, their addresses or their phones', find(/\breviewers?(?:List|Ids|Devices|Ips)\b|\b17\.\d+\.\d+\.\d+|apple\.com['"]\)?\s*(?:===|\.includes)/g), []);
   // One exception, by name and in one place (orders D, 22 December 2026): new apps are counted for each internet address, everybody's in the
   // same way, and all that goes on from there is a code made from it (codeOf in limits.ts).  It is on by itself since 23 December 2026 (ADDRESS in limits.ts).
-  same('nor any header but where the page came from, and the one address count', find(/req(?:uest)?\.headers\.(?:get|has|entries|forEach)\((?!'origin'\))[^)]*\)/g), ["_shared/limits.ts: req.headers.get('cf-connecting-ip')"]);
+  // And one that is our own server's, on a step that it begins itself for a phone that was put away (chain.ts, 26 December 2026): a signature, and
+  // all it does is that our own address is not counted as a person's.
+  same('nor any header but where the page came from, our own mark, and the one address count', find(/req(?:uest)?\.headers\.(?:get|has|entries|forEach)\((?!'origin'\))[^)]*\)/g), ["_shared/limits.ts: req.headers.get('cf-connecting-ip')", "make/hold.ts: req.headers.get('x-chain')"].sort((a, b) => (a < b ? 1 : -1)));
   same('which hands on a code and never the address', (code.find(([f]) => f === '_shared/limits.ts')?.[1].match(/netOf\(/g) || []).length, 2);
 });
 
