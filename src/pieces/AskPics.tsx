@@ -21,9 +21,10 @@ import { haptic } from '../lib/native';
 import { planFonts } from '../lib/plans';
 import { sfx } from '../lib/sound';
 import { EASE, FADE, PUSH, SNAPPY, TURN } from '../lib/spring';
+import { kindOf, type Kind } from '../lib/suggest';
 import { track } from '../lib/track';
 import { cx } from '../lib/util';
-import { LineIcon } from '../ui/icons';
+import { isIcon, LineIcon } from '../ui/icons';
 import { I } from '../ui/kit';
 import { EMark } from '../ui/mark';
 import { useWhole } from '../ui/whole';
@@ -102,6 +103,15 @@ const PLAIN: Look = { id: '', name: '', line: '', bg: '#f2f2f4', card: '#ffffff'
 const FAMILY: Record<Look['font'], string> = { round: 'ui-rounded,"SF Pro Rounded",system-ui,sans-serif', serif: 'ui-serif,"New York",Georgia,serif', mono: 'ui-monospace,"SF Mono",Menlo,monospace', grotesk: 'system-ui,-apple-system,"Helvetica Neue",sans-serif' };
 const ROUND: Record<Look['corner'], number> = { sharp: 3, soft: 14, pill: 24 };
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] || c);
+
+/** The icon of an app that has none yet: what its name says, or what sort of app it is, or the first thing they are asked about. */
+const SORT_ICON: Partial<Record<Kind, string>> = { tracker: 'chart', planner: 'calendar', timer: 'timer', game: 'game', journal: 'book', flashcards: 'cards', list: 'list', coach: 'target', tutor: 'book' };
+function iconOf(name: string, asked: { icon: string }[]): string {
+  const said = name.toLowerCase().split(/[^a-z]+/).find((w) => isIcon(w) || isIcon(w.replace(/s$/, '')));
+  if (said) return isIcon(said) ? said : said.replace(/s$/, '');
+  const sort = kindOf(name);
+  return (sort && SORT_ICON[sort]) || asked.find((x) => isIcon(x.icon) && x.icon !== 'sparkle')?.icon || 'star';
+}
 
 /** Their app before anything of it is there: its name in the look they picked, and what they have asked for so far, drawn. It fills whatever
  *  room it is given, so nothing of it is ever cut off. */
@@ -251,7 +261,7 @@ export default function AskPics(o: Handed): ReactElement {
   // Every answer there can be is in the page from the start, and shown once it is theirs: so nothing is loaded again for one.
   const every = useMemo(() => (travels && !bare ? o.qs.flatMap((x) => (x.id === FOUND_Q.id || x.pick === 'text' ? [] : x.opts.map((y, i) => ({ id: `${x.id}-${i}`.replace(/[^\w-]/g, ''), label: y.l, eg: y.eg, icon: y.i })))).slice(0, 40) : []), [travels, !!bare, o.qs]);
   const theirs = travels && !bare && kitOf(o.page) ? o.page : '';
-  const base = bare ? filled(bare) : theirs || (travels ? sampleApp(brief.name || 'My app', PLAIN, every) : ''); // the page as it is before a look is on it, so that it is loaded once
+  const base = bare ? filled(bare) : theirs || (travels ? sampleApp(brief.name || 'My app', PLAIN, every, iconOf(brief.name || '', every)) : ''); // the page as it is before a look is on it, so that it is loaded once
   const live = useMemo(() => (travels && step !== 'read' && !o.plan && !(o.page && !bare && !theirs) ? retitle(base, brief.name || 'My app') : ''), [travels, base, step === 'read', !!o.plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const wear = useMemo(() => {
     const dressed = themeModel(base, theirs && brief.named ? null : seen, true);
@@ -275,6 +285,7 @@ export default function AskPics(o: Handed): ReactElement {
   const flown = useRef(0);
   const held = useRef<{ el: HTMLElement; word: string } | null>(null); // a part whose place in the app is not known yet
   const up = (el: HTMLElement, word: string, art: ReactNode = null) => {
+    if (travels) return; // the row makes one move for a question; a card that flew up and landed on nothing was a second one (26 December 2026)
     const what = art || (
       <span className="aq-pic is-big">
         <Glyph word={word} />
@@ -547,7 +558,7 @@ export default function AskPics(o: Handed): ReactElement {
           <EMark size={44} />
         </div>
       ) : live ? (
-        <ShowRow html={live} wear={wear} go={go} first={<Drawn html={first} style={{ position: 'absolute', inset: 0 }} />} onSeen={stands} style={{ background: seen.bg }}>
+        <ShowRow html={live} wear={wear} go={go} first={<span />} onSeen={stands} style={{ background: seen.bg }}>
           {mine && (
             <span className="aq-mine" data-own>
               {mine}

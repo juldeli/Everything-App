@@ -38,15 +38,17 @@ const picture = (html: string, n: number): string => peekDoc(html, {}, undefined
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] || c);
 /** Everything they could be asked about, drawn with the kit: each answer is a row with its picture and the example that stood under it, and a
  *  card of its own that the row opens. All of it is in the page; `off` says which are not (yet) theirs. */
-export function sampleApp(name: string, look: Look, opts: { id: string; label: string; eg: string; icon: string }[], icon = 'sparkle'): string {
+export function sampleApp(name: string, look: Look, opts: { id: string; label: string; eg: string; icon: string }[], icon = 'star'): string {
   const cap = (x: string) => esc(x.charAt(0).toUpperCase() + x.slice(1));
   const row = (o: (typeof opts)[number]) =>
     `<div class="ui-row" data-f="${o.id}"><span class="sm-i">${glyphText(o.icon)}</span><span class="ui-row-main"><span class="ui-row-title">${cap(o.label)}</span>${o.eg ? `<span class="ui-row-sub">${cap(o.eg)}</span>` : ''}</span></div>`;
   const css =
-    '.sm-hero{margin:0 var(--side,16px) 16px;border-radius:var(--r-lg,24px);background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;height:210px}[data-none] .sm-hero{height:calc(100vh - 110px)}.sm-hero svg{width:104px;height:104px}' +
+    // Its icon with its name beside it, as an app's own page in the App Store begins; alone on the screen, as an iPhone opens an app, until something is asked for.
+    '.sm-top{display:flex;align-items:center;gap:16px;padding:24px var(--side,16px) 20px}.sm-hero{flex:none;width:88px;height:88px;border-radius:22.4%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}.sm-hero svg{width:52px;height:52px}.sm-top .ui-largetitle{padding:0;font-size:30px;line-height:36px;text-wrap:balance}' +
+    '[data-none] .sm-top{height:calc(100vh - 20px);flex-direction:column;justify-content:center;text-align:center;gap:20px;padding-bottom:40px}[data-none] .sm-hero{width:128px;height:128px}[data-none] .sm-hero svg{width:76px;height:76px}' +
     '.sm-i{flex:none;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:var(--accent);background:var(--accent-soft)}.sm-i svg{width:30px;height:30px}' +
-    '.ui-list .ui-row{min-height:78px}.ui-row-title{font-size:19px;white-space:normal}.ui-row-sub{font-size:16px;white-space:normal}.ui-largetitle{padding:22px var(--side,16px) 12px}.ui-list{margin:0 var(--side,16px)}[data-none] .ui-list{display:none}';
-  return `<!doctype html><html lang="en-GB" data-kit="1" data-one data-seed="${look.acc}"><head><meta charset="utf-8"><title>${esc(name)}</title><script type="application/json" id="ui-features">${JSON.stringify(opts.map((o) => ({ id: o.id, label: o.label, say: '' }))).replace(/</g, '\\u003c')}</script><!--KIT--><style>${css}</style></head><body><div class="ui-app"><section class="ui-screen" id="home"><div class="ui-scroll"><h1 class="ui-largetitle">${esc(name)}</h1><div class="sm-hero">${glyphText(icon)}</div><div class="ui-list">${opts.map(row).join('')}</div></div></section></div></body></html>`;
+    '.ui-list .ui-row{min-height:78px}.ui-row-title{font-size:19px;white-space:normal}.ui-row-sub{font-size:16px;white-space:normal}.ui-list{margin:0 var(--side,16px)}[data-none] .ui-list{display:none}';
+  return `<!doctype html><html lang="en-GB" data-kit="1" data-one data-seed="${look.acc}"><head><meta charset="utf-8"><title>${esc(name)}</title><script type="application/json" id="ui-features">${JSON.stringify(opts.map((o) => ({ id: o.id, label: o.label, say: '' }))).replace(/</g, '\\u003c')}</script><!--KIT--><style>${css}</style></head><body><div class="ui-app"><section class="ui-screen" id="home"><div class="ui-scroll"><div class="sm-top"><div class="sm-hero">${glyphText(icon)}</div><h1 class="ui-largetitle">${esc(name)}</h1></div><div class="ui-list">${opts.map(row).join('')}</div></div></section></div></body></html>`;
 }
 
 const GAP = 10;
