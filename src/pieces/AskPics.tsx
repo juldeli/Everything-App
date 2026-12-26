@@ -30,7 +30,7 @@ import { useWhole } from '../ui/whole';
 import { AppPic, Drawn, type Lit, TELL } from './AppPic';
 import { Glyph, Tile, glyphText, partName, shortNames, thingsFor } from './choice';
 import { partWord } from './part-names';
-import { type Go, Travel, sampleApp, travelDoc, wears } from './Travel';
+import { type Go, sampleApp, ShowRow, wears } from './ShowRow';
 
 const MOVES_ON = 700; // one answer goes on by itself: long enough to see what it did, short enough not to be waited for
 const still = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -169,7 +169,7 @@ function Called({ children, style }: { children: string; style: CSSProperties })
 export default function AskPics(o: Handed): ReactElement {
   const { brief, q, ans } = o;
   const v = o.v === '2' ? '2' : '1';
-  const travels = o.v === '3'; // the first look, with their app moving through itself (Travel.tsx)
+  const travels = o.v === '3'; // the first look, with their app as a row of pictures of its screens (ShowRow.tsx)
   const step = stepOf(o);
   const id = step === 'q' ? `q:${q?.id}:${o.sub || ''}` : step;
   const look = o.look && typeof o.look !== 'string' ? o.look : null;
@@ -245,15 +245,14 @@ export default function AskPics(o: Handed): ReactElement {
 
   // The first thing that is seen is drawn, because that is there at once; the app itself fades in over it as soon as it stands.
   const first = useMemo(() => (step === 'read' ? '' : drawnApp(seen, called, [])), [seen, called, step === 'read']); // eslint-disable-line react-hooks/exhaustive-deps
-  /* ---------- or their app itself, moving through its screens (?qs=3) ---------- */
+  /* ---------- or a row of pictures of its screens (?qs=3) ---------- */
   // One of our own apps is that from the first question to the last, whatever has come of the page in its look.
   const bare = o.model?.html || own;
   // Every answer there can be is in the page from the start, and shown once it is theirs: so nothing is loaded again for one.
   const every = useMemo(() => (travels && !bare ? o.qs.flatMap((x) => (x.id === FOUND_Q.id || x.pick === 'text' ? [] : x.opts.map((y, i) => ({ id: `${x.id}-${i}`.replace(/[^\w-]/g, ''), label: y.l, eg: y.eg, icon: y.i })))).slice(0, 40) : []), [travels, !!bare, o.qs]);
   const theirs = travels && !bare && kitOf(o.page) ? o.page : '';
-  const base = bare ? filled(bare) : // the page as it is before a look is on it, so that it is loaded once
-    theirs || sampleApp(brief.name || 'My app', PLAIN, every);
-  const live = useMemo(() => (travels && step !== 'read' && !o.plan && !(o.page && !bare && !theirs) ? travelDoc(retitle(base, brief.name || 'My app')) : ''), [travels, base, step === 'read', !!o.plan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = bare ? filled(bare) : theirs || (travels ? sampleApp(brief.name || 'My app', PLAIN, every) : ''); // the page as it is before a look is on it, so that it is loaded once
+  const live = useMemo(() => (travels && step !== 'read' && !o.plan && !(o.page && !bare && !theirs) ? retitle(base, brief.name || 'My app') : ''), [travels, base, step === 'read', !!o.plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const wear = useMemo(() => {
     const dressed = themeModel(base, theirs && brief.named ? null : seen, true);
     const got = bare ? off.split(' ').filter(Boolean) : theirs ? [] : every.filter((x) => !chosen.some((y) => y?.l === x.label)).map((x) => x.id);
@@ -263,7 +262,7 @@ export default function AskPics(o: Handed): ReactElement {
   const went = useRef(0); // when it last set out over several screens: the next question does not send it off again
   const travel = (to: Omit<Go, 'n'>) => {
     if (!travels) return;
-    if (to.go === 'sweep') went.current = Date.now();
+    went.current = Date.now();
     setGo((g) => ({ n: (g?.n || 0) + 1, ...to }));
   };
   useEffect(() => {
@@ -352,7 +351,6 @@ export default function AskPics(o: Handed): ReactElement {
         onPick={() => {
           touch();
           setTried({ id, look: l, key: l.id });
-          travel({ go: 'sweep', many: 2 });
           soon(() => (track('app_journey', { step: 'look', n: i, own: false }), o.setLook(l), o.setAt(1)));
         }}
       />
@@ -429,7 +427,7 @@ export default function AskPics(o: Handed): ReactElement {
                 if (!on) {
                   setLit(part ? { id: part, hide: hides[part] || '' } : null);
                   const place = travels && live ? (bare ? part : theirs ? '' : `${q.id}-${i}`.replace(/[^\w-]/g, '')) : '';
-                  if (place) travel({ go: 'part', id: place, fresh: true });
+                  if (place) travel({ go: 'part', id: place });
                   if (part || place) held.current = { el, word };
                   else up(el, word);
                 }
@@ -463,7 +461,6 @@ export default function AskPics(o: Handed): ReactElement {
         onPick={() => {
           touch();
           setTried({ id, font: f, key: f.id });
-          travel({ go: 'sweep', many: 1 });
           soon(() => (track('app_journey', { step: 'font', font: f.id }), o.setFont(fontById(f.id))));
         }}
       />
@@ -550,13 +547,13 @@ export default function AskPics(o: Handed): ReactElement {
           <EMark size={44} />
         </div>
       ) : live ? (
-        <Travel page={live} wear={wear} go={go} first={<Drawn html={first} style={{ position: 'absolute', inset: 0 }} />} onSeen={stands} style={{ background: seen.bg }}>
+        <ShowRow html={live} wear={wear} go={go} first={<Drawn html={first} style={{ position: 'absolute', inset: 0 }} />} onSeen={stands} style={{ background: seen.bg }}>
           {mine && (
             <span className="aq-mine" data-own>
               {mine}
             </span>
           )}
-        </Travel>
+        </ShowRow>
       ) : (
         <AppPic focus={page.includes('aq:1,r:R') && (step === 'name' ? 'hue' : true)} page={page} first={first} lit={lit} edge={v === '2'} onStand={stands} style={{ background: own || o.page || o.plan ? undefined : seen.bg }}>
           {mine && (

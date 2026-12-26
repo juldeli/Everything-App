@@ -1082,7 +1082,7 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
     (moving
       ? ''
       : `var n=0;window.requestAnimationFrame=function(cb){if(++n>360)return 0;return setTimeout(function(){cb(performance.now())},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};` +
-        `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a};`) +
+        `var A=Element.prototype.animate;if(A)Element.prototype.animate=function(k,o){var a=A.call(this,k,o);try{a.finish()}catch(e){}return a},Element.prototype.animate.was=A;`) +
     `})();<\/script>`;
   const still = moving ? '' : `<style>*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style>`;
   const type = font ? `<style>${fontCss(font)}</style>` : '';

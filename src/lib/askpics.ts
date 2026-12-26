@@ -4,7 +4,7 @@
 // reports/models-build.md, sections 1 and 3.
 //   ?qs=1     their app is one picture above the choices (Photoroom's shadows)
 //   ?qs=2     their app fills the top half, the choices on a white sheet under it (Bitmoji)
-//   ?qs=3     the first, and their app moves through its own screens to what each question is about (pieces/Travel.tsx)
+//   ?qs=3     the first, with a row of finished pictures of their app's screens, as on an app's own page in the App Store (pieces/ShowRow.tsx)
 //   ?qs=0     as everybody has it
 //   Customise with their app above it is everybody's (Julian's pick, 23 December, 22:49); ?cust=0 shows the old sheets (Canva's Magic Edit)
 // Kept for the tab only. Nothing of either is fetched until a link asks, so the screens people get today are what they were, and the

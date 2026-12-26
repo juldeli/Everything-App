@@ -69,3 +69,5 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | The body and its muscles (Workouts) | none | react-native-body-highlighter 3.2.0 (MIT) |
 
 Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`. An iPhone before iOS 17.2 cannot read a written-out spring and gets a plain curve. Still our own, for Julian to judge: the parts of drawings that sway (`ui-sway` and seven more), confetti in four apps, the breathing circle, the wave and two scan lines.
+
+**The row of pictures in the questions (`src/pieces/ShowRow.tsx`, 26 December 2026).** It moves as the App Store's own row of screenshots does under a finger, driven by Motion 15.0.3 (`animate`, MIT) with SwiftUI's default spring (`PUSH`, `src/lib/spring.ts`). A change of look is the browser's own view transition, a plain fade of 200 ms. A part they add arrives by the same snappy spring as before (`SNAPPY_CSS`).
