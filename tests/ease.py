@@ -130,6 +130,7 @@ def part_food(b):
         p.wait_for_selector('#est-up'); shot(p, f'food-result-{units}')
         n = lambda: int(re.sub(r'\D', '', words(p, '#est-k')))
         same('food', 'the plate', n(), 1300)
+        p.wait_for_function("() => { const y = document.querySelector('#est-up').getBoundingClientRect().y, was = window.__y; window.__y = y; return y === was; }", polling=150)  # the sheet has come to rest
         up, name = p.locator('#est-up').bounding_box(), p.locator('#est-name').bounding_box()
         if min(up['width'], up['height']) < 44: fault('food', f'the + is {up["width"]:.0f} by {up["height"]:.0f} points')
         if abs(up['y'] + up['height'] / 2 - name['y'] - name['height'] / 2) > 6 or up['y'] > 437: fault('food', 'the + is not beside the name in the top half of the screen')
@@ -163,7 +164,7 @@ def part_photo(b):
     g = p.page.query_selector('iframe.ap-frame').content_frame()
     g.wait_for_function('() => !!window.host && !!window.UI'); g.click('#ob-later')
     p.page.evaluate(SHEETS)
-    face = {'name': 'plate.png', 'mimeType': 'image/png', 'buffer': __import__('base64').b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')}
+    face = str(next(iter(sorted((ROOT / 'public/gallery').glob('*.webp')))))
 
     def snap(first):
         g.wait_for_function("() => [...document.querySelectorAll('button')].some((x) => x.offsetWidth && /What did you eat|Add food|Log/i.test(x.innerText + x.ariaLabel))")
@@ -173,7 +174,8 @@ def part_photo(b):
             g.click('#log-opts [data-opt="snap"]')
             if first: shot(p.page, 'photo-question'); p.page.click('.k-sheet button:has-text("I agree")')
         got.value.set_files(face)
-        g.wait_for_selector('#est-up', timeout=8000)
+        try: g.wait_for_selector('#est-up', timeout=12000)
+        except Exception: return fault('photo', f'no answer came. The app says: {re.sub(r"[ \\n]+", " ", g.inner_text("body"))[:300]!r}; ours: {re.sub(r"[ \\n]+", " ", p.page.inner_text("body"))[-200:]!r}; sent: {[(k, str(v)[:60]) for k, v in p.sent][-3:]}')
 
     snap(True)
     same('photo', 'the pop-ups of ours before the first answer', p.page.evaluate('() => __met'), ['Can we send this to Claude?'])

@@ -15,3 +15,16 @@ Tried on 16 meals that were weighed (Nutrition5k, Google Research, CC BY 4.0: 12
 - What is written in words was right before and after: a Big Mac meal, a whole pizza, a burrito.
 - The leading photo apps miss about a third too, nearly always too low (Healio, 4 August 2026). So the answer is always shown as a guess, with the amount one tap away.
 - One run each on 16 meals: a change of a few points proves nothing.
+
+**Bigger plates, the same day.** Photos from Wikimedia Commons, whose weight nobody knows, so this shows only which way the answer moved:
+
+| | Before | Now |
+|---|---|---|
+| Spaghetti bolognese, a home plate | 556 | 870 |
+| Spaghetti bolognese, a restaurant dish | 650 | 885 |
+| Fish and chips | 1,126 | 1,214 |
+| Chicken strips, fries and a beer | 1,313 | 1,467 |
+| Tuna and egg salad | 558 | 737 |
+| Caesar salad in a box | 750 (the salad and then its parts, counted twice) | 367 |
+
+Oil, sauce and the size of the plate are counted now. A very full bowl can still come out low: the − and + beside the name are there for that.
