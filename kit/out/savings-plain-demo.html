@@ -176,6 +176,7 @@ svg.ui-i.sm { width: 18px; height: 18px; } svg.ui-i.lg { width: 28px; height: 28
 a.ui-row { color: inherit; text-decoration: none; }
 button.ui-row:active, a.ui-row:active, .ui-row.is-tap:active { background: var(--fill); transition-duration: 0ms; }
 .ui-row-icon { color: var(--ink2); display: grid; place-items: center; width: 24px; }
+html[data-ai] .ui-row-icon:not(.ui-tile) { width: auto; min-width: 24px; flex: none; } /* a 40 point disc in it pushed over the words (a dog walk log, 26 December 2026) */
 .ui-row-main { flex: 1; min-width: 0; }
 .ui-row-title { display: block; font: 400 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; }
 .ui-row-title.strong { font-weight: 600; }
@@ -1963,14 +1964,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     });
   }
   function titleFit() {
-    var scs = doc.querySelectorAll('section.ui-screen');
+    // In an app the AI wrote, big bold words are the heading only when they say the title: "Paid up" stood there and nothing said whose page it was (26 December 2026).
+    var scs = doc.querySelectorAll('section.ui-screen'), ai = root.hasAttribute('data-ai');
     for (var i = 0; i < scs.length; i++) {
       var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
-      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector(ai ? '.ui-navbtn.back, [data-back], [aria-label="Back"]' : '.ui-navbtn.back, [data-back]')) continue;
       if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
       var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
       var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
-      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; if (ai && /^(B|STRONG)$/.test(h.tagName) && h.textContent.indexOf(nt.textContent.trim()) < 0) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
       if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }

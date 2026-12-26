@@ -896,6 +896,11 @@
   // padding, down to what the tab bar needs, so it fits instead.
   function snug() {
     snugQ = 0;
+    // Large words in an app the AI wrote, whatever they are written in: two even lines, never one word left alone on the second (26 December 2026).
+    if (root.hasAttribute('data-ai')) Array.prototype.forEach.call(doc.querySelectorAll('.ui-screen:not([hidden]) p, .ui-screen:not([hidden]) div, .ui-screen:not([hidden]) span'), function (e) {
+      if (e._even || e.children.length || !e.textContent.trim()) return;
+      e._even = 1; if (parseFloat(getComputedStyle(e).fontSize) >= 20) e.style.textWrap = 'balance';
+    });
     var all = doc.querySelectorAll('.ui-scroll, .ui-sheet-body');
     for (var i = 0; i < all.length; i++) {
       var sc = all[i]; if (!sc.offsetParent && sc !== doc.body) continue;
@@ -1214,14 +1219,15 @@
     });
   }
   function titleFit() {
-    var scs = doc.querySelectorAll('section.ui-screen');
+    // In an app the AI wrote, big bold words are the heading only when they say the title: "Paid up" stood there and nothing said whose page it was (26 December 2026).
+    var scs = doc.querySelectorAll('section.ui-screen'), ai = root.hasAttribute('data-ai');
     for (var i = 0; i < scs.length; i++) {
       var sc = scs[i], nav = sc.querySelector('.ui-nav'), nt = nav && nav.querySelector('.ui-nav-title');
-      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector('.ui-navbtn.back, [data-back]')) continue;
+      if (!nav || !nt || !nt.textContent.trim() || sc.hidden || !nav.querySelector(ai ? '.ui-navbtn.back, [data-back], [aria-label="Back"]' : '.ui-navbtn.back, [data-back]')) continue;
       if (nav.classList.contains('show-title') && !nav.hasAttribute('data-auto-title')) continue;
       var page = sc.querySelector('.ui-scroll') || sc, top = page.getBoundingClientRect().top, big = false;
       var hs = page.querySelectorAll('h1, h2, .ui-largetitle, .ui-title1, .ui-title2, [class*="title"], b, strong');
-      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
+      for (var j = 0; j < hs.length && !big; j++) { var h = hs[j]; if (h.closest('.ui-nav, button')) continue; if (ai && /^(B|STRONG)$/.test(h.tagName) && h.textContent.indexOf(nt.textContent.trim()) < 0) continue; var r = h.getBoundingClientRect(); if (r.height && r.top - top + page.scrollTop < 240 && parseFloat(getComputedStyle(h).fontSize) >= 20 && /[a-z]{3}/i.test(h.textContent)) big = true; }
       if (!big) { if (!nav.classList.contains('show-title')) nav.classList.add('show-title'); if (!nav.hasAttribute('data-auto-title')) nav.setAttribute('data-auto-title', ''); }
       else if (nav.hasAttribute('data-auto-title')) { nav.classList.remove('show-title'); nav.removeAttribute('data-auto-title'); }
     }

@@ -167,7 +167,9 @@ def cards(n, css2=''):
 NEAR = "function near(d){" + f(f'<div data-fit-off><b id="near" style="display:inline-block;font:600 16px/1.35 system-ui;color:#1d1d1f;white-space:nowrap">Porridge with banana and honey</b></div>') + ";const e=document.getElementById('near');e.style.cssText+=';overflow:hidden;text-overflow:ellipsis;width:'+(e.getBoundingClientRect().width+d)+'px'};"
 
 
+ONLY_BREAK = os.environ.get('BREAK', '')  # one kind of break by its words, while a law is being written
 BREAKS = [
+    ('words touch the disc beside them', f('<div style="display:flex;align-items:center;gap:12px"><span style="width:24px;display:grid;place-items:center"><span style="width:24px;height:24px;border-radius:50%;background:#8a4b2a"></span></span><span style="font:400 17px/22px system-ui">Morning walk</span></div>'), f('<div style="display:flex;align-items:center;gap:12px"><span style="width:24px;display:grid;place-items:center"><span style="width:46px;height:46px;border-radius:50%;background:#8a4b2a"></span></span><span style="font:400 17px/22px system-ui">Morning walk</span></div>')),
     ('button on the left edge', f(f'<button style="{BTN}">Save it</button>'), f(f'<button style="{BTN};margin-left:-18px">Save it</button>')),
     ('button on the right edge', f(f'<div style="display:flex;justify-content:flex-end"><button style="{BTN}">Save it</button></div>'), f(f'<div style="display:flex;justify-content:flex-end"><button style="{BTN};margin-right:-18px">Save it</button></div>')),
     ('chip row that scrolls, starting at the edge', f('<div style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px">' + ''.join(f'<button style="{CHIP}">{t}</button>' for t in ['All', 'Morning', 'Afternoon', 'Evening', 'Any time', 'Weekend'])+'</div>'), f('<div style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0">' + ''.join(f'<button style="{CHIP}">{t}</button>' for t in ['All', 'Morning', 'Afternoon', 'Evening', 'Any time', 'Weekend'])+'</div>')),
@@ -222,6 +224,8 @@ def breaker(bases=('weight-demo.html', 'books-demo.html', 'journal-demo.html')):
             before = {(f['law'], f['at']) for f in check(pg)}
             pg.close()
             for label, good, bad in BREAKS:
+                if ONLY_BREAK not in label:
+                    continue
                 res = {}
                 for kind, js in (('good', good), ('bad', bad)):
                     pg = page_of(ctx, base, 390, 784)
