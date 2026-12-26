@@ -16,37 +16,37 @@ import { bare } from './match';
 
 /** What is left of a wish that is only the kind, once the small words ("make me a", "app", "tracker") are gone. MODEL_CARD's own words count too. */
 const SAID: Partial<Record<ModelId, string>> = {
-  flashcards: 'flashcards, flash cards, revision cards, study cards',
-  habits: 'habits, habit, daily habits, habits and routines',
-  calories: 'calories, calorie, calorie counter, count calories, count my calories, food diary, food log, macros, calories and macros',
-  periods: 'periods, period, cycle, period calendar, menstrual cycle',
-  workouts: 'workout, workouts, gym, gym log, workout log, gym workouts, strength training, weight lifting, weightlifting',
-  journal: 'journal, diary, mood, moods, daily journal, mood journal, mood diary, gratitude journal',
-  sleep: 'sleep, sleep log, sleep diary',
-  budget: 'budget, budgeting, money, spending, monthly budget, budget planner, my spending',
-  weight: 'weight, body weight, weight log, weigh in, weight loss',
-  planner: 'day planner, daily planner, planner, daily schedule, plan my day',
-  todo: 'to do list, todo list, to do, todo, tasks, task list, task manager',
-  meals: 'meal planner, meal plan, meals, recipe book, recipes, plan my meals, weekly meal planner',
-  focus: 'focus, focus timer, pomodoro, pomodoro timer, study timer',
-  books: 'books, book log, reading, reading log, reading list, books i have read',
-  baby: 'baby, baby log, newborn, baby feeds',
-  fasting: 'fasting, fasting timer, intermittent fasting',
-  water: 'water, water intake, hydration, drink water, drink more water, water reminder',
-  running: 'running, running plan, runs, run log',
-  countdown: 'countdown, countdowns, days until',
-  pregnancy: 'pregnancy, pregnancy week by week',
-  meditate: 'meditation, meditate, mindfulness',
-  subs: 'subscriptions, subscription, bills, subscriptions and bills',
-  revision: 'revision timetable, revision planner, study planner, revision',
-  shopping: 'shopping list, grocery list, groceries, shopping',
-  intervals: 'interval timer, hiit timer, tabata timer, intervals, hiit, tabata',
-  chores: 'chore chart, chores, kids chores, chore chart for kids, reward chart, star chart',
-  split: 'split costs, split bills, bill splitter, split expenses, split the bill',
-  brief: 'morning brief, daily brief, morning briefing',
-  golf: 'golf, golf scorecard, golf scores, golf rounds',
-  skincare: 'skincare, skin care, skincare routine, skin care routine',
-  savings: 'savings, savings goals, saving goals, savings goal, save money',
+  flashcards: 'flashcards, flash cards, revision cards, study cards, make flashcards, revise with flashcards',
+  habits: 'habits, habit, daily habits, habits and routines, build better habits, build habits, tick off my habits every day, good habits',
+  calories: 'calories, calorie, calorie counter, count calories, count my calories, food diary, food log, macros, calories and macros, what i eat, how much i eat, my food, calories a day, food tracker',
+  periods: 'periods, period, cycle, period calendar, menstrual cycle, when is my next period, my cycle',
+  workouts: 'workout, workouts, gym, gym log, workout log, gym workouts, strength training, weight lifting, weightlifting, my lifts, my gym sessions, gym sessions, my training, lifting log',
+  journal: 'journal, diary, mood, moods, daily journal, mood journal, mood diary, gratitude journal, write my thoughts, my thoughts, write down my thoughts, write down how my day went, how my day went, feelings',
+  sleep: 'sleep, sleep log, sleep diary, how well i sleep, how well am i sleeping, sleep better, how i sleep, how much sleep i get',
+  budget: 'budget, budgeting, money, spending, monthly budget, budget planner, my spending, my money, my finances, where my money goes, what i spend, how much i spend',
+  weight: 'weight, body weight, weight log, weigh in, weight loss, my weight every week, lose weight',
+  planner: 'day planner, daily planner, planner, daily schedule, plan my day, plan my week, weekly planner, my week',
+  todo: 'to do list, todo list, to do, todo, tasks, task list, task manager, things i need to do, things to do, jobs to do, list of jobs, my tasks',
+  meals: 'meal planner, meal plan, meals, recipe book, recipes, plan my meals, weekly meal planner, weekly meal plan, what to cook this week, plan meals, dinners for the week, whats for dinner',
+  focus: 'focus, focus timer, pomodoro, pomodoro timer, study timer, help me concentrate, concentrate',
+  books: 'books, book log, reading, reading log, reading list, books i have read, books i want to read, books i read, my reading, what i read',
+  baby: 'baby, baby log, newborn, baby feeds, my baby, baby feeds and nappies, my babys feeds, feeds and nappies, nappies and feeds, log nappies and sleep for the baby, baby sleep and feeds',
+  fasting: 'fasting, fasting timer, intermittent fasting, fasts, 16:8 fasting, 16:8',
+  water: 'water, water intake, hydration, drink water, drink more water, water reminder, how much water i drink, enough water, drink enough water, how much i drink water',
+  running: 'running, running plan, runs, run log, couch to 5k, start running, my running',
+  countdown: 'countdown, countdowns, days until, how many days until, days to go, countdown to a date',
+  pregnancy: 'pregnancy, pregnancy week by week, how many weeks pregnant am i, baby size week by week, week by week pregnancy, how far along i am',
+  meditate: 'meditation, meditate, mindfulness, guided meditation, meditation timer, learn to meditate',
+  subs: 'subscriptions, subscription, bills, subscriptions and bills, what i pay for every month, what im paying for every month, my monthly bills, monthly subscriptions, regular payments, all my subscriptions, list of all my subscriptions',
+  revision: 'revision timetable, revision planner, study planner, revision, plan my revision, exam planner, revise for my exams, exam revision',
+  shopping: 'shopping list, grocery list, groceries, shopping, things to buy, food shopping, food shop, weekly shop',
+  intervals: 'interval timer, hiit timer, tabata timer, intervals, hiit, tabata, timer for circuits, circuit timer, boxing timer, rounds timer',
+  chores: 'chore chart, chores, kids chores, chore chart for kids, reward chart, star chart, chore list, chores for my kids, chores for the kids, whose turn is it to do the dishes, whose turn it is, household chores, jobs for the kids',
+  split: 'split costs, split bills, bill splitter, split expenses, split the bill, who owes what, who owes who, shared costs, shared bills',
+  brief: 'morning brief, daily brief, morning briefing, morning summary, weather and news in the morning, news and weather',
+  golf: 'golf, golf scorecard, golf scores, golf rounds, keep score at golf, my golf, golf score, my handicap, golf handicap',
+  skincare: 'skincare, skin care, skincare routine, skin care routine, skin routine, morning and night skincare',
+  savings: 'savings, savings goals, saving goals, savings goal, save money, saving, savings pot, savings pots, saving up',
 };
 // Quitting is not here: what they are quitting is the first thing the app has to know, and the wish says it or the questions ask.
 
@@ -243,6 +243,10 @@ const LOOKS: Partial<Record<ModelId, [string[], Row[]]>> = {
 
 // Words that ask for an app and say nothing about which. Few on purpose: "how", "for" and "with" lead to something more.
 const FILL = new Set(bare('a an the my me i im id we our please can could you make create build get give want need would like to have app apps application tracker trackers track tracking simple easy free new good best nice basic'));
+// How people start a wish, before the thing itself: "help me keep an eye on my subscriptions" is "subscriptions". Whatever is left still has to be
+// one of the words above and nothing more (26 December 2026: of 128 everyday ways to ask for one of ours, only 51 opened it).
+const START = /^(?:please |can you |could you )*(?:(?:make|build|create|give|get) me )?(?:i (?:want|need|would like|wanna) )?(?:an? (?:simple |easy )?app )?(?:(?:something|somewhere|a (?:place|way|list|record)|an app) )?(?:(?:that|which) )?(?:(?:to|for|of|that|lets me|helps me|help me|remind me to|remember to) )*(?:(?:keep(?:ing)? (?:an eye on|track of|a record of|a log of|on top of|a list of|a note of)|see(?:ing)?|log(?:ging)?|record(?:ing)?|track(?:ing)?|monitor(?:ing)?|manag(?:e|ing)|organis(?:e|ing)|organiz(?:e|ing)|writ(?:e|ing) down|note down|count(?:ing)?) )?/;
+const words = (t: string): string => t.toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim();
 const core = (typed: string): string => bare(typed).filter((w) => !FILL.has(w)).join(' ');
 
 let said: Map<string, ModelId> | null = null;
@@ -255,7 +259,7 @@ export function plainly(wish: string): ModelId | null {
   }
   const t = wish.trim();
   if (!t || /\n/.test(t)) return null; // they told us more about themselves
-  return said.get(core(t)) || null;
+  return said.get(core(t)) || said.get(core(words(t).replace(START, ''))) || null;
 }
 
 /** What the first step would have written, for one of ours: read by the same code (readBrief in make.ts). */

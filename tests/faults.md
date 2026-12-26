@@ -417,3 +417,4 @@ Every fault reported becomes a check that fails the build, never only a written 
 | 26 Dec | Savings: the picture signs stood in one tiny column, as their box had no style. Books: a long title ran over Cancel | `node scripts/styled-check.mjs` (in `npm run check`); the head of every sheet cuts a long title short |
 | 26 Dec | A change made on a page two taps away left the person looking at a screen where nothing had moved | the AI ends a change with one line saying what and where (`saidOf`, src/lib/make.ts); `npm run check` |
 | 26 Dec | A choir app got a button to record singing, which a page in our frame can never do | rule in CRAFT and EDIT_SAID (supabase/functions/make/index.ts) |
+| 26 Dec | "keep an eye on my subscriptions" did not open our Subscriptions app, and the list said none of ours does that; 77 of 128 everyday ways to ask did the same | `node scripts/ours-check.mjs` (in `npm run check`) |
