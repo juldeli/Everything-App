@@ -444,7 +444,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     renderCourse();
     $('#path').innerHTML = steps.map(function (s, i) {
       var it = s.item, done = doneToday(it.id), now = s.part === p;
-      return '<button class="md-line' + (now ? ' now' : '') + '" type="button" data-s="' + i + '"><span><b>' + esc(it.t) + '</b><small>' + it.mins + ' minutes, ' + s.label.charAt(0).toLowerCase() + s.label.slice(1) + '</small></span>' + (done ? '<span class="tick">' + icon('check') + 'Done</span>' : icon('play')) + '</button>';
+      return '<button class="md-line' + (now ? ' now' : '') + '" type="button" data-s="' + i + '"><span><b>' + esc(it.t) + '</b><small>' + it.mins + (it.mins === 1 ? ' minute, ' : ' minutes, ') + s.label.charAt(0).toLowerCase() + s.label.slice(1) + '</small></span>' + (done ? '<span class="tick">' + icon('check') + 'Done</span>' : icon('play')) + '</button>';
     }).join('');
     $$('#path [data-s]').forEach(function (b) { b.onclick = function () { var s = steps[+b.getAttribute('data-s')]; if (s.type === 'b') startBreath(s.item); else startGuided(s.item); }; });
     if (!S.list.length) {

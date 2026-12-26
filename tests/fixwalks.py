@@ -10,6 +10,7 @@
 
 It uses the phone of tests/sheets.py: every address but our own is stopped, and what our server would say is played by the test, so
 nothing here can reach the live app, its AI or its counting."""
+import asking
 import json, os, pathlib, re, sys, time, traceback
 
 os.environ.setdefault('PORT', '9041')
@@ -221,7 +222,7 @@ def part_careful(b):
     for way in (WEB, PHONE):
         p = Phone(b, 'care, an answer', way, PRO, make={'ask': asked(Q1)})
         p.wish('a Christmas planner', 1200)
-        p.page.locator('.q-look').first.click()
+        asking.take(p.page, '.q-look')
         p.wait(500)
         p.page.locator('.q-own').click()
         p.wait(300)
@@ -312,7 +313,7 @@ def part_tips(b):
 
 # ------------------------------------------ 5, 6, 14 and 20: the way from the wish to the open app says only what is so, in the right words
 OLDWORDS = re.compile(r'\blines?\b(?! of)|\bbuil(?:d|ds|t|ding)\b|\bwriting your app\b|\bis written\b', re.I)
-STRIP = """() => { const s = document.querySelector('.jn-strip'), t = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''); return { on: !!s || !!document.querySelector('.aq-top .aq-bar, .aq-top .aq-cut'), row: !!document.querySelector('.is-row, .aq-top'), line: t(s && s.querySelector('b')), small: t(s && s.querySelector('.small')), bar: !!document.querySelector('.scr .mk-bar, .scr .jn-wbar'),
+STRIP = """() => { const s = document.querySelector('.jn-strip'), t = (e) => (e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''); return { on: !!s || !!document.querySelector('.aq-top .aq-bar, .aq-top .aq-cut'), row: !!document.querySelector('.aq-top'), line: t(s && s.querySelector('b')), small: t(s && s.querySelector('.small')), bar: !!document.querySelector('.scr .mk-bar, .scr .jn-wbar'),
   body: t(document.querySelector('.scr .scr-body')), all: t(document.querySelector('.scr')), clock: (t(document.querySelector('.scr-top')).match(/\\b(\\d+)s\\b/) || [])[1] || '' }; }"""
 
 
@@ -323,11 +324,12 @@ def way_on(p):
         ask = flat(p.page.locator('.q-ask').first.inner_text()) if p.page.locator('.q-ask').count() else ''
         yield ask, s
         if p.page.locator('.jn-waiting, .ap-frame').count(): return
-        if p.page.locator('.q-look:not(.jn-ghost)').count(): p.page.locator('.q-look').first.click()
+        if p.page.locator('.q-look:not(.jn-ghost)').count(): asking.take(p.page, '.q-look')
+        elif p.page.locator('.q-font').count(): asking.take(p.page, '.q-font')
         elif p.page.locator('.q-opt').count(): p.page.locator('.q-opt').first.click()
         elif p.page.locator('.q-none').count(): p.page.locator('.q-none').first.click()
         else: p.page.locator('.q-foot button:not(.k-icon)').last.click()
-        # The questions with a row of pictures show what an answer did for 700 ms, then go on (src/pieces/AskPics.tsx).
+        # The questions show what an answer did for 700 ms, then go on (src/pieces/AskPics.tsx).
         if s['row']: p.wait(1100)
         else: p.wait(450)
 

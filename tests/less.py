@@ -179,6 +179,9 @@ def wish(w, words):
             # From here each step takes the AI a while, as it does in life, so what is said beside the questions is always the same.
             R.server({'takes': 11000})
             w.finger(looks.first, 500)
+            if w.page.locator('.q-use').count(): w.finger(w.page.locator('.q-use').first, 500)
+        elif w.page.locator('.q-use').count(): w.finger(w.page.locator('.q-use').first, 500)
+        elif w.page.locator('.q-font').count(): w.finger(w.page.locator('.q-font').first, 500)
         elif foot.count() and re.match('Keep', foot.last.inner_text()): w.finger(foot.last, 500)
         elif w.page.locator('.q-type').count(): w.finger(w.page.locator('.q-none').first, 500)
         elif w.page.locator('.q-opt').count():

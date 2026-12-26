@@ -31,6 +31,7 @@ a time, so it is known at every moment what has really come: the board may not s
   python3 tests/feel.py --film=DIR             the stills and the films for the deck (--which=today,wait,reveal; --one=1 leaves out the double-size ones)
 
 The phone, its store and its stand-in server are the ones in tests/sheets.py. Nothing here can reach the live app."""
+import asking
 from shares import mine
 import io, json, os, pathlib, re, subprocess, sys, time, traceback
 from datetime import datetime
@@ -146,7 +147,7 @@ def to_wait(p, words='a planner for Christmas', look=0, picks=((0, 1), (0, 1)), 
     own.or_(pg.locator('.q-look').nth(3)).first.wait_for()
     if own.count(): own.click()
     pg.locator('.q-look').nth(3).wait_for()
-    pg.locator('.q-look').nth(look).click()
+    asking.take(pg, '.q-look', look)
     answer(p, picks)
     keep(p, font, name)
 
@@ -166,12 +167,13 @@ def answer(p, picks):
 
 def keep(p, font=None, name=None):
     pg = p.page
-    pg.wait_for_function("() => [...document.querySelectorAll('.q-ask')].some((h) => /Pick its font|Where did you find us|Found us where/.test(h.innerText))")
+    pg.wait_for_function("() => [...document.querySelectorAll('.q-ask')].some((h) => /[Pp]ick its font|Where did you find us|Found us where/.test(h.innerText))")
     if re.search('Where did you find us|Found us where', pg.locator('.q-ask').inner_text()): pg.locator('.q-none').click()  # only with the plans on
     for head, own, pick in (('Pick its font', 'Keep its own', font), ('Name it', 'Keep it', name)):
-        pg.wait_for_function("(n) => [...document.querySelectorAll('.q-ask')].some((h) => h.innerText.trim() === n)", arg=head)
-        if pick is None: pg.get_by_role('button', name=own, exact=True).click()
-        else: pg.locator('.q-font, .q-look').nth(pick).click()
+        pg.wait_for_function("(n) => [...document.querySelectorAll('.q-ask')].some((h) => h.innerText.trim().endsWith(n))", arg=head)
+        if head == 'Pick its font': asking.take(pg, '.q-font', pick or 0)
+        elif pick is None: pg.get_by_role('button', name=own, exact=True).click()
+        else: pg.locator('.q-name').nth(pick).click()
 
 
 def feed(p, kind='code'):
@@ -935,7 +937,7 @@ def states(b, size, dark=False, room=True):
     p = mk(hold=('code',), make={'ask': ask_lines('xmas', qs=long, name='Words')})
     p.go('make?k=9'); pg = p.page
     pg.locator('.mk-box textarea').fill('the words I am learning'); pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
-    pg.locator('.q-look').nth(3).wait_for(); pg.locator('.q-look').nth(2).click()
+    pg.locator('.q-look').nth(3).wait_for(); asking.take(pg, '.q-look', 2)
     pg.locator('.q-opt').nth(1).click(); pg.locator('.q-opt').nth(0).click(); pg.locator('.q-chip').first.click(); pg.get_by_role('button', name='Done', exact=True).click(); pg.get_by_role('button', name='Next', exact=True).click()
     keep(p); f = feed(p); tick(p, 600)
     f.push(code); f.end()
@@ -1078,7 +1080,7 @@ def part_off(b):
         p.page.locator('.q-look').nth(3).wait_for()
         p.page.wait_for_timeout(500)
         shot('the looks', p)
-        p.page.locator('.q-look').nth(0).click()
+        asking.take(p.page, '.q-look')
         answer(p, ((0,), (0,), (0,))); keep(p)
         f = feed(p)
         p.page.wait_for_timeout(1200)  # the picture in the phone is loaded

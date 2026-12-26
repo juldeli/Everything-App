@@ -10,6 +10,7 @@ What it cannot show, because nothing here is an iPhone: what a phone does with w
 the clock, the grey bar, the screen staying on), and how much room it says it keeps at its edges.
 
 Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
+import asking
 import datetime, functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
 import looks
@@ -554,7 +555,7 @@ def t_build(b, e, s):
     ok(held()[:1] == [True], f'the screen was not kept on: {held()}')
     # The signal goes for good as the look is drawn: it says so, waits, and lets the phone sleep.
     w.page.evaluate('window.__online = false')
-    w.page.locator('.q-look').first.click()
+    asking.take(w.page, '.q-look')
     try: w.page.wait_for_function("() => /Waiting for your connection/.test(document.querySelector('.q-where')?.innerText || '')", timeout=2500)  # the look is seen in the app for 700 ms first
     except Exception: pass
     w.wait(900)
@@ -687,7 +688,7 @@ def t_clock(b, e, s):
         start(w)
         upto(w, '.q-look')
         serv.hang = ('code',)
-        w.page.locator('.q-look').first.click()
+        asking.take(w.page, '.q-look')
         for _ in range(2): answer(w, '.q-opt')
         for _ in range(2): answer(w, '.q-foot button:not(.k-icon)', last=True)
         upto(w, '.jn-waiting', 4000)
@@ -963,7 +964,7 @@ def t_edges(b, e, s):
     start(w)
     upto(w, '.q-look')
     serv.hang = ('code',)
-    w.page.locator('.q-look').first.click()
+    asking.take(w.page, '.q-look')
     for _ in range(2): answer(w, '.q-opt')
     for _ in range(2): answer(w, '.q-foot button:not(.k-icon)', last=True)
     upto(w, '.jn-waiting .un-sheet')

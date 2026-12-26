@@ -12,6 +12,7 @@ health apps (VITE_NO_HEALTH=1, scripts/without-health.mjs).
 
 The phone is stood in for as in tests/native.py. What Apple's sheet looks like, and whether iOS answers us at all, only a real iPhone
 with the right in its signing can show."""
+import asking
 import functools, http.server, json, os, pathlib, sys, threading, time
 
 argv, sys.argv = sys.argv[1:], sys.argv[:1]
@@ -241,7 +242,7 @@ class Nine(n.Writer):
 def questions(w):
     n.start(w)
     n.upto(w, '.q-look')
-    w.page.locator('.q-look').first.click()
+    asking.take(w.page, '.q-look')
     got = []
     for _ in range(12):
         w.wait(700)

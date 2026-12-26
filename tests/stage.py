@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""The one iPhone over the build's questions (pieces/ShowPhone.tsx, lib/show-run.js, pieces/AskPics.tsx), 26 December 2026. Julian on what was there
+before: "it looks like the preview is literally clicking stuff in the app as if theyre a user", then "it looks confusing because it looks like youre
+choosing between the screens, its not clear that thats just a preview". So it is one phone of a real iPhone's shape that never moves, nothing in sight on
+it is a bar to press, what changes on it changes by a dissolve, and an app the AI writes has no phone until its design is there.
+
+  python3 tests/stage.py                       everything (needs kit/out and a build in dist/, or DIST=...; PORT=9537)
+  python3 tests/stage.py --only=pages,walk     pages: every ready-made app, walk: the questions themselves; made: apps the AI writes
+  python3 tests/stage.py --engine=chromium --apps=calories,water --pictures=DIR"""
+import os, pathlib, sys, time, traceback
+
+os.environ.setdefault('PORT', '9537')
+OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
+ENGINE = OPT.get('engine', 'webkit')
+sys.argv = sys.argv[:1] + [f'--engine={ENGINE}']
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import askpics as A  # noqa: E402  (its phone, its answers, its server)
+
+S = A.S
+ROOT = S.ROOT
+fault, say = S.fault, S.say
+RUN = (ROOT / 'src/lib/show-run.js').read_text()
+SIGHT = 0.6  # of the phone, from its top: the rest is under the tray
+
+# What is in sight on the phone, asked of the page in a way of its own and not in the words of show-run.js.
+SEE = r"""(low) => {
+  const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.top < low - 4 && r.bottom > 4 && r.left < innerWidth - 4 && r.right > 4 && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); };
+  const out = [], say = (e) => (e.className.baseVal ?? e.className) + ' "' + (e.innerText || '').trim().slice(0, 30) + '"';
+  for (const e of document.querySelectorAll('.ui-tabbar,.ui-sheet:not([hidden]),.ui-toast,.ui-backdrop')) if (seen(e)) out.push('in sight: ' + say(e));
+  let words = 0; const w = document.createTreeWalker(document.body, 4);
+  // The band under the island, and the app's own bar when it is down: no line of words may be cut in two there.
+  const bar = [...document.querySelectorAll('.ui-nav.float')].filter((e) => seen(e) && +getComputedStyle(e).opacity > .5)[0], edge = bar ? bar.getBoundingClientRect().bottom : 54;
+  const sc = [...document.querySelectorAll('*')].some((e) => e.scrollTop > 8) || scrollY > 8;
+  while (w.nextNode()) { const e = w.currentNode.parentElement; if (!w.currentNode.nodeValue.trim() || /SCRIPT|STYLE/.test(e.tagName) || !seen(e)) continue; words++;
+    const g = document.createRange(); g.selectNodeContents(w.currentNode);
+    if (sc && !(bar && bar.contains(e)) && [...g.getClientRects()].some((r) => r.top < edge - 5 && r.bottom > edge + 5)) out.push('cut in two at the top: ' + w.currentNode.nodeValue.trim().slice(0, 30)); }
+  return { out: out.slice(0, 4), words }; }"""
+
+
+def part_pages(b):
+    """every ready-made app: each part of it, asked for, stands in sight with nothing cut and no bar to press; and its other screens too"""
+    have = [p.stem[:-5] for p in sorted((ROOT / 'kit/out').glob('*-demo.html')) if '-plain' not in p.stem and '-v1' not in p.stem]
+    if OPT.get('apps'): have = OPT['apps'].split(',')
+    if len(have) < 30 and not OPT.get('apps'): fault('pages', f'only {len(have)} apps in kit/out: bash scripts/kit-build.sh')
+    ctx = b.new_context(viewport={'width': 390, 'height': 847}, reduced_motion='reduce')
+    ctx.add_init_script("addEventListener('message', (e) => { if (e.data && e.data.stands) window.__stands = 1; if (e.data && e.data.worn !== undefined) window.__worn = e.data.worn; })")
+    n = 0
+    for id in have:
+        html = (ROOT / f'kit/out/{id}-demo.html').read_text()
+        p = ctx.new_page()
+        p.route('http://stage.test/', lambda r, _: r.fulfill(content_type='text/html', body=html.replace('</head>', '<script>' + RUN + '</script></head>', 1)))
+        p.goto('http://stage.test/')
+        try: p.wait_for_function('() => window.__stands', timeout=6000)
+        except Exception: fault('pages', f'{id}: it never stood'); p.close(); continue
+        asks = [('top', '')] + [('part', x) for x in p.evaluate("() => JSON.parse(document.getElementById('ui-features')?.textContent || '[]').map((f) => f.id)")] + [('next', '')] * 3
+        for k, (go, part) in enumerate(asks, 1):
+            p.evaluate("([k, go, id, part]) => postMessage({ aqs: 1, wear: { off: [] }, k, go, id, part }, '*')", [k, go, part, SIGHT])
+            try: p.wait_for_function('(k) => window.__worn === k', arg=k, timeout=6000)
+            except Exception: fault('pages', f'{id}, {go} {part}: no answer'); break
+            p.wait_for_timeout(60)  # timing: why — the page has drawn what it stands on
+            got = p.evaluate(SEE, round(847 * SIGHT))
+            for _ in range(5):
+                if got['words'] >= 5: break
+                p.wait_for_timeout(200); got = p.evaluate(SEE, round(847 * SIGHT))  # timing: why — looked at again, a second at the most
+            if OPT.get('pictures'): pathlib.Path(OPT['pictures']).mkdir(parents=True, exist_ok=True); p.screenshot(path=f"{OPT['pictures']}/{id}-{k:02d}-{go}-{part}.png", clip={'x': 0, 'y': 0, 'width': 390, 'height': round(847 * SIGHT)})
+            for x in got['out']: fault('pages', f'{id}, {go} {part}: {x}')
+            if got['words'] < 3: fault('pages', f"{id}, {go} {part}: next to nothing in sight ({got['words']} words)")
+            n += 1
+        p.close()
+    ctx.close()
+    say(f'pages: {n} screens of {len(have)} apps')
+
+
+BOX = """() => { const f = document.querySelector('.aq-phone').getBoundingClientRect(), t = document.querySelector('.aq-tray').getBoundingClientRect(); return { at: [f.left, f.top, f.width, f.height].map((x) => Math.round(x * 2) / 2), shape: f.height / f.width, sight: (t.top - f.top) / f.height, frames: document.querySelectorAll('.aq-screen iframe').length }; }"""
+SHADE = "() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() + getComputedStyle(document.body).backgroundColor"
+
+
+def screen(pg): return pg.query_selector_all('.aq-screen iframe')[-1].content_frame()
+
+
+def part_walk(b):
+    """the questions with one of our own apps: a real iPhone's shape, three fifths of it in sight, in one place from first to last; a look is on it before it is taken"""
+    for size in (A.PRO, A.SE):
+        p = A.ours(b, app=A.WATER.replace('"water"', '"calories"').replace('Water', 'Calories'), size=size)
+        pg = p.page
+        A.begin(p, 'a calorie counter for my dad'); A.until(p, 'Pick its look')
+        pg.wait_for_function("() => document.querySelector('.aq-phone')?.dataset.up === '1' && !document.querySelector('.aq-tray[inert]')")
+        was = pg.evaluate(BOX)
+        if abs(was['shape'] - 149.6 / 71.5) > .02 or not .5 < was['sight'] < .625: fault('walk', f'{size[0]}: not a whole iPhone standing behind the tray: {was}')
+        shade = screen(pg).evaluate(SHADE)
+        A.tap(p, A.tile(p, 1), 900)  # timing: why — longer than one answer waits: a look tried is not a look taken
+        if screen(pg).evaluate(SHADE) == shade: fault('walk', f'{size[0]}: the look that was tapped is not on the phone')
+        if A.asked(p) != 'Pick its look': fault('walk', f'{size[0]}: it went on before they said which look')
+        seen = []
+        A.walk(p, lambda n: seen.append(pg.evaluate(BOX)), look=1)
+        for x in seen:
+            if x['at'] != was['at']: fault('walk', f"{size[0]}: the phone moved from {was['at']} to {x['at']}"); break
+            if x['frames'] > 1: fault('walk', f"{size[0]}: {x['frames']} pages of the app at once")
+        if p.wrong: fault('walk', str(p.wrong[:2]))
+        p.ctx.close()
+    say('walk: one phone, in one place, with every look tried on it')
+
+
+def part_made(b):
+    """apps the AI writes: no phone while there is no design, then it rises with the app on it, and a finger on its way finds nothing to press"""
+    for k in ('xmas', 'sleep', 'urge'):
+        p = A.phone(b, make={'ask': A.F.ask_lines(k, qs=A.F.QS[:1])}, hold=('design', 'code'))
+        pg = p.page
+        A.begin(p); A.until(p, 'Pick its look')
+        if not pg.locator('.aq.is-page').count() or pg.locator('.aq-phone').count(): fault('made', f'{k}: a phone with nothing true on it')
+        A.tap(p, A.tile(p, 0)); pg.wait_for_function("() => (document.querySelector('.aq-new .aq-ask')?.firstChild.textContent || 'Pick its look') !== 'Pick its look' && !document.querySelector('.aq-old')")
+        q = A.asked(p); A.tap(p, A.tile(p, 0))
+        if pg.locator('.aq-go.is-acc').count(): A.tap(p, pg.locator('.aq-go.is-acc'))
+        A.until(p, 'Pick its font')
+        pg.evaluate("""() => { window.__bare = 0; window.__loose = 0; const see = () => { const f = document.querySelector('.aq-phone'), t = document.querySelector('.aq-tray'); if (f && f.getBoundingClientRect().top < innerHeight - 4 && ![...f.querySelectorAll('iframe')].some((x) => +getComputedStyle(x).opacity > .9)) __bare++;
+          if (t && t.getBoundingClientRect().bottom > innerHeight + 60 && !t.inert) __loose++; requestAnimationFrame(see); }; see(); }""")
+        pg.evaluate("(t) => { const f = __feeds.filter((x) => x.kind === 'design').pop(); f.push(t); f.end(); }", A.F.design_of(k))
+        pg.wait_for_function("() => document.querySelector('.aq.is-stage .aq-tray:not([inert])')", timeout=9000)
+        pg.wait_for_timeout(500)  # timing: why — it stands
+        if A.asked(p) != 'Here it is. Pick its font': fault('made', f'{k}: it says {A.asked(p)!r} as the app comes')
+        got = pg.evaluate('() => [__bare, __loose]')
+        if got[0]: fault('made', f'{k}: the phone came up empty ({got[0]} pictures)')
+        if got[1] > 2: fault('made', f'{k}: it could be pressed while it rose ({got[1]} pictures)')
+        if screen(pg).evaluate(SEE, 500)['words'] < 3: fault('made', f'{k}: next to nothing on it')
+        A.tap(p, A.tile(p, 2), 900)  # timing: why — a font tried is not a font taken
+        if 'font' not in A.asked(p): fault('made', f'{k}: it went on before they said which font')
+        A.tap(p, pg.locator('.q-use')); A.until(p, 'Name it')
+        if p.wrong: fault('made', str(p.wrong[:2]))
+        p.ctx.close()
+    say('made: plain pages until the design is there, then the phone with it on')
+
+
+PARTS = {k[5:]: f for k, f in list(globals().items()) if k.startswith('part_')}
+
+if __name__ == '__main__':
+    from playwright.sync_api import sync_playwright
+    only = [x for x in OPT.get('only', '').split(',') if x]
+    if (not only or 'walk' in only) and not (S.DIST / 'index.html').exists(): sys.exit(f'no build in {S.DIST}')
+    S.serve()
+    with sync_playwright() as pw:
+        b = getattr(pw, ENGINE).launch()
+        for name, part in PARTS.items():
+            if only and name not in only: continue
+            t = time.time()
+            try: part(b)
+            except Exception as x: fault(name, f'the test itself stopped at line {[t.lineno for t in traceback.extract_tb(x.__traceback__) if t.filename.endswith("stage.py")][-1]}: ' + str(x).split('\n')[0][:200])
+            print(f'  {name}: {time.time() - t:.0f} s')
+        b.close()
+    print(f'STAGE in {ENGINE}: {len(S.bad)} fault(s)')
+    print('EXIT', 1 if S.bad else 0)
+    sys.stdout.flush()
+    os._exit(1 if S.bad else 0)

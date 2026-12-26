@@ -271,7 +271,7 @@ LAST = [
 # Every address but our own is blocked, and what the server would say is played by the test: nothing here can reach the
 # live app's server, its AI or its tracking.
 import functools, http.server, json, os, pathlib, re, socketserver, sys, threading  # noqa: E402
-import looks  # noqa: E402
+import asking, looks  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = pathlib.Path(os.environ.get('DIST', ROOT / 'dist'))
@@ -619,7 +619,7 @@ def part_shows(browser):
     p = Phone(browser, ping='on', make={'ask': 'lines', 'design': 'design', 'code': 'down'}, seed=yes)
     p.page.fill('.h-start .h-box', 'stop vaping')
     p.page.click('.h-send')
-    p.page.locator('.q-look').first.click()
+    asking.take(p.page, '.q-look')
     p.page.locator('.q-opt').first.click()
     p.page.wait_for_selector('.scr-foot >> text=See apps that still open', timeout=9000)
     if 'It lost the connection' not in p.page.inner_text('.k-empty'): fault('the journey: its last step', 'says ' + p.page.inner_text('.k-empty'))

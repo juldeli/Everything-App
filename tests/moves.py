@@ -491,7 +491,7 @@ def part_steps(b, o):
         print(f'     {o["tag"]} step {was!r} to {last!r}: {len(a)} frames, {len(gone)} of them empty', flush=True)
         p.wait_for_timeout(300)
         ims.append(s.shot())
-        if last == was:
+        if last == was or (last in was) or (was in last):
             go = p.locator('.q-foot button:not(.k-icon), .jn-next')
             if not go.count(): break
             p.evaluate(STEPS, [600, "[...document.querySelectorAll('.q-foot button:not(.k-icon), .jn-next')].pop().click()"])

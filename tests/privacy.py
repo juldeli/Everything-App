@@ -19,6 +19,7 @@ Every address outside the app is answered here, and everything sent to one is ke
   4. someone on the web link with no AI: hard words get the kind message, never a log with that name, and go nowhere.
 Every part fails on the code as it was on 21 December (commit 6db574e): that run is in the report of this work.
 """
+import asking
 import base64, gzip, http.server, json, os, pathlib, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
 import looks
@@ -459,7 +460,7 @@ def grown_up(browser):
         page.wait_for_selector('.q-look:not(.jn-ghost)'); page.locator('.q-own').click(); p.typed(W['a look in their own words'] + ', please'); p.tap('Use this'); p.wait(500)
         page.wait_for_selector('.q-opt'); page.locator('.q-own').click(); p.typed(W['an answer in their own words']); p.tap('Use this'); p.wait(600)
         page.locator('.q-type').click(); p.wait(); p.typed(W['a set-up answer']); p.tap('Use this'); p.wait(500)
-        if page.get_by_role('button', name='Keep its own').count(): p.tap('Keep its own'); p.wait(300)
+        asking.take(page, '.q-font'); p.wait(300)
         page.locator('.q-own').click(); p.typed(W['the app\'s name']); p.tap('Use this'); p.wait(400)
         p.tap('Add one'); p.typed(W['a first thing typed in']); p.tap('Add', True); p.wait(200); page.keyboard.press('Escape'); p.wait(500)
         p.tap('Done', True)

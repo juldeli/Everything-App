@@ -7,6 +7,7 @@
 
 It serves dist/ on a local port, then drives Chrome with Playwright.
 """
+import asking
 import re as _re_empty
 import datetime, http.server, json, os, re, socketserver, sys, tempfile, threading, time, functools, pathlib
 from playwright.sync_api import sync_playwright
@@ -1902,6 +1903,7 @@ def ai_builder(browser, tag, width, height, dark):
         for _ in range(12):
             page.wait_for_timeout(350)
             if page.locator('.ap-frame').count() or page.get_by_role('button', name='Try again').count() or not page.locator('.jn').count(): break
+            if asking.quick(page): continue
             if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
             if page.locator('.q-look:not(.jn-ghost)').count():
                 page.locator('.q-look:not(.jn-ghost)').first.click(); continue
@@ -1933,8 +1935,7 @@ def ai_builder(browser, tag, width, height, dark):
     made_held.clear(); page.wait_for_timeout(900)
     r.check('journey looks', shot=True)
     assert page.locator('.q-look:not(.jn-ghost)').count() == 4 and 'Pick its look' in r.text(), 'four looks should be offered, drawn in their own colours'
-    row = page.locator('.is-row').count() > 0  # the questions with a row of pictures of their app (?qs=3), or plain lists
-    assert row or page.locator('.jn-mock').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(17, 0, 51)', 'a look should be drawn in its own colours'
+    assert not page.locator('.aq-phone').count(), 'a phone stands there before there is an app to show on it'
     assert not made('design'), 'nothing should be designed before a look is picked'
 
     # A look is picked: the design starts at once, and the first question about what it does comes straight after.
@@ -1949,7 +1950,7 @@ def ai_builder(browser, tag, width, height, dark):
     # Everything's own screens stay black and white whatever look is picked: the look shows only in previews of their app (0.19).
     paper = ('#000', '#000000') if dark else ('#fff', '#ffffff')  # the built style sheet may shorten a colour
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--paper').trim()").lower() in paper and not page.evaluate("document.querySelector('.app').style.getPropertyValue('--paper')"), 'the builder should keep Everything\'s own look after a look is picked'
-    assert page.locator('.jn-thumb iframe, .sr-pic iframe').count() >= 1, 'the corner should show the designed screen once there is one'
+    assert page.locator('.aq-phone .aq-screen iframe').count() >= 1, 'the phone should show the designed screen once there is one'
     page.locator('.q-opt').nth(1).click(); page.wait_for_timeout(700)  # timing: they slide in
     r.check('journey narrower choices', shot=True)
     assert page.locator('.q-chip').count() == 3 and 'Laps' in page.locator('.q-ask').inner_text(), 'a broad option should open its narrower choices'
@@ -2000,16 +2001,15 @@ def ai_builder(browser, tag, width, height, dark):
     page.locator('.q-opt').nth(1).click(); page.wait_for_timeout(1300)  # timing: as above
     # While it is written, and with no AI: its font and its name, each seen at once.
     r.check('journey font', shot=True)
-    assert 'Pick its font' in r.text() and page.locator('.q-font').count() == 6 and 'Tally' in page.locator('.q-font').first.inner_text(), 'the font step should show the app name in six fonts'
-    page.locator('.q-font').first.click(); page.wait_for_timeout(1300)
+    assert 'ick its font' in r.text() and page.locator('.q-font').count() == 6 and 'Its own' in page.locator('.q-font').first.inner_text(), 'the font step should offer its own and five others'
+    asking.take(page, '.q-font'); page.wait_for_timeout(1300)
     assert 'Name it' in r.text() and 'colour' not in page.locator('.q-ask').inner_text(), 'after its font comes its name: nobody is asked for a colour (Julian, 24 December 2026)'
     assert page.evaluate("getComputedStyle(document.querySelector('.app')).getPropertyValue('--acc').trim()").lower() in (('#fff', '#ffffff') if dark else ('#000', '#000000')), 'Everything should stay black and white round a coloured app'
-    assert row or page.locator('.q-name').first.evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(20, 51, 38)', 'the names should be shown on their app\'s own colours'
     r.check('journey name', shot=True)
     assert 'Name it' in r.text() and [x.strip() for x in page.locator('.q-name').all_inner_texts()] == ['Tally', 'Clicker', 'Rep Jar', 'Hundred'], 'the name step should offer the AI\'s name and its three others: ' + str(page.locator('.q-name').all_inner_texts())
     page.get_by_role('button', name='Back', exact=True).click(); page.wait_for_timeout(250)
-    assert 'Pick its font' in r.text(), 'Back on the name should go to the step before it, its font'
-    page.locator('.q-font').first.click(); page.wait_for_timeout(1300)
+    assert 'ick its font' in r.text(), 'Back on the name should go to the step before it, its font'
+    asking.take(page, '.q-font'); page.wait_for_timeout(1300)
     page.locator('.q-name').nth(2).click(); page.wait_for_timeout(1300)
     r.check('journey, bring things in', shot=True)
     assert 'Bring in your Quizlet sets' in r.text() and not page.locator('.ap-frame').count(), 'while it is written, it should offer to bring their things in, and not open under their thumb'
@@ -2296,6 +2296,7 @@ def ai_builder(browser, tag, width, height, dark):
     for _ in range(24):
         page.wait_for_timeout(350)
         if page.get_by_role('button', name='Add one', exact=True).count() or page.locator('.ap-frame').count(): break
+        if asking.quick(page): continue
         if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
         if page.locator('.q-look:not(.jn-ghost)').count():
             page.locator('.q-look:not(.jn-ghost)').first.click(); continue
@@ -2339,7 +2340,8 @@ def ai_builder(browser, tag, width, height, dark):
         if page.locator('.ap-frame').count(): break
         t = r.text()
         if 'Pick its look' in t and page.locator('.q-look:not(.jn-ghost)').count() >= 4:
-            page.locator('.q-look:not(.jn-ghost)').nth(2).click(); continue
+            asking.take(page, '.q-look:not(.jn-ghost)', 2); continue
+        if asking.quick(page): continue
         # What every app of the kind has is in; only real extras are asked about (lib/extras.ts, 24 December 2026).
         if 'Add any extras?' in t and not parted and page.locator('.q-opt').count() >= 2:
             labels = [x.inner_text().split('\n')[0] for x in page.locator('.q-opt b').all()]
@@ -3079,6 +3081,7 @@ def held_until_asked(browser, tag, width, height, dark):
     for _ in range(60):
         page.wait_for_timeout(300)
         if page.locator('.ap-frame').count(): break
+        if asking.quick(page): continue
         if page.locator('.q-look:not(.jn-ghost)').count() and 'Pick its look' in r.text():
             if not page.locator('.q-look[aria-pressed=true]').count(): page.locator('.q-look').first.click()
             continue
@@ -3144,10 +3147,11 @@ def kind_questions(browser, tag, width, height, dark):
                 assert page.locator('.jn-which img, .jn-which image, .jn-which [style*="url("]').count() == 0, 'which one: names in words, never the apps\' pictures'
                 r.check('which one', shot=True)
                 page.locator('.q-opt' if not other else '.q-none').first.click(); continue
+            if asking.quick(page): continue
             if h == 'Pick its look' and page.locator('.q-look:not(.jn-ghost)').count():
                 if not page.locator('.q-look[aria-pressed=true]').count(): page.locator('.q-look').first.click()
                 continue
-            if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
+            if 'ick its font' in h: asking.take(page, '.q-font', 0); continue
             assert h != 'Pick its colour', 'nobody is asked for a colour any more (Julian, 24 December 2026)'
             if h == 'Name it': page.locator('.q-name').first.click(); continue
             if page.locator('.q-none').count():
@@ -3370,6 +3374,7 @@ def phones_sizes(browser, devices=None):
                 if page.locator('.jn-waiting .un').count(): break
                 inp = page.locator('.jn input[type=text], .jn input:not([type])')
                 if inp.count() and inp.first.is_visible() and not inp.first.input_value(): inp.first.fill('Sam')
+                if asking.quick(page): continue
                 if page.locator('.q-look[aria-pressed=true]').count(): continue  # picked, and seen in the app for a moment
                 if page.locator('.q-look:not(.jn-ghost)').count(): page.locator('.q-look:not(.jn-ghost)').first.click(); continue
                 if page.locator('.q-none').count(): page.locator('.q-none').first.click(); continue

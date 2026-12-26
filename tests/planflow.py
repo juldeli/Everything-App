@@ -24,6 +24,7 @@ descriptions in kit/plan/plans, and with broken ones.
   IOS=/a/build python3 tests/planflow.py  the iPhone app's build made with VITE_NATIVE=1 VITE_DESIGN=plan, for the end of "store"
 
 The phone, its store and its stand-in server are the ones in tests/sheets.py. Nothing here can reach the live app."""
+import asking
 from shares import mine
 import json, os, pathlib, re, sys, time, traceback
 from datetime import datetime, timedelta
@@ -89,16 +90,14 @@ def wish(p, words, look=2, font=1, name=1, typed='', bring=None):
     pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
     try: pg.locator('.q-look').nth(3).wait_for()
     except Exception: raise AssertionError(f'no looks came for "{words}": {[q["kind"] for q in p.to("make")]}, and the screen says "{p.words()[:160]}"')
-    pg.locator('.q-look').nth(look).click()
-    try: pg.wait_for_function("() => !document.querySelector('.is-row') || (document.querySelector('.q-ask')?.innerText || '') !== 'Pick its look'", timeout=4000)  # the look is seen in the app for 700 ms
-    except Exception: pass
+    asking.take(pg, '.q-look', look)
     for _ in range(8):
         pg.wait_for_timeout(120)
         head = p.page.evaluate("() => document.querySelector('.q-opt') && document.querySelector('.q-ask')?.innerText")
         if not head: break
         pg.locator('.q-opt').first.click()
         pg.wait_for_timeout(80)
-        if pg.locator('.is-row').count() and not pg.get_by_role('button', name='Next', exact=True).count():  # an answer is seen in the app for 700 ms, then the next question comes
+        if not pg.get_by_role('button', name='Next', exact=True).count():  # an answer is seen in the app for 700 ms, then the next question comes
             try: pg.wait_for_function("(h) => document.querySelector('.q-ask')?.innerText !== h", arg=head, timeout=4000)
             except Exception: pass
             pg.wait_for_timeout(700); continue
@@ -113,7 +112,7 @@ def steps(p, font=1, name=1, typed=''):
     pg = p.page
 
     def at(name):
-        try: pg.wait_for_function("(n) => document.querySelector('.k-empty, .sh-mid') || [...document.querySelectorAll('h1, h2')].some((h) => h.innerText.trim() === n)", arg=name)
+        try: pg.wait_for_function("(n) => document.querySelector('.k-empty, .sh-mid') || [...document.querySelectorAll('h1, h2')].some((h) => h.innerText.trim() === n || (n === 'Pick its font' && h.innerText.trim() === 'Here it is. Pick its font'))", arg=name)
         except Exception: raise AssertionError(f'it never came to "{name}": the screen says "{p.words()[:200]}"')
         return not pg.locator('.k-empty, .sh-mid').count()
     def tap(one):
@@ -122,8 +121,8 @@ def steps(p, font=1, name=1, typed=''):
             if pg.locator('.k-empty, .sh-mid').count(): return False
             one.click()
         return True
-    own = pg.get_by_role('button', name='Keep its own')
-    if not at('Pick its font') or not tap(own if font is None else pg.locator('.q-font').nth(font)): return
+    if not at('Pick its font') or not tap(pg.locator('.q-font').nth(font or 0)): return
+    asking.use(pg)
     if not at('Name it'): return
     if not typed:
         tap(pg.get_by_role('button', name='Keep it', exact=True) if name is None else pg.locator('.q-name').nth(name))
@@ -322,7 +321,7 @@ def part_own(b):
     pg.locator('.mk-box textarea').fill('tick off my habits')
     pg.get_by_role('button', name='Start building').click()
     pg.locator('.q-look').nth(3).wait_for()
-    pg.locator('.q-look').nth(2).click()
+    asking.take(pg, '.q-look', 2)
     pg.locator('.q-font').first.wait_for()
     if pg.get_by_role('heading', name='Add any extras?').count(): fault('own', 'the habit tracker has no extras, and it asks for some')
     if pg.get_by_text('Type your own').count(): fault('own', 'it asks for words of theirs, and nothing here can put them in')
@@ -347,7 +346,7 @@ def part_today(b):
         pg.get_by_role('button', name='Start building').click()
         pg.locator('.q-look').nth(3).wait_for()
         said = p.words('.jn')
-        pg.locator('.q-look').nth(2).click()
+        asking.take(pg, '.q-look', 2)
         pg.locator('.q-opt').first.wait_for()
         pg.wait_for_timeout(400)
         return said, [q['kind'] for q in p.to('make') if q['kind'] not in ('drop', 'pick-up')]  # those are about a step it left (src/lib/hold.ts)
@@ -919,13 +918,13 @@ def shots(b, out):
         pg.get_by_role('button', name=re.compile('^(Start building|Make it)$')).click()
         pg.locator('.q-look').nth(3).wait_for()
         shot('looks')
-        pg.locator('.q-look').nth(look).click()
+        asking.take(pg, '.q-look', look)
         for i in (1, 2):
             shot(f'question-{i}')
             pg.locator('.q-opt').first.click()
         pg.get_by_role('heading', name='Pick its font').wait_for()
         shot('font')
-        pg.locator('.q-font').nth(1).click()
+        asking.take(pg, '.q-font', 1)
         shot('name')
         pg.get_by_role('button', name='Keep it', exact=True).click()
         shot('wait-being-made', 1500)

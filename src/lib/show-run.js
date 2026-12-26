@@ -37,9 +37,15 @@
     var place = function (top) {
       s.scrollTop = 0;
       var b = box(e), need = Math.min(b.bottom - low, b.top - top), most = b.top - top;
-      var words = all('*', s).filter(function (x) { return !x.children.length && (x.textContent.trim() || /^(img|svg|canvas|use|path)$/i.test(x.tagName)) && box(x).height; }).map(box);
-      var at = words.map(function (w) { return w.top - top; }).concat(most).filter(function (y) { return y >= need && y <= most && !words.some(function (w) { return w.top < y + top - 3 && w.bottom > y + top - 3; }); }).sort(function (x, y) { return x - y; });
-      s.scrollTop = at.length ? at[0] : most;
+      // Every line of words by itself, wherever it stands: "Today" beside a smaller "135 min to go" is a line too.
+      var words = all('img,svg,canvas', s).map(box).filter(function (w) { return w.height < 100; }), walk = document.createTreeWalker(s, 4), r = document.createRange();
+      while (walk.nextNode()) if (walk.currentNode.nodeValue.trim()) { r.selectNodeContents(walk.currentNode); words = words.concat([].slice.call(r.getClientRects())); }
+      words = words.filter(function (w) { return w.height && w.width; });
+      var far = s.scrollHeight - s.clientHeight;
+      var cap = Math.min(most, far), least = Math.min(need, cap);
+      var at = words.map(function (w) { return w.top - top; }).concat(cap).filter(function (y) { return y <= cap && !words.some(function (w) { return w.top < y + top - 3 && w.bottom > y + top - 3; }); }).sort(function (x, y) { return x - y; });
+      var fits = at.filter(function (y) { return y >= least; }), near = at.filter(function (y) { return y < least && y > least - 120; });
+      s.scrollTop = fits.length ? fits[0] : near.length ? near[near.length - 1] : cap;
     };
     var bar = here().querySelector('.ui-nav.float');
     place(bar && box(bar).height ? box(bar).bottom + 8 : 62);

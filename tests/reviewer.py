@@ -31,6 +31,7 @@ Phone.
 
 It ends with every fault once, and the pictures it is in. A fault that is a line of `known` was there on 22 December (the report of
 walker-a says where it comes from and how to put it right): take the line out once it is gone, and from then on it may not come back."""
+import asking
 from shares import mine
 import gzip, json, os, pathlib, re, subprocess, sys, time, urllib.request
 
@@ -334,7 +335,8 @@ class Phone(ready.Phone):
             try:
                 go = self.page.locator('.q-foot').get_by_role('button', name='Next', exact=True)
                 foot = self.page.locator('.q-foot button:not(.k-icon)')
-                if self.page.locator('.q-look:not(.jn-ghost)').count() and 'look' in t: self.page.locator('.q-look').first.click(timeout=2000)
+                if self.page.locator('.q-look:not(.jn-ghost)').count() and 'look' in t: asking.take(self.page, '.q-look')
+                elif self.page.locator('.q-font').count(): asking.take(self.page, '.q-font')
                 elif go.count() and go.first.is_enabled(): go.first.click(timeout=2000)
                 elif self.page.locator('.q-type').count(): self.page.locator('.q-none').first.click(timeout=2000)
                 elif self.page.locator('.q-opt').count(): self.page.locator('.q-opt').first.click(timeout=2000)
@@ -756,7 +758,7 @@ def walk3(w):
     w.home()
     w.wish('une liste de courses par rayon, pour toute la famille', 3000)
     w.stop('french')
-    w.page.locator('.q-look').first.click()
+    asking.take(w.page, '.q-look')
     w.stop('french-question', 1000)
 
     w.tap('Stop', 700)

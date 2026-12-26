@@ -6,6 +6,7 @@ a fifth larger: no words taller or wider than their box, none half hidden, none 
 
 Why the walk missed it: it only asked whether the page scrolled or a word stood outside the SCREEN; a tile hides what runs over, so nothing
 stood outside anything."""
+import asking
 import json, os, pathlib, re, subprocess, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -53,7 +54,7 @@ def walk(page, kind, where):  # (for somebody: the plain wish alone opens ours w
         if h == 'Pick its look':
             if page.locator('.jn-looks .jn-look:not(.jn-ghost)').count(): page.locator('.jn-looks .jn-look').first.click()
             continue
-        if h == 'Pick its font': page.get_by_role('button', name='Keep its own').click(); continue
+        if 'ick its font' in h: asking.take(page, '.q-font', 0); continue
         if h == 'Name it': page.locator('.jn-name').first.click(); continue
         if page.locator('.jn-opts .jn-opt').count():
             page.locator('.jn-opts .jn-opt').first.click(); page.wait_for_timeout(120)

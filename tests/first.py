@@ -29,6 +29,7 @@ to app, is tests/landing.py. (Versions a, b and c of the first screen went the s
           again by itself
   same    with no switch the screen is today's, and not one byte of the new ones is fetched
 """
+import asking
 import json, os, pathlib, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -637,6 +638,7 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
         inp = p.locator('.jn input[type=text], .jn input:not([type])')
         if inp.count() and inp.first.is_visible() and not inp.first.input_value():
             inp.first.fill('Sam')
+        if asking.quick(p): continue
         if p.locator('.q-look:not(.jn-ghost)').count():
             fresh = p.locator('.q-look:not(.jn-ghost):not([aria-pressed=true])')
             if fresh.count() == p.locator('.q-look:not(.jn-ghost)').count():  # none taken yet: a taken one stands a moment, then moves on
@@ -1159,7 +1161,7 @@ def l_boxes(phone, N):
     yes(mic(ph).count() == 1, f'{ph.tag}: a look in their own words has one')
     ph.page.get_by_role('button', name='Close').tap()
     ph.wait(400)
-    ph.page.locator('.q-look').first.tap()
+    asking.take(ph.page, '.q-look')
     ph.page.wait_for_selector('.q-opt', timeout=9000)
     ph.page.get_by_role('button', name='Type your own').first.tap()
     ph.page.wait_for_selector('.k-sheet textarea')

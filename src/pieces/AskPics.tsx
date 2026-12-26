@@ -159,7 +159,7 @@ function Called({ children, style }: { children: string; style?: CSSProperties }
 }
 /** A look as its two colours, one over the other. */
 const Discs = ({ look }: { look: Look }) => (
-  <span className="aq-discs">
+  <span className="aq-discs" data-laws-skip>
     <i style={{ background: look.bg }} />
     <i style={{ background: look.acc }} />
   </span>

@@ -14,6 +14,7 @@ About five minutes for each engine. What it cannot show: what a real iPhone does
 order to try it in), and that Supabase keeps a worker on for a phone that has gone.
 
 Nothing leaves this machine: what the page would send to our server goes to the stand-in, and everything else is refused."""
+import asking
 import functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time, urllib.request
 from playwright.sync_api import sync_playwright
 
@@ -145,10 +146,12 @@ class Phone:
                 return at
             try:
                 if at == 'look':
-                    self.page.locator('.q-look').nth(1).click(timeout=2000)
+                    asking.take(self.page, '.q-look', 1)
                 elif at == 'opt':
                     n = 0 if 'Question a' in self.text('.q-ask') else 1
                     self.page.locator('.q-opt', has_text=answers[n]).first.click(timeout=2000)
+                elif at == 'keep' and self.page.locator('.q-font').count():
+                    asking.take(self.page, '.q-font')
                 elif at == 'keep':
                     self.page.locator('.q-foot button:not(.k-icon)').last.click(timeout=2000)
             except Exception:
@@ -358,7 +361,7 @@ def again(ios=False):
         w.shot('still-ios' if ios else 'still')
         # 2. with a look picked and one question answered, while it is drawn
         w.drive('look')
-        w.page.locator('.q-look').nth(1).click()
+        asking.take(w.page, '.q-look', 1)
         w.page.wait_for_selector('.q-opt')
         w.page.locator('.q-opt', has_text='Two').first.click()
         w.page.wait_for_function("() => document.querySelector('.q-ask')?.textContent === 'Question b'")
@@ -547,7 +550,7 @@ def t_stop(b, e):
     w.start()
     w.drive('look')
     server({'takes': 40000})
-    w.page.locator('.q-look').first.click()
+    asking.take(w.page, '.q-look')
     ok(until(lambda: [k for k, *_ in server()['ai']] == ['ask', 'design']), 'the drawing never began')
     w.wait(900)
     w.page.click('button[aria-label="Stop"]')
@@ -564,7 +567,7 @@ def t_stop(b, e):
     w.start()
     w.drive('look')
     server({'takes': 40000})
-    w.page.locator('.q-look').first.click()
+    asking.take(w.page, '.q-look')
     ok(until(lambda: [k for k, *_ in server()['ai']] == ['ask', 'design']), 'the drawing never began')
     w.wait(900)
     w.open()
@@ -757,7 +760,7 @@ def t_half(b, e):
     w = Phone(b, e)
     w.start()
     w.drive('look')
-    w.page.locator('.q-look').nth(1).click()
+    asking.take(w.page, '.q-look', 1)
     w.page.wait_for_selector('.q-opt')
     ok(until(lambda: any(k == 'design' for k, *_ in server()['ai'])), 'the drawing never began')
     server({'settings': {'daily_usd': 0}})
@@ -784,7 +787,7 @@ def look_tapped(b, e, **o):
     w = Phone(b, e)
     w.start()
     w.drive('look')
-    w.page.locator('.q-look').nth(1).click()
+    asking.take(w.page, '.q-look', 1)
     return w
 
 
