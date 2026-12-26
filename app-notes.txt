@@ -1,0 +1,12 @@
+Asked for in the finished app:
+  "DTSDKName" => "iphonesimulator27.3"
+  "DTXcode" => "2730"
+  "DTXcodeBuild" => "27C47"
+  "ITSAppUsesNonExemptEncryption" => false
+  "MinimumOSVersion" => "16.6"
+  "NSCameraUsageDescription" => "Take a photo for one of your apps, such as a meal to estimate its calories. Photos you send to an AI feature go to Anthropic's Claude."
+  "NSLocationWhenInUseUsageDescription" => "Your running and golf apps use where you are while they are open, to measure how far you go. It stays on your phone."
+  "NSMicrophoneUsageDescription" => "Say what you want instead of typing it. Everything listens only after you tap the microphone, and stops when you tap again. We never keep the sound."
+  "NSSpeechRecognitionUsageDescription" => "Turns what you say into words in the box, for you to check and change. Where your iPhone can do that by itself, the sound stays on it. Where it cannot, Apple gets the sound."
+PrivacyInfo.xcprivacy
+public

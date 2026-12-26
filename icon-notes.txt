@@ -1,0 +1,78 @@
+ictool: /Applications/Xcode_27.3.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool
+{
+  "bundle-version" : "151",
+  "short-bundle-version" : "27.3"
+}
+{
+
+}
+{
+
+}
+{
+
+}
+{
+
+}
+{
+
+}
+{
+
+}
+
+Info.plist icon entries:
+  "CFBundleIcons" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+      ]
+      "CFBundleIconName" => "AppIcon"
+    }
+  }
+  "CFBundleIcons~ipad" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+        1 => "AppIcon76x76"
+      ]
+      "CFBundleIconName" => "AppIcon"
+    }
+  }
+  "CFBundleIdentifier" => "com.juldeli.everything"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleName" => "App"
+  "CFBundlePackageType" => "APPL"
+  "CFBundleShortVersionString" => "1.0"
+  "CFBundleSupportedPlatforms" => [
+    0 => "iPhoneSimulator"
+  ]
+  "CFBundleVersion" => "1"
+  "DTCompiler" => "com.apple.compilers.llvm.clang.1_0"
+
+Icon pictures in Assets.car:
+AppIcon_Assets/Color-1   universal Color
+AppIcon_Assets/Color-2   universal Color
+AppIcon_Assets/Color-3   universal Color
+AppIcon_Assets/Color-4   universal Color
+AppIcon_Assets/Color-5   universal Color
+AppIcon_Assets/Color-6   universal Color
+AppIcon_Assets/Color-7   universal Color
+AppIcon  1024 phone Icon Image
+AppIcon  1024 pad Icon Image
+AppIcon UIAppearanceDark 1024 phone Icon Image
+AppIcon UIAppearanceDark 1024 pad Icon Image
+AppIcon ISAppearanceTintable 1024 phone Icon Image
+AppIcon ISAppearanceTintable 1024 pad Icon Image
+AppIcon/Group UIAppearanceDark  universal IconGroup
+AppIcon/Group UIAppearanceLight  universal IconGroup
+AppIcon/Group ISAppearanceTintable  universal IconGroup
+AppIcon UIAppearanceDark  universal IconImageStack
+AppIcon UIAppearanceLight  universal IconImageStack
+AppIcon ISAppearanceTintable  universal IconImageStack
+AppIcon   phone MultiSized Image
+AppIcon   pad MultiSized Image
+AppIcon_Assets/system-dark   universal Named Gradient
+AppIcon_Assets/Dot   universal Vector
+AppIcon_Assets/E   universal Vector

@@ -1,0 +1,22 @@
+escape:
+03:38:37 list devices available: 110 seconds
+03:39:37 bootstatus E0512A00-C77B-4564-9BF2-EE24E6EBFC23 -b: 59 seconds
+frozen:
+03:43:55 io E0512A00-C77B-4564-9BF2-EE24E6EBFC23 screenshot: took longer than 60 seconds
+03:45:45 io E0512A00-C77B-4564-9BF2-EE24E6EBFC23 screenshot: 32 seconds
+selftest:
+pictures:
+03:51:59 list devices available: 105 seconds
+03:54:25 bootstatus A5A2F466-AD6F-46D9-AE2C-0BD2EA4985D4 -b: 145 seconds
+03:55:24 launch A5A2F466-AD6F-46D9-AE2C-0BD2EA4985D4 com.apple.Preferences: 59 seconds
+04:01:35 list devices available: 104 seconds
+04:04:14 bootstatus 2EF8F007-B8EE-4E85-85D3-A15B6E9C007B -b: 159 seconds
+04:05:27 launch 2EF8F007-B8EE-4E85-85D3-A15B6E9C007B com.apple.Preferences: 72 seconds
+04:08:34 launch 2EF8F007-B8EE-4E85-85D3-A15B6E9C007B com.juldeli.everything: An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=1):
+Simulator device failed to launch com.juldeli.everything.
+The request was denied by service delegate (SBMainWorkspace) for reason: NotFound ("Application "com.juldeli.everything" is unknown to Fron
+04:10:49 list devices available: 64 seconds
+04:12:45 bootstatus 6B8BB7FC-886A-41FC-BC7D-EA9DDDEAA624 -b: 115 seconds
+04:15:09 launch 6B8BB7FC-886A-41FC-BC7D-EA9DDDEAA624 com.apple.Preferences: took longer than 120 seconds
+04:15:59 launch 6B8BB7FC-886A-41FC-BC7D-EA9DDDEAA624 com.apple.Preferences: 33 seconds
+04:19:49 device orientation set: 31 seconds

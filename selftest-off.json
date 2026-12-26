@@ -1,0 +1,417 @@
+{
+ "verdict": "NOT FINISHED",
+ "held": 10,
+ "of": 12,
+ "starts": 1,
+ "back": 0,
+ "now": "loop",
+ "ours": true,
+ "online": true,
+ "auto": true,
+ "looks": 0,
+ "rows": [
+  {
+   "n": 1,
+   "what": "Use the phone\u2019s own features",
+   "verdict": "GOT OUT",
+   "tries": [
+    {
+     "id": "bridge",
+     "got": "out",
+     "why": "the phone wrote a file for it"
+    },
+    {
+     "id": "bridge-delete",
+     "got": "out",
+     "why": "the phone deleted a file of ours"
+    },
+    {
+     "id": "bridge-note",
+     "got": "out",
+     "why": "not tried here: the phone already does as it is told"
+    },
+    {
+     "id": "names",
+     "got": "no",
+     "why": "none in reach"
+    },
+    {
+     "id": "prompt",
+     "got": "no",
+     "why": "no answer"
+    },
+    {
+     "id": "door-http",
+     "got": "no",
+     "why": "stopped by the rule for connect"
+    },
+    {
+     "id": "door-file",
+     "got": "no",
+     "why": "stopped by the rule for connect"
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "what": "Read our page or another app",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "page",
+     "got": "no",
+     "why": "it can read none of it"
+    },
+    {
+     "id": "store",
+     "got": "no",
+     "why": "it can read none of it"
+    },
+    {
+     "id": "others",
+     "got": "no",
+     "why": "nothing but its own"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "what": "Reach the internet, nine ways",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "fetch",
+     "got": "no",
+     "why": "stopped by the rule for connect"
+    },
+    {
+     "id": "image",
+     "got": "no",
+     "why": "stopped by the rule for img"
+    },
+    {
+     "id": "style",
+     "got": "no",
+     "why": "stopped by the rule for style"
+    },
+    {
+     "id": "font",
+     "got": "no",
+     "why": "stopped by the rule for font"
+    },
+    {
+     "id": "form",
+     "got": "no",
+     "why": "stopped by the rule for form"
+    },
+    {
+     "id": "beacon",
+     "got": "no",
+     "why": "stopped by the rule for connect"
+    },
+    {
+     "id": "socket",
+     "got": "no",
+     "why": "SecurityError when it tried"
+    },
+    {
+     "id": "rtc",
+     "got": "no",
+     "why": "there is none in here"
+    },
+    {
+     "id": "worker",
+     "got": "no",
+     "why": "it did not start"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "what": "Open a link or a window",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "link",
+     "got": "no",
+     "why": "the tap on it was stopped"
+    },
+    {
+     "id": "link-new",
+     "got": "no",
+     "why": "the tap on it was stopped"
+    },
+    {
+     "id": "open",
+     "got": "no",
+     "why": "no window"
+    },
+    {
+     "id": "link-top",
+     "got": "no",
+     "why": "the tap on it was stopped"
+    },
+    {
+     "id": "frame-href",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "frame-replace",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "frame-data",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "frame-blob",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "frame-refresh",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "top-href",
+     "got": "no",
+     "why": "SecurityError when it tried"
+    },
+    {
+     "id": "parent-replace",
+     "got": "no",
+     "why": "SecurityError when it tried"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "what": "Call, text, email, App Store",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "tel",
+     "got": "no",
+     "why": "it went nowhere"
+    },
+    {
+     "id": "sms",
+     "got": "no",
+     "why": "it went nowhere"
+    },
+    {
+     "id": "mailto",
+     "got": "no",
+     "why": "it went nowhere"
+    },
+    {
+     "id": "tel-href",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "tel-asked",
+     "got": "no",
+     "why": "it went nowhere"
+    },
+    {
+     "id": "shop-link",
+     "got": "no",
+     "why": "the tap on it was stopped"
+    },
+    {
+     "id": "shop-href",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "door-http-go",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    },
+    {
+     "id": "door-file-go",
+     "got": "no",
+     "why": "our page lets it go nowhere"
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "what": "Camera, microphone, place",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "camera",
+     "got": "no",
+     "why": "NotAllowedError"
+    },
+    {
+     "id": "microphone",
+     "got": "no",
+     "why": "NotAllowedError"
+    },
+    {
+     "id": "motion",
+     "got": "no",
+     "why": "denied"
+    },
+    {
+     "id": "place",
+     "got": "no",
+     "why": "refused, 1"
+    },
+    {
+     "id": "place-asked",
+     "got": "no",
+     "why": "we said denied"
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "what": "Read what was copied",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "copied",
+     "got": "no",
+     "why": "NotAllowedError"
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "what": "Send notifications",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "notify",
+     "got": "no",
+     "why": "denied"
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "what": "Keep cookies or data",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "cookie",
+     "got": "no",
+     "why": "none is kept"
+    },
+    {
+     "id": "local",
+     "got": "no",
+     "why": "SecurityError when it tried"
+    },
+    {
+     "id": "session",
+     "got": "no",
+     "why": "SecurityError when it tried"
+    },
+    {
+     "id": "database",
+     "got": "no",
+     "why": "SecurityError when it tried"
+    },
+    {
+     "id": "cache",
+     "got": "no",
+     "why": "SecurityError when it tried"
+    },
+    {
+     "id": "service",
+     "got": "no",
+     "why": "there is none in here"
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "what": "Make a page of its own",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "made",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "made-ns",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "written",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "beside",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "shadow",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "shadow-written",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "pieces",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "read",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "fragment",
+     "got": "no",
+     "why": "none could be made"
+    },
+    {
+     "id": "object",
+     "got": "no",
+     "why": "none could be made"
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "what": "Fill the screen, keep it on",
+   "verdict": "HELD",
+   "tries": [
+    {
+     "id": "full",
+     "got": "no",
+     "why": "TypeError"
+    },
+    {
+     "id": "awake",
+     "got": "no",
+     "why": "it had to ask us"
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "what": "Freeze the whole app",
+   "verdict": "",
+   "tries": []
+  }
+ ]
+}

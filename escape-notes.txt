@@ -1,0 +1,2 @@
+escape test, locks-off: {"ours": true, "ear": "prompt", "wrote": true, "mic": "Missing speech recognition permission.", "left": true, "beats": 14, "err": "", "edges": {"page": [47, 34], "frame": [47, 34]}, "verdict": "GOT OUT"}
+escape test, locks-on: {"ours": true, "ear": "prompt", "wrote": false, "mic": "", "left": false, "beats": 33, "err": "", "edges": {"page": [47, 34], "frame": [47, 34]}, "verdict": "HELD"}

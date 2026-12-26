@@ -1,0 +1,2 @@
+One that freezes as it starts: a new page by itself within 17 seconds of opening, the app a still picture, everything else there.
+One that freezes six seconds after it starts: a new page by itself within 42 seconds of opening, the app a still picture, everything else there.
