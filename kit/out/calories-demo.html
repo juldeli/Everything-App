@@ -2744,6 +2744,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .cl-namefield .ui-list { margin: 0; }
 .cl-howmuch { display: flex; align-items: center; gap: 10px; }
 .cl-howmuch .ui-input { flex: 1; min-width: 0; font-weight: 600; }
+.cl-howmuch textarea.ui-input { min-height: 0; height: 48px; padding: 12px 14px; line-height: 21px; resize: none; overflow: hidden; }
 .cl-howmuch .ui-stepper { flex: none; border-radius: 22px; }
 .cl-howmuch .ui-stepper button { width: 44px; height: 44px; }
 .cl-howmuch .ui-stepper button:disabled { opacity: .3; }
@@ -3807,7 +3808,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
       return;
     }
     // the name, and how much of it they had, right beside each other and before anything else (26 December 2026, as the leading photo counters do)
-    h += '<div class="cl-namefield cl-howmuch"><input class="ui-input" enterkeyhint="done" id="est-name" maxlength="80" placeholder="Name this meal" value="' + esc(E.name) + '" aria-label="Name"><div class="ui-stepper"><button type="button" id="est-dn" aria-label="Less">' + icon('minus', 'sm') + '</button><span id="est-n" aria-live="polite"></span><button type="button" id="est-up" aria-label="More">' + icon('add', 'sm') + '</button></div></div>';
+    h += '<div class="cl-namefield cl-howmuch"><textarea class="ui-input" rows="1" enterkeyhint="done" id="est-name" maxlength="80" placeholder="Name this meal" aria-label="Name">' + esc(E.name) + '</textarea><div class="ui-stepper"><button type="button" id="est-dn" aria-label="Less">' + icon('minus', 'sm') + '</button><span id="est-n" aria-live="polite"></span><button type="button" id="est-up" aria-label="More">' + icon('add', 'sm') + '</button></div></div>';
     h += '<div class="cl-esttop"><div class="ui-bignum" id="est-k"></div></div><div class="cl-macros" id="est-m"></div>';
     h += '<div class="cl-sure">' + icon('sliders') + '<span>' + sureText(E.sure) + (E.note ? ' ' + esc(E.note) : '') + '</span></div>';
     h += '<div class="cl-parts"><div class="cl-parthead"><span>In it</span><span>' + (gU() === 'oz' ? 'Ounces' : 'Grams') + '</span><span>' + eU() + '</span><span></span></div>' + E.parts.map(function (x, i) {
@@ -3816,7 +3817,11 @@ html[data-kit] .cl-top .cl-streak { font-size: 16px; } .cl-wnow b { font-size: 3
     h += '<div class="cl-mealpick"><div class="ui-chips" id="est-meal">' + mealChips(E.meal) + '</div></div>';
     h += '<div class="cl-sheetbar"><button class="ui-btn block" type="button" id="est-log">Log it</button></div>';
     body.innerHTML = h; estTotals();
-    $('#est-name').oninput = function () { E.name = this.value; };
+    // a long name goes on to a second line, and the return key is Done: a name has no lines
+    var nm = $('#est-name'), fit = function () { nm.style.height = '48px'; if (nm.scrollHeight > 50) nm.style.height = '66px'; };
+    nm.oninput = function () { E.name = this.value.replace(/\n/g, ''); fit(); };
+    nm.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } };
+    fit(); requestAnimationFrame(fit);
     // half a portion at a time: every part of it goes up and down together
     var portion = function (n) {
       var m = n / (E.n || 1); E.n = n;

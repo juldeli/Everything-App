@@ -108,7 +108,7 @@ def walk(p, see, first='Pick its look', look=0):
         n = len(seen)
         see(f'{n:02d}-{slug(q)}')
         if pg.locator('.aq-field').count(): tap(p, pg.locator('.aq-go')); continue
-        many = pg.locator('.aq-new .aq-say', has_text=re.compile('every one|whatever else')).count()
+        many = pg.locator('.aq-new .aq-say', has_text=re.compile('any you want|every one|whatever else')).count()
         k = look if q == first else 0
         tap(p, tile(p, k), 330)
         see(f'{n:02d}-{slug(q)}-tap')
