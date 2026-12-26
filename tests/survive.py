@@ -76,7 +76,7 @@ def until(so, ms=12000, every=0.12):
 
 WHERE = """() => { const q = (s) => document.querySelector(s);
   if ([...document.querySelectorAll('.cu-make .k-empty')].some((e) => getComputedStyle(e).visibility === 'visible')) return 'lost'; if (q('.cu.is-making')) return 'writing';  // a change is made over the app
-  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.jn-fonts')) return 'keep';
+  if (q('.ap-frame')) return 'app'; if (q('.jn .k-empty') || q('.mk .k-empty')) return 'lost'; if (q('.q-font')) return 'keep';
   if (q('.q-look:not(.jn-ghost)')) return 'look'; if (q('.q-opts')) return 'opt'; if (q('.jn-waiting')) return 'wait'; if (q('.q-reading')) return 'reading';
   if (q('.mk-status')) return 'writing'; if (q('.mk-text')) return 'box'; if (q('.h-start')) return 'start'; return q('.scr') ? 'other' : ''; }"""
 

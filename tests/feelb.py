@@ -45,7 +45,7 @@ sys.path.insert(0, os.path.join(ROOT, 'kit'))
 from build import build as built  # noqa: E402  (kit/build.py: the kit written into a ready-made app, as the phone does it)
 
 PORT = int(os.environ['PORT'])
-DIST = pathlib.Path(OPT.get('dist', os.path.join(ROOT, 'dist')))
+DIST = pathlib.Path(OPT.get('dist') or os.environ.get('WEB') or os.path.join(ROOT, 'dist'))
 SHOTS = OPT.get('shots')
 CHROME = '/usr/bin/google-chrome'  # Chrome itself: the films are H.264, and Playwright's own Chromium cannot play them
 NOW = datetime.datetime(2026, 12, 22, 9, 41)

@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 import looks
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DIST = ROOT / ('dist-preview' if '--preview' in sys.argv else 'dist')
+DIST = ROOT / ('dist-preview' if '--preview' in sys.argv else os.environ.get('WEB') or 'dist')
 SHOTS = ROOT / 'tests' / 'shots'
 WANT_SHOTS = '--shots' in sys.argv
 # Public sources the app reads straight from the phone (the brief, food search); the walk cannot reach them.

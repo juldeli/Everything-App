@@ -235,6 +235,8 @@ export default function AskPics(o: Handed): ReactElement {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(f, MOVES_ON);
   };
+  /** An answer that is on its way already: a second tap on it does not begin its moment again (a quick thumb was held there for good, 26 December 2026). */
+  const going = (key: string) => now?.key === key;
   const touch = () => (sfx('tap'), void haptic('tick'));
 
   /* ---------- their app ---------- */
@@ -372,6 +374,7 @@ export default function AskPics(o: Handed): ReactElement {
         className="q-look"
         art={<LookArt look={l} />}
         onPick={() => {
+          if (going(l.id)) return;
           touch();
           setTried({ id, look: l, key: l.id });
           soon(() => (track('app_journey', { step: 'look', n: i, own: false }), o.setLook(l), o.setAt(1)));
@@ -411,6 +414,7 @@ export default function AskPics(o: Handed): ReactElement {
             aria-pressed={on}
             onClick={(e) => {
               if (q.pick !== 'one') return void (touch(), o.pickSub(broad.l, x));
+              if (going(l)) return;
               touch();
               setTried({ id, key: l });
               up(e.currentTarget, broad.i);
@@ -446,6 +450,7 @@ export default function AskPics(o: Handed): ReactElement {
             className="q-opt"
             onPick={(el) => {
               if (x.sub.length) return void (touch(), o.setSub(x.l));
+              if (going(x.l)) return;
               touch();
               if (q.pick === 'many') {
                 if (!on) {
@@ -483,6 +488,7 @@ export default function AskPics(o: Handed): ReactElement {
         className="is-own q-font"
         art={<Aa family={`'${f.display}', serif`} />}
         onPick={() => {
+          if (going(f.id)) return;
           touch();
           setTried({ id, font: f, key: f.id });
           soon(() => (track('app_journey', { step: 'font', font: f.id }), o.setFont(fontById(f.id))));
@@ -506,6 +512,7 @@ export default function AskPics(o: Handed): ReactElement {
         className="is-own is-name q-font q-name"
         art={<Called style={{ color: ink, fontFamily: font ? `'${font.display}', serif` : undefined }}>{x}</Called>}
         onPick={(el) => {
+          if (going(x)) return;
           touch();
           setTried({ id, name: x, key: x });
           up(el, '', <span className="aq-pic is-name" style={{ background: seen.card }}><Called style={{ color: contrast(accent || seen.acc, seen.card) >= 3 ? accent || seen.acc : seen.ink, fontFamily: font ? `'${font.display}', serif` : FAMILY[seen.font] }}>{x}</Called></span>);

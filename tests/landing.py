@@ -23,7 +23,7 @@ ROOT = os.path.dirname(HERE)
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
 os.environ.setdefault('PORT', '9133')
-DIST = OPT.get('dist', os.path.join(ROOT, 'dist'))
+DIST = OPT.get('dist') or os.environ.get('WEB') or os.path.join(ROOT, 'dist')
 sys.argv = [sys.argv[0]]
 sys.path[:0] = [HERE, os.path.join(ROOT, 'tools', 'land')]
 import film  # noqa: E402  (its page: the clock and every movement moved on by hand)

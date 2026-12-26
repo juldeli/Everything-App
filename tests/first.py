@@ -46,7 +46,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'loops'))
 from serve import serve  # noqa: E402  (a film can be started from its middle, as on the live link)
 
 PORT = int(os.environ['PORT'])
-R.DIST = pathlib.Path(OPT.get('dist', os.path.join(ROOT, 'dist')))
+R.DIST = pathlib.Path(OPT.get('dist') or os.environ.get('WEB') or os.path.join(ROOT, 'dist'))
 SHOTS = OPT.get('shots')
 bad: list[str] = []
 
@@ -638,7 +638,9 @@ def through(s, name, must, steps=('ask', 'design', 'code')):
         if inp.count() and inp.first.is_visible() and not inp.first.input_value():
             inp.first.fill('Sam')
         if p.locator('.q-look:not(.jn-ghost)').count():
-            p.locator('.q-look:not(.jn-ghost)').first.click()
+            fresh = p.locator('.q-look:not(.jn-ghost):not([aria-pressed=true])')
+            if fresh.count() == p.locator('.q-look:not(.jn-ghost)').count():  # none taken yet: a taken one stands a moment, then moves on
+                p.locator('.q-look:not(.jn-ghost)').first.click()
             continue
         if ticked is None and parts_up():
             continue  # it came up while the lines above were looking: read it first, on the next time round
