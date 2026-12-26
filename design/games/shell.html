@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- NAME: {{name}}
+IDEA: {{idea}}
+SHAPE: game -->
+<html lang="en-GB" data-kit="1" data-ai="1" data-seed="{{seed}}" data-mood="{{mood}}" data-corners="soft" data-density="regular">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{name}}</title>
+<!--KIT-->
+<style>
+#play { display: flex; flex-direction: column; height: 100%; background: {{ground}}; color: {{ink}}; }
+.gm-top { position: relative; flex: none; padding: calc(var(--safe-top) + 10px) var(--side) 6px; min-height: 84px; }
+.gm-best { position: absolute; left: var(--side); top: calc(var(--safe-top) + 10px); height: 44px; display: flex; align-items: center; gap: 6px; font: 600 17px/22px var(--ui-font); }
+.gm-best .ui-i { width: 20px; height: 20px; }
+.gm-score { display: block; text-align: center; font: 700 56px/64px var(--ui-display); font-variant-numeric: tabular-nums; }
+.gm-pause { position: absolute; right: calc(var(--side) - 6px); top: calc(var(--safe-top) + 10px); width: 44px; height: 44px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
+.gm-pause .ui-i { width: 24px; height: 24px; }
+#stage { flex: 1; min-height: 0; position: relative; }
+.gm-tip { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 18px); text-align: center; font: 600 17px/22px var(--ui-font); pointer-events: none; transition: opacity 200ms; }
+.gm-tip.gone { opacity: 0; }
+.gm-end { position: absolute; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 16px); padding: 22px 20px 20px; border-radius: 24px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 32px rgba(0,0,0,.24); text-align: center; animation: gm-up 280ms cubic-bezier(.2,.8,.2,1); }
+.gm-end[hidden] { display: none; }
+.gm-end p { font: 500 17px/22px var(--ui-font); color: var(--ink2); margin: 0 0 4px; }
+.gm-end b { display: block; font: 700 44px/52px var(--ui-display); margin-bottom: 14px; }
+@keyframes gm-up { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gm-end { animation: none; } }
+{{css}}</style>
+</head>
+<body>
+<div class="ui-app"><section class="ui-screen" id="play">
+<header class="gm-top"><span class="gm-best"><svg class="ui-i"><use href="#ui-trophy"></use></svg><span id="best">0</span></span><b class="gm-score" id="score">0</b><button class="gm-pause" type="button" id="pause" aria-label="Pause"><svg class="ui-i"><use href="#ui-pause"></use></svg></button></header>
+{{body}}
+<div class="gm-end" id="end" hidden><p id="say"></p><b id="made"></b><button class="ui-btn block" type="button" id="again">Play again</button></div>
+</section></div>
+<div class="ui-sheet" id="rest" hidden><div class="ui-sheet-grab"></div><div class="ui-sheet-head"><span></span><h2>Paused</h2><span></span></div><div class="ui-sheet-body"><div class="ui-pad"><button class="ui-btn block" type="button" id="on">Keep playing</button><button class="ui-btn block gray" type="button" id="anew" style="margin-top:10px">Start again</button></div></div></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, g, score = 0, state = 'play', halt;
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  function show() { $('score').textContent = score; var b = Math.max(score, {{bestof}}); $('best').textContent = b; $('best').parentNode.style.visibility = b ? '' : 'hidden'; }
+  function touched() { if ($('tip')) $('tip').classList.add('gone'); }
+  function over(why) { if (state === 'over') return; state = 'over'; halt = setTimeout(function () { {{stop}} $('say').textContent = why; $('made').textContent = score; $('end').hidden = false; }, 600); }
+  function again() { clearTimeout(halt); UI.close('rest'); $('end').hidden = true; score = 0; state = 'play'; begin(); show(); {{go}} }
+  $('again').onclick = again; $('anew').onclick = again;
+  $('pause').onclick = function () { if (state === 'play') UI.sheet('rest'); }; $('on').onclick = function () { UI.close('rest'); };
+{{js}}
+})();
+</script>
+</body>
+</html>

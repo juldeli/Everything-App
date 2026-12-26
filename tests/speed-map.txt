@@ -75,6 +75,9 @@ ios/**                         quick selftest native links escape consent
 
 # Our own apps. (tests/apps.py skips a page that has not changed since it passed.)
 kit/games/**                   quick game laws
+design/games/**                   quick play
+tests/games8.py                   play
+scripts/games*                    quick play
 tests/games/kit-*.html           quick play
 tests/looks-kit/**               quick sheet_cover
 public/kit3d/**                 quick plan sealed

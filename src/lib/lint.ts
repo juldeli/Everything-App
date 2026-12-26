@@ -112,7 +112,7 @@ texts(function(t,pe,r){if(!EMPTY.test(t)||pe.closest('button,a,[role=button]')||
 if(!CALM&&bare.length)add('bare_empty','An empty part says so in words alone ('+bare.map(q).join(', ')+'). Put a small drawing of what will go there beside the words, in the app\'s drawing style, with the button that adds the first one.');
 // Nobody starts at nought (Julian, 22 December; checked on every new app since the 24th, tests/streaks.py had it for ours only): a big 0, £0 or 0% before
 // the first entry. Left alone: a clock at 0:00, a score, a game, and a count that stands beside its own plus and minus.
-var zero=[];if(!document.querySelector('[data-game]')&&!document.documentElement.hasAttribute('data-game'))texts(function(t,pe,r){if(zero.length>=2||pe.closest('button,a,[role=button]')||parseFloat(getComputedStyle(pe).fontSize)<20)return;if(!/^[^\d]{0,2}0([.,]0+)?\s*(%|[a-z]{0,8})?$/i.test(t)&&!/^0 (of|\/)/.test(t))return;if(r&&(r.top>=H||r.bottom<=0))return;
+var zero=[];if(!document.querySelector('[data-game]')&&!document.documentElement.hasAttribute('data-game')&&document.documentElement.getAttribute('data-calm')!=='game')texts(function(t,pe,r){if(zero.length>=2||pe.closest('button,a,[role=button]')||parseFloat(getComputedStyle(pe).fontSize)<20)return;if(!/^[^\d]{0,2}0([.,]0+)?\s*(%|[a-z]{0,8})?$/i.test(t)&&!/^0 (of|\/)/.test(t))return;if(r&&(r.top>=H||r.bottom<=0))return;
 var box=pe.parentElement||pe,wrap=box.parentElement&&box.parentElement.getBoundingClientRect().height<160?box.parentElement:box,said=(wrap.textContent||'').replace(/\s+/g,' ').trim();if(/(^|[^a-z])(scores?|points?|lives|goals?|rounds?|level|wins?)(?![a-z])/i.test(said.slice(0,80)))return;
 var step=[].some.call(wrap.querySelectorAll('button,[role=button]'),function(b){var l=((b.getAttribute('aria-label')||'')+' '+(b.textContent||'')).trim();return /^[+\u2212\u2013-]|\b(plus|minus|one more|one less|more|less|fewer|count)\b/i.test(l)});if(!step)zero.push((t+' '+said.replace(t,'').trim()).slice(0,40))});
 if(zero.length)add('noughts','The first screen opens on a nought ('+zero.map(q).join(', ')+'), which reads as failing before they have begun. Until there is an entry, show in that same place what they are heading for or the first thing to do, in the same size and style, and let the figure take over with the first entry. Never a 0, £0 or 0%.');
@@ -145,7 +145,7 @@ const SCRIPT = BASE.replace('/*MORE*/', () => FUSSY_JS + '\n' + LAWS_JS + '\n' +
 
 /** The whole unseen copy of the app with the measuring script in it (also used by the look check's own tests). */
 export function lintDoc(html: string, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null): string {
-  return peekDoc(calmOf(html) ? html.replace(/<html\b/i, '<html data-calm') : html, {}, setup, brought, font, accent).replace(/<\/body>(?![\s\S]*<\/body>)/i, () => SCRIPT + '</body>');
+  return peekDoc(calmOf(html) ? html.replace(/<html\b/i, `<html data-calm="${calmOf(html)}"`) : html, {}, setup, brought, font, accent).replace(/<\/body>(?![\s\S]*<\/body>)/i, () => SCRIPT + '</body>');
 }
 
 /**

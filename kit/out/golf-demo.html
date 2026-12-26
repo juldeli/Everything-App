@@ -470,7 +470,7 @@ html.ui-still .ui-dots .new i { animation: none; }
 .ui-bars-goal { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink3); z-index: 1; pointer-events: none; }
 .ui-bars-goal span { position: absolute; right: 0; bottom: 3px; font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--ink2); background: var(--surface); padding: 0 5px; border-radius: 5px; }
 .ui-bars-x { display: flex; gap: var(--bar-gap, 10px); margin-top: 6px; }
-.ui-bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
+.ui-bars-x span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; overflow: visible; font: 500 12px/15px var(--ui-font); color: var(--ink3); }
 /* End labels stay centred under their bar, and keep inside the chart only when they would spill out of it (safe centring falls back to the start edge, so the last label is set right to left with its words kept in reading order: its start is the right edge). */
 .ui-bars-x span:first-child { display: flex; justify-content: safe center; } .ui-bars-x span:last-child { display: flex; justify-content: safe center; direction: rtl; unicode-bidi: plaintext; }
 .ui-line { color: var(--accent); }

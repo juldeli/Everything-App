@@ -141,7 +141,7 @@ case "$name" in
   # The looks waiting for his pick (23 December 2026): every app's menu and three questions (?menus=1), the build's questions and Customise as
   # pictures (?qs=, ?cust=1), and the wait (?wait=).
   game) python3 tests/game.py $engine ;;
-  play) built; DIST="$WEB" PORT=9591 python3 tests/play.py $engine ;;
+  play) built; DIST="$WEB" PORT=9591 python3 tests/play.py $engine && python3 tests/games8.py --n=9 ;;
   menus) built; DIST="$WEB" PORT=9581 python3 tests/menus.py $engine ;;
   askpics) built; phone; DIST="$WEB" IOS="$IOS" PORT=9531 python3 tests/askpics.py ;;
   ends) built; phone; DIST="$WEB" PORT=9571 python3 tests/ends.py ;;

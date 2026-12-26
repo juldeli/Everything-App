@@ -19,9 +19,13 @@ const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
  * The page with its objects in place. One named in the page's own markup, or whole in a line of its script, is put in here. One whose name the
  * script puts together (`thing:${food}`) is seen to as it is added: its address cannot be loaded, the picture says so, and it is given the real one.
  */
-export function withThings(html: string): string {
-  if (!/\bthing:/.test(html)) return html;
+export function withThings(given: string): string {
   const base = kit3dBase();
+  // A game draws them on its canvas (g.thing in kit/v1/game.js), and asks here where a picture is.
+  const html = /\bg(?:ame)?\.thing\s*\(/.test(given)
+    ? given.replace('<!--KIT-->', () => `<!--KIT--><script data-kit-things>window.UI_THINGS=function(n){n=String(n).toLowerCase();return ${JSON.stringify(` ${[...NAMES].join(' ')} `)}.indexOf(' '+n+' ')>=0?${JSON.stringify(base)}+n+'.webp':''}</script>`)
+    : given;
+  if (!/\bthing:/.test(html)) return html;
   const page = html.replace(/(\bsrc\s*=\s*\\?["'])thing:([a-z0-9-]+)(?=\\?["'])/gi, (_all, src: string, name: string) => src + (NAMES.has(name.toLowerCase()) ? base + name.toLowerCase() + '.webp' : BLANK));
   if (!/\bthing:/.test(page)) return page;
   const names = JSON.stringify([...NAMES].join(' '));

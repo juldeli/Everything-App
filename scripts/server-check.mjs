@@ -3019,8 +3019,14 @@ await part('a game does what its choices said', async () => {
   ok('a phone from before the game kit is told nothing of it', !/THE GAME KIT/.test(user()));
   await step('code', { ...about, gamekit: true });
   ok('a phone that can write it in has the playing built on it, with one control that fits', /THE GAME KIT: BUILD THE PLAYING ON IT/.test(user()) && /g\.sling \(pull back/.test(user()) && /g\.steer \(it goes/.test(user()) && /tap \(press/.test(user()) && /swipe\n/.test(user()), user().slice(-1500));
-  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', gamekit: true });
-  ok('and what is no game is told nothing of it', !/THE GAME KIT/.test(user()));
+  // A finished game to build from (26 December 2026): until then a game was handed the first screen of a budget or a diary.
+  ok('a phone whose kit has no pieces to draw with is handed no finished game', !/A FINISHED GAME'S SCRIPT/.test(user()) && !/g\.tile\(/.test(user()));
+  await step('code', { ...about, gamekit: true, carry: true, gameart: true });
+  ok('a throwing game is handed the script of ours that throws, and what to draw with', /A FINISHED GAME'S SCRIPT/.test(user()) && /"Paper bin"/.test(user()) && /g\.sling\(ball/.test(user()) && /g\.tile\(x, y, w, h/.test(user()) && !/__game/.test(user()), user().slice(-1500));
+  const Games = await file('make/games.ts');
+  same('the way to play is read from the wish', ['a pub quiz about the 80s', 'a word game with my kids names', 'sudoku but with fruit', 'solitaire', 'pack my suitcase game', 'a frog that jumps over snakes', 'penalty shootout', 'stack burgers as high as you can', 'my cat game'].map((w) => Games.wayOf(w)), ['quiz', 'words', 'logic', 'cards', 'fit', 'cross', 'throw', 'stack', 'cross']);
+  await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', gamekit: true, gameart: true });
+  ok('and what is no game is told nothing of it', !/THE GAME KIT|A FINISHED GAME/.test(user()));
   ok('a phone without the two moments is told nothing of them', !/UI\.reached/.test(user()));
   await step('code', { wish: 'a water tracker', app: 'Water: water tracker', answers: '', moments: true });
   ok('a phone that draws them is told what they are for', /UI\.reached\('#id'\) once/.test(user()) && /never for weight, food/.test(user()));
