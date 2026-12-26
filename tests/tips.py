@@ -251,6 +251,11 @@ def walk(s, kind, where, calm=False):
     f = s.open(kind)
     if s.plan.get('wait') and f.evaluate(THERE, [s.plan['wait'], '']): return print(f'     {where}: waits for its first question', flush=True)
     want = [t['say'] for t in s.plan['tips'] if f.evaluate(THERE, [t['sel'], t.get('need', '')])]
+    # The Safari engine can still be laying out the bar at the bottom when it is first asked (26 December 2026: Water's Challenges, one size in twelve).
+    for _ in range(6):
+        if len(want) == len(s.plan['tips']): break
+        s.p.wait_for_timeout(250)  # timing: why: the page has opened and settles; a button that is not there stays so after a second and a half
+        want = [t['say'] for t in s.plan['tips'] if f.evaluate(THERE, [t['sel'], t.get('need', '')])]
     if not s.again():
         return no(f'{where}: there is no way to "Show the tips again"')
     had, t = [], s.tip()
