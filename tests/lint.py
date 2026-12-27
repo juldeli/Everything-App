@@ -40,6 +40,11 @@ broken('game-deaf.html', 'kit-tap.html', ('tap: lift,', ''))
 broken('game-throws.html', 'kit-tap.html', ('function lift() {', 'function lift() { plane.wings.up();'))
 broken('game-words.html', 'kit-tap.html', ('.gm-top {', '.gm-top { position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none;'), ('draw: function (c) {', "draw: function (c, g) { this.field(c, g); c.fillStyle = '#223'; for (var i = 0; i < 40; i++) c.fillRect(14, g.cam + i * 9, 60, 2); }, field: function (c) {"))
 broken('game-slow.html', 'kit-tap.html', ('step: function (dt) {', 'step: function (dt) { for (var t0 = performance.now(); performance.now() - t0 < 45;);'))
+# A game that answers one touch and then never moves again, and the same game asking the kit in the wrong way, which the phone puts right as it opens (27 December 2026).
+CLOCK = (('<span id="best"></span>', '<span id="best"></span><i id="clock">1:00</i>'), ('function lift() {', 'var left = 60; function lift() { plane.big = 1.6; g.to(plane, { big: 1 }, 300); g.say(plane.x, plane.y - 30, \'Up\');'), ('c.scale(1, plane.s || 1)', 'c.scale(plane.big || 1, plane.big || 1)'))
+TICK = "left -= dt; $('clock').textContent = '0:' + String(Math.max(0, Math.ceil(left))).padStart(2, '0');"
+broken('game-frozen.html', 'kit-tap.html', *CLOCK, ('step: function (dt) {', "step: function (dt) { if (UI.top() !== 'home') return; " + TICK))
+broken('game-asks.html', 'kit-tap.html', *CLOCK, ('step: function (dt) {', "step: function (dt) { if (UI.top().id !== 'play') return; " + TICK))
 wout = tempfile.mkdtemp()
 subprocess.run(['node', os.path.join(ROOT, 'scripts/lint-docs.mjs'), '--walk', wout] + wpages, check=True, cwd=ROOT)
 problems = []
@@ -147,7 +152,10 @@ with sync_playwright() as p:
             if name == 'game-words.html':
                 if 'walk_field' not in got: problems.append('game-words.html: a score across a ruler the game draws should be said (walk_field)')
                 print('taps game-words.html    ', ' '.join(got), [d for d in pg.evaluate('window.__walk.dbg || []') if d.startswith('behind')]); pg.close(); continue
-            want = {'game-deaf.html': 'does nothing', 'game-throws.html': 'throws an error', 'game-slow.html': 'stutters'}[name]
+            if name == 'game-asks.html':
+                if say: problems.append('game-asks.html: a game that asks for UI.top().id should play, put right by the phone: ' + say[:160])
+                print('taps game-asks.html     ', ' '.join(got) or '(clean)', [d for d in pg.evaluate('window.__walk.dbg || []') if d.startswith('play:')]); pg.close(); continue
+            want = {'game-deaf.html': 'does nothing', 'game-throws.html': 'throws an error', 'game-slow.html': 'stutters', 'game-frozen.html': 'stands still'}[name]
             if want not in say: problems.append(f'{name}: the thumb that plays a new game should say it {want}: ' + (say[:120] or 'nothing said'))
         elif name == 'shut.html':
             if 'walk_shut' not in got: problems.append('a sheet that opens with something lying over all of it should be reported by the tap check (walk_shut)')

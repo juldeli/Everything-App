@@ -969,11 +969,12 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
     write('app-tour:' + tool.id, []);
     filmed(tool.id);
     // Not while a sheet of ours is still sliding away over the app (23 December 2026): the first tip started under it.
-    // Looked for twice: a sheet that closes is off the page for a moment before it comes back to slide away (ui/kit.tsx).
+    // Looked for in ten pictures in a row: a sheet that closes is off the page for a moment before it comes back to slide away (ui/kit.tsx), and
+    // on a slow phone that moment outlasts any clock (26 December 2026: twice in the cloud a tip came up 0.4 s before the sheet had gone).
     let clear = 0;
     const tell = (): void => {
       clear = document.querySelector('.k-sheet-wrap') ? 0 : clear + 1;
-      if (clear < 2) window.setTimeout(tell, 80);
+      if (clear < 10) window.requestAnimationFrame(tell);
       else cmd.current?.('tour', tour);
     };
     tell();

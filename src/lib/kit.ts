@@ -43,6 +43,9 @@ export function kitOf(html: string): string {
 export function withKit(html: string, scripts = true, depth = depthOn(html)): string {
   const k = KITS[kitOf(html)];
   if (!k || !html.includes('<!--KIT-->')) return html;
+  // UI.top() is the id of the screen showing, as plain text. An app that asks for UI.top().id gets nothing, for ever, and a game that waits for its own screen
+  // that way never starts (the cat that knocks things off shelves, 27 December 2026). What it means is plain, so it is read as it was meant.
+  html = html.replace(/\bUI\.top\(\)\.id\b/g, 'UI.top()').replace(/\(\s*UI\.top\(\)\s*\|\|\s*\{\s*\}\s*\)\.id\b/g, 'UI.top()');
   html = withThings(html); // the objects an app names (26 December 2026)
   // Depth (a test switch, 20 December 2026): its layer goes in after the kit, and the page is told where the pictures are.
   const extra = depth ? `\n<style data-kit-depth>\n${depthCss}\n</style>` + (scripts ? `\n<script data-kit-depth>\n${depthJs}\n</script>` : '') : '';

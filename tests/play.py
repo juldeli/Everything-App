@@ -149,6 +149,13 @@ def main():
                 P = Phone(b, engine, name)
                 if not P.f.evaluate("!!document.querySelector('script[data-kit-game]') && !!UI.game"): no(f'{P.tag}: the phone did not write the game kit in')
                 P.shot('start'); globals()[name](P); P.shot('playing')
+                # Words that jump up at the side of the field are whole, and white ones have a dark edge ("Not the fish" ran off the cat game, 27 December 2026).
+                if name == 'tap':
+                    cut = P.f.evaluate("""() => new Promise((ok) => { const g = __game.g, C = CanvasRenderingContext2D.prototype, was = C.fillText, edge = C.strokeText, W = g.W, cv = document.querySelector('#stage canvas'); let seen = 0, edged = 0, out = 0;
+                      C.strokeText = function (t) { if (/fish/.test(t)) edged++; return edge.apply(this, arguments); };
+                      C.fillText = function (t, x) { if (/fish/.test(t)) { const m = this.getTransform(), w = this.measureText(t).width * m.a / 2, at = m.e + x * m.a; seen++; out = Math.max(out, at + w - cv.width, w - at); } return was.apply(this, arguments); };
+                      g.say(W - 12, 200, 'Not the fish, −3'); g.say(8, 260, 'Not the fish, −3'); setTimeout(() => { C.fillText = was; C.strokeText = edge; ok([seen, edged, Math.round(out)]); }, 500); })""")
+                    if cut[0] < 6 or cut[1] < 6 or cut[2] > 0: no(f'{P.tag}: words at the side of the field should be whole, with a dark edge: {cut}')
                 # it ends, says so, and starts again at once
                 best = P.at()['score']
                 P.f.evaluate("document.getElementById('end').hidden && __game.g.stop()")

@@ -186,7 +186,12 @@
       if (o.draw) o.draw(c, g);
       slings.forEach(function (q) { if (q.id == null || q.pull < q.p.min) return; g.path(q.b, q.vx, q.vy, q.p.dots).forEach(function (m, i, all) { c.globalAlpha = 1 - i / all.length * 0.85; c.fillStyle = q.p.colour; c.beginPath(); c.arc(m[0], m[1], 5.2 - i * 0.32, 0, 6.2832); c.fill(); }); c.globalAlpha = 1; });
       bits = bits.filter(function (b) { b.t += s; b.vy += 620 * s; b.x += b.vx * s; b.y += b.vy * s; if (b.t >= b.d) return false; c.globalAlpha = 1 - b.t / b.d; c.fillStyle = b.c; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.2832); c.fill(); return true; });
-      words = words.filter(function (w) { w.t += s; if (w.t > 0.95) return false; var z = Math.min(1, w.t / 0.14); c.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.35 : 1; c.fillStyle = w.c; c.font = '800 ' + (26 * (0.7 + 0.3 * z)).toFixed(1) + 'px ' + getComputedStyle(root).getPropertyValue('--ui-display'); c.textAlign = 'center'; c.fillText(w.s, w.x, w.y - 34 * w.t); return true; });
+      words = words.filter(function (w) { w.t += s; if (w.t > 0.95) return false; var z = Math.min(1, w.t / 0.14); c.globalAlpha = w.t > 0.6 ? 1 - (w.t - 0.6) / 0.35 : 1; c.fillStyle = w.c; c.font = '800 ' + (26 * (0.7 + 0.3 * z)).toFixed(1) + 'px ' + getComputedStyle(root).getPropertyValue('--ui-display'); c.textAlign = 'center';
+        // Whole on the screen, wherever the thing was ("Not the fish" ran off the side, 27 December 2026), and white words get the dark edge that games give them, so they read on a pale field.
+        var wide = c.measureText(w.s).width, most = g.W - 24, fit = Math.min(1, most / (wide || 1)), half = wide * fit / 2 + 12, x = w.x > 0 && w.x < g.W ? Math.max(half, Math.min(g.W - half, w.x)) : w.x;
+        c.save(); c.translate(x, w.y - 34 * w.t); c.scale(fit, fit);
+        if (/^#f{3}(f{3})?$/i.test(w.c)) { c.strokeStyle = 'rgba(16, 24, 40, .62)'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeText(w.s, 0, 0); }
+        c.fillText(w.s, 0, 0); c.restore(); return true; });
       c.globalAlpha = 1; c.restore();
     }
     requestAnimationFrame(frame);
