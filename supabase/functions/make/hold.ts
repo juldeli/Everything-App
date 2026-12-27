@@ -69,7 +69,7 @@ export const holding =
     const fn = new URL(req.url).pathname.split('/').pop() || 'make';
     if (b && ['next', 'back', 'mind'].includes(kind)) {
       const d = String(b.device || '').slice(0, 40).replace(/[^A-Za-z0-9_-]/g, '');
-      const r = await chain(db, b, d, fn, keepAlive);
+      const r = await chain(db, req, b, d, fn, keepAlive);
       if (r) return new Response(JSON.stringify(r.body), { status: r.status || 200, headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
     if (b && kind === 'bell') {

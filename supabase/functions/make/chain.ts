@@ -16,13 +16,20 @@
 // phone or our server, is told that it is there already and picks it up. Before a step begins the row here is changed in one go, from
 // what it was read as, so two of us cannot begin it together either. A step that stopped half way is begun once more, not again and again.
 //
+// WHO MAY. Only a link we know, and what is handed over counts for the address it comes from (handOver in _shared/limits.ts). Each step is
+// looked at again as it begins, like any other: its link, its age, its words and the day's money.
+//
 // WHAT IS KEPT: what the phone would have sent for that step (the wish, the answers they tapped, the look), and what the AI wrote, for a
 // day at most, or until the phone has it, the build is left, or "Delete my data". Nothing that is saved in an app is ever here.
 
+import { costOf, giveBack, handOver } from '../_shared/limits.ts';
+import { isLead } from '../_shared/who.ts';
+
 type Json = Record<string, unknown>;
 // deno-lint-ignore no-explicit-any
-type Db = { from(table: string): any };
-type Link = { job: string; body: Json };
+type Db = { from(table: string): any; rpc(name: string, args?: Json): any };
+/** `paid`: the cents that were counted for it as it was handed over; null when the phone itself had begun it. */
+type Link = { job: string; body: Json; paid?: number | null };
 type Row = { id: string; device: string; steps: Link[]; state: string; step: number; tries: number; due: string; at: string; made: string };
 
 export const NAME = /^[A-Za-z0-9_-]{22,40}$/;
@@ -99,6 +106,7 @@ async function goOn(db: Db, row: Row, fn: string): Promise<void> {
     if (row.tries >= TRIES) return void (await set({ state: 'off' }));
     const body = link.body.kind === 'code' && i > 0 ? { ...link.body, html: page } : link.body;
     if (body.kind === 'code' && !body.html) return void (await set({ state: 'off' }));
+    if (!now && link.paid === null) return void (await set({ state: 'off' })); // the phone's own, and it has thrown it away
     // Only one of us gets past here, and nobody does once the phone is back.
     const { data: mine } = await set({ tries: row.tries + 1, step: i });
     if (!Array.isArray(mine) || !mine.length) return;
@@ -126,7 +134,7 @@ export async function after(db: Db, device: string, fn: string): Promise<void> {
 export const forget = (db: Db, job: string, device: string): Promise<void> => db.from('chains').delete().eq('id', job).eq('device', device).then(() => undefined, () => undefined);
 
 const clean = (v: unknown): Link[] | null => {
-  if (!Array.isArray(v) || !v.length || v.length > MAY.length || JSON.stringify(v).length > 400000) return null;
+  if (!Array.isArray(v) || !v.length || v.length > MAY.length || JSON.stringify(v).length > 150000) return null;
   const all = v.map((x) => x as Link);
   const good = all.every((x) => x && typeof x === 'object' && NAME.test(String(x.job)) && x.body && typeof x.body === 'object' && MAY.includes(String(x.body.kind)));
   return good && new Set(all.map((x) => x.job)).size === all.length ? all.map((x) => ({ job: x.job, body: x.body })) : null;
@@ -164,14 +172,50 @@ export function bell(db: Db, id: string, device: string): ReadableStream<Uint8Ar
   });
 }
 
+/** The settings when this link may hand something over, or null. `shared`: the link that everybody has, whose addresses are counted. */
+async function linkOf(db: Db, steps: Link[]): Promise<{ ai: unknown; shared: boolean } | null> {
+  const said = steps[0].body;
+  const [link, set] = await Promise.all([db.from('link_codes').select('ai, device_calls').eq('code', String(said.code || '').slice(0, 24)).maybeSingle(), db.from('settings').select('key, value').in('key', ['ai', 'test'])]);
+  const of = (k: string): unknown => ((set.data || []) as { key: string; value: unknown }[]).find((r) => r.key === k)?.value;
+  const lead = isLead(of('test'), said.test);
+  const row = link.data as { ai?: boolean; device_calls?: number | null } | null;
+  return lead || row?.ai ? { ai: of('ai'), shared: !lead && row?.device_calls != null } : null;
+}
+/** What was counted for the steps of a chain that never began. */
+const owed = (row: Row): number => (row.state === 'done' ? 0 : row.steps.reduce((n, x, i) => n + (i > row.step ? x.paid || 0 : 0), 0));
+/**
+ * Takes a chain off, and gives back what was counted for what never began. 'begun': its last step has, so it stands. null: the database did not
+ * answer. The row goes in one move, and only as it was read: of two who ask at once one gets it, so nothing is given back twice.
+ */
+async function take(db: Db, req: Request, id: string, device: string): Promise<'off' | 'begun' | null> {
+  for (let i = 0; i < 5; i += 1) {
+    const { data, error } = await db.from('chains').select('*').eq('id', id).eq('device', device).maybeSingle();
+    if (error) return null;
+    const row = data as Row | null;
+    if (!row) return 'off';
+    if (row.state === 'done' || (row.state === 'waiting' && row.step >= row.steps.length - 1)) return 'begun';
+    const { data: gone, error: not } = await db.from('chains').delete().eq('id', id).eq('device', device).eq('state', row.state).eq('tries', row.tries).eq('step', row.step).eq('made', row.made).select('id');
+    if (not) return null;
+    if (Array.isArray(gone) && gone.length) return await giveBack(db, req, owed(row)), 'off';
+    // It went on that very moment, or somebody else has it: looked at again.
+  }
+  return null;
+}
+
 /** The three questions above. Null when it is none of them. */
-export async function chain(db: Db, b: Json, device: string, fn: string, stay: (p: Promise<unknown>) => void): Promise<{ body: Json; status?: number } | null> {
+export async function chain(db: Db, req: Request, b: Json, device: string, fn: string, stay: (p: Promise<unknown>) => void): Promise<{ body: Json; status?: number } | null> {
   const kind = String(b.kind || '');
   if (kind === 'mind') {
     const now = Date.now();
     const old = new Date(now - DAY).toISOString();
-    const { data } = await db.from('chains').select('*').in('state', ['waiting', 'done', 'off']);
-    const all = ((data || []) as Row[]).slice(0, 200);
+    // Each kind for itself, the longest waiting first: many of one must never keep the others from their turn (27 December 2026).
+    const of = () => db.from('chains').select('*');
+    const got = await Promise.all([
+      of().eq('state', 'waiting').lt('due', new Date(now).toISOString()).order('due').limit(100),
+      of().eq('state', 'done').lt('at', new Date(now - 25 * 60_000).toISOString()).order('at').limit(100),
+      of().lt('made', old).order('made').limit(100),
+    ]);
+    const all = [...new Map(got.flatMap((g) => (g.data || []) as Row[]).map((r) => [r.id, r])).values()];
     stay(
       (async () => {
         for (const row of all) {
@@ -193,25 +237,27 @@ export async function chain(db: Db, b: Json, device: string, fn: string, stay: (
   if (kind !== 'next' && kind !== 'back') return null;
   const id = String(b.id || '');
   if (!NAME.test(id) || !device) return { body: { ok: false, why: 'bad_request' }, status: 400 };
-  if (kind === 'back') {
-    // Taken off, unless its last step has begun.
-    const { data, error } = await db.from('chains').select('steps, step, tries, state').eq('id', id).eq('device', device).maybeSingle();
-    if (error) return { body: { ok: false, why: 'server' }, status: 500 };
-    const row = data as Row | null;
-    if (!row) return { body: { ok: true, started: false } };
-    if (row.state === 'done' || row.step >= row.steps.length - 1) return { body: { ok: true, started: row.state !== 'off' } };
-    const { data: off, error: not } = await db.from('chains').update({ state: 'off' }).eq('id', id).eq('device', device).eq('tries', row.tries).lt('step', row.steps.length - 1).select('id');
-    if (not) return { body: { ok: false, why: 'server' }, status: 500 };
-    if (Array.isArray(off) && off.length) return { body: { ok: true, started: false } };
-    return chain(db, b, device, fn, stay); // it went on that very moment: looked at again
-  }
-  const steps = clean(b.steps);
-  if (!steps || steps[steps.length - 1].job !== id) return { body: { ok: false, why: 'bad_request' }, status: 400 };
+  const there = await take(db, req, id, device);
+  if (there === null) return { body: { ok: false, why: 'server' }, status: 500 };
+  if (kind === 'back') return { body: { ok: true, started: there === 'begun' } };
+  if (there === 'begun') return { body: { ok: true } }; // its last step is being written, or is: nothing to hand over
+  const asked = clean(b.steps);
+  if (!asked || asked[asked.length - 1].job !== id) return { body: { ok: false, why: 'bad_request' }, status: 400 };
+  const link = await linkOf(db, asked);
+  if (!link) return { body: { ok: false, why: 'no_code' }, status: 403 };
+  const { data: had, error: no } = await db.from('builds').select('job').in('job', asked.map((x) => x.job)).eq('device', device);
+  if (no) return { body: { ok: false, why: 'server' }, status: 500 };
+  const has = new Set(((had || []) as { job: string }[]).map((r) => r.job));
+  let steps = asked.map((x) => ({ ...x, paid: has.has(x.job) ? null : costOf(String(x.body.kind)) }));
+  const said = link.shared ? await handOver(db, req, link.ai, device, steps.reduce((n, x) => n + (x.paid || 0), 0)) : 'free';
+  if (said === 'no') return { body: { ok: false, why: 'budget' }, status: 429 };
+  if (said === 'free') steps = steps.map((x) => ({ ...x, paid: x.paid === null ? null : 0 }));
   const due = new Date(Date.now() + Math.min(300, Math.max(0, Math.floor(Number(b.wait) || 0))) * 1000).toISOString();
   const at = new Date().toISOString();
   const row = { id, device, steps, state: 'waiting', step: -1, tries: 0, due, at, made: at };
   // One chain for a phone: an older one of its is over.
-  await db.from('chains').delete().eq('device', device).neq('id', id);
+  const { data: left } = await db.from('chains').delete().eq('device', device).neq('id', id).select('*');
+  await giveBack(db, req, ((left || []) as Row[]).reduce((n, x) => n + owed(x), 0));
   const { error } = await db.from('chains').upsert(row);
   if (error) return { body: { ok: false, why: 'server' }, status: 500 };
   stay(goOn(db, row, fn).catch(() => undefined));

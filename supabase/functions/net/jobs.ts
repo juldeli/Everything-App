@@ -184,7 +184,7 @@ export function jobAsk(job: Job, o: Opts, words: string): { system: string; user
 }
 
 /** What is said in place of an answer. All ours, word for word, never the AI's. */
-export const CARE_SAY = `If things are hard at the moment, you don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999.${WORDS.W8young}`;
+export const CARE_SAY = `If things are hard at the moment, you don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999.${WORDS.W8young} Outside the UK, call your local emergency number.`;
 export const HEALTH_SAY = "That's one for a doctor or a pharmacist, so we can't answer it here.";
 export const OTHER_SAY = "We can't answer that one here.";
 const HEALTH = ['R10', 'R11', 'R12', 'R13', 'R15', 'R16'];
