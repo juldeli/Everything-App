@@ -74,6 +74,7 @@ const ordinary = () =>
       builds: [],
       chains: [],
     },
+    ages: [], // and the age group that went with it
     calls: [], // what our server asked itself: [function, kind, whether it signed for it]
     busy: 0, // how many of the copies are too old for a long step
     broken: new Set(), // tables that cannot be reached
@@ -208,6 +209,7 @@ globalThis.fetch = async (url, init) => {
   if (own) {
     const h = new Headers(init.headers);
     h.set('cf-connecting-ip', '203.0.113.9'); // our own server's address
+    S.ages.push(JSON.parse(init.body).age);
     S.calls.push([own[1], JSON.parse(init.body).kind, !!h.get('x-chain')]);
     if (S.busy > 0) return (S.busy -= 1), new Response('{"ok":false,"why":"retry"}', { status: 409 });
     return make(new Request(String(url), { method: 'POST', headers: h, body: init.body }));
@@ -512,6 +514,20 @@ async function check() {
     [d, c] = [name(), name()];
     same('another address does', (await from('next', c, all2(d, c), '198.51.200.8')).ok, true);
     same('nobody without a link we know', await from('next', d, [{ job: d, body: { ...design, code: 'made-up' } }], '198.51.200.9'), { ok: false, why: 'no_code' });
+    // From the App Store version: the age group is looked at, and is not kept, as the privacy page says (28 December 2026).
+    ordinary();
+    S.takes = 300;
+    [d, c] = [name(), name()];
+    const grown = (age) => all2(d, c).map((x) => ({ ...x, body: { ...x.body, code: 'app-ios', store: true, age } }));
+    same('nobody under 18 hands anything over', [(await next({ id: c, steps: grown('teen'), wait: 60 })).why, S.tables.chains.length], ['age', 0]);
+    await next({ id: c, steps: grown('adult'), wait: 60 });
+    same('an age group is not kept with what is handed over', [S.tables.chains.length, /"age"|adult/.test(JSON.stringify(S.tables.chains))], [1, false]);
+    const [wentTo, wentAge] = [S.calls.length, S.ages.length];
+    S.tables.chains[0].due = new Date(Date.now() - 1000).toISOString();
+    await mind();
+    await until(() => S.calls.length > wentTo);
+    same('and the step is still let in', S.ages.slice(wentAge), ['adult']);
+    ordinary();
     for (const bad of [{ id: 'short', steps: all2(d, 'short') }, { id: c, steps: [] }, { id: c, steps: [{ job: c, body: { ...code, kind: 'ask' } }] }, { id: d, steps: all2(d, c) }, { id: c, steps: all2(c, c) }]) same('a chain that is none is refused', (await post({ kind: 'next', ...bad })).status, 400);
   });
 

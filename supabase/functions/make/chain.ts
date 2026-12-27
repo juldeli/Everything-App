@@ -23,7 +23,7 @@
 // day at most, or until the phone has it, the build is left, or "Delete my data". Nothing that is saved in an app is ever here.
 
 import { costOf, giveBack, handOver } from '../_shared/limits.ts';
-import { isLead } from '../_shared/who.ts';
+import { AI_AGES, ageOf, ageStop, isLead, isStore } from '../_shared/who.ts';
 
 type Json = Record<string, unknown>;
 // deno-lint-ignore no-explicit-any
@@ -73,7 +73,8 @@ async function begin(link: Link, device: string, fn: string): Promise<'on' | 'la
       const r = await fetch(base + (/^make-t\d$/.test(fn) ? fn : `make-${COPIES[(from + i) % COPIES.length]}`), {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain', 'x-chain': await markOf(link.job) },
-        body: JSON.stringify({ ...link.body, job: link.job, device }),
+        // Their age group was looked at as it was handed over, and is not kept (public/privacy.html): only somebody old enough gets a step this far.
+        body: JSON.stringify({ ...link.body, ...(isStore(String(link.body.code || ''), link.body) ? { age: AI_AGES[0] } : {}), job: link.job, device }),
       });
       if (r.ok) return void r.body?.cancel().catch(() => undefined), 'on'; // it goes on without us (hold.ts)
       const why = String(((await r.json().catch(() => null)) as Json | null)?.why || '');
@@ -243,6 +244,8 @@ export async function chain(db: Db, req: Request, b: Json, device: string, fn: s
   if (there === 'begun') return { body: { ok: true } }; // its last step is being written, or is: nothing to hand over
   const asked = clean(b.steps);
   if (!asked || asked[asked.length - 1].job !== id) return { body: { ok: false, why: 'bad_request' }, status: 400 };
+  if (asked.some((x) => ageStop(ageOf(x.body.age), isStore(String(x.body.code || ''), x.body)))) return { body: { ok: false, why: 'age' }, status: 403 };
+  for (const x of asked) delete x.body.age;
   const link = await linkOf(db, asked);
   if (!link) return { body: { ok: false, why: 'no_code' }, status: 403 };
   const { data: had, error: no } = await db.from('builds').select('job').in('job', asked.map((x) => x.job)).eq('device', device);
