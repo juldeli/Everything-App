@@ -2,7 +2,7 @@
 // and still, never a drawing of one. The one picked opens as it will be used. The row is measured in the plan's draft: cards 204 by 442, corner 28, 10 apart.
 import '../designs.css';
 import { useMemo, useState } from 'react';
-import { SHOW_DESIGNS, TESTER, TRY_KEY } from '../config';
+import { SHOW_DESIGNS, TRIES, TRY_KEY } from '../config';
 import { fontById } from '../lib/fonts';
 import { peekDoc } from '../lib/make';
 import { SHOWN, idOf } from '../lib/designs-show';
@@ -69,7 +69,7 @@ export default function Designs() {
             See the star review
           </button>
         )}
-        {TESTER && (
+        {TRIES && (
           <button type="button" className="ds-back" onClick={() => (sessionStorage.removeItem(TRY_KEY), location.reload())}>
             Back to my apps
           </button>

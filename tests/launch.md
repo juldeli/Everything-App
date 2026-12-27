@@ -103,8 +103,8 @@ the project doc `claude/Apple code checklist.md` (22 December 2026). **Row numbe
 - [ ] 10.2 both MUST. A build survives a locked phone, another app, lost signal and a restart: the server finishes it, the phone picks it up. T on a stand-in: scripts/hold-check.mjs, tests/survive.py. iPhone: lock it, switch app, no signal, swipe it away, Stop (the order is in docs/notes/making-apps.md).
 - [x] 10.3 both MUST. Nothing behaves differently for Apple, a country or the test shop. The limits for the review weeks: Held (money). T: no code asks who is looking. **Passed on 22 December 2026:** `ios-check.mjs` reads every file of ours for it. (Once plans are on, a buyer in the United Kingdom sees the key facts its law asks for.)
 - [ ] 10.4 both MUST. The build machine's Xcode is named, the build stops if the seal, the manifest or the fix is missing. SHOULD: a push to Julian at 80% of the day's AI money. Reopened by the second check: its proof needs a real iPhone and iPad. The machine's half passes: `.github/workflows/ios.yml` names Xcode 26.6; `ios-check.mjs`.
-- [ ] 10.5 both MUST. Every button, number and age in the review notes is found in the build by a script. T: scripts/notes-check.mjs.
-- [ ] 10.6 (a) MUST. The time a build takes is measured whole, checks and repair included; the wait screen and the notes give the time nine in ten beat.
+- [x] 10.5 both MUST. Every button, number and age in the review notes is found in the build by a script. T: scripts/notes-check.mjs. Proof, 27 Dec: `NOTES=<the notes> node scripts/notes-check.mjs` finds 25 of 25 in the build.
+- [x] 10.6 (a) MUST. The time a build takes is measured whole, checks and repair included; the wait screen and the notes give the time nine in ten beat. Proof, 27 Dec: 22 whole builds by the real AI, 25 to 27 Dec, checks and repairs included: from the end of the questions 134 to 236 seconds, nine in ten within 219, so the wait says "Usually under 4 minutes" (it said 2 to 3) and the notes say 3 to 4. T: `tests/uncover.py` facts.
 
 ## Not in the 64, still needed before launch
 - The Apple developer account, agreements, tax and bank forms.

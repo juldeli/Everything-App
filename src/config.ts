@@ -3,7 +3,7 @@ export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
 // The same as in package.json: npm run check fails if they differ. On the phone our own apps are brought up to date when it changes (lib/renew.ts).
-export const VERSION = '0.100.2';
+export const VERSION = '0.100.3';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -17,8 +17,11 @@ export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 export const NATIVE = import.meta.env.VITE_NATIVE === '1';
 // The TestFlight build is made with a code of its own, out of the build's secrets and never in this repo: the server knows its phones by it.
 export const PUBLIC_CODE: string = (import.meta.env.VITE_NATIVE === '1' && import.meta.env.VITE_LINK_CODE) || 'app-ios';
-/** The TestFlight build, and no other: the App Store's and the web's have none of what hangs on this in them (scripts/ios-check.mjs). */
+/** A TestFlight build: Julian's own, or the one for people outside. It asks once what to call them and can show a message from him. */
 export const TESTER: boolean = import.meta.env.VITE_NATIVE === '1' && !!import.meta.env.VITE_LINK_CODE;
+/** Julian's own TestFlight build, and no other: the designs he tries before anybody else has them. The build for people outside (VITE_OUTSIDE, 27 December
+ *  2026) goes past Apple's reviewer, who turns down anything unfinished (2.1, 2.3.1), so it holds what the App Store's holds (scripts/ios-check.mjs). */
+export const TRIES: boolean = TESTER && import.meta.env.VITE_OUTSIDE !== '1';
 
 // What a link says after the ? (?name=value). Every test switch, the link code and the maker's mark are read here and
 // nowhere else (22 December 2026: Apple allows nothing hidden or dormant in the iPhone app, its rules 2.3.1 and 2.5.19).
@@ -100,7 +103,7 @@ export const DESIGN: 'code' | 'plan' = import.meta.env.VITE_DESIGN === 'plan' ||
  * both whatever DESIGN says, so an app somebody has always opens, and changes the way it was made.
  */
 export const CODE_WAY = !NATIVE || DESIGN === 'code';
-export const PLAN_WAY = !NATIVE || DESIGN === 'plan' || TESTER; // the TestFlight build draws the designs he tries with it
+export const PLAN_WAY = !NATIVE || DESIGN === 'plan' || TRIES; // the TestFlight build draws the designs he tries with it
 
 // A look link (?look=<id>,<id>…, CLAUDE.md "A look link", 0.22.6): the real app, opening on a library of test apps the
 // AI wrote, kept on the server in the table spike_apps, and of the ready-made apps by name or all of them (look=all,
@@ -111,7 +114,7 @@ export const PLAN_WAY = !NATIVE || DESIGN === 'plan' || TESTER; // the TestFligh
 // with example content, for Julian to judge by eye. A look link as well, so nothing on it is kept. Web link only.
 // ?designs=2 shows ten that the AI filled in from what somebody might ask for (kit/plan/filled), the same way.
 // 4 is the ones with depth, for Julian to try before anybody else has them. Since 25 December he uses TestFlight only, so that build, and no other, has a row for
-// it under You (TESTER; screens/You2.tsx), which opens the app again as a visit: nothing on it is kept, and his own apps are not touched.
+// it under You (TRIES; screens/You2Rows.tsx), which opens the app again as a visit: nothing on it is kept, and his own apps are not touched.
 export const TRY_KEY = 'try-designs';
 const trying = (): boolean => {
   try {
@@ -121,10 +124,10 @@ const trying = (): boolean => {
   }
 };
 const DESIGN_LINK = LINK?.says('designs');
-export const SHOW_DESIGNS: 0 | 1 | 2 | 4 = NATIVE ? (TESTER && trying() ? 4 : 0) : DESIGN_LINK === '1' ? 1 : DESIGN_LINK === '2' ? 2 : DESIGN_LINK === '4' ? 4 : 0;
+export const SHOW_DESIGNS: 0 | 1 | 2 | 4 = NATIVE ? (TRIES && trying() ? 4 : 0) : DESIGN_LINK === '1' ? 1 : DESIGN_LINK === '2' ? 2 : DESIGN_LINK === '4' ? 4 : 0;
 // The lit table behind the plant app (kit/plan/scene, 25 December 2026): on that link only, until Julian has seen it.
 export const SCENES = SHOW_DESIGNS === 1 || SHOW_DESIGNS === 4;
-export const LOOK = (TESTER || !NATIVE) && (SHOW_DESIGNS > 0 || LINK?.says('look') != null);
+export const LOOK = (TRIES || !NATIVE) && (SHOW_DESIGNS > 0 || LINK?.says('look') != null);
 // For filming (23 December 2026, Next round item 46): with ?film=1 the first-time tips wait until a new app has been left once, so nothing of
 // ours comes up over it in the middle of a take. The reveal and the paywall stay as they are for everyone. Web link only, for the tab
 // until ?film=0; src/lib/film.ts.

@@ -60,6 +60,6 @@ export const RULES: PageWords = {
     },
     { p: `If you think we got it wrong, tap Tell us on the screen that says no, and a person looks again. Or write to ${EMAIL}.` },
     { h: 'If things are hard' },
-    { p: 'Talking to someone can help. In the UK you can call Samaritans free on 116 123, any time, day or night. If you are under 19, Childline is free on 0800 1111.' },
+    { p: 'Talking to someone can help. In the UK you can call Samaritans free on 116 123, any time, day or night. If you are under 19, Childline is free on 0800 1111. Outside the UK, call your local emergency number.' },
   ],
 };

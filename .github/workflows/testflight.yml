@@ -1,6 +1,10 @@
-# Puts the iPhone app on TestFlight, for the people in App Store Connect's own team only (22 December 2026, the TestFlight orders).
-# Started by hand, from main, and never by itself: Actions, "TestFlight", Run workflow. It sends nothing to Apple's review, and the build is
-# marked so that it can never go to outside testers (testFlightInternalTestingOnly).
+# Puts the iPhone app on TestFlight (22 December 2026, the TestFlight orders). Started by hand, from main, and never by itself: Actions,
+# "TestFlight", Run workflow. It sends nothing to Apple's review either way: that is a button of Julian's in App Store Connect.
+#   who = team (what it is unless somebody says otherwise)
+#     Julian's own build, with the designs he tries. Marked so that it can never go to anybody outside (testFlightInternalTestingOnly).
+#   who = outside (27 December 2026; only after his own "send it")
+#     The build he may give to Apple's TestFlight review and then to people outside. It holds what the App Store's holds and nothing he tries
+#     (TRIES in src/config.ts, looked through by scripts/ios-check.mjs), and has to have a code that our server knows.
 #
 # It needs four secrets of this repository, which Julian put in himself: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and APPLE_TEAM_ID. This
 # repository is public, so is what a run says: a key is never printed, never saved with the run, and its file is gone when the run ends.
@@ -8,6 +12,12 @@ name: TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      who:
+        description: Who this build is for
+        type: choice
+        options: [team, outside]
+        default: team
 
 permissions:
   contents: read
@@ -57,12 +67,21 @@ jobs:
           # The code our server knows this build's phones by: no spending limits for testers (23 December 2026). Never in this repository, never
           # printed. Without the secret the build says it is the App Store's, and its phones have the App Store's limits.
           VITE_LINK_CODE: ${{ secrets.TESTFLIGHT_CODE }}
+          VITE_OUTSIDE: ${{ inputs.who == 'outside' && '1' || '' }}
         run: |
           case "$VITE_LINK_CODE" in '') echo "::warning::No TESTFLIGHT_CODE among the secrets: this build has the App Store's limits" ;; app-tf-?????????????????) ;; *) echo "::error::TESTFLIGHT_CODE is not a TestFlight code"; exit 1 ;; esac
+          if [ "$VITE_OUTSIDE" = 1 ]; then
+            # A build for people outside whose code our server does not know could make no app at all, and Apple's reviewer would see that. A free question.
+            case "$VITE_LINK_CODE" in '') echo "::error::A build for people outside needs TESTFLIGHT_CODE among the secrets"; exit 1 ;; esac
+            URL=$(sed -n "s/^export const AI_URL.*'\(https:[^']*\)'.*/\1/p" src/config.ts)
+            printf '{"kind":"ping","code":"%s"}' "$VITE_LINK_CODE" | curl -sS --max-time 40 -X POST -H 'content-type: text/plain' --data-binary @- "$URL" | grep -q '"ai":true' \
+              || { echo "::error::Our server does not let this code use the AI: the secret and the table link_codes say different things"; exit 1; }
+          fi
           npx tsc --noEmit
           VITE_NATIVE=1 npx vite build --outDir dist-ios
           npx cap sync ios
           npm run check:ios
+          if [ "$VITE_OUTSIDE" = 1 ] && grep -rlE "New designs|try-designs" ios/App/App/public; then echo "::error::What Julian tries is in the build for people outside"; exit 1; fi
           ! grep -rl "selftest\|escape.html" ios/App/App/public || { echo "::error::A test page is in the app"; exit 1; }
 
       # Named, never whatever the machine has on the day. Apple takes uploads from Xcode 26 and later (developer.apple.com, upcoming
@@ -82,6 +101,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD: ${{ github.run_number }}
+          TEAM_ONLY: ${{ inputs.who == 'outside' && 'false' || 'true' }} # anything that is not "outside" is for the team alone
         run: |
           set -uo pipefail
           KEY="$RUNNER_TEMP/asc.p8"
@@ -106,7 +126,7 @@ jobs:
             <key>destination</key><string>upload</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
-            <key>testFlightInternalTestingOnly</key><true/>
+            <key>testFlightInternalTestingOnly</key><$TEAM_ONLY/>
             <key>manageAppVersionAndBuildNumber</key><false/>
             <key>uploadSymbols</key><true/>
           </dict></plist>

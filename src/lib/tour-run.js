@@ -139,6 +139,9 @@
     }
     if (!left) return stop();
     if (!list.length) return;
+    // Asked for, they begin at the first. Its control can be out of sight for a moment (a note over it, a number still running up), and then they
+    // began at the second (27 December 2026, once in the cloud): it is given a second to come back.
+    if (asked && now - asked < 1000 && list[0].sel !== plan.tips[0].sel) return;
     asked = 0;
     show(list);
     return true;

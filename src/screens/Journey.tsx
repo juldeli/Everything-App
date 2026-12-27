@@ -1672,7 +1672,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
         answers={picked}
         extra={!!bo && <bo.Bored pct={pct} name={appName} acc={appAcc || '#ff5a3c'} draw={qs.filter((x) => x.id !== 'found-us').flatMap((x) => { const mine = x.opts.filter((y) => ans[x.id]?.picks?.includes(y.l)); return (mine.length ? mine : x.pick === 'many' ? x.opts : []).map((y) => y.i); }).filter(Boolean)} over={at === 'passed'} />}
         say={cut ? NO_SIGNAL : again ? 'Putting one thing right' : d.state !== 'done' ? 'Drawing its look' : at === 'check' ? 'Checking every button' : at === 'passed' ? 'Opening it' : ''}
-        facts={[...(long ? ['Usually 2 to 3 minutes'] : []), ...(holding && (long || c.text.length < 30000) ? ['You can leave. We keep making it.'] : [])]}
+        facts={[...(long ? ['Usually under 4 minutes'] : []), ...(holding && (long || c.text.length < 30000) ? ['You can leave. We keep making it.'] : [])]}
         steps={
           d.model
             ? [{ say: 'Reading what you asked for', done: true }, { say: 'Putting on your look', done: true }, { say: 'Adding what you asked for', done: c.state === 'done' }, { say: 'Checking it', done: at === 'passed' }]

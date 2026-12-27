@@ -374,6 +374,15 @@ def part_hands(b, size, dark, tag):
     s.on(t['x'])
     s.p.wait_for_timeout(450)
 
+    # The first one's control is not there for a moment as they are asked for: they still begin with it (27 December 2026).
+    where = f'{tag} asked for with the first control away for a moment'
+    f.evaluate("""() => { const e = document.querySelector('#cups'); e.style.visibility = 'hidden'; const on = (m) => { if (!m.data || m.data.op !== 'tour') return; removeEventListener('message', on); setTimeout(() => (e.style.visibility = ''), 450); }; addEventListener('message', on); }""")
+    s.again()
+    t = s.tip()
+    yes(t and t['say'] == all_[0], f'{where}: it begins with {t and t["say"]!r}')
+    if t: s.on(t['x'])
+    s.p.wait_for_timeout(450)  # timing: the tips fade away
+
     # The app moves its button while a tip shows, and then takes it away: the ring goes with it, and then on to the next.
     where = f'{tag} an app that moves its button'
     s.again()

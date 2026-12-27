@@ -250,12 +250,16 @@ function oneWay(design, chunks, out) {
 
 const files = (dir, at = '') => readdirSync(join(dir, at), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(dir, join(at, d.name)) : [join(at, d.name)]));
 
-async function theApp(design) {
+async function theApp(design, outside = false) {
   process.env.VITE_NATIVE = '1';
   process.env.VITE_DESIGN = design;
   delete process.env.VITE_PREVIEW;
   delete process.env.SINGLE;
-  delete process.env.VITE_LINK_CODE; // the App Store's build is what is looked at, also when TestFlight's is being made: only that one has the designs he tries
+  // The App Store's build is what is looked at, also when TestFlight's is being made; and the TestFlight build for people outside, which Apple's
+  // reviewer opens too (27 December 2026). Only Julian's own has the designs he tries. The code here is nobody's.
+  delete process.env.VITE_LINK_CODE;
+  delete process.env.VITE_OUTSIDE;
+  if (outside) Object.assign(process.env, { VITE_LINK_CODE: 'app-tf-0123456789abcdefg', VITE_OUTSIDE: '1' });
   const out = mkdtempSync(join(tmpdir(), 'ios-check-'));
   try {
     const made = await build({ root, logLevel: 'error', build: { outDir: out, emptyOutDir: true, sourcemap: 'hidden' } });
@@ -369,6 +373,9 @@ async function thePages() {
     }
     const terms = readFileSync(join(root, 'src/pages/terms.ts'), 'utf8');
     if (/call 999/.test(terms) && (terms.match(ABROAD) || []).length !== 1) problems.push('src/pages/terms.ts gives the UK\'s number and not what to do anywhere else (ABROAD, in scripts/ios-check.mjs)');
+    // And on every screen of ours that gives those numbers to somebody in trouble (27 December 2026: the first screen and the rules named only British ones).
+    for (const file of ['src/screens/First.tsx', 'src/screens/Ready.tsx', 'src/pieces/No.tsx', 'src/pages/rules.ts', 'public/support.html', 'supabase/functions/net/jobs.ts'])
+      if (!readFileSync(join(root, file), 'utf8').match(ABROAD)) problems.push(`${file} gives British numbers to somebody in trouble, and not what to do anywhere else (ABROAD, in scripts/ios-check.mjs)`);
     const same = (what, a, b) => { try { if (bones(a) !== bones(b)) problems.push(`${what} is not the same code in this app: something went with its notes`); } catch (e) { problems.push(`${what} cannot be read: ${String(e.message).split('\n')[0]}`); } };
     for (const file of ['kit/v1/kit.js', 'kit/v1/depth.js', 'kit/plan/core.js', 'kit/plan/engine.js', 'src/lib/tour-run.js']) same(file, readFileSync(join(root, file), 'utf8'), await raw(app, file));
     for (const file of ['src/lib/laws.ts', 'src/lib/fussy.ts', 'src/lib/walk.ts', 'src/lib/lint.ts']) {
@@ -656,6 +663,7 @@ const same = theSame();
 // Both ways, one after the other. The one that is not the way this version is built is held to the same rules: it could be chosen tomorrow.
 const app = await theApp('code');
 const plan = await theApp('plan');
+await theApp('code', true); // the TestFlight build for people outside
 const pages = await thePages();
 const four = process.env.VITE_SELFTEST ? null : await theFour(); // the self-test is already stopped above, and has no pictures to look through
 const all = [...new Set(problems)]; // a fault that is in both is one fault

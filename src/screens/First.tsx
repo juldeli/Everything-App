@@ -535,7 +535,7 @@ export default function First({ from, onBack }: { from: string; onBack?: () => v
           {step === 'care' && (
             <div className="fi-care" data-private>
               <h1 className="fi-head">You don’t have to sort this out alone</h1>
-              <p>If things are hard at the moment, talking to someone can help. If someone is in danger right now, call 999.</p>
+              <p>If things are hard at the moment, talking to someone can help. If someone is in danger right now, call 999. Outside the UK, call your local emergency number.</p>
               <a className="fi-call" href="tel:116123">
                 <b>Samaritans, 116 123</b>
                 <span>Free in the UK, any time, day or night</span>

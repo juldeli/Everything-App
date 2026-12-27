@@ -36,7 +36,7 @@ from sheets import PRO, SE
 
 ROOT, OPT, ONLY = S.ROOT, F.OPT, [x for x in F.OPT.get('only', '').split(',') if x]
 WEBKIT = S.ENGINE == 'webkit'
-FACTS = ['Usually 2 to 3 minutes', 'You can leave. We keep making it.']
+FACTS = ['Usually under 4 minutes', 'You can leave. We keep making it.']
 SAYS = ['Waiting for your connection', 'Putting one thing right', 'Drawing its look', 'Checking every button', 'Opening it']
 
 # What is on the screen, at every frame it is asked for.
@@ -365,11 +365,11 @@ def part_facts(b):
     code = code_of('xmas')
     p = phone(b); to_wait(p); f = feed(p); p.page.evaluate('() => window.__watch()'); p.page.wait_for_timeout(9500)
     said = [x['words'] for x in log(p) if x['words']]
-    if said.count('Usually 2 to 3 minutes') < 1: fault('facts', f'how long it usually is was not said: {sorted(set(said))}')
+    if said.count('Usually under 4 minutes') < 1: fault('facts', f'how long it usually is was not said: {sorted(set(said))}')
     if 'You can leave. We keep making it.' in said: fault('facts', 'it is said that they can leave, and our server has not said that it has this one')
     p.done('facts')
     p = phone(b); to_wait(p); f = feed(p); f.push(code[:20000]); p.page.evaluate('() => window.__watch()'); p.page.wait_for_timeout(7000)
-    if 'Usually 2 to 3 minutes' in [x['words'] for x in log(p)]: fault('facts', 'half of it is written, and it is said to take two to three minutes')
+    if 'Usually under 4 minutes' in [x['words'] for x in log(p)]: fault('facts', 'half of it is written, and it is still said to take four minutes')
     p.done('facts, half way')
     # Our server says that it has the step, in the words lib/hold.ts listens for.
     p = phone(b, hold=('code',))
@@ -377,7 +377,7 @@ def part_facts(b):
     to_wait(p); f = feed(p); p.page.evaluate('() => window.__watch()'); p.page.wait_for_timeout(13000)
     if 'You can leave. We keep making it.' not in [x['words'] for x in log(p)]: fault('facts', f'our server has it, and nobody is told that they can leave: {sorted(set(x["words"] or "" for x in log(p)))}')
     p.done('facts, held')
-    say('facts: "Usually 2 to 3 minutes" only while that is still to come, and that they can leave only when our server has said that it goes on')
+    say('facts: "Usually under 4 minutes" only while that is still to come, and that they can leave only when our server has said that it goes on')
 
 
 def part_calm(b):

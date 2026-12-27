@@ -372,12 +372,15 @@ export function handOn(asked: Json[], whole: (body: Json) => Json, wait: number)
     return { job, body: rest };
   });
   const id = steps[steps.length - 1].job;
-  void fetch(MAKE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ kind: 'next', id, steps, wait, ...who() }), keepalive: true }).catch(() => undefined);
+  handing = fetch(MAKE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ kind: 'next', id, steps, wait, ...who() }), keepalive: true }).then(() => undefined, () => undefined);
   return id;
 }
+/** What was handed over last, on its way: a quick look away must not be taken back before our server has it (27 December 2026). */
+let handing: Promise<void> = Promise.resolve();
 /** Somebody is looking again. Whether the last step has begun without them: then what was handed over stands. Asked until our server has
  *  said it, because a phone that went on by itself without knowing could have the same app written, and paid for, twice. */
 export async function takeBack(id: string, signal?: AbortSignal): Promise<boolean> {
+  await Promise.race([handing, pause(4000, signal)]);
   for (let ms = 500; !signal?.aborted; ms = Math.min(5000, ms * 1.6)) {
     const j = await tell({ kind: 'back', id }, signal);
     if (j) return j.ok === true && j.started === true;

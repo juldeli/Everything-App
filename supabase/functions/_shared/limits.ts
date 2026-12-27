@@ -120,6 +120,27 @@ export async function dayOver(db: Db, day: Day, device: string, spent: number): 
   return !!error || !data;
 }
 
+/**
+ * What a phone that is put away hands over (make/chain.ts) is begun later by our own server, whose address stands for nobody. So it is counted here,
+ * as it is handed over, for the address it comes from: how often, and what those steps cost as a rule, under the same limits as if the phone had
+ * asked for them itself (27 December 2026: until then handing over was a way round them). Only for the link that everybody shares, like the
+ * rest. 'no': turned away. 'free': somebody whom their address's share does not hold. The address's code is never kept beside the phone.
+ */
+export async function handOver(db: Db, req: Request, ai: unknown, device: string, cents: number): Promise<'paid' | 'free' | 'no'> {
+  const share = limitsOf(ai).share;
+  if (!(await countHere(db, req, 'next', 1, HANDED))) return 'no';
+  if (!share) return 'free';
+  if (!cents || (await countHere(db, req, 'cents', cents, Math.max(APP * 100, above(obj(ai).daily_usd) * 100 * share) + 2 * APP * 100))) return 'paid';
+  const { data } = await db.rpc('ai_plan_of', { p_device: device });
+  return data ? 'free' : 'no';
+}
+/** Somebody looks again, or left it, before those steps began. */
+export const giveBack = (db: Db, req: Request, cents: number): Promise<boolean> => (cents > 0 ? countHere(db, req, 'cents', -cents, 1) : Promise.resolve(true));
+/** What a step costs as a rule, in cents. */
+export const costOf = (kind: string): number => CENTS[kind] ?? WHOLE;
+/** How often one address may hand something over in a day: every look away from an app that is being made is one. */
+const HANDED = 200;
+
 // ---- a pause ----
 
 /** The lines of ai_calls that a refusal leaves: a wish or an answer that was read, words beside a child, a finished app. */

@@ -480,7 +480,7 @@ def t_glance(b, e):
     w.page.evaluate('__put(true)')
     ok(until(lambda: server()['chains'], 4000), 'nothing was handed over')
     w.page.evaluate('__put(false)')
-    ok(until(lambda: server()['chains'][0][0] == 'off', 4000), f'it was not taken back: {server()["chains"]}')
+    ok(until(lambda: not server()['chains'], 4000), f'it was not taken back: {server()["chains"]}')
     server({'minute': True})
     time.sleep(1)  # timing: why: long enough for something that must not begin
     ok('code' not in KINDS(), 'it was written while they were answering')

@@ -34,9 +34,10 @@ const native = process.env.VITE_NATIVE === '1';
 const design = process.env.VITE_DESIGN === 'plan' ? 'plan' : 'code';
 // Whether the first screen with the twelve apps is everybody's (LANDING in src/config.ts): only then are its code and pictures in the iPhone app.
 const landing = /^export const LANDING = true;$/m.test(readFileSync(fileURLToPath(new URL('./src/config.ts', import.meta.url)), 'utf8'));
-// The TestFlight build (TESTER in src/config.ts) is for Julian's phone and can never go to the App Store (testFlightInternalTestingOnly in
+// Julian's own TestFlight build (TRIES in src/config.ts) is for his phone and can never go to the App Store (testFlightInternalTestingOnly in
 // .github/workflows/testflight.yml). It alone also holds the new designs he tries, and what draws them.
-const tester = native && !!process.env.VITE_LINK_CODE;
+// The one for people outside (VITE_OUTSIDE=1) has none of them: TRIES in src/config.ts.
+const tester = native && !!process.env.VITE_LINK_CODE && process.env.VITE_OUTSIDE !== '1';
 /** In public/ for the web link only: the two test pages, the script that keeps the link opening with no signal, and the two
  *  files a browser reads to put it on a home screen. The iPhone app carries its own pages and is installed already. And everything only the first screen with the twelve apps
  *  shows, until it is everybody's: its pictures (land), and the films on the cards behind its button (loops/s-). The other films there are a

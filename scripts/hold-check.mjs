@@ -63,7 +63,7 @@ const S = {};
 const ordinary = () =>
   Object.assign(S, {
     tables: {
-      link_codes: ['web-tester', 'app-ios'].map((code) => ({ code, owner: false, ai: true, daily_calls: 600, device_calls: 30, note: '' })),
+      link_codes: ['web-tester', 'app-ios', ...(process.env.ALSO ? [process.env.ALSO] : [])].map((code) => ({ code, owner: false, ai: true, daily_calls: 600, device_calls: 30, note: '' })),
       settings: [
         { key: 'ai', value: { on: true, daily_usd: 50, model: 'claude-haiku-5-5' } },
         { key: 'pass', value: { key: 'a-key-for-these-checks-only-0123456789abcdef' } },
@@ -115,7 +115,7 @@ function client() {
       }
       if (q.op === 'delete') {
         S.tables[table] = all.filter((r) => !hit.includes(r));
-        return { data: null, error: null, count: hit.length };
+        return { data: q.back ? hit.map((r) => ({ ...r })) : null, error: null, count: hit.length };
       }
       return q.one ? { data: hit[0] ? { ...hit[0] } : null, error: null } : { data: hit, error: null, count: hit.length };
     };
@@ -149,6 +149,14 @@ function client() {
       if (had && Date.now() - Date.parse(had.started) < 400_000) return { data: null, error: null };
       S.tables.ai_inflight = S.tables.ai_inflight.filter((r) => r !== had);
       S.tables.ai_inflight.push({ device: a.p_device, kind: a.p_kind, started: new Date().toISOString() });
+      return { data: true, error: null };
+    }
+    if (name === 'ai_salt_today') return { data: 'salt'.repeat(16), error: null };
+    if (name === 'day_count') {
+      const key = a.p_what + ' ' + a.p_who;
+      const n = (S.day ||= {})[key] || 0;
+      if (a.p_add >= 0 && n + Math.max(a.p_room, a.p_add) > a.p_most) return { data: false, error: null };
+      S.day[key] = Math.max(0, n + a.p_add);
       return { data: true, error: null };
     }
     return { data: null, error: null };
@@ -384,12 +392,11 @@ async function check() {
     await wait(300);
     same('with a question left open nothing begins for a minute', S.ai.length, 1);
     same('somebody who comes back before is told so', await (await post({ kind: 'back', id: c })).json(), { ok: true, started: false });
-    S.tables.chains[0].due = new Date(Date.now() - 1000).toISOString();
     await mind();
     await wait(300);
-    same('and then it never begins by itself', S.ai.length, 1);
-    same('nobody else can take it off, or begin it', [await (await post({ kind: 'back', id: c, device: 'someoneelse1' })).json(), S.tables.chains.length], [{ ok: true, started: false }, 1]);
+    same('and then it never begins by itself', [S.ai.length, S.tables.chains.length], [1, 0]);
     await next({ id: c, steps: all2(d, c), wait: 60 });
+    same('nobody else can take it off, or begin it', [await (await post({ kind: 'back', id: c, device: 'someoneelse1' })).json(), S.tables.chains.length], [{ ok: true, started: false }, 1]);
     S.tables.chains[0].due = new Date(Date.now() - 1000).toISOString();
     await mind();
     ok('put away again, and the minute over: it begins', await until(() => row(c)?.state === 'done'));
@@ -457,6 +464,54 @@ async function check() {
     S.tables.chains.push({ id: c, device: 'phone123456', steps: all2(d, c), state: 'done', step: 1, tries: 1, due: hour, at: hour, made: hour });
     await mind();
     ok('until then it is kept from the job that empties the table after an hour', await until(() => row(c)?.at > hour));
+    // For the address it comes from, as if the phone had asked by itself; and only with a link we know.
+    ordinary();
+    S.day = {};
+    S.tables.settings[0].value.daily_usd = 2; // so an address has 252 cents: half the day, and two apps past it to finish what has begun
+    const from = async (kind, id, steps, ip) => (await make(new Request('http://fn.test/make', { method: 'POST', headers: { origin: 'capacitor://localhost', 'cf-connecting-ip': ip }, body: JSON.stringify({ kind, id, steps, wait: 60, device: 'phone' + id.slice(4, 8) }) }))).json();
+    const cents = () => Object.entries(S.day).filter(([k]) => k.startsWith('cents ')).map(([, n]) => n);
+    [d, c] = [name(), name()];
+    same('a chain counts for the address it comes from', [await from('next', c, all2(d, c), '198.51.100.7'), cents()], [{ ok: true }, [52]]);
+    const small = name();
+    await from('next', small, [{ job: small, body: design }], '198.51.200.7');
+    const before = cents()[1];
+    await from('next', small, all2(name(), small), '198.51.200.7');
+    ok('what is added to one that was handed over counts too', before > 0 && cents()[1] === 52, [before, cents()]);
+    S.day = { [Object.keys(S.day).find((k) => k.startsWith('cents '))]: 52 };
+    same('handed over twice, once', [(await from('next', c, all2(d, c), '198.51.100.7')).ok, cents()], [true, [52]]);
+    same('and somebody who comes back before it began has it back', [(await from('back', c, undefined, '198.51.100.7')).started, cents()], [false, [0]]);
+    // Five at once give it back once, and a design our server has written is paid for, whatever is thrown away or handed over again.
+    const mine = () => cents()[0];
+    const ours = () => S.tables.chains.find((r) => r.id === c);
+    [d, c] = [name(), name()];
+    S.day = { [Object.keys(S.day).find((k) => k.startsWith('cents '))]: 100 };
+    await from('next', c, all2(d, c), '198.51.100.7');
+    await Promise.all([1, 2, 3, 4, 5].map(() => from('back', c, undefined, '198.51.100.7')));
+    same('five who come back at once are given it back once', mine(), 100);
+    await from('next', c, all2(d, c), '198.51.100.7');
+    ours().step = 0; // our server began the design, and the phone has thrown it away
+    await from('next', c, all2(d, c), '198.51.100.7');
+    same('a design begun by our server stays paid for', mine(), 169);
+    await from('back', c, undefined, '198.51.100.7');
+    same('and only what never began is given back', mine(), 117);
+    S.tables.builds.push({ job: d, device: 'phone' + c.slice(4, 8), kind: 'design', state: 'done', text: lean, at: new Date().toISOString() });
+    await from('next', c, all2(d, c), '198.51.100.7');
+    same('what the phone had begun itself is not counted again', mine(), 152);
+    S.tables.builds = [];
+    ours().due = new Date(Date.now() - 1000).toISOString();
+    const began = S.ai.length;
+    await mind();
+    await until(() => ours().state === 'off');
+    same('nor written for nothing when it was thrown away', S.ai.length, began);
+    await from('back', c, undefined, '198.51.100.7');
+    S.day = { [Object.keys(S.day).find((k) => k.startsWith('cents '))]: 0 };
+    S.tables.chains = [];
+    const took = [];
+    for (let i = 0; i < 6; i += 1) ([d, c] = [name(), name()]), took.push((await from('next', c, all2(d, c), '198.51.100.7')).ok);
+    same('past its share an address hands nothing more over', took, [true, true, true, true, false, false]);
+    [d, c] = [name(), name()];
+    same('another address does', (await from('next', c, all2(d, c), '198.51.200.8')).ok, true);
+    same('nobody without a link we know', await from('next', d, [{ job: d, body: { ...design, code: 'made-up' } }], '198.51.200.9'), { ok: false, why: 'no_code' });
     for (const bad of [{ id: 'short', steps: all2(d, 'short') }, { id: c, steps: [] }, { id: c, steps: [{ job: c, body: { ...code, kind: 'ask' } }] }, { id: d, steps: all2(d, c) }, { id: c, steps: all2(c, c) }]) same('a chain that is none is refused', (await post({ kind: 'next', ...bad })).status, 400);
   });
 
