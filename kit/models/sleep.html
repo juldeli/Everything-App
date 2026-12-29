@@ -138,7 +138,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-q .ui-chips { gap: 6px; }
 .sl-q .ui-chip { height: 34px; }
 .sl-feel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.sl-feel button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border-radius: 14px; background: var(--fill); font: 500 13px/16px var(--ui-font); color: var(--ink2); transition: background var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.sl-feel button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border-radius: 14px; background: var(--fill); font: 500 11px/16px var(--ui-font); color: var(--ink2); transition: background var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .sl-feel button svg { width: 30px; height: 30px; }
 .sl-feel button.on { background: var(--accent); color: var(--accent-ink); }
 .sl-feel button:active { transform: scale(.94); transition-duration: 60ms; }
@@ -352,15 +352,15 @@ button.sl-md:active { transform: scale(.92); }
 .sl-wkc h2 { display: flex; justify-content: space-between; align-items: center; margin: 0; font: 650 17px/22px var(--ui-font); letter-spacing: -.012em; }
 .sl-wkc h2 span { font: 400 15px/20px var(--ui-font); color: var(--ink2); letter-spacing: 0; }
 .sl-wkb { position: relative; height: 166px; margin: 14px -4px 0 -6px; }
-.sl-wkb u { position: absolute; left: 0; right: 0; height: 16px; margin-top: -15px; border-bottom: 1px solid var(--line); text-decoration: none; font: 400 13px/15px var(--ui-font); color: var(--ink2); }
+.sl-wkb u { position: absolute; left: 0; right: 0; height: 16px; margin-top: -15px; border-bottom: 1px solid var(--line); text-decoration: none; font: 400 11px/15px var(--ui-font); color: var(--ink2); }
 .sl-wkb u span { position: absolute; right: 0; top: 0; }
-.sl-wkb button { position: absolute; top: 0; bottom: 0; width: 12.4%; }
-.sl-wkb button i { position: absolute; left: 50%; width: 14px; margin-left: -7px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 48%, var(--surface)); transform-origin: 50% 0; }
+.sl-wkb button { position: absolute; top: 0; bottom: 0; width: 13.5%; }
+.sl-wkb button i { position: absolute; left: 42%; width: 14px; margin-left: -7px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 48%, var(--surface)); transform-origin: 50% 0; }
 .sl-wkb .on i { background: var(--accent); }
 .sl-wkb.go i { animation: sl-drop 550ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 40ms + 100ms); }
 @keyframes sl-drop { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .sl-wkb.go i { animation: none; } }
-.sl-wkb button span { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font: 400 13px/16px var(--ui-font); color: var(--ink2); }
+.sl-wkb button span { position: absolute; bottom: 0; left: 0; right: 16%; text-align: center; font: 400 13px/16px var(--ui-font); color: var(--ink2); }
 .sl-wkb .on span { color: var(--ink); font-weight: 700; }
 .sl-tl { margin-top: 0; padding: 16px 18px; } .sl-tl .row { font: 650 17px/22px var(--ui-font); } .sl-tl .row small { font: 400 13px/17px var(--ui-font); }
 .sl-tl .row div:nth-child(2):not(:last-child) { text-align: center; }
@@ -693,7 +693,7 @@ button.sl-md:active { transform: scale(.92); }
     var H = 36e5, a = Math.floor(lo / H) * H - H / 2, b = Math.max(a + 11 * H, Math.ceil(hi / H) * H + H / 2), y = function (t) { return (t - a) / (b - a) * 136; }, step = b - a > 15 * H ? 6 : 4, lines = '';
     for (i = Math.ceil(a / H); i * H < b - H; i++) if (((i % step) + step) % step === (step === 4 ? 2 : 0)) lines += '<u style="top:' + y(i * H).toFixed(1) + 'px"><span>' + String((i + 24) % 24).padStart(2, '0') + ':00</span></u>';
     var go = wkSeen ? '' : ' go'; wkSeen = true;
-    return '<div class="sl-card sl-wkc"><h2>' + (WK.end === today() ? 'This week' : 'That week') + '<span>' + hm(sum / got) + ' a night</span></h2><div data-cap="100" class="sl-wkb' + go + '">' + lines + ds.map(function (x, j) { var dt = parse(x[0]), r = x[1]; return '<button type="button" data-n="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '" style="left:' + (j * 12.4) + '%;--n:' + j + '" aria-label="' + dt.toLocaleDateString('en-GB', { weekday: 'long' }) + (r ? '' : ', not logged') + '">' + (r ? '<i style="top:' + y(r[0]).toFixed(1) + 'px;height:' + Math.max(14, y(r[1]) - y(r[0])).toFixed(1) + 'px"></i>' : '') + '<span>' + 'SMTWTFS'[dt.getDay()] + '</span></button>'; }).join('') + '</div></div>';
+    return '<div class="sl-card sl-wkc"><h2>' + (WK.end === today() ? 'This week' : 'That week') + '<span>' + hm(sum / got) + ' a night</span></h2><div data-cap="100" class="sl-wkb' + go + '">' + lines + ds.map(function (x, j) { var dt = parse(x[0]), r = x[1]; return '<button type="button" data-n="' + x[0] + '" class="' + (x[0] === k ? 'on' : '') + '" style="left:' + (j * 13.5) + '%;--n:' + j + '" aria-label="' + dt.toLocaleDateString('en-GB', { weekday: 'long' }) + (r ? '' : ', not logged') + '">' + (r ? '<i style="top:' + y(r[0]).toFixed(1) + 'px;height:' + Math.max(14, y(r[1]) - y(r[0])).toFixed(1) + 'px"></i>' : '') + '<span>' + 'SMTWTFS'[dt.getDay()] + '</span></button>'; }).join('') + '</div></div>';
   }
   function timeline(n, figs) {
     var b = new Date(n.bed), w = new Date(n.wake), lat = (n.lat || 0) * M, aw = (n.awake || 0) * M, span = Math.max(1, n.wake - n.bed);

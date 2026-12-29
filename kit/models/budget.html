@@ -161,12 +161,12 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-f span { flex: none; font: 500 17px/22px var(--ui-font); color: var(--ink2); }
 .bg-f input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; text-align: right; color: var(--ink); font: 400 17px/22px var(--ui-font); padding: 0; }
 .bg-f input::placeholder { color: var(--ink3); }
-.bg-catgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 var(--side); }
-.bg-cg { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px 8px; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 500 13px/16px var(--ui-font); color: var(--ink2); text-align: center; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.bg-catgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; padding: 0 var(--side); }
+.bg-cg { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px 8px; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 500 12px/16px var(--ui-font); color: var(--ink2); text-align: center; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); } /* size: four names side by side */
 :root[data-dark] .bg-cg { background: var(--fill); }
 .bg-cg span.ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .bg-cg span.ic svg.ui-i { width: 18px; height: 18px; }
-.bg-cg .nm { max-width: 100%; text-wrap: balance; } .bg-cg .nm.long { font-size: 11px; letter-spacing: -0.01em; } /* a long category wraps inside its tile (21 Dec) */
+.bg-cg .nm { max-width: 100%; text-wrap: balance; } .bg-cg .nm.long { font-size: 11px; letter-spacing: -0.02em; } /* a long category wraps inside its tile (21 Dec) */
 .bg-cg.on { background: var(--accent); color: var(--accent-ink); }
 .bg-cg.on span.ic { background: rgba(255, 255, 255, .22); color: var(--accent-ink); }
 .bg-cg:active { transform: scale(.95); transition-duration: 60ms; }

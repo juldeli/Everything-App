@@ -51,22 +51,30 @@ def heavy(b):
     return got
 
 
+def there(p):
+    """Until the page has drawn a few pictures and no move of ours goes on: on a slow machine that takes seconds, and a count cut short is no fault of the app's."""
+    p.wait_for_timeout(150)  # timing: the move has to have begun
+    p.wait_for_function("() => !document.documentElement.dataset.vt", timeout=30000)
+    p.evaluate("() => new Promise((r) => { let n = 6; const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); })")
+    p.wait_for_timeout(1300)  # timing: the breath after it, and the second in which a start is counted
+
+
 def count(b, busy):
     s = M.Phone(b)
     p = s.p
     p.wait_for_selector('.h-brand', timeout=15000)
-    p.wait_for_timeout(1600)  # timing: the move itself, and the breath after it
+    there(p)
     p.evaluate('(b) => { window.__busy = b }', busy)
     for _ in range(3):
         p.evaluate("() => { location.hash = '#/you' }")
-        p.wait_for_timeout(1300)  # timing: the move itself, and the breath after it
+        there(p)
         p.evaluate('() => history.back()')
-        p.wait_for_timeout(1300)  # timing: the move itself, and the breath after it
+        there(p)
     for _ in range(2):
         p.locator('[data-tid] button, [data-hero] button, [data-tid], [data-hero]').first.click()
-        p.wait_for_timeout(1700)  # timing: the move itself, and the breath after it
+        there(p)
         p.locator('.hb-home').first.click()
-        p.wait_for_timeout(1700)  # timing: the move itself, and the breath after it
+        there(p)
     p.evaluate("() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }")
     got = [e[1] for e in p.evaluate('() => window.__told') if e[0] == 'move_felt']
     s.close() if hasattr(s, 'close') else p.context.close()
