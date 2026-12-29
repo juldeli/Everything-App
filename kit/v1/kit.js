@@ -655,12 +655,13 @@
     if (!toastEl) return;
     seed();
     var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
-    if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
+    var gone = !on && +getComputedStyle(toastEl).opacity < 0.01; // one that is still on its way out turns round where it is
+    if (gone) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
     toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
-    if (!on) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
+    if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
   }
@@ -812,14 +813,32 @@
   }
 
   /* ---------------- rings and rolling numbers ---------------- */
+  // What was last seen in each ring and chart. Drawn again with nothing changed it stands where it stood; with something changed it goes on from there. They
+  // were filled from nothing again at every tap and each time a tab was opened (29 December 2026).
+  var DRAWN = {};
+  function drawnKey(kind, el) {
+    if (el.id) return kind + '#' + el.id;
+    var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
+    return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
+  }
+  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
+  function fill(name, el, to, put) {
+    if (!el) return;
+    var key = 'fill ' + name; if (DRAWN[key] !== undefined) put(DRAWN[key]);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { put(to); seenAs(key, el, to); }); });
+  }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
+    frac = Math.max(0, Math.min(1, frac)) || 0;
+    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
-    el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
+    el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(1, frac))); }); });
+    if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
@@ -963,8 +982,12 @@
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
-    el.classList.add('ui-bars'); el.innerHTML = html;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
+    el.classList.add('ui-bars');
+    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
+    el.classList.toggle('is-in', !!same); el.innerHTML = html;
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
+    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -1011,7 +1034,9 @@
       '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
-    if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var key = drawnKey('line', el), same = DRAWN[key] === d;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { seenAs(key, el, d); }); });
+    if (!same && ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       var L = ln.getTotalLength(); ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L;
       requestAnimationFrame(function () { requestAnimationFrame(function () { ln.style.transition = 'stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)'; ln.style.strokeDashoffset = 0; }); });
     }
@@ -1660,6 +1685,12 @@
 
   // Motion: a segmented control's choice slides to where it is tapped, and a number that changes rolls to its new value
   // (anything with class ui-roll or ui-bignum, or data-roll).
+  // A chosen chip pops when it is tapped, not each time its screen is shown.
+  doc.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+  }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
     for (var i = 0; i < segs.length; i++) {
@@ -1839,7 +1870,7 @@
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });

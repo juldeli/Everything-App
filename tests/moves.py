@@ -405,8 +405,8 @@ def part_over(b, o):
         v = [x for x in r['seen'] if x[2]]
         top = max(range(len(v)), key=lambda i: v[i][2]) if v else 0
         # (On its way up it goes a hundred points a frame, and is asked where it is between two frames: a thousandth of a second between the two clocks is 3 points
-        # (614, 611, 624: once in the cloud, 29 December 2026), which nobody can see. A real step back is a frame's worth.)
-        yes(all(b[2] >= a[2] - 5 for a, b in zip(v[:top], v[1:top + 1])) and all(b[2] <= a[2] + 1 for a, b in zip(v[top:], v[top + 1:])), f'over {ms}: it does not turn round once: {[round(x[2]) for x in v][:40]}')
+        # (614, 611, 624: once in the cloud, 29 December 2026), which nobody can see; so at the turn too (658, 655, 657; and 654, 648, 653, two thousandths). Twelve points are a tenth of a frame's way. A real step back is a frame's worth.)
+        yes(all(b[2] >= a[2] - 12 for a, b in zip(v[:top], v[1:top + 1])) and all(b[2] <= a[2] + 12 for a, b in zip(v[top:], v[top + 1:])), f'over {ms}: it does not turn round once: {[round(x[2]) for x in v][:40]}')
         jump = max((abs(b[2] - a[2]) / max(16.7, b[0] - a[0]) for a, b in zip(v, v[1:])), default=0)
         # A machine that leaves a frame out shows two frames' way in the time of one: a real jump is there twice (25 December 2026: 10.1 once, on a slow night in the cloud).
         if jump >= 9 and not again: tries.insert(0, -ms)

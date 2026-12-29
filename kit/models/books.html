@@ -83,7 +83,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-goal b { display: block; font: 800 22px/28px var(--ui-display); letter-spacing: -0.015em; }
 .bk-goal small { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .bk-goal .bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; margin-top: 10px; }
-.bk-goal .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); width: 0; transition: width 700ms var(--ease); }
+.bk-goal .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); width: 0; transition: width 560ms var(--ease); }
 .bk-goal .stack { position: relative; width: 74px; height: 64px; flex: none; }
 
 /* currently reading */
@@ -150,7 +150,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-stat span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .bk-pbig { margin: 0 var(--side); }
 .bk-pbig .bar { height: 10px; border-radius: 5px; background: var(--fill); overflow: hidden; }
-.bk-pbig .bar i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width 600ms var(--ease); }
+.bk-pbig .bar i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width 520ms var(--ease); }
 .bk-pbig p { display: flex; justify-content: space-between; margin: 8px 0 0; font: 600 15px/20px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .bk-pacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px var(--side) 0; }
 .bk-quote { margin: 0 var(--side); padding: 16px; background: var(--surface); border-radius: 18px; }
@@ -216,7 +216,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 #stk-week.ui-week { padding: 0; }
 .bk-dg { display: flex; align-items: center; gap: 10px; margin: 10px 4px 0; padding-top: 10px; box-shadow: inset 0 .5px 0 var(--line); text-align: left; width: calc(100% - 8px); color: var(--ink); }
 .bk-dg .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
-.bk-dg .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 600ms var(--ease); }
+.bk-dg .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 520ms var(--ease); }
 .bk-dg b { font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bk-dg span { font: 500 14px/18px var(--ui-font); color: var(--ink2); white-space: nowrap; }
 
@@ -667,7 +667,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     if (!n) pace = on('reading').length ? 'Your goal. Finish one and it counts.' : g === 12 ? 'Your goal, a book a month. Tap to change it.' : 'Your goal. Tap to change it.';
     $('#goal').innerHTML = '<div class="txt"><b>' + (n ? n + ' of ' + g + ' books in ' : plural(g, 'book') + ' in ') + y + '</b><small>' + pace + '</small>' + (n ? '<div class="bar"><i id="goal-bar"></i></div>' : '') + '</div>';
     $('#goal').onclick = function () { renderSet(); UI.push('set'); };
-    requestAnimationFrame(function () { var b = $('#goal-bar'); if (b) b.style.width = Math.min(100, n / g * 100) + '%'; });
+    var gb = $('#goal-bar'); UI.fill('goal', gb, Math.min(100, n / g * 100), function (x) { gb.style.width = x + '%'; });
     // the book read last stands large, any others you are in come first in the list under it
     var at = function (b) { return b.sessions.reduce(function (m, x) { return Math.max(m, x.t); }, 0); }, now = on('reading').slice().sort(function (a, b) { return at(b) - at(a); }), b = now[0], el = $('#now');
     $('#lib-t').textContent = b ? 'Reading now' : 'Books';

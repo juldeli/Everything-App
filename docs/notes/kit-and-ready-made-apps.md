@@ -317,3 +317,9 @@ Julian, of 13 designs made of whole objects: "way too much. dial it back hella";
 
 ## The kit at the iPhone's sizes since iOS 26 (25 December 2026)
 The shared parts have the sizes Framework7 9.4.0 and Konsta UI 5.6.0 (both MIT) measured, in place of the look from before iOS 26: cards and lists 24 round, rows 52 high, the big button 48 and fully round, a sheet's top 32, the note 24, the switch 64 by 28, choices in a row and plus and minus round (`--r-seg`), words under tabs 12 (11 in the floating bar on phones 380 wide or less, where four stand beside a round button). Only sizes; colours and letters are as they were. An app with corners of its own keeps them. Compared part by part in `human-made-screens/kit26.md`. Not done: the search box.
+
+## A ring or a chart is filled once (29 December 2026)
+
+`UI.ring`, `UI.bars` and `UI.line` remember what was last seen in them while the app is open: drawn again with nothing changed they stand still, with something
+changed they go on from where they were. `UI.fill(name, el, to, put)` does the same for a bar of an app's own (Books' goal, Flashcards' set, Sleep's night). A
+chosen chip pops when it is tapped (`is-new`), not whenever its screen is shown. How long each move takes, and how often it is seen: `docs/notes/moves.md`.

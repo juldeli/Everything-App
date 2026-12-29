@@ -46,6 +46,7 @@ for (const [f, css] of [['kit/v1/kit.css', kit], ['src/styles.css', ours]]) {
   near(`${f} --m-smooth`, named(css, 'm-smooth'), SMOOTH);
   near(`${f} --m-bouncy`, named(css, 'm-bouncy'), BOUNCY);
 }
+near('kit/v1/kit.css --m-snappy', named(kit, 'm-snappy'), APPLE(0.15));
 near('SNAPPY_CSS', /SNAPPY_CSS = '([^']+)'/.exec(read('src/lib/spring.ts'))?.[1] || '', APPLE(0.15));
 
 /* ---------- the flight of an app is Motion's spring too ---------- */

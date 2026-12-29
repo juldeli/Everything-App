@@ -80,7 +80,7 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 .fc-herotitle { font: 800 25px/30px var(--ui-display); letter-spacing: -0.02em; margin: 6px 0 0; color: var(--on-band); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
 .fc-herometa { margin: 10px 0 0; font: 500 14px/18px var(--ui-font); color: color-mix(in srgb, var(--on-band) 90%, transparent); font-variant-numeric: tabular-nums; }
 .fc-herobar { height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--on-band) 25%, transparent); margin-top: 8px; overflow: hidden; max-width: 220px; }
-.fc-herobar i { display: block; height: 100%; background: var(--yellow); border-radius: 4px; transition: width 600ms var(--ease); }
+.fc-herobar i { display: block; height: 100%; background: var(--yellow); border-radius: 4px; transition: width 520ms var(--ease); }
 .fc-herobtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .fc-ybtn { height: 46px; padding: 0 22px; border-radius: 23px; background: var(--yellow); color: var(--on-yellow); font: 700 16px/1 var(--ui-font); display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); transition: transform var(--t-tick) var(--ease); }
 .fc-ybtn:active { transform: scale(.96); transition-duration: 60ms; }
@@ -164,7 +164,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-progrow b { font: 600 16px/20px var(--ui-font); display: flex; align-items: center; gap: 8px; }
 .fc-progrow em { font: 800 17px/20px var(--ui-display); font-style: normal; font-variant-numeric: tabular-nums; }
 .fc-progrow .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
-.fc-progrow .bar i { display: block; height: 100%; border-radius: 3px; transition: width 600ms var(--ease); }
+.fc-progrow .bar i { display: block; height: 100%; border-radius: 3px; transition: width 520ms var(--ease); }
 .fc-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .fc-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
 .fc-term { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 6px 14px 16px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
@@ -317,7 +317,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-rvcard .q.long { font: 700 22px/30px var(--ui-display); }
 .fc-rvcard .q.xlong { font: 600 18px/26px var(--ui-font); }
 .fc-rvcard.is-shown .q { margin-top: 6px; }
-.fc-rvcard .a { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; animation: fc-up var(--m-smooth) both; }
+.fc-rvcard .a { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; animation: fc-up var(--m-snappy) both; }
 .fc-rvcard .a > i { display: block; width: 100%; height: 1px; background: var(--line); margin: 18px 0 14px; }
 .fc-rvcard .a .t { font: 600 22px/30px var(--ui-font); color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; white-space: pre-wrap; }
 .fc-rvcard .a .t.long { font: 500 18px/26px var(--ui-font); }
@@ -1163,7 +1163,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       var lm = last.lastMode && UI.on(last.lastMode) ? last.lastMode : UI.on('learn') ? 'learn' : 'flash';
       var mode = !last.studied ? (lm === 'flash' ? 'Start studying' : 'Start learning') : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test', match: 'Play Match' }[lm] || 'Keep studying';
       hero.innerHTML = hang(waiting()) + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
-      requestAnimationFrame(function () { requestAnimationFrame(function () { var b = $('#hero .fc-herobar i'); if (b) b.style.width = pct + '%'; }); });
+      var hb = $('#hero .fc-herobar i'); UI.fill('hero ' + last.id, hb, pct, function (x) { hb.style.width = x + '%'; });
       $('#hero-go').onclick = function () { cur = last; startMode(lm); };
     } else {
       hero.innerHTML = hang(FIRST) + '<div class="fc-hero-txt"><h2 class="fc-herotitle">Make your first set</h2><p class="fc-herometa">Bring your sets over from another app, or start a new one.</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-new">Create a set</button><button class="fc-wbtn" type="button" id="hero-imp">Import</button></div>';

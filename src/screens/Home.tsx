@@ -49,7 +49,7 @@ import { getTools, removeTool, saveTool, useTools } from '../lib/tools';
 import { SETTINGS0, type Settings, buzzOn, patchSettings, setTracking, track, setHelp, tooYoung } from '../lib/track';
 import { cx, isIOS, isStandalone, uid } from '../lib/util';
 import { defById } from '../recipe/catalog';
-import { I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
+import { comeUp, I, IconBtn, Sheet, Slab, toast } from '../ui/kit';
 
 // The library's other looks (screens/Lib2.tsx). That file says here what is drawn in place of the one everybody starts with: it needs this one, so this
 // one cannot ask for it by name.
@@ -571,10 +571,12 @@ export function HoldMenu() {
   const [going, setGoing] = useState<Tool | null>(null); // the app being removed, kept while its sheet slides away
   const box = useRef<HTMLDivElement>(null);
   const col = useRef<HTMLDivElement>(null);
+  const leavingAt = useRef(0); // the wait until it has gone
   const from = useRef<HTMLElement | null>(null); // the button it was opened from, for somebody who cannot hold
   useEffect(() => {
     holdOpen = (x) => {
       from.current = document.activeElement?.closest<HTMLElement>('.h-opt') || null;
+      window.clearTimeout(leavingAt.current); // held again while it still went: it stays
       setSure(false);
       setOut(false);
       setH(x);
@@ -629,6 +631,9 @@ export function HoldMenu() {
     c.style.left = h.rect.left - at.left + 'px';
     c.style.top = Math.max(lo, Math.min(hi - c.offsetHeight, down ? h.rect.bottom + gap : h.rect.top - gap - c.offsetHeight)) - at.top + 'px';
   }, [h]);
+  useLayoutEffect(() => {
+    if (h) comeUp(box.current);
+  }, [!!h]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (STORE && h) box.current?.focus({ preventScroll: true }); // VoiceOver reads what it is, and goes on from there
   }, [h]);
@@ -642,7 +647,8 @@ export function HoldMenu() {
       el.classList.add('is-landing');
       window.setTimeout(() => el.classList.remove('is-landing'), 260);
     }
-    window.setTimeout(() => setH(null), 220);
+    window.clearTimeout(leavingAt.current);
+    leavingAt.current = window.setTimeout(() => setH(null), 220);
   };
   if (!h && !naming && !wrong && !going) return null;
   // Inside the library's own layer, so the lifted card (in that layer too) can sit above the blur.

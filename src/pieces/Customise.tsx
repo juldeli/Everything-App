@@ -6,7 +6,7 @@
 // runs here, unseen, over the app it is for, so its checks, its counting, its reasons to turn something down and its going on after a phone
 // was switched off are all its own. Whatever it has to say (the numbers to call, a no, "It did not finish") it says on its own page.
 import { Hourglass } from './Moment';
-import { animate, AnimatePresence, motion, MotionConfig, useIsPresent, useMotionValue, useTransform } from 'motion/react';
+import { animate, AnimatePresence, motion, MotionConfig, usePresence, useMotionValue, useTransform } from 'motion/react';
 import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../askpics.css';
 import '../customise.css';
@@ -29,7 +29,7 @@ import { cx, uid } from '../lib/util';
 import type { Tool } from '../recipe/types';
 import { Make } from '../screens/Make';
 import { LineIcon } from '../ui/icons';
-import { I, useSheetFocus } from '../ui/kit';
+import { comeUp, I, useSheetFocus } from '../ui/kit';
 import { partWord } from './part-names';
 import { AppPic, type Lit, TELL } from './AppPic';
 import { Tile, partName, shortName, thingsFor } from './choice';
@@ -109,7 +109,15 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
   const three = some.length || fixing ? [] : ideas.slice(0, 3);
 
   /* ---------- the app keeps the room above the sheet, so what is at its foot is seen ---------- */
-  const here = useIsPresent();
+  const [here, gone] = usePresence();
+  // It comes and goes by the browser's own transition. Motion ran it before, by a clock of its own that was a tenth of a second ahead of the picture whenever
+  // the page was busy: tapped shut on its way up, the sheet leapt half its height (tests/halfway.py).
+  useLayoutEffect(() => comeUp(root.current), []);
+  useEffect(() => {
+    if (here) return;
+    const t = window.setTimeout(() => gone(), calm() ? 0 : 600);
+    return () => window.clearTimeout(t);
+  }, [here, gone]);
   const sheet = useSheetFocus(here); // it takes the focus as it opens, and gives it back to its button as it goes, like every other sheet
   useEffect(() => {
     if (!here || sent) return;
@@ -284,7 +292,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
 
   const things = thingsFor(some.map((f) => partWord(kind, f.id, f.icon)));
   return (
-    <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing')} role="dialog" aria-label="Customise" style={{ ['--turn' as string]: TURN + 'ms', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
+    <div ref={root} className={cx('cu', sent && 'is-making', typing && 'is-typing', lift > 0 && 'is-lift', !here && 'is-out')} role="dialog" aria-label="Customise" style={{ ['--turn' as string]: TURN + 'ms', ['--lift' as string]: -lift + 'px', ['--ease' as string]: EASE, ['--aa' as string]: acc, ['--aaink' as string]: inkOn(acc), ['--abg' as string]: bg } as CSSProperties}>
       <AnimatePresence>
         {cover && (
           <motion.div key="cover" className="cu-cover" initial={{ opacity: 0 }} animate={{ opacity: up ? 1 : 0 }} transition={FADE}>
@@ -303,7 +311,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
           </motion.div>
         )}
       </AnimatePresence>
-      <motion.div ref={sheet} tabIndex={-1} className="cu-sheet" initial={{ y: '100%' }} animate={{ y: -lift }} exit={{ y: '100%' }} transition={PUSH}>
+      <div ref={sheet} tabIndex={-1} className="cu-sheet">
         <div className="cu-head">
           {can ? (
             <button type="button" className="cu-round" aria-label="Undo the last change" onClick={undo}>
@@ -345,7 +353,7 @@ function Panel({ tool, onClose, parts, canAsk, ideas, text, setText, fixing, onS
             ))}
           </div>
         )}
-      </motion.div>
+      </div>
       {!!sent && k && (
         <div className="cu-make">
           <Make key={k} route={making} />

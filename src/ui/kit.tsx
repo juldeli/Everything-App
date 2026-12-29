@@ -111,6 +111,15 @@ export function useSheetFocus(open: boolean) {
   return box;
 }
 
+/** What is put on the page comes from its first place (`is-from` in its styles) and not from nowhere. A transition and never keyframes, so that whatever is
+ *  asked of it on the way, it goes on from where it is (tests/halfway.py). For a layout effect, in the moment it is put there. */
+export function comeUp(el: HTMLElement | null): void {
+  if (!el) return;
+  el.classList.add('is-from');
+  void el.offsetWidth;
+  el.classList.remove('is-from');
+}
+
 export function Sheet({
   open,
   onClose,
@@ -148,24 +157,29 @@ export function Sheet({
   const [leaving, setLeaving] = useState(false);
   const last = useRef<{ children: ReactNode; title?: string; action?: ReactNode }>({ children, title, action });
   if (open) last.current = { children, title, action };
-  const was = useRef(open);
+  // Known in the very picture it closes in: told a moment later, it was taken off the page and put back, and went on from nowhere (29 December 2026).
+  const [was, setWas] = useState(open);
+  if (was !== open) {
+    setWas(open);
+    setLeaving(!open && moves() && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+  }
   useEffect(() => {
-    const quiet = !moves() || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (was.current && !open && !quiet) {
-      setLeaving(true);
-      const t = window.setTimeout(() => setLeaving(false), 280);
-      was.current = open;
-      return () => window.clearTimeout(t);
-    }
-    was.current = open;
-    if (open) setLeaving(false);
-  }, [open]);
+    if (!leaving) return;
+    const t = window.setTimeout(() => setLeaving(false), 280);
+    return () => window.clearTimeout(t);
+  }, [leaving]);
   const box = useSheetFocus(open);
+  const wrap = useRef<HTMLDivElement>(null);
+  const here = open || leaving;
+  useLayoutEffect(() => {
+    if (here) comeUp(wrap.current);
+  }, [here]);
   usePullDown(box, open && !top, onClose);
   if (!open && !leaving) return null;
   const shown = open ? { children, title, action } : last.current;
   return createPortal(
     <div
+      ref={wrap}
       className={cx('k-sheet-wrap', top && 'is-top', full && 'is-full', !open && 'is-out')}
       aria-hidden={!open || undefined}
       onPointerDown={(e) => {

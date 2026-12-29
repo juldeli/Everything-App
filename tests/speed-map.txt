@@ -6,11 +6,11 @@
 # tests/part.sh and from what each test imports.
 
 # Groups. A part is named without its share or its engine: feel is feel-webkit and feel-chromium, apps every share of it.
-@kit = heavy worn apps lint laws crit streaks sheet_cover health opts game play plan stage ease
+@kit = heavy worn apps lint laws crit streaks sheet_cover health opts game play plan stage halfway ease
 @build = ai live survive uncover askpics stage ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer reviewer2 consent sheets native shell privacy privacy2 plans2 ease
 @buy = ai live pay plans2 freefix feelc planflow reviewer reviewer2 fixwalks fixwalks2 less change privacy2 sheets moves native ends
-@host = main ai live sealed heavy worn escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library lib2 another planflow reviewer reviewer2 consent less uncover shell links plans2
-@home = main logs live ai library lib2 landing first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers menus privacy
+@host = main halfway ai live sealed heavy worn escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library lib2 another planflow reviewer reviewer2 consent less uncover shell links plans2
+@home = main logs live ai library lib2 landing first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers halfway menus privacy
 @you = main live ai consent sheets privacy privacy2 plans2 pay links native shell reviewer reviewer2 less fixwalks fixwalks2 moves menus testers library
 @made = change survive ai live askpics feel uncover keepy ends moves less fixwalks fixwalks2 reviewer reviewer2 consent planflow freefix sheets privacy privacy2 plans2 native selftest crit plan
 @old = main logs live ai ready native privacy shell
@@ -108,6 +108,7 @@ src/lib/{space,pics}.ts        quick heavy native main sealed survive @made
 src/lib/many.ts                quick heavy @build
 tests/heavy.py                 heavy
 scripts/big-text.mjs             laws
+tests/halfway.py                  halfway
 tests/worn.py                  worn
 src/lib/worldly.ts             quick worn sealed @build
 src/lib/num.ts                 quick worn plan planflow main
@@ -143,7 +144,7 @@ src/lib/flight.ts              quick @home moves
 src/lib/stop.ts                quick @home @build moves
 src/signature.css              quick @home @build moves
 src/ui/Swap.tsx                quick @build
-src/lib/pull.ts                quick sheets moves consent menus
+src/lib/pull.ts                quick sheets moves consent menus halfway
 src/pieces/SmoothTest.tsx      quick
 src/ui/LICENSE-torph.txt       quick
 scripts/smooth-check.mjs       quick

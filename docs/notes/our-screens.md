@@ -328,3 +328,11 @@ Julian sat down with his dad and the calorie app. What went wrong there is a pri
 - **Who to call:** text written for the UK goes through `UI.sos()`: 911 and "your doctor" on a phone from the United States or Canada.
 - **How much:** a − and a + beside the name on a result, before anything else (Cal AI has the same).
 - **Pop-ups before a photo:** two at most and once each, Claude's question and the phone's own for the camera. One of our own unchanged apps opens the camera straight from the tap (`pickPhoto`); our sheet comes only when the camera is off. An app made with AI keeps the sheet and its own yes: Apple wants each asked about by itself (4.7.3).
+
+## Every move can be turned round halfway (29 December 2026)
+
+What comes and goes under a finger (our sheets, Customise, the menu under a held card; in the kit the sheet, the screens, the toast, the switch and the opening
+part) moves by a CSS transition and never by keyframes: keyframes start from their first picture, so a sheet shut on its way up leapt first. What is put on the
+page gets its first place from `comeUp()` (`ui/kit.tsx`: the class `is-from`, for a moment), since `@starting-style` needs a newer iPhone than ours. `usePullDown`
+gives a sheet back to those transitions from where the finger left it. Motion is not used for them: its clock runs ahead of the picture while the page is busy,
+and it puts a stopped sheet where that clock says. `python3 tests/halfway.py` tries all of it; a new sheet or menu goes in there.

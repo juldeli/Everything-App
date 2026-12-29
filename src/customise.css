@@ -14,6 +14,11 @@
 
 /* the sheet: 443 from the top on a phone of 874, corners 14, a soft shadow, and nothing behind it is any darker */
 .cu-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: auto; background: var(--paper); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 28px rgba(0, 0, 0, .12); padding: 6px 16px calc(14px + var(--sb)); display: flex; flex-direction: column; gap: 14px; outline: 0; }
+/* The sheet's spring (SwiftUI's default, lib/spring.ts) as the plain curve that lies on it, so the phone's graphics chip moves it. */
+.cu-sheet { transition: transform var(--m-smooth); }
+.cu.is-lift .cu-sheet { transform: translateY(var(--lift)); }
+.cu.is-from .cu-sheet, .cu.is-out .cu-sheet { transform: translateY(100%); }
+.cu.is-out .cu-sheet { pointer-events: none; }
 .cu-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: inherit; margin-top: -1px; }
 html[data-dark='1'] .app[data-jn] .cu { --paper: #1c1c1e; --card: #2c2c2e; --card2: #3a3a3c; }
 .cu-head { display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 0 -6px -6px; }

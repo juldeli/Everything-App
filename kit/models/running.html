@@ -270,10 +270,11 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-next h3 { margin: 0; max-width: none; font: 800 min(42px, 10.6vw)/1.07 var(--ui-font); letter-spacing: -0.04em; text-wrap: balance; }
 .rn-next p { margin: 8px 0 0; max-width: none; font: 400 17px/23px var(--ui-font); color: var(--ink2); }
 .rn-strip { align-items: flex-end; gap: 4px; height: 138px; margin-top: 20px; border-radius: 0; overflow: visible; }
-.rn-strip i { border-radius: 9px; min-width: 4px; transform-origin: 50% 100%; animation: rn-up 450ms cubic-bezier(.2, .9, .3, 1) backwards; }
+.rn-strip i { border-radius: 9px; min-width: 4px; transform-origin: 50% 100%; }
+.go.rn-strip i { animation: rn-up 450ms cubic-bezier(.2, .9, .3, 1) backwards; }
 .rn-strip:has(i:nth-child(13)) { gap: 2px; } .rn-strip:has(i:nth-child(13)) i { border-radius: 5px; }
 @keyframes rn-up { from { transform: scaleY(0); } }
-@media (prefers-reduced-motion: reduce) { .rn-strip i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .go.rn-strip i { animation: none; } }
 .rn-legend { gap: 4px 18px; margin-top: 10px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .rn-legend span::before { width: 11px; height: 11px; border-radius: 4px; }
 .rn-go .ui-btn { height: 52px; background: var(--accent); color: var(--accent-ink); } .rn-go .ui-btn svg:not(.ui-i) { width: 20px; height: 20px; }
@@ -603,9 +604,11 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     return null;
   }
   function doneIn(w) { var n = 0; for (var r = 0; r < 3; r++) if (S.plan && S.plan.done[w + '-' + r]) n++; return n; }
+  var STRIPS = {};
   function strip(segs) { // each part as wide as it is long; running stands up, walking lies low
     var T = total(segs), mx = Math.max.apply(null, segs.map(function (s) { return s[1]; }));
-    return '<div class="rn-strip">' + segs.map(function (s) { var up = s[0] === 'run' || s[0] === 'easy' || s[0] === 'fast'; return '<i style="flex:' + s[1] / T + ';height:' + (s[0] === 'fast' ? 100 : up ? Math.round(58 + 42 * s[1] / mx) : 32) + '%;background:' + KIND[s[0]].c + '"></i>'; }).join('') + '</div>';
+    var key = JSON.stringify(segs), go = !STRIPS[key]; STRIPS[key] = 1; // it grows the first time, and stands after that
+    return '<div class="' + (go ? 'go ' : '') + 'rn-strip">' + segs.map(function (s) { var up = s[0] === 'run' || s[0] === 'easy' || s[0] === 'fast'; return '<i style="flex:' + s[1] / T + ';height:' + (s[0] === 'fast' ? 100 : up ? Math.round(58 + 42 * s[1] / mx) : 32) + '%;background:' + KIND[s[0]].c + '"></i>'; }).join('') + '</div>';
   }
   function legend(segs) { var n = {}, o = ''; segs.forEach(function (s) { var k = s[0] === 'cool' || s[0] === 'warm' ? 'walk' : s[0]; n[k] = (n[k] || 0) + s[1]; }); ['run', 'easy', 'fast', 'walk'].forEach(function (k) { if (n[k]) o += '<span style="--c:' + KIND[k].c + '">' + { run: 'Run ', easy: 'Run ', fast: 'Fast ', walk: 'Walk ' }[k] + mins(n[k]) + '</span>'; }); return '<div class="rn-legend">' + o + '</div>'; }
   var KM = 1.609344;

@@ -194,10 +194,10 @@ h1, h2, h3, p { margin: 0; }
 .k-blob.sh7 { border-radius: 48% 52% 60% 40% / 62% 38% 62% 38%; }
 
 /* ---------- sheet ---------- */
-.k-sheet-wrap { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(8, 10, 28, 0.5); animation: k-fade 280ms linear; overflow: clip; } /* clip: a sheet on its way up from under the screen made the app one that scrolls, and a box in it that takes the cursor would have pushed it all up */
+.k-sheet-wrap { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(8, 10, 28, 0.5); transition: opacity 280ms linear; overflow: clip; } /* clip: a sheet on its way up from under the screen made the app one that scrolls, and a box in it that takes the cursor would have pushed it all up */
 .k-sheet-wrap.is-top { justify-content: flex-start; }
-.k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; padding: 6px 18px calc(18px + var(--sb)); max-height: 94%; display: flex; flex-direction: column; min-height: 0; animation: k-up 420ms cubic-bezier(.32, .72, 0, 1); } /* the sheet of Ionic, MIT, as the kit's */
-.k-sheet-wrap.is-top .k-sheet { border-radius: 0 0 28px 28px; padding: calc(8px + var(--st)) 18px 18px; animation-name: k-down; }
+.k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; padding: 6px 18px calc(18px + var(--sb)); max-height: 94%; display: flex; flex-direction: column; min-height: 0; transition: transform 420ms cubic-bezier(.32, .72, 0, 1); } /* the sheet of Ionic, MIT, as the kit's */
+.k-sheet-wrap.is-top .k-sheet { border-radius: 0 0 28px 28px; padding: calc(8px + var(--st)) 18px 18px; }
 .k-sheet-wrap.is-top .k-sheet-head { margin-bottom: 12px; } /* the words of a question never stand on the box under them (Julian, a screenshot of 24 December) */
 .k-sheet-wrap.is-full .k-sheet { height: 94%; }
 .k-sheet-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; }
@@ -213,9 +213,6 @@ h1, h2, h3, p { margin: 0; }
   .k-sheet-body > .k-slab:not(.sz-sm) { min-height: 44px; }
   .k-sheet-body > textarea.k-input { height: 104px; }
 }
-@keyframes k-fade { from { opacity: 0; } }
-@keyframes k-up { from { transform: translateY(100%); } }
-@keyframes k-down { from { transform: translateY(-100%); } }
 .k-sheet-wrap:not(.is-top) .k-sheet-head { touch-action: none; } /* it is pulled down by it (lib/pull.ts) */
 
 .k-input { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var(--edge); background: var(--card); padding: 0 14px; font-size: 17px; font-weight: 560; }
@@ -1410,23 +1407,15 @@ html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-tran
    buttons spring out under it one after another with a small overshoot; leaving reverses it, quicker. A press shows at
    once: the app sinks slightly while the finger is held. */
 .h-item.is-pressing { transform: scale(0.97); transition: transform 380ms cubic-bezier(.2, .8, .2, 1); }
-.h-hold { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--paper, #fff) 40%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); animation: h-hold-in var(--m-smooth) both; }
+.h-hold { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--paper, #fff) 40%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); transition: opacity var(--m-smooth); }
 html[data-dark='1'] .h-hold { background: rgba(0, 0, 0, .45); }
-.h-hold.is-out { animation: h-hold-out 180ms cubic-bezier(.4, 0, 1, 1) both; }
-@keyframes h-hold-in { from { opacity: 0; } }
-@keyframes h-hold-out { to { opacity: 0; } }
-.h-hold-lift { position: fixed; pointer-events: none; animation: h-lift-in var(--m-smooth) both; transform-origin: 50% 50%; }
-.h-hold-lift > .h-item { width: 100%; height: 100%; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .12); }
-.h-hold-lift.is-icon > .h-item { box-shadow: none; }
-.h-hold-lift.is-icon .h-icon2-tile { box-shadow: 0 18px 34px -12px rgba(0, 0, 0, .5); }
-.h-hold.is-out .h-hold-lift { animation: h-lift-out 180ms cubic-bezier(.4, 0, 1, 1) both; }
-@keyframes h-lift-in { from { transform: scale(1); } to { transform: scale(1.035); } }
-@keyframes h-lift-out { from { transform: scale(1.035); } to { transform: scale(1); } }
+/* Transitions, not keyframes: let go of while it still comes, or held again while it goes, it turns round where it is (tests/halfway.py). */
+.h-hold.is-from, .h-hold.is-out { opacity: 0; }
+.h-hold.is-out { transition: opacity 180ms cubic-bezier(.4, 0, 1, 1); }
 .h-hold-acts { position: fixed; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; }
-.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; animation: h-pop var(--m-bouncy) both; animation-delay: calc(var(--i) * 45ms + 60ms); -webkit-tap-highlight-color: transparent; }
-.h-hold.is-out .h-hold-act { animation: h-pop-out 160ms cubic-bezier(.4, 0, 1, 1) both; animation-delay: 0ms; }
-@keyframes h-pop { from { opacity: 0; transform: translateY(-14px) scale(.4); } 60% { opacity: 1; } }
-@keyframes h-pop-out { to { opacity: 0; transform: translateY(-8px) scale(.6); } }
+.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; transition: transform var(--m-bouncy) calc(var(--i) * 45ms + 60ms), opacity 370ms ease-out calc(var(--i) * 45ms + 60ms); -webkit-tap-highlight-color: transparent; }
+.h-hold.is-from .h-hold-act, .h-hold.is-from .h-hold-facts { opacity: 0; transform: translateY(-14px) scale(.4); }
+.h-hold.is-out .h-hold-act, .h-hold.is-out .h-hold-facts { opacity: 0; transform: translateY(-8px) scale(.6); transition: transform 160ms cubic-bezier(.4, 0, 1, 1), opacity 160ms cubic-bezier(.4, 0, 1, 1); }
 .h-hold-dot { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--paper, #fff); color: var(--ink, #000); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 10px 24px -10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .6); transition: transform 140ms ease, background-color 200ms ease, color 200ms ease; }
 html[data-dark='1'] .h-hold-dot { background: #2c2c2e; box-shadow: 0 0 0 .5px rgba(255, 255, 255, .1), 0 10px 24px -10px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
 .h-hold-dot svg { width: 22px; height: 22px; }
@@ -1435,7 +1424,7 @@ html[data-dark='1'] .h-hold-dot { background: #2c2c2e; box-shadow: 0 0 0 .5px rg
 .h-hold-act.is-danger .h-hold-dot { color: #ff3b30; }
 .h-hold-lab { white-space: nowrap; font-weight: 600; text-shadow: 0 1px 0 color-mix(in srgb, var(--paper, #fff) 60%, transparent); }
 @media (prefers-reduced-motion: reduce) {
-  .h-hold, .h-hold-lift, .h-hold-act, .h-hold.is-out, .h-hold.is-out .h-hold-act, .h-hold.is-out .h-hold-lift { animation-duration: 120ms; animation-name: h-hold-in; animation-delay: 0ms; }
+  .h-hold .h-hold-act.h-hold-act, .h-hold .h-hold-facts.h-hold-facts { transform: none; transition-delay: 0s; }
   .h-item.is-pressing { transform: none; }
 }
 .h-item { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
@@ -2163,12 +2152,13 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 @media (prefers-reduced-motion: reduce) { .jn-step { animation-duration: .12s; } .jn-step { animation-name: jn-fade; } .jn.jn-waiting::before { animation-duration: .15s; } }
 @keyframes jn-fade { from { opacity: 0; } }
 /* A closing sheet slides back the way it came (21 Dec 2026). */
-.k-sheet-wrap.is-out { pointer-events: none; animation: k-fade-out 280ms linear forwards; }
-.k-sheet-wrap.is-out .k-sheet { animation: k-up-out 280ms cubic-bezier(.32, .72, 0, 1) forwards; }
-.k-sheet-wrap.is-top.is-out .k-sheet { animation-name: k-down-out; }
-@keyframes k-fade-out { to { opacity: 0; } }
-@keyframes k-up-out { to { transform: translateY(100%); } }
-@keyframes k-down-out { to { transform: translateY(-100%); } }
+/* Coming and going are transitions, never keyframes: shut while it still comes up, it turns round where it is (tests/halfway.py). `is-from` is where it comes
+   from, on it for a moment as it is put there (ui/kit.tsx, comeUp). */
+.k-sheet-wrap.is-out { pointer-events: none; }
+.k-sheet-wrap.is-from, .k-sheet-wrap.is-out { opacity: 0; }
+.k-sheet-wrap.is-from .k-sheet, .k-sheet-wrap.is-out .k-sheet { transform: translateY(100%); }
+.k-sheet-wrap.is-top.is-from .k-sheet, .k-sheet-wrap.is-top.is-out .k-sheet { transform: translateY(-100%); }
+.k-sheet-wrap.is-out .k-sheet { transition-duration: 280ms; }
 
 /* One promise (orders A, 21 Dec), behind ?promise=1: the sentence as the headline, the three steps under the box. */
 .h-v2 .h-make.h-promise { font-size: 25px; line-height: 1.12; text-wrap: balance; }

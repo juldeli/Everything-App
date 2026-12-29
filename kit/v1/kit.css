@@ -36,7 +36,7 @@
 /* Each is one plain curve that lies within two hundredths of the spring all the way (scripts/smooth-check.mjs holds them against motion's own), not the
    spring written out point by point: an iPhone runs a plain curve on its graphics chip, up to 120 times a second and while the page is busy, and a
    written-out one from the page's own script thread, 60 at the most (webkit.org/blog/18684; KeyframeEffect.cpp, canBeAccelerated). */
-:root { --m-smooth: 680ms cubic-bezier(.241, .23, .157, .998); --m-bouncy: 614ms cubic-bezier(.284, .272, .185, 1.292); }
+:root { --m-smooth: 680ms cubic-bezier(.241, .23, .157, .998); --m-bouncy: 614ms cubic-bezier(.284, .272, .185, 1.292); --m-snappy: 424ms cubic-bezier(.267, .149, .238, 1); }
 @media (prefers-reduced-motion: reduce) { :root { --t-tick: 1ms; --t-row: 120ms; --t-screen: 160ms; } }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -265,7 +265,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-ring { position: relative; display: inline-grid; place-items: center; flex: none; }
 .ui-ring > svg { transform: rotate(-90deg); display: block; }
 .ui-ring .track { stroke: var(--fill); fill: none; }
-.ui-ring .bar { stroke: var(--accent); fill: none; stroke-linecap: round; transition: stroke-dashoffset 700ms var(--ease); }
+.ui-ring .bar { stroke: var(--accent); fill: none; stroke-linecap: round; transition: stroke-dashoffset 560ms var(--ease); }
 .ui-ring > div { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
 .ui-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .ui-legend { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -449,7 +449,7 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
@@ -533,7 +533,7 @@ html.ui-still .ui-dots .new i { animation: none; }
 .ui-shake { animation: ui-shake 1s ease-in-out; }
 @keyframes ui-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.ui-rise { animation: ui-rise var(--m-smooth) both; }
+.ui-rise { animation: ui-rise var(--m-snappy) both; }
 @media (prefers-reduced-motion: reduce) { .ui-rise, .ui-tile.miss { animation: none; } }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
@@ -618,17 +618,17 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
-.ui-rolled-up { animation: ui-roll-up var(--m-smooth); }
-.ui-rolled-down { animation: ui-roll-down var(--m-smooth); }
+.ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
+.ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
 @keyframes ui-roll-up { from { transform: translateY(35%); opacity: .15; filter: blur(2px); } }
 @keyframes ui-roll-down { from { transform: translateY(-35%); opacity: .15; filter: blur(2px); } }
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */

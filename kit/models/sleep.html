@@ -78,7 +78,7 @@ MODEL: Sleep Cycle, Rise, ShutEye, Pillow, SleepWatch -->
 .sl-hero svg.sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sl-ring { position: relative; width: 210px; height: 210px; margin: 0 auto; display: grid; place-items: center; }
 .sl-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(135deg); }
-.sl-ring .arc { transition: stroke-dashoffset 900ms cubic-bezier(.2, .8, .2, 1); }
+.sl-ring .arc { transition: stroke-dashoffset 560ms cubic-bezier(.2, .8, .2, 1); }
 .sl-ring div small { display: block; margin-bottom: 4px; font: 600 13px/16px var(--ui-font); color: var(--ink2); }
 .sl-ring div b { display: block; font: 800 46px/1.1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .sl-ring div b em { font-style: normal; font-size: 22px; letter-spacing: 0; margin: 0 2px 0 1px; }
@@ -302,7 +302,7 @@ button.sl-md:active { transform: scale(.92); }
 .sl-pline { min-height: 96px; margin: 22px auto 0; max-width: 340px; font: 600 21px/29px var(--ui-display); letter-spacing: -0.01em; transition: opacity 500ms ease; }
 .sl-pline.fade { opacity: 0; }
 .sl-pbar { height: 4px; margin-top: 18px; border-radius: 2px; background: var(--fill2); overflow: hidden; }
-.sl-pbar i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--accent); transition: width 600ms ease; }
+.sl-pbar i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--accent); transition: width 520ms var(--ease); }
 .sl-ptime { display: flex; justify-content: space-between; margin-top: 6px; font: 500 13px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .sl-pctl { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
 .sl-pctl .ui-btn { height: 52px; min-width: 150px; font-size: 17px; }
@@ -675,7 +675,7 @@ button.sl-md:active { transform: scale(.92); }
         '<div class="sl-card sl-tl">' + timeline(n, [['In bed', hmParts(inBed(n))], ['Usual bedtime', ub == null ? '–' : hhmm(ub)], [off < 0 ? 'Under goal' : 'Over goal', hmParts(Math.abs(off))]]) + (tags ? '<div class="sl-tags">' + tags + '</div>' : '') + (n.text ? '<p style="margin:10px 0 0;font:400 15px/21px var(--ui-font)">' + esc(n.text) + '</p>' : '') +
         (naps.length ? '<div class="sl-naps">' + naps.map(function (x, i) { return '<button type="button" class="sl-nap" data-nap="' + i + '"><span class="ic">' + icon('sun') + '</span><span><b>Nap at ' + clock(x.t) + '</b><small>' + mins(x.mins) + '' + '</small></span>' + icon('forward') + '</button>'; }).join('') + '</div>' : '') +
         '<div class="acts2"><button class="ui-btn gray sm" type="button" id="edit-n">' + icon('edit', 'sm') + ' Edit</button><button class="ui-btn gray sm" type="button" id="add-nap">' + icon('add', 'sm') + ' Add a nap</button></div></div>';
-      requestAnimationFrame(function () { requestAnimationFrame(function () { var a = $('#night .arc'); if (a) a.setAttribute('stroke-dashoffset', a.getAttribute('data-to')); }); });
+      var arc = $('#night .arc'); UI.fill('night', arc, +arc.getAttribute('data-to'), function (x) { arc.setAttribute('stroke-dashoffset', x); });
       $('#why').onclick = function () { info(n); };
       $$('#night [data-n]').forEach(function (b) { b.onclick = function () { var d = b.getAttribute('data-n'), dir = d > k ? 1 : d < k ? -1 : 0; if (!dir) return; V.k = d; renderNight(); slideNight(dir); }; });
       $('#edit-n').onclick = function () { openLog(k); };
