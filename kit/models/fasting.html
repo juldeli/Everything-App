@@ -74,9 +74,9 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-dial { position: relative; width: min(300px, 76vw, 40vh); aspect-ratio: 1; margin: 18px auto 0; }
 .fs-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fs-dial .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-.fs-dial .lab { font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.fs-dial .lab { font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .fs-dial .time { font: 800 48px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 6px 0; }
-.fs-dial .sub { font: 600 14px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.fs-dial .sub { font: 600 15px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .fs-dial .sub b { color: var(--accent); font-weight: 700; }
 .fs-dial.done .sub b { color: color-mix(in oklab, var(--eat) 66%, var(--ink)); }
 .fs-dial .flame { width: 34px; height: 34px; margin: 0 auto 2px; color: var(--accent); }
@@ -88,7 +88,7 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-se b { display: block; margin-top: 2px; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .fs-se button:disabled { opacity: .55; }
 .fs-go { margin: 14px var(--side) 0; }
-.fs-go .ui-btn { height: 56px; font-size: 18px; }
+.fs-go .ui-btn { height: 56px; font-size: 17px; }
 .fs-go .ui-btn.end { background: var(--surface); color: var(--ink); }
 
 /* this week, straight on the page */
@@ -105,11 +105,11 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-day .bar i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 12px; background: linear-gradient(180deg, var(--glow), var(--ember)); }
 .fs-day .bar i.miss { background: color-mix(in srgb, var(--ink) 30%, transparent); }
 .fs-day .bar .goal { position: absolute; left: 0; right: 0; border-top: 1.5px dashed color-mix(in srgb, var(--ink) 40%, transparent); }
-.fs-day small { font: 600 12px/14px var(--ui-font); color: var(--ink2); }
+.fs-day small { font: 600 13px/15px var(--ui-font); color: var(--ink2); }
 .fs-day small.today { color: var(--accent); }
-.fs-day b { font: 700 12px/14px var(--ui-font); font-variant-numeric: tabular-nums; }
+.fs-day b { font: 700 13px/15px var(--ui-font); font-variant-numeric: tabular-nums; }
 .fs-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 var(--side); }
-.fs-fig b { display: block; font: 800 24px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.fs-fig b { display: block; font: 800 22px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .fs-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 
 /* history */
@@ -118,33 +118,33 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-sw + .fs-sw .fs-row { box-shadow: inset 0 .5px 0 var(--line); }
 .fs-row .mini { width: 38px; height: 38px; flex: none; }
 .fs-row .m { flex: 1; min-width: 0; }
-.fs-row .m b { display: block; font: 600 16px/21px var(--ui-font); }
+.fs-row .m b { display: block; font: 600 17px/22px var(--ui-font); }
 .fs-row .m small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
-.fs-row .d { font: 700 16px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
+.fs-row .d { font: 700 17px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
 .fs-none { padding: 18px var(--side); color: var(--ink2); font: 500 15px/20px var(--ui-font); }
 
 /* plans */
 .fs-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fs-pl { text-align: left; padding: 14px; border-radius: 20px; background: var(--fill); color: var(--ink); min-height: 104px; display: flex; flex-direction: column; gap: 4px; }
 .fs-pl.on { background: color-mix(in srgb, var(--accent) 22%, var(--fill)); box-shadow: inset 0 0 0 2px var(--accent); }
-.fs-pl b { font: 800 24px/1 var(--ui-display); letter-spacing: -0.02em; }
-.fs-pl span { font: 600 14px/18px var(--ui-font); }
+.fs-pl b { font: 800 22px/1 var(--ui-display); letter-spacing: -0.02em; }
+.fs-pl span { font: 600 15px/19px var(--ui-font); }
 .fs-pl small { font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: auto; }
-.fs-note { margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--glow) 14%, transparent); font: 500 14px/19px var(--ui-font); }
+.fs-note { margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--glow) 14%, transparent); font: 500 15px/20px var(--ui-font); }
 .fs-big { text-align: center; font: 800 44px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 10px 0 4px; }
-.fs-cap { text-align: center; color: var(--ink2); font: 500 14px/19px var(--ui-font); margin: 0 0 14px; }
+.fs-cap { text-align: center; color: var(--ink2); font: 500 15px/20px var(--ui-font); margin: 0 0 14px; }
 .fs-done-art { width: 150px; height: 150px; margin: 4px auto 0; display: block; }
 .fs-feel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.fs-feel button { height: 70px; border-radius: 18px; background: var(--fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 12px/14px var(--ui-font); color: var(--ink); }
+.fs-feel button { height: 70px; border-radius: 18px; background: var(--fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 13px/15px var(--ui-font); color: var(--ink); }
 .fs-feel button.on { background: color-mix(in srgb, var(--accent) 24%, var(--fill)); box-shadow: inset 0 0 0 2px var(--accent); }
 .fs-feel svg { width: 26px; height: 26px; }
-.fs-lab { display: block; margin: 14px 0 6px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.fs-lab { display: block; margin: 14px 0 6px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .fs-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* 17 December 2026: more depth */
 .fs-water { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 14px var(--side) 0; padding: 12px 14px; border-radius: 18px; background: var(--surface); }
-.fs-water small { display: block; font: 600 12px/16px var(--ui-font); color: var(--ink2); }
-.fs-water b { display: block; font: 700 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
+.fs-water small { display: block; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
+.fs-water b { display: block; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .fs-glasses { display: flex; gap: 3px; margin-top: 6px; }
 .fs-glasses svg { width: 14px; height: 18px; }
 .fs-wbtns { display: flex; gap: 8px; }
@@ -159,45 +159,45 @@ MODEL: Zero, BodyFast, Fastic, Intermittent Fasting Tracker, Window -->
 .fs-tiprow b { display: block; font: 600 15px/20px var(--ui-font); }
 .fs-tiprow small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
 .fs-tiprow > svg.ui-i { width: 16px; height: 16px; color: var(--ink3); }
-.fs-tip p { margin: 0 0 12px; font: 400 16px/23px var(--ui-font); }
+.fs-tip p { margin: 0 0 12px; font: 400 17px/24px var(--ui-font); }
 .fs-tip p.src { font: 400 13px/18px var(--ui-font); color: var(--ink3); }
 .fs-tl { position: relative; display: grid; gap: 4px; }
 .fs-figs.six { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; }
-.fs-cmp { margin: 14px var(--side) 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.fs-cmp { margin: 14px var(--side) 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .fs-cmp:empty { display: none; }
 .fs-cmp b { color: var(--ink); }
 .fs-card { margin: 0 var(--side); padding: 14px 12px 10px; border-radius: 20px; background: var(--surface); }
 .fs-card svg { display: block; width: 100%; height: auto; overflow: visible; }
-.fs-lg { display: flex; gap: 14px; margin: 8px 4px 0; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.fs-lg { display: flex; gap: 14px; margin: 8px 4px 0; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .fs-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .fs-wtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px 10px; }
 .fs-wtop b { font: 800 28px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.fs-wtop span { font: 600 14px/19px var(--ui-font); color: var(--ink2); }
+.fs-wtop span { font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .fs-wtop span.dn { color: color-mix(in oklab, var(--eat) 66%, var(--ink)); }
 .fs-wlist { margin-top: 10px; }
 .fs-wrow { display: flex; justify-content: space-between; width: 100%; padding: 10px 4px; font: 500 15px/20px var(--ui-font); color: var(--ink); border-top: .5px solid var(--line); }
 .fs-wrow span { color: var(--ink2); }
 .fs-wtin { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px 0 4px; }
-.fs-wtin input { width: 130px; height: 64px; border: 0; border-radius: 18px; background: var(--fill); color: var(--ink); text-align: center; font: 800 32px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
+.fs-wtin input { width: 130px; height: 64px; border: 0; border-radius: 18px; background: var(--fill); color: var(--ink); text-align: center; font: 800 34px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
 .fs-wtin input.small { width: 96px; }
-.fs-wtin span { font: 700 18px/1 var(--ui-font); color: var(--ink2); }
+.fs-wtin span { font: 700 17px/1 var(--ui-font); color: var(--ink2); }
 .fs-badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .fs-bd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 18px; background: var(--surface); text-align: center; }
 .fs-bd svg { width: 48px; height: 48px; }
-.fs-bd b { font: 600 12px/15px var(--ui-font); }
+.fs-bd b { font: 600 13px/16px var(--ui-font); }
 .fs-bd small { font: 500 11px/14px var(--ui-font); color: var(--ink2); }
 .fs-bd.no svg { opacity: .32; filter: grayscale(1); }
 .fs-bd.no b { color: var(--ink2); }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): half a dial with the clock under it, and the week as seven bars ---------- */
 :root { --off: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
-html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display); letter-spacing: -.03em; } .fs-top { align-items: flex-start; padding-right: 8px; } .fs-top p { font: 400 16px/21px var(--ui-font); } .fs-rbs { gap: 0; } .fs-rb { width: 44px; height: 44px; background: none; } .fs-rb svg.ui-i { width: 24px; height: 24px; }
-.fs-plan { justify-content: flex-start; margin: 8px var(--side) 0; } .fs-plan button { height: 44px; padding: 0 14px; border-radius: 22px; font: 600 16px/21px var(--ui-font); }
+html[data-kit] .fs-top h1.ui-largetitle { font: 600 28px/36px var(--ui-display); letter-spacing: -.03em; } .fs-top { align-items: flex-start; padding-right: 8px; } .fs-top p { font: 400 17px/22px var(--ui-font); } .fs-rbs { gap: 0; } .fs-rb { width: 44px; height: 44px; background: none; } .fs-rb svg.ui-i { width: 24px; height: 24px; }
+.fs-plan { justify-content: flex-start; margin: 8px var(--side) 0; } .fs-plan button { height: 44px; padding: 0 14px; border-radius: 22px; font: 600 17px/22px var(--ui-font); }
 .fs-dial { width: auto; aspect-ratio: auto; max-width: 420px; margin: 16px auto 0; padding: 0 14px; } .fs-dial svg { position: static; display: block; width: 100%; height: auto; overflow: visible; } .fs-dial .mid { display: block; inset: auto 0 2px; } .fs-dial .lab, .fs-dial .sub { font: 400 17px/22px var(--ui-font); } .fs-dial .sub b { font-weight: 600; } .fs-dial .time { font: 600 56px/60px var(--ui-display); letter-spacing: -.05em; margin: 0; } @media (max-width: 350px) { .fs-dial .time { font-size: 46px; line-height: 50px; } .fs-dial .lab, .fs-dial .sub { font-size: 15px; line-height: 19px; } }
 .fs-se { margin: 12px 22px 0; gap: 12px; } .fs-se button { padding: 4px 0; background: none; border-radius: 0; } .fs-se button:last-child { text-align: right; } .fs-se small { font: 400 15px/20px var(--ui-font); } .fs-se b { margin: 0; font: 550 18px/24px var(--ui-font); } .fs-se button:disabled { opacity: 1; color: var(--ink); }
 .fs-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fs-go .ui-btn.end { background: var(--accent); color: var(--accent-ink); }
-.fs-sh h2 { font: 650 20px/26px var(--ui-display); } .fs-sh span { font: 400 16px/21px var(--ui-font); } .fs-week { gap: 8px; } .fs-day { gap: 7px; } .fs-day .bar { height: 104px; max-width: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 7%, transparent); } .fs-day .bar i, .fs-day .bar i.miss { border-radius: 10px; background: var(--off); } .fs-day .bar i.met { background: var(--accent); } .fs-day .bar .goal { display: none; } .fs-day small { font: 400 14px/18px var(--ui-font); } .fs-day small.today { font-weight: 650; color: var(--ink); } .fs-day b { font: 600 13px/17px var(--ui-font); min-height: 17px; }
-.fs-fig b { font: 600 24px/30px var(--ui-display); } .fs-fig span { font: 400 14px/18px var(--ui-font); }
+.fs-sh h2 { font: 650 20px/26px var(--ui-display); } .fs-sh span { font: 400 17px/22px var(--ui-font); } .fs-week { gap: 8px; } .fs-day { gap: 7px; } .fs-day .bar { height: 104px; max-width: none; border-radius: 10px; background: color-mix(in srgb, var(--accent) 7%, transparent); } .fs-day .bar i, .fs-day .bar i.miss { border-radius: 10px; background: var(--off); } .fs-day .bar i.met { background: var(--accent); } .fs-day .bar .goal { display: none; } .fs-day small { font: 400 15px/19px var(--ui-font); } .fs-day small.today { font-weight: 650; color: var(--ink); } .fs-day b { font: 600 13px/17px var(--ui-font); min-height: 17px; }
+.fs-fig b { font: 600 22px/28px var(--ui-display); } .fs-fig span { font: 400 15px/19px var(--ui-font); }
 </style>
 </head>
 <body>

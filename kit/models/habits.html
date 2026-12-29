@@ -77,7 +77,7 @@ MODEL: Habit Tracker, HabitKit, Streaks, Habitify -->
 /* the last seven days */
 .hb-week { display: grid; grid-template-columns: repeat(7, 1fr); padding: 14px calc(var(--side) - 6px) 0; }
 .hb-day { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; }
-.hb-day > b { font: 600 12px/16px var(--ui-font); color: var(--ink3); }
+.hb-day > b { font: 600 13px/17px var(--ui-font); color: var(--ink3); }
 .hb-day .hb-dr { position: relative; width: 40px; height: 40px; display: grid; place-items: center; transition: transform var(--t-tick) var(--ease); }
 .hb-day:active .hb-dr { transform: scale(.9); transition-duration: 60ms; }
 .hb-day .hb-dr span { position: relative; font: 600 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -94,22 +94,22 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-sum .rg { position: relative; width: 78px; height: 78px; flex: none; display: grid; place-items: center; }
 .hb-sum .rg svg.hb-r .t { stroke: color-mix(in srgb, var(--accent-ink) 22%, transparent); }
 .hb-sum .rg svg.hb-r .b { stroke: var(--accent-ink); }
-.hb-sum .rg b { position: relative; font: 800 21px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.hb-sum .rg b { position: relative; font: 800 20px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .hb-sum .rg b small { font: 700 13px/1 var(--ui-font); opacity: .7; }
-.hb-sum h2 { font: 800 21px/26px var(--ui-display); letter-spacing: -0.015em; margin: 0; color: var(--accent-ink); }
-.hb-sum p { font: 500 14px/19px var(--ui-font); margin: 4px 0 0; color: var(--accent-ink); }
+.hb-sum h2 { font: 800 20px/25px var(--ui-display); letter-spacing: -0.015em; margin: 0; color: var(--accent-ink); }
+.hb-sum p { font: 500 15px/20px var(--ui-font); margin: 4px 0 0; color: var(--accent-ink); }
 .hb-sum .art { position: absolute; right: 6px; bottom: -3px; width: 112px; height: 95px; pointer-events: none; opacity: .95; }
 .hb-sum .txt { position: relative; z-index: 1; min-width: 0; padding-right: 76px; }
 .hb-sum p.run { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-weight: 700; color: var(--accent-ink); }
 .hb-sum p.run span { min-width: 0; text-wrap: balance; }
-.hb-sum p.run span i { display: block; font: 600 12px/16px var(--ui-font); font-style: normal; opacity: .8; }
+.hb-sum p.run span i { display: block; font: 600 13px/17px var(--ui-font); font-style: normal; opacity: .8; }
 .hb-sum p.run svg.ui-i { width: 16px; height: 16px; flex: none; color: #ffd56b; }
 
 /* a habit's card, with its months as squares */
 .hb-sec { margin-top: 30px; }
 .hb-sechead { display: flex; align-items: baseline; justify-content: space-between; padding: 0 var(--side); margin-bottom: 12px; }
 .hb-sechead h2 { font: 800 20px/25px var(--ui-display); letter-spacing: -0.015em; margin: 0; }
-.hb-sechead span { font: 500 14px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.hb-sechead span { font: 500 15px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .hb-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 var(--side); }
 @media (min-width: 760px) { .hb-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .hb-card { display: block; width: 100%; padding: 14px 14px 14px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); text-align: left; cursor: pointer; transition: transform var(--t-tick) var(--ease), opacity var(--t-row) linear; }
@@ -125,7 +125,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-check { position: relative; width: 46px; height: 46px; border-radius: 15px; flex: none; margin-left: auto; display: grid; place-items: center; color: var(--hc); background: var(--hc-soft); transition: background var(--t-row) var(--ease), color var(--t-row) var(--ease), transform var(--t-tick) var(--ease); }
 .hb-check:active { transform: scale(.88); transition-duration: 70ms; }
 .hb-check svg.ui-i { width: 24px; height: 24px; stroke-width: 2.4; }
-.hb-check b { font: 800 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
+.hb-check b { font: 800 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
 .hb-card.done .hb-check { background: var(--hd, var(--hc)); color: var(--hk, #fff); }
 .hb-card.pop .hb-check { animation: hb-pop var(--m-bouncy); }
 @keyframes hb-pop { from { transform: scale(.9); } }
@@ -146,15 +146,15 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-medals { display: flex; gap: 4px; margin-top: 12px; }
 .hb-medal { flex: 1; min-width: 0; text-align: center; }
 .hb-medal svg { width: 100%; max-width: 42px; height: auto; display: block; margin: 0 auto; }
-.hb-medal span { display: block; font: 600 10px/13px var(--ui-font); color: var(--ink3); margin-top: 4px; white-space: nowrap; }
+.hb-medal span { display: block; font: 600 11px/14px var(--ui-font); color: var(--ink3); margin-top: 4px; white-space: nowrap; }
 .hb-medal.got span { color: var(--ink2); }
 .hb-medal.next span { color: color-mix(in oklab, var(--hc) 66%, var(--ink)); }
 
 /* first open */
 .hb-first { padding: 4px var(--side) 0; text-align: center; }
 .hb-first .art { width: 220px; height: 170px; display: block; margin: 0 auto; }
-.hb-first h2 { font: 800 26px/31px var(--ui-display); letter-spacing: -0.02em; margin: 6px 0 0; }
-.hb-first p { font: 400 16px/22px var(--ui-font); color: var(--ink2); margin: 8px auto 0; max-width: 310px; }
+.hb-first h2 { font: 800 28px/33px var(--ui-display); letter-spacing: -0.02em; margin: 6px 0 0; }
+.hb-first p { font: 400 17px/23px var(--ui-font); color: var(--ink2); margin: 8px auto 0; max-width: 310px; }
 .hb-first .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
 .hb-pop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
 @media (min-width: 760px) { .hb-pop { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -168,7 +168,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-fig { text-align: center; min-width: 0; }
 .hb-fig + .hb-fig { border-left: 1px solid var(--line); }
 .hb-fig b { display: block; font: 800 22px/26px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.hb-fig span { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.hb-fig span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .hb-panel { margin: 0 var(--side); padding: 16px; background: var(--surface); border-radius: 22px; box-shadow: var(--lift); }
 .hb-bars { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 6px; }
 .hb-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
@@ -181,7 +181,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-grid .h { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 13px/17px var(--ui-font); cursor: pointer; }
 .hb-grid .h > span { min-width: 0; }
 .hb-grid .h b { display: block; font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hb-grid .h small { display: block; font: 600 12px/15px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.hb-grid .h small { display: block; font: 600 13px/16px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .hb-grid .h i { width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--hc-soft); color: var(--hc); }
 .hb-grid .h i svg.ui-i { width: 15px; height: 15px; }
 .hb-grid .c { width: 20px; height: 20px; border-radius: 6px; background: var(--hc-faint); justify-self: center; }
@@ -200,7 +200,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 16px 8px; }
 .hb-award { text-align: center; min-width: 0; }
 .hb-award svg { width: 100%; max-width: 62px; height: auto; display: block; margin: 0 auto; }
-.hb-award b { display: block; font: 700 12px/15px var(--ui-font); margin-top: 6px; }
+.hb-award b { display: block; font: 700 13px/16px var(--ui-font); margin-top: 6px; }
 .hb-award span { display: block; font: 500 11px/14px var(--ui-font); color: var(--ink3); margin-top: 1px; }
 .hb-award.locked svg { filter: grayscale(1); opacity: .3; }
 
@@ -214,7 +214,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-hero .n { display: flex; align-items: baseline; gap: 10px; }
 .hb-hero .n b { font: 800 64px/1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .hb-hero .n span { font: 700 17px/22px var(--ui-font); opacity: .9; }
-.hb-hero p { margin: 8px 0 0; font: 500 14px/19px var(--ui-font); position: relative; }
+.hb-hero p { margin: 8px 0 0; font: 500 15px/20px var(--ui-font); position: relative; }
 .hb-hero .fl { position: absolute; right: 14px; top: 14px; width: 70px; height: 70px; opacity: .22; }
 .hb-hero .fl svg.ui-i { width: 70px; height: 70px; stroke-width: 1.6; }
 .hb-hero .bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .25); margin-top: 16px; overflow: hidden; position: relative; }
@@ -239,7 +239,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-icons button:active { transform: scale(.92); }
 .hb-icons button.on { background: var(--hc-soft); color: var(--hc); box-shadow: inset 0 0 0 2px var(--hc); }
 .hb-days { display: flex; gap: 6px; padding: 12px var(--side) 0; }
-#e-part button { font-size: 14px; } /* four names side by side: "Any time" had no room round it */
+#e-part button { font-size: 15px; } /* four names side by side: "Any time" had no room round it */
 .hb-days .ui-chip { flex: 1; justify-content: center; padding: 0; height: 40px; }
 .hb-sugg { display: flex; gap: 8px; overflow-x: auto; padding: 0 var(--side) 4px; scrollbar-width: none; }
 .hb-sugg::-webkit-scrollbar { display: none; }
@@ -261,7 +261,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-gh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 var(--side); margin-bottom: 10px; }
 .hb-gh h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 20px/25px var(--ui-display); letter-spacing: -0.015em; }
 .hb-gh h2 svg.ui-i { width: 20px; height: 20px; color: var(--ink2); }
-.hb-gh span { font: 500 14px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hb-gh span { font: 500 15px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hb-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
 @media (min-width: 760px) { .hb-items { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .hb-it { position: relative; min-width: 0; }
@@ -306,7 +306,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-wk .row.head { padding-top: 0; }
 .hb-wk .row.head span { font: 600 11px/14px var(--ui-font); color: var(--ink3); text-align: center; }
 .hb-wk .row.head span.t { color: var(--accent); }
-.hb-wk .nm { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 14px/18px var(--ui-font); }
+.hb-wk .nm { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 15px/19px var(--ui-font); }
 .hb-wk .nm i { width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--hc-soft); color: var(--hc); }
 .hb-wk .nm i svg.ui-i { width: 15px; height: 15px; }
 .hb-wk .nm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -321,10 +321,10 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-pseg { margin: 18px var(--side) 0; }
 .hb-score { display: flex; align-items: center; gap: 18px; margin: 18px var(--side) 0; padding: 18px; border-radius: 24px; background: var(--surface); box-shadow: var(--lift); }
 .hb-score .rg { position: relative; width: 92px; height: 92px; flex: none; display: grid; place-items: center; }
-.hb-score .rg b { position: relative; font: 800 26px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.hb-score .rg b small { font: 700 14px/1 var(--ui-font); color: var(--ink2); }
+.hb-score .rg b { position: relative; font: 800 28px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.hb-score .rg b small { font: 700 15px/1 var(--ui-font); color: var(--ink2); }
 .hb-score h2 { margin: 0; font: 800 20px/25px var(--ui-display); letter-spacing: -0.015em; }
-.hb-score p { margin: 4px 0 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.hb-score p { margin: 4px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .hb-perf { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--fill); }
 .hb-perf i { display: block; height: 100%; }
 .hb-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
@@ -344,7 +344,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-dband .n { display: flex; align-items: baseline; gap: 8px; }
 .hb-dband .n b { font: 800 56px/1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .hb-dband .n span { font: 700 17px/22px var(--ui-font); opacity: .9; }
-.hb-dband p { margin: 8px 0 0; font: 500 14px/19px var(--ui-font); opacity: .9; position: relative; }
+.hb-dband p { margin: 8px 0 0; font: 500 15px/20px var(--ui-font); opacity: .9; position: relative; }
 .hb-dband svg.fl { position: absolute; right: -6px; top: -6px; width: 108px; height: 108px; opacity: .2; }
 /* this week as dots, on the habit's own colour (pick B, 21 December 2026) */
 .hb-dband .ui-dots { --dots: var(--hk, #fff); --dots-ink: var(--hd, var(--hc)); --dots-ice: color-mix(in srgb, var(--hk, #fff) 24%, transparent); --dots-cold: var(--hk, #fff); --dots-w: 28px; margin: 16px 0 12px; position: relative; }
@@ -361,12 +361,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 /* logging an amount or a time */
 .hb-logh { display: flex; align-items: center; gap: 12px; padding: 2px var(--side) 0; }
 .hb-logh .hb-ic { width: 46px; height: 46px; }
-.hb-logh > div > b { display: block; font: 700 18px/23px var(--ui-font); }
-.hb-logh > div > span { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.hb-logh > div > b { display: block; font: 700 17px/22px var(--ui-font); }
+.hb-logh > div > span { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .hb-amt { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 24px; }
 .hb-amt .v { min-width: 120px; text-align: center; }
 .hb-amt .v b { display: block; font: 800 56px/1 var(--ui-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--ink); }
-.hb-amt .v span { display: block; margin-top: 6px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.hb-amt .v span { display: block; margin-top: 6px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .hb-amt button { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--hc-soft); color: var(--hc); }
 .hb-amt button svg.ui-i { width: 26px; height: 26px; stroke-width: 2.4; }
 .hb-amt button:active { transform: scale(.9); transition-duration: 60ms; }
@@ -379,12 +379,12 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-timer svg.hb-r .t { stroke: var(--hc-faint); }
 .hb-timer .in { position: relative; text-align: center; }
 .hb-timer .in b { display: block; font: 800 48px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.hb-timer .in span { display: block; margin-top: 6px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.hb-timer .in span { display: block; margin-top: 6px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .hb-tacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 22px var(--side) 0; }
 .hb-seg3 { padding: 0 var(--side); }
 .hb-goal { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--side); }
-.hb-goal b { font: 800 30px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.hb-goal small { display: block; margin-top: 4px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.hb-goal b { font: 800 28px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.hb-goal small { display: block; margin-top: 4px; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .hb-unit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 12px var(--side) 0; }
 .hb-unit label span { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); margin: 0 0 6px 4px; }
 .hb-unit .ui-input { width: 100%; }
@@ -401,7 +401,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
 .hb-tr { min-height: 58px; padding: 14px 88px 14px 18px; border-radius: 22px; box-shadow: none; } .hb-tr .fill { display: none; }
 .hb-tr .nm { font: 650 18px/24px var(--ui-font); } .hb-tr small { margin-top: 0; font: 400 15px/20px var(--ui-font); }
 .hb-w { display: flex; gap: min(6px, 1.4vw); margin-top: 11px; } .hb-w i { flex: 0 1 26px; aspect-ratio: 1; border-radius: 8px; background: var(--hc-soft); } .hb-w .y { background: var(--hc); } .hb-w .p { background: linear-gradient(0deg, var(--hc) var(--f), var(--hc-soft) var(--f)); } .hb-w .o { background: none; box-shadow: inset 0 0 0 1.5px var(--fill2); }
-.hb-act { right: 14px; top: 50%; margin-top: -29px; width: 58px; height: 58px; border-radius: 20px; background: none; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--hc) 60%, var(--surface)); color: var(--hc); font-size: 16px; } .hb-act svg.ui-i { width: 28px; height: 28px; }
+.hb-act { right: 14px; top: 50%; margin-top: -29px; width: 58px; height: 58px; border-radius: 20px; background: none; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--hc) 60%, var(--surface)); color: var(--hc); font-size: 17px; } .hb-act svg.ui-i { width: 28px; height: 28px; }
 .hb-it.done .hb-tr { background: var(--surface); color: var(--ink); } .hb-it.done .hb-tr small, .hb-it.done .hb-tr small b, .hb-it.done .hb-tr small svg.ui-i { color: var(--ink2); }
 .hb-it.done .hb-act { background: var(--hd, var(--hc)); color: var(--hk, #fff); box-shadow: none; }
 .hb-it.skip .hb-act { background: var(--fill); box-shadow: none; }
@@ -448,7 +448,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
         <div class="hb-oseg"><div class="ui-seg" data-panes="o-panes"><button type="button" class="on">20 weeks</button><button type="button">Last 7 days</button></div></div>
         <div id="o-panes">
           <div class="ui-pane"><div class="hb-list" id="o-cards" style="margin-top:16px"></div></div>
-          <div class="ui-pane" hidden><p class="hb-note" id="o-wk-say" style="padding:16px var(--side) 10px;margin:0;font:500 14px/19px var(--ui-font);color:var(--ink2)">Tap a square to fill in a day you missed.</p><div class="hb-wk" id="o-wk"></div><div id="o-wk-none"></div></div>
+          <div class="ui-pane" hidden><p class="hb-note" id="o-wk-say" style="padding:16px var(--side) 10px;margin:0;font:500 15px/20px var(--ui-font);color:var(--ink2)">Tap a square to fill in a day you missed.</p><div class="hb-wk" id="o-wk"></div><div id="o-wk-none"></div></div>
         </div>
         <div class="hb-sec" id="o-arch-sec" hidden><div class="hb-sechead"><h2>Archived</h2><span id="o-arch-n"></span></div><div class="ui-list" id="o-arch" style="margin:0 var(--side);border-radius:22px;box-shadow:var(--lift);overflow:hidden"></div></div>
       </div>
@@ -588,7 +588,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   <div class="ui-sheet-body">
     <div class="hb-timer" id="t-ring"><div class="in"><b id="t-left">10:00</b><span id="t-sub"></span></div></div>
     <div class="hb-tacts"><button class="ui-btn block" type="button" id="t-go">Start</button><button class="ui-btn gray block" type="button" id="t-reset">Start again</button></div>
-    <p class="hb-note" id="t-say" style="padding:16px var(--side) 0;margin:0;text-align:center;font:500 14px/19px var(--ui-font);color:var(--ink2)"></p>
+    <p class="hb-note" id="t-say" style="padding:16px var(--side) 0;margin:0;text-align:center;font:500 15px/20px var(--ui-font);color:var(--ink2)"></p>
     <div class="ui-pad" style="margin-top:16px"><button class="ui-btn tinted block" type="button" id="t-done">Mark as done</button></div>
     <div style="height:20px"></div>
   </div>

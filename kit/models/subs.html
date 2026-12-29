@@ -84,15 +84,15 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 .sb-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, .16), transparent 55%); pointer-events: none; }
 .sb-card:active { transform: scale(.985); transition-duration: 60ms; }
 .sb-card.off { --c: var(--surface); --t: var(--ink); }
-.sb-tile { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--t) 18%, transparent); font: 800 21px/1 var(--ui-display); }
+.sb-tile { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--t) 18%, transparent); font: 800 20px/1 var(--ui-display); }
 .sb-tile svg { width: 24px; height: 24px; }
 .sb-card .m { flex: 1; min-width: 0; }
 .sb-card .m b { display: block; font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-card .m small { display: block; font: 500 14px/18px var(--ui-font); opacity: .82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-card .m small { display: block; font: 500 15px/19px var(--ui-font); opacity: .82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-card .r { text-align: right; flex: none; }
-.sb-card .r b { display: block; font: 800 18px/22px var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.sb-card .r b { display: block; font: 800 17px/21px var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .sb-card .r small { display: block; font: 600 13px/17px var(--ui-font); opacity: .82; }
-.sb-pill { display: inline-block; padding: 2px 8px; border-radius: 9px; font: 700 12px/16px var(--ui-font); background: color-mix(in srgb, var(--t) 22%, transparent); }
+.sb-pill { display: inline-block; padding: 2px 8px; border-radius: 9px; font: 700 13px/17px var(--ui-font); background: color-mix(in srgb, var(--t) 22%, transparent); }
 .sb-empty { margin: 8px var(--side) 0; padding: 22px 20px; border-radius: 22px; background: var(--surface); text-align: center; }
 .sb-empty svg.art { width: 150px; height: 104px; display: block; margin: 0 auto 10px; }
 .sb-empty b { display: block; font: 800 22px/28px var(--ui-display); letter-spacing: -0.015em; }
@@ -104,7 +104,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 .sb-more span { color: var(--ink2); font-weight: 500; }
 .sb-more .two { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sb-more .two b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-more .two span { font-size: 14px; line-height: 18px; }
+.sb-more .two span { font-size: 15px; line-height: 18px; }
 .sb-more > span:last-child { flex: none; margin-left: 10px; }
 
 /* calendar */
@@ -113,7 +113,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 .sb-cal-h b { font: 700 17px/22px var(--ui-font); }
 .sb-cal-h small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); text-align: center; }
 .sb-cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
-.sb-cal-g i { font: 600 12px/22px var(--ui-font); font-style: normal; color: var(--ink3); }
+.sb-cal-g i { font: 600 13px/23px var(--ui-font); font-style: normal; color: var(--ink3); }
 .sb-cal-g button { height: 46px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 6px; gap: 4px; font: 600 15px/18px var(--ui-font); color: var(--ink); font-variant-numeric: tabular-nums; }
 .sb-cal-g button.past { color: var(--ink3); }
 .sb-cal-g button.now span:first-child { color: var(--accent); font-weight: 800; }
@@ -124,15 +124,15 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 /* spending */
 .sb-donut { display: flex; align-items: center; gap: 18px; padding: 0 var(--side); }
 .sb-donut svg { width: 150px; height: 150px; flex: none; }
-.sb-donut .mid b { font: 800 26px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sb-donut .mid b { font: 800 28px/1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .sb-leg { flex: 1; min-width: 0; display: grid; gap: 8px; }
-.sb-leg div { display: flex; align-items: center; gap: 8px; font: 500 14px/18px var(--ui-font); }
+.sb-leg div { display: flex; align-items: center; gap: 8px; font: 500 15px/19px var(--ui-font); }
 .sb-leg em { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .sb-leg span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-leg b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .sb-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 var(--side); }
 .sb-fig { padding: 14px; border-radius: 18px; background: var(--surface); }
-.sb-fig b { display: block; font: 800 24px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sb-fig b { display: block; font: 800 22px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .sb-fig span { display: block; margin-top: 4px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .sb-bars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 var(--side); }
 .sb-bar { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; width: 100%; text-align: left; color: var(--ink); }
@@ -144,31 +144,31 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 /* one subscription */
 .sb-band { --c: #7d6bff; --t: #fff; margin: 0 var(--side); padding: 18px; border-radius: 24px; background: var(--c); color: var(--t); position: relative; overflow: hidden; }
 .sb-band::after { content: ''; position: absolute; inset: 0; background: linear-gradient(130deg, rgba(255, 255, 255, .18), transparent 60%); pointer-events: none; }
-.sb-band .sb-tile { width: 56px; height: 56px; border-radius: 17px; font-size: 26px; }
+.sb-band .sb-tile { width: 56px; height: 56px; border-radius: 17px; font-size: 28px; }
 .sb-band h2 { margin: 12px 0 0; font: 800 28px/1.1 var(--ui-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.sb-band p { margin: 4px 0 0; font: 600 16px/21px var(--ui-font); opacity: .86; }
+.sb-band p { margin: 4px 0 0; font: 600 17px/22px var(--ui-font); opacity: .86; }
 .sb-band .big { margin-top: 14px; font: 800 40px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.sb-band .big i { font-style: normal; font-size: 18px; letter-spacing: 0; opacity: .8; margin-left: 4px; }
+.sb-band .big i { font-style: normal; font-size: 17px; letter-spacing: 0; opacity: .8; margin-left: 4px; }
 
 /* review */
 .sb-rev { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 0 var(--side); }
 .sb-rev .sb-band { margin: 0; padding: 22px; transition: transform 260ms var(--ease), opacity 260ms var(--ease); }
 .sb-rev .sb-band.go-l { transform: translateX(-110%) rotate(-6deg); opacity: 0; }
 .sb-rev .sb-band.go-r { transform: translateX(110%) rotate(6deg); opacity: 0; }
-.sb-rev h3 { margin: 0; text-align: center; font: 800 24px/30px var(--ui-display); letter-spacing: -0.015em; }
+.sb-rev h3 { margin: 0; text-align: center; font: 800 22px/28px var(--ui-display); letter-spacing: -0.015em; }
 .sb-rev .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.sb-rev .note { text-align: center; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.sb-rev .note { text-align: center; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 
 /* add */
-.sb-lab { display: block; margin: 18px 0 8px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.sb-lab { display: block; margin: 18px 0 8px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .sb-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.sb-cats button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px; border-radius: 14px; background: var(--fill); font: 600 12px/15px var(--ui-font); color: var(--ink); }
+.sb-cats button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px; border-radius: 14px; background: var(--fill); font: 600 13px/16px var(--ui-font); color: var(--ink); }
 .sb-cats button svg { width: 21px; height: 21px; }
 .sb-cats button.on { background: var(--accent); color: var(--accent-ink); }
 .sb-cols { display: flex; flex-wrap: wrap; gap: 10px; }
 .sb-cols button { width: 34px; height: 34px; border-radius: 50%; }
 .sb-cols button.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
-.sb-every { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 600 16px/1 var(--ui-font); }
+.sb-every { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 600 17px/1 var(--ui-font); }
 .sb-every input { width: 64px; text-align: center; }
 .sb-cur { font: 700 36px/1 var(--ui-display); color: var(--ink2); }
 
@@ -181,37 +181,37 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 
 /* how to cancel */
 .sb-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: st; }
-.sb-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; font: 500 16px/22px var(--ui-font); counter-increment: st; }
+.sb-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; font: 500 17px/23px var(--ui-font); counter-increment: st; }
 .sb-steps li::before { content: counter(st); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: 800 15px/1 var(--ui-font); }
 .sb-via { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sb-via button { padding: 12px 10px; border-radius: 14px; background: var(--fill); font: 600 14px/18px var(--ui-font); color: var(--ink); text-align: center; }
+.sb-via button { padding: 12px 10px; border-radius: 14px; background: var(--fill); font: 600 15px/19px var(--ui-font); color: var(--ink); text-align: center; }
 .sb-via button.on { background: var(--accent); color: var(--accent-ink); }
-.sb-tip { margin-top: 18px; padding: 12px 14px; border-radius: 16px; background: var(--fill); font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.sb-tip { margin-top: 18px; padding: 12px 14px; border-radius: 16px; background: var(--fill); font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 
 /* worth it */
 .sb-use { margin: 0 var(--side); }
-.sb-use p { margin: 10px 0 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.sb-use p { margin: 10px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .sb-rare { margin: 0 var(--side); padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--warn) 14%, var(--surface)); }
 .sb-rare b { display: block; font: 800 22px/1.1 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.sb-rare span { display: block; margin-top: 4px; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.sb-rare span { display: block; margin-top: 4px; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .sb-rare .ui-list { margin: 12px 0 0; }
 #sp-year .ui-bars { padding: 0 var(--side); }
-.sb-yr-note { padding: 10px var(--side) 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
-.sb-rev .used { text-align: center; font: 600 14px/18px var(--ui-font); color: var(--warn); margin-top: -6px; }
+.sb-yr-note { padding: 10px var(--side) 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+.sb-rev .used { text-align: center; font: 600 15px/19px var(--ui-font); color: var(--warn); margin-top: -6px; }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): what it all costs, the month with each payment on its day, and a plain list ---------- */
-.sb-top { padding-top: calc(var(--safe-top) + 10px); gap: 10px; } .sb-hero { flex: 1; } .sb-hero small { font: 600 16px/40px var(--ui-font); } .sb-total { margin: 0; font: 800 var(--fs, 46px)/52px var(--ui-font); letter-spacing: -0.045em; } .sb-total i { font-size: 18px; font-weight: 600; } .sb-hero p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); }
+.sb-top { padding-top: calc(var(--safe-top) + 10px); gap: 10px; } .sb-hero { flex: 1; } .sb-hero small { font: 600 17px/41px var(--ui-font); } .sb-total { margin: 0; font: 800 var(--fs, 46px)/52px var(--ui-font); letter-spacing: -0.045em; } .sb-total i { font-size: 17px; font-weight: 600; } .sb-hero p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); }
 .sb-top .ui-roundbtn { background: var(--surface); color: var(--ink); box-shadow: none; } .sb-top .add { background: var(--accent); color: var(--accent-ink); } .sb-top .ui-roundbtn:not(.add):first-child { margin-left: auto; } .sb-hero { margin-right: -100px; } .sb-hero small { margin-right: 100px; }
 .sb-cal { padding: 0; background: none; } .sb-cal-h { padding: 0 0 6px; } .sb-cal-h > div { text-align: center; } .sb-cal-g { gap: 4px; } .sb-cal-g i { font: 600 13px/20px var(--ui-font); color: var(--ink2); }
-.sb-cal-g button { height: 47px; padding: 0; gap: 0; justify-content: center; border-radius: 12px; background: var(--surface); font: 600 14px/16px var(--ui-font); color: color-mix(in srgb, var(--ink) 80%, var(--bg)); transition: transform 180ms var(--ease), box-shadow 180ms var(--ease); }
+.sb-cal-g button { height: 47px; padding: 0; gap: 0; justify-content: center; border-radius: 12px; background: var(--surface); font: 600 15px/17px var(--ui-font); color: color-mix(in srgb, var(--ink) 80%, var(--bg)); transition: transform 180ms var(--ease), box-shadow 180ms var(--ease); }
 .sb-cal-g button.past { background: none; color: var(--ink2); position: relative; } .sb-cal-g button.past em { position: absolute; bottom: 7px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; } .sb-cal-g button.now { box-shadow: inset 0 0 0 2px var(--ink); } .sb-cal-g button.now span:first-child { color: inherit; font-weight: 700; }
-.sb-cal-g button.due { background: var(--c); color: #fff; } .sb-cal-g button.due b { font: 700 12px/16px var(--ui-font); font-variant-numeric: tabular-nums; } .sb-cal-g button.sel { background: var(--fill2); } .sb-cal-g button.due.sel { background: var(--c); transform: scale(1.07); box-shadow: 0 5px 12px rgba(20, 10, 60, .25); }
-.sb-sh h2 { font: 700 20px/26px var(--ui-font); } .sb-sh span { font-weight: 500; } .sb-none { margin: 0; padding: 0 var(--side); font: 400 16px/22px var(--ui-font); color: var(--ink2); }
+.sb-cal-g button.due { background: var(--c); color: #fff; } .sb-cal-g button.due b { font: 700 13px/17px var(--ui-font); font-variant-numeric: tabular-nums; } .sb-cal-g button.sel { background: var(--fill2); } .sb-cal-g button.due.sel { background: var(--c); transform: scale(1.07); box-shadow: 0 5px 12px rgba(20, 10, 60, .25); }
+.sb-sh h2 { font: 700 20px/26px var(--ui-font); } .sb-sh span { font-weight: 500; } .sb-none { margin: 0; padding: 0 var(--side); font: 400 17px/23px var(--ui-font); color: var(--ink2); }
 .sb-list { display: block; margin: 0 var(--side); padding: 0; border-radius: 22px; background: var(--surface); overflow: hidden; }
 .sb-card { gap: 13px; min-height: 64px; padding: 10px 16px; border-radius: 0; background: none; color: var(--ink); overflow: visible; } .sb-card::after { display: none; } .sb-card + .sb-card::before { content: ''; position: absolute; left: 71px; right: 0; top: 0; height: 1px; background: var(--line); } .sb-card:active { transform: none; background: var(--fill); }
-.sb-card .sb-tile { width: 42px; height: 42px; border-radius: 12px; background: var(--c); color: #fff; font: 800 18px/1 var(--ui-font); } .sb-card.off .sb-tile { background: var(--fill2); color: var(--ink2); }
+.sb-card .sb-tile { width: 42px; height: 42px; border-radius: 12px; background: var(--c); color: #fff; font: 800 17px/1 var(--ui-font); } .sb-card.off .sb-tile { background: var(--fill2); color: var(--ink2); }
 .sb-card .m b { font: 600 17px/22px var(--ui-font); } .sb-card .m small, .sb-card .r small { font: 400 15px/20px var(--ui-font); color: var(--ink2); opacity: 1; } .sb-card .r b { font: 700 17px/22px var(--ui-font); } .sb-pill { padding: 0; background: none; color: var(--accent); font: 600 15px/20px var(--ui-font); }
-.sb-band { background: none; color: var(--ink); padding: 8px 0 0; border-radius: 0; text-align: center; } .sb-band::before, .sb-band::after { display: none; } .sb-band .sb-tile { margin: 0 auto; width: 76px; height: 76px; border-radius: 22px; background: var(--c); color: #fff; font-size: 32px; }
+.sb-band { background: none; color: var(--ink); padding: 8px 0 0; border-radius: 0; text-align: center; } .sb-band::before, .sb-band::after { display: none; } .sb-band .sb-tile { margin: 0 auto; width: 76px; height: 76px; border-radius: 22px; background: var(--c); color: #fff; font-size: 34px; }
 .sb-band .big { line-height: 1.25; } /* room for the whole figure */
 .sb-more { box-shadow: none; }
 </style>
@@ -509,7 +509,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   function showCancelled() {
     var off = S.subs.filter(function (s) { return s.off; });
     $('#l-t').textContent = 'Cancelled';
-    $('#l-body').innerHTML = '<div class="sb-list">' + off.map(function (s) { return card(s, null); }).join('') + '</div><p style="padding:14px var(--side) 0;color:var(--ink2);font:500 14px/19px var(--ui-font)">Tap one to start paying again or delete it.</p>';
+    $('#l-body').innerHTML = '<div class="sb-list">' + off.map(function (s) { return card(s, null); }).join('') + '</div><p style="padding:14px var(--side) 0;color:var(--ink2);font:500 15px/20px var(--ui-font)">Tap one to start paying again or delete it.</p>';
     $$('#l-body [data-open]').forEach(function (b) { b.onclick = function () { UI.close('sh-list'); openSub(b.getAttribute('data-open')); }; });
     UI.sheet('sh-list');
   }

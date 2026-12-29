@@ -73,9 +73,9 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-card { display: flex; align-items: stretch; width: 100%; min-height: 112px; border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); }
 .md-card:active { transform: scale(.98); transition-duration: 60ms; }
 .md-card .tx { flex: 1; min-width: 0; padding: 14px 14px 14px 16px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-.md-card .tx small { font: 700 12.5px/16px var(--ui-font); color: var(--ink2); }
-.md-card .tx b { font: 700 18px/22px var(--ui-display); letter-spacing: -0.01em; }
-.md-card .tx span { font: 500 14px/18px var(--ui-font); color: var(--ink2); display: inline-flex; align-items: center; gap: 5px; }
+.md-card .tx small { font: 700 13px/17px var(--ui-font); color: var(--ink2); }
+.md-card .tx b { font: 700 17px/21px var(--ui-display); letter-spacing: -0.01em; }
+.md-card .tx span { font: 500 15px/19px var(--ui-font); color: var(--ink2); display: inline-flex; align-items: center; gap: 5px; }
 .md-card .tx span svg { width: 15px; height: 15px; }
 .md-card .pic { width: 40%; max-width: 170px; flex: none; position: relative; }
 .md-card .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -91,7 +91,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 
 /* explore */
 .md-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
-.md-cat { position: relative; height: 80px; border-radius: 18px; overflow: hidden; padding: 12px; text-align: left; color: #fff; font: 800 16px/1.1 var(--ui-display); display: flex; align-items: flex-end; }
+.md-cat { position: relative; height: 80px; border-radius: 18px; overflow: hidden; padding: 12px; text-align: left; color: #fff; font: 800 17px/1.1 var(--ui-display); display: flex; align-items: flex-end; }
 .md-cat svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .md-cat::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 22%, rgba(16, 22, 43, .04) 34%, rgba(16, 22, 43, .13) 48%, rgba(16, 22, 43, .27) 63%, rgba(16, 22, 43, .37) 80%, rgba(16, 22, 43, .42)); }
 .md-cat b { position: relative; z-index: 1; text-shadow: 0 1px 8px rgba(16, 22, 43, .35); }
@@ -102,7 +102,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-row .th svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .md-row .m { flex: 1; min-width: 0; }
 .md-row .m b { display: block; font: 700 17px/22px var(--ui-font); }
-.md-row .m small { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.md-row .m small { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .md-row .play { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-right: 4px; }
 .md-row .play svg { width: 18px; height: 18px; }
 
@@ -110,7 +110,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-tset { margin: 0 var(--side); padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
 .md-tbig { text-align: center; font: 800 52px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 6px 0 12px; }
 .md-tbig small { font-size: 20px; color: var(--ink2); margin-left: 4px; letter-spacing: 0; }
-.md-lab { display: block; margin: 16px 0 8px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.md-lab { display: block; margin: 16px 0 8px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 
 /* the player: a whole screen of calm */
 .md-play { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; color: #fff; background: var(--pbg, linear-gradient(170deg, #22305e, #3d6fe0)); }
@@ -125,10 +125,10 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-course { position: relative; margin: 18px var(--side) 0; border-radius: 24px; overflow: hidden; background: var(--surface); box-shadow: var(--lift); }
 .md-course .art { position: relative; display: block; height: 120px; }
 .md-course .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.md-course .art small { position: absolute; left: 16px; top: 14px; z-index: 1; padding: 5px 10px; border-radius: 12px; background: rgba(16, 22, 43, .38); color: #fff; font: 700 12px/1 var(--ui-font); letter-spacing: .02em; }
+.md-course .art small { position: absolute; left: 16px; top: 14px; z-index: 1; padding: 5px 10px; border-radius: 12px; background: rgba(16, 22, 43, .38); color: #fff; font: 700 13px/1 var(--ui-font); letter-spacing: .02em; }
 .md-course .tx { padding: 14px 16px 16px; }
 .md-course .tx b { display: block; font: 800 20px/25px var(--ui-display); letter-spacing: -0.01em; }
-.md-course .tx span { display: block; margin-top: 2px; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.md-course .tx span { display: block; margin-top: 2px; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .md-cbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 12px; }
 .md-cbar i { height: 6px; border-radius: 3px; background: var(--fill); }
 .md-cbar i.on { background: var(--accent); }
@@ -157,7 +157,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .md-bd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: center; }
 .md-bd svg { width: 46px; height: 46px; }
-.md-bd b { font: 600 12px/15px var(--ui-font); }
+.md-bd b { font: 600 13px/16px var(--ui-font); }
 .md-bd small { font: 500 11px/14px var(--ui-font); color: var(--ink2); }
 .md-bd.no svg { opacity: .35; filter: grayscale(1); }
 .md-play-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 var(--side); text-align: center; }
@@ -166,8 +166,8 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-orbbox .ring { position: absolute; inset: 0; }
 .md-orbbox .ring circle { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 4; }
 .md-orbbox .ring .bar { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset 1s linear; transform: rotate(-90deg); transform-origin: 50% 50%; }
-.md-phase { font: 800 30px/1.1 var(--ui-display); letter-spacing: -0.02em; min-height: 33px; }
-.md-cap { font: 500 19px/27px var(--ui-font); max-width: 320px; min-height: 81px; opacity: .95; transition: opacity 600ms ease; }
+.md-phase { font: 800 28px/1.1 var(--ui-display); letter-spacing: -0.02em; min-height: 33px; }
+.md-cap { font: 500 20px/28px var(--ui-font); max-width: 320px; min-height: 81px; opacity: .95; transition: opacity 600ms ease; }
 .md-cap.fade { opacity: 0; }
 .md-left { font: 600 15px/20px var(--ui-font); opacity: .8; font-variant-numeric: tabular-nums; }
 .md-play-bot { display: flex; justify-content: center; gap: 14px; padding: 0 var(--side) calc(var(--safe-bottom) + 30px); }
@@ -178,8 +178,8 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-faces button { width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .16); display: grid; place-items: center; }
 .md-faces button.on { background: #fff; }
 .md-faces svg { width: 34px; height: 34px; }
-.md-end h2 { margin: 0; font: 800 30px/1.1 var(--ui-display); letter-spacing: -0.02em; }
-.md-end p { margin: 8px 0 18px; font: 500 16px/22px var(--ui-font); opacity: .85; }
+.md-end h2 { margin: 0; font: 800 28px/1.1 var(--ui-display); letter-spacing: -0.02em; }
+.md-end p { margin: 8px 0 18px; font: 500 17px/23px var(--ui-font); opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .md-orb { transition-duration: 0s !important; } }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): a photograph fills the top with the day's session on it, the rest is plain rows on a sheet ---------- */
@@ -187,7 +187,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .ui-tabbar, .ui-seg { --ui-font: -apple-system, system-ui, sans-serif; font-family: var(--ui-font); }
 .md-hero { position: relative; color: #fff; }
 .md-hero .md-top { position: relative; z-index: 2; }
-.md-hero .md-top p { margin: 0; color: #fff; font: 400 19px/25px var(--ui-font); }
+.md-hero .md-top p { margin: 0; color: #fff; font: 400 20px/26px var(--ui-font); }
 .md-hero .md-top small { display: block; font: 400 15px/20px var(--ui-font); }
 .md-hero .ui-roundbtn { background: rgba(20, 40, 28, .4); color: #fff; box-shadow: none; }
 .md-course { position: static; margin: 0; padding: 210px var(--side) 54px; background: none; box-shadow: none; overflow: visible; border-radius: 0; }
@@ -196,21 +196,21 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-course .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(20, 40, 28, .42), rgba(20, 40, 28, .12) 36%, rgba(20, 40, 28, .66)); }
 .md-course .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .md-course > :not(.art) { position: relative; z-index: 1; }
-.md-course p { margin: 0; font: 400 19px/25px var(--ui-font); }
+.md-course p { margin: 0; font: 400 20px/26px var(--ui-font); }
 .md-course h1 { margin: 4px 0 14px; font: 450 46px/49px var(--ui-display); letter-spacing: -0.02em; text-wrap: balance; }
 .md-cbar { max-width: 220px; margin: 0 0 20px; }
 .md-cbar i { height: 4px; background: rgba(255, 255, 255, .38); } .md-cbar i.on { background: #fff; }
 .md-course .ui-btn { margin: 0; min-height: 54px; padding: 0 26px 0 20px; background: #fff; color: #1c3a2a; font: 550 19px/24px var(--ui-font); border-radius: 27px; }
 .md-sheet { position: relative; z-index: 2; margin-top: -28px; padding-top: 24px; background: var(--bg); border-radius: 28px 28px 0 0; }
 .md-sh h2 { font: 550 23px/29px var(--ui-display); letter-spacing: 0; }
-.md-sh span { font: 400 16px/21px var(--ui-font); }
+.md-sh span { font: 400 17px/22px var(--ui-font); }
 .md-path { display: block; padding: 0 var(--side); } .md-path::before { display: none; }
 .md-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 66px; padding: 11px 0; text-align: left; color: var(--ink); border-bottom: 1px solid var(--line); }
 .md-line:last-child { border: 0; }
 .md-line b { display: block; font: 550 19px/25px var(--ui-font); }
-.md-line small { display: block; font: 400 16px/21px var(--ui-font); color: var(--ink2); }
+.md-line small { display: block; font: 400 17px/22px var(--ui-font); color: var(--ink2); }
 .md-line > svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
-.md-line .tick { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font: 400 16px/21px var(--ui-font); }
+.md-line .tick { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font: 400 17px/22px var(--ui-font); }
 .md-line .tick svg { width: 18px; height: 18px; }
 .md-fig b { font-weight: 450; font-size: 34px; } .md-fig span { font: 400 15px/20px var(--ui-font); }
 .md-cat img, .md-row .th img, .md-help .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -218,7 +218,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-cat b { font: 550 18px/22px var(--ui-font); text-shadow: none; }
 .md-list { gap: 0; }
 .md-row { background: none; border-radius: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.md-row .m b { font: 550 19px/25px var(--ui-font); } .md-row .m small { font: 400 16px/21px var(--ui-font); }
+.md-row .m b { font: 550 19px/25px var(--ui-font); } .md-row .m small { font: 400 17px/22px var(--ui-font); }
 .md-row .play { background: none; margin: 0; } .md-row .play svg { width: 24px; height: 24px; }
 .md-help { background: none; padding: 6px 0; border-radius: 0; }
 .md-day { background: none; border-radius: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -226,7 +226,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 /* playing: one plain colour, one circle that breathes */
 .md-play { background: #24523b; font-family: var(--ui-font); }
 .md-orb { background: rgba(255, 255, 255, .18); box-shadow: none; }
-.md-phase { font: 400 30px/36px var(--ui-display); } .md-cap { font: 400 21px/29px var(--ui-font); }
+.md-phase { font: 400 28px/34px var(--ui-display); } .md-cap { font: 400 20px/28px var(--ui-font); }
 .md-play-bot button.main { color: #1c3a2a; }
 </style>
 </head>
@@ -448,7 +448,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     }).join('');
     $$('#path [data-s]').forEach(function (b) { b.onclick = function () { var s = steps[+b.getAttribute('data-s')]; if (s.type === 'b') startBreath(s.item); else startGuided(s.item); }; });
     if (!S.list.length) {
-      $('#figs').innerHTML = '<div style="grid-column:1/-1;padding:16px 18px;border-radius:20px;background:var(--surface);font:500 16px/22px var(--ui-font)"><b style="display:block;font:700 17px/22px var(--ui-font);margin-bottom:4px">Start with one minute</b>Breathe along with the circle. Your minutes, days in a row and how you felt will show here.<button class="ui-btn md" type="button" id="first-go" style="margin-top:12px">' + icon('play') + ' One minute of breathing</button>' +
+      $('#figs').innerHTML = '<div style="grid-column:1/-1;padding:16px 18px;border-radius:20px;background:var(--surface);font:500 17px/23px var(--ui-font)"><b style="display:block;font:700 17px/22px var(--ui-font);margin-bottom:4px">Start with one minute</b>Breathe along with the circle. Your minutes, days in a row and how you felt will show here.<button class="ui-btn md" type="button" id="first-go" style="margin-top:12px">' + icon('play') + ' One minute of breathing</button>' +
         '<div class="md-aim"><b>What would you like help with?</b><div class="ui-chips" id="aim-first">' + AIMS.map(function (a) { return '<button type="button" class="ui-chip' + (S.aim === a[0] ? ' on' : '') + '" data-aim="' + a[0] + '" aria-pressed="' + (S.aim === a[0]) + '">' + esc(a[1]) + '</button>'; }).join('') + '</div></div></div>';
       $$('#aim-first [data-aim]').forEach(function (b) { b.onclick = function () { S.aim = b.getAttribute('data-aim'); save(); renderHome(); UI.toast('Starting with ' + COF[aimOf(S.aim)[2]].t.toLowerCase()); }; });
       $('#first-go').onclick = function () { startBreath(BREATHS[4]); };
@@ -669,7 +669,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
     UI.bars($('#p-bars'), { items: items, goal: S.goal || null, goalLabel: S.goal ? S.goal + ' min' : '', fmt: function (v) { return Math.round(v) + ' min'; }, height: 120, every: 2 });
     UI.calendar($('#p-cal'), { month: CM, mark: function (k) { return dayMins(k) > 0 ? 'on' : r.state(k) === 'freeze' ? 'frz' : ''; } });
     var rated = S.list.filter(function (x) { return x.mood; }), calmer = rated.filter(function (x) { return x.mood >= 4; }).length;
-    $('#p-mood').innerHTML = rated.length ? '<div style="font:500 16px/22px var(--ui-font)"><b style="font:800 28px/1 var(--ui-display)">' + Math.round(calmer / rated.length * 100) + '%</b> of the time you felt calmer afterwards.</div>' : '<div style="font:500 15px/20px var(--ui-font);color:var(--ink2)">After each session, tap how you feel, and see what helps most.</div>';
+    $('#p-mood').innerHTML = rated.length ? '<div style="font:500 17px/23px var(--ui-font)"><b style="font:800 28px/1 var(--ui-display)">' + Math.round(calmer / rated.length * 100) + '%</b> of the time you felt calmer afterwards.</div>' : '<div style="font:500 15px/20px var(--ui-font);color:var(--ink2)">After each session, tap how you feel, and see what helps most.</div>';
     var list = S.list.slice().sort(function (a, b) { return b.t - a.t; }); $('#p-n').textContent = list.length ? list.length + ' in all' : '';
     $('#p-list').innerHTML = list.length ? '<div class="ui-list">' + list.slice(0, 40).map(function (x) { return '<div class="ui-swipe" data-id="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(x.title) + '</span><span class="ui-row-sub">' + new Date(x.t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + pad(new Date(x.t).getHours()) + ':' + pad(new Date(x.t).getMinutes()) + '</span></span><span class="ui-row-value">' + Math.max(1, Math.round(x.secs / 60)) + ' min</span></div></div>'; }).join('') + '</div>' : '<div style="padding:0 var(--side);color:var(--ink2);font:500 15px/20px var(--ui-font)">No sessions yet. Start with one minute of breathing.</div>';
     renderHelps(); renderMiles();

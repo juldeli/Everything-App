@@ -68,12 +68,12 @@ MODEL: Structured, TimeBloc, Tiimo, Calendars, Things -->
 /* the day's head: the date, the month in the accent, a week to tap through */
 .pl-head { padding: calc(var(--safe-top) + 10px) var(--side) 0; }
 .pl-date { display: flex; align-items: baseline; gap: 8px; }
-.pl-date h1 { margin: 0; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; }
-.pl-date button { display: inline-flex; align-items: center; gap: 2px; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; color: var(--accent); }
+.pl-date h1 { margin: 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; }
+.pl-date button { display: inline-flex; align-items: center; gap: 2px; font: 800 28px/34px var(--ui-display); letter-spacing: -0.03em; color: var(--accent); }
 .pl-date button svg.ui-i { width: 20px; height: 20px; }
 .pl-date .sp { flex: 1; }
 html.in-host #d-mon { font-size: 0 !important; gap: 0; padding: 0; margin-left: -4px; }
-html.in-host #d-day { font-size: 26px; }
+html.in-host #d-day { font-size: 28px; }
 html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-sugg { padding: 26px var(--side) 0; }
 .pl-sugg .ui-title3 { margin: 0 0 10px; }
@@ -87,7 +87,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-date .ui-roundbtn { width: 36px; height: 36px; align-self: center; justify-content: center; }
 .pl-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 10px; touch-action: pan-y; }
 .pl-wd { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0 6px; border-radius: 14px; }
-.pl-wd small { font: 500 12px/15px var(--ui-font); color: var(--ink3); }
+.pl-wd small { font: 500 13px/16px var(--ui-font); color: var(--ink3); }
 .pl-wd b { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font: 600 17px/1 var(--ui-font); font-variant-numeric: tabular-nums; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
 .pl-wd.today b { color: var(--accent); }
 .pl-wd.on b { background: var(--accent); color: var(--accent-ink); }
@@ -103,12 +103,12 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-ad span.c svg.ui-i { width: 24px; height: 24px; }
 .pl-ad.done span.c { opacity: .4; }
 .pl-ad.done span.c::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat; box-shadow: 0 0 0 2px var(--bg); }
-.pl-ad small { font: 500 12px/15px var(--ui-font); color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pl-ad small { font: 500 13px/16px var(--ui-font); color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* the timeline */
 .pl-line { position: relative; padding: 12px var(--side) 0 0; }
 .pl-row { position: relative; display: grid; grid-template-columns: 58px 56px minmax(0, 1fr) 40px; align-items: start; }
-.pl-row .tm { padding-top: 6px; text-align: right; padding-right: 8px; font: 500 12px/15px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.pl-row .tm { padding-top: 6px; text-align: right; padding-right: 8px; font: 500 13px/16px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .pl-row .cap { position: relative; justify-self: center; width: 48px; border-radius: 24px; display: flex; justify-content: center; padding-top: 12px; color: #fff; transition: opacity var(--t-row) linear; }
 .pl-row .cap svg.ui-i { width: 24px; height: 24px; }
 .pl-row.done .cap { opacity: .7; filter: saturate(.45); }
@@ -116,7 +116,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-row .bd small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .pl-row .bd b { display: block; margin-top: 1px; font: 600 17px/22px var(--ui-font); overflow-wrap: anywhere; }
 .pl-row.done .bd b { color: var(--ink3); text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.pl-row .bd em { display: inline-block; margin-top: 4px; font-style: normal; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.pl-row .bd em { display: inline-block; margin-top: 4px; font-style: normal; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 /* the tick is a 44-point target with the 30-point ring drawn inside it */
 .pl-row .ck { position: relative; justify-self: center; margin: -1px -7px -7px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: transform var(--t-tick) var(--ease); }
 .pl-row .ck::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; box-shadow: inset 0 0 0 2.2px currentColor; transition: background var(--t-tick) linear; }
@@ -129,11 +129,11 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-gap span { padding-left: 8px; font: 500 13px/17px var(--ui-font); color: var(--ink3); }
 .pl-gap.now span { color: var(--accent); font-weight: 600; }
 .pl-gap.now .tm { color: var(--accent); font-weight: 700; }
-.pl-gap .tm { text-align: right; padding-right: 8px; font: 500 12px/15px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink3); }
+.pl-gap .tm { text-align: right; padding-right: 8px; font: 500 13px/16px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink3); }
 .pl-link { justify-self: center; width: 0; height: 12px; border-left: 2px dotted var(--fill2); }
 .pl-sum { display: flex; align-items: center; gap: 10px; margin: 14px var(--side) 0; padding: 10px 14px; border-radius: 16px; background: var(--surface); }
 .pl-sum .ui-progress { flex: 1; }
-.pl-sum span { font: 600 14px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-sum span { font: 600 15px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* inbox */
 .pl-quick { display: flex; gap: 8px; margin: 10px var(--side) 0; }
@@ -143,9 +143,9 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-sw + .pl-sw .pl-it::before { content: ""; position: absolute; top: 0; right: 0; left: 66px; height: .5px; background: var(--line); }
 .pl-it .c { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
 .pl-it .c svg.ui-i { width: 20px; height: 20px; }
-.pl-it b { display: block; font: 600 16px/21px var(--ui-font); overflow-wrap: anywhere; }
+.pl-it b { display: block; font: 600 17px/22px var(--ui-font); overflow-wrap: anywhere; }
 .pl-it small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
-.pl-it .go { font: 600 14px/18px var(--ui-font); color: var(--accent); white-space: nowrap; }
+.pl-it .go { font: 600 15px/19px var(--ui-font); color: var(--accent); white-space: nowrap; }
 
 /* the task sheet */
 .pl-tt { display: flex; align-items: center; gap: 12px; padding: 4px var(--side) 0; }
@@ -170,13 +170,13 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-sub button.k { width: 24px; height: 24px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--fill2); display: grid; place-items: center; }
 .pl-sub button.k.on { background: var(--accent); box-shadow: none; color: #fff; }
 .pl-sub button.k svg.ui-i { width: 14px; height: 14px; }
-.pl-sub span { flex: 1; min-width: 0; font: 400 16px/21px var(--ui-font); overflow-wrap: anywhere; }
+.pl-sub span { flex: 1; min-width: 0; font: 400 17px/22px var(--ui-font); overflow-wrap: anywhere; }
 .pl-sub span.on { color: var(--ink3); text-decoration: line-through; }
 .pl-sub button.x { color: var(--ink3); }
 
 /* AI */
 .pl-ai { padding: 0 var(--side); }
-.pl-ai h3 { margin: 6px 0 0; font: 800 26px/32px var(--ui-display); letter-spacing: -0.02em; }
+.pl-ai h3 { margin: 6px 0 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
 .pl-ai h3 em { font-style: normal; color: var(--accent); }
 .pl-ai textarea { margin-top: 14px; min-height: 110px; resize: none; }
 .pl-ai .ui-chips { margin-top: 10px; }
@@ -203,7 +203,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-wc.today { box-shadow: inset 0 0 0 2px var(--accent); }
 .pl-wc.on { background: var(--accent-soft); }
 .pl-wc small { font: 600 11px/14px var(--ui-font); color: var(--ink3); text-transform: none; }
-.pl-wc > b { font: 700 16px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
+.pl-wc > b { font: 700 17px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
 .pl-wc.today > b { color: var(--accent); }
 .pl-wi { position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
 .pl-wi svg.ui-i { width: 17px; height: 17px; }
@@ -219,8 +219,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-rt { border-radius: 22px; background: var(--surface); padding: 14px 14px 12px; }
 .pl-rt .top { display: flex; align-items: flex-start; gap: 10px; }
 .pl-rt .top .tx { flex: 1; min-width: 0; }
-.pl-rt h3 { margin: 0; font: 700 18px/23px var(--ui-font); }
-.pl-rt p { margin: 2px 0 0; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.pl-rt h3 { margin: 0; font: 700 17px/22px var(--ui-font); }
+.pl-rt p { margin: 2px 0 0; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .pl-rt .ed { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink2); flex: none; }
 .pl-rt .ed svg.ui-i { width: 17px; height: 17px; }
 .pl-rt .ics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -233,10 +233,10 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-ri + .pl-ri { box-shadow: inset 0 .5px 0 var(--line); }
 .pl-ri .c { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
 .pl-ri .c svg.ui-i { width: 17px; height: 17px; }
-.pl-ri input { min-width: 0; border: 0; background: none; font: 500 16px/21px var(--ui-font); color: var(--ink); padding: 6px 0; }
+.pl-ri input { min-width: 0; border: 0; background: none; font: 500 17px/22px var(--ui-font); color: var(--ink); padding: 6px 0; }
 .pl-ri .st { display: flex; align-items: center; gap: 4px; }
-.pl-ri .st button { width: 28px; height: 28px; border-radius: 50%; background: var(--fill); font: 600 16px/1 var(--ui-font); color: var(--ink); }
-.pl-ri .st b { min-width: 46px; text-align: center; font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; }
+.pl-ri .st button { width: 28px; height: 28px; border-radius: 50%; background: var(--fill); font: 600 17px/1 var(--ui-font); color: var(--ink); }
+.pl-ri .st b { min-width: 46px; text-align: center; font: 600 15px/19px var(--ui-font); font-variant-numeric: tabular-nums; }
 .pl-ri .x { width: 30px; height: 30px; display: grid; place-items: center; color: var(--ink3); }
 .pl-ri .x svg.ui-i { width: 16px; height: 16px; }
 
@@ -244,7 +244,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-head { padding-top: calc(var(--safe-top) + 8px); }
 .pl-date { align-items: center; }
 .pl-date .t { flex: 1; min-width: 0; }
-.pl-date .t p { margin: 0; font: 500 16px/20px var(--ui-font); color: var(--ink2); }
+.pl-date .t p { margin: 0; font: 500 17px/21px var(--ui-font); color: var(--ink2); }
 .pl-date h1 { font: 750 34px/40px var(--ui-display); letter-spacing: -.028em; overflow: hidden; text-overflow: ellipsis; }
 .pl-date button#d-mon { gap: 4px; font: inherit; letter-spacing: 0; color: inherit; min-height: 24px; position: relative; }
 .pl-date button#d-mon::after { content: ""; position: absolute; inset: -12px -8px -8px; }
@@ -262,7 +262,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
 .pl-now { position: relative; margin: 16px var(--side) 0; padding: 20px 20px 18px; border-radius: 26px; background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 8px 22px rgba(20, 30, 26, .14); }
 .pl-now > .op { position: absolute; inset: 0; border-radius: inherit; }
 .pl-now small { display: flex; justify-content: space-between; gap: 10px; font: 550 15px/20px var(--ui-font); color: color-mix(in srgb, currentColor 80%, var(--accent)); }
-.pl-now h2 { margin: 6px 0 18px; font: 700 27px/32px var(--ui-display); letter-spacing: -.024em; overflow-wrap: anywhere; text-wrap: balance; }
+.pl-now h2 { margin: 6px 0 18px; font: 700 28px/33px var(--ui-display); letter-spacing: -.024em; overflow-wrap: anywhere; text-wrap: balance; }
 .pl-now .br { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 24%, transparent); overflow: hidden; }
 .pl-now .br i { display: block; height: 100%; border-radius: 4px; background: currentColor; }
 .pl-now footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 16px; }
@@ -604,8 +604,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   }
   function paintRtEd() {
     var total = RE.items.reduce(function (a, x) { return a + x.mins; }, 0);
-    $('#re-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="re-n" maxlength="30" placeholder="Like Morning routine" value="' + esc(RE.name) + '" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Routine name">' +
-      '<label class="ui-row" style="cursor:default;margin-top:12px;border-radius:14px;background:var(--surface)"><span class="ui-row-icon">' + icon('clock') + '</span><span class="ui-row-main"><span class="ui-row-title">Starts at</span><span class="ui-row-sub">' + (RE.items.length ? 'Ends at ' + clock(mins(RE.start) + total) + ', ' + dur(total) + ' in all' : 'Add its steps below') + '</span></span><input type="time" id="re-s" value="' + esc(RE.start) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 16px var(--ui-font);color:var(--ink)"></label>' +
+    $('#re-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="re-n" maxlength="30" placeholder="Like Morning routine" value="' + esc(RE.name) + '" style="height:50px;font:600 17px/23px var(--ui-font)" aria-label="Routine name">' +
+      '<label class="ui-row" style="cursor:default;margin-top:12px;border-radius:14px;background:var(--surface)"><span class="ui-row-icon">' + icon('clock') + '</span><span class="ui-row-main"><span class="ui-row-title">Starts at</span><span class="ui-row-sub">' + (RE.items.length ? 'Ends at ' + clock(mins(RE.start) + total) + ', ' + dur(total) + ' in all' : 'Add its steps below') + '</span></span><input type="time" id="re-s" value="' + esc(RE.start) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 17px var(--ui-font);color:var(--ink)"></label>' +
       '<p class="ui-footnote" style="margin:18px 0 4px">Steps, in order</p><div id="re-items">' + RE.items.map(function (x, i) { return '<div class="pl-ri"><span class="c" style="background:' + col(x.col) + '">' + icon(x.ic || 'check') + '</span><input enterkeyhint="done" data-rn="' + i + '" maxlength="40" value="' + esc(x.title) + '" aria-label="Step ' + (i + 1) + '"><span class="st"><button type="button" data-rm="' + i + '" aria-label="5 minutes less">−</button><b>' + dur(x.mins) + '</b><button type="button" data-rp="' + i + '" aria-label="5 minutes more">+</button></span><button type="button" class="x" data-rx="' + i + '" aria-label="Remove step">' + icon('x') + '</button></div>'; }).join('') + '</div>' +
       '<div class="pl-quick" style="margin:8px 0 0"><input class="ui-input" id="re-add" maxlength="40" placeholder="Add a step, like Stretch" enterkeyhint="done" autocomplete="off"><button class="ui-btn" type="button" id="re-addb" style="flex:none">Add</button></div>' +
       (RE.r ? '<button class="ui-btn danger block" type="button" id="re-del" style="margin-top:22px">Delete this routine</button><p class="ui-footnote" style="margin:8px 0 0">Steps already on your days stay there.</p>' : '');
@@ -689,7 +689,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
         (r.kind && r.kind !== 'once' ? '<div class="ui-row" style="padding:0;min-height:48px;margin-top:6px;cursor:default"><span class="ui-row-main"><span class="ui-row-title">' + esc(r.kind === 'daily' ? (r.every > 1 ? 'Every ' + r.every + ' days' : 'Every day') : r.kind === 'weekly' ? (r.every > 1 ? 'Every ' + r.every + ' weeks' : 'Every week') : (r.every > 1 ? 'Every ' + r.every + ' months' : 'Every month')) + '</span></span><span class="ui-stepper"><button type="button" id="tk-eminus" aria-label="Less often">' + icon('minus', 'sm') + '</button><button type="button" id="tk-eplus" aria-label="More apart">' + icon('add', 'sm') + '</button></span></div>' : '') +
         (r.kind === 'weekly' ? '<div class="ui-chips" id="tk-days" style="margin-top:6px">' + names.map(function (n, i) { var on = (r.days || []).indexOf(i + 1) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-day="' + (i + 1) + '" style="min-width:48px;justify-content:center">' + n + '</button>'; }).join('') + '</div>' : '')) +
       '<span class="lb">Steps</span><div class="pl-subs" id="tk-subs" style="margin-top:4px">' + TK.subs.map(function (x, i) { var on = !!(x.done && x.done[TK.day]); return '<div class="pl-sub"><button type="button" class="k' + (on ? ' on' : '') + '" data-sk="' + i + '" aria-label="Done">' + (on ? icon('check') : '') + '</button><span class="' + (on ? 'on' : '') + '">' + esc(x.t) + '</span><button type="button" class="x" data-sx="' + i + '" aria-label="Remove step">' + icon('x', 'sm') + '</button></div>'; }).join('') +
-      '<div class="pl-sub"><span style="color:var(--accent);display:grid;place-items:center;width:24px;flex:none">' + icon('add', 'sm') + '</span><input id="tk-sub" maxlength="60" placeholder="Add a step" enterkeyhint="done" style="flex:1;min-width:0;border:0;outline:0;background:none;padding:0;text-align:left;font:400 16px/21px var(--ui-font);color:var(--ink)" aria-label="Add a step"></div></div>' +
+      '<div class="pl-sub"><span style="color:var(--accent);display:grid;place-items:center;width:24px;flex:none">' + icon('add', 'sm') + '</span><input id="tk-sub" maxlength="60" placeholder="Add a step" enterkeyhint="done" style="flex:1;min-width:0;border:0;outline:0;background:none;padding:0;text-align:left;font:400 17px/22px var(--ui-font);color:var(--ink)" aria-label="Add a step"></div></div>' +
       '<span class="lb">Notes</span><textarea class="ui-input" id="tk-notes" maxlength="400" rows="3" style="margin-top:6px;resize:none" placeholder="Anything to remember">' + esc(TK.notes) + '</textarea>' +
       (TK.id ? '<button class="ui-btn danger block" type="button" id="tk-del" style="margin-top:14px">Delete task</button>' : '') +
       '<button class="ui-btn block" type="button" id="tk-go" style="margin-top:12px;height:50px">' + (TK.id ? 'Save' : 'Add task') + '</button><div style="height:24px"></div></div>';
@@ -767,7 +767,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
     $$('#ai-day [data-ad]').forEach(function (b) { b.onclick = function () { AI.day = b.getAttribute('data-ad'); renderAI(); }; });
     var go = $('#ai-go'); go.disabled = AI.busy; go.textContent = AI.busy ? 'Making your plan…' : 'Make my plan';
     var day = AI.day === 'today' ? today() : addDays(today(), 1);
-    $('#ai-prev').innerHTML = AI.no ? '<p style="margin:14px 0 0;font:500 16px/22px var(--ui-font)">' + esc(AI.no) + '</p>' : AI.got.length ? '<p style="margin:0 0 8px;font:400 13px/18px var(--ui-font);color:var(--ink2)">Written by AI, so it can be wrong. Tap any to leave it out.</p><div class="pl-list" style="margin:0">' + AI.got.map(function (t, i) {
+    $('#ai-prev').innerHTML = AI.no ? '<p style="margin:14px 0 0;font:500 17px/23px var(--ui-font)">' + esc(AI.no) + '</p>' : AI.got.length ? '<p style="margin:0 0 8px;font:400 13px/18px var(--ui-font);color:var(--ink2)">Written by AI, so it can be wrong. Tap any to leave it out.</p><div class="pl-list" style="margin:0">' + AI.got.map(function (t, i) {
       return '<button type="button" class="pl-it" data-ag="' + i + '" style="opacity:' + (t.off ? '.4' : '1') + '"><span class="c" style="background:' + col(t.col) + '">' + icon(t.ic) + '</span><span style="min-width:0"><b>' + esc(t.title) + '</b><small>' + (t.start ? clock(mins(t.start)) + '–' + clock(mins(t.start) + t.mins) + ' (' + dur(t.mins) + ')' : dur(t.mins)) + '</small></span><span class="go">' + (t.off ? 'Left out' : icon('check')) + '</span></button>';
     }).join('') + '</div><button class="ui-btn block" type="button" id="ai-add" style="height:50px;margin-top:14px">Add ' + plural(AI.got.filter(function (t) { return !t.off; }).length, 'task') + ' to ' + (day === today() ? 'today' : 'tomorrow') + '</button>' : '';
     $$('#ai-prev [data-ag]').forEach(function (b) { b.onclick = function () { var t = AI.got[+b.getAttribute('data-ag')]; t.off = !t.off; renderAI(); }; });
@@ -809,8 +809,8 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   function renderSet() {
     var rows = function (h) { return '<div class="ui-list">' + h + '</div>'; };
     $('#set-body').innerHTML = '<div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Your day</h3></div>' + rows(
-      '<label class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('sun') + '</span><span class="ui-row-main"><span class="ui-row-title">I get up at</span></span><input type="time" id="s-w" value="' + esc(S.set.wake) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 16px var(--ui-font);color:var(--ink)"></label>' +
-      '<label class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('moon') + '</span><span class="ui-row-main"><span class="ui-row-title">I go to bed at</span></span><input type="time" id="s-s" value="' + esc(S.set.sleep) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 16px var(--ui-font);color:var(--ink)"></label>') +
+      '<label class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('sun') + '</span><span class="ui-row-main"><span class="ui-row-title">I get up at</span></span><input type="time" id="s-w" value="' + esc(S.set.wake) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 17px var(--ui-font);color:var(--ink)"></label>' +
+      '<label class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('moon') + '</span><span class="ui-row-main"><span class="ui-row-title">I go to bed at</span></span><input type="time" id="s-s" value="' + esc(S.set.sleep) + '" style="border:0;background:var(--fill);border-radius:8px;padding:6px 8px;font:500 17px var(--ui-font);color:var(--ink)"></label>') +
       '<p class="ui-section-foot ui-footnote">Used ' + (canAI() ? 'when you plan with AI, and ' : '') + 'to find a free slot for new tasks.</p></div>' +
       '<div class="ui-section"><div class="ui-section-head"><h3 class="ui-footnote">Timeline</h3></div>' + rows(
       '<div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('calendar') + '</span><span class="ui-row-main"><span class="ui-row-title">Week starts on</span></span><span class="ui-seg" id="s-wk" style="width:150px"><button type="button" data-v="1"' + (S.set.week !== 7 ? ' class="on"' : '') + '>Monday</button><button type="button" data-v="7"' + (S.set.week === 7 ? ' class="on"' : '') + '>Sunday</button></span></div>' +

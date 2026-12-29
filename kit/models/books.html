@@ -128,7 +128,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 14px; padding: 0 var(--side); }
 .bk-cell { text-align: left; color: var(--ink); min-width: 0; }
 .bk-cell .bk-cv { width: 100%; }
-.bk-cell b { display: block; font: 600 14px/18px var(--ui-font); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-cell b { display: block; font: 600 15px/19px var(--ui-font); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-cell small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-stars { color: #e0a526; letter-spacing: 1px; font-size: 13px; }
 .bk-empty { padding: 6px var(--side) 0; font: 500 15px/21px var(--ui-font); color: var(--ink2); margin: 0; }
@@ -136,8 +136,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 /* a book's own page */
 .bk-hero { display: flex; flex-direction: column; align-items: center; padding: 10px var(--side) 0; text-align: center; }
 .bk-hero .bk-cv { width: 150px; box-shadow: 0 2px 4px rgba(0, 0, 0, .14), 0 18px 36px rgba(0, 0, 0, .18); }
-.bk-hero h1 { margin: 18px 0 0; font: 700 26px/31px var(--serif); letter-spacing: -0.01em; }
-.bk-hero p { margin: 4px 0 0; font: 500 16px/21px var(--ui-font); color: var(--ink2); }
+.bk-hero h1 { margin: 18px 0 0; font: 700 28px/33px var(--serif); letter-spacing: -0.01em; }
+.bk-hero p { margin: 4px 0 0; font: 500 17px/22px var(--ui-font); color: var(--ink2); }
 .bk-rate { display: flex; gap: 4px; justify-content: center; margin-top: 12px; }
 .bk-rate button { width: 36px; height: 36px; display: grid; place-items: center; color: color-mix(in oklab, var(--ink3) 60%, var(--fill2)); }
 .bk-rate button.on { color: #e0a526; }
@@ -164,12 +164,12 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-res { display: flex; gap: 14px; align-items: center; padding: 12px var(--side); text-align: left; width: 100%; color: var(--ink); }
 .bk-res + .bk-res { border-top: 1px solid var(--line); }
 .bk-res .bk-cv { width: 46px; }
-.bk-res b { display: block; font: 600 16px/21px var(--ui-font); }
-.bk-res small { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.bk-res b { display: block; font: 600 17px/22px var(--ui-font); }
+.bk-res small { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .bk-res .add { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 .bk-res .add svg.ui-i { width: 20px; height: 20px; }
 .bk-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 var(--side); }
-.bk-status button { padding: 12px 6px; border-radius: 14px; background: var(--fill); font: 600 14px/18px var(--ui-font); color: var(--ink); text-align: center; }
+.bk-status button { padding: 12px 6px; border-radius: 14px; background: var(--fill); font: 600 15px/19px var(--ui-font); color: var(--ink); text-align: center; }
 .bk-status button.on { background: var(--accent); color: var(--accent-ink); }
 
 /* the reading timer */
@@ -180,17 +180,17 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-timer .l { margin-top: 6px; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .bk-timer .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 26px; }
 .bk-pg { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
-.bk-pg button { width: 52px; height: 52px; border-radius: 50%; background: var(--fill); font: 600 24px/1 var(--ui-font); color: var(--ink); }
+.bk-pg button { width: 52px; height: 52px; border-radius: 50%; background: var(--fill); font: 600 22px/1 var(--ui-font); color: var(--ink); }
 .bk-pg input { width: 140px; height: 64px; text-align: center; border-radius: 16px; border: 0; background: var(--surface); box-shadow: var(--lift); font: 800 36px/1 var(--ui-display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .bk-pgl { text-align: center; font: 500 15px/20px var(--ui-font); color: var(--ink2); margin: 10px 0 0; }
 
 /* numbers */
 .bk-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 16px; padding: 0 var(--side); }
 .bk-fig b { display: block; font: 800 28px/1.05 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.bk-fig span { display: block; margin-top: 4px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-fig span { display: block; margin-top: 4px; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .bk-panel { margin: 0 var(--side); padding: 14px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); }
 .bk-hist { display: grid; gap: 8px; padding: 0 var(--side); }
-.bk-hist div { display: grid; grid-template-columns: 70px 1fr 26px; gap: 10px; align-items: center; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-hist div { display: grid; grid-template-columns: 70px 1fr 26px; gap: 10px; align-items: center; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .bk-hist i { display: block; height: 10px; border-radius: 5px; background: var(--fill); overflow: hidden; }
 .bk-hist i em { display: block; height: 100%; background: #e0a526; border-radius: 5px; }
 .bk-hist b { text-align: right; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -198,8 +198,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-high + .bk-high { border-top: 1px solid var(--line); }
 .bk-high .bk-cv { width: 44px; }
 .bk-high small { display: block; font: 600 13px/17px var(--ui-font); color: var(--accent); }
-.bk-high b { display: block; font: 600 16px/21px var(--ui-font); }
-.bk-high span { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-high b { display: block; font: 600 17px/22px var(--ui-font); }
+.bk-high span { display: block; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 
 /* days in a row, this week and a daily goal */
 .bk-streak { margin: 20px var(--side) 0; padding: 14px 12px 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); }
@@ -209,26 +209,26 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-stk .fl svg.ui-i { width: 23px; height: 23px; }
 .bk-stk .tx { flex: 1; min-width: 0; }
 .bk-stk b { display: block; font: 700 17px/22px var(--ui-font); }
-.bk-stk small { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-stk small { display: block; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .bk-stk .ui-btn { height: 36px; padding: 0 14px; flex: none; }
-.bk-stk .done { display: inline-flex; align-items: center; gap: 4px; font: 600 14px/18px var(--ui-font); color: var(--good); flex: none; }
+.bk-stk .done { display: inline-flex; align-items: center; gap: 4px; font: 600 15px/19px var(--ui-font); color: var(--good); flex: none; }
 .bk-stk .done svg.ui-i { width: 18px; height: 18px; stroke-width: 2.6; }
 #stk-week.ui-week { padding: 0; }
 .bk-dg { display: flex; align-items: center; gap: 10px; margin: 10px 4px 0; padding-top: 10px; box-shadow: inset 0 .5px 0 var(--line); text-align: left; width: calc(100% - 8px); color: var(--ink); }
 .bk-dg .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
 .bk-dg .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 520ms var(--ease); }
-.bk-dg b { font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bk-dg span { font: 500 14px/18px var(--ui-font); color: var(--ink2); white-space: nowrap; }
+.bk-dg b { font: 600 15px/19px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bk-dg span { font: 500 15px/19px var(--ui-font); color: var(--ink2); white-space: nowrap; }
 
 /* a quote from the shelf */
 .bk-qcard { margin: 0 var(--side); padding: 18px 18px 14px; border-radius: 22px; position: relative; overflow: hidden; text-align: left; width: calc(100% - var(--side) * 2); display: block; }
-.bk-qcard p { margin: 0; font: 400 19px/27px var(--serif); font-style: italic; position: relative; }
+.bk-qcard p { margin: 0; font: 400 20px/28px var(--serif); font-style: italic; position: relative; }
 .bk-qcard small { display: block; margin-top: 10px; font: 600 13px/17px var(--ui-font); opacity: .8; position: relative; }
 .bk-qcard .mk { position: absolute; right: 10px; top: -18px; font: 700 120px/1 var(--serif); opacity: .14; }
 
 /* the kind of book */
 .bk-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--side); }
-.bk-chips button { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font: 600 14px/1 var(--ui-font); color: var(--ink); display: inline-flex; align-items: center; gap: 7px; }
+.bk-chips button { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font: 600 15px/1 var(--ui-font); color: var(--ink); display: inline-flex; align-items: center; gap: 7px; }
 .bk-chips button i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
 .bk-chips button.on { background: var(--c, var(--accent)); color: #fff; }
 .bk-chips button.on i { background: #fff; }
@@ -244,23 +244,23 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 /* the year in books */
 .bk-year { margin: 0 var(--side); padding: 16px; border-radius: 22px; background: linear-gradient(160deg, #2b211c, #3b2a22); color: #f7efe4; box-shadow: var(--lift); }
 .bk-year h3 { margin: 0; font: 700 22px/27px var(--serif); }
-.bk-year p { margin: 4px 0 0; font: 500 14px/19px var(--ui-font); color: rgba(247, 239, 228, .72); }
+.bk-year p { margin: 4px 0 0; font: 500 15px/20px var(--ui-font); color: rgba(247, 239, 228, .72); }
 .bk-mos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
 .bk-mos .bk-cv { width: 100%; border-radius: 2px 3px 3px 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
 .bk-mos .more { aspect-ratio: 2 / 3; border-radius: 3px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); font: 700 13px/1 var(--ui-font); }
-.bk-year .none { margin-top: 12px; padding: 18px 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); text-align: center; font: 500 14px/19px var(--ui-font); color: rgba(247, 239, 228, .72); }
+.bk-year .none { margin-top: 12px; padding: 18px 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); text-align: center; font: 500 15px/20px var(--ui-font); color: rgba(247, 239, 228, .72); }
 
 /* what you read */
 .bk-kinds { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
 .bk-kinds svg { width: 120px; height: 120px; }
 .bk-kinds .lg { display: grid; gap: 6px; }
-.bk-kinds .lg div { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; font: 500 14px/18px var(--ui-font); }
+.bk-kinds .lg div { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; font: 500 15px/19px var(--ui-font); }
 .bk-kinds .lg i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .bk-kinds .lg b { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* badges */
 .bk-meds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; padding: 0 var(--side); }
-.bk-med { text-align: center; font: 600 12px/15px var(--ui-font); color: var(--ink2); }
+.bk-med { text-align: center; font: 600 13px/16px var(--ui-font); color: var(--ink2); }
 .bk-med svg { width: 58px; height: 66px; display: block; margin: 0 auto 4px; }
 .bk-med.on { color: var(--ink); }
 
@@ -268,15 +268,15 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-go { display: flex; align-items: center; gap: 12px; margin: 0 var(--side); padding: 14px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); width: calc(100% - var(--side) * 2); text-align: left; color: var(--ink); }
 .bk-go .ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 .bk-go .ic svg.ui-i { width: 20px; height: 20px; }
-.bk-go b { display: block; font: 600 16px/21px var(--ui-font); }
-.bk-go small { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-go b { display: block; font: 600 17px/22px var(--ui-font); }
+.bk-go small { display: block; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .bk-go .chev { margin-left: auto; color: var(--ink3); }
 .bk-go .chev svg.ui-i { width: 18px; height: 18px; }
 .bk-go + .bk-go { margin-top: 10px; }
 
 /* the reading calendar */
 .bk-mhead { display: flex; align-items: center; gap: 8px; padding: 6px var(--side) 0; }
-.bk-mhead h2 { margin: 0 auto 0 0; font: 800 24px/30px var(--ui-display); letter-spacing: -0.015em; }
+.bk-mhead h2 { margin: 0 auto 0 0; font: 800 22px/28px var(--ui-display); letter-spacing: -0.015em; }
 .bk-mhead button { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .bk-mhead button:disabled { opacity: .35; }
 .bk-mhead button svg.ui-i { width: 20px; height: 20px; }
@@ -284,14 +284,14 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-mfig div { text-align: center; }
 .bk-mfig div + div { box-shadow: inset .5px 0 0 var(--line); }
 .bk-mfig b { display: block; font: 800 20px/24px var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.bk-mfig span { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.bk-mfig span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .bk-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 5px; padding: 16px var(--side) 0; }
-.bk-cal .wd { text-align: center; font: 600 12px/16px var(--ui-font); color: var(--ink3); }
+.bk-cal .wd { text-align: center; font: 600 13px/17px var(--ui-font); color: var(--ink3); }
 .bk-cday { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; background: var(--fill); display: grid; place-items: center; font: 600 13px/1 var(--ui-font); color: var(--ink3); overflow: hidden; }
 .bk-cday.has { background: none; padding: 0; }
 .bk-cday.has .bk-cv { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 4px 5px 5px 4px; }
 .bk-cday.has .bk-cv text { display: none; }
-.bk-cday.has em { position: absolute; left: 3px; top: 3px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 10px/17px var(--ui-font); font-style: normal; text-align: center; z-index: 1; }
+.bk-cday.has em { position: absolute; left: 3px; top: 3px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 11px/18px var(--ui-font); font-style: normal; text-align: center; z-index: 1; }
 .bk-cday.done::before { content: ""; position: absolute; right: 4px; top: 0; width: 9px; height: 14px; background: #e0a526; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); z-index: 1; }
 .bk-cday.mark { background: var(--accent-soft); color: var(--accent); }
 .bk-cday.today { box-shadow: 0 0 0 2px var(--accent); }
@@ -302,8 +302,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-drow { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
 .bk-drow + .bk-drow { box-shadow: inset 0 .5px 0 var(--line); }
 .bk-drow .bk-cv { width: 40px; }
-.bk-drow b { display: block; font: 600 16px/21px var(--ui-font); }
-.bk-drow small { display: block; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-drow b { display: block; font: 600 17px/22px var(--ui-font); }
+.bk-drow small { display: block; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .bk-qs { display: grid; gap: 12px; padding: 0 var(--side); }
 .bk-qs .bk-qcard { margin: 0; width: 100%; }
 .bk-qrow { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; position: relative; }
@@ -312,24 +312,24 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 
 /* the timer's extras */
 .bk-tchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
-.bk-tchips button { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font: 600 14px/1 var(--ui-font); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+.bk-tchips button { height: 34px; padding: 0 13px; border-radius: 17px; background: var(--fill); font: 600 15px/1 var(--ui-font); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
 .bk-tchips button svg.ui-i { width: 17px; height: 17px; }
 .bk-tchips button.on { background: var(--ink); color: var(--bg); }
-.bk-tlab { margin: 22px 0 0; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.bk-tlab { margin: 22px 0 0; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .bk-tacts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): the book you are in, large, on warm paper ---------- */
 .bk-top h1, .bk-sh h2, .bk-goal b, .bk-stk b, .bk-cell b { font-family: var(--serif); font-weight: 600; }
-.bk-top { min-height: 44px; } .bk-top h1.ui-largetitle { font: 500 18px/24px var(--serif); letter-spacing: 0; color: var(--ink2); } .bk-top p { display: none; }
+.bk-top { min-height: 44px; } .bk-top h1.ui-largetitle { font: 500 17px/23px var(--serif); letter-spacing: 0; color: var(--ink2); } .bk-top p { display: none; }
 .bk-rbs { gap: 2px; margin-right: -10px; } .bk-rb, .bk-rb.fill { width: 44px; height: 44px; background: none; color: var(--ink); box-shadow: none; } .bk-rb svg.ui-i { width: 24px; height: 24px; }
 .bk-one { padding: 6px var(--side) 0; } .bk-one > .bk-cv { width: 176px; margin: 0 auto 18px; border-radius: 4px 9px 9px 4px; box-shadow: 0 2px 5px rgba(60, 30, 10, .25), 0 18px 34px rgba(60, 30, 10, .32); }
-.bk-one .who { display: block; width: 100%; text-align: center; color: var(--ink); } .bk-one h3 { margin: 0; font: 600 30px/34px var(--serif); letter-spacing: -.02em; } .bk-one p { margin: 0 0 16px; font: 400 18px/24px var(--serif); color: var(--ink2); }
+.bk-one .who { display: block; width: 100%; text-align: center; color: var(--ink); } .bk-one h3 { margin: 0; font: 600 28px/32px var(--serif); letter-spacing: -.02em; } .bk-one p { margin: 0 0 16px; font: 400 17px/23px var(--serif); color: var(--ink2); }
 .bk-one .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, var(--bg)); overflow: hidden; } .bk-one .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 400ms var(--ease); }
 .bk-one .pr { display: flex; justify-content: space-between; margin: 8px 0 16px; font: 400 17px/22px var(--serif); color: var(--ink2); }
-.bk-st { display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 29px; background: var(--surface); } .bk-st .n { flex: 1; min-width: 0; height: 44px; font: 600 20px/24px var(--serif); color: var(--ink); white-space: nowrap; } .bk-st .rd { flex: 1.1; min-width: 0; height: 44px; border-radius: 22px; background: var(--accent); color: var(--accent-ink); font: 600 16px/20px var(--ui-font); }
+.bk-st { display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 29px; background: var(--surface); } .bk-st .n { flex: 1; min-width: 0; height: 44px; font: 600 20px/24px var(--serif); color: var(--ink); white-space: nowrap; } .bk-st .rd { flex: 1.1; min-width: 0; height: 44px; border-radius: 22px; background: var(--accent); color: var(--accent-ink); font: 600 17px/21px var(--ui-font); }
 .bk-st .s { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; color: var(--ink); } .bk-st .s:active { background: var(--fill); }
 .bk-ls { padding: 0 var(--side); } .bk-lr { display: flex; align-items: center; gap: 16px; width: 100%; padding: 10px 0; text-align: left; color: var(--ink); } .bk-lr + .bk-lr { box-shadow: inset 0 .5px 0 var(--line); }
-.bk-lr .bk-cv { width: 46px; border-radius: 2px 5px 5px 2px; box-shadow: 0 4px 9px rgba(60, 30, 10, .25); } .bk-lr b { display: block; font: 600 19px/24px var(--serif); } .bk-lr small { display: block; font: 400 16px/21px var(--serif); color: var(--ink2); } .bk-lr > span { min-width: 0; }
+.bk-lr .bk-cv { width: 46px; border-radius: 2px 5px 5px 2px; box-shadow: 0 4px 9px rgba(60, 30, 10, .25); } .bk-lr b { display: block; font: 600 20px/25px var(--serif); } .bk-lr small { display: block; font: 400 17px/22px var(--serif); color: var(--ink2); } .bk-lr > span { min-width: 0; }
 #lib .bk-sec { margin-top: 24px; } .bk-sh h2 { font-size: 22px; line-height: 28px; }
 .bk-goal .stack { display: none; } .bk-goal, .bk-streak { padding: 16px 18px; border-radius: 22px; background: var(--surface); box-shadow: none; } .bk-goal { width: calc(100% - 2 * var(--side)); } .bk-goal b { font-size: 20px; line-height: 26px; }
 .bk-shelf { background: none; border-radius: 0; box-shadow: none; padding: 0 0 12px; } .bk-row { padding: 0; } .bk-row::after { left: 0; right: 0; bottom: -4px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, var(--bg)); box-shadow: none; } .bk-shelf .none { color: var(--ink2); font-weight: 400; } .bk-shelfpad { display: none; }
