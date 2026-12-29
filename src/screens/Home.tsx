@@ -606,6 +606,7 @@ export function HoldMenu() {
     const el = card();
     if (!el || out) return;
     el.classList.add('is-held');
+    el.style.animation = 'none'; // for good: let go of, it came into the library a second time, after a gap with nothing there (his recording, 29 December 2026)
     return undefined;
   });
   // Where the words and the buttons go (App Store version): under the card, or over it when they do not fit there, and always whole on the screen.

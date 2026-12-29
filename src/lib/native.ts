@@ -211,6 +211,9 @@ async function keyboard(): Promise<void> {
   const to = (h: number): void => {
     root.style.setProperty('--kb', Math.round(h) + 'px');
     root.toggleAttribute('data-kb', h > 0);
+    // For a box in a sheet: until the keyboard is down again, also when the sheet has gone before it.
+    if (h <= 0) root.removeAttribute('data-kbs');
+    else root.toggleAttribute('data-kbs', !!document.activeElement?.closest('.k-sheet-wrap') || (root.hasAttribute('data-kbs') && !document.activeElement?.matches('input, textarea')));
     tellApps('kb', h > 0);
     if (h > 0) window.setTimeout(showBox, 280);
   };

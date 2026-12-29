@@ -194,7 +194,9 @@ h1, h2, h3, p { margin: 0; }
 .k-blob.sh7 { border-radius: 48% 52% 60% 40% / 62% 38% 62% 38%; }
 
 /* ---------- sheet ---------- */
-.k-sheet-wrap { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(8, 10, 28, 0.5); transition: opacity 280ms linear; overflow: clip; } /* clip: a sheet on its way up from under the screen made the app one that scrolls, and a box in it that takes the cursor would have pushed it all up */
+.k-sheet-wrap { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; --veil: rgba(8, 10, 28, 0.5); overflow: clip; } /* clip: a sheet on its way up from under the screen made the app one that scrolls, and a box in it that takes the cursor would have pushed it all up */
+/* What dims the page is a layer of its own: with the whole of it see-through on the way, the sheet's words were read through the page's (his recording, 29 December 2026). */
+.k-sheet-wrap::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--veil); transition: opacity 280ms linear; }
 .k-sheet-wrap.is-top { justify-content: flex-start; }
 .k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; padding: 6px 18px calc(18px + var(--sb)); max-height: 94%; display: flex; flex-direction: column; min-height: 0; transition: transform 420ms cubic-bezier(.32, .72, 0, 1); } /* the sheet of Ionic, MIT, as the kit's */
 .k-sheet-wrap.is-top .k-sheet { border-radius: 0 0 28px 28px; padding: calc(8px + var(--st)) 18px 18px; }
@@ -1012,7 +1014,7 @@ html[data-dark='1'] .app[data-jn] {
 
 /* Sheets: paper, rising from the bottom (or dropping from the top for typing), the title in the brand's face.
    In dark, a sheet sits a step above the page, as on an iPhone. */
-.app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.36); }
+.app[data-jn] .k-sheet-wrap { --veil: rgba(0, 0, 0, 0.36); }
 .app[data-jn] .k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; }
 .app[data-jn] .k-sheet-wrap.is-top .k-sheet { border-radius: 0 0 28px 28px; }
 html[data-dark='1'] .app[data-jn] .k-sheet { --paper: #1c1c1e; --card: #2c2c2e; --card2: #3a3a3c; --sep: #48484a; --line: #38383a; --tint: #3a3a3c; }
@@ -1241,7 +1243,7 @@ html[data-dark='1'] .app[data-jn] .jn-opt .jn-i { color: color-mix(in srgb, var(
 /* A banner's own icon shows whenever there is room for it beside the name (the 0.21 rule hid it below 150). */
 @container (min-height: 124px) { .h-ban-icon { display: grid; } .h-ban-idea { -webkit-line-clamp: 2; } .h-ban-name { font-size: 22px; } }
 /* Behind a floating sheet in the dark, the app is dimmed more, so a light app does not glare round its edge. */
-html[data-dark='1'] .app[data-jn] .k-sheet-wrap { background: rgba(0, 0, 0, 0.56); }
+html[data-dark='1'] .app[data-jn] .k-sheet-wrap { --veil: rgba(0, 0, 0, 0.56); }
 
 
 /* You (0.33): an iPhone Settings page in Everything's own look. Its name and icon at the top, then grouped rows,
@@ -2155,7 +2157,7 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 /* Coming and going are transitions, never keyframes: shut while it still comes up, it turns round where it is (tests/halfway.py). `is-from` is where it comes
    from, on it for a moment as it is put there (ui/kit.tsx, comeUp). */
 .k-sheet-wrap.is-out { pointer-events: none; }
-.k-sheet-wrap.is-from, .k-sheet-wrap.is-out { opacity: 0; }
+.k-sheet-wrap.is-from::before, .k-sheet-wrap.is-out::before { opacity: 0; }
 .k-sheet-wrap.is-from .k-sheet, .k-sheet-wrap.is-out .k-sheet { transform: translateY(100%); }
 .k-sheet-wrap.is-top.is-from .k-sheet, .k-sheet-wrap.is-top.is-out .k-sheet { transform: translateY(-100%); }
 .k-sheet-wrap.is-out .k-sheet { transition-duration: 280ms; }
@@ -2190,13 +2192,18 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
    app is moved once, because some start again each time their page changes size. */
 html[data-native] .app { max-width: none; bottom: var(--kb, 0px); transition: background-color 0.2s, color 0.2s, bottom 0.25s cubic-bezier(0.38, 0.7, 0.125, 1); }
 html[data-native] .app:has(.ap-frame) { transition: background-color 0.2s, color 0.2s; }
-html[data-kb] { --sb: 0px; } /* the phone's home bar is under the keyboard */
+html[data-kb]:not([data-kbs]), html[data-kbs] .k-sheet-wrap { --sb: 0px; } /* the phone's home bar is under the keyboard */
+/* The keyboard is for a box in a sheet: the sheet alone makes room for it. The page behind stood on its toes with it, and came down again after the
+   sheet had gone (his recording, 29 December 2026). */
+html[data-native][data-kbs] .app { bottom: 0; }
+html[data-native] .app .k-sheet-wrap { transition: padding-bottom 0.25s cubic-bezier(0.38, 0.7, 0.125, 1); }
+html[data-native][data-kbs][data-kb] .app[data-jn] .k-sheet-wrap { padding-bottom: var(--kb, 0px); }
 /* Half a screen is left above the keyboard: the box and the button come first. On the first screen the pictures give up their
    room, so the ideas that change with every word are seen, and fade out where that would leave only a sliver of them. On the
    page after it the box goes back to its smallest size, and the examples come back when the typing is done. */
 html[data-native] .h-show, html[data-native] .h-dots { transition: opacity 0.2s; }
-html[data-kb] .h-v2 .h-show { min-height: 0; }
-@media (max-height: 840px) { html[data-kb] .h-start .h-show, html[data-kb] .h-start .h-dots { opacity: 0; } }
+html[data-kb]:not([data-kbs]) .h-v2 .h-show { min-height: 0; }
+@media (max-height: 840px) { html[data-kb]:not([data-kbs]) .h-start .h-show, html[data-kb]:not([data-kbs]) .h-start .h-dots { opacity: 0; } }
 html[data-kb] .mk2 .mk-box .mk-text { height: 132px; }
 @media (max-height: 1000px) { html[data-kb] .mk2 .fc-side, html[data-kb] .mk2 .mk-ideas { display: none; } }
 /* A sheet with more in it than fits scrolls inside itself (Customise on the smallest iPhone ran out past its own corner; with

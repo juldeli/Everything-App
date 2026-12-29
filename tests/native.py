@@ -1393,6 +1393,54 @@ def t_busy(b, e, s):
     other.close()
 
 
+def t_behind(b, e, s):
+    """The keyboard for a box in a sheet moves the sheet and nothing behind it, and no word of the sheet is read through the page's (the same recording)."""
+    w = Phone(b, e, s).plant([(f'app{i}', n, model(n)) for i, n in enumerate(('todo', 'water', 'budget'))])
+    p = w.page
+    p.wait_for_selector('.h-ban')
+    w.wait(700)
+    foot = lambda: p.evaluate("() => ['.h-lib2 .scr-foot', '.h-bans'].map((q) => document.querySelector(q)).filter(Boolean).map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })")
+    was = foot()
+    ok(was, 'the library has no foot to look at')
+    p.evaluate("""() => { window.__through = []; const look = () => { const x = document.querySelector('.k-sheet-wrap'); if (x) window.__through.push(+getComputedStyle(x).opacity * +getComputedStyle(x.querySelector('.k-sheet')).opacity);
+      if (window.__through.length < 20) requestAnimationFrame(look); }; look(); }""")
+    p.locator('.h-lib2 [aria-label="Suggest an improvement"]').first.tap()
+    p.wait_for_selector('.k-sheet textarea')
+    p.locator('.k-sheet textarea').focus()
+    p.evaluate("__fire('Keyboard.keyboardWillShow', { keyboardHeight: 320 })")
+    w.wait(700)
+    ok(foot() == was, f'the library moved behind the sheet: {was}, now {foot()}')
+    t = p.evaluate("() => { const r = document.querySelector('.k-sheet').getBoundingClientRect(), b = [...document.querySelectorAll('.k-sheet .k-slab')].pop().getBoundingClientRect(); return [Math.round(r.top), Math.round(b.bottom), innerHeight]; }")
+    ok(t[0] >= 0 and t[1] <= t[2] - 320, f'the sheet or its button is under the keyboard: {t}')
+    ok(all(o == 1 for o in p.evaluate('window.__through')), 'the sheet is see-through on its way')
+    p.locator('.k-sheet [aria-label="Close"]').tap()
+    w.wait(120)
+    ok(foot() == was, f'the library moved as the sheet went: {was}, now {foot()}')
+    p.evaluate("__fire('Keyboard.keyboardWillHide')")
+    w.wait(500)
+    ok(foot() == was and not p.evaluate("document.documentElement.hasAttribute('data-kbs')"), 'the library is not back as it was')
+    return w
+
+
+def t_letgo(b, e, s):
+    """A card that was held and is let go of stays where it is: it went out, left a hole for an eighth of a second and came up again (the same recording)."""
+    w = Phone(b, e, s).plant([(f'app{i}', n, model(n)) for i, n in enumerate(('todo', 'water', 'budget'))])
+    p = w.page
+    p.wait_for_selector('.h-ban')
+    w.wait(900)
+    p.evaluate("""() => { const x = document.querySelectorAll('.h-bans > .h-ban')[1]; window.__card = x; x.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 300 })); }""")
+    if not p.locator('.h-hold').count():
+        r = p.locator('.h-bans > .h-ban').nth(1).bounding_box()
+        p.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y })); }", [r['x'] + 60, r['y'] + 30])
+        w.wait(900)
+    ok(p.locator('.h-hold').count(), 'the menu did not come up')
+    p.evaluate("() => { window.__seen = []; const look = () => { window.__seen.push(+getComputedStyle(window.__card).opacity); if (window.__seen.length < 60) requestAnimationFrame(look); }; look(); document.querySelector('.h-hold').click(); }")
+    w.wait(1300)
+    ok(not p.locator('.h-hold').count(), 'the menu did not go')
+    ok(min(p.evaluate('window.__seen')) == 1, f"the card went out as it was let go of: {min(p.evaluate('window.__seen'))}")
+    return w
+
+
 TESTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('t_')}
 
 
