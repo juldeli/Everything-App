@@ -10,7 +10,7 @@
 @build = ai live survive uncover askpics stage ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer reviewer2 consent sheets native shell privacy privacy2 plans2 ease
 @buy = ai live pay plans2 freefix feelc planflow reviewer reviewer2 fixwalks fixwalks2 less change privacy2 sheets moves native ends
 @host = main halfway ai live sealed heavy worn escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library lib2 another planflow reviewer reviewer2 consent less uncover shell links plans2
-@home = main logs live ai library lib2 landing first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers halfway menus privacy
+@home = main logs live ai library lib2 landing rise first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers halfway menus privacy
 @you = main live ai consent sheets privacy privacy2 plans2 pay links native shell reviewer reviewer2 less fixwalks fixwalks2 moves menus testers library
 @made = change survive ai live askpics feel uncover keepy ends moves less fixwalks fixwalks2 reviewer reviewer2 consent planflow freefix sheets privacy privacy2 plans2 native selftest crit plan
 @old = main logs live ai ready native privacy shell
@@ -138,6 +138,10 @@ src/{you,you2,privacy2}.css    quick @you
 src/pieces/{AdultSheet,NeedsOk,No,Report,Left,AiMade}.tsx  quick @you @host @build
 src/lib/{age,consent,contact,terms,report,forget,no}.ts  quick @you @host @build
 src/screens/{Home,Lib2,Land,First}.tsx  quick @home
+src/rise.css                   quick @home
+src/lib/{rise,rise-cuts}.ts    quick @home
+src/pieces/RiseStage.tsx       quick @home
+public/rise/**                 quick rise first less reviewer reviewer2
 src/{lib2,land,first}.css      quick @home
 # What moves (29 December 2026): the flight of an app, the full stop that goes along, words that change in place, sheets that are pulled down.
 src/lib/flight.ts              quick @home moves

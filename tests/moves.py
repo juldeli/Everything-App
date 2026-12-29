@@ -631,8 +631,8 @@ def corner(pic, r, where, name):
     return first
 
 
-SQUARE = '.h-peek-screen, .h-card-scr, .h-card { border-radius: 0 !important } .h-peek, .h-ban { filter: none !important }'
-SCREENS = """(q) => [...document.querySelectorAll(q)].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: Math.min(r.bottom, e.closest('.h-ban, .h-show').getBoundingClientRect().bottom) - r.top, r: parseFloat(getComputedStyle(e).borderTopLeftRadius), name: (e.closest('[data-tid], [data-key]') || e).dataset.tid || (e.closest('[data-key]') || e).dataset.key || '' }; }).filter((b) => b.x >= -1 && b.x + b.w <= innerWidth + 1 && b.y >= 0 && b.y + b.h <= innerHeight)"""
+SQUARE = '.h-peek-screen { border-radius: 0 !important } .h-peek, .h-ban { filter: none !important }'
+SCREENS = """(q) => [...document.querySelectorAll(q)].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: Math.min(r.bottom, e.closest('.h-ban').getBoundingClientRect().bottom) - r.top, r: parseFloat(getComputedStyle(e).borderTopLeftRadius), name: (e.closest('[data-tid], [data-key]') || e).dataset.tid || (e.closest('[data-key]') || e).dataset.key || '' }; }).filter((b) => b.x >= -1 && b.x + b.w <= innerWidth + 1 && b.y >= 0 && b.y + b.h <= innerHeight)"""
 
 
 def part_tops(b, o):
@@ -648,23 +648,6 @@ def part_tops(b, o):
             pic = Image.open(io.BytesIO(s.p.screenshot(clip={'x': c['x'], 'y': c['y'], 'width': c['w'], 'height': max(30, c['h'])}))).convert('RGB')
             ims.append(pic)
             said.append((round(corner(pic, c['r'] / c['w'], o['tag'], f'{what} {c["name"]}'), 3), what, c['name']))
-        if i == 0:
-            s.p.evaluate("() => { location.hash = '#/start' }")
-            s.p.wait_for_selector('.h-card[data-d="0"] img')
-            s.p.wait_for_timeout(1500)
-            n = s.p.locator('.h-card').count()
-            ring = 0.115  # .h-card-scr in src/styles.css
-            s.p.add_style_tag(content=SQUARE)
-            for k in range(n):
-                c = next((x for x in s.p.evaluate(SCREENS, '.h-card[data-d="0"] .h-card-scr')), None)
-                if c:
-                    pic = Image.open(io.BytesIO(s.p.screenshot(clip={'x': c['x'], 'y': c['y'], 'width': c['w'], 'height': c['h'] * 0.5}))).convert('RGB')
-                    ims.append(pic)
-                    said.append((round(corner(pic, ring, o['tag'], f'first screen {c["name"]}'), 3), 'first screen', c['name']))
-                e = s.p.locator('.h-show').bounding_box()
-                s.p.evaluate("""([x, y]) => { const e = document.querySelector('.h-show'); const f = (t, x) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 9, clientX: x, clientY: y, pointerType: 'touch' })); f('pointerdown', x); f('pointermove', x - 30); f('pointermove', x - 90); f('pointerup', x - 90); }""", [e['x'] + 200, e['y'] + 80])
-                s.p.wait_for_timeout(500)
-                s.p.wait_for_function("() => ![...document.querySelectorAll('.h-card')].some((e) => e.getAnimations().length)", timeout=9000)
         s.end('tops')
     said.sort()
     if said: yes(said[len(said) // 2][0] < 0.09, f'{o["tag"]} tops: half of them have nothing for the first {said[len(said) // 2][0]:.0%} of their width')

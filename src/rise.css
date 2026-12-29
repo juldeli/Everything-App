@@ -1,0 +1,57 @@
+/* The first screen's show (lib/rise.ts, pieces/RiseStage.tsx; 29 December 2026): one phone, a wish that types itself, and the app it becomes. */
+.h-ri { background: var(--paper); }
+.h-ri > .scr-body, .h-ri > .scr-foot { position: relative; z-index: 1; }
+.ri-page { position: absolute; z-index: 0; inset: 0; overflow: hidden; }
+/* The light behind the phone, so the colour is not flat. It stands still while the colour goes under it. */
+.h-ri::after { content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: radial-gradient(74% 46% at 50% 42%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); }
+html[data-dark='1'] .h-ri::after { background: radial-gradient(74% 46% at 50% 42%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0)); }
+.ri-spread { position: absolute; left: 0; top: 0; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(closest-side, var(--ri-c) 60%, transparent); }
+.ri-spread.is-all { width: 100%; height: 100%; border-radius: 0; background: var(--ri-c); }
+
+.h-ri .scr-body { padding-bottom: 8px; }
+.ri { position: relative; overflow-x: clip; flex: 1 1 0; min-height: 0; margin: 0 -20px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.ri-stand { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) translateX(var(--ri-dx, 0px)) scale(var(--ri-k, 1)) rotate(calc(var(--ri-dx, 0px) / 24px * 1deg)); transition: transform .5s cubic-bezier(.32, .72, 0, 1); }
+.ri.is-held .ri-stand { transition: none; }
+.ri-behind { position: absolute; inset: 0; }
+.ri-things { position: absolute; inset: 0; }
+.ri-thing { position: absolute; }
+.ri-thing img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; }
+/* They hang there, barely moving, each in its own time. */
+.ri-moves .ri-thing img { animation: ri-bob 2.4s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+.ri-moves .ri-thing:nth-child(2) img { animation-duration: 2.9s; animation-delay: -1.3s; }
+.ri-moves .ri-thing:nth-child(3) img { animation-duration: 2.1s; animation-delay: -.7s; }
+@keyframes ri-bob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+.ri-shade { position: absolute; inset: 0; border-radius: 42px; box-shadow: 0 2px 6px rgba(20, 16, 8, .12), 0 26px 54px -14px rgba(20, 16, 8, .42); }
+.ri-phone { position: absolute; inset: 0; border-radius: 42px; background: #111113; box-shadow: inset 0 0 0 1.5px #3a3a3e, inset 0 0 0 2.5px #0a0a0b; }
+.ri-screen { position: absolute; inset: 6px; border-radius: 36px; overflow: hidden; isolation: isolate; background: #111113; }
+.ri-app, .ri-bare { position: absolute; inset: 0; }
+.ri-bare { background-size: 100% 100%; }
+.ri-flood { position: absolute; border-radius: 50%; }
+.ri-bit { position: absolute; background-repeat: no-repeat; }
+.ri-hand { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; opacity: 0; background: rgba(20, 20, 24, .26); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 3px 10px rgba(0, 0, 0, .22); }
+.ri-dot { position: absolute; z-index: 5; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--h-coral); pointer-events: none; }
+
+/* The words. */
+.h-ri .h-make { margin: 4px 0 10px; padding-top: 0; }
+.h-ri .h-ask .h-box { box-shadow: 0 1px 2px rgba(20, 16, 8, .05), 0 10px 26px -14px rgba(20, 16, 8, .3); }
+html[data-dark='1'] .h-ri .h-ask .h-box { background: rgba(28, 28, 30, .92); box-shadow: 0 0 0 .5px rgba(255, 255, 255, .12); }
+.h-ri:not(.is-asking) .h-ask .h-box { height: 60px; padding: 18px 100px 18px 18px; border-radius: 30px; overflow: hidden; white-space: nowrap; }
+.h-ri:not(.is-asking) .h-ask .k-dict.is-multi .k-mic, .h-ri:not(.is-asking) .h-send { top: 10px; }
+.h-ri:not(.is-asking) .h-ask .h-beam { display: none; } /* one thing moves at a time: the light comes when they write */
+.ri-type { position: absolute; z-index: 1; left: 18px; top: 18px; right: 98px; pointer-events: none; display: none; font: 400 17px/24px var(--sys); color: var(--h-ink); white-space: nowrap; }
+.ri-type::after { content: ''; display: inline-block; width: 2px; height: 21px; margin: 0 0 -4px 1px; border-radius: 1px; background: var(--h-coral); }
+.ri-live .ri-type { display: block; }
+.h-ri .ri-live.h-ask .h-box::placeholder { color: transparent; }
+.ri-live .h-send[data-empty] { background: var(--h-coral); color: #fff; opacity: 1; }
+.ri-live .h-send { transition: transform .12s cubic-bezier(.3, 0, .2, 1); }
+.ri-live.ri-press .h-send { transform: scale(.82); }
+.h-ri .h-foot { padding-top: 0; }
+.h-ri .h-chips-say, .h-ri .h-chips { animation: ri-in .3s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes ri-in { from { opacity: 0; transform: translateY(12px); } }
+.h-ri .h-chip { background: color-mix(in srgb, var(--card) 78%, transparent); }
+@media (max-height: 840px) { html[data-kb]:not([data-kbs]) .h-ri .ri { opacity: 0; } }
+@media (max-height: 700px) { .h-ri .h-make { font-size: 28px; margin: 2px 0 8px; } }
+@media (prefers-reduced-motion: reduce) { .ri-stand { transition: none; } .h-ri .h-chips-say, .h-ri .h-chips { animation: none; } }
+@media (min-width: 600px) { html[data-native] .app .h-start .ri { margin-left: calc(0px - var(--aside)); margin-right: calc(0px - var(--aside)); } }
+.h-ri.is-asking .h-ask .h-box { padding-top: 12px; padding-bottom: 4px; }
+@media (max-height: 700px) { .h-ri.is-asking .h-ask .h-box { padding-top: 7px; padding-bottom: 2px; } }

@@ -823,20 +823,6 @@ textarea.k-input.im-paste { height: 120px; font-size: 15px; font-weight: 480; }
 :is(.h-lib, .h-lookbtn) svg { width: 26px; height: 26px; }
 :is(.h-lib, .h-lookbtn):active { transform: scale(0.92); opacity: 0.6; }
 /* The phones float on the page, reaching from edge to edge of the screen, and melt into it near the bottom. */
-.h-show { --w: min(310px, 76cqw, calc((100cqh - 10px) * 0.8)); position: relative; flex: 1 1 0; min-height: 180px; margin: auto -20px 0; container-type: size; overflow: hidden; /* the phones off to the sides never widen the page */
-  max-height: calc(min(310px, 85cqw) * 1.488 - 30px); /* never taller than the phone: on a tall screen the spare room goes above it, as air under the name */
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 86px), transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 86px), transparent 100%); }
-.h-card { position: absolute; left: 50%; top: max(8px, calc((100cqh - var(--w) * 1.488 - 10px) / 2)); width: var(--w); aspect-ratio: var(--phone-ar); padding: 5px; border-radius: calc(var(--w) * 0.135); background: var(--h-rim); transform-origin: 50% 0; opacity: 0; z-index: 1;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3); }
-html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
-.h-card img { display: block; width: 100%; height: auto; aspect-ratio: 500 / 744; border-radius: calc(var(--w) * 0.115); user-select: none; -webkit-user-select: none; background: rgba(127, 127, 127, 0.15); }
-.h-card[data-d='0'] { transform: translateX(-50%); opacity: 1; z-index: 3; }
-.h-card[data-d='1'] { transform: translateX(calc(-50% + var(--w) * 0.93 + 14px)) scale(0.86); opacity: 0.82; z-index: 2; }
-.h-card[data-d='-1'] { transform: translateX(calc(-50% - var(--w) * 0.93 - 14px)) scale(0.86); opacity: 0.82; z-index: 2; }
-.h-card[data-d='2'] { transform: translateX(calc(-50% + var(--w) * 1.74 + 28px)) scale(0.72); }
-.h-card[data-d='-2'] { transform: translateX(calc(-50% - var(--w) * 1.74 - 28px)) scale(0.72); }
-.h-card[data-d='3'] { transform: translateX(calc(-50% + var(--w) * 2.42 + 40px)) scale(0.6); }
-.h-card[data-d='-3'] { transform: translateX(calc(-50% - var(--w) * 2.42 - 40px)) scale(0.6); }
 .h-v2 .h-make { margin: 6px 0 12px; font-family: var(--h-brandf); font-weight: 700; font-size: 32px; line-height: 1.08; letter-spacing: -0.03em; color: var(--h-ink); flex: none; }
 .h-ask { position: relative; flex: none; }
 .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { display: block; width: 100%; height: 88px; resize: none; font-size: 17px; line-height: 1.38; padding: 8px 100px 8px 16px; /* three lines stand in it whole (24 December 2026: the first was cut) */ border-radius: 22px; border: 0;
@@ -845,8 +831,8 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .app[data-jn] .h-ask .h-box:focus { box-shadow: none; }
 .h-ask .k-dict.is-multi .k-mic { top: 24px; bottom: auto; right: 54px; background: transparent; color: var(--h-ink2); }
 .h-send { position: absolute; top: 24px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: rgba(127, 127, 127, 0.16); color: var(--h-ink2); transition: background-color 0.2s, color 0.2s, transform 0.1s; z-index: 2; }
-.h-send:not(:disabled) { background: var(--h-coral); color: #fff; }
-.h-send:active:not(:disabled) { transform: scale(0.94); }
+.h-send:not(:disabled, [data-empty]) { background: var(--h-coral); color: #fff; }
+.h-send:active:not(:disabled, [data-empty]) { transform: scale(0.94); }
 /* The light round the box: a canvas over the border (useBeam in Home.tsx), in the coral named here. */
 .h-beam { position: absolute; left: -3px; top: -3px; pointer-events: none; z-index: 1; color: var(--h-coral); }
 .h-chips { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; min-height: 104px; align-content: start; }
@@ -859,7 +845,6 @@ html[data-dark='1'] .h-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .h-v2 .h-notice button { color: var(--h-ink); }
 .h-install { align-self: center; font-size: 13px; color: var(--h-ink); }
 @media (max-height: 700px) { .h-v2 .h-make { font-size: 28px; margin: 4px 0 10px; } .h-ask .k-dict-box > .h-box, .h-start .h-ask .h-box { height: 80px; padding-top: 4px; padding-bottom: 4px; } .h-ask .k-dict.is-multi .k-mic, .h-send { top: 20px; } .h-chip { min-height: 44px; } .h-chips { min-height: 96px; margin-top: 10px; } }
-@media (prefers-reduced-motion: reduce) { .h-card { transition: none; } }
 /* Picking the app's font: its own name, set in each font, in the look's colours. */
 .jn-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
 /* Its colour: six little phones in three columns. Its name: the names as words, large, in the picked font and colour. */
@@ -1560,26 +1545,8 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
 
 /* The first screen, cleaner (0.44, Julian, 15 December): the phones start right under the name (no band of air above
    them), follow a swipe, and dots under them show there are more. The rim is a thin, quiet edge, not a thick black frame. */
-.h-v2 .h-show { margin: 6px -20px 0; max-height: none; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
-.h-v2 .h-show.is-drag { cursor: grabbing; }
-.h-track { position: absolute; inset: 0; transform: translateX(var(--dx, 0px)); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
-.h-show.is-drag .h-track { transition: none; }
-.h-v2 .h-card { padding: 4px; background: #e9e9ee; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 18px 40px -22px rgba(0, 0, 0, 0.35); }
-html[data-dark='1'] .h-v2 .h-card { background: #2c2c2e; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 18px 40px -22px rgba(0, 0, 0, 0.9); }
-.h-dots { position: relative; flex: none; height: 12px; margin: 10px 0 0; }
-.h-dot { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--h-ink, #000); opacity: 0.22;
-  transform: translate(-50%, -50%) translateX(calc(var(--k) * 13px)); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease; }
-.h-dot[data-k='0'] { opacity: 0.85; }
-.h-dot[data-k='2'] { transform: translate(-50%, -50%) translateX(calc(var(--k) * 13px)) scale(0.62); }
-.h-dot[data-k='3'] { opacity: 0; transform: translate(-50%, -50%) translateX(calc(var(--k) * 13px)) scale(0.2); }
-@media (prefers-reduced-motion: reduce) { .h-track, .h-dot { transition: none; } }
-.h-v2 .h-show { --w: min(318px, 80cqw); }
-.h-v2 .h-card { top: 8px; }
 /* The phones' box is as tall as a phone (shrinking on short screens), the dots sit right under it, and the box to type
    in sits low, in reach of the thumb: any spare room is air between the two, never a gap inside the phone's box. */
-.h-v2 .h-show { flex: 0 1 auto; height: calc(min(318px, 80vw) * 1.488 + 24px); min-height: 180px; --w: min(318px, 80cqw, calc((100cqh - 24px) / 1.488));
-  /* A real phone is longer than the box: each shows its top three quarters and melts into the page at the box's foot (20 Dec 2026). */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
 .h-v2 .h-make { margin-top: auto; padding-top: 12px; }
 
 /* The phone on a computer screen (0.44, Julian, 15 December: a white line at the frame's corners, reported several times).
@@ -1656,15 +1623,10 @@ html[data-dark='1'] .h-idea1 { background: #2c2c2e; box-shadow: none; }
 /* ---------- The first screen, livelier (0.45, Julian, 16 December) ---------- */
 @property --g { syntax: '<color>'; inherits: false; initial-value: #c7c7cc; }
 .h-start .scr-body { position: relative; }
-.h-sglow { position: absolute; z-index: 0; left: 0; right: 0; top: 20px; height: min(620px, 72%); pointer-events: none;
-  background: radial-gradient(85% 62% at 50% 46%, color-mix(in srgb, var(--g) 62%, transparent) 0%, color-mix(in srgb, var(--g) 34%, transparent) 46%, transparent 82%);
-  transition: --g 900ms ease; }
-html[data-dark='1'] .h-sglow { background: radial-gradient(85% 62% at 50% 46%, color-mix(in srgb, var(--g) 44%, transparent) 0%, color-mix(in srgb, var(--g) 20%, transparent) 46%, transparent 82%); }
-.h-start .h-top, .h-start .h-show, .h-start .h-dots, .h-start .h-make, .h-start .h-ask, .h-start .h-chips { position: relative; z-index: 1; }
+.h-start .h-top, .h-start .h-make, .h-start .h-ask, .h-start .h-chips { position: relative; z-index: 1; }
 .h-chip .h-chip-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .06); }
 .h-chip .h-chip-ic svg { width: 18px; height: 18px; }
 .h-v2 .h-chip { gap: 11px; padding-left: 10px; font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .h-sglow { transition: none; } }
 .h-start .scr-body { overflow-x: clip; }
 
 /* ---------- The first screen and the library, tidier (0.49, Julian, 16 December, 13:48) ----------
@@ -1673,9 +1635,6 @@ html[data-dark='1'] .h-sglow { background: radial-gradient(85% 62% at 50% 46%, c
    behind "Everything"). */
 .app[data-jn] .scr.h-v2 { padding-top: max(var(--st), 15px); }
 .h-lib2 .h-top { margin-top: 0; }
-.h-sglow { top: 46px; height: min(600px, 74%);
-  background: radial-gradient(closest-side at 50% 48%, color-mix(in srgb, var(--g) 58%, transparent) 0%, color-mix(in srgb, var(--g) 30%, transparent) 52%, transparent 100%); }
-html[data-dark='1'] .h-sglow { background: radial-gradient(closest-side at 50% 48%, color-mix(in srgb, var(--g) 40%, transparent) 0%, color-mix(in srgb, var(--g) 18%, transparent) 52%, transparent 100%); }
 /* The strip above an app (0.49): the app starts right under it. 0.45's room above Everything's own screens had pushed
    the app 18 points further down, leaving a band of empty strip under the buttons (Julian, 16 December, 13:50). */
 .app[data-jn] .scr.ap-hosted { padding-top: var(--st); }
@@ -1893,9 +1852,6 @@ html[data-dark='1'] .pw-card { background: #1c1c1e; }
    with the titles"). The space above is the app's own top colour, as an iPhone's status area is. */
 /* The colour above the picture is a gradient since 20 December (exampleScreen in lib/example-tops.ts), so `background-image: none` here took it
    away and left the black body of the drawn phone (22 December 2026, found by tests/reviewer.py). */
-.h-card img { border-radius: 0; }
-.h-card-scr { position: relative; overflow: hidden; height: 100%; aspect-ratio: auto; border-radius: calc(var(--w) * 0.115); background: rgba(127, 127, 127, 0.15); }
-.h-card-scr img { position: absolute; left: 0; right: 0; top: calc(var(--w) * 0.115 + 5px); width: 100%; aspect-ratio: 500 / 744; }
 .pw-wish-phone > span { position: relative; overflow: hidden; background-image: none !important; }
 .pw-wish-phone > span > i { position: absolute; left: 0; right: 0; top: 20px; bottom: 0; background: top center / 100% auto no-repeat; }
 /* The look step waits calmly, then shows all four looks at once (20 Dec 2026). */
@@ -2140,7 +2096,6 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 
 /* The first screen: each phone's top half (52% of the one in front, 60% of the smaller ones beside it), melting into
    the page at the box's foot. */
-.h-v2 .h-show { height: calc(min(318px, 80vw) * 1.08 + 8px); --w: min(318px, 80cqw, calc((100cqh - 8px) / 1.08)); }
 
 /* The library's cards: the phone's width follows the card's width while the card keeps its height, so on a narrow tall
    phone (375 by 812, an iPhone mini) more of it showed (65%, the test review). Now it starts lower when it must, so
@@ -2201,9 +2156,6 @@ html[data-native][data-kbs][data-kb] .app[data-jn] .k-sheet-wrap { padding-botto
 /* Half a screen is left above the keyboard: the box and the button come first. On the first screen the pictures give up their
    room, so the ideas that change with every word are seen, and fade out where that would leave only a sliver of them. On the
    page after it the box goes back to its smallest size, and the examples come back when the typing is done. */
-html[data-native] .h-show, html[data-native] .h-dots { transition: opacity 0.2s; }
-html[data-kb]:not([data-kbs]) .h-v2 .h-show { min-height: 0; }
-@media (max-height: 840px) { html[data-kb]:not([data-kbs]) .h-start .h-show, html[data-kb]:not([data-kbs]) .h-start .h-dots { opacity: 0; } }
 html[data-kb] .mk2 .mk-box .mk-text { height: 132px; }
 @media (max-height: 1000px) { html[data-kb] .mk2 .fc-side, html[data-kb] .mk2 .mk-ideas { display: none; } }
 /* A sheet with more in it than fits scrolls inside itself (Customise on the smallest iPhone ran out past its own corner; with
@@ -2260,7 +2212,6 @@ html[data-big] .mk2 .mk-ideas { overflow-y: auto; overscroll-behavior: contain; 
   html[data-native] .app[data-jn] .k-sheet, html[data-native] .app[data-jn] .k-sheet-wrap.is-top .k-sheet { width: 100%; max-width: 540px; border-radius: 28px; padding: 6px 18px 18px; }
   html[data-native] .app[data-jn] .k-sheet-wrap.is-full .k-sheet { height: min(100%, 760px); }
   /* The phones on the first screen go from side to side, and are as tall as the room allows. */
-  html[data-native] .app .h-start .h-show { margin-left: calc(0px - var(--aside)); margin-right: calc(0px - var(--aside)); height: clamp(180px, calc(100vh - 480px), 640px); --w: min(420px, calc((100cqh - 8px) / 1.08)); }
 }
 @media (min-width: 700px) {
   html[data-native] .app .h-lib2 .h-bans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }

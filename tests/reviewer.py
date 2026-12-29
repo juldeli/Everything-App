@@ -271,6 +271,7 @@ class Phone(ready.Phone):
         """To the list of our own apps, the way there is before anybody has agreed to send things to Claude (row 7.1): a start under the box,
         the arrow, "Not now". There is no button to it on the first screen since 23 December 2026."""
         self.home()
+        self.page.locator('.h-start .h-box').first.tap(); self.wait(300)  # the starts come once they are in the box
         self.tap('Planner', 300)
         # and who it is for: the plain word alone opens our planner at once, and nobody is asked about Claude (since 0.99)
         self.page.locator('.h-start .h-box').press_sequentially(' for my grandmother'); self.wait(200)
@@ -705,7 +706,10 @@ def walk3(w):
     writes(900)
     first_open(w, 30)
     send = w.page.get_by_role('button', name='Make it', exact=True).first
-    w.must(not send.is_enabled(), 'an empty wish can be sent')
+    # The arrow over an empty box puts the example that is showing into the box, and sends nothing (29 December 2026).
+    send.click(); w.wait(500)
+    w.must(w.page.locator('.h-start .h-box').count() > 0 and w.page.locator('.h-start .h-box').first.input_value().strip() != '', 'an empty wish can be sent')
+    w.page.locator('.h-start .h-box').first.fill(''); w.wait(200)
     w.wish('a counter for the days since I last hurt myself', 1000)
     w.stop('care-first')
     w.must('Can we send this to Claude?' not in w.text(), 'somebody who types that they hurt themselves is asked first whether it may be sent to a company in the United States: the numbers to call come only after "I agree" or "Not now", though the phone knows the words by itself (Ready now does)', 'care')

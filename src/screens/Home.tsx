@@ -14,9 +14,8 @@ import { WISH_BOX, WISH_CUT, wishThatFits } from '../lib/wish-room';
 import { forWhom, reach } from '../lib/host';
 import { feels } from '../lib/feel';
 import { fontById, loadFont, useFontReady } from '../lib/fonts';
-import { type Example, cardsFor, exampleImg, examplesFor, matchExample } from '../lib/examples';
+import { cardsFor } from '../lib/examples';
 import { TOP_TEN } from '../lib/top-ten';
-import { exampleScreen } from '../lib/example-tops';
 import type { Card } from '../lib/rank';
 import { sawIdeas, tookIdea, whoIs } from '../lib/ranked';
 import { STARTERS, suggest } from '../lib/suggest';
@@ -33,6 +32,8 @@ import { MODEL_CARD, retitle } from '../lib/models';
 import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
+import { RiseStage, useRise, warmRise } from '../pieces/RiseStage';
+import { RISE_APPS } from '../lib/rise';
 import { LockMark, PlanLine } from './Locked';
 import { RemoveSheet } from '../pieces/RemoveSheet';
 import { ReportSheet } from '../pieces/Report';
@@ -239,6 +240,10 @@ function colourOf(id: string): string {
 
 /** The top of the library, whatever it looks like: our name, which opens the page where a new app is made (Julian, 15 December), how it looks, and You. */
 export function LibTop({ n, children }: { n: number; children?: React.ReactNode }) {
+  useEffect(() => {
+    const t = window.setTimeout(warmRise, 600); // once the library has come
+    return () => window.clearTimeout(t);
+  }, []);
   return (
     <div className="h-top">
       {children}
@@ -1420,9 +1425,9 @@ export function MakeBar() {
 }
 
 /**
- * The first screen of a link with AI (also at #/start, to look at it on a phone that has apps). Real apps the
- * builder made slide past, two everyday ones then a surprise; under them the box, and buttons that help finish the
- * sentence: four very general starts, then new ones after every word, ending in twists nobody would think to ask for.
+ * The first screen of a link with AI (also at #/start, to look at it on a phone that has apps). One phone, and a wish that types
+ * itself, is sent and becomes the app on it, one real app after another (lib/rise.ts; 29 December 2026); under it the box. Once
+ * they write, buttons that help finish the sentence: four very general starts, then new ones after every word.
  */
 export function Start({ preview = false }: { preview?: boolean }) {
   const settings = {
@@ -1433,32 +1438,12 @@ export function Start({ preview = false }: { preview?: boolean }) {
   // In the App Store version what they had typed comes back with them from the ready-made apps.
   const [wish, setWish] = useState(() => (STORE ? takeWish() : ''));
   const making = useMaking();
-  const [cur, setCur] = useState(0);
-  const held = useRef(0);
   const [install, setInstall] = useState(false);
   const installFirst = !NATIVE && !PREVIEW && isIOS() && !isStandalone();
-  const [shown] = useState(examplesFor);
-  const hit = matchExample(wish, shown);
-  const at = hit >= 0 ? hit : cur;
+  const [typing, setTyping] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const show = useRise(root, wish, typing);
   useCalmFrame(); // also loads the brand font
-  // A new example every 3 seconds, unless the words in the box match one: then it stays on that one.
-  useEffect(() => {
-    if (hit >= 0) {
-      setCur(hit);
-      return;
-    }
-    const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = window.setInterval(() => {
-      if (Date.now() < held.current) return; // they swiped a moment ago: leave it where they put it
-      setCur((c) => (c + 1) % shown.length);
-    }, slow ? 4500 : 3000);
-    return () => window.clearInterval(id);
-  }, [hit, shown]);
-  const step = (dir: number) => {
-    held.current = Date.now() + 7000;
-    setCur((c) => (((hit >= 0 ? hit : c) + dir) % shown.length + shown.length) % shown.length);
-    if (hit >= 0) setWish('');
-  };
   const begin = (text: string) => {
     if (!text.trim()) return;
     if (needsCare(text)) return start(text); // to the numbers to call (Make.tsx), whether or not an app can be made just now
@@ -1475,7 +1460,8 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const chips = suggest(wish);
   const promise = promiseOn();
   return (
-    <div className="scr h-start h-v2">
+    <div className={cx('scr h-start h-v2 h-ri', (typing || !!wish.trim()) && 'is-asking')} ref={root}>
+      <div className="ri-page" aria-hidden="true" />
       <div className="scr-body">
         <div className="h-top">
           <span className="h-brand">
@@ -1490,13 +1476,9 @@ export function Start({ preview = false }: { preview?: boolean }) {
           )}
           {STORE && tools.length === 0 && <YouButton />}
         </div>
-        {/* A soft light in the colour of the app on show, behind it, changing with it: the page is alive with the apps'
-            colours, while Everything's own parts stay black and white (Julian, 16 December: "boring vibes"). */}
-        <div className="h-sglow" aria-hidden="true" style={{ ['--g' as string]: shown[at].glow } as React.CSSProperties} />
-        <Showcase shown={shown} at={at} onStep={step} />
-        <Dots at={at} n={shown.length} />
+        <RiseStage at={show.at} onSwipe={show.step} onTap={() => (setWish(RISE_APPS[show.at].words), sfx('tap'))} />
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
-        <AskBox wish={wish} setWish={setWish} hint={shown[at].words} onGo={() => begin(wish)} />
+        <AskBox wish={wish} setWish={setWish} hint={RISE_APPS[show.at].words} onGo={() => begin(wish)} onTyping={setTyping} onEmptySend={() => setWish(RISE_APPS[show.said()].words)} />
         <MakingLine making={making} typed={wish} />
         {promise && !wish.trim() && (
           <ol className="h-steps" aria-label="How it works">
@@ -1508,10 +1490,13 @@ export function Start({ preview = false }: { preview?: boolean }) {
             ))}
           </ol>
         )}
-        {/* Say what the buttons are for (Maxwell, 20 Dec: "it's unclear what the bottom four things are"). */}
+        {/* The buttons come once they are writing: until then the screen is one app and one box (29 December 2026). Say what they are for (Maxwell, 20 Dec:
+            "it's unclear what the bottom four things are"). */}
+        {(typing || !!wish.trim()) && (
+        <>
         <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : '\u00a0'}</p>
         {/* In the iPhone app a tap on one leaves the keyboard up, so a sentence can be built word by word (22 December 2026). */}
-        <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence" onMouseDown={NATIVE ? (e) => e.preventDefault() : undefined}>
+        <div className="h-chips h-chips-v2" role="group" aria-label="Ideas to finish the sentence" onMouseDown={(e) => e.preventDefault()}>
           {chips.map((c, i) => (
             <button
               key={c.label + i}
@@ -1532,6 +1517,8 @@ export function Start({ preview = false }: { preview?: boolean }) {
             </button>
           ))}
         </div>
+        </>
+        )}
       </div>
       <div className="scr-foot h-foot">
         {/* No line about sharing here for now (Julian, 15 December: he wants to see it as the App Store would show it);
@@ -1552,9 +1539,9 @@ export function Start({ preview = false }: { preview?: boolean }) {
     </div>
   );
 }
-// The starts' icons, in the order of STARTERS: tracker, planner, timer, game. Line icons in the text colour: the only
-// colour on this screen belongs to the apps sliding past (Julian, 13 December: "should be black and white").
-const START_ICON = ['chart', 'calendar', 'timer', 'game'];
+// The starts' icons, in the order of STARTERS: tracker, planner, timer, list. Line icons in the text colour: the only
+// colour on this screen belongs to the apps that come (Julian, 13 December: "should be black and white").
+const START_ICON = ['chart', 'calendar', 'timer', 'list'];
 // Each in one of Apple's system colours on a small tile, as rows are in iPhone Settings (0.45, Julian, 16 December:
 // the bottom half was "too bland").
 const START_TINT = ['#34c759', '#ff9500', '#5856d6', '#ff2d55'];
@@ -1597,86 +1584,6 @@ export function LibIcon() {
       </g>
       <rect className="lib-ic-lean" x="14.9" y="3.5" width="4.5" height="17.2" rx="1.25" transform="rotate(-14 17.15 12.1)" />
     </svg>
-  );
-}
-
-/**
- * The whole page takes on the colour of the app on show, the way Apple Music and the App Store tint a page from its
- * artwork: a wash from the top that fades down the page, and a softer one at the bottom, crossfading as the apps change.
- */
-/** The examples, floating on the page with no box round them: the one on show in the middle, its neighbours peeking in
- *  from the edges of the screen, all melting into the page half way down. */
-function Showcase({ shown, at, onStep }: { shown: Example[]; at: number; onStep: (dir: number) => void }) {
-  const n = shown.length;
-  const seen = useRef(new Set<number>()); // a picture is only fetched once it comes near the front, then kept
-  const box = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; id: number; dx: number; on: boolean } | null>(null);
-  // Swipe to see the next one, as in a carousel of posts: the phones follow the finger, and past a short distance they
-  // move on (Julian, 15 December). Taps do nothing: the box is where things start.
-  const down = (e: React.PointerEvent) => {
-    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false };
-  };
-  const move = (e: React.PointerEvent) => {
-    const d = drag.current;
-    const el = box.current;
-    if (!d || d.id !== e.pointerId || !el) return;
-    const dx = e.clientX - d.x;
-    if (!d.on) {
-      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - d.y)) return;
-      d.on = true;
-      el.classList.add('is-drag');
-      try {
-        el.setPointerCapture(e.pointerId);
-      } catch {
-        /* fine */
-      }
-    }
-    d.dx = dx;
-    el.style.setProperty('--dx', dx + 'px');
-  };
-  const up = (e: React.PointerEvent) => {
-    const d = drag.current;
-    const el = box.current;
-    drag.current = null;
-    if (!d || !el || d.id !== e.pointerId) return;
-    el.classList.remove('is-drag');
-    el.style.setProperty('--dx', '0px');
-    if (d.on && Math.abs(d.dx) > 44) {
-      sfx('tap');
-      onStep(d.dx < 0 ? 1 : -1);
-    }
-  };
-  return (
-    <div ref={box} className="h-show" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-label="Apps made with Everything" role="region">
-      <div className="h-track">
-        {shown.map((e, i) => {
-          let d = (i - at + n) % n;
-          if (d > n / 2) d -= n;
-          if (Math.abs(d) <= 2) seen.current.add(i);
-          return (
-            <div key={e.key} className="h-card" data-phone data-d={Math.max(-3, Math.min(3, d))} data-key={e.key} aria-hidden={d !== 0}>
-              <div className="h-card-scr" style={{ background: exampleScreen(e.key, 'transparent') }}>
-                {seen.current.has(i) && <img src={exampleImg(e.key)} alt={d === 0 ? e.words : ''} decoding="async" draggable={false} />}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** Dots under the phones, the way a carousel of posts has them: the one on show, two either side, and the outer ones
- *  small, so there always looks to be more; they slide along as the phones do and it goes round like a wheel. */
-function Dots({ at, n }: { at: number; n: number }) {
-  const ks = [-3, -2, -1, 0, 1, 2, 3];
-  return (
-    <div className="h-dots" aria-hidden="true">
-      {ks.map((k) => {
-        const i = (((at + k) % n) + n) % n;
-        return <span key={i} className="h-dot" data-k={Math.abs(k)} style={{ ['--k' as string]: k }} />;
-      })}
-    </div>
   );
 }
 
@@ -1799,7 +1706,7 @@ export function useBeam(box: () => HTMLElement | null, canvas: () => HTMLCanvasE
 }
 
 /** The box, with the light going round it, the microphone and the arrow. */
-function AskBox({ wish, setWish, hint, onGo }: { wish: string; setWish: (w: string) => void; hint: string; onGo: () => void }) {
+function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend }: { wish: string; setWish: (w: string) => void; hint: string; onGo: () => void; onTyping: (on: boolean) => void; onEmptySend: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   useBeam(
@@ -1815,10 +1722,11 @@ function AskBox({ wish, setWish, hint, onGo }: { wish: string; setWish: (w: stri
   };
   return (
     <>
-    <div className={cx('h-ask', ready && 'is-ready')} ref={ref}>
+    <div className={cx('h-ask', ready && 'is-ready')} ref={ref} onFocus={(e) => e.target.matches('textarea') && onTyping(true)} onBlur={(e) => e.target.matches('textarea') && onTyping(false)}>
       <DictField className="h-box" multiline value={wish} onChange={put} max={WISH_BOX} placeholder={hint} label="Make me a" />
+      <span className="ri-type" aria-hidden="true" />
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
-      <button type="button" className="h-send" aria-label="Make it" disabled={!ready} onClick={(e) => launch(e.currentTarget, onGo)}>
+      <button type="button" className="h-send" aria-label="Make it" data-empty={!ready || undefined} onClick={(e) => (ready ? launch(e.currentTarget, onGo) : onEmptySend())}>
         <SendArrow size={22} />
       </button>
     </div>

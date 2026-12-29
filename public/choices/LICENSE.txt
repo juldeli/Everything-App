@@ -3,6 +3,7 @@ The pictures in this folder (23 December 2026)
 1. <app>-<part>.webp: photographs of our own ready-made apps, and drawings of ours. Some have objects from Microsoft's
    Fluent Emoji in them, as the apps themselves do.
 2. i-<word>.webp: objects from Microsoft's Fluent Emoji (3D), resized; the ones that are pieces of an app are our own drawings.
+3. The objects behind the phone on the first screen (../rise/t-<word>.webp) are Fluent Emoji too, each with a soft shadow of ours.
 
 The Fluent Emoji were taken as single files from the npm package @lobehub/fluent-emoji-3d 1.1.0 (MIT, its maker's copy of
 Microsoft's 3D set at 256 pixels), and come from github.com/microsoft/fluentui-emoji, whose licence is:

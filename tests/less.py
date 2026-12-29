@@ -51,7 +51,7 @@ CAPS = {
     'web-made': (12, 8, 415),
     'iphone-ours': (14, 9, 340),
     'web-ours': (12, 7, 271),
-    'iphone-ready': (6, 3, 271),
+    'iphone-ready': (7, 3, 271),
     'iphone-home': (4, 1, 95),
     'web-home': (4, 1, 148),
     'iphone-day': (1, 0, 29),
@@ -60,6 +60,7 @@ CAPS = {
 SLACK = 44  # words: the ideas in the library and the line beside the bar are not the same few words every time, and a slow machine is caught on one more screen of the wait
 # Every time a number above went up: (date, walk, what, from, to, why, whose word).
 WHY = [
+    ('29 December 2026', 'iphone-ready', 'taps', 6, 7, 'the four starts stand on the first screen only once somebody is in the box, so using one takes a tap on the box first; typing a wish takes no more than before', 'Julian picked the screen ("yes do 10"), which has one place to start; the extra tap follows from it and is ours, he was not asked about it by itself'),
     ('26 December 2026', 'iphone-ours, web-ours', 'taps', '13, 11', '14, 12', 'with their app on the phone they try looks and fonts, and "Use this look" takes one', 'Julian: "Yes, build it", on a film and the line "It adds one tap each on the look and the font"'),
     ('23 December 2026', 'iphone-ready', 'taps, questions and words', '4, 2, 158', '6, 3, 271', 'the "Ready now" button went from the first screen, so the list comes after "Not now" to Claude', 'Julian: "it just looks shitty to have that when we don\'t need it"'),
     ('23 December 2026', 'iphone-home', 'words', 74, 95, 'the question about counting names PostHog and links to the Privacy Policy (14 words); the rest is longer ideas under "Make another"', "Apple's reviewer skill (4a6c1c3d)"),
@@ -222,6 +223,7 @@ def shelf(b):
     w = Phone(b, 'iphone-ready')
     age(w)
     w.see('first-screen')
+    w.finger(w.page.locator('.h-start .h-box').first, 400)  # the starts come once they are in the box (29 December 2026)
     w.press('Planner', 400)
     # and who it is for: the plain word alone opens our planner at once, and nobody is asked about Claude (since 0.99)
     b_ = w.page.locator('.h-box').first; b_.fill(b_.input_value().strip() + ' for my grandmother'); w.wait(200)

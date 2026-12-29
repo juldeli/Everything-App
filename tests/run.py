@@ -1432,34 +1432,28 @@ def ai_builder(browser, tag, width, height, dark):
 
     # 0. A new device with AI is offered describing an app first, and tapping one together second.
     assert page.locator('.h-box').count() == 1 and 'Make me a' in r.text(), 'the first screen of a link with AI should be the Make me a box itself'
-    assert page.get_by_role('button', name='Make it').is_disabled(), 'it should wait for some words'
     assert page.locator('.h-amb, .h-tint').count() == 0 and page.locator('.app[data-jn]').count() == 1, 'the first screen should be Everything\'s own black and white: no colour wash, no coloured tiles'
     r.check('first screen with ai', shot=True)
-    # Real apps slide past, two everyday ones then a surprise, and the empty box shows the words for each one.
+    # One phone with one of our apps on it, and the empty box says what was asked for (29 December 2026; how it moves: tests/rise.py).
     hint0 = page.locator('.h-box').get_attribute('placeholder')
-    page.wait_for_timeout(3400)
-    assert page.locator('.h-box').get_attribute('placeholder') != hint0, f'the examples should move on by themselves, the box showing the words for each: still "{hint0}"'
-    assert page.locator('.h-card').count() == 23 and page.locator('.h-card img').count() >= 3, 'the examples should be there, their pictures fetched as they come near the front'
-    # They follow a swipe, and dots under them show there are more (0.44).
-    assert page.locator('.h-dots .h-dot').count() == 7, 'the dots should show under the examples'
-    before = page.locator('.h-box').get_attribute('placeholder')
-    sb = page.locator('.h-show').bounding_box(); sx, sy = sb['x'] + sb['width'] / 2, sb['y'] + 120
+    assert page.locator('.ri-phone').count() == 1 and page.locator('.ri-bit').count() >= 5, 'one phone with an app on it should be there'
+    assert page.locator('.h-chip').count() == 0, 'the ideas come once they write'
+    sb = page.locator('.ri-phone').bounding_box(); sx, sy = sb['x'] + sb['width'] / 2, sb['y'] + 120
     page.mouse.move(sx, sy); page.mouse.down()
     for i in range(1, 9): page.mouse.move(sx - 14 * i, sy); page.wait_for_timeout(16)
-    page.mouse.up(); page.wait_for_timeout(500)
-    assert page.locator('.h-box').get_attribute('placeholder') != before, 'a swipe should move on to the next example'
-    assert page.locator('.h-card[data-d="0"] img').evaluate('i => i.complete && i.naturalWidth > 0'), 'the example at the front should show its picture'
+    page.mouse.up(); page.wait_for_timeout(700)
+    assert page.locator('.h-box').get_attribute('placeholder') != hint0, 'a swipe should move on to the next app'
+    page.locator('.h-box').focus(); page.wait_for_timeout(400)
     # Four general starts, then buttons that carry on the sentence after every word, ending in a surprise.
-    assert [c.inner_text().strip() for c in page.locator('.h-chip').all()] == ['Tracker', 'Planner', 'Timer', 'Game'], 'an empty box should offer the four starts'
+    assert [c.inner_text().strip() for c in page.locator('.h-chip').all()] == ['Tracker', 'Planner', 'Timer', 'List'], 'an empty box should offer the four starts'
     page.locator('.h-chip', has_text='Timer').click(); page.wait_for_timeout(150)
     assert page.locator('.h-box').input_value() == 'timer ', 'a start should begin the sentence'
-    assert not page.get_by_role('button', name='Make it').is_disabled(), 'one word is enough to start'
+    assert page.locator('.h-ask.is-ready').count() == 1, 'one word is enough to start'
     assert 'for studying' in page.locator('.h-chips').inner_text(), 'then the buttons should say what it could be for'
     page.locator('.h-chip', has_text='for studying').click(); page.wait_for_timeout(150)
     assert page.locator('.h-chip.is-wild', has_text='with a cat beside me').count() == 1, 'then a surprise among the twists: ' + page.locator('.h-chips').inner_text()
     page.locator('.h-chip', has_text='with a cat beside me').click(); page.wait_for_timeout(250)
     assert page.locator('.h-box').input_value() == 'timer for studying with a cat beside me', 'a twist should finish the sentence'
-    assert page.locator('.h-card[data-d="0"]').get_attribute('data-key') == 'kit-focus', 'the example that matches the words should come to the front and stay'
     r.check('first screen with words and twists', shot=True)
     page.locator('.h-box').fill('tim'); page.wait_for_timeout(120)
     assert page.locator('.h-chip').first.inner_text().strip() == 'Timer', 'a word being typed should be finished by a button'
@@ -2599,7 +2593,7 @@ def look_link(browser, tag, width, height, dark):
 # letter by letter, by python3 tests/moves.py tops.
 PREVIEW_JS = """() => {
   const out = [];
-  const pairs = [['.h-peek-screen', '.h-peek-frame'], ['.h-next-pic', 'img'], ['.h-card-scr', 'img'], ['.pw-wish-phone > span', ':scope > i']];
+  const pairs = [['.h-peek-screen', '.h-peek-frame'], ['.h-next-pic', 'img'], ['.pw-wish-phone > span', ':scope > i']];
   for (const [scr, inner] of pairs) for (const s of document.querySelectorAll(scr)) {
     const c = s.querySelector(inner); if (!c) continue;
     const a = s.getBoundingClientRect(), b = c.getBoundingClientRect();
@@ -2933,8 +2927,7 @@ def look_all(browser, tag, width, height, dark):
     page.wait_for_selector('.ap-frame', timeout=8000); page.wait_for_timeout(1500)
     page.frame_locator('.ap-frame').locator('#ob').wait_for(state='visible', timeout=6000)
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories#/start')
-    page.wait_for_selector('.h-card-scr img', timeout=8000); page.wait_for_timeout(900)
-    previews_clear(page, 'the first screen\'s examples')
+    page.wait_for_selector('.ri-phone', timeout=8000); page.wait_for_timeout(900)
     assert not sent, 'a look link of ready-made apps asks the server for nothing, and sends nothing to tracking or keep: ' + str(sent)
     ctx.close()
 
@@ -3041,19 +3034,13 @@ def start_screen_checks(browser, tag, width, height, dark):
     page.wait_for_selector('#app .scr'); answer_help(page); page.wait_for_timeout(400)
     page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.h-box', timeout=6000); page.wait_for_timeout(900)
     assert page.get_by_role('button', name='Dictate').count() == 0, 'on an iPhone the dictate button is not shown (the keyboard microphone does it)'
+    page.locator('.h-box').focus(); page.wait_for_timeout(300)
     assert page.locator('.h-chips-say').inner_text().strip() == 'Or start with one of these', 'the four starts say what they are'
     page.locator('.h-box').fill('planner for school '); page.wait_for_timeout(200)
     assert page.locator('.h-chips-say').inner_text().strip() == 'Tap to add', 'the buttons after words say Tap to add'
     got = [c.inner_text().strip() for c in page.locator('.h-chip').all()]
     assert got == ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], 'planner for school gets school things: ' + str(got)
     page.locator('.h-box').fill(''); page.wait_for_timeout(200)
-    # Every example on the first screen, in proportion: none squashed or stretched at this width.
-    bad = []
-    for i in range(30):
-        b = page.evaluate("""() => [...document.querySelectorAll('.h-card img')].map((im) => { const r = im.getBoundingClientRect(); if (!im.naturalWidth || r.width < 20 || !im.complete) return null; const fit = getComputedStyle(im).objectFit; if (fit === 'cover' || fit === 'contain') return null; const want = im.naturalWidth / im.naturalHeight, got = r.width / r.height; return Math.abs(got / want - 1) > 0.03 ? (im.closest('.h-card')?.dataset.key || '?') + ' ' + got.toFixed(3) + ' against ' + want.toFixed(3) : null; }).filter(Boolean)""")
-        bad += [x for x in b if x not in bad]
-        page.wait_for_timeout(350)
-    assert not bad, 'example pictures out of proportion: ' + ', '.join(bad)
     r.check('first screen on an iPhone', shot=True)
     ctx.close()
 
@@ -3322,7 +3309,7 @@ def phones_sizes(browser, devices=None):
                 page.goto(f'http://127.0.0.1:{PORT}/index.html?owner=1&i=test7&look={look}')
                 page.wait_for_selector('.h-bans', timeout=15000); page.wait_for_timeout(1500)
                 check('library ' + look)
-            page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.h-show', timeout=8000); page.wait_for_timeout(1200)
+            page.evaluate("location.hash = '#/start'"); page.wait_for_selector('.ri-phone', timeout=8000); page.wait_for_timeout(1200)
             check('first screen')
             page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look=calories&pay=1&v=0')
             page.wait_for_selector('.pw-first', timeout=10000); page.wait_for_timeout(900)

@@ -24,7 +24,8 @@ export const STARTERS: { label: string; word: string }[] = [
   { label: 'Planner', word: 'planner' },
   // In the App Store version a start says what it is for (row 9.5, 22 December 2026): a timer is on every phone already.
   STORE ? { label: 'Study timer', word: 'study timer' } : { label: 'Timer', word: 'timer' },
-  STORE ? { label: 'Word game', word: 'word game' } : { label: 'Game', word: 'game' },
+  // No game among them: Apple turned build 21 down on 29 December 2026 because games looked like what the app is for.
+  { label: 'List', word: 'list' },
 ];
 
 // The words that say what kind of app it is. The first word is the one a button adds.
