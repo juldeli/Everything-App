@@ -383,6 +383,17 @@ def part_hands(b, size, dark, tag):
     if t: s.on(t['x'])
     s.p.wait_for_timeout(450)  # timing: the tips fade away
 
+    # A phone so busy that a smooth scroll does not get there in time: every tip still comes (29 December 2026, Shopping).
+    where = f'{tag} a scroll that does not come'
+    f.evaluate("""() => { const e = document.querySelector('#cups'), d = document.createElement('div'); d.id = 'push'; d.style.cssText = 'height:1400px;flex:none'; e.parentElement.insertBefore(d, e); document.querySelectorAll('*').forEach((x) => { if (x.scrollTop) x.scrollTop = 0; });
+      const was = window.__siv = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { if (!o || o.behavior !== 'smooth') return was.call(this, o); }; }""")
+    s.again()
+    t = s.tip()
+    yes(t and t['say'] == all_[0], f'{where}: it begins with {t and t["say"]!r}')
+    if t: s.on(t['x'])
+    s.p.wait_for_timeout(450)  # timing: the tips fade away
+    f.evaluate("() => { document.querySelector('#push').remove(); Element.prototype.scrollIntoView = window.__siv; document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); }")
+
     # The app moves its button while a tip shows, and then takes it away: the ring goes with it, and then on to the next.
     where = f'{tag} an app that moves its button'
     s.again()

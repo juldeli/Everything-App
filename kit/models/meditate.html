@@ -93,7 +93,7 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 .md-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .md-cat { position: relative; height: 80px; border-radius: 18px; overflow: hidden; padding: 12px; text-align: left; color: #fff; font: 800 16px/1.1 var(--ui-display); display: flex; align-items: flex-end; }
 .md-cat svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.md-cat::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(16, 22, 43, .42)); }
+.md-cat::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 22%, rgba(16, 22, 43, .04) 34%, rgba(16, 22, 43, .13) 48%, rgba(16, 22, 43, .27) 63%, rgba(16, 22, 43, .37) 80%, rgba(16, 22, 43, .42)); }
 .md-cat b { position: relative; z-index: 1; text-shadow: 0 1px 8px rgba(16, 22, 43, .35); }
 .md-cat.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
 .md-list { display: grid; gap: 12px; padding: 0 var(--side); }
@@ -585,11 +585,11 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   function setRing(f) { var b = $('#pl-mid .ring .bar'); if (b) b.style.strokeDashoffset = (741.4 * (1 - Math.max(0, Math.min(1, f)))).toFixed(1); }
   function controls() {
     $('#pl-bot').innerHTML = '<button type="button" class="main" id="pl-pause">' + icon(P.paused ? 'play' : 'pause') + (P.paused ? 'Resume' : 'Pause') + '</button><button type="button" id="pl-end">End</button>';
-    $('#pl-pause').onclick = function () { P.paused = !P.paused; if (P.paused) { try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(0, actx.currentTime, .3); } else { try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(S.timer.sound === 'rain' ? .12 : .35, actx.currentTime, .5); if (P.resume) P.resume(); } controls(); };
+    $('#pl-pause').onclick = function () { P.paused = !P.paused; if (P.at) { if (P.paused) P.held = Date.now(); else P.at += Date.now() - P.held; } if (P.paused) { try { if (window.speechSynthesis) speechSynthesis.pause(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(0, actx.currentTime, .3); } else { try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) { } if (noise) noise.g.gain.setTargetAtTime(S.timer.sound === 'rain' ? .12 : .35, actx.currentTime, .5); if (P.resume) P.resume(); } controls(); };
     $('#pl-end').onclick = function () { finish(P.secs < 20); };
   }
   function base(kind, title, total) { UI.awake(true); if (P) P.timers.forEach(clearTimeout); P = { kind: kind, title: title, total: total, secs: 0, paused: false, timers: [] }; }
-  function run(onSec) { clearInterval(tick); tick = setInterval(function () { if (!P || P.paused || P.ended) return; P.secs++; setRing(P.secs / P.total); var l = $('#pl-left'); if (l) l.textContent = mmss(P.total - P.secs) + ' left'; if (onSec) onSec(); if (P.secs >= P.total) finish(false); }, 1000); }
+  function run(onSec) { clearInterval(tick); tick = setInterval(function () { if (!P || P.paused || P.ended) return; P.was = P.secs; P.secs = P.at ? Math.min(P.total, Math.max(P.secs, Math.floor((Date.now() - P.at) / 1000))) : P.secs + 1; setRing(P.secs / P.total); var l = $('#pl-left'); if (l) l.textContent = mmss(P.total - P.secs) + ' left'; if (onSec) onSec(); if (P.secs >= P.total) finish(false); }, 1000); }
 
   // guided: each line read, then a quiet stretch; the quiet shares out the minutes
   function startGuided(g) {
@@ -633,11 +633,11 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
 
   // the timer: bells, and a sound under it if they want one
   function startTimer() {
-    audio(); var T = S.timer; base('timer', 'Timer', T.mins * 60); P.ref = 'timer';
+    audio(); var T = S.timer; base('timer', 'Timer', T.mins * 60); P.ref = 'timer'; P.at = Date.now(); // by the clock: it goes on while the phone is locked (29 December 2026)
     open(T.mins + ' minutes', 'linear-gradient(170deg, #2a3a6e, #10162b)');
     $('#pl-mid').innerHTML = '<div class="md-orbbox">' + ringSvg() + '<div class="md-orb" id="orb"></div></div><div class="md-phase" style="font-size:46px;font-variant-numeric:tabular-nums" id="t-left">' + mmss(P.total) + '</div><div class="md-left">' + (T.sound !== 'none' ? SOUNDS.filter(function (s) { return s[0] === T.sound; })[0][1] : 'Silence') + (T.bell ? ' · a bell every ' + T.bell + ' min' : '') + '</div>';
     controls(); bell(false); startNoise(T.sound);
-    run(function () { var l = $('#t-left'); if (l) l.textContent = mmss(P.total - P.secs); if (T.bell && P.secs % (T.bell * 60) === 0 && P.secs < P.total) bell(true); if (P.secs % 8 === 0) breatheOrb(); });
+    run(function () { var l = $('#t-left'); if (l) l.textContent = mmss(P.total - P.secs); if (T.bell && Math.floor(P.secs / (T.bell * 60)) > Math.floor(P.was / (T.bell * 60)) && P.secs < P.total) bell(true); if (P.secs % 8 === 0) breatheOrb(); });
   }
 
   // the end: how do you feel?
@@ -717,6 +717,8 @@ MODEL: Headspace, Calm, Insight Timer, Balance -->
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (to === 'explore') renderExplore(); else if (to === 'prog') renderProg(); else renderHome(); UI.show(to); }; });
   document.addEventListener('visibilitychange', function () { if (document.hidden && P && !P.paused && P.kind !== 'timer') { /* keep going: the voice carries on where the phone allows */ } });
+  UI.bell(function () { return P && P.at && !P.paused && !P.ended ? { at: P.at + P.total * 1000, say: 'Your ' + Math.round(P.total / 60) + ' minutes are up.', here: true } : null; });
+  UI.onDay(renderAll);
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
 })();

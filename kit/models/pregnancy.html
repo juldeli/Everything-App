@@ -680,7 +680,8 @@ a.pg-row { text-decoration: none; }
   S.bag = S.bag && typeof S.bag === 'object' ? S.bag : {};
   S.feel = S.feel && typeof S.feel === 'object' ? S.feel : {}; S.bp = Array.isArray(S.bp) ? S.bp : []; S.vit = S.vit && typeof S.vit === 'object' ? S.vit : {}; S.plan = S.plan && typeof S.plan === 'object' ? S.plan : {}; S.tipN = S.tipN || 0;
   S.over = typeof S.over === 'string' ? S.over : null; // the day they said they are no longer pregnant (our own page stops the daily reminder when it sees this: src/lib/alerts.ts)
-  var save = function () { UI.store.set(KEY, S); };
+  var save = function () { UI.wall(S.appts); UI.store.set(KEY, S); };
+  if (UI.wall(S.appts) && S.appts.length) save(); // each appointment at the hour it was made for, wherever the phone is now
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function demo() {
     var now = Date.now(), today = midnight(now);
@@ -1166,7 +1167,7 @@ a.pg-row { text-decoration: none; }
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (to === 'weeks') { renderWeeks(); UI.show(to); scrollToNow(); } else if (to === 'tools') { renderTools(); UI.show(to); } else { renderHome(); UI.show(to); } }; });
   // the live counters tick while their screen is open
   setInterval(function () { var t = UI.top(); if (t === 'mov' && MV) paintMov(); else if (t === 'con') paintCon(); }, 1000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (UI.wall(S.appts)) save(); if (UI.top() === 'home') renderHome(); });
 
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');

@@ -2,6 +2,7 @@ import '@fontsource-variable/bricolage-grotesque/wdth.css';
 import '@fontsource/newsreader/600.css';
 import './styles.css';
 import './fixwalks.css';
+import './signature.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -9,12 +10,13 @@ import { boot, whenLost } from './lib/store';
 import { toast } from './ui/kit';
 import { madeElsewhere } from './lib/hold';
 import { bootGuard } from './lib/guard';
-import { applyTheme, cleanTools } from './lib/tools';
+import { applyTheme, cleanTools, getTools } from './lib/tools';
 import { bootAi } from './lib/ai';
 import { LOOK, NATIVE, PLAN_WAY, PREVIEW, PUBLIC_CODE, SHOW_DESIGNS } from './config';
 import { bootLook } from './lib/look';
 import { bootPlans } from './lib/plans';
 import { nativeBoot } from './lib/native';
+import { keepNotes } from './lib/alerts';
 import { renewOurs } from './lib/renew';
 import { bootTracking, getSettings, patchSettings, track } from './lib/track';
 import { isIOS, isStandalone } from './lib/util';
@@ -73,7 +75,7 @@ async function start(): Promise<void> {
   else if (LOOK) await bootLook(); // the test apps a look link names, in this visit's library only
   // The iPhone app has no link to carry a code: everyone who installs it shares one, limited per phone by the server.
   if (NATIVE && getSettings().invite !== PUBLIC_CODE) patchSettings({ invite: PUBLIC_CODE });
-  void nativeBoot();
+  void nativeBoot(toast);
   const kept = cleanTools();
   if (PLAN_WAY) await bootPlans(); // what draws an app made from a description, on a phone that has one or makes one
   bootTracking();
@@ -88,7 +90,12 @@ async function start(): Promise<void> {
         <App />
       </StrictMode>,
     );
-  if (NATIVE) window.setTimeout(() => void renewOurs(), 1500); // our own apps as this version has them, once the first screen is there
+  if (!NATIVE) return;
+  window.setTimeout(() => void renewOurs(), 1500); // our own apps as this version has them, once the first screen is there
+  // A reminder that the phone has lost stops without a word, and nobody misses what they have forgotten (29 December 2026)
+  const notes = () => void (document.hidden || keepNotes(getTools()));
+  window.setTimeout(notes, 3000);
+  document.addEventListener('visibilitychange', notes);
 }
 
 void start();

@@ -39,7 +39,7 @@ export async function haptic(kind: 'tick' | 'light' | 'medium' | 'heavy' | 'knoc
    What a page does and an app does not, put right in the iPhone app only: the keyboard, the clock and battery, a swipe from
    the edge, a tap on the clock, larger text.
 
-   The next five functions are also written, as words, into every mini app there (FEEL in lib/make.ts), because a sealed frame
+   The next few functions are also written, as words, into every mini app there (FEEL in lib/make.ts), because a sealed frame
    hears only its own touches. So each may use nothing from outside itself but the browser. */
 
 /** A tap outside a box, or a drag, puts the keyboard away: with no grey bar over it, a box of several lines has no "Done". */
@@ -49,7 +49,16 @@ export function tapAway(): void {
     const a = document.activeElement as HTMLElement | null;
     return a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable) ? a : null;
   };
-  addEventListener('touchstart', (e) => void (y = e.touches[0].clientY), { passive: true });
+  addEventListener(
+    'touchstart',
+    (e) => {
+      y = e.touches[0].clientY;
+      // An iPhone enlarges the whole page when a box with letters under 16 points is tapped, and leaves it so (29 December 2026: an AI-made car app had 13).
+      const t = (e.target as Element).closest?.<HTMLElement>('input,textarea,select,[contenteditable]');
+      if (t && parseFloat(getComputedStyle(t).fontSize) < 16) t.style.fontSize = '16px';
+    },
+    { passive: true },
+  );
   addEventListener(
     'touchmove',
     (e) => {
@@ -236,15 +245,49 @@ export function ClockInk({ dark }: { dark: boolean | null }): null {
   return null;
 }
 
+/** Larger text, as an iPhone's own apps do it (29 December 2026): small words grow as far as the phone says, big numbers hardly or not at all, and a row
+ *  of tabs or choices a little. Until then everything stopped at 115%. Words into every mini app there too, so it uses nothing from outside itself.
+ *  It looks at what is drawn later as well; with ordinary text it does nothing. */
+export function bigText(size: number): void {
+  const d = document as Document & { __big?: number; __says?: number };
+  if ((d.__big || 100) === size) return;
+  const first = !d.__big;
+  d.__big = size;
+  const key = '-webkit-text-size-adjust';
+  document.body.style.setProperty(key, size + '%', 'important');
+  document.documentElement.toggleAttribute('data-big', size > 100);
+  // An iPhone gives the size of a letter after it has grown, Chrome before.
+  const p = document.documentElement.appendChild(document.createElement('u'));
+  p.style.cssText = `position:absolute;visibility:hidden;font-size:20px;${key}:${size}%`;
+  d.__says = (parseFloat(getComputedStyle(p).fontSize) || 20) > 20.5 ? 1 : 0;
+  p.remove();
+  const one = (e: Element): void => {
+    if (e.tagName === 'svg' && e.querySelector('text')) return (e as SVGSVGElement).style.setProperty(key, Math.min(d.__big || 100, 115) + '%'); // a drawing's own words, which have their places
+    if (!(e instanceof HTMLElement) || (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && ![...e.childNodes].some((n) => n.nodeType === 3 && (n as Text).data.trim()))) return;
+    const s = getComputedStyle(e);
+    const now = d.__big || 100;
+    const have = parseFloat(s.getPropertyValue(key)) || 100;
+    const px = parseFloat(s.fontSize) / (d.__says ? have / 100 : 1);
+    const held = e.closest('[data-cap],.ui-seg,.ui-tabbar'); // data-cap: a row or a ring with no room to grow; "100", none at all
+    const want = Math.min(now, px >= 40 ? 100 : held ? +(held.getAttribute('data-cap') || 115) : px >= 28 ? 115 : now);
+    if (have !== want) e.style.setProperty(key, want + '%');
+  };
+  const all = (e: Element): void => (one(e), e.querySelectorAll('*').forEach(one));
+  all(document.body);
+  if (first)
+    new MutationObserver((ms) => {
+      if ((d.__big || 100) > 100) for (const m of ms) m.addedNodes.forEach((n) => (n.nodeType === 1 ? all(n as Element) : one(m.target as Element)));
+    }).observe(document.body, { childList: true, subtree: true });
+}
+
 let size = 100;
-/** The phone's larger text, up to 115%: past that, rows made for one line would break. Smaller text stays as it is. */
+/** The phone's larger text, up to 135%, the last of its seven ordinary sizes; the five after it, for weak sight, stay at that. Smaller text stays as it is. */
 function textSize(): void {
   const p = document.body.appendChild(document.createElement('i'));
-  p.style.cssText = 'position:absolute;visibility:hidden;font:-apple-system-body';
-  size = Math.round(Math.min(1.15, Math.max(1, (parseFloat(getComputedStyle(p).fontSize) || 17) / 17)) * 100);
+  p.style.cssText = 'position:absolute;visibility:hidden;font:-apple-system-body;-webkit-text-size-adjust:100%'; // (or it grows with what it measures)
+  size = Math.round(Math.min(1.35, Math.max(1, (parseFloat(getComputedStyle(p).fontSize) || 17) / 17)) * 100);
   p.remove();
-  document.body.style.setProperty('-webkit-text-size-adjust', size + '%');
-  document.documentElement.toggleAttribute('data-big', size > 100); // for the few rows that need more room then (styles.css)
+  bigText(size); // and data-big, for the few rows that need more room then (styles.css)
   tellApps('size', size);
 }
 
@@ -311,6 +354,8 @@ export async function coverApp(on: boolean): Promise<void> {
 
 export type Reminder = { h: number; m: number };
 const KEY = 'reminders';
+/** Without one a note comes with no sound and no buzz. There is no file of this name, so the phone plays its own (resolveSound in the plug-in). */
+const SOUND = 'default';
 export const REMINDER_TIMES: { label: string; at: Reminder }[] = [
   { label: 'Morning, 8:00', at: { h: 8, m: 0 } },
   { label: 'Lunchtime, 12:30', at: { h: 12, m: 30 } },
@@ -326,6 +371,32 @@ const idOf = (toolId: string): number => {
   for (const c of toolId) h = (h * 31 + c.charCodeAt(0)) | 0;
   return (Math.abs(h) % 2000000000) + 1;
 };
+
+const daily = (tool: { id: string; name: string }, at: Reminder) => ({
+  id: idOf(tool.id),
+  title: tool.name,
+  body: 'Your daily reminder. Tap to open it.',
+  sound: SOUND,
+  schedule: { on: { hour: at.h, minute: at.m }, allowWhileIdle: true },
+  extra: { tool: tool.id },
+});
+/** Reminders the phone no longer has are left with it again, without a word. Gives the apps none of whose alerts are left, for lib/alerts.ts. */
+export async function keepReminders(tools: { id: string; name: string }[]): Promise<string[]> {
+  if (!NATIVE || LOOK) return [];
+  try {
+    const all = read<Record<string, Reminder>>(KEY, {});
+    const alerts = read<Record<string, number[]>>('alerts', {});
+    if (!Object.keys(all).length && !Object.keys(alerts).length) return [];
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    if ((await LocalNotifications.checkPermissions()).display !== 'granted') return [];
+    const has = new Set((await LocalNotifications.getPending()).notifications.map((n) => n.id));
+    const lost = tools.filter((t) => all[t.id] && !has.has(idOf(t.id)));
+    if (lost.length) await LocalNotifications.schedule({ notifications: lost.map((t) => daily(t, all[t.id])) });
+    return Object.keys(alerts).filter((id) => !alerts[id].some((n) => has.has(n)));
+  } catch {
+    return [];
+  }
+}
 
 /** Sets a daily reminder for one tool, or with null takes it away. False if the phone does not allow notifications. */
 export async function setReminder(tool: { id: string; name: string }, at: Reminder | null): Promise<boolean> {
@@ -343,17 +414,7 @@ export async function setReminder(tool: { id: string; name: string }, at: Remind
     let perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
     if (perm.display !== 'granted') return false;
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          id,
-          title: tool.name,
-          body: 'Your daily reminder. Tap to open it.',
-          schedule: { on: { hour: at.h, minute: at.m }, allowWhileIdle: true },
-          extra: { tool: tool.id },
-        },
-      ],
-    });
+    await LocalNotifications.schedule({ notifications: [daily(tool, at)] });
     all[tool.id] = at;
     write(KEY, all);
     return true;
@@ -365,7 +426,7 @@ export async function setReminder(tool: { id: string; name: string }, at: Remind
 /** Leaves an app's alerts with the phone in place of the ones it left before (lib/alerts.ts says when and what). One at a time, because each
  *  takes away the last lot first. False when notes are not allowed. `ask`: the phone may ask the person now, which it does only once. */
 let turn: Promise<unknown> = Promise.resolve();
-export function alertsSet(tool: { id: string; name: string }, list: { key: string; at: number; body: string }[], ask = false): Promise<boolean> {
+export function alertsSet(tool: { id: string; name: string }, list: { key: string; at: number; body: string; quiet?: boolean }[], ask = false): Promise<boolean> {
   if (!NATIVE || LOOK) return Promise.resolve(false);
   const go1 = async (): Promise<boolean> => {
     try {
@@ -380,7 +441,7 @@ export function alertsSet(tool: { id: string; name: string }, list: { key: strin
       let may = await LocalNotifications.checkPermissions();
       if (may.display !== 'granted' && ask) may = await LocalNotifications.requestPermissions();
       if (may.display !== 'granted') return false;
-      const notes = list.map((a) => ({ id: idOf(tool.id + ':' + a.key), title: tool.name, body: a.body, schedule: { at: new Date(a.at), allowWhileIdle: true }, extra: { tool: tool.id } }));
+      const notes = list.map((a) => ({ id: idOf(tool.id + ':' + a.key), title: tool.name, body: a.body, sound: SOUND, silent: !!a.quiet, schedule: { at: new Date(a.at), allowWhileIdle: true }, extra: { tool: tool.id, ...(a.quiet ? { quiet: true } : {}) } }));
       await LocalNotifications.schedule({ notifications: notes });
       write('alerts', { ...all, [tool.id]: notes.map((n) => n.id) });
       return true;
@@ -476,8 +537,8 @@ export function ringWhenReady(id: string, name: string): void {
 }
 export const hushBell = (): void => void (NATIVE && !LOOK && bell((b) => b.hush()));
 
-/** At start-up on the iPhone: a tapped reminder opens its tool. */
-export async function nativeBoot(): Promise<void> {
+/** At start-up on the iPhone: a tapped reminder opens its tool. `tell`: a line of ours on the screen. */
+export async function nativeBoot(tell: (text: string) => void): Promise<void> {
   if (!NATIVE) return;
   feel();
   try {
@@ -486,6 +547,13 @@ export async function nativeBoot(): Promise<void> {
       if (PAYS && (a.notification.extra as { plan?: unknown } | undefined)?.plan === true) return go('pay', { w: 'plan' }); // PAY: the note about a plan
       const id = (a.notification.extra as { tool?: unknown } | undefined)?.tool;
       if (typeof id === 'string' && /^[a-z0-9]{4,24}$/.test(id)) go('t/' + id);
+    });
+    // A timer's note is not shown while Everything is in front, where the app has a chime. In another app it is said here.
+    await LocalNotifications.addListener('localNotificationReceived', (n) => {
+      const x = n.extra as { tool?: unknown; quiet?: unknown } | undefined;
+      if (x?.quiet !== true || location.hash.startsWith(`#/t/${String(x.tool)}`)) return;
+      tell(`${n.title}: ${n.body}`);
+      void haptic('success');
     });
   } catch {
     /* no notifications on this phone */

@@ -1213,6 +1213,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'st') renderSt(); else renderLib(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderLib(); if (UI.top() === 'st') renderSt(); if (UI.top() === 'qs') renderQuotes(); }; });
+  UI.bell(function () { return T && !T.paused && T.goal && !T.rang ? { at: T.start - T.acc + T.goal * MIN, say: 'You have read for ' + T.goal + ' minutes.', here: true } : null; });
+  UI.onDay(function () { renderLib(); if (UI.top() === 'st') renderSt(); });
   renderLib(); UI.show('lib');
   window.addEventListener('resize', function () { if (UI.top() === 'lib') renderShelf(); });
 })();

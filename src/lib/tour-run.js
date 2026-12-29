@@ -445,6 +445,7 @@
     var from = Date.now();
     var still = from;
     var was = null;
+    var again = false;
     requestAnimationFrame(function look() {
       if (my !== turn) return;
       el = target(it);
@@ -456,6 +457,16 @@
       var there = shown(el);
       // Still for a tenth of a second, or never still at all (a button that breathes): then as it is. A scroll may be slow to begin.
       if ((now - still < 100 && now - from < 2500) || (away && !there && now - from < 900)) return requestAnimationFrame(look);
+      // The smooth scroll did not get there, or something short lay over it: put there at once, and looked at once more, before its tip is left out
+      // (29 December 2026, Shopping, once in the cloud: a busy phone had not begun to scroll after most of a second).
+      if (!there && !again) {
+        again = away = true;
+        from = still = now;
+        try {
+          el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        } catch (e) {}
+        return requestAnimationFrame(look);
+      }
       if (!there) return skip();
       // Put exactly where the scroll was going, which ends it: Safari's could still go its last point under the tip.
       if (away)

@@ -75,6 +75,21 @@ with sync_playwright() as p:
         c.close()
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True); g = c.new_page(); g.goto(f'http://127.0.0.1:{srv.server_port}/budget.html'); settle(); ok(not re.search(r'\d', g.inner_text('#wallet')), f'{w}: a nought to greet somebody with')
         g.fill('#start-in', '1000'); g.evaluate("document.querySelector('#start-go').click()"); settle(); right(g, f'{w}: just started'); c.close()
+    # A part that opens under its button grows, in every app that has one (29 December 2026): half way it is between shut and open, a second tap turns it round,
+    # and with Reduce Motion it is there at once. One plain part on a page of the kit, then Split's own settled groups.
+    PART = "document.querySelector('.ui-screen:not([hidden]) .ui-scroll, .ui-screen:not([hidden])').insertAdjacentHTML('afterbegin', '<button class=\"ui-fold\" id=\"gf\" type=\"button\" aria-expanded=\"false\">More</button><div class=\"ui-grow\"><div><p style=\"height:200px;margin:0\">x</p></div></div>')"
+    TRY = '''(id) => new Promise((done) => { const f = document.getElementById(id), h = () => Math.round(f.nextElementSibling.getBoundingClientRect().height), out = [h()], t = performance.now(); f.click(); let back = 0;
+      const step = () => { const n = h(); if (!back && (n > 8 || performance.now() - t > 900)) { out.push(n); f.click(); back = performance.now(); } if (back && performance.now() - back > 700) { out.push(h()); f.click(); return setTimeout(() => { out.push(h()); done(out); }, 900); } requestAnimationFrame(step); }; step(); })'''
+    for calm in (False, True):
+        c = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce' if calm else 'no-preference')
+        c.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })")
+        for page, part in (('split-demo', 'h-arch'), ('todo-demo', 'gf')):
+            g = c.new_page(); g.goto(f'http://127.0.0.1:{srv.server_port}/{page}.html'); g.wait_for_selector('.ui-screen:not([hidden])')
+            g.wait_for_timeout(900)  # timing: the page draws itself
+            if part == 'gf': g.evaluate(PART)
+            shut, mid, back, full = g.evaluate(TRY, part)
+            ok(shut == 0 and back == 0 and full > 40 and (mid == full if calm else 0 < mid < full - 4), f'{page}: a part that opens goes {shut}, {mid}, back to {back}, then {full}' + (' with Reduce Motion' if calm else ''))
+        c.close()
     b.close()
 print(f'The wallet: {len(bad)} problems')
 sys.exit(1 if bad else 0)

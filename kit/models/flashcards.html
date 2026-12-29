@@ -293,9 +293,10 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-fab { position: absolute; right: calc(var(--side) + 2px); bottom: calc(22px + var(--safe-bottom)); width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .1); z-index: 4; transition: transform var(--t-tick) var(--ease); }
 .fc-fab:active { transform: scale(.9); transition-duration: 60ms; }
 .fc-fab svg.ui-i { width: 26px; height: 26px; }
-.fc-shimmer { height: 54px; border-radius: 14px; background: linear-gradient(90deg, var(--fill) 25%, var(--fill2) 50%, var(--fill) 75%); background-size: 200% 100%; animation: fc-sh 1.5s ease-in-out infinite; }
-@keyframes fc-sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .fc-shimmer { animation: none; } }
+.fc-shimmer { height: 54px; border-radius: 14px; position: relative; overflow: hidden; background: var(--fill); }
+.fc-shimmer::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--fill2), transparent); animation: fc-sh 1.5s ease-in-out infinite; }
+@keyframes fc-sh { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .fc-shimmer::after { animation: none; } }
 .fc-streakhead { text-align: center; padding: 4px var(--side) 18px; }
 .fc-streakhead > b { display: block; font: 800 28px/34px var(--ui-display); margin-top: 10px; letter-spacing: -0.02em; }
 .fc-streakhead > p { font: 400 15px/21px var(--ui-font); color: var(--ink2); margin: 4px auto 0; max-width: 310px; text-wrap: balance; }
@@ -527,7 +528,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
         </div>
         <div class="fc-sec" id="badges-sec">
           <div class="fc-sechead"><h2>Achievements</h2><button class="fc-link" type="button" id="badges-all">View all</button></div>
-          <div class="fc-badges" id="badges"></div>
+          <div class="fc-badges" id="badges" role="group" aria-label="Badges" tabindex="0"></div>
         </div>
       </div>
       <div class="fc-in fc-results" id="results" hidden></div>
@@ -2018,6 +2019,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $('#ls-add').onclick = function () { var a = libAdded(LS); UI.close('libset'); if (a) { setTimeout(function () { openSet(a.id); }, 260); return; } addLib(LS.id); };
   $('#ls-done').onclick = function () { UI.close('libset'); };
 
+  UI.onDay(function () { renderHome(); if (UI.top() === 'set') renderSet(); });
   renderHome(); UI.show('home');
 })();
 </script>

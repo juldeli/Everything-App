@@ -546,7 +546,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     <div id="e-build">
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">How you'll track it</h3></div><div class="hb-seg3"><div class="ui-seg" id="e-type"><button type="button" data-v="check" class="on">Tick it off</button><button type="button" data-v="count">Count</button><button type="button" data-v="time">Time it</button></div></div></div>
       <div class="ui-section" style="margin-top:18px" id="e-goal-sec"><div class="hb-goal"><div><b id="e-goal">8</b><small id="e-goal-s">glasses a day</small></div><div class="ui-stepper"><button type="button" id="e-goal-m" aria-label="Less"></button><button type="button" id="e-goal-p" aria-label="More"></button></div></div>
-        <div class="hb-unit" id="e-unit-row"><label><span>Counted in</span><input enterkeyhint="done" class="ui-input" id="e-unit" type="text" maxlength="14" autocomplete="off" placeholder="glasses"></label><label><span>Each tap adds</span><input enterkeyhint="done" class="ui-input" id="e-step" type="number" inputmode="decimal" min="0.1" step="any" placeholder="1"></label></div>
+        <div class="hb-unit" id="e-unit-row"><label><span>Counted in</span><input enterkeyhint="done" class="ui-input" id="e-unit" type="text" maxlength="14" autocomplete="off" placeholder="glasses"></label><label><span>Each tap adds</span><input enterkeyhint="done" class="ui-input" id="e-step" type="text" inputmode="decimal" min="0.1" step="any" placeholder="1"></label></div>
       </div>
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">How often</h3></div><div class="hb-seg3"><div class="ui-seg" id="e-freq"><button type="button" data-v="daily" class="on">Every day</button><button type="button" data-v="days">Some days</button><button type="button" data-v="weekly">A week</button></div></div>
         <div class="hb-days" id="e-days"></div>
@@ -556,7 +556,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     </div>
     <div id="e-quit" hidden>
       <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">When was the last time?</h3></div><div class="ui-pad"><div class="ui-chips" id="e-when"><button class="ui-chip" type="button" data-v="now">Just now</button><button class="ui-chip" type="button" data-v="y">Yesterday</button><button class="ui-chip" type="button" data-v="pick">Pick a day</button></div></div><div class="ui-pad" style="margin-top:10px" id="e-date-wrap" hidden><input class="ui-input" id="e-date" type="date"></div></div>
-      <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">What it cost you each day</h3><span class="ui-footnote">Optional</span></div><div class="hb-money"><span id="e-cur">£</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></div></div>
+      <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">What it cost you each day</h3><span class="ui-footnote">Optional</span></div><div class="hb-money"><span id="e-cur">£</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="text" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></div></div>
     </div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Icon</h3></div><div class="hb-icons" id="e-icons"></div></div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">Colour</h3></div><div class="hb-colors" id="e-colors"></div></div>
@@ -1149,9 +1149,9 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
     h.kind = E.kind; h.name = name.slice(0, 40); h.icon = E.icon; h.color = E.color;
     if (E.kind === 'build') {
       h.type = E.type; h.goal = E.type === 'check' ? 1 : E.goal; h.unit = E.type === 'count' ? $('#e-unit').value.trim().slice(0, 14) : '';
-      var st = parseFloat($('#e-step').value); h.step = E.type === 'count' && st > 0 ? Math.min(st, h.goal) : 1;
+      var st = UI.num($('#e-step').value, true); h.step = E.type === 'count' && st > 0 ? Math.min(st, h.goal) : 1;
       h.freq = E.freq; h.days = E.days.slice(); h.n = E.n; h.part = E.part;
-    } else { if (since != null && (isNew || since !== h.since)) { h.since = since; h.exact = E.when === 'now'; } h.cost = Math.max(0, parseFloat($('#e-cost').value) || 0); h.type = 'check'; h.part = 'any'; }
+    } else { if (since != null && (isNew || since !== h.since)) { h.since = since; h.exact = E.when === 'now'; } h.cost = Math.max(0, UI.num($('#e-cost').value) || 0); h.type = 'check'; h.part = 'any'; }
     if (isNew) { S.habits.push(h); S.done[h.id] = S.done[h.id] || {}; }
     save(); UI.close('edit'); renderAll();
     if (isNew) UI.toast(h.name + ' added', { undo: function () { S.habits.splice(S.habits.indexOf(h), 1); delete S.done[h.id]; save(); renderAll(); } });
@@ -1283,6 +1283,8 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
       UI.show(to);
     };
   });
+  UI.bell(function () { return T.run ? { at: T.end, say: T.h.name + ': your ' + num(goalOf(T.h)) + ' minutes are done.', here: true } : null; });
+  UI.onDay(function (t, was) { if (sel === was) sel = t; renderAll(); }); // left open overnight: today is today, and a tick is today's
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (sel > today()) sel = today(); renderAll(); } });
   UI.show('home'); renderHome();
 })();

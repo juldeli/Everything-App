@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { APP_LINKS, LINK } from '../config';
+import { nameStop, stopHere } from './stop';
 
 export type Route = { parts: string[]; q: Record<string, string> };
 
@@ -202,7 +203,10 @@ const on = () => {
   put = false;
   document.documentElement.dataset.vt = slow ? 'fade' : kind;
   moving++;
+  const sent = !slow && !!stopHere()?.matches('.h-send');
+  let unname = slow ? () => undefined : nameStop(); // the full stop goes across with them (lib/stop.ts)
   const done = () => {
+    unname();
     running = null;
     moving = Math.max(0, moving - 1);
     if (moving) return;
@@ -214,10 +218,15 @@ const on = () => {
       const waits: Promise<void>[] = (landing = []);
       try {
         flushSync(show);
+        unname();
       } finally {
         landing = null;
       }
       if (waits.length) await Promise.race([Promise.all(waits), new Promise((r) => window.setTimeout(r, WAIT))]);
+      if (slow) return;
+      // The send button becomes the head of the line on the next screen, whose first part can come a moment after it.
+      for (let i = 0; i < 5 && sent && !stopHere(); i++) await new Promise((r) => window.setTimeout(r, 16));
+      unname = nameStop();
     });
     running = t;
     t.ready.catch(() => undefined); // ended before it began: the phone was put away

@@ -443,7 +443,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   <section class="ui-screen has-tabbar" id="clock" hidden>
     <div class="ui-scroll"><div class="iv-in">
       <div class="iv-top"><div><h1 class="ui-largetitle">Clock</h1><p id="c-sub"></p></div></div>
-      <div class="ui-pad" style="margin-top:14px"><div class="ui-seg" id="c-seg" data-panes="c-panes"><button type="button" class="on" aria-selected="true">Stopwatch</button><button type="button" aria-selected="false">Countdown</button></div></div>
+      <div class="ui-pad" style="margin-top:14px"><div class="ui-seg" id="c-seg" data-panes="c-panes"><button type="button" class="on" aria-pressed="true">Stopwatch</button><button type="button" aria-pressed="false">Countdown</button></div></div>
       <div id="c-panes">
         <div class="ui-pane" id="c-sw">
           <div class="iv-clk">
@@ -1737,6 +1737,8 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); render(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (S.cd.run) cdTick(); if (UI.top() === 'clock') { paintSw(); paintCd(); } });
+  UI.bell(function () { if (R) return R.paused || R.done || !(R.mode === 'steps' || R.cap) ? null : { at: R.t0 + R.pausedFor + R.total * 1000, say: 'That’s time. Your workout is done.', here: true }; return S.cd.run ? { at: S.cd.end, say: 'Your countdown is done.' } : null; });
+  UI.onDay(function () { if (UI.top() === 'home') render(); });
   try { render(); } catch (e) { console.error(e); }
   UI.show('home');
 })();

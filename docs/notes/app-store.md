@@ -143,6 +143,7 @@ Apple asks for an index of the mini apps with what they are. Ours is the library
 
 He uses TestFlight only, and nothing goes to the web link any more. Under You, the TestFlight build has a row "New designs" (`TESTER` in `src/config.ts`: the build made with the TestFlight code). It opens the app again as a visit: `SHOW_DESIGNS` is 4, `LOOK` is on, the library is the designs in `DEPTH` (`src/lib/designs-show.ts`), and "Back to my apps" ends it, as closing the app does.
 
+- **"Smoothness test, ten seconds"** (`src/pieces/SmoothTest.tsx`, 29 December 2026): two dots cross the screen six seconds while the page is kept busy, A the way our moves run now and B the way they ran, and it asks which was smoother. The answer goes to PostHog as `smooth_test` with how many pictures a second the script got.
 - **A visit writes nothing.** `src/lib/files.ts` and the reminders in `src/lib/native.ts` stand still while `LOOK` is on. The first try of it put the example library in place of his own: `tests/testers.py`, part `designs`, holds it.
 - **The App Store build has none of it:** `scripts/ios-check.mjs` always looks at the build without the TestFlight code, also inside the TestFlight run, and fails on its words, its key or its files. A TestFlight build is marked so that it can never go to the App Store (`testFlightInternalTestingOnly`).
 - Anybody else invited to the internal group would see the row too. Today he is the only one.

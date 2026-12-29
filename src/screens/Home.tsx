@@ -938,7 +938,7 @@ function AppBanner({ tool, still, n }: { tool: Tool; still?: boolean; n?: number
       {...(still ? { tabIndex: -1 } : hold)}
       aria-label={'Open ' + tool.name + (hidden ? '. ' + HID : '')}
     >
-      <span className="h-ban-in">
+      <span className="h-ban-in" data-cap>
         <span className={cx('h-ban-icon', look.app && 'h-mk')} style={look.app ? markStyle(look.acc) : undefined} aria-hidden="true">
           {/* Every app's mark is its first letter and a dot, the way ours is E and a dot (Julian, 13 December). */}
           <span className="h-icon2-mark" style={{ fontFamily: look.face }}>
@@ -1848,7 +1848,7 @@ export function launch(btn: Element | null | undefined, then: () => void) {
   if (btn.classList.contains('is-launch')) return;
   btn.classList.add('is-launch');
   if (NATIVE) void haptic('light');
-  window.setTimeout(then, 600); // the arrow has left the button by then
+  window.setTimeout(then, 480); // the arrow has left the button by then, which goes along to the next screen as our full stop (lib/stop.ts)
   window.setTimeout(() => btn.classList.remove('is-launch'), 1300);
 }
 

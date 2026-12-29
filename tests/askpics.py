@@ -555,6 +555,38 @@ def part_known(b):
     say('known: with more in the words, or with ?ours=0, the AI is asked as ever, and told which of ours is near')
 
 
+def part_stop(b):
+    """The send button they have pressed goes along as the head of the line, and the words of the big button change in place."""
+    for calm in (False, True):
+        name = 'stop, less motion' if calm else 'stop'
+        p = xmas(b, query='?i=t-secret&moves=1', calm=calm); g = p.page
+        p.go('start'); g.wait_for_timeout(900); g.locator('.h-ask textarea').first.fill('something for Christmas')  # timing: the first screen has come up
+        g.evaluate("() => { window.__v = []; (function f() { for (const a of document.getAnimations()) { const e = a.effect.pseudoElement; if (e && e.includes('full-stop')) window.__v.push(e); } requestAnimationFrame(f); })(); }")
+        g.locator('.h-send').first.tap(); until(p, 'Pick its look'); g.wait_for_timeout(700)  # timing: the move ends
+        v = set(g.evaluate('() => window.__v'))
+        if calm:
+            if v: fault(name, f'the full stop moves: {v}')
+        elif not any('group' in x for x in v): fault(name, f'the send button does not go along to the next screen: {v}')
+        left = g.evaluate("() => [...document.querySelectorAll('*')].filter((e) => e.style && e.style.viewTransitionName).length")
+        if left: fault(name, 'the full stop keeps its name after the move')
+        r = g.locator('.aq-dot').bounding_box(); l = g.locator('.aq-bar').bounding_box()
+        if abs(r['y'] + r['height'] / 2 - l['y'] - l['height'] / 2) > 1: fault(name, f'the full stop is not on its line: {r}, {l}')
+        tap(p, tile(p, 0)); until(p, 'Who do you buy for?')
+        tap(p, tile(p, 0)); g.wait_for_timeout(120)  # timing: in the middle of the change
+        mid = g.locator('.sw-over span').count()
+        # Stopped at every fiftieth of a second: the old word or the new one can be read (29 December 2026: "Keep it simple" to "Next" left a lone e and t).
+        faint = [] if calm else g.evaluate('''() => { const s = [...document.querySelectorAll('.sw-over span')], a = s.flatMap((e) => e.getAnimations()), now = a.map((x) => x.currentTime); a.forEach((x) => x.pause());
+          const least = (l) => Math.min(...l.map((e) => +getComputedStyle(e).opacity)), out = [];
+          for (let t = 0; t <= 400; t += 20) { a.forEach((x) => { x.currentTime = t; }); const best = Math.max(least(s.slice(0, -4)), least(s.slice(-4))); if (best < 0.3) out.push([t, +best.toFixed(2)]); }
+          a.forEach((x, i) => { x.currentTime = now[i]; x.play(); }); return out; }''')
+        if faint: fault(name, f'no whole word can be read in the button on its way: {faint}')
+        if bool(mid) == calm: fault(name, f'{mid} letters on their way')
+        g.wait_for_timeout(700)  # timing: it is over
+        if g.locator('.sw-over').count() or g.locator('.aq-go.is-acc').inner_text() != 'Next': fault(name, 'the words did not end as they should')
+        p.done(name)
+    say('stop: the send button goes along as the head of the line, and the words of the button change in place')
+
+
 def part_off(b):
     """with no switch the build, and with ?cust=0 the old Customise, are the same to the pixel as in OLD"""
     if not S.OLD: return S.wait_for('off', 'OLD=, a build from before')

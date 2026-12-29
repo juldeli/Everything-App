@@ -173,7 +173,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 .qt-why::-webkit-scrollbar { display: none; }
 .qt-rs { flex: none; width: 200px; height: 150px; border-radius: 20px; padding: 14px; display: flex; align-items: flex-end; position: relative; overflow: hidden; scroll-snap-align: start; background: var(--accent); color: var(--accent-ink); text-align: left; }
 .qt-rs.ph { background: #222 center / cover no-repeat; color: #fff; }
-.qt-rs.ph::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, .62)); }
+.qt-rs.ph::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 22%, rgba(0, 0, 0, .05) 34%, rgba(0, 0, 0, .19) 48%, rgba(0, 0, 0, .4) 63%, rgba(0, 0, 0, .55) 80%, rgba(0, 0, 0, .62)); }
 .qt-rs p { position: relative; margin: 0; font: 700 17px/22px var(--ui-font); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .qt-rs.c1 { background: #ff9b54; color: #2b1606; } .qt-rs.c2 { background: #1f9d6b; color: #fff; } .qt-rs.c3 { background: #e5508a; color: #fff; }
 .qt-rs.new { background: var(--surface); color: var(--accent); box-shadow: var(--lift); align-items: center; justify-content: center; flex-direction: column; gap: 8px; font: 600 15px/20px var(--ui-font); }
@@ -571,14 +571,14 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     </div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">How much you used to have</h3><span class="ui-footnote">Optional</span></div>
       <div class="qt-cost">
-        <label><span>How many</span><input enterkeyhint="done" class="ui-input" id="e-amt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 10"></label>
+        <label><span>How many</span><input enterkeyhint="done" class="ui-input" id="e-amt" type="text" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 10"></label>
         <label><span>Of what</span><input enterkeyhint="done" class="ui-input" id="e-unit" type="text" maxlength="16" autocomplete="off" placeholder="cigarettes"></label>
       </div>
       <div class="ui-pad" style="margin-top:12px"><div class="ui-seg" id="e-per"><button type="button" data-v="day" class="on">A day</button><button type="button" data-v="week">A week</button></div></div>
     </div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">What it cost you</h3><span class="ui-footnote" id="e-cost-per">A day, optional</span></div>
       <div class="qt-cost">
-        <label><span id="e-cost-l">Money (£)</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></label>
+        <label><span id="e-cost-l">Money (£)</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="text" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></label>
         <label><span>Time (minutes)</span><input enterkeyhint="done" class="ui-input" id="e-mins" type="number" inputmode="numeric" min="0" step="5" placeholder="e.g. 45"></label>
       </div>
     </div>
@@ -693,7 +693,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     <p class="qt-note" style="margin-top:4px">Put the money you keep towards something you want.</p>
     <div class="ui-section" style="margin-top:18px"><div class="qt-cost">
       <label><span>What for</span><input enterkeyhint="done" class="ui-input" id="g-name" type="text" maxlength="32" autocomplete="off" placeholder="A weekend away"></label>
-      <label><span id="g-price-l">Price (£)</span><input enterkeyhint="done" class="ui-input" id="g-price" type="number" inputmode="decimal" min="1" step="1" placeholder="e.g. 300"></label>
+      <label><span id="g-price-l">Price (£)</span><input enterkeyhint="done" class="ui-input" id="g-price" type="text" inputmode="decimal" min="1" step="1" placeholder="e.g. 300"></label>
     </div></div>
     <div class="ui-pad" style="margin-top:18px" id="g-del-wrap"><button class="ui-btn danger block" type="button" id="g-del">Remove this goal</button></div>
     <div style="height:20px"></div>
@@ -1462,7 +1462,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     if (E.when === 'now') at = now; else if (E.when === 'y') at = now - DAY;
     else if (E.when === 'pick' || (!E.when && E.it && $('#e-date').value !== E.dateWas)) { at = new Date($('#e-date').value).getTime(); if (!(at > 0)) { UI.need('#e-date', 'Pick the day first.'); return; } }
     if (at > now + 6e4) { UI.need('#e-date', 'That\'s still to come. Pick a time that has passed.'); return; }
-    var num = function (sel, max) { var v = parseFloat($(sel).value); return isFinite(v) && v > 0 ? Math.min(v, max) : 0; };
+    var num = function (sel, max) { var v = UI.num($(sel).value); return v > 0 ? Math.min(v, max) : 0; };
     var it = E.it || { id: uid(), stepFrom: now };
     it.name = name.slice(0, 32); it.icon = E.icon; it.color = E.color; it.kind = E.kind || kindOf(name); it.mode = E.mode;
     it.amount = num('#e-amt', 9999); it.unit = $('#e-unit').value.trim().slice(0, 16); it.per = E.per; it.cost = num('#e-cost', 99999); it.mins = num('#e-mins', 1440);
@@ -1680,7 +1680,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   }
   $('#g-cancel').onclick = function () { UI.close('goal-s'); };
   $('#g-save').onclick = function () {
-    var n = $('#g-name').value.trim().slice(0, 32), p = parseFloat($('#g-price').value);
+    var n = $('#g-name').value.trim().slice(0, 32), p = UI.num($('#g-price').value);
     if (!n) { UI.need('#g-name', 'Say what it\'s for first.'); return; }
     if (!(p >= 1)) { UI.need('#g-price', 'Add what it costs.'); return; }
     S.goals[item().id] = { name: n, price: Math.min(p, 999999) }; save(); UI.close('goal-s'); renderWins();

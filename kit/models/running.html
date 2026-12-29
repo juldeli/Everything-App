@@ -121,9 +121,12 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 #go .ui-scroll { display: flex; flex-direction: column; padding-bottom: 0; } /* the buttons have a foot of their own */
 .rn-gtop { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 10px) var(--side) 0; }
 .rn-gtop b { font: 700 17px/22px var(--ui-font); color: var(--run); display: inline-flex; align-items: center; gap: 8px; }
-.rn-live { width: 8px; height: 8px; border-radius: 50%; background: #34d27b; box-shadow: 0 0 0 0 rgba(52, 210, 123, .6); animation: rn-live 1s cubic-bezier(0, 0, .2, 1) infinite; }
-.rn-live.off { background: #8b93b8; animation: none; }
-@keyframes rn-live { 75%, 100% { box-shadow: 0 0 0 9px rgba(52, 210, 123, 0); } }
+.rn-live { width: 8px; height: 8px; border-radius: 50%; background: #34d27b; position: relative; }
+.rn-live::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgba(52, 210, 123, .6); }
+@media (prefers-reduced-motion: no-preference) { .rn-live:not(.off)::after { animation: rn-live 1s cubic-bezier(0, 0, .2, 1) infinite; } }
+.rn-live.off { background: #8b93b8; }
+.rn-live.off::after { display: none; }
+@keyframes rn-live { 75%, 100% { transform: scale(3); opacity: 0; } }
 .rn-figs3 { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px var(--side) 0; border-radius: 20px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .08); }
 .rn-figs3 div { padding: 12px 6px; text-align: center; }
 .rn-figs3 div + div { box-shadow: inset .5px 0 0 rgba(255, 255, 255, .1); }
@@ -131,7 +134,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-figs3 small { display: block; font: 500 12px/16px var(--ui-font); color: rgba(255, 255, 255, .6); margin-top: 2px; }
 .rn-route { display: block; width: 100%; height: 150px; border-radius: 18px; background: #190f33; margin-top: 6px; }
 .rn-route.small { height: 40px; width: 40px; border-radius: 12px; margin: 0; }
-@media (prefers-reduced-motion: reduce) { .rn-live { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rn-live::after { display: none; } }
 .rn-gtop button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: #fff; }
 .rn-dial { position: relative; width: min(330px, 84vw, 36vh); aspect-ratio: 1; margin: 12px auto 0; }
 .rn-dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -448,7 +451,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     <p class="rn-donecap" id="sv-cap"></p>
     <div id="sv-when-w"><span class="rn-lab">When</span><input class="ui-input" id="sv-when" type="datetime-local"></div>
     <div class="rn-two" id="sv-time-w"><div><span class="rn-lab">Minutes</span><input enterkeyhint="done" class="ui-input" id="sv-min" type="number" inputmode="numeric" min="0" max="600" placeholder="30"></div><div><span class="rn-lab">Seconds</span><input enterkeyhint="done" class="ui-input" id="sv-sec" type="number" inputmode="numeric" min="0" max="59" placeholder="0"></div></div>
-    <div class="rn-labrow"><span class="rn-lab" id="sv-dist-l">How far? (if you know)</span><span class="rn-pace" id="sv-pace"></span></div><input enterkeyhint="done" class="ui-input" id="sv-dist" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Optional"><div id="sv-u"></div>
+    <div class="rn-labrow"><span class="rn-lab" id="sv-dist-l">How far? (if you know)</span><span class="rn-pace" id="sv-pace"></span></div><input enterkeyhint="done" class="ui-input" id="sv-dist" type="text" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Optional"><div id="sv-u"></div>
     <span class="rn-lab">How did it feel?</span>
     <div class="rn-feel" id="sv-feel"></div>
     <div id="sv-shoe-w" hidden><span class="rn-lab">Shoes</span><div class="rn-shoechips" id="sv-shoe"></div></div>
@@ -853,7 +856,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     $('#sv-when-w').hidden = !!(SV.guided); $('#sv-when').value = local(r ? r.t : Date.now());
     $('#sv-time-w').hidden = !!SV.guided && !r; var s = r ? r.s : SV.secs || 0;
     $('#sv-min').value = s ? Math.floor(s / 60) : ''; $('#sv-sec').value = s ? s % 60 : '';
-    UI.units.choose('sv-u', DUS, S.unit, function (v) { var was = parseFloat(String($('#sv-dist').value).replace(',', '.')); S.unit = v; save(); if (was > 0) $('#sv-dist').value = +(v === 'mi' ? was / KM : was * KM).toFixed(2); $('#sv-dist').dispatchEvent(new Event('input')); if (!SV.km) $('#sv-dist-l').textContent = 'How far? In ' + (v === 'mi' ? 'miles' : 'km') + ', if you know'; renderAll(); });
+    UI.units.choose('sv-u', DUS, S.unit, function (v) { var was = UI.num($('#sv-dist').value, true); S.unit = v; save(); if (was > 0) $('#sv-dist').value = +(v === 'mi' ? was / KM : was * KM).toFixed(2); $('#sv-dist').dispatchEvent(new Event('input')); if (!SV.km) $('#sv-dist-l').textContent = 'How far? In ' + (v === 'mi' ? 'miles' : 'km') + ', if you know'; renderAll(); });
     $('#sv-dist-l').textContent = 'How far? In ' + (S.unit === 'mi' ? 'miles' : 'km') + ', if you know';
     var kmv = r ? r.km : SV.km; $('#sv-dist').value = kmv ? +(S.unit === 'mi' ? kmv / KM : kmv).toFixed(2) : '';
     $('#sv-dist-l').textContent = SV.km ? 'How far (from GPS; change it if it is off)' : $('#sv-dist-l').textContent;
@@ -867,7 +870,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
   var feel = '';
   function cheer(n) { var last = n.r === 2, wk = n.w + 1, p = S.plan && PLANS[S.plan.id], all = p && weeksOf(S.plan.id).length; return last && wk === all ? 'You completed the whole plan.' : last ? 'You completed week ' + wk + '.' : ''; }
   function secsIn() { return SV && SV.guided && !SV.edit ? SV.secs : (parseInt($('#sv-min').value, 10) || 0) * 60 + Math.min(59, parseInt($('#sv-sec').value, 10) || 0); }
-  function kmIn() { var v = parseFloat(String($('#sv-dist').value).replace(',', '.')); return v > 0 ? (S.unit === 'mi' ? v * KM : v) : 0; }
+  function kmIn() { var v = UI.num($('#sv-dist').value, true); return v > 0 ? (S.unit === 'mi' ? v * KM : v) : 0; }
   function showPace() { var s = secsIn(), k = kmIn(); $('#sv-pace').textContent = s && k ? 'Pace ' + pace(s, k) : ''; }
   ['#sv-min', '#sv-sec', '#sv-dist'].forEach(function (q) { $(q).addEventListener('input', showPace); });
   $('#sv-cancel').onclick = function () {
@@ -1004,7 +1007,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     paint(); UI.sheet('sh-goal');
   }
   $('#gl-save').onclick = function () {
-    var typed = parseFloat(String($('#gl-n').value).replace(',', '.'));
+    var typed = UI.num($('#gl-n').value, true);
     var v = typed > 0 ? (GL.kind === 'km' ? (S.unit === 'mi' ? typed * KM : typed) : Math.round(typed)) : GL.v;
     if (!(v > 0)) { UI.need('#gl-n', 'Pick a number for the month'); return; }
     S.goal = { kind: GL.kind, v: v }; S.seen['goal-' + monthStart()] = goalNow().done; save(); UI.close('sh-goal'); renderGoal(); UI.toast('Goal saved');
@@ -1032,7 +1035,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
         '<span class="rn-lab">Colour</span><div class="rn-cols" id="sh-cols">' + SHOE_C.map(function (c) { return '<button type="button" style="--c:' + c + '" data-c="' + c + '" aria-pressed="' + (SH.c === c) + '" aria-label="Colour"></button>'; }).join('') + '</div>' +
         '<span class="rn-lab">Already run in them, in ' + (S.unit === 'mi' ? 'miles' : 'km') + '</span><input enterkeyhint="done" class="ui-input" id="sh-start" inputmode="decimal" placeholder="0" value="' + (SH.start ? +(S.unit === 'mi' ? SH.start / KM : SH.start).toFixed(1) : '') + '">' +
         (SH.x ? (S.shoe === SH.x.id ? '<p style="margin:18px 0 0;font:500 15px/20px var(--ui-font);color:var(--ink2)">Your usual pair: new runs use them.</p>' : SH.x.off ? '' : '<button class="ui-btn gray block" type="button" id="sh-usual" style="margin-top:16px">Make these my usual pair</button>') + '<button class="ui-btn gray block" type="button" id="sh-off" style="margin-top:10px">' + (SH.x.off ? 'Bring them back' : 'Retire them') + '</button><button class="ui-btn danger block" type="button" id="sh-del" style="margin-top:10px">Delete</button>' : '') + '<div style="height:16px"></div>';
-      var keep = function () { SH.name = $('#sh-name').value; var st = parseFloat(String($('#sh-start').value).replace(',', '.')); SH.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0; };
+      var keep = function () { SH.name = $('#sh-name').value; var st = UI.num($('#sh-start').value, true); SH.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0; };
       $$('#sh-cols [data-c]').forEach(function (b) { b.onclick = function () { keep(); SH.c = b.getAttribute('data-c'); paint(); }; });
       var us = $('#sh-usual'); if (us) us.onclick = function () { S.shoe = SH.x.id; save(); keep(); paint(); renderShoes(); UI.toast(SH.x.name + ' set as your usual pair'); };
       var of = $('#sh-off'); if (of) of.onclick = function () { SH.x.off = !SH.x.off; if (SH.x.off && S.shoe === SH.x.id) S.shoe = ''; save(); UI.close('sh-shoe'); renderShoes(); UI.toast(SH.x.off ? SH.x.name + ' retired' : SH.x.name + ' back in use'); };
@@ -1041,7 +1044,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     paint(); UI.sheet('sh-shoe');
   }
   $('#shoe-save').onclick = function () {
-    var name = $('#sh-name').value.trim(), st = parseFloat(String($('#sh-start').value).replace(',', '.'));
+    var name = $('#sh-name').value.trim(), st = UI.num($('#sh-start').value, true);
     if (!name) { UI.need('#sh-name', 'Give them a name'); return; }
     var x = SH.x || { id: uid(), at: Date.now() }; x.name = name.slice(0, 30); x.c = SH.c; x.start = st > 0 ? (S.unit === 'mi' ? st * KM : st) : 0;
     if (!SH.x) { S.shoes.push(x); if (!S.shoe) S.shoe = x.id; }

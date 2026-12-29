@@ -13,7 +13,8 @@ import { isIcon } from '../ui/icons';
 import { type Field, cleanFields } from './table';
 import { type AppFont, fontBase, fontCss } from './fonts';
 import { getSettings, silent, tooYoung } from './track';
-import { kitOf, aiKitOf, htmlAttr, kitAccent, withKit, setAttr } from './kit';
+import { kitOf, aiKitOf, gameOf, htmlAttr, kitAccent, withKit, setAttr } from './kit';
+import { worldly } from './worldly';
 import { type ModelId, isModel, copiesModel } from './models';
 import { liveParts } from './features';
 import { heardNo, withoutNote } from './no';
@@ -26,7 +27,7 @@ import { intoHead, seal } from './seal';
 import { keepPast, noLongerOurs, pastOf, sameApp, sameName, stubOf, tooLong, undone, wishSince } from './remake';
 import { type Lost, careId, limitsFor } from './care';
 import { mayRemind } from './host';
-import { appBack, edgeSwipe, footInset, showBox, tapAway, toTop } from './native';
+import { appBack, edgeSwipe, footInset, bigText, showBox, tapAway, toTop } from './native';
 
 export type Ask = { kind: 'build'; wish: string } | { kind: 'change'; wish: string; html: string; ask: string } | { kind: 'repair'; wish: string; html: string; err: string };
 /** left: the line about a part that was left out, in the App Store version (lib/pass.ts). how: 'plan' when html is a description (lib/plans.ts). */
@@ -1024,12 +1025,12 @@ const FEEL = NATIVE
   ? `<script>(function(){var P=parent,R=document.documentElement,foot='',kb=false,size=100;function post(op,v){P.postMessage({__host:1,op:op,v:v},'*')}
 function low(){if(kb)R.style.setProperty('--foot','0px');else if(foot)R.style.setProperty('--foot',foot);else R.style.removeProperty('--foot')}
 try{Object.defineProperty(navigator,'vibrate',{value:function(p){var n=0;[].concat(p).forEach(function(x,i){if(i%2===0)n=Math.max(n,+x||0)});if(n>2)post('buzz',n);return true}})}catch(e){}
-var showBox=${showBox},toTop=${toTop};
+var showBox=${showBox},toTop=${toTop},bigText=${bigText};
 addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||d.__host!==1)return;
 if(d.op==='kb'){kb=!!d.v;R.classList.toggle('kb',kb);low();if(kb)setTimeout(showBox,280)}
 else if(d.op==='foot'){foot=(+d.v||0)+'px';low()}
 else if(d.op==='top')toTop();
-else if(d.op==='size'&&document.body&&+d.v&&+d.v!==size){size=+d.v;document.body.style.setProperty('-webkit-text-size-adjust',size+'%','important');dispatchEvent(new Event('resize'))}});
+else if(d.op==='size'&&document.body&&+d.v&&+d.v!==size){size=+d.v;bigText(size);dispatchEvent(new Event('resize'))}});
 (${tapAway})();(${edgeSwipe})(function(){(${appBack})(function(){post('home')})})})();<\/script>`
   : '';
 
@@ -1071,7 +1072,7 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     : live
       ? `<script>document.documentElement.classList.add('in-strip'${NATIVE ? ",'can-remind'" : ''})<\/script>`
       : '';
-  return seal(intoHead(doc, BARS + type + colour + room + (live ? FEEL + SHIM + limitsFor(htmlAttr(html, 'data-limits')) + (htmlAttr(html, 'data-place') === 'none' ? '<script>delete window.host.location</' + 'script>' : '') + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
+  return seal(intoHead(doc, BARS + type + colour + room + (live ? FEEL + SHIM + (gameOf(html) ? '' : worldly(html)) + limitsFor(htmlAttr(html, 'data-limits')) + (htmlAttr(html, 'data-place') === 'none' ? '<script>delete window.host.location</' + 'script>' : '') + given + TOUR_SCRIPT + (kit ? '' : STRIP) : '')), csp(), live);
 }
 
 /**

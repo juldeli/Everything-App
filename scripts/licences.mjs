@@ -6,6 +6,7 @@ const root = new URL('../', import.meta.url).pathname;
 const read = (f) => readFileSync(root + f, 'utf8').replace(/\r/g, '').trim();
 const OURS = [
   ['Icons', 'src/ui/LICENSE-icons.txt'],
+  ['Words that change in place (after torph)', 'src/ui/LICENSE-torph.txt'],
   ['Movements', 'src/moments/LICENSE-lottiefiles.txt'],
   ['Movements in the ready-made apps', 'kit/v1/vendor/LICENSES-movements.txt'],
   ['Designs of the ready-made screens', 'kit/plan/LICENSES-designs.txt'],

@@ -514,7 +514,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   var money = function (v, dp) { var n = Math.abs(v), s = n >= 10000 || dp === 0 || (Math.round(n) === n && dp !== 2) ? Math.round(n).toLocaleString('en-GB') : n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 ? '−' : '') + cur() + s; };
   var m2 = function (v) { return money(v, Math.round(v * 100) % 100 ? 2 : 0); };
   var amtW = function (v) { var s = String(v || '0'); return Math.max(1.4, s.replace(/[.,]/g, '').length + (s.length - s.replace(/[.,]/g, '').length) * 0.42 + 0.25) + 'ch'; };
-  var parseAmt = function (s) { var v = parseFloat(String(s == null ? '' : s).replace(/[^0-9.,]/g, '').replace(',', '.')); return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null; };
+  var parseAmt = function (s) { var v = UI.num(s); return v > 0 ? Math.round(v * 100) / 100 : null; };
 
   /* ---------- example content, for a look at it only ---------- */
   if (DEMO && !S.goals.length) {
@@ -1169,7 +1169,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var e1 = $('#gf-each'); if (e1) e1.oninput = function () { p.each = parseAmt(this.value); later(e1, function () {}); };
     $$('#gf-freq [data-v]', body).forEach(function (b) { b.onclick = function () { p.freq = b.getAttribute('data-v'); renderGF(); }; });
     $$('[data-kept]', body).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-kept'); p.kept = p.kept === k ? null : k; renderGF(); }; });
-    var rt = $('#gf-rate'); if (rt) rt.oninput = function () { var v = parseFloat(String(this.value).replace(',', '.')); p.rate = isFinite(v) && v > 0 && v < 30 ? Math.round(v * 100) / 100 : null; };
+    var rt = $('#gf-rate'); if (rt) rt.oninput = function () { var v = UI.num(this.value, true); p.rate = v > 0 && v < 30 ? Math.round(v * 100) / 100 : null; };
     var f = $('#gf-first'); if (f) f.oninput = function () { p.first = this.value; };
   }
   async function search() {

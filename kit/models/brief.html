@@ -212,8 +212,9 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 .mb-end .ui-btn { margin-top: 14px; }
 .mb-end .mb-src { margin-top: 14px; }
 .mb-src { margin: 14px 4px 0; font: 500 12px/17px var(--ui-font); color: var(--ink3); }
-.mb-skel { height: 64px; margin: 0 var(--side); border-radius: 20px; background: linear-gradient(90deg, var(--fill) 0%, var(--fill2) 50%, var(--fill) 100%); background-size: 200% 100%; animation: mb-shim 1.5s ease-in-out infinite; }
-@keyframes mb-shim { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.mb-skel { height: 64px; margin: 0 var(--side); border-radius: 20px; position: relative; overflow: hidden; background: var(--fill); }
+.mb-skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--fill2), transparent); animation: mb-shim 1.5s ease-in-out infinite; }
+@keyframes mb-shim { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .mb-wait { display: none; }
 .mb-off { margin: 0 var(--side); padding: 14px 16px; border-radius: 18px; background: var(--fill); font: 500 14px/20px var(--ui-font); color: var(--ink2); }
 button.mb-off { display: block; width: calc(100% - 2 * var(--side)); text-align: left; }
@@ -222,7 +223,7 @@ button.mb-off:active { background: var(--fill2); }
 .mb-panel button.mb-off { padding: 14px 0; background: none; }
 .mb-word .mb-off, .mb-word .mb-skel { margin: 12px 0 0; background-color: color-mix(in srgb, var(--bg) 16%, transparent); color: var(--bg); }
 .mb-word button.mb-off { margin-top: 12px; }
-.mb-word .mb-skel { background-image: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--bg) 14%, transparent) 50%, transparent 100%); }
+.mb-word .mb-skel::after { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg) 14%, transparent), transparent); }
 
 /* the weather, in full */
 .mb-band { --sky1: #4f8fe6; --sky2: #8fc1f5; color: #fff; background: linear-gradient(180deg, var(--sky1), var(--sky2)); padding: calc(var(--safe-top) + 8px) var(--side) 20px; position: relative; overflow: hidden; }
@@ -254,7 +255,7 @@ button.mb-off:active { background: var(--fill2); }
 .mb-chart .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .mb-days14 { margin: 0 var(--side); padding: 2px 14px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
 .mb-d14 { display: block; width: 100%; text-align: left; color: var(--ink); }
-.mb-d14 + .mb-d14 { border-top: 1px solid var(--line); }
+.ui-grow + .mb-d14 { border-top: 1px solid var(--line); }
 .mb-d14 .r { display: grid; grid-template-columns: 54px 38px 38px minmax(0, 1fr) 38px; align-items: center; gap: 8px; padding: 10px 0; font: 600 16px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
 .mb-d14 .r .ic { display: flex; flex-direction: column; align-items: center; }
 .mb-d14 .r svg { width: 30px; height: 30px; display: block; overflow: visible; }
@@ -263,9 +264,8 @@ button.mb-off:active { background: var(--fill2); }
 .mb-d14 .r .bar { height: 6px; border-radius: 3px; background: var(--fill2); position: relative; }
 .mb-d14 .r .bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
 .mb-d14 .r .rain { display: block; font: 700 11px/14px var(--ui-font); color: var(--rain); }
-.mb-d14 .more { display: none; padding: 0 0 12px 54px; font: 500 14px/20px var(--ui-font); color: var(--ink2); }
-.mb-d14.open .more { display: block; }
-.mb-d14 .more b { color: var(--ink); font-weight: 700; }
+.mb-more { padding: 0 0 12px 54px; font: 500 14px/20px var(--ui-font); color: var(--ink2); }
+.mb-more b { color: var(--ink); font-weight: 700; }
 .mb-tiles { margin: 0 var(--side); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mb-tile { padding: 14px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
 .mb-tile.wide { grid-column: 1 / -1; }
@@ -370,7 +370,7 @@ button.mb-off:active { background: var(--fill2); }
 .mb-wx-body:active, .mb-wx-foot:active { opacity: .9; }
 .mb-read .sk { height: 14px; border-radius: 7px; margin-top: 12px; background: var(--fill); }
 .mb-read .sk:first-of-type { margin-top: 16px; }
-@media (prefers-reduced-motion: reduce) { .mb-skel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mb-skel::after { animation: none; } }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): today's sky as a photograph, then the day and the news as a plain page ---------- */
 .mb-sky { position: relative; color: #fff; padding: calc(var(--safe-top) + 10px) 0 18px; background: #24507e 50% 60% / cover no-repeat; }
@@ -400,7 +400,7 @@ button.mb-off:active { background: var(--fill2); }
       <div id="wx"></div></div>
       <div class="mb-sec"><div class="mb-sh"><h2>Your day</h2><span id="d-s"></span></div><div class="mb-day" id="day"></div></div>
       <div class="mb-sec" data-f="news"><div class="mb-sh"><h2>Top stories</h2><span id="n-s"></span></div>
-        <div class="mb-seg"><div class="ui-seg" id="n-seg" data-panes="n-panes"><button type="button" class="on" aria-selected="true">Top stories</button><button type="button" aria-selected="false">Most read</button><button type="button" aria-selected="false">Tech</button></div></div>
+        <div class="mb-seg"><div class="ui-seg" id="n-seg" data-panes="n-panes"><button type="button" class="on" aria-pressed="true">Top stories</button><button type="button" aria-pressed="false">Most read</button><button type="button" aria-pressed="false">Tech</button></div></div>
         <div id="n-panes"><div class="ui-pane"><div id="news"></div></div><div class="ui-pane" hidden><div id="reads"></div></div><div class="ui-pane" hidden><div id="tech"></div></div></div>
       </div>
       <div class="mb-sec" data-f="pic"><div class="mb-sh"><h2>Picture of the day</h2><span id="p-s"></span></div><div id="pic"></div><div id="long"></div></div>
@@ -789,7 +789,7 @@ button.mb-off:active { background: var(--fill2); }
     var hrs = (v.hours || []).slice(0, 24).map(function (h, i) { return '<div class="mb-hour"><small>' + (i ? esc(String(h.time).slice(0, 2)) : 'Now') + '</small>' + wxSign(h.kind, isDay(h)) + '<b>' + tC(h.temp) + '°</b><em>' + (h.rain >= 20 ? h.rain + '%' : '') + '</em></div>'; }).join('');
     el.innerHTML = '<div class="mb-wx"><button class="pl" type="button" id="wx-pl" aria-label="Change place">' + icon(S.pi === 0 ? 'home' : 'pin') + '<span>' + esc(place().name) + '</span>' + icon('down') + '</button>' +
       '<button class="mb-now" type="button" id="wx-open"><b>' + tC(now.temp) + '°</b><span>' + esc(hu ? hu.t : summary(now)) + '<small>High ' + tC(d0.hi) + '°, low ' + tC(d0.lo) + '°, feels like ' + tC(now.feels) + '°</small></span></button>' +
-      '<div class="mb-hours">' + hrs + '</div></div>';
+      '<div class="mb-hours" role="group" aria-label="Hour by hour" tabindex="0">' + hrs + '</div></div>';
     $('#wx-open').onclick = openWxs; $('#wx-pl').onclick = openPlaces; hello();
   }
   var toH = function (t) { var m = /^(\d\d):(\d\d)/.exec(t || ''); return m ? +m[1] + m[2] / 60 : null; };
@@ -908,8 +908,8 @@ button.mb-off:active { background: var(--fill2); }
     var cells = others.map(function (o) { var r = v.rates[o], p = v.prev && v.prev[o]; return '<div class="mb-rate"><small>' + SYM[cur] + '1 in ' + CNAME[o] + 's</small><b>' + (r ? SYM[o] + r.toFixed(3) : '–') + '</b>' + chg(r && p ? (r - p) / p * 100 : null, 'since ' + (v.prevDay || 'yesterday')) + '</div>'; });
     [['btc', 'Bitcoin'], ['eth', 'Ethereum']].forEach(function (x) { var b = v[x[0]]; cells.push('<div class="mb-rate"><small>' + x[1] + '</small><b>' + (b && b.price ? SYM[cur] + Math.round(b.price).toLocaleString('en-GB') : '–') + '</b>' + chg(b ? b.change24h : null, 'today') + '</div>'); });
     $('#money').innerHTML = '<div class="mb-money">' + cells.join('') + '</div><div class="mb-conv"><label>' + SYM[cur] + '<input enterkeyhint="done" id="cv" type="text" inputmode="decimal" maxlength="12" value="' + esc(String(S.set.conv || 100)) + '" aria-label="Amount to change"></label><div class="out" id="cv-out"></div></div>';
-    var paint = function () { var n = parseFloat(String($('#cv').value).replace(/[^0-9.]/g, '')); $('#cv-out').innerHTML = isNaN(n) ? 'Type an amount' : others.map(function (o) { var r = v.rates[o]; return r ? '<b>' + SYM[o] + (n * r).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>' : ''; }).filter(Boolean).join('<br>'); };
-    $('#cv').oninput = function () { var n = parseFloat(String(this.value).replace(/[^0-9.]/g, '')); if (!isNaN(n)) { S.set.conv = n; save(); } paint(); };
+    var paint = function () { var n = UI.num($('#cv').value); $('#cv-out').innerHTML = n === null ? 'Type an amount' : others.map(function (o) { var r = v.rates[o]; return r ? '<b>' + SYM[o] + (n * r).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>' : ''; }).filter(Boolean).join('<br>'); };
+    $('#cv').oninput = function () { var n = UI.num(this.value); if (n !== null) { S.set.conv = n; save(); } paint(); };
     paint();
   }
 
@@ -1032,7 +1032,7 @@ button.mb-off:active { background: var(--fill2); }
         'Rain: ' + (d.rain != null ? d.rain + '% chance' : 'unknown') + (d.mm ? ', about ' + d.mm + ' mm' : '') + '.<br>' +
         (d.wind != null ? 'Wind: ' + wsp(d.wind) + ' ' + wu() + (d.dir != null ? ' from the ' + dir8(d.dir) : '') + (d.gust ? ', gusts ' + wsp(d.gust) : '') + '.<br>' : '') +
         'UV ' + uvLevel(d.uv).toLowerCase() + (d.sunrise ? '. Sunrise ' + esc(d.sunrise) + ', sunset ' + esc(d.sunset || '') : '') + '.';
-      return '<button class="mb-d14" type="button" aria-expanded="false"><span class="r"><span>' + dShort(d.date, i) + '</span><span class="ic">' + wxArt(d.kind, true, true) + (d.rain >= 20 ? '<span class="rain">' + d.rain + '%</span>' : '') + '</span><span class="lo">' + tC(d.lo) + '°</span><span class="bar"><i style="left:' + l.toFixed(1) + '%;right:' + r.toFixed(1) + '%;' + bg + '"></i>' + dot + '</span><span class="hi">' + tC(d.hi) + '°</span></span><span class="more">' + more + '</span></button>';
+      return '<button class="mb-d14 ui-fold" type="button" aria-expanded="false"><span class="r"><span>' + dShort(d.date, i) + '</span><span class="ic">' + wxArt(d.kind, true, true) + (d.rain >= 20 ? '<span class="rain">' + d.rain + '%</span>' : '') + '</span><span class="lo">' + tC(d.lo) + '°</span><span class="bar"><i style="left:' + l.toFixed(1) + '%;right:' + r.toFixed(1) + '%;' + bg + '"></i>' + dot + '</span><span class="hi">' + tC(d.hi) + '°</span></span></button><div class="ui-grow"><div><div class="mb-more">' + more + '</div></div></div>';
     }).join('');
   }
   // a colour for a temperature: icy blue, teal, green, yellow, orange, red
@@ -1118,7 +1118,6 @@ button.mb-off:active { background: var(--fill2); }
       $('#b-dt').textContent = (v.days || []).length + ' days';
       $('#b-days').innerHTML = days14(v);
       $('#b-tiles').innerHTML = tiles(v);
-      $$('#b-days .mb-d14').forEach(function (b) { b.onclick = function () { var o = !b.classList.contains('open'); b.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); }; });
     }
     $('#b-src').textContent = 'Weather' + (v && v.air ? ', air quality and pollen' : '') + ' from Open-Meteo. The moon is worked out on this phone.';
     $('#b-back').onclick = function () { UI.pop(); };
@@ -1345,7 +1344,7 @@ button.mb-off:active { background: var(--fill2); }
     $('#ls-play').innerHTML = icon(LS.on ? 'pause' : 'play'); $('#ls-play').setAttribute('aria-label', LS.on ? 'Pause' : 'Play');
     $('#ls-prev').innerHTML = icon('back'); $('#ls-next').innerHTML = icon('forward');
     $('#ls-prev').disabled = LS.i <= 0; $('#ls-next').disabled = LS.i >= LS.parts.length - 1;
-    $$('#ls-rate [data-v]').forEach(function (b) { var on = +b.getAttribute('data-v') === (+S.set.rate || 1); b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    $$('#ls-rate [data-v]').forEach(function (b) { var on = +b.getAttribute('data-v') === (+S.set.rate || 1); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     $('#ls-chap').innerHTML = LS.parts.map(function (x, i) { return '<button type="button" data-c="' + i + '" class="' + (i === LS.i ? 'on' : i < LS.i ? 'done' : '') + '"><i></i>' + esc(x.t) + '</button>'; }).join('');
     $$('#ls-chap [data-c]').forEach(function (b) { b.onclick = function () { LS.i = +b.getAttribute('data-c'); play(); }; });
   }
@@ -1358,7 +1357,7 @@ button.mb-off:active { background: var(--fill2); }
   /* ---------- settings ---------- */
   function renderSet() {
     $('#st-place-s').textContent = S.places.length ? S.places.map(function (p) { return p.name; }).join(', ') : 'Not set';
-    var seg = function (id, key, after) { $$(id + ' [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === S.set[key]; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.onclick = function () { if (S.set[key] === b.getAttribute('data-v')) return; S.set[key] = b.getAttribute('data-v'); save(); renderSet(); after(); }; }); };
+    var seg = function (id, key, after) { $$(id + ' [data-v]').forEach(function (b) { var on = b.getAttribute('data-v') === S.set[key]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.onclick = function () { if (S.set[key] === b.getAttribute('data-v')) return; S.set[key] = b.getAttribute('data-v'); save(); renderSet(); after(); }; }); };
     seg('#st-temp', 'temp', function () { renderWx(); renderEnd(); });
     seg('#st-wind', 'wind', function () { renderWx(); });
     seg('#st-cur', 'cur', function () { renderMoney(); if (live()) fetchAll(); });

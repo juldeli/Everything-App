@@ -1210,7 +1210,7 @@ def w9_big(k):
     """The phone's text at its very largest, from the first open to a made app."""
     w = k.phone(big=True)
     for name in making(k, w): k.stop(name)
-    k.must(w.page.evaluate("document.body.style.getPropertyValue('-webkit-text-size-adjust')") in ('115%', ''), 'the phone\'s larger text is not followed')
+    k.must(w.page.evaluate("document.body.style.getPropertyValue('-webkit-text-size-adjust')") in ('135%', ''), 'the phone\'s larger text is not followed')
 
 
 def w9_bigrest(k):

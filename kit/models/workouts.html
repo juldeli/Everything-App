@@ -244,6 +244,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-hex { display: grid; gap: 5px; margin-top: 12px; padding-top: 11px; border-top: .5px solid var(--line); }
 .wo-hex div { display: flex; justify-content: space-between; gap: 12px; font: 400 15px/20px var(--ui-font); }
 .wo-hex div span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-big] .wo-hex div span:first-child { white-space: normal; }
 .wo-hex div span:last-child { flex: none; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .wo-hex .hd { font: 600 13px/17px var(--ui-font); color: var(--ink3); }
 .wo-hex .more { color: var(--ink3); }
@@ -881,7 +882,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'workouts:v1', DAY = 864e5, LB = 2.20462, MI = 1.609344;
   var host = window.host || null;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
-  var num = function (v) { if (v == null || v === '') return null; var n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; };
+  var num = function (v) { return UI.num(v, true); };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
   var today = function () { return ymd(new Date()); };
   var comma = function (n) { return Math.round(n).toLocaleString('en-GB'); };
@@ -2355,6 +2356,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   });
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); renderAll(); } if (S.active && S.active.rest) restUI(); });
+  UI.bell(function () { var r = S.active && !S.active.edit && S.active.rest; return r ? { at: r.end, say: 'Rest is over. Start your next set.' } : null; });
   renderHome(); renderHist(); renderExs(); UI.show('wk');
   minis();
   if (S.active && !S.active.edit && root.getAttribute('data-demo') !== '1') openLive();

@@ -9,6 +9,7 @@
 // description is only settings for parts that are here already. One that repeats something, feeds one calculation into another, says "if
 // this, do that", changes what is saved or carries words to be run is refused as a whole. What the rest of this file reads are the words
 // closed.js writes for the engine, and never the description's own.
+import { numOf } from './num';
 import { closed } from '../../kit/plan/closed.js';
 import { PlanCore as C, type Field, type Kind, type PlanData, type Scope } from '../../kit/plan/core.js';
 import core from '../../kit/plan/core.js?raw';
@@ -455,8 +456,7 @@ class Reader {
       return m ? Math.min(1439, +m[1] * 60 + +m[2]) : null;
     }
     if (f.k === 'text') return this.words(v, 60);
-    const n = parseFloat(v.replace(/[^\d.-]/g, ''));
-    return isFinite(n) ? n : null;
+    return numOf(v);
   }
   icon(v: unknown): string {
     return typeof v === 'string' && PLAN_ICONS.includes(v) ? v : '';

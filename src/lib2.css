@@ -139,9 +139,9 @@ html[data-dark='1'] .lb.v2 .h-barbtn.h-bar .h-box { background: #2c2c2e; }
 .lb-card.is-full .lb-open { position: absolute; inset: 0; padding: 0; border-radius: 0; overflow: hidden; color: #fff; }
 .lb-card.is-full .lb-tall { --far: 4.4; --picy: 27%; }
 @media (max-height: 700px) { .lb-card.is-full .lb-tall { --picy: 17%; } }
-.lb-card.is-full .lb-tall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--deep) 88%, transparent), color-mix(in srgb, var(--deep) 0%, transparent) 25%, color-mix(in srgb, var(--deep) 0%, transparent) 52%, color-mix(in srgb, var(--deep) 88%, transparent) 76%, var(--deep)); }
+.lb-card.is-full .lb-tall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--deep) 88%, transparent), color-mix(in srgb, var(--deep) 66%, transparent) 7%, color-mix(in srgb, var(--deep) 32%, transparent) 14%, color-mix(in srgb, var(--deep) 9%, transparent) 21%, color-mix(in srgb, var(--deep) 0%, transparent) 29%, color-mix(in srgb, var(--deep) 0%, transparent) 42%, color-mix(in srgb, var(--deep) 8%, transparent) 49%, color-mix(in srgb, var(--deep) 30%, transparent) 57%, color-mix(in srgb, var(--deep) 63%, transparent) 66%, color-mix(in srgb, var(--deep) 88%, transparent) 76%, color-mix(in srgb, var(--deep) 97%, transparent) 88%, var(--deep)); }
 html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0, 0, 0, 0.1); }
-.lb-card.is-full .lb-tall.is-pale::after { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--deep) 0%, transparent) 50%, color-mix(in srgb, var(--deep) 88%, transparent) 76%, var(--deep)); }
+.lb-card.is-full .lb-tall.is-pale::after { background-image: linear-gradient(to bottom, color-mix(in srgb, var(--deep) 0%, transparent) 42%, color-mix(in srgb, var(--deep) 8%, transparent) 49%, color-mix(in srgb, var(--deep) 30%, transparent) 57%, color-mix(in srgb, var(--deep) 63%, transparent) 66%, color-mix(in srgb, var(--deep) 88%, transparent) 76%, color-mix(in srgb, var(--deep) 97%, transparent) 88%, var(--deep)); }
 .lb.v3 .h-brand, .lb.v3 .h-top button { transition: color 0.2s linear; }
 .lb.v3:has(.lb-pages > [data-here] .is-pale) .h-top :is(.h-brand, button), .lb.v3:has(.lb-pages:not([data-on]) > :first-child .is-pale) .h-top :is(.h-brand, button) { color: #111113; }
 .lb-card.is-full .lb-text { position: absolute; left: 20px; right: 20px; bottom: 26px; padding: 0; text-align: center; }
@@ -164,13 +164,14 @@ html[data-dark='1'] .lb-card.is-full .lb-tall::after { background-color: rgba(0,
 /* ---------- a card that turns into its app (Motion's layout move, screens/Lib2.tsx) ---------- */
 .lb-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .lb-st { position: absolute; visibility: hidden; width: 1px; height: var(--st); }
-.lb-under { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.lb-under { position: absolute; inset: 0; display: flex; flex-direction: column; transform-origin: 50% 50%; }
 .lb-under[data-off] { visibility: hidden; }
-.lb-shade { position: absolute; inset: 0; background: #000; pointer-events: none; }
-.lb-over { position: absolute; overflow: hidden; }
+.lb-shade { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 0; }
+/* Always as large as the screen: where it is seen, and how small, is a transform alone (lib/flight.ts). */
+.lb-over { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; }
 .lb-over[data-wait] { opacity: 0; pointer-events: none; }
-.lb-over[data-rest] { overflow: visible; }
-.lb-page2 { position: absolute; }
+.lb-over[data-rest]:not([data-pull]) { overflow: visible; }
+.lb-page2 { position: absolute; inset: 0; transform-origin: 0 0; }
 .lb-fix { width: 100%; height: 100%; transform-origin: 0 0; display: flex; flex-direction: column; position: relative; }
 .app .lb-over .ap-hb { pointer-events: auto; touch-action: none; } /* it can be pulled down by it */
 .lb-cover { position: absolute; inset: 0; pointer-events: none; z-index: 30; }

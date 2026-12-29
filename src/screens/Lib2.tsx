@@ -15,11 +15,12 @@
 // What works is shared with the look everybody starts with (Home.tsx): holding, removing, renaming, Make another, the bar. New here are the picture on a card
 // (lib/cuts.ts) and the line under a name (lib/fact.ts).
 import '../lib2.css';
-import { MotionConfig, animate, motion, useDragControls, useMotionValue } from 'motion/react';
+import { animate } from 'motion';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CUT, CUT_S } from '../lib/cuts';
 import { factOf, openedOf } from '../lib/fact';
+import { type At, Glide } from '../lib/flight';
 import { drawn, keptAs, useKept } from '../lib/plans';
 import { go, moveYourself, moves, movingOn, type Route, useSettled } from '../lib/router';
 import { useHidden } from '../lib/report';
@@ -27,6 +28,7 @@ import { sfx } from '../lib/sound';
 import { PEEK_TOP, markOf, sigOf, stillNow, useStill } from '../lib/still';
 import { read, useStore, write } from '../lib/store';
 import { getTools } from '../lib/tools';
+import { carry, landStop, lies, stripStop } from '../lib/stop';
 import { modelIdOf } from '../lib/tour';
 import { cx } from '../lib/util';
 import { StillFrame } from '../pieces/Still';
@@ -393,20 +395,22 @@ drawLibrary(Lib2);
 
 // ---------- a card that turns into its app ----------
 //
-// The move is not ours (Julian, 23 December: no animation is written from scratch). It is the layout move of Motion for React, version 15.0.3, MIT,
-// github.com/motiondivision/motion, "Layout animations": a thing is put where it belongs, and the library measures it before and after and moves it there
-// by its transform alone, with what is inside and its corners kept in shape. The page of an app is one such thing: in its card it is as small as the picture
-// there and cut to its edges, open it is the whole screen. The spring is Motion's own as well, half a second and no bounce, which is the
-// one Apple's apps have when nobody says otherwise (SwiftUI, interpolatingSpring(duration: 0.5, bounce: 0)). Pulling an app down by its bar is the
-// library's `drag`, as in its own example of the App Store's cards. Asked to go back on the way there it turns round where it is.
+// The move is not ours (Julian, 23 December: no animation is written from scratch). It is the layout move of Motion, version 15.0.3, MIT,
+// github.com/motiondivision/motion, "Layout animations": a box is moved by its transform alone, with what is inside and its corners kept in shape. The page of
+// an app is one such thing: in its card it is as small as the picture there and cut to its edges, open it is the whole screen. The spring is Motion's own as
+// well, half a second and no bounce, which is the one Apple's apps have when nobody says otherwise (SwiftUI, interpolatingSpring(duration: 0.5, bounce: 0)).
+// Since 29 December 2026 it is worked out beforehand and handed to the phone whole (lib/flight.ts, which says why): the page may be as busy as it likes.
+// Asked to go back on the way there it turns round where it is, at the speed it has. Pulled down by its bar the app comes off the screen in the hand, smaller the
+// further it is pulled, and flies into its card at the speed the finger had: the zoom Apple gives its own apps (WWDC 2024, 10145).
 //
 // **No number of the app is ever seen twice** (Julian, 23 December: "the numbers show double for a moment halfway"). Over the page lies a cover with the card's
 // picture. The two are never see-through over each other:
 //   a phone on a card   its picture is of the very page that comes, laid out a little narrower. The page's main thing is kept in one place, at one size, in both
 //                       (`at` in lib/still.ts), and the cover goes in one frame, as soon as the page under it is drawn.
 //   a cut-out picture   goes on its own colour first, and then the colour goes (Material's "fade through": one is gone before the other comes).
-const SPRING = { type: 'spring', visualDuration: 0.5, bounce: 0 } as const;
-const CURVE = [{ duration: 0.12, ease: 'linear' }, { duration: 0.42, ease: 'easeIn' }] as const; // its corners: round until it is nearly there, and round again at once
+const THERE = 500; // there to the eye: the last hair's breadth of a spring is nobody's to wait for
+const LIFT = 0.94; // how small an app is the moment it is asked to go home
+const RIM = 44; // how round an app is while it is in the air, on a phone whose own screen is round (one with a notch or an island): the screen's corners hide it as it lands
 const OFF = 50; // the cover goes this long after the app has left its card
 const ON = 130; // and is back this long after the app has set off for it
 
@@ -433,7 +437,7 @@ const landed = (): void => {
 /** `x`, `y`, `w`, `h`: the piece of the card's picture that is on the screen, and its corners. `X`, `Y`, `s`: where the app's whole page would lie, and how small,
  *  for its main thing to stand on the picture's. `on`: the picture on the page, in the page's own points (a cut-out one: its height, its top, and whether it is laid out for a large place). */
 type Spot = { x: number; y: number; w: number; h: number; round: number[]; W: number; H: number; X: number; Y: number; s: number; kind: 'page' | 'pic' | 'mark' | 'none'; on: { x: number; y: number; k: number } };
-const NOTHING = [0, 0, 0, 0];
+const flat = (s: Spot): At => ({ x: s.x, y: s.y, w: s.w, h: s.h, X: s.X, Y: s.Y, s: s.s, d: 0 });
 
 /** What lies over the app's page as it leaves its card and as it comes back: the picture that is on the card. */
 function Picture({ tool, spot }: { tool: Tool; spot: Spot }) {
@@ -484,7 +488,10 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   const root = useRef<HTMLDivElement>(null);
   const over = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLDivElement | null>(null);
-  const grip = useDragControls();
+  const shade = useRef<HTMLDivElement>(null);
+  const behind = useRef<HTMLDivElement>(null);
+  const [glide] = useState(() => new Glide(1, 1, () => ({ over: over.current, pages: [...(over.current?.querySelectorAll<HTMLElement>('.lb-page2') || [])], shade: shade.current, under: behind.current })));
+  const rim = () => Array<number>(4).fill((root.current?.querySelector<HTMLElement>('.lb-st')?.offsetHeight || 0) > 40 ? RIM : 0);
   const touched = useRef<Element | null>(null); // the card under the finger: the same app can stand in the library twice
   const been = useRef(!!want); // it comes up behind an app: its cards are simply there, and do not rise into place
   if (want) been.current = true;
@@ -506,6 +513,17 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     const el = picOf(x);
     const box = root.current;
     if (!el || !box) return null;
+    // Behind an app in a finger's hand the library lies a little back: where its cards belong is asked of it as it stands in front.
+    const lib = behind.current;
+    const back2 = lib?.style.transform || '';
+    if (lib && back2) lib.style.transform = '';
+    try {
+      return measured(x, el, box);
+    } finally {
+      if (lib && back2) lib.style.transform = back2;
+    }
+  };
+  const measured = (id2: string, el: HTMLElement, box: HTMLElement): Spot | null => {
     const b = box.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const st = box.querySelector<HTMLElement>('.lb-st')?.offsetHeight || 0;
@@ -529,7 +547,7 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
       const y = st + 60 + Math.max(0, Math.min(H - st - 60 - win, mid - win / 2));
       return { ...cut, X: x0, Y: y0 - y * small, s: small, kind: 'pic', on: { x: r.height / small, y, k: r.width < 200 ? 0 : 1 } };
     }
-    const still = stillNow(x, markOf(drawn(keptAs(x)), read<string | null>('app-font:' + x, null), read<string | null>('app-accent:' + x, null)));
+    const still = stillNow(id2, markOf(drawn(keptAs(id2)), read<string | null>('app-font:' + id2, null), read<string | null>('app-accent:' + id2, null)));
     if (!still) return { ...cut, X: x0, Y: y0, s: small, kind: 'none', on: { x: 0, y: 0, k: 1 } };
     const k = r.width / PEEK_W;
     const up = Math.max(PEEK_TOP, still.top);
@@ -550,7 +568,7 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
     const el = cover.current;
-    const pic = el?.querySelector<HTMLElement>('.lb-fix'); // (never the one Motion moves: it writes that one's see-through itself, and the picture was back too soon)
+    const pic = el?.querySelector<HTMLElement>('.lb-fix'); // (never the one that is moved: that one is the phone's while it is on its way)
     const kind = now.current.spot?.kind;
     if (!el || !pic) return;
     if (kind === 'page') {
@@ -605,6 +623,27 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
       for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) window.removeEventListener(k, stop);
     };
     for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) window.addEventListener(k, stop);
+  };
+  const lifted = (): At => {
+    const { w, h } = glide.whole;
+    const [x, y] = [(w * (1 - LIFT)) / 2, (h * (1 - LIFT)) / 2];
+    return { x, y, w: w * LIFT, h: h * LIFT, X: x, Y: y, s: LIFT, d: 0.85 };
+  };
+  // The button that goes home answers as it is touched: the app comes off the screen in the same frame, and the library is put up under it once that has been
+  // handed to the phone. (It took a third of a second before anything moved: the library first, then its pictures, and only then the app.)
+  const homeward = () => {
+    glide.size(root.current?.offsetWidth || 1, root.current?.offsetHeight || 1);
+    flushSync(() => setPull(true));
+    glide.to(lifted(), rim(), () => undefined);
+    requestAnimationFrame(() => window.setTimeout(() => now.current.rest && under(), 0));
+    const up = () => {
+      for (const k of ['pointerup', 'pointercancel'] as const) window.removeEventListener(k, up);
+      window.setTimeout(() => {
+        const q = now.current;
+        if (q.rest && q.held && q.want === q.held) glide.to(glide.whole, rim(), () => (setLib(false), setPull(false))); // it was only touched
+      }, 300);
+    };
+    for (const k of ['pointerup', 'pointercancel'] as const) window.addEventListener(k, up);
   };
   // A finger on the way home, or on the bar the app is pulled down by, gets the library ready under the app.
   const put = useRef(0);
@@ -712,76 +751,147 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     heard.current = () => go2(false);
     // (Two frames, so that the library has seen where it stands before it is somewhere else.)
     let f = requestAnimationFrame(() => ((frames = 1), (f = requestAnimationFrame(() => ((frames = 2), go2(false))))));
-    const late = window.setTimeout(() => ((frames = 2), go2(true)), 150);
+    const late = window.setTimeout(() => ((frames = 2), go2(true)), glide.flying ? 60 : 150); // let go by a finger, it is in the air already
     return () => (cancelAnimationFrame(f), window.clearTimeout(late), void (heard.current = () => undefined));
   }, [wait]); // eslint-disable-line react-hooks/exhaustive-deps
-  // What is heavy may start once it is there to the eye: the last hair's breadth of a spring is nobody's to wait for.
+  // Our full stop goes along: from "Everything." over the library to the E in the app's strip, and back (lib/stop.ts).
+  const stopGoes = (to: boolean) => {
+    const box = root.current;
+    const brand = behind.current?.querySelector<HTMLElement>('.h-brand > i');
+    const strip = box && over.current && stripStop(over.current);
+    if (!box || !brand || !strip) return;
+    const [b, r] = [box.getBoundingClientRect(), (to ? brand : strip.el).getBoundingClientRect()];
+    const l = lies(brand, box);
+    const at = { x: l.x + l.w / 2, y: l.y + l.h / 2, d: l.w };
+    if (at.y < 0 || !r.width) return; // the library is scrolled, and its name with it
+    carry(box, { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2, d: r.width }, to ? strip.at : at, [brand, strip.el]);
+  };
+  // Where it stands, and where it goes (lib/flight.ts).
+  useLayoutEffect(() => {
+    const box = root.current;
+    if (!box) return;
+    glide.size(box.offsetWidth, box.offsetHeight);
+    if (rest && held) return void (pull || glide.clear(true));
+    if (!over.current) return void glide.clear(false);
+    if (rest || wait) {
+      if (glide.flying || (wait && glide.at && open)) return; // in the air, or in the hand
+      if (wait && open) return void glide.to(lifted(), rim(), () => undefined); // on its way home: it comes off the screen at once, while its card is got ready
+      return void (open || !spot ? glide.put(glide.whole, rim()) : glide.put(flat(spot), spot.round));
+    }
+    stopGoes(open);
+    if (open) glide.to(glide.whole, rim(), () => ended.current(true));
+    else if (spot) glide.to(flat(spot), spot.round, () => ended.current(false));
+  }, [rest, wait, open, spot, held, near, pull]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ended = useRef<(to: boolean) => void>(() => undefined);
+  ended.current = (to) => {
+    const q = now.current;
+    if (!q.rest && !q.wait && q.open === to) end(to);
+  };
+  useEffect(() => () => (glide.stop(), landStop()), [glide]);
+
+  // What is heavy may start once it is there to the eye.
   useEffect(() => {
     if (rest || wait) return;
-    const t = window.setTimeout(landed, SPRING.visualDuration * 1000);
+    const t = window.setTimeout(landed, THERE);
     const late = window.setTimeout(() => end(open), 1600); // turned round before it had gone anywhere: there is no move to hear the end of
     return () => (window.clearTimeout(t), window.clearTimeout(late));
   }, [rest, wait, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const dim = useMotionValue(open ? 0.28 : 0); // the library behind it
-  useEffect(() => {
-    if (rest) return dim.set(open && held ? 0.28 : 0);
-    const v = animate(dim, open ? 0.28 : 0, SPRING);
-    return () => v.stop();
-  }, [open, rest, held]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ---------- in the hand ----------
+  // Its bar pulled down, the app comes off the screen: what is under the finger stays under it, and the further it is pulled the smaller it is.
+  const hand = useRef(false); // one finger at a time: a second one went back twice
+  const pullBy = (e: React.PointerEvent) => {
+    if (hand.current || pull) return;
+    const box = root.current?.getBoundingClientRect();
+    if (!box) return;
+    hand.current = true;
+    const from = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    const [W, H] = [box.width, box.height];
+    const seen: { t: number; at: At }[] = [];
+    let off = false;
+    const place = (q: PointerEvent): At => {
+      const down = q.clientY - from.y;
+      const dy = down > 0 ? down : down * 0.12; // up is no way out: it gives a little and no more
+      const k = 1 - 0.75 * (1 - 1 / (1 + Math.max(0, dy) / (H * 0.9)));
+      const dx = (q.clientX - from.x) * Math.min(1, Math.max(0, dy) / 60); // sideways only once it has come off
+      const [gx, gy] = [from.x - box.left, from.y - box.top];
+      const x = gx + dx - gx * k;
+      const y = gy + dy - gy * k;
+      return { x, y, w: W * k, h: H * k, X: x, Y: y, s: k, d: Math.max(0, 1 - Math.max(0, dy) / (H * 0.8)) };
+    };
+    const move = (q: PointerEvent) => {
+      if (q.pointerId !== from.id) return;
+      if (!off && Math.hypot(q.clientX - from.x, q.clientY - from.y) < 4) return;
+      if (!off) {
+        off = true;
+        window.clearTimeout(put.current);
+        flushSync(() => setPull(true));
+      }
+      const at = place(q);
+      seen.push({ t: q.timeStamp || performance.now(), at });
+      if (seen.length > 5) seen.shift();
+      const r = rim();
+      glide.put(at, r[0] ? r : Array<number>(4).fill(Math.min(20, Math.max(0, at.y))));
+    };
+    const done = (q: PointerEvent) => {
+      if (q.pointerId !== from.id) return;
+      for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) window.removeEventListener(k, k === 'pointermove' ? move : done);
+      hand.current = false;
+      if (!off) return;
+      const [a, b] = [seen[0], seen[seen.length - 1]];
+      const at = b.at;
+      const s = Math.max(0.016, (b.t - a.t) / 1000);
+      const held2 = (q.timeStamp || performance.now()) - b.t > 80; // it stood still before it was let go
+      const v = Object.fromEntries(Object.keys(at).map((k) => [k, held2 ? 0 : (at[k as keyof At] - a.at[k as keyof At]) / s])) as At;
+      const r = glide.round;
+      if (q.type === 'pointerup' && (q.clientY - from.y > 90 || (held2 ? 0 : ((b.at.y - a.at.y) / s)) > 500)) {
+        // It goes on the way it was going until its card is known, a frame or two later, and takes that speed with it.
+        glide.put(at, r, v);
+        glide.to(Object.fromEntries(Object.keys(at).map((k) => [k, at[k as keyof At] + v[k as keyof At] / 12])) as At, r, () => undefined);
+        // The page before may be this same app (opened again by its own notification, or a web address of its own), and then it stood there shrunk.
+        window.setTimeout(() => now.current.rest && now.current.want === want && go(''), 500);
+        return back();
+      }
+      glide.put(at, r, v);
+      glide.to(glide.whole, r, () => (setLib(false), setPull(false)));
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', done);
+    window.addEventListener('pointercancel', done);
+  };
 
   const back = () => (history.length > 1 ? history.back() : go(''));
-  const small = spot && !open ? spot : null;
-  const page = small ? { left: small.X - small.x, top: small.Y - small.y, width: small.W * small.s, height: small.H * small.s } : { left: 0, top: 0, width: '100%', height: '100%' };
-  const fix = small ? { width: small.W, height: small.H, transform: `scale(${small.s})` } : undefined;
-  const [a, b, c, d] = small ? small.round : NOTHING;
-  const round = { borderTopLeftRadius: a, borderTopRightRadius: b, borderBottomRightRadius: c, borderBottomLeftRadius: d };
   const away = !!want && rest && at === want; // the app is the whole screen
   const pics = look === '1' || look === '2' || look === '3';
   return (
-    <MotionConfig reducedMotion="user" transition={SPRING}>
+    <>
       <div className="lb-stage" ref={root}>
         <i className="lb-st" aria-hidden="true" />
-        <div className="lb-under" inert={away} data-off={away && !pull ? '' : undefined} data-quiet={been.current ? '' : undefined} onPointerDown={press}>
+        <div className="lb-under" ref={behind} inert={away} data-off={away && !pull ? '' : undefined} data-quiet={been.current ? '' : undefined} onPointerDown={press}>
           {(!away || lib) && <Home />}
         </div>
-        <motion.div className="lb-shade" style={{ opacity: dim }} aria-hidden="true" />
+        <div className="lb-shade" ref={shade} aria-hidden="true" />
         {shown && (
-          <motion.div
+          <div
             className="lb-over"
             key={id + near.n}
             ref={over}
-            layout
             data-rest={rest && held ? '' : undefined}
+            data-pull={pull ? '' : undefined}
             data-wait={(wait && !open) || !held ? '' : undefined}
             data-none={spot?.kind === 'none' && !rest ? '' : undefined}
-            style={small ? { left: small.x, top: small.y, width: small.w, height: small.h } : { left: 0, top: 0, width: '100%', height: '100%' }}
-            initial={round}
-            animate={round}
-            transition={{ ...SPRING, borderTopLeftRadius: CURVE[+open], borderTopRightRadius: CURVE[+open], borderBottomRightRadius: CURVE[+open], borderBottomLeftRadius: CURVE[+open] }}
-            onLayoutAnimationComplete={() => !rest && !wait && end(open)}
-            drag="y"
-            dragListener={false}
-            dragControls={grip}
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.6 }}
             onPointerDown={(e) => {
               const at = e.target as Element;
               if (!rest || !at.closest('.ap-hb') || !moves() || calm()) return;
-              if (at.closest('.hb-home')) return under();
+              if (at.closest('.hb-home')) return homeward();
               if (at.closest('button')) return;
               under();
-              grip.start(e);
-            }}
-            onDragStart={() => (window.clearTimeout(put.current), setPull(true))}
-            onDragEnd={(_e, x) => {
-              if (x.offset.y > 90 || x.velocity.y > 500) return back();
-              put.current = window.setTimeout(() => (setLib(false), setPull(false)), 700);
+              pullBy(e);
             }}
           >
-            <motion.div className="lb-page2" layout style={page}>
-              <div className="lb-fix" style={fix}>{held && <ToolHost tool={shown} route={route} />}</div>
-            </motion.div>
+            <div className="lb-page2">
+              <div className="lb-fix">{held && <ToolHost tool={shown} route={route} />}</div>
+            </div>
             {spot && spot.kind !== 'none' && !(rest && held) && (
               <div
                 className="lb-cover"
@@ -794,18 +904,18 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
                 }}
               >
                 <Coat tool={shown} kind={spot.kind} />
-                <motion.div className="lb-page2" layout style={page}>
-                  <div className="lb-fix" style={fix}>
+                <div className="lb-page2">
+                  <div className="lb-fix">
                     <Picture tool={shown} spot={spot} />
                   </div>
-                </motion.div>
+                </div>
               </div>
             )}
-          </motion.div>
+          </div>
         )}
       </div>
       <Taker tools={away ? (tool && moves() ? [tool] : []) : pics ? tools : NO_TOOLS} open={away} />
-    </MotionConfig>
+    </>
   );
 }
 const NO_TOOLS: Tool[] = [];

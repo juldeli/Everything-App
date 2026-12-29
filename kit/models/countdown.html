@@ -517,7 +517,8 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
   S.items = Array.isArray(S.items) ? S.items : []; S.items.forEach(function (it) { if (it && it.ic === 'tree' && (it.hol === 'xmas' || /christmas|xmas/i.test(String(it.n || '')))) it.ic = 'fir'; }); S.tags = Array.isArray(S.tags) ? S.tags : TAGS0.slice(); S.hrs = S.hrs !== false; S.wk = S.wk === 0 ? 0 : 1; S.sort = S.sort || 'soon'; S.v = 2;
-  var save = function () { UI.store.set(KEY, S); };
+  var save = function () { UI.wall(S.items); UI.store.set(KEY, S); };
+  if (UI.wall(S.items) && S.items.length) save(); // each day and hour as it was picked, wherever the phone is now
   if (fresh && root.getAttribute('data-demo') === '1') { demo(); save(); }
   function at(days, h, m) { var d = new Date(); d.setHours(h || 0, m || 0, 0, 0); d.setDate(d.getDate() + days); return d.getTime(); }
   function demo() {
@@ -926,9 +927,9 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   setInterval(function () { if (UI.top() === 'home' && !document.hidden) renderHome(); }, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (UI.wall(S.items)) save(); if (UI.top() === 'home') renderHome(); });
   if (window.host && window.host.imported && !S.items.length) {
-    try { window.host.imported.forEach(function (b) { (b.rows || []).forEach(function (r) { var t = new Date(r.date || r.when || '').getTime(); if (isFinite(t) && (r.name || r.title)) S.items.push({ id: uid(), n: String(r.name || r.title).slice(0, 40), t: t, allday: true, c: COLS[S.items.length % COLS.length], ic: 'calendar', tag: '', rep: '', made: Date.now() }); }); }); if (S.items.length) save(); } catch (e) { /* nothing brought in */ }
+    try { window.host.imported.forEach(function (b) { (b.rows || []).forEach(function (r) { var on = String(r.date || r.when || ''), t = new Date(/^\d{4}-\d\d-\d\d$/.test(on) ? on + 'T00:00' : on).getTime(); if (isFinite(t) && (r.name || r.title)) S.items.push({ id: uid(), n: String(r.name || r.title).slice(0, 40), t: t, allday: true, c: COLS[S.items.length % COLS.length], ic: 'calendar', tag: '', rep: '', made: Date.now() }); }); }); if (S.items.length) save(); } catch (e) { /* nothing brought in */ }
   }
   renderHome(); UI.show('home');
 })();

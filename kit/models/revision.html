@@ -1128,6 +1128,9 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
   if (S.run && S.run.end) { var rx = slot(S.run.k, S.run.id); if (rx && !rx.done) { TM = { k: S.run.k, x: rx, end: S.run.end, total: rx.mins * 60, paused: 0 }; showTimer(); } else { S.run = null; save(); } }
   // badges already earned before they were kept (an older version, or the example) are kept quietly, never announced late
   if (!Object.keys(S.won).length && S.log.length) { var fx0 = badgeFacts(); shownBadges().forEach(function (b) { if (b[4](fx0)) S.won[b[0]] = ymd(new Date()); }); save(); }
+  UI.bell(function () { return TM && !TM.paused && !TM.over ? { at: TM.end, say: TM.brk ? 'Your break is over.' : 'Your ' + TM.x.mins + ' minutes are done.', here: !!TM.brk } : null; });
+  // a timetable with nothing ahead of today is topped up, as at the start
+  UI.onDay(function () { if (lastExam() && lastExam() >= today() && !Object.keys(S.slots).some(function (k) { return k >= today(); })) { build(today()); save(); } if (UI.top() !== 'timer') renderAll(); });
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
 })();

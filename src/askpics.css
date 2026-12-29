@@ -17,7 +17,9 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
 .aq-round:active { transform: scale(.93); }
 .aq .aq-round.is-none { visibility: hidden; }
 .aq-round.is-on { box-shadow: inset 0 0 0 2px var(--aq-ink); }
-.aq-bar { flex: 1; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.aq-bar { flex: 1; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 12%, transparent); position: relative; container-type: inline-size; }
+/* Its head is our full stop: the send button they have just pressed, on its way with them (lib/stop.ts). */
+.aq-dot { position: absolute; left: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--h-coral, #ff5a3c); transition: transform .3s ease-in-out; }
 .aq-bar i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--aq-ink); transform-origin: 0 50%; transition: transform .3s ease-in-out; }
 .aq-cut { flex: 1; min-width: 0; text-align: center; font-size: 15px; line-height: 20px; font-weight: 600; }
 
@@ -87,7 +89,7 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
 
 /* the one button */
 .aq-foot { flex: none; min-height: 56px; padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }
-.app[data-jn] .aq-go { appearance: none; border: 0; width: 100%; min-height: 56px; padding: 0 20px; border-radius: 999px; background: var(--aq-tile); font-size: 17px; font-weight: 600; letter-spacing: -.01em; transition: transform .12s; }
+.app[data-jn] .aq-go { appearance: none; border: 0; width: 100%; min-height: 56px; padding: 0 20px; border-radius: 999px; background: var(--aq-tile); font-size: 17px; font-weight: 600; letter-spacing: -.01em; transition: transform .12s; position: relative; }
 .aq-go:active { transform: scale(.98); }
 .aq-go.is-on { box-shadow: inset 0 0 0 2px var(--aq-ink); }
 .app[data-jn] .aq-go.is-acc { background: var(--aq-ink); color: var(--aq-on); }
@@ -101,7 +103,7 @@ html:not([data-dark='1']) .aq { --tray: clamp(326px, 51.5%, 520px); --aq-ink: #1
   .app[data-jn] .aq-pick { gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aq-bar i, .aq button { transition: none; }
+  .aq-bar i, .aq-dot, .aq button { transition: none; }
 }
 
 /* The tiles of Customise and its picture of their app (pieces/Customise.tsx, pieces/choice.tsx, pieces/AppPic.tsx; 23 December 2026), after

@@ -40,7 +40,7 @@ import { Sheet, Slab, toast } from '../ui/kit';
 import { cameraOff, coverApp, haptic, pressBack, tellNewApp, watchRun } from '../lib/native';
 import { askEach } from '../lib/ask';
 import { agreeAtOnce, agreeToAi, agreeToLook, tappedIn } from '../lib/consent';
-import { followAlerts } from '../lib/alerts';
+import { dropBell, followAlerts } from '../lib/alerts';
 import { keepAwake } from '../lib/awake';
 import { aiKitOf, gameOf } from '../lib/kit';
 import { forWhom, hostSays, noBox, ours, reach, withoutReminder } from '../lib/host';
@@ -141,6 +141,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   const accent = useStore<string | null>('app-accent:' + tool.id, null);
   const fontReady = useFontReady(fontById(fontId)); // in the iPhone app the font is read first, or the page would start again
   const frame = useRef<HTMLIFrameElement>(null);
+  const openDay = useRef(new Date().toDateString()); // the day it was opened on, and how often it was opened again for a new one
+  const [again, setAgain] = useState(0);
+  const busy = useRef(false);
   const kv = useRef<Kv>(read<Kv>('d:' + tool.id, {}));
   const timer = useRef(0);
   const born = useRef(Date.now());
@@ -315,7 +318,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // own (then it is the app's, and the copy here is dropped). Worked out once per version, so the frame never reloads.
   // Once for as long as it is open: a new way of measuring must not open the page again.
   const units = useMemo(() => unitsOf(kv.current), [html, tool.id]);
-  const brought = useMemo(() => (Object.keys(kv.current).length ? [] : appBrought(tool.id)), [html, tool.id]);
+  const brought = useMemo(() => (Object.keys(kv.current).length ? [] : appBrought(tool.id)), [html, tool.id, again]);
 
   // Before the app can run (22 December 2026). As an ordinary effect this came a moment after the frame was on the page, and in Safari's engine
   // an app could ask for what it had saved before anybody listened: it never got an answer, and stayed empty until it was opened again.
@@ -773,6 +776,17 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
         win.postMessage({ __host: 1, id: d.id, v: ok }, '*');
       } else if (d.op === 'awake') {
         keepAwake(d.v === true);
+      } else if (d.op === 'newday') {
+        // Left open into another day (lib/worldly.ts): opened again with what is saved in it, and "today" is today. Not while anything of ours is
+        // open or being answered, nor twice in a day; the app asks again in a minute.
+        const day = new Date().toDateString();
+        if (openDay.current === day || busy.current) return;
+        openDay.current = day;
+        flush();
+        void flushFiles();
+        photos.current.clear();
+        setLoaded(false);
+        setAgain((n) => n + 1);
       } else if (NATIVE && d.op === 'cover') {
         void coverApp(d.v === true);
       } else if (NATIVE && d.op === 'buzz') {
@@ -837,7 +851,8 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       window.removeEventListener('message', on);
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', put);
-      if (timer.current) flush();
+      const rang = dropBell(kv.current); // first: a save that is waiting would leave the bell with the phone
+      if (timer.current || rang) flush();
     };
   }, [tool.id, html, mending, wish, place, both, first]);
 
@@ -857,11 +872,12 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       </div>
     );
   }
+  busy.current = mending || !!(imp || shot || ask18 || place || askAi || going || to || fault || blocked) || watch.current !== null || !!nativeStop.current || !!asking.current;
   if (!fontReady || (FEEL && !first)) return <div className="ap-wrap ap-launch" aria-hidden="true" />;
   const page = withoutReminder(frameDoc(forWhom(html), true, appSetup(tool.id), brought, fontById(fontId), accent, firstInset, units), html);
   return (
     <div className={cx('ap-wrap', !!game && 'is-game')}>
-      <iframe ref={frame} key={planned ? pageHash(stored) : html.length + ':' + html.slice(-40)} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={first ? first.page(page) : page} />
+      <iframe ref={frame} key={again + ':' + (planned ? pageHash(stored) : html.length + ':' + html.slice(-40))} className={cx('ap-frame', loaded && 'is-loaded')} title={tool.name} sandbox="allow-scripts allow-forms" onLoad={up} srcDoc={first ? first.page(page) : page} />
       {ring && <Marker key={ring.n} ring={ring} onEnd={() => setRing(null)} />}
       <ImportSheet
         spec={imp?.spec || null}

@@ -1258,7 +1258,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
     $('#m-chips').innerHTML = [1, 2, 5, 10, 20].map(function (v) { return '<button type="button" data-v="' + v + '">' + money(v) + '</button>'; }).join('');
     $$('#m-chips [data-v]').forEach(function (b) { b.onclick = function () { $('#m-amt').value = (+b.getAttribute('data-v')).toFixed(2); }; });
   }
-  var readAmt = function (s) { var v = parseFloat(String(s || '').replace(/[£$€,\s]/g, '')); return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; };
+  var readAmt = function (s) { var v = UI.num(s); return v > 0 ? Math.round(v * 100) / 100 : 0; };
   $('#m-save').onclick = function () {
     var v = readAmt($('#m-amt').value); if (!v) { UI.need('#m-amt', 'How much?'); return; }
     var kd = kidOf(MS.kid); if (!kd) return;

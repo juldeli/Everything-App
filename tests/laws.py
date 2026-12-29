@@ -5,7 +5,8 @@
                                  how many times each law is broken (the laws must pass on everything live)
   python3 tests/laws.py breaker  passing screens broken on purpose, one fault at a time: the checker must catch every one
   python3 tests/laws.py exam     every visual fault Julian has reported, rebuilt as a broken screen: caught cold?
-  python3 tests/laws.py          all three; exits 1 if any law is broken, any break or exam fault is missed
+  python3 tests/laws.py large    every tab of our own apps with the phone's text at 135%
+  python3 tests/laws.py          all of them; exits 1 if any law is broken, any break or exam fault is missed
 
 The checker is src/lib/laws.ts (lawsCheck) together with the older measured checks (src/lib/fussy.ts). A break that is
 missed means the checker is fixed, not the screen.
@@ -99,7 +100,7 @@ def sweep(only=None):
                 for ti in tabs:
                     if ti is not None:
                         pg.evaluate('(i)=>{const t=[...document.querySelectorAll(".ui-tab")].filter(t=>t.offsetWidth)[i];t&&t.click()}', ti)
-                        pg.wait_for_timeout(400)
+                        pg.wait_for_timeout(400)  # timing: the letters grow, then the page settles
                     for where in ('rest', 'end'):
                         if where == 'end':
                             scroll_end(pg)
@@ -396,6 +397,50 @@ def sameness(only=None):
     return bad
 
 
+# ---------------------------------------------------------------------------------------------------- the phone's larger text
+HARD = ('cut_off', 'covered_words', 'words_on_words', 'label_wrap', 'dots')
+
+
+def large(only=None):
+    """Every tab of our own apps with the phone's text at 135%, the last of its ordinary sizes (F10, 29 December 2026): nothing is cut, covered or
+    run into its neighbour that is not at the usual size. Lines may break sooner: that is what larger text is for."""
+    import subprocess
+    grow = subprocess.run(['node', 'scripts/big-text.mjs'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    bad = 0
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for name in [n for n in pages() if n.endswith('-demo.html') and (not only or any(n.startswith(o) for o in only))]:
+            seen = {}
+            for size in (100, 135):
+                ctx = b.new_context(is_mobile=True, has_touch=True, viewport={'width': 375, 'height': 667})
+                ctx.clock.install(time=CLOCK)
+                ctx.add_init_script(grow + f";addEventListener('DOMContentLoaded',()=>bigText({size}))")
+                pg = page_of(ctx, name, 375, 667)
+                for i in range(max(1, pg.evaluate('document.querySelectorAll(".ui-screen:not([hidden]) .ui-tab, body > .ui-tabbar .ui-tab").length') and 5)):
+                    if not pg.evaluate("""(i)=>{const t=[...document.querySelectorAll('.ui-tab')].filter(t=>t.offsetWidth&&!t.closest('.ui-sheet'))[i];if(!t||document.querySelector('.ui-sheet.is-open'))return !i;t.click();return true}""", i):
+                        break
+                    pg.wait_for_timeout(400)  # timing: the letters grow, then the page settles
+                    for f in check(pg):
+                        # (a first tab's title is the app's own name there, hidden inside Everything)
+                        if f['law'] in HARD and not (f['law'] == 'cut_off' and f['at'] == 'Calories'):
+                            seen.setdefault(size, {})[(f['law'], f['at'], i + 1)] = f['say']
+                    over = pg.evaluate("""()=>[...document.querySelectorAll('body *')].filter(e=>e.offsetWidth&&[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())&&!e.closest('.ui-sheet,[hidden],.ui-hscroll')).filter(e=>{const r=document.createRange();r.selectNodeContents(e);const q=r.getBoundingClientRect();if(q.top>innerHeight||q.bottom<0||!(q.width>0)||(q.left>=0&&q.right<=innerWidth+1))return false;for(let p=e;p&&p!==document.body;p=p.parentElement)if(/auto|scroll/.test(getComputedStyle(p).overflowX)&&p.scrollWidth>p.clientWidth+2)return false;return parseFloat(getComputedStyle(e).fontSize)>=28}).map(e=>e.textContent.trim().slice(0,30))""")
+                    # A screen reader reads a button as one thing: what can be tapped inside another cannot be reached (F11). And it hears which choice is on only where it may be said.
+                    for x in pg.evaluate("""()=>[...document.querySelectorAll('button,a[href],[role=button]')].filter(e=>e.querySelector('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).map(e=>'a button in a button: '+(e.className||e.tagName))
+                      .concat([...document.querySelectorAll('button[aria-selected]:not([role])')].filter(e=>e.offsetWidth&&!e.closest('[role=tablist]')).map(e=>'aria-selected on a plain button: '+e.textContent.trim().slice(0,20)))""") if size == 100 else ():
+                        seen.setdefault(135, {})[('for the ear', x, i + 1)] = 'a screen reader stumbles here'
+                    for x in over:
+                        seen.setdefault(size, {})[('off_screen', x, i + 1)] = 'words go off the side of the screen'
+                ctx.close()
+            for k, say in seen.get(135, {}).items():
+                if k not in seen.get(100, {}):
+                    bad += 1
+                    print(f'  large: {name} tab {k[2]}: {k[0]}: {k[1]}: {say[:120]}')
+        b.close()
+    print(f'LARGE {bad} broken')
+    return bad
+
+
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'  # or some of them: breaker,exam,same
     bad = 0
@@ -409,5 +454,7 @@ if __name__ == '__main__':
         bad += sweep(sys.argv[2:] or None)
     if 'same' in what or what == 'all':
         bad += sameness(sys.argv[2:] or None)
+    if 'large' in what or what == 'all':
+        bad += large(sys.argv[2:] or None)
     print('EXIT', 1 if bad else 0)
     sys.exit(1 if bad else 0)

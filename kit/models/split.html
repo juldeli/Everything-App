@@ -117,8 +117,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 .bl-amt small { display: block; font: 600 12px/16px var(--ui-font); }
 .bl-amt b { display: block; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .bl-fold { display: flex; align-items: center; gap: 10px; width: calc(100% - 2 * var(--side)); margin: 14px var(--side) 0; padding: 12px 14px; border-radius: 16px; background: var(--fill); color: var(--ink2); font: 600 15px/20px var(--ui-font); text-align: left; }
-.bl-fold svg { width: 18px; height: 18px; margin-left: auto; transition: transform var(--t-tick) var(--ease); }
-.bl-fold.open svg { transform: rotate(90deg); }
+.bl-fold svg { width: 18px; height: 18px; } .bl-fold > svg:last-child { margin-left: auto; }
+
 
 /* first open */
 .bl-first { margin: 18px var(--side) 0; padding: 22px 20px 20px; border-radius: 26px; background: var(--surface); box-shadow: var(--lift); text-align: center; }
@@ -611,7 +611,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var dec = function (code) { var c = CUR[code]; return c && c[2] != null ? c[2] : 2; };
   var sym = function (code) { return (CUR[code] || CUR.GBP)[0].trim(); };
   function money(v, code) { var c = CUR[code] || CUR.GBP, d = dec(code); return c[0] + Math.abs(v || 0).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-  var readAmt = function (s) { var v = parseFloat(String(s || '').replace(/[^0-9.,-]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; };
+  var readAmt = function (s) { var v = UI.num(s); return v > 0 ? v : 0; };
 
   /* ---------- what a cost was for, guessed from its words ---------- */
   var pict = function (n) { return '<img class="th" alt="" src="' + UI.asset(n) + '">'; };
@@ -864,12 +864,12 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     h += '<div class="bl-sh top"><h2>Groups</h2><span>' + open.length + '</span></div>';
     if (open.length > 2) h += '<div class="bl-fil" id="h-fil">' + FILS.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (FIL === f[0] ? ' class="on"' : '') + ' aria-pressed="' + (FIL === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="bl-sec first">' + (pick.length ? '<div class="bl-list">' + pick.sort(function (a, b) { return Math.abs(myBal(b)) - Math.abs(myBal(a)); }).map(groupCard).join('') + '</div>' : '<p class="bl-note" style="padding-top:4px">No groups here.</p>') + '</div>';
-    if (arch.length) h += '<button class="bl-fold' + (SHOWARCH ? ' open' : '') + '" type="button" id="h-arch" aria-expanded="' + SHOWARCH + '">' + icon('check') + (arch.length === 1 ? '1 settled group' : arch.length + ' settled groups') + icon('forward') + '</button>' + (SHOWARCH ? '<div class="bl-list" style="margin-top:10px">' + arch.map(groupCard).join('') + '</div>' : '');
+    if (arch.length) h += '<button class="bl-fold ui-fold" type="button" id="h-arch" aria-expanded="' + SHOWARCH + '">' + icon('check') + (arch.length === 1 ? '1 settled group' : arch.length + ' settled groups') + icon('forward') + '</button>' + '<div class="ui-grow"><div><div class="bl-list" style="margin-top:10px">' + arch.map(groupCard).join('') + '</div></div></div>';
     h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="h-new">' + icon('add') + ' Make a group</button></div><div style="height:24px"></div>';
     $('#h-body').innerHTML = h;
     $$('#h-body [data-g]').forEach(function (b) { b.onclick = function () { openGroup(b.getAttribute('data-g')); }; });
     $$('#h-fil [data-f]').forEach(function (b) { b.onclick = function () { FIL = b.getAttribute('data-f'); renderHome(); }; });
-    if ($('#h-arch')) $('#h-arch').onclick = function () { SHOWARCH = !SHOWARCH; renderHome(); };
+    if ($('#h-arch')) $('#h-arch').onclick = function () { SHOWARCH = !SHOWARCH; };
     $('#h-new').onclick = function () { openGrp(null); };
     $$('#h-body [data-fr]').forEach(function (b) { b.onclick = function () { openFriend(b.getAttribute('data-fr')); }; });
     if ($('#h-up')) $('#h-up').onclick = function () { openUp({ all: true }); };
@@ -1177,7 +1177,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (XF.multi && $('#x-bxc')) { var pt = rnd(sum(XF.byx), dec(c)), pl = rnd(A - pt, dec(c)); var b2 = $('#x-bxc'); if (!A) { b2.textContent = 'Type the amount first'; b2.className = 'bl-check'; } else if (Math.abs(pl) < .005) { b2.textContent = 'All ' + money(A, c) + ' paid'; b2.className = 'bl-check ok'; } else { b2.textContent = pl > 0 ? money(pl, c) + ' still to say who paid' : money(-pl, c) + ' more than the cost'; b2.className = 'bl-check bad'; ok = false; } }
     return ok;
   }
-  var readAmtSigned = function (s) { var v = parseFloat(String(s == null ? '' : s).replace(/[^0-9.,-]/g, '').replace(',', '.')); return isFinite(v) ? v : 0; };
+  var readAmtSigned = function (s) { return UI.num(s) || 0; };
   function paintCats() {
     var cur = XF.cat || guessCat($('#x-what').value) || 'other';
     $('#x-cat').innerHTML = CATS.map(function (c) { var on = c.id === cur; return '<button type="button" data-c="' + c.id + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '"><span class="bl-cat" style="--cc:' + c.c + '">' + c.ic + '</span>' + c.t + '</button>'; }).join('');
@@ -1491,6 +1491,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   $$('.ui-nav [data-gedit]').forEach(function (b) { b.onclick = function () { if (CG) openGrp(CG); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) { var sc = $('#' + to + ' .ui-scroll'); if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (to === 'fr') renderFriends(); else if (to === 'act') renderAct(); else renderHome(); UI.show(to); }; });
+  UI.onDay(refresh);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && runReps()) refresh(); });
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');

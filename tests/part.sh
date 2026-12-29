@@ -19,8 +19,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed heavy selftest health privacy ready native survive first landing consent sheets library pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage ends testers uncover ease)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..3}-3 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit)
+ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage ends testers uncover ease)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -69,10 +69,11 @@ case "$name" in
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
   # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
   laws)
-    known whole 1-3 2-3 3-3; kit
+    known whole 1-4 2-4 3-4 4-4; kit
     case "$share" in
-      1-3) python3 tests/laws.py breaker,exam,same ;;
-      2-3 | 3-3) SHARE="$((${share%-*} - 1))-2" python3 tests/laws.py sweep ;;
+      1-4) python3 tests/laws.py breaker,exam,same ;;
+      4-4) python3 tests/laws.py large ;;
+      2-4 | 3-4) SHARE="$((${share%-*} - 1))-2" python3 tests/laws.py sweep ;;
       *) python3 tests/laws.py ;;
     esac
     ;;
@@ -86,6 +87,8 @@ case "$name" in
   escape) built; PORT=8795 python3 tests/escape.py $engine ;;
   sealed) built; PORT=8797 python3 tests/sealed.py $engine ;;
   # An app somebody has used for years: full, nearly full, thousands of photos, 20,000 entries, and a new app with 2,000 in it (28 December).
+  # A French phone, a year of data, an app left open overnight, then New York (29 December).
+  worn) built; kit; PORT=8803 python3 tests/worn.py $engine ;;
   heavy) built; PORT=8798 python3 tests/heavy.py $engine ;;
   # What a real iPhone will show (rows 1.9 and 1.10): twelve ways out of our real frame, with the seal and without, and the iPhone app with
   # an app in it that freezes.
@@ -112,6 +115,8 @@ case "$name" in
   consent) built; phone; PORT=8871 python3 tests/consent.py ;;
   sheets) built; phone; PORT=8881 python3 tests/sheets.py ;;
   library) built; phone; PORT=8821 python3 tests/library.py ;;
+  # An app opens out of its card and goes back into it, comes off the screen in a hand, and the orange full stop goes along (29 December 2026).
+  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py moves edges stop ;;
   # Buying: Apple's shop stood in for. Every pay screen and price, every state a plan can be in, and the iPhone app both with plans on (built
   # by the test itself) and as it is sent while they are off.
   pay) built; phone; PORT=8911 python3 tests/pay.py ;;

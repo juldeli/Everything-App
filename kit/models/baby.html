@@ -836,18 +836,18 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   /* ---------- pumping, solids, medicine, temperature, growth ---------- */
   var LG = { k: '', e: null };
   // what is typed, in kilos, centimetres and °C whichever way it was asked
-  function readGrow() { var n = function (id) { var x = $(id); return x ? parseFloat(x.value) || 0 : 0; }, two = LBS(); return { kg: two ? Math.round((n('#lg-a') * 16 + n('#lg-a2')) / 35.274 * 1000) / 1000 : n('#lg-a'), cm: two ? Math.round(n('#lg-b') * 25.4) / 10 : n('#lg-b'), head: two ? Math.round(n('#lg-c') * 25.4) / 10 : n('#lg-c') }; }
-  function readC() { var c = parseFloat($('#lg-a').value); return Math.round((US() ? (c - 32) * 5 / 9 : c) * 10) / 10; }
+  function readGrow() { var n = function (id) { var x = $(id); return x ? UI.num(x.value, true) || 0 : 0; }, two = LBS(); return { kg: two ? Math.round((n('#lg-a') * 16 + n('#lg-a2')) / 35.274 * 1000) / 1000 : n('#lg-a'), cm: two ? Math.round(n('#lg-b') * 25.4) / 10 : n('#lg-b'), head: two ? Math.round(n('#lg-c') * 25.4) / 10 : n('#lg-c') }; }
+  function readC() { var c = UI.num($('#lg-a').value, true); return c === null ? NaN : Math.round((US() ? (c - 32) * 5 / 9 : c) * 10) / 10; }
   function openLog(k, e, typed) {
     LG = { k: k, e: e }; var K = KIND[k], v = typed || e || {}, h = '';
     $('#lg-t').textContent = (e ? 'Edit ' : '') + K.name.toLowerCase().replace(/^./, function (c) { return e ? c : c.toUpperCase(); });
     var u = S.set.vol;
-    if (k === 'pump') h = '<div class="bb-row2"><div><span class="bb-lab">Left, ' + u + '</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="number" inputmode="decimal" min="0" value="' + (v.l ? (u === 'oz' ? Math.round(v.l / 29.57 * 10) / 10 : v.l) : '') + '" placeholder="0"></div><div><span class="bb-lab">Right, ' + u + '</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="number" inputmode="decimal" min="0" value="' + (v.r ? (u === 'oz' ? Math.round(v.r / 29.57 * 10) / 10 : v.r) : '') + '" placeholder="0"></div></div>';
+    if (k === 'pump') h = '<div class="bb-row2"><div><span class="bb-lab">Left, ' + u + '</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" inputmode="decimal" min="0" value="' + (v.l ? (u === 'oz' ? Math.round(v.l / 29.57 * 10) / 10 : v.l) : '') + '" placeholder="0"></div><div><span class="bb-lab">Right, ' + u + '</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="text" inputmode="decimal" min="0" value="' + (v.r ? (u === 'oz' ? Math.round(v.r / 29.57 * 10) / 10 : v.r) : '') + '" placeholder="0"></div></div>';
     if (k === 'solid') h = '<span class="bb-lab">What they had</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.food || '') + '" placeholder="Mashed banana"><span class="bb-lab">How it went</span><div class="ui-seg" id="lg-react"><button type="button" data-v="loved it">Loved it</button><button type="button" data-v="ate some">Ate some</button><button type="button" data-v="not keen">Not keen</button></div>';
     if (k === 'solid') h += '<span class="bb-lab">Any of these in it?</span><div class="bb-als" id="lg-al">' + ALG.map(function (a) { var on = (v.al || []).indexOf(a[0]) >= 0; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-al="' + a[0] + '" aria-pressed="' + on + '">' + a[1] + '</button>'; }).join('') + '</div>' +
       '<span class="bb-lab">Any reaction?</span><div class="ui-seg" id="lg-rx"><button type="button" data-v="none">None</button><button type="button" data-v="mild">Mild</button><button type="button" data-v="help">Bad</button></div><div id="lg-rxw"></div>';
     if (k === 'med') h = '<span class="bb-lab">Medicine</span><input enterkeyhint="done" class="ui-input" id="lg-a" type="text" maxlength="40" value="' + esc(v.name || '') + '" placeholder="Name"><span class="bb-lab">How much was given</span><input enterkeyhint="done" class="ui-input" id="lg-b" type="text" maxlength="30" value="' + esc(v.note || '') + '" placeholder="As on the label"><p class="ui-footnote" style="margin-top:8px">Check the dose on the label or with your pharmacist.</p>';
-    var box = function (id, lab, val, hint, step) { return '<div><span class="bb-lab">' + lab + '</span><input enterkeyhint="done" class="ui-input" id="' + id + '" type="number" inputmode="decimal" step="' + step + '" min="0" value="' + (val || '') + '" placeholder="' + hint + '"></div>'; };
+    var box = function (id, lab, val, hint, step) { return '<div><span class="bb-lab">' + lab + '</span><input enterkeyhint="done" class="ui-input" id="' + id + '" type="text" inputmode="decimal" step="' + step + '" min="0" value="' + (val || '') + '" placeholder="' + hint + '"></div>'; };
     var f = k === 'temp' && US(), lb = k === 'grow' && LBS(), inch = function (cm) { return cm ? Math.round(cm / 2.54 * 100) / 100 : ''; }, oz = v.kg ? v.kg * 35.274 : 0;
     if (k === 'temp') h = '<div id="lg-u"></div>' + box('lg-a', 'Temperature, ' + (f ? '°F' : '°C'), v.c ? (f ? Math.round((v.c * 9 / 5 + 32) * 10) / 10 : v.c) : '', f ? '98.6' : '37.0', '0.1') + '<button class="bb-srcb" type="button" data-srcs>See the sources</button>';
     if (k === 'grow') h = '<div id="lg-u"></div><div class="bb-row2">' + (lb ? box('lg-a', 'Weight, lb', oz ? Math.floor(oz / 16) : '', '11', '1') + box('lg-a2', 'and oz', oz ? Math.round((oz % 16) * 10) / 10 : '', '8', '0.1') : box('lg-a', 'Weight, kg', v.kg, '5.20', '0.01') + box('lg-b', 'Length, cm', v.cm, '58', '0.1')) + '</div>' +
@@ -883,7 +883,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   $('#lg-del').onclick = function () { var id = LG.e.id; UI.close('sh-log'); removeEv(id); };
   $('#lg-save').onclick = function () {
     var k = LG.k, a = $('#lg-a'), b = $('#lg-b'), c = $('#lg-c'), when = fromLocal($('#lg-when').value, Date.now()), d = {}, u = S.set.vol === 'oz' ? 29.57 : 1;
-    if (k === 'pump') { d.l = Math.round((parseFloat(a.value) || 0) * u); d.r = Math.round((parseFloat(b.value) || 0) * u); if (!d.l && !d.r) { UI.need(a, 'Add how much from each side'); return; } }
+    if (k === 'pump') { d.l = Math.round((UI.num(a.value, true) || 0) * u); d.r = Math.round((UI.num(b.value, true) || 0) * u); if (!d.l && !d.r) { UI.need(a, 'Add how much from each side'); return; } }
     if (k === 'solid') { d.food = a.value.trim(); if (!d.food) { UI.need(a, 'What did they have?'); return; } d.react = LG.react; d.al = LG.al.slice(); d.rx = LG.rx; }
     if (k === 'med') { d.name = a.value.trim(); if (!d.name) { UI.need(a, 'Which medicine?'); return; } d.note = b.value.trim(); }
     if (k === 'temp') { d.c = readC(); if (!(d.c >= 30 && d.c <= 44)) { UI.need(a, 'Add the temperature in ' + (US() ? '°F' : '°C')); return; } }
@@ -1187,6 +1187,7 @@ html[data-growth="plain"] .bb-lines { display: none !important; }
   $$('[data-ins]').forEach(function (b) { b.innerHTML = icon('chart'); b.onclick = function () { if (!S.baby) { UI.need('#f-name', 'Add their name first'); return; } UI.push('ins'); renderIns(); }; });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
+  UI.onDay(function (t, was) { if (V.day === was) V.day = t; renderHome(); if (UI.top() === 'ins') renderIns(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && UI.top() === 'home') renderHome(); });
   setInterval(function () { if (!document.hidden && UI.top() === 'home' && !$('.ui-sheet.is-open')) { renderNext(); renderTiles(); } }, 60000);
   nightLight(!!S.set.night, true);

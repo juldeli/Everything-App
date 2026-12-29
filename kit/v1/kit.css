@@ -31,13 +31,12 @@
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
-   a tap its .bouncy one (0.5 s, bounce 0 and 0.3; written out by motion 15.0.3, MIT), "that didn't work" is headShake (Animate.css 3.7.2, MIT),
+   a tap its .bouncy one (0.5 s, bounce 0 and 0.3; motion 15.0.3, MIT), "that didn't work" is headShake (Animate.css 3.7.2, MIT),
    working is Tailwind's animate-spin and loading is react-loading-skeleton's (both MIT). design/motion-sources.md. */
-:root { --m-smooth: 420ms cubic-bezier(.2, .8, .2, 1); --m-bouncy: 420ms cubic-bezier(.34, 1.4, .64, 1); }
-@supports (animation-timing-function: linear(0, 1)) { :root {
-  --m-smooth: 900ms linear(0, .0426, .1386, .255, .3732, .4831, .5803, .6633, .7326, .7894, .8352, .8718, .9008, .9236, .9413, .9551, .9658, .974, .9803, .9851, .9887, .9915, .9936, .9952, .9964, .9973, .998, .9985, .9989, 1);
-  --m-bouncy: 850ms linear(0, .0465, .158, .3009, .4514, .5935, .7182, .821, .9013, .9605, 1.0011, 1.0267, 1.0405, 1.0457, 1.045, 1.0407, 1.0345, 1.0276, 1.0209, 1.0148, 1.0097, 1.0057, 1.0027, 1.0005, .9991, .9983, 1, 1);
-} }
+/* Each is one plain curve that lies within two hundredths of the spring all the way (scripts/smooth-check.mjs holds them against motion's own), not the
+   spring written out point by point: an iPhone runs a plain curve on its graphics chip, up to 120 times a second and while the page is busy, and a
+   written-out one from the page's own script thread, 60 at the most (webkit.org/blog/18684; KeyframeEffect.cpp, canBeAccelerated). */
+:root { --m-smooth: 680ms cubic-bezier(.241, .23, .157, .998); --m-bouncy: 614ms cubic-bezier(.284, .272, .185, 1.292); }
 @media (prefers-reduced-motion: reduce) { :root { --t-tick: 1ms; --t-row: 120ms; --t-screen: 160ms; } }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -282,6 +281,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
+.ui-sheet:not(.is-open), .ui-backdrop:not(.is-open) { transition-duration: calc(var(--t-screen) * .7); } /* what leaves is quicker than what comes */
 .ui-sheet[hidden] { display: none; }
 .ui-sheet.is-open { transform: translateY(0); }
 .ui-sheet:focus, .ui-sheet:focus-visible { outline: none; }
@@ -396,6 +396,19 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-dots .today i { box-shadow: inset 0 0 0 2px var(--dots, var(--accent)); }
 .ui-dots .next i::before, .ui-dots .before i::before, .ui-dots .off i::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--ink3) 45%, transparent); }
 .ui-dots .new i { animation: ui-pop var(--m-bouncy); }
+/* A part that opens under its button and grows (29 December 2026; Budget's groups have done it since 25 December). The button says aria-expanded, and the part right
+   after it is .ui-grow with one plain box inside. A .ui-fold button does it by itself, and its last icon, an arrow, turns with it. */
+.ui-grow { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 350ms cubic-bezier(.3, .9, .3, 1); }
+.ui-grow > * { min-width: 0; min-height: 0; overflow: hidden; }
+[aria-expanded="false"] + .ui-grow { grid-template-rows: 0fr; }
+[aria-expanded="false"] + .ui-grow > * { visibility: hidden; transition: visibility 0s 350ms; }
+.ui-fold > svg:last-child:not(:first-child) { transition: transform 350ms cubic-bezier(.3, .9, .3, 1); }
+.ui-fold[aria-expanded="true"] > svg:last-child:not(:first-child) { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ui-grow, .ui-fold > svg:last-child:not(:first-child) { transition: none; }
+  .ui-grow > * { transition: opacity 160ms; } [aria-expanded="false"] + .ui-grow > * { opacity: 0; transition: none; }
+}
+html.ui-still .ui-grow, html.ui-still .ui-grow > * { transition: none; }
 html.ui-still .ui-dots .new i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ui-dots .new i { animation: none; } }
 .ui-mile .ui-pad { text-align: center; }

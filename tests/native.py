@@ -11,7 +11,7 @@ the clock, the grey bar, the screen staying on), and how much room it says it ke
 
 Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
 import asking
-import datetime, functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time
+import datetime, functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time, traceback
 from playwright.sync_api import sync_playwright
 import looks
 
@@ -56,7 +56,9 @@ PHONE = r"""(() => {
     'Filesystem.deleteFile': (o) => { const a = all(); delete a[o.path.split('/').pop()]; put(a); return {}; },
     'LocalNotifications.checkPermissions': () => ({ display: window.__may === false ? 'denied' : localStorage.getItem('__unasked') ? 'prompt' : 'granted' }), // (__unasked: a phone that has never been asked)
     'LocalNotifications.requestPermissions': () => (localStorage.removeItem('__unasked'), { display: window.__may === false ? 'denied' : 'granted' }),
-    'LocalNotifications.getPending': () => ({ notifications: [] }),
+    'LocalNotifications.getPending': () => ({ notifications: Object.keys(JSON.parse(localStorage.getItem('__left') || '{}')).map((id) => ({ id: +id })) }), // what the phone holds
+    'LocalNotifications.schedule': (o) => { const a = JSON.parse(localStorage.getItem('__left') || '{}'); for (const n of o.notifications) a[n.id] = 1; localStorage.setItem('__left', JSON.stringify(a)); return {}; },
+    'LocalNotifications.cancel': (o) => { const a = JSON.parse(localStorage.getItem('__left') || '{}'); for (const n of o.notifications) delete a[n.id]; localStorage.setItem('__left', JSON.stringify(a)); return {}; },
     'EverythingAllows.camera': () => ({ off: window.__may === false }),
   };
   const P = (name, methods) => ({ name, methods: [...methods.split(' ').map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'removeAllListeners', rtype: 'promise' }] });
@@ -927,20 +929,22 @@ def t_peeks(b, e, s):
 
 
 def t_text(b, e, s):
-    """15: the phone's larger text, up to 115%, in the shell and in the app that is open; taken again on coming back."""
+    """15: the phone's larger text, up to 135% (115% until 29 December 2026, F10), in the shell and in the app that is open; taken again on coming back."""
     w = Phone(b, e, s)
     # What the phone's own text size is, which nothing here has: asked for with a font only an iPhone knows.
     w.ctx.add_init_script("""if (window === top) { const g = window.getComputedStyle; window.__text = 17; window.getComputedStyle = (el, p) => { const c = g.call(window, el, p);
       return el.tagName === 'I' && el.style.visibility === 'hidden' && el.style.position === 'absolute' ? new Proxy(c, { get: (t, k) => k === 'fontSize' ? window.__text + 'px' : t[k] }) : c; }; }""")
-    w.plant([('aiapp1', 'Words', app('<h1>Words</h1>', "window.__told = []; addEventListener('message', (e) => { if (e.data && e.data.op === 'size') __told.push(e.data.v); })", 'Words'))])
+    w.plant([('aiapp1', 'Words', app('<h1>Words</h1><input id="small" style="font-size:13px">', "window.__told = []; addEventListener('message', (e) => { if (e.data && e.data.op === 'size') __told.push(e.data.v); })", 'Words'))])
     f = w.enter('aiapp1')
     big = "[document.documentElement.hasAttribute('data-big'), document.body.style.getPropertyValue('-webkit-text-size-adjust')]"
     ok(w.page.evaluate(big)[0] is False and f.evaluate('__told') == [100], f"at the phone's usual size: {w.page.evaluate(big)} {f.evaluate('__told')}")
-    for px, want in ((18, 106), (21, 115), (40, 115), (15, 100)):
+    for px, want in ((18, 106), (21, 124), (40, 135), (15, 100)):
         w.page.evaluate("(px) => { window.__text = px; __put(true); __put(false); }", px)
         w.wait(200)
         got = w.page.evaluate(big)
         ok(got[0] is (want > 100) and got[1] in (f'{want}%', '') and f.evaluate('__told').pop() == want, f"with the phone's text at {px} points: {got}, and the app was told {f.evaluate('__told')}")
+    f.locator('#small').tap()  # an iPhone enlarges the page round a box with letters under 16 points
+    ok(f.evaluate("getComputedStyle(document.getElementById('small')).fontSize") == '16px', 'a box of 13 points is tapped, and the phone would enlarge the page')
     return w
 
 
@@ -980,7 +984,7 @@ def t_alerts(b, e, s):
     day = "((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)"
     w = Phone(b, e, s).plant([('todo1', 'To-do', model('todo')), ('subs1', 'Subscriptions', model('subs')), ('preg1', 'Pregnancy', model('pregnancy'))], more=[['reminders', {'preg1': {'h': 8, 'm': 0}}]])
     days = [w.page.evaluate(day + '(' + now % n + ')') for n in (-1, 1, 3, 9)]
-    left = lambda: [n for c in w.calls('LocalNotifications.schedule') for n in c[1]['notifications']]
+    left = lambda: [n for c in w.calls('LocalNotifications.schedule') for n in c[1]['notifications'] if 'at' in n['schedule']]  # (not the daily reminder, left again: t_notes)
     w.go('t/todo1')
     w.wait(900)
     ok(not left(), 'a new to-do app left alerts with the phone')
@@ -1033,6 +1037,89 @@ def t_alerts(b, e, s):
     ok(not re.search(r'week \d|size of|to go|trimester', says, re.I) and 'we are so sorry' in says and '0303 003 6464' in says and 'For my midwife' in says, f'after it: {says[:200]}')
     ok(not f.locator('.ui-tabbar').first.is_visible() and w.read('d:preg1')['pregnancy:v1']['ask'], 'the weeks can still be opened, or what they saved is gone')
     ok(w.read('reminders') == {}, 'no longer pregnant, and the daily reminder is still set')
+    return w
+
+
+def t_notes(b, e, s):
+    """29 December 2026 (F7 and F8 of the published checklists). A timer that ends while the phone is locked is said by the phone itself: paused,
+    stopped or left behind with its app, its note goes too. A reminder that the phone has lost is left with it again, and one that is not allowed says so once."""
+    w = Phone(b, e, s).plant([('focus1', 'Focus', model('focus')), ('ivals1', 'Intervals', model('intervals')), ('calm1', 'Meditate', model('meditate')), ('water1', 'Water', app('<h1>Water</h1>', '', 'Water'))], more=[['reminders', {'water1': {'h': 8, 'm': 0}}]])
+    sent = lambda: [n for c in w.calls('LocalNotifications.schedule') for n in c[1]['notifications']]
+    held = lambda: w.page.evaluate("Object.keys(JSON.parse(localStorage.getItem('__left') || '{}')).length")
+    soon = lambda n: w.page.evaluate('(t) => (new Date(t) - Date.now()) / 60000', n['schedule']['at'])
+    w.go('')
+    w.wait(3600)
+    ok([n['schedule'].get('on') for n in sent()] == [{'hour': 8, 'minute': 0}], f'the phone had lost a reminder, and it was not left with it again: {sent()}')
+    w.page.evaluate('__put(true), __put(false)')
+    w.wait(500)
+    ok(len(sent()) == 1 and held() == 1, 'the reminder is left with the phone each time somebody comes back')
+    f = w.enter('focus1')
+    f.evaluate("document.querySelector('#go').click()")
+    w.wait(2200)
+    n = sent()[-1]
+    ok(held() == 2 and 'focus' in n['body'] and n['title'] == 'Focus' and n.get('silent') is True and n.get('sound') and 24 < soon(n) <= 25.1, f'the end of 25 minutes of focus: {n}')
+    f.evaluate("document.querySelector('#pz').click()")
+    w.wait(2200)
+    ok(held() == 1, 'paused, the note is still with the phone')
+    f.evaluate("document.querySelector('#pz').click()")
+    w.wait(2200)
+    ok(held() == 2, 'carried on, there is no note')
+    w.enter('calm1')
+    ok(held() == 2, 'focus goes on when it is left, and its note must too')
+    w.page.evaluate("(n) => __fire('LocalNotifications.localNotificationReceived', n)", {'title': 'Focus', 'body': n['body'], 'extra': n['extra']})
+    w.wait(300)
+    ok(w.page.locator('.k-toast').count() and n['body'] in w.page.inner_text('.k-toast'), 'time was up while they were in another app, and nothing said so')
+    # A minute's silence goes by the clock, not by what a sleeping page counted.
+    f = w.inner()
+    for sel in ('[data-tab="explore"]', '#cats [data-c="timer"]'):
+        f.evaluate('(q) => { const b = document.querySelector(q); if (b) b.click(); }', sel)
+        w.wait(500)
+    f.evaluate("document.querySelector('#t-go').click()")
+    w.wait(2200)
+    ok(held() == 3 and 'minutes are up' in sent()[-1]['body'], f'the end of a silence: {sent()[-1]}')
+    f.evaluate("(() => { const was = Date.now; Date.now = () => was() + 120000; })()")
+    w.wait(1300)
+    left = f.inner_text('#t-left').split(':')
+    ok(int(left[0]) * 60 + int(left[1]) <= round(soon(sent()[-1]) * 60) - 118, f'two minutes locked, and the timer still says {left}')
+    w.go('')
+    w.wait(900)
+    ok(held() == 2, 'the silence stopped with its app, and its note did not')
+    f = w.enter('ivals1')
+    f.evaluate("document.querySelector('#q-play').click()")
+    w.wait(2200)
+    ok(held() == 3 and 'workout is done' in sent()[-1]['body'], f'the end of a workout: {sent()[-1]}')
+    f.evaluate("document.querySelector('#r-p').click()")
+    w.wait(2200)
+    ok(held() == 2, 'a paused workout still has its note')
+    # Left just after it was carried on, with a save still waiting; then the whole app thrown away in the middle of one.
+    f.evaluate("document.querySelector('#r-p').click()")
+    w.wait(1150)
+    w.go('')
+    w.wait(3500)
+    ok(held() == 2, 'a workout left in its first seconds rings all the same')
+    f = w.enter('ivals1')
+    f.evaluate("document.querySelector('#q-play').click()")
+    w.wait(4200)
+    ok(held() == 3, 'a second workout has no note')
+    w.page.evaluate("(() => { history.replaceState(null, '', location.pathname + location.search); location.reload(); })()")
+    w.wait(6500)
+    ok(held() == 2, 'Everything was thrown away in the middle of a workout, and its end is still said')
+    # Notes turned off in the phone's Settings: said once, and the menu does not say what is not so.
+    w.page.evaluate('window.__may = false')
+    w.enter('water1')
+    ok(w.page.locator('.k-toast').count() and 'can’t reach you' in w.page.inner_text('.k-toast'), 'the reminder cannot come, and nothing says so')
+    w.page.click('.hb-gear')
+    w.wait(500)
+    ok('Daily reminder: off' in w.page.inner_text('.k-sheet'), 'the menu says that the reminder is on')
+    w.page.keyboard.press('Escape')
+    w.go('')
+    w.wait(6000)
+    w.enter('water1')
+    ok(not w.page.locator('.k-toast').count(), 'it is said every time')
+    w.enter('focus1')
+    w.page.click('.hb-gear')
+    w.wait(500)
+    ok('Tell me when time is up: off' in w.page.inner_text('.k-sheet'), 'the menu says that the timer’s note is on')
     return w
 
 
@@ -1335,6 +1422,9 @@ def main():
                     except Exception as x:
                         said_, _, log = str(x).partition('Call log:')
                         why = (said_.strip()[:600] or repr(x)) + (' | ' + ' '.join(log.split())[:300] if log else '')
+                        # Which line, and whether the browser itself is still there: a page that closes by itself (twice in the cloud, 29 December 2026) says neither.
+                        lines = [f.lineno for f in traceback.extract_tb(x.__traceback__) if f.filename.endswith('native.py')]
+                        why += f' | at lines {lines}, browser {"there" if browser.is_connected() else "gone"}, pages {[pg.is_closed() for c in browser.contexts for pg in c.pages]}'
                     for r in w.held if w else ():  # let go before the page closes
                         try:
                             r.abort()

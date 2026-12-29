@@ -17,3 +17,13 @@
 .ds-go:active { transform: scale(.97); }
 .ds-back { display: block; width: 100%; min-height: 44px; margin-top: 6px; border: 0; background: none; color: inherit; font: 500 17px/22px inherit; font-family: inherit; }
 @media (prefers-reduced-motion: reduce) { .ds-go { transition: none; } }
+
+/* the smoothness test (pieces/SmoothTest.tsx) */
+.sm { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #fff; color: #000; padding-top: calc(var(--st) + 20px); }
+.sm-lanes { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 56px; padding: 0 20px; }
+.sm-lane { display: flex; align-items: center; gap: 16px; }
+.sm-lane b { font: 700 22px/1 -apple-system, system-ui, sans-serif; width: 18px; }
+.sm-lane span { flex: 1; min-width: 0; height: 44px; }
+.sm-lane i { display: block; width: 44px; height: 44px; border-radius: 50%; background: var(--h-coral, #ff5a3c); }
+.sm .ds-foot { min-height: 280px; }
+.sm .ds-foot { display: flex; flex-direction: column; gap: 12px; }

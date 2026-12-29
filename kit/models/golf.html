@@ -772,7 +772,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function byDateAsc(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0); }
   function byDateDesc(a, b) { return -byDateAsc(a, b); }
   function doneRounds() { return S.rounds.filter(function (r) { return r.done; }); }
-  function num(v) { if (v == null || v === '') return null; var n = parseFloat(String(v).replace(',', '.').replace(/^\+/, '-')); return isFinite(n) ? n : null; }
+  function num(v) { if (v == null || v === '') return null; return UI.num(String(v).replace(/^\+/, '-'), true); }
   function f1(v) { return v == null || !isFinite(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1); }
   function toPar(d) { return d === 0 ? 'Level' : d > 0 ? '+' + d : '−' + Math.abs(d); }
   function hcpText(v) { return v == null ? '–' : v < 0 ? '+' + f1(-v) : f1(v); }
@@ -1044,7 +1044,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function brkHtml(o) {
     var tot = o.dist.reduce(function (a, b) { return a + b; }, 0); if (!tot) return '';
     var K = [['Eagles', 'var(--gold)'], ['Birdies', 'var(--birdie)'], ['Pars', 'var(--accent)'], ['Bogeys', 'var(--bogey)'], ['Doubles', 'var(--double)'], ['Worse', '#0b1d38']];
-    return '<div class="gf-brk"><div class="gf-brk-bar">' + o.dist.map(function (n, i) { return n ? '<i style="flex:' + n + ';background:' + K[i][1] + '"></i>' : ''; }).join('') + '</div><div class="gf-brk-key">' + o.dist.map(function (n, i) { return (i === 0 && !n) ? '' : '<div><i style="background:' + K[i][1] + '"></i><b>' + n + '</b><span>' + K[i][0] + '</span></div>'; }).join('') + '</div></div>';
+    return '<div class="gf-brk"><div class="gf-brk-bar">' + o.dist.map(function (n, i) { return n ? '<i style="flex:' + n + ';background:' + K[i][1] + '"></i>' : ''; }).join('') + '</div><div class="gf-brk-key" data-cap>' + o.dist.map(function (n, i) { return (i === 0 && !n) ? '' : '<div><i style="background:' + K[i][1] + '"></i><b>' + n + '</b><span>' + K[i][0] + '</span></div>'; }).join('') + '</div></div>';
   }
   // A page fits or scrolls by a real amount, never a few points (16 December: a round with its parts off scrolled by 33).
   // Measured after the kit has trimmed the page's padding; worked out with the rows at full size, so it never creeps.

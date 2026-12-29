@@ -745,12 +745,12 @@ var big = amtN(tot || goal);
   $('#gl-cancel').onclick = function () { UI.close('sh-goal'); };
   $('#gl-save').onclick = function () { S.goal = GL; save(); UI.close('sh-goal'); renderSet(); renderHome(); UI.toast('Goal: ' + amt(GL)); };
   $('#s-cups').onclick = function () {
-    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ' + unitL() + '</span><input enterkeyhint="done" class="ui-input" type="number" inputmode="decimal" min="1" max="2000" data-cp="' + i + '" value="' + (S.unit === 'oz' ? Math.round(ml / OZ * 10) / 10 : Math.round(ml)) + '">'; }).join('');
+    $('#cp-list').innerHTML = S.cups.map(function (ml, i) { return '<span class="wa-lab"' + (i ? '' : ' style="margin-top:0"') + '>Cup ' + (i + 1) + ', ' + unitL() + '</span><input enterkeyhint="done" class="ui-input" type="text" inputmode="decimal" min="1" max="2000" data-cp="' + i + '" value="' + (S.unit === 'oz' ? Math.round(ml / OZ * 10) / 10 : Math.round(ml)) + '">'; }).join('');
     UI.sheet('sh-cups');
   };
   $('#cp-cancel').onclick = function () { UI.close('sh-cups'); };
   $('#cp-save').onclick = function () {
-    var vals = $$('#cp-list [data-cp]').map(function (i) { return Math.round(parseFloat(i.value) * (S.unit === 'oz' ? OZ : 1)); }), bad = vals.findIndex(function (v) { return !(v >= 25 && v <= 2000); });
+    var vals = $$('#cp-list [data-cp]').map(function (i) { return Math.round(UI.num(i.value, true) * (S.unit === 'oz' ? OZ : 1)); }), bad = vals.findIndex(function (v) { return !(v >= 25 && v <= 2000); });
     if (bad >= 0) { UI.need($$('#cp-list [data-cp]')[bad], 'Each cup is ' + amt(25) + ' to ' + amt(2000)); return; }
     S.cups = vals.sort(function (a, b) { return a - b; }); save(); UI.close('sh-cups'); renderSet(); renderHome(); UI.toast('Cups saved');
   };

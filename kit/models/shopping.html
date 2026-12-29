@@ -814,7 +814,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var neg = v < 0, a = Math.abs(v), s = whole || a >= 1000 ? Math.round(a).toLocaleString('en-GB') : a.toFixed(2);
     return (neg ? '−' : '') + S.cur$ + s;
   }
-  function readMoney(t) { t = String(t == null ? '' : t).replace(/[£$€,\s]/g, ''); if (!t) return null; var v = parseFloat(t); return isFinite(v) && v >= 0 && v < 100000 ? Math.round(v * 100) / 100 : NaN; }
+  function readMoney(t) { if (!String(t == null ? '' : t).trim()) return null; var v = UI.num(t); return v !== null && v >= 0 && v < 100000 ? Math.round(v * 100) / 100 : NaN; }
   // a price is for all of it, unless they said it is for each one (3 tins at 55p each)
   var countOf = function (x) { return x.q != null && (!x.u || (UNIT[x.u] && UNIT[x.u].count)) ? x.q : 1; };
   var cost = function (x) { return x.p != null && isFinite(x.p) ? Math.round(x.p * (x.pe ? countOf(x) : 1) * 100) / 100 : null; };

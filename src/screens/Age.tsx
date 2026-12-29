@@ -112,7 +112,7 @@ export function Age() {
         </div>
       </div>
       <div className="scr-foot">
-        <p className="ag-terms">
+        <p className="ag-terms" data-cap="115">{/* its two links keep a finger's height apart */}
           By tapping an answer you accept the <a href={href('page/terms')}>Terms of Use</a> and the <a href={href('page/rules')}>Content rules</a>.
         </p>
         <Slab size="lg" onClick={() => pick('u13')}>

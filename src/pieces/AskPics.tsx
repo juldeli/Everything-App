@@ -28,6 +28,7 @@ import { cx } from '../lib/util';
 import { LineIcon } from '../ui/icons';
 import { I } from '../ui/kit';
 import { EMark } from '../ui/mark';
+import { Swap } from '../ui/Swap';
 import { useWhole } from '../ui/whole';
 import { Glyph, partName, shortNames } from './choice';
 import { partWord } from './part-names';
@@ -192,10 +193,13 @@ export default function AskPics(o: Handed): ReactElement {
   const place = o.at * 10 + ['font', 'name', 'first', 'imp'].indexOf(step) + (o.sub ? 0.5 : 0);
   const was = useRef(place);
   const to = place < was.current ? -1 : 1;
-  useEffect(() => {
-    was.current = place;
+  // In the same moment as the new question stands there, not a moment after it: a tap in between was forgotten again (29 December 2026).
+  useLayoutEffect(() => {
     window.clearTimeout(timer.current);
     setTried(null);
+  }, [id]);
+  useEffect(() => {
+    was.current = place;
     // VoiceOver goes on from the question, not from a button that has gone.
     if (born.current) born.current = false;
     else head.current?.focus({ preventScroll: true });
@@ -259,19 +263,19 @@ export default function AskPics(o: Handed): ReactElement {
   let mine = ''; // their own words
   const quietBtn = (words: string, act: () => void, on = false) => (
     <button type="button" className={cx('aq-go q-none', on && 'is-on')} onClick={() => (touch(), act())}>
-      {words}
+      <Swap>{words}</Swap>
     </button>
   );
   // Leaving it as it is: the big black button of every question, so it is the plainest thing to do (26 December 2026). It was a pale one, and Julian's
   // dad, who wanted nothing added, did not see it as an answer. Nothing is ever picked for them.
   const easyBtn = (words: string, act: () => void) => (
     <button type="button" className="aq-go is-acc q-none" onClick={() => (sfx('pick'), void haptic('light'), act())}>
-      {words}
+      <Swap>{words}</Swap>
     </button>
   );
   const nextBtn = (words: string, act: () => void, className = '') => (
     <button type="button" className={cx('aq-go is-acc', className)} onClick={() => (sfx('pick'), void haptic('light'), act())}>
-      {words}
+      <Swap>{words}</Swap>
     </button>
   );
 
@@ -462,6 +466,7 @@ export default function AskPics(o: Handed): ReactElement {
       ) : (
         <span className="aq-bar" role="progressbar" aria-label="How far along your app is" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(o.pct)}>
           <i style={{ transform: `scaleX(${Math.max(3, o.pct) / 100})` }} />
+          <b className="aq-dot" style={{ transform: `translateX(${Math.max(3, o.pct)}cqw)` }} />
         </span>
       )}
       {type ? (

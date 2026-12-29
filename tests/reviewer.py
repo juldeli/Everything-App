@@ -995,14 +995,6 @@ KNOWN = [
 ]
 
 
-def old_pictures():
-    """The example pictures on the first screen that are older than the app they show: a machine cannot tell what has changed in them, so
-    they are only named. On 22 December the period tracker's still promised ovulation, the sleep one a score, and neither app did."""
-    when = lambda f: int(subprocess.run(['git', 'log', '-1', '--format=%ct', '--', str(f)], cwd=ROOT, capture_output=True, text=True).stdout.strip() or 0)
-    old = [f.stem[7:] for f in sorted((ROOT / 'public/gallery').glob('ex-kit-*.webp')) if when(f) < when(ROOT / f'kit/models/{f.stem[7:]}.html')]
-    if old: print('look: pictures on the first screen older than their app: ' + ', '.join(old))
-
-
 def sheets():
     """The pictures, a few to a sheet, for eyes."""
     from PIL import Image, ImageDraw
@@ -1026,7 +1018,6 @@ def sheets():
 def tell(broken):
     """Every fault once, with the first picture it is in; and 1 when there is a new one or a walk that stopped."""
     sheets()
-    old_pictures()
     new = 0
     for (kind, what), at in sorted(FAULTS.items(), key=lambda x: (x[0][0], x[0][1])):
         old = any(k in what for k in KNOWN)

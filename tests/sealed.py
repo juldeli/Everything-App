@@ -50,9 +50,9 @@ def tool(id, name):
 
 class World:
     """One phone: its storage lasts for as long as the test wants, as on a real one."""
-    def __init__(self, browser, engine, net=None):
+    def __init__(self, browser, engine, net=None, **place):  # place: timezone_id, locale
         self.engine = engine
-        self.ctx = browser.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': 51.5, 'longitude': -0.6}, permissions=['geolocation'])
+        self.ctx = browser.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': 51.5, 'longitude': -0.6}, permissions=['geolocation'], **place)
         self.ctx.add_init_script("""if (window === top) { window.__errs = []; addEventListener('error', (e) => __errs.push(e.message));
           window.__awake = { on: 0, off: 0 };
           try { Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => ({ request: async () => { __awake.on++; return { release: async () => { __awake.off++; } }; } }) }); } catch (e) {} }""")

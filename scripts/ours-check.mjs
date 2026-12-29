@@ -4,7 +4,7 @@
 //
 // It never takes a wish that says anything more, or that means another app; the first look of each is its page as it was made; every colour is read
 // by the phone as it is written, so text and accents read; and no two kinds have the same words.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -15,6 +15,20 @@ const problems = [];
 const ok = (what, good, got = '') => { checks += 1; if (!good) problems.push(`${what}${got === '' ? '' : ': ' + JSON.stringify(got).slice(0, 300)}`); };
 const vite = await createServer({ root, configFile: false, logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true, include: [] } });
 const [O, M, Make] = await Promise.all(['/src/lib/ours.ts', '/src/lib/models.ts', '/src/lib/make.ts'].map((f) => vite.ssrLoadModule(f)));
+
+// A price typed 12,50 was saved as 1,250 (29 December 2026): one reader of numbers, the same in the kit (UI.num) and in our own code (src/lib/num.ts).
+{
+  const { numOf } = await vite.ssrLoadModule('/src/lib/num.ts');
+  const kit = readFileSync(join(root, 'kit/v1/kit.js'), 'utf8');
+  const uiNum = new Function(kit.slice(kit.indexOf('  function num(v, measured) {'), kit.indexOf('\n  }\n', kit.indexOf('  function num(v, measured) {')) + 4) + ';return num')();
+  const said = [['12.50', 12.5], ['12,50', 12.5], ['12,5', 12.5], ['1,250', 1250], ['1.250,00', 1250], ['1,250.00', 1250], ['1 250,50', 1250.5], ['1\u202f250,50', 1250.5], ['1,234,567', 1234567], ['0,250', 0.25], ['£9.99', 9.99], ['9,99 €', 9.99], ['-3,20', -3.2], ['(3.20)', -3.2], [',5', 0.5], ['1.250', 1.25], ['12,', 12], ['', null], ['none', null], [7, 7], ['3,250', 3.25, true]];
+  for (const [v, want, measured] of said) ok(`a number typed ${JSON.stringify(v)}`, numOf(v, measured) === want && uiNum(v, measured) === want, [numOf(v, measured), uiNum(v, measured), want]);
+  for (const f of readdirSync(join(root, 'kit/models')).filter((x) => x.endsWith('.html') && !/-(v1|draw)\.html$/.test(x))) {
+    const t = readFileSync(join(root, 'kit/models', f), 'utf8');
+    ok(`${f}: no reader of numbers of its own that takes commas out`, !/replace\(\/(?:,|\[[^\]]*,[^\]]*\])\/g?, *''\)(?!\.length)/.test(t));
+    ok(`${f}: a box for a number with a point takes a comma too`, !/type="number"[^>]*step="(?:any|0?\.\d+)"|step="(?:any|0?\.\d+)"[^>]*type="number"/.test(t));
+  }
+}
 
 for (const id of O.OURS_KINDS) {
   const b = Make.readBrief(O.oursAsBrief(id), true);

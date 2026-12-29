@@ -42,10 +42,12 @@ for (const s of all.filter((x) => Date.parse(x.attributes.createdDate) > from)) 
   pictures += shots.length;
   out.push({ ...said, shots });
 }
+// Crashes people sent the same way: when, on what, and their words. The report itself stays in App Store Connect.
+for (const s of (await ask('the crashes', `apps/${app.id}/betaFeedbackCrashSubmissions?limit=50&sort=-createdDate&fields[betaFeedbackCrashSubmissions]=comment,createdDate,deviceModel,osVersion`)).filter((x) => Date.parse(x.attributes.createdDate) > from)) out.push({ ...s.attributes, crash: true, shots: [] });
 const key = randomBytes(32);
 const iv = randomBytes(12);
 const c = createCipheriv('aes-256-gcm', key, iv);
 const body = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
 const shut = publicEncrypt({ key: Buffer.from(LOCK, 'base64'), format: 'der', type: 'spki', oaepHash: 'sha256' }, key);
 writeFileSync('feedback.bin', Buffer.concat([shut, iv, c.getAuthTag(), body]));
-console.log(`${out.length} of ${all.length} sent in the last ${Number(DAYS) || 3} days, with ${pictures} pictures.`);
+console.log(`${out.length} of ${all.length} sent (crashes among the first number) in the last ${Number(DAYS) || 3} days, with ${pictures} pictures.`);

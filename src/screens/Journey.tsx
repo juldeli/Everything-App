@@ -8,6 +8,7 @@ import { PAYS, payOn } from '../lib/plan';
 import { ownVersion } from './HaveIt';
 import { read, write } from '../lib/store';
 import { kindTold } from '../lib/brings';
+import { numOf } from '../lib/num';
 import { FOUND_Q, foundAsk } from '../lib/found';
 import { aboutOf, askedParts, firstOn } from '../lib/first';
 import { type CSSProperties, type ReactElement, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -294,8 +295,8 @@ function FirstSheet({ spec, open, added, onAdd, onClose }: { spec: FirstSpec | n
     const out: Record<string, string | number | null> = {};
     for (const f of spec.fields) {
       const t = (v[f.id] || '').trim();
-      const num = parseFloat(t.replace(/,/g, '.').replace(/[^\d.-]/g, ''));
-      out[f.id] = !t ? null : f.type === 'number' ? (Number.isFinite(num) ? num : null) : t.slice(0, 200);
+      const num = numOf(t);
+      out[f.id] = !t ? null : f.type === 'number' ? num : t.slice(0, 200);
     }
     return out;
   };

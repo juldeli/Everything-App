@@ -8,7 +8,7 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | Move | Switch | Source | Version, licence |
 |---|---|---|---|
 | Between screens, and the swipe back | `?mv=1` (branch only) | Ionic, https://github.com/ionic-team/ionic-framework | `@ionic/core` 9.1.1, MIT. Beat `@capgo/capacitor-transitions` 8.1.9 (a swipe begun on a button did nothing) and `@ssgoi/react` 8.0.0 (four blank frames), filmed on the same path |
-| An app grows out of its card and goes back into it; pulled down by its bar (`Stage` in `src/screens/Lib2.tsx`) | live, every look of the library and the iPhone app | Motion's layout move and drag, https://github.com/motiondivision/motion | `motion` 15.0.3, MIT; a spring of 0.5 seconds, bounce 0. A cut-out picture goes before the page comes: "fade through", from Material Design |
+| An app grows out of its card and goes back into it; pulled down by its bar (`Stage` in `src/screens/Lib2.tsx`) | live, every look of the library and the iPhone app | Motion's layout move and drag, https://github.com/motiondivision/motion | `motion` 15.0.3, MIT; a spring of 0.5 seconds, bounce 0. Since 29 December run as the phone's own animations of place and see-through (`src/lib/flight.ts`: the way FLIP does it, Paul Lewis, https://aerotwist.com/blog/flip-your-animations/), as Motion's layout move is worked out by script. A cut-out picture goes before the page comes: "fade through", from Material Design |
 | The Make another row landing on its margin | live | the browser's own scroll-snap | none needed |
 | The number on You rolls | `?you=1`, `2` (branch only) | NumberFlow, https://github.com/barvian/number-flow | 0.6.2, MIT (its times and curve) |
 | You's sheet pulled past its end | the same | use-gesture, https://github.com/pmndrs/use-gesture | 10, MIT (its rubber band) |
@@ -35,6 +35,15 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | An app asks where you are (running, golf): a map pin hops once and stands still | next (`src/pieces/PlaceSheet.tsx`) | "Map marker" by Aravinth, https://lottiefiles.com/free-animation/map-marker-WZMYfLjqOd | the same; ours: the colours |
 | The plant app's lit table: plants come forward, turn under a finger, a can lifts and tips, a bar fills | `?designs=1`, Today (`kit/plan/scene`) | Motion's springs, inertia and iPhone curve (`animate`), link above; the drops are canvas-confetti, https://github.com/catdad/canvas-confetti | `motion` 15.0.3, MIT; `canvas-confetti` 1.9.4, ISC. Ours: the order of the watering, how fast each layer scrolls |
 | A goal is met, the whole screen: a ring, the app's colour, or the box | `src/pieces/Win.tsx` | The marker and the box of the same family (above), and Motion's springs (motion, https://motion.dev) | Lottie Simple License; MIT |
+
+## Ours wherever they are met (29 December 2026)
+| Move | Where | Taken from | Version, licence |
+|---|---|---|---|
+| The orange full stop goes with you: out of the send button to the head of the questions' line; from "Everything." to the E. over an app and home again; from "NAME is ready." to that E. | `src/lib/stop.ts`, `src/signature.css` | The idea: the spinner that goes along to the next sheet in Family's wallet ("we fly instead of teleport", Benji Taylor, https://benji.org/family-values). The way: the browser's own view transitions; its slight arc is Material's arc motion | nothing of theirs copied; the kit's smooth spring |
+| Words change in place: letters both have slide over | `src/ui/Swap.tsx` | Family's Continue that becomes Confirm, same page. The numbers and the method: torph, Lochie Axon, https://github.com/lochie/torph | torph 0.2.0, MIT (`src/ui/LICENSE-torph.txt`) |
+| The same, where two words have little in common: the old goes up, the new comes from under it | the same | Motion Primitives, TextLoop, https://github.com/ibelick/motion-primitives | 0.1.0, MIT |
+| An app comes off the screen in your hand and lands in its card | `Stage`, `src/lib/flight.ts` | Apple's zoom transition (WWDC 2024, 10145) and "Designing Fluid Interfaces" (WWDC 2018, 803): from the finger's own speed, and it can be caught on its way | the spring above |
+| Sheets go at the speed of the finger | `src/lib/pull.ts`, `dragSheet` in `kit/v1/kit.js` | the same talk (where the speed would carry it, at a scroll view's 0.998, says whether it closes); Ionic's sheet curve | MIT |
 
 ## The phone's plain moves, live
 | Move | What it is |
@@ -68,6 +77,8 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | Loading | its sweep | react-loading-skeleton 3.5.0 (MIT) |
 | The body and its muscles (Workouts) | none | react-native-body-highlighter 3.2.0 (MIT) |
 
-Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`. An iPhone before iOS 17.2 cannot read a written-out spring and gets a plain curve. Still our own, for Julian to judge: the parts of drawings that sway (`ui-sway` and seven more), confetti in four apps, the breathing circle, the wave and two scan lines.
+Licences: `kit/v1/vendor/LICENSES-movements.txt`, `kit/models/LICENSE-body.txt`. The springs are one plain curve each since 29 December, within two hundredths of motion's own all the way (`scripts/smooth-check.mjs`): an iPhone runs a written-out one (`linear()`) by script, never on its graphics chip. Still our own, for Julian to judge: the parts of drawings that sway (`ui-sway` and seven more), confetti in four apps, the breathing circle, the wave and two scan lines.
 
 **The one iPhone and the tray in the questions (`src/pieces/AskPics.tsx`, `src/pieces/ShowPhone.tsx`, 26 December 2026).** The phone and its tray come up together by the sheet curve of Ionic (cubic-bezier(.32,.72,0,1), MIT, as vaul uses it, MIT), in 620 ms; the questions in the tray slide 40 points on the same curve in 420 ms (Motion 15.0.3, MIT). The phone itself never moves. What changes on it (a look, a part, another screen) is the browser's own view transition, a plain dissolve of 220 ms. With Reduce Motion everything is a fade.
+
+**Look here first when a small move is missing: Transitions.dev** (https://transitions.dev, plain CSS, free to use in our products, answers Reduce Motion; looked at 29 December 2026). Its accordion (P21) grows by `grid-template-rows` 0fr to 1fr, as the kit's `.ui-grow` does. Rows that make room while one is dragged (P37: 220 ms, `cubic-bezier(.22, 1, .36, 1)`, the drop itself not animated) are for kinds where order matters, and never the only way to do it.

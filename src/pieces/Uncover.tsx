@@ -35,6 +35,7 @@ import { forWhom } from '../lib/host';
 import { kitOf } from '../lib/kit';
 import { STRIP, appBrought, appSetup, contrast, peekDoc } from '../lib/make';
 import { sfx } from '../lib/sound';
+import { carry, stripStop } from '../lib/stop';
 import { read } from '../lib/store';
 import { cx } from '../lib/util';
 import { haptic } from '../lib/native';
@@ -783,6 +784,11 @@ export function openIt(id: string, html: string, open: () => void): void {
     run.stop();
     if (gone) return null;
     grow.style.opacity = '1';
+    // The full stop of the sentence is the one of the E over the app: it goes there as the page grows (lib/stop.ts).
+    const mine = said.lastElementChild as HTMLElement;
+    const strip = stripStop(app);
+    const m = inApp(mine);
+    if (strip && m.w) carry(app, { x: m.x + m.w / 2, y: m.y + m.h / 2, d: m.w }, strip.at, [mine, strip.el]);
     was.forEach((e) => e.remove());
     ground.style.opacity = '1';
     void animate([behind, before], { opacity: 0 }, { duration: 0.22, delay: 0.08 });

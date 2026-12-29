@@ -2,7 +2,7 @@
 """The library's looks, the button that picks one, and the way in and out of an app (screens/Lib2.tsx, 23 December 2026), measured.
 
   npm run build && bash scripts/kit-build.sh && python3 tests/lib2.py      everything, about six minutes
-  python3 tests/lib2.py cuts facts page looks moves edges row switch                    any of the parts
+  python3 tests/lib2.py cuts facts page looks moves edges row stop switch               any of the parts
       --engine=webkit|chromium   --only=APP,APP (cuts)   --size=375x667 (page)   --dist=DIR   --shots=DIR   --look=0..4 (moves)
 
   cuts    the picture a card shows of each of our 32 apps (src/lib/cuts.ts), empty and with entries, taken from the app at 375, 402 and 440 wide:
@@ -309,6 +309,9 @@ def shut(s, what):
     s.p.wait_for_timeout(300)
     e = until(s, lambda e: not e['open'] and not e['vt'])
     yes(e['at'] in ('#/', '') and not e['open'] and not e['under'] and not e['cover'] and not e['vt'], f'{what}: {e}')
+    # Nothing of the move is left over it: the library stands in its own light and at its own size (29 December 2026: it went dark again once an app had landed).
+    left = s.p.evaluate("() => [+getComputedStyle(document.querySelector('.lb-shade')).opacity, getComputedStyle(document.querySelector('.lb-under')).transform]")
+    yes(left == [0, 'none'], f'{what}: the library is left dark or small: {left}')
     return e
 
 
@@ -432,8 +435,8 @@ def part_moves(pw, b):
     s.p.wait_for_selector('.h-hold-act.is-danger', timeout=4000)
     s.p.wait_for_timeout(500)
     s.p.locator('.h-hold-act.is-danger').tap()
-    s.p.wait_for_timeout(300)
-    s.p.locator('.h-hold-act.is-danger').tap()
+    s.p.wait_for_timeout(700)  # timing: it has landed, and nothing may move after
+    s.p.locator('.sh-rm .t-danger').tap()  # asked on a page of its own since 26 December
     s.p.wait_for_timeout(1200)
     yes(s.p.locator('.lb-card').count() == 1 and s.p.locator('.h-hold').count() == 0, 'moves: a card taken out with the three dots is still there')
     over(s, 'moves, the three dots')
@@ -470,7 +473,7 @@ def part_edges(pw, b):
     x, y = box['x'] + 60, box['y'] + 60
     p.evaluate("([x, y]) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, button: 0, clientX: x, clientY: y, pointerType: 'touch' }))", [x, y])
     p.wait_for_selector('.h-hold-act', timeout=4000)
-    p.wait_for_timeout(700)
+    p.wait_for_timeout(700)  # timing: it has landed, and nothing may move after
     p.locator('.h-hold-act').first.tap()
     opened(s, 'edges: opened from the hold menu', want)
     # Left by the phone's own swipe: it has moved the pages, so nothing of ours moves.
@@ -478,6 +481,13 @@ def part_edges(pw, b):
     shut(s, 'edges: swiped back by the phone')
     w = p.evaluate('() => window.__w')
     yes(w['box'] <= 1 and not w['v'], f'edges: swiped back by the phone, and moved by us again: {w}')
+    ready(s)
+    # The page before is the same app under another address (its own notification does that): pulled down, it stood there shrunk.
+    p.evaluate("() => { location.hash = '#/t/water2?fresh=1'; }"); opened(s, 'edges: new', 'water2')
+    p.evaluate("() => { location.hash = '#/t/water2'; }"); p.wait_for_timeout(400)  # timing: the same app, told twice
+    e = p.locator('.hb-name').bounding_box()
+    p.evaluate(PULL, [e['x'] + 10, e['y'] + 10])
+    shut(s, 'edges: pulled down with the same app before it')
     over(s, 'edges')
     # A card half off the screen, in a long library.
     s = phone(b, ['calories', 'weight', 'water', 'habits', 'budget', 'todo'], '375x667', q='')
@@ -500,11 +510,15 @@ def part_edges(pw, b):
     p.locator('.h-ban').first.tap()
     opened(s, 'edges: opened, to be removed', 'budget2')
     p.wait_for_timeout(800)
+    # On its way up from under the screen a sheet must not make our page one that scrolls: a box in it that takes the cursor would push everything up.
+    p.evaluate("() => { const a = document.getElementById('app'), w = (window.__up = { most: 0, n: 0 }); (function f() { if (document.querySelector('.k-sheet-wrap')) { w.n++; w.most = Math.max(w.most, a.scrollHeight - a.clientHeight); } if (w.n < 60) requestAnimationFrame(f); })(); }")
     p.locator('.hb-gear').tap()
-    p.wait_for_timeout(700)
-    p.locator('.t-danger').tap()
-    p.wait_for_timeout(300)
-    p.locator('.t-danger').tap()
+    p.wait_for_timeout(700)  # timing: it has landed, and nothing may move after
+    w = p.evaluate('() => window.__up')
+    yes(w['n'] > 3 and w['most'] <= 1, f'edges: a sheet on its way up makes our page one that scrolls, by {w["most"]} points (seen {w["n"]} times)')
+    p.locator('.mn-bad').tap()
+    p.wait_for_timeout(700)  # timing: it has landed, and nothing may move after
+    p.locator('.sh-rm .t-danger').tap()
     e = shut(s, 'edges: removed while open')
     yes(e['first'] != 'budget2' and p.locator('.h-ban').count() == 2, 'edges: removed while open, and still there')
     yes(not p.evaluate('() => window.__w.lost'), f'edges: removed while open: "not on this device" is read for {p.evaluate("() => window.__w.lost")} frames')
@@ -529,7 +543,7 @@ def part_row(pw, b):
         ready(s, look)
         p = s.p
         p.evaluate("() => document.querySelector('.lb-next').scrollIntoView({ block: 'end' })")
-        p.wait_for_timeout(700)
+        p.wait_for_timeout(700)  # timing: it has landed, and nothing may move after
         at = "() => { const l = document.querySelector('.lb .h-next-list'); return l && { n: l.children.length, end: l.scrollLeft + l.clientWidth >= l.scrollWidth - 1, films: document.querySelectorAll('video').length, parts: [...new Set([...l.children].map((e) => [...e.children].map((x) => x.className).join()))], words: Math.max(...[...l.children].slice(0, 12).map((e) => { const w = e.querySelector('.h-next-words'), r = document.createRange(); r.selectNodeContents(w); return r.getBoundingClientRect().width - w.getBoundingClientRect().width; })), first: l.children[0].getBoundingClientRect().left }; }"
         a = p.evaluate(at)
         if not yes(a, f'row, look {look}: there is no Make another'): continue
@@ -541,6 +555,49 @@ def part_row(pw, b):
         over(s, f'row, look {look}')
 
 
+# Our full stop on its way (lib/stop.ts): where it is at each frame, and whether another one is seen meanwhile.
+STOPS = """() => { window.__s = []; (function f() { const d = document.querySelector('.ev-stop'); if (d) { const r = d.getBoundingClientRect(), seen = (q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).visibility !== 'hidden'; }; window.__s.push([r.x + r.width / 2, r.y + r.height / 2, seen('.lb-under .h-brand > i') || seen('.hb-dot')]); } window.__sf = requestAnimationFrame(f); })(); }"""
+MID = "(q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }"
+
+
+def part_stop(pw, b):
+    s = phone(b, ['water', 'habits'], q='')
+    ready(s)
+    p = s.p
+    p.evaluate(STOPS)
+    brand = p.evaluate(MID, '.lb-under .h-brand > i')
+    for way in ('there', 'back'):
+        p.evaluate('() => { window.__s = []; }')
+        if way == 'there': p.locator('.h-ban').first.tap(); opened(s, 'stop: there', 'habits1')
+        else: p.locator('.hb-home').tap(); shut(s, 'stop: back')
+        p.wait_for_timeout(900)  # timing: it has landed, and nothing may move after
+        strip = p.evaluate(MID, '.hb-dot') if way == 'there' else strip
+        a = p.evaluate('() => window.__s')
+        if not yes(len(a) > 4, f'stop: {way}: the full stop does not go along ({len(a)} frames)'): continue
+        yes(not any(x[2] for x in a), f'stop: {way}: there are two of them on the way')
+        end = strip if way == 'there' else brand
+        yes(near(a[-1][0], end[0], 2) and near(a[-1][1], end[1], 2), f'stop: {way}: it lands at {a[-1][:2]}, and belongs at {end}')
+        yes(not p.locator('.ev-stop').count(), f'stop: {way}: it is still in the air')
+        yes(p.evaluate("(q) => getComputedStyle(document.querySelector(q)).visibility", '.hb-dot' if way == 'there' else '.h-brand > i') == 'visible', f'stop: {way}: where it landed there is none')
+    # Turned round on the way: one of them, and it ends where it belongs.
+    p.locator('.h-ban').first.tap(); p.wait_for_timeout(200); p.evaluate('() => history.back()'); shut(s, 'stop: turned round'); p.wait_for_timeout(900)  # timing: it has landed, and nothing may move after
+    yes(not p.locator('.ev-stop').count() and p.evaluate("() => getComputedStyle(document.querySelector('.h-brand > i')).visibility") == 'visible', 'stop: turned round, and it is lost')
+    # Between two of our own screens: while the change goes on nothing can be tapped, so the full stop may not make it longer than the page's own 380 ms.
+    p.evaluate("() => { const m = (window.__long = { ms: 0, dot: 0 }), o = Document.prototype.startViewTransition; Document.prototype.startViewTransition = function (...a) { const t = o.apply(this, a); t.ready.then(() => { for (const x of document.getAnimations()) { const e = x.effect && x.effect.pseudoElement; if (!e || !e.startsWith('::view-transition')) continue; m.ms = Math.max(m.ms, x.effect.getComputedTiming().endTime); if (e.includes('full-stop')) m.dot++; } }, () => 0); return t; }; }")
+    for to in ('#/ready', '#/'):
+        p.evaluate("(h) => { window.__long.ms = window.__long.dot = 0; location.hash = h; }", to)
+        p.wait_for_timeout(1300)  # timing: a change of screens, whole
+        w = p.evaluate('() => window.__long')
+        yes(w['dot'] and 0 < w['ms'] <= 400, f'stop: a change of screens to {to} leaves the phone deaf for {w["ms"]:.0f} ms ({w["dot"]} moves of the full stop)')
+    over(s, 'stop')
+    s = phone(b, ['water', 'habits'], q='', calm=True)
+    ready(s)
+    s.p.evaluate(STOPS)
+    s.p.locator('.h-ban').first.tap(); opened(s, 'stop: with less motion', 'habits1')
+    yes(not s.p.evaluate('() => window.__s.length'), 'stop: with less motion it flies')
+    over(s, 'stop, less motion')
+
+
 def part_switch(pw, b):
     s = phone(b, ['calories', 'water', 'habits'], q='')
     ready(s)
@@ -548,7 +605,7 @@ def part_switch(pw, b):
     over(s, 'switch')
 
 
-PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch}
+PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'stop': part_stop, 'switch': part_switch}
 
 
 def main():

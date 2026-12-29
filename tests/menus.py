@@ -22,6 +22,9 @@ FIT = """() => { const out = []; const at = [...document.querySelectorAll('.k-sh
     if (r.left < -0.5 || r.right > W + 0.5) out.push(e.textContent.slice(0, 30) + ' runs off the side');
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' && e.clientWidth) out.push(e.textContent.slice(0, 30) + ' is cut');
     if (e.tagName === 'BUTTON' && (r.height < 43.5 && !e.closest('.k-sheet-head') || r.width < 34)) out.push(e.textContent.slice(0, 30) + ` is ${Math.round(r.width)}x${Math.round(r.height)}`); }
+  const s = at.getBoundingClientRect(); // a soft light in a sheet reaches the sheet's own edge: cut 6 points short it was a straight line (Julian, 29 December 2026)
+  if (at.matches('.k-sheet')) for (const e of at.querySelectorAll('*')) if (/blur/.test(getComputedStyle(e).filter)) for (let b = e.parentElement; b && b !== at; b = b.parentElement) { const r = b.getBoundingClientRect();
+    if (getComputedStyle(b).overflowY !== 'visible' && e.getBoundingClientRect().top < r.top && r.top > s.top + 0.5) out.push(`the light at the top is cut in a line, ${Math.round(r.top - s.top)} points down`); }
   return out; }"""
 bad = []
 

@@ -1,5 +1,3 @@
-import { spring } from 'motion';
-
 // How the questions with pictures and Customise move (23 December 2026, Julian's rule: movement comes from a named, proven source with its
 // numbers, never made up). Motion runs it (motion 15.0.3, MIT, github.com/motiondivision/motion); it is fetched with these two screens and
 // with nothing else. The numbers are the phone's own, read the same day from developer.apple.com/documentation/swiftui/animation, where a
@@ -15,5 +13,6 @@ export const SNAPPY = apple(0.5, 0.85);
 export const TURN = 200;
 export const EASE = 'cubic-bezier(.42,0,.58,1)';
 export const FADE = { duration: TURN / 1000, ease: 'easeInOut' } as const;
-/** The same snappy spring as a browser can run it by itself, inside an app's own page: Motion's generator writes it out (its `toString`). */
-export const SNAPPY_CSS = String(spring({ keyframes: [0, 1], ...SNAPPY }));
+/** The same snappy spring as a browser runs it by itself, inside an app's own page: the plain curve that lies on it to within a hundredth, which an iPhone
+ *  leaves to its graphics chip. Written out point by point, as Motion's generator would have it, it does not (kit/v1/kit.css; scripts/smooth-check.mjs). */
+export const SNAPPY_CSS = '424ms cubic-bezier(.267, .149, .238, 1)';

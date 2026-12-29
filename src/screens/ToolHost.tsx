@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MAKER, NATIVE, STORE } from '../config';
 import { aiOn, holdFix, needsCare, useAi } from '../lib/ai';
 import { alertsName, alertsOff, followAlerts, hasAlerts, isOver, turnAlerts } from '../lib/alerts';
-import { ClockInk, haptic, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
+import { ClockInk, haptic, mayTell, REMINDER_TIMES, type Reminder, setReminder, timeText } from '../lib/native';
 import { type Reason, sendReport, useHidden } from '../lib/report';
 import { forWhom, losesWhenChanged, mayRemind } from '../lib/host';
 import { STRIP, appBrought, appHtml, appSetup, conceptOf, contrast, holdAsk, ideasOf, inkOn, peekDoc, prevHtml, saveAppHtml, takeAsk, undoApp, whileOpen } from '../lib/make';
@@ -89,6 +89,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
   const [remind, setRemind] = useState(false);
   const [care, setCare] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
+  const { remSays } = useNotes(rem);
   useTapSheets(tool.cfg.kind !== 'app');
 
   useEffect(() => {
@@ -202,7 +203,7 @@ function OpenTool({ tool, route }: { tool: Tool; route: Route }) {
                 setRemind(true);
               }}
             >
-              <LineIcon name="bell" size={22} /> Daily reminder{rem ? `: ${timeText(rem)}` : ''}
+              <LineIcon name="bell" size={22} /> {remSays}
             </Slab>
           )}
           {tool.def === AI_DEF && (
@@ -373,6 +374,30 @@ function ReportFlow({ open, onClose, what, name, body }: { open: boolean; onClos
       />
     </>
   );
+}
+
+/** Whether the phone lets us say anything, read again each time they come back, which may be from its Settings (29 December 2026). With a
+ *  reminder set and notes turned off, one line says so, once; the menu says "off" for as long as it is. */
+function useNotes(rem: Reminder | undefined): { notes: 'yes' | 'ask' | 'no'; remSays: string } {
+  const [notes, setNotes] = useState<'yes' | 'ask' | 'no'>('yes');
+  useEffect(() => {
+    if (!NATIVE) return;
+    const see = () =>
+      void (
+        document.hidden ||
+        mayTell().then((x) => {
+          setNotes(x);
+          if (x === 'yes') return remove('notes-told');
+          if (!rem || read('notes-told', false)) return;
+          write('notes-told', true);
+          toast(x === 'no' ? 'Your daily reminder can’t reach you. Turn on notifications for Everything in Settings' : 'Your daily reminder is off on this phone. Set it again in the menu');
+        })
+      );
+    see();
+    document.addEventListener('visibilitychange', see);
+    return () => document.removeEventListener('visibilitychange', see);
+  }, [rem]);
+  return { notes, remSays: `Daily reminder${rem ? `: ${notes === 'yes' ? timeText(rem) : 'off'}` : ''}` };
 }
 
 /** A daily reminder for any tool, from the iPhone app itself (an app the AI wrote cannot reach notifications). */
@@ -809,6 +834,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   const [safe, setSafe] = useState(false);
   const rem = useStore<Record<string, Reminder>>('reminders', NO_REMINDERS)[tool.id];
   const canChange = useAi();
+  const { notes, remSays } = useNotes(rem);
   // The reveal (orders C4): once, over a fresh app, its name and up to three of their own answers, then one button.
   const [reveal, setReveal] = useState<string[] | null>(() => (fresh && !REVEAL ? read<string[] | null>('app-reveal:' + tool.id, null) : null));
   // ?feel=reveal: the reveal above, once, from what the wait has just handed over. The app loads under it from when its phone is whole.
@@ -871,7 +897,8 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   }, [stored, html, wish]);
   // Alerts at a thing's own time (lib/alerts.ts): on for the kinds that have them, and one tap to turn them off.
   const ended = NATIVE && menu && isOver(html, read('d:' + tool.id, {}));
-  const alertRow = NATIVE && hasAlerts(html) ? { icon: 'bell', label: `${alertsName(html)}: ${alertsOff(tool.id) ? 'off' : 'on'}`, press: () => {
+  const alertRow = NATIVE && hasAlerts(html) ? { icon: 'bell', label: `${alertsName(html)}: ${alertsOff(tool.id) || notes === 'no' ? 'off' : 'on'}`, press: () => {
+    if (notes === 'no') return setMenu(false), toast('Turn on notifications for Everything in Settings');
     const on = alertsOff(tool.id);
     turnAlerts(tool.id, on);
     setMenu(false);
@@ -989,10 +1016,10 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
         {/* The app's name on the left, so that corner is never empty, and the app no longer repeats it (Julian, 16 December). */}
         {STORE ? (
           <span className="hb-id">
-            <span className="hb-name" ref={nameRef}>{tool.name}</span>
+            <span className="hb-name" ref={nameRef} data-cap="115">{tool.name}</span>
           </span>
         ) : (
-          <span className="hb-name" ref={nameRef}>{tool.name}</span>
+          <span className="hb-name" ref={nameRef} data-cap="115">{tool.name}</span>
         )}
         <div ref={capRef} className="hb-cap" role="group" aria-label="This app">
           {!shut && (canAsk || parts.length > 0) && (
@@ -1092,7 +1119,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
           rows={[
             ...items.map((it) => ({ icon: /setting/i.test(it.label) ? 'sliders' : 'list', own: true, short: it.label === 'Settings' ? 'Settings' : undefined, label: it.label === 'Settings' ? 'App settings' : it.label, press: () => (setMenu(false), cmd.current?.('tap', it.id)) })),
             ...(alertRow ? [alertRow] : []),
-            ...(NATIVE && !ended && (rem || daily) ? [{ icon: 'bell', label: `Daily reminder${rem ? `: ${timeText(rem)}` : ''}`, press: () => (setMenu(false), setRemind(true)) }] : []),
+            ...(NATIVE && !ended && (rem || daily) ? [{ icon: 'bell', label: remSays, press: () => (setMenu(false), setRemind(true)) }] : []),
             ...(tour ? [{ icon: 'bulb', label: 'Show the tips again', short: 'Tips', press: () => (setMenu(false), tipsAgain()) }] : []),
           ]}
           safe={STORE ? { icon: 'shield', label: 'How your apps are kept safe', press: () => (setMenu(false), setSafe(true)) } : undefined}
@@ -1153,7 +1180,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
                 setRemind(true);
               }}
             >
-              <LineIcon name="bell" size={22} /> Daily reminder{rem ? `: ${timeText(rem)}` : ''}
+              <LineIcon name="bell" size={22} /> {remSays}
             </Slab>
           )}
           {tour && (

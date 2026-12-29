@@ -1009,6 +1009,8 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'gdn') renderGarden(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (S.run) { if (S.run.phase === 'focus' && S.mode !== 'watch' && Date.now() > S.run.end) { /* finished while the app was closed */ } startTick(); }
+  UI.bell(function () { var r = S.run; return r && S.mode !== 'watch' && !r.hold && !r.paused ? { at: r.end, say: r.phase === 'focus' ? 'Your ' + r.mins + ' minutes of focus are done.' : 'Your break is over.' } : null; });
+  UI.onDay(function () { renderHome(); if (UI.top() === 'gdn') renderGarden(); });
   renderHome(); UI.show('home');
   if (S.run && S.mode !== 'watch' && Date.now() >= S.run.end && !S.run.paused) finishPhase();
 })();

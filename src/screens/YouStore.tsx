@@ -14,6 +14,7 @@ import { useStore } from '../lib/store';
 import { SETTINGS0, type Settings, buzzOn, getSettings, patchSettings, setTracking, sharing, tooYoung } from '../lib/track';
 import { LineIcon } from '../ui/icons';
 import { I, Sheet, Slab, Switch, toast } from '../ui/kit';
+import { Swap } from '../ui/Swap';
 import { sayRestore } from './PayV';
 
 /** The tile's colour, as on the web link's rows. */
@@ -156,7 +157,7 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         </p>
       )}
       <Slab size="lg" className="y-danger y-red" disabled={state === 'busy'} onClick={() => void yes()}>
-        {state === 'busy' ? 'Deleting' : state === 'failed' ? 'Try again' : 'Delete everything'}
+        <Swap>{state === 'busy' ? 'Deleting' : state === 'failed' ? 'Try again' : 'Delete everything'}</Swap>
       </Slab>
       <Slab tone="acc" size="lg" disabled={state === 'busy'} onClick={close}>
         Keep my apps

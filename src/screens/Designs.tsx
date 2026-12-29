@@ -14,6 +14,7 @@ import { useTools } from '../lib/tools';
 import { cx } from '../lib/util';
 import { useCalmFrame } from './Journey';
 import { LOOKS as WIN, win } from '../pieces/Win';
+import { SmoothTest } from '../pieces/SmoothTest';
 import { toast } from '../ui/kit';
 
 const SAYS = {
@@ -42,6 +43,7 @@ export default function Designs() {
   const list = SHOWN.filter(([n]) => tools.some((t) => t.id === idOf(n)));
   const [on, setOn] = useState(last || list[0]?.[0] || '');
   const [turn, setTurn] = useState(0);
+  const [test, setTest] = useState(false);
   const pick = (n: string): void => {
     sfx('pick');
     last = n;
@@ -60,6 +62,7 @@ export default function Designs() {
       ) : (
         <p className="ds-p">They did not load. Check your signal and open the link again.</p>
       )}
+      {test && <SmoothTest onClose={() => setTest(false)} />}
       <div className="ds-foot">
         <button type="button" className="ds-go" disabled={!on} onClick={() => ((last = on), go('t/' + idOf(on)))}>
           {SAYS[2]}
@@ -67,6 +70,11 @@ export default function Designs() {
         {SHOW_DESIGNS === 4 && (
           <button type="button" className="ds-back" onClick={() => (win({ look: WIN[turn % WIN.length], num: ['8,000', '2.0 L', '5 of 5'][turn % 3], name: ['Steps', 'Water', 'Habits'][turn % 3], colour: ['#ff5a3c', '#1c7ed6', '#2f9e44'][turn % 3], x: innerWidth / 2, y: 300, then: () => toast('Apple’s star box opens here once the app is in the App Store.') }), setTurn(turn + 1))}>
             See the star review
+          </button>
+        )}
+        {SHOW_DESIGNS === 4 && (
+          <button type="button" className="ds-back" onClick={() => (sfx('pick'), setTest(true))}>
+            Smoothness test, ten seconds
           </button>
         )}
         {TRIES && (

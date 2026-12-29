@@ -2,10 +2,10 @@
    Anything you can press is a slab with a hard bottom edge that sinks. Nothing else has depth.
    Every view fits one phone screen: a top bar, one body, one bottom bar. Nothing scrolls. */
 
-/* Apple's two springs, written out by Motion 15.0.3 (MIT): the same as the kit's. */
+/* Apple's two springs, each as the one plain curve that lies on it: the same as the kit's, which says why (kit/v1/kit.css; scripts/smooth-check.mjs). */
 :root {
-  --m-smooth: 900ms linear(0, .0426, .1386, .255, .3732, .4831, .5803, .6633, .7326, .7894, .8352, .8718, .9008, .9236, .9413, .9551, .9658, .974, .9803, .9851, .9887, .9915, .9936, .9952, .9964, .9973, .998, .9985, .9989, 1);
-  --m-bouncy: 850ms linear(0, .0465, .158, .3009, .4514, .5935, .7182, .821, .9013, .9605, 1.0011, 1.0267, 1.0405, 1.0457, 1.045, 1.0407, 1.0345, 1.0276, 1.0209, 1.0148, 1.0097, 1.0057, 1.0027, 1.0005, .9991, .9983, 1, 1);
+  --m-smooth: 680ms cubic-bezier(.241, .23, .157, .998);
+  --m-bouncy: 614ms cubic-bezier(.284, .272, .185, 1.292);
 }
 :root {
   color-scheme: light;
@@ -194,9 +194,9 @@ h1, h2, h3, p { margin: 0; }
 .k-blob.sh7 { border-radius: 48% 52% 60% 40% / 62% 38% 62% 38%; }
 
 /* ---------- sheet ---------- */
-.k-sheet-wrap { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(8, 10, 28, 0.5); animation: k-fade 0.15s; }
+.k-sheet-wrap { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(8, 10, 28, 0.5); animation: k-fade 280ms linear; overflow: clip; } /* clip: a sheet on its way up from under the screen made the app one that scrolls, and a box in it that takes the cursor would have pushed it all up */
 .k-sheet-wrap.is-top { justify-content: flex-start; }
-.k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; padding: 6px 18px calc(18px + var(--sb)); max-height: 94%; display: flex; flex-direction: column; min-height: 0; animation: k-up 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.k-sheet { background: var(--paper); border-radius: 28px 28px 0 0; padding: 6px 18px calc(18px + var(--sb)); max-height: 94%; display: flex; flex-direction: column; min-height: 0; animation: k-up 420ms cubic-bezier(.32, .72, 0, 1); } /* the sheet of Ionic, MIT, as the kit's */
 .k-sheet-wrap.is-top .k-sheet { border-radius: 0 0 28px 28px; padding: calc(8px + var(--st)) 18px 18px; animation-name: k-down; }
 .k-sheet-wrap.is-top .k-sheet-head { margin-bottom: 12px; } /* the words of a question never stand on the box under them (Julian, a screenshot of 24 December) */
 .k-sheet-wrap.is-full .k-sheet { height: 94%; }
@@ -214,8 +214,9 @@ h1, h2, h3, p { margin: 0; }
   .k-sheet-body > textarea.k-input { height: 104px; }
 }
 @keyframes k-fade { from { opacity: 0; } }
-@keyframes k-up { from { transform: translateY(40px); opacity: 0; } }
-@keyframes k-down { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes k-up { from { transform: translateY(100%); } }
+@keyframes k-down { from { transform: translateY(-100%); } }
+.k-sheet-wrap:not(.is-top) .k-sheet-head { touch-action: none; } /* it is pulled down by it (lib/pull.ts) */
 
 .k-input { width: 100%; height: 52px; border-radius: 14px; border: 2px solid var(--edge); background: var(--card); padding: 0 14px; font-size: 17px; font-weight: 560; }
 .k-input:focus { border-color: var(--acc); outline: none; }
@@ -635,14 +636,17 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 /* The app as it is written, in a whole real phone as big as the stage allows (the phone is .jn-bigphone.is-whole). */
 .mk-stage { position: relative; flex: 1 1 0; min-height: 120px; display: grid; place-items: center; container-type: size; overflow: hidden; }
 .mk-frame { background: #fff; }
-.mk-wait { flex: 1; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.5s ease-in-out infinite; }
-@keyframes mk-wait { to { background-position: -220% 0; } }
+/* Loading: a light that goes across, as react-loading-skeleton's does (3.5.0, MIT). The light is moved, never the background's place, which an iPhone would
+   paint anew for every frame (scripts/smooth-check.mjs). */
+.mk-wait, .mk-idea-card.blank, .jn-ghost { position: relative; overflow: hidden; background: var(--card); --light: color-mix(in oklab, var(--acc) 14%, var(--card)); }
+.mk-wait { flex: 1; }
+.mk-wait::after, .mk-idea-card.blank::after, .jn-ghost::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 15%, var(--light) 50%, transparent 85%); animation: mk-wait 1.5s ease-in-out infinite; }
+@keyframes mk-wait { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .mk-status { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 4px 4px; }
 .mk .scr-body { display: flex; flex-direction: column; }
-@media (prefers-reduced-motion: reduce) { .ap-spin, .mk-wait { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ap-spin, .mk-wait::after, .mk-idea-card.blank::after, .jn-ghost::after { animation: none; } }
 
 .mk-idea-card { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 28px 24px; border-radius: 22px; background: var(--card); color: var(--ink); box-shadow: 0 4px 0 var(--edge); overflow: hidden; transition: background 0.6s, color 0.6s; }
-.mk-idea-card.blank { background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.5s ease-in-out infinite; }
 .mk-idea-name { font-size: 40px; line-height: 1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .mk-idea-text { margin: 0; font-size: 18px; line-height: 1.35; opacity: 0.92; }
 .mk-swatches { display: flex; gap: 8px; }
@@ -680,7 +684,7 @@ textarea.k-input { height: 132px; padding: 12px 14px; resize: none; line-height:
 .jn-mock-row { flex: none; display: flex; gap: 6px; }
 .jn-mock-row u { display: block; flex: 1; height: 12px; box-shadow: 0 1px 0 rgb(0 0 0 / 0.1); }
 .jn-look-line { flex: none; font-size: 12.5px; line-height: 1.2; color: var(--muted, var(--ink)); opacity: 0.85; height: 32px; overflow: hidden; } /* two lines at 13 points are 31.2: at 30 a "g" lost its tail */
-.jn-ghost { border-radius: 16px; background: linear-gradient(110deg, var(--card) 30%, color-mix(in oklab, var(--acc) 14%, var(--card)) 50%, var(--card) 70%) 0 0 / 220% 100%; animation: mk-wait 1.5s ease-in-out infinite; }
+.jn-ghost { border-radius: 16px; }
 .jn-opts { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 9px; }
 .jn-opt { appearance: none; border: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 12px; border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; text-align: left; overflow: hidden; box-shadow: 0 3px 0 var(--edge); transition: transform 0.1s, box-shadow 0.1s, background 0.1s; }
 .jn-opt:active { transform: scale(0.97); }
@@ -1067,7 +1071,7 @@ html[data-dark='1'] .app[data-jn] .k-switch[aria-checked='true']::after { backgr
 /* Describing an app, the change being written (Make.tsx). */
 
 .app[data-jn] .mk-idea-card { box-shadow: none; }
-.app[data-jn] .mk-idea-card.blank, .app[data-jn] .mk-wait, .app[data-jn] .jn-ghost { background: linear-gradient(110deg, var(--card) 30%, var(--card2) 50%, var(--card) 70%) 0 0 / 220% 100%; }
+.app[data-jn] .mk-idea-card.blank, .app[data-jn] .mk-wait, .app[data-jn] .jn-ghost { --light: var(--card2); }
 .app[data-jn] .mk-bar { height: 4px; border-radius: 2px; background: var(--card2); }
 .app[data-jn] .mk-bar i { border-radius: 2px; background: var(--ink); }
 .app[data-jn] .mk2 .fc-side { color: var(--ink2); }
@@ -1328,7 +1332,7 @@ html:not([data-dark='1']) .h-glow > span { --s: 13%; }
 .h-send.is-launch { animation: h-dip var(--m-bouncy); }
 .h-send.is-launch::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--h-coral); animation: h-ring 1s cubic-bezier(0, 0, .2, 1) both; pointer-events: none; }
 .h-send.is-launch .h-ar-go { animation: h-fly 0.75s both; }
-.h-send.is-launch .h-ar-back { animation: h-back var(--m-smooth) 0.36s both; }
+.h-send.is-launch .h-ar-back { animation: h-back var(--m-smooth) 0.62s both; }
 @keyframes h-dip { from { transform: scale(.9); } }
 @keyframes h-fly { 20% { transform: translate3d(0, -2px, 0); } 40%, 45% { opacity: 1; transform: translate3d(0, 4px, 0); } to { opacity: 0; transform: translate3d(0, -100vh, 0); } }
 @keyframes h-ring { 75%, 100% { transform: scale(2); opacity: 0; } }
@@ -2159,12 +2163,12 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 @media (prefers-reduced-motion: reduce) { .jn-step { animation-duration: .12s; } .jn-step { animation-name: jn-fade; } .jn.jn-waiting::before { animation-duration: .15s; } }
 @keyframes jn-fade { from { opacity: 0; } }
 /* A closing sheet slides back the way it came (21 Dec 2026). */
-.k-sheet-wrap.is-out { pointer-events: none; animation: k-fade-out 0.18s ease-in forwards; }
-.k-sheet-wrap.is-out .k-sheet { animation: k-up-out 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; }
+.k-sheet-wrap.is-out { pointer-events: none; animation: k-fade-out 280ms linear forwards; }
+.k-sheet-wrap.is-out .k-sheet { animation: k-up-out 280ms cubic-bezier(.32, .72, 0, 1) forwards; }
 .k-sheet-wrap.is-top.is-out .k-sheet { animation-name: k-down-out; }
 @keyframes k-fade-out { to { opacity: 0; } }
-@keyframes k-up-out { to { transform: translateY(48px); opacity: 0; } }
-@keyframes k-down-out { to { transform: translateY(-48px); opacity: 0; } }
+@keyframes k-up-out { to { transform: translateY(100%); } }
+@keyframes k-down-out { to { transform: translateY(-100%); } }
 
 /* One promise (orders A, 21 Dec), behind ?promise=1: the sentence as the headline, the three steps under the box. */
 .h-v2 .h-make.h-promise { font-size: 25px; line-height: 1.12; text-wrap: balance; }
@@ -2271,3 +2275,4 @@ html[data-big] .mk2 .mk-ideas { overflow-y: auto; overscroll-behavior: contain; 
 /* The bookshelf's third book, in our coral (LibIcon). */
 .lib-ic-lean { fill: #ff5a3c; }
 html[data-dark='1'] .lib-ic-lean { fill: #ff6a4d; }
+html[data-big] .un-words { height: 24px; }

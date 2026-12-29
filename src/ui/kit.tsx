@@ -2,6 +2,7 @@
 import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { NATIVE } from '../config';
+import { usePullDown } from '../lib/pull';
 import { useDictate } from '../lib/dictate';
 import { cx, fmt } from '../lib/util';
 import { type MoStyle, type MoView, plantStage } from '../lib/momentum';
@@ -142,7 +143,7 @@ export function Sheet({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   // A sheet slides away when it closes instead of vanishing in one frame (21 Dec: the recording from Make it to the app
-  // showed the AI question disappear at once). What it showed is kept for the 180 ms it takes. Not in automated tests,
+  // showed the AI question disappear at once). What it showed is kept for the 280 ms it takes. Not in automated tests,
   // which count sheets the moment they close (as screen changes are not animated there either).
   const [leaving, setLeaving] = useState(false);
   const last = useRef<{ children: ReactNode; title?: string; action?: ReactNode }>({ children, title, action });
@@ -152,7 +153,7 @@ export function Sheet({
     const quiet = !moves() || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (was.current && !open && !quiet) {
       setLeaving(true);
-      const t = window.setTimeout(() => setLeaving(false), 180);
+      const t = window.setTimeout(() => setLeaving(false), 280);
       was.current = open;
       return () => window.clearTimeout(t);
     }
@@ -160,6 +161,7 @@ export function Sheet({
     if (open) setLeaving(false);
   }, [open]);
   const box = useSheetFocus(open);
+  usePullDown(box, open && !top, onClose);
   if (!open && !leaving) return null;
   const shown = open ? { children, title, action } : last.current;
   return createPortal(

@@ -250,6 +250,13 @@ HIDE = {'page': '.lb-over > .lb-page2 { opacity: 0 !important }', 'pic': '.lb-co
 FINGER = """([sel, n, what]) => { const e = document.querySelectorAll(sel)[n], r = e.getBoundingClientRect(), x = r.left + Math.min(40, r.width / 2), y = r.top + Math.min(40, r.height / 2); if (what === 'click') return e.click(); e.dispatchEvent(new PointerEvent(what, { bubbles: true, cancelable: true, pointerId: 5, isPrimary: true, button: 0, clientX: x, clientY: y, pointerType: 'touch' })); }"""
 
 
+# What the phone's graphics chip carries (lib/flight.ts, lib/stop.ts) goes by the real time and not by the clock of a test: it is held, and moved on by hand as well.
+CARRIED = '''(by) => { for (const a of document.getAnimations()) {
+  if (a.id !== 'glide' && a.id !== 'full-stop') continue;
+  if (a.__at === undefined) { a.pause(); a.__at = 0; } else a.__at += by;
+  if (a.__at >= a.effect.getComputedTiming().endTime) a.finish(); else a.currentTime = a.__at; } }'''
+
+
 def grown(s, name, sel, n, opening, id, film):
     """One way of it, frame by frame."""
     p = s.p
@@ -274,7 +281,9 @@ def grown(s, name, sel, n, opening, id, film):
     worst, far, swaps, checked = 0, 0, 0, 0
     last_seen = None
     for k in range(75):
-        p.clock.run_for(17 if k < 28 else 51)  # (its last hair's breadth, quicker)
+        by = 17 if k < 28 else 51  # (its last hair's breadth, quicker)
+        p.clock.run_for(by)
+        p.evaluate(CARRIED, by)
         p.wait_for_timeout(12)
         g = p.evaluate(GROW)
         look2 = bool(g['kind']) and not g['rest'] and len(ims) < 25
@@ -395,7 +404,9 @@ def part_over(b, o):
         yes(not r['vts'], f'over {ms}: the browser moved the two pages {r["vts"]} times as well')
         v = [x for x in r['seen'] if x[2]]
         top = max(range(len(v)), key=lambda i: v[i][2]) if v else 0
-        yes(all(b[2] >= a[2] - 1 for a, b in zip(v[:top], v[1:top + 1])) and all(b[2] <= a[2] + 1 for a, b in zip(v[top:], v[top + 1:])), f'over {ms}: it does not turn round once: {[round(x[2]) for x in v][:40]}')
+        # (On its way up it goes a hundred points a frame, and is asked where it is between two frames: a thousandth of a second between the two clocks is 3 points
+        # (614, 611, 624: once in the cloud, 29 December 2026), which nobody can see. A real step back is a frame's worth.)
+        yes(all(b[2] >= a[2] - 5 for a, b in zip(v[:top], v[1:top + 1])) and all(b[2] <= a[2] + 1 for a, b in zip(v[top:], v[top + 1:])), f'over {ms}: it does not turn round once: {[round(x[2]) for x in v][:40]}')
         jump = max((abs(b[2] - a[2]) / max(16.7, b[0] - a[0]) for a, b in zip(v, v[1:])), default=0)
         # A machine that leaves a frame out shows two frames' way in the time of one: a real jump is there twice (25 December 2026: 10.1 once, on a slow night in the cloud).
         if jump >= 9 and not again: tries.insert(0, -ms)
@@ -439,9 +450,9 @@ def part_sheets(b, o):
             where = f'{o["tag"]} {q} sheet {name}'
             if not p.locator(sel).count(): continue
             # Customise rises with the phone's own spring (lib/spring.ts, PUSH: response 0.55), which is at rest after nine tenths of a second; a sheet of
-            # the kit's slides in 220 ms.
+            # the kit's slides in 420 ms, and out in 280.
             cust = name == 'Customise'
-            took, rest, sheet, wrap, shut = (1300, 950, '.cu-sheet', '.cu', '.cu-head [aria-label=Close]') if cust else (700, 330, '.k-sheet', '.k-sheet-wrap', '.k-sheet-wrap [aria-label=Close]')
+            took, rest, sheet, wrap, shut = (1300, 950, '.cu-sheet', '.cu', '.cu-head [aria-label=Close]') if cust else (800, 480, '.k-sheet', '.k-sheet-wrap', '.k-sheet-wrap [aria-label=Close]')
             for way, act in (('comes', f"document.querySelector('{sel}').click()"), ('goes', f"[...document.querySelectorAll('{shut}')].pop().click()")):
                 a = [x for x in p.evaluate(SHEET, [took, act, sheet, wrap]) if 'top' in x]
                 gaps = sorted(y['t'] - x['t'] for x, y in zip(a, a[1:]))
@@ -511,6 +522,8 @@ def part_made(b, o):
     p.wait_for_selector('.h-ask textarea', timeout=9000)
     p.locator('.h-ask textarea').fill('a press-up counter')
     p.evaluate("""() => { window.__m = []; const t0 = performance.now(); (function f() { const a = document.querySelector('.scr.ap .ap-frame'); const on = !!document.querySelector('.scr.ap'); if (on) window.__m.push([performance.now(), a ? +getComputedStyle(a).opacity : 0, document.documentElement.dataset.vt || '']); requestAnimationFrame(f); })(); }""")
+    # A look tapped in the very moment it is there counts like any other (29 December 2026: until the page had been drawn it was forgotten again).
+    p.evaluate("() => { const o = new MutationObserver(() => { const e = document.querySelector('.q-look:not(.jn-ghost)'); if (e) { o.disconnect(); window.__was = document.querySelector('.q-ask')?.textContent; e.click(); } }); o.observe(document.body, { childList: true, subtree: true }); }")
     p.locator('.h-send').tap()
     t0 = time.time()
     while time.time() - t0 < 45 and not p.evaluate("() => location.hash.startsWith('#/t/')"):
@@ -519,7 +532,7 @@ def part_made(b, o):
     try: p.wait_for_selector('.ap-frame.is-loaded', timeout=15000)
     except Exception:
         s.shot().save('/tmp/moves-made.png')
-        no(f'{o["tag"]} made: no app came ({p.evaluate("() => location.hash")}, {p.evaluate("() => document.body.innerText.slice(0, 160)")!r})')
+        no(f'{o["tag"]} made: no app came ({p.evaluate("() => location.hash")}, {p.evaluate("() => document.body.innerText.slice(0, 160)")!r}, tapped on: {p.evaluate("() => [window.__was, [...document.querySelectorAll('.q-look')].map((x) => x.className), document.documentElement.dataset.vt, document.visibilityState]")})')
         return s.end('made')
     p.wait_for_timeout(600)
     m = p.evaluate('() => window.__m')

@@ -310,7 +310,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
     <div class="ui-scroll">
       <div class="wt-in">
         <div class="wt-top"><h1 class="ui-largetitle">Reports</h1><div class="acts"></div></div>
-        <div class="ui-seg wt-rng" id="rng"><button type="button" data-v="30" class="on">Month</button><button type="button" data-v="91">3 months</button><button type="button" data-v="182">6 months</button><button type="button" data-v="365">Year</button><button type="button" data-v="0">All</button></div>
+        <div class="ui-seg wt-rng" id="rng" data-cap="100"><button type="button" data-v="30" class="on">Month</button><button type="button" data-v="91">3 months</button><button type="button" data-v="182">6 months</button><button type="button" data-v="365">Year</button><button type="button" data-v="0">All</button></div>
         <div id="rp-body"></div>
         <div style="height:28px"></div>
       </div>
@@ -471,7 +471,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   var addDays = function (d, n) { var x = parse(d); x.setDate(x.getDate() + n); return ymd(x); };
   var daysBetween = function (a, b) { return Math.round((parse(b) - parse(a)) / DAY); };
   var r1 = function (n) { return Math.round(n * 10) / 10; };
-  var num = function (v) { if (v == null || v === '') return null; var n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; };
+  var num = function (v) { return UI.num(v, true); };
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
   var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
   var nice = function (d, o) { return parse(d).toLocaleDateString('en-GB', o || { day: 'numeric', month: 'short' }); };

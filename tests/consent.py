@@ -233,6 +233,7 @@ def question(p, where):
     if not p.has('.k-consent'):
         fault(where, 'the question does not show')
         return False
+    p.page.wait_for_function("() => { const s = document.querySelector('.k-consent').closest('.k-sheet'); return !s || !s.getAnimations().some((a) => a.playState === 'running'); }", timeout=3000)  # it comes up from under the screen
     title = p.text('.k-sheet-head h2')
     if title != HEADING: fault(where, f'the heading is "{title}"')
     want = QUESTION + UNDER

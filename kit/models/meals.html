@@ -1082,7 +1082,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   }
   var clock = function (s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   function startTimer(secs) {
-    stopTimer(); CK.total = secs; var end = Date.now() + secs * 1000; CK.left = secs;
+    stopTimer(); CK.total = secs; var end = CK.end = Date.now() + secs * 1000; CK.left = secs;
     CK.timer = setInterval(function () { CK.left = (end - Date.now()) / 1000; var el = $('#ck-tt'); if (el) el.textContent = clock(CK.left); if (CK.left <= 0) { stopTimer(); ding(); UI.toast('Time’s up'); if (UI.top() === 'ck') renderCook(); } }, 250);
   }
   function stopTimer() { if (CK.timer) clearInterval(CK.timer); CK.timer = null; }
@@ -1301,6 +1301,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
   $$('[data-back]').forEach(function (b) { b.innerHTML = icon('back'); b.setAttribute('aria-label', 'Back'); b.onclick = function () { UI.pop(); renderAll(); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
+  UI.bell(function () { return CK.timer ? { at: CK.end, say: 'Your cooking timer is done.', here: true } : null; });
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); PL.from = null; PL.sel = null; } renderAll(); });
   UI.show('pl'); renderPlan();

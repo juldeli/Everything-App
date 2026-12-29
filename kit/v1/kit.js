@@ -286,6 +286,61 @@
     }
   };
 
+  /* ---------------- a number as people write it ---------------- */
+  // 12.50, 12,50, 1,250, 1.250,00, 1 250,50, £9.99: the number, or null. Say true for something measured (3,250 kg), where three digits after a comma are
+  // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
+  function num(v, measured) {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
+    if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if (c > 1 || (c && !measured && /^[1-9]\d{0,2},\d{3}$/.test(t))) t = t.replace(/,/g, '');
+    else if (c) t = t.replace(',', '.');
+    else if (p > 1) t = t.replace(/\./g, '');
+    var n = parseFloat(t); return isFinite(n) ? (/[-(][^\d\w]*$/.test(s.slice(0, m.index)) ? -n : n) : null;
+  }
+
+  /* ---------------- a new day ---------------- */
+  // fn(day) once the date has changed: as somebody comes back to an app left open overnight, or within a minute of midnight while they look at it.
+  // Habits ticked yesterday all morning (29 December 2026). It waits while a box is being typed in.
+  var dayWas = ymd(new Date()), dayFns = [];
+  function dayLook() {
+    if (doc.hidden || !dayFns.length) return; var t = ymd(new Date()), was = dayWas, a = doc.activeElement; if (t === was || (a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) return;
+    dayWas = t; dayFns.forEach(function (f) { f(t, was); });
+  }
+  doc.addEventListener('visibilitychange', dayLook); setInterval(dayLook, 20000);
+  function onDay(fn) { dayFns.push(fn); }
+
+  /* ---------------- a timer that ends while the phone is locked ---------------- */
+  // A page stands still on a locked phone, so its chime came when the phone was picked up again (29 December 2026). fn() says when the running timer
+  // ends and what to say then, or null with none running or a paused one: { at, say, here }. Everything leaves that with the phone, for our own
+  // apps (lib/alerts.ts). here: the timer stops when the app is left. Looked at each second, so a pause, a skip or a stop needs no word of its own.
+  function bell(fn) {
+    if (!window.host || !host.get) return; var was = null;
+    var look = function () {
+      var n = null; try { n = fn() || null; } catch (e) { /* none */ } if (n && !(n.at > Date.now() + 1500)) n = null;
+      if (!n && !was) return; if (n && was && Math.abs(n.at - was.at) < 1500 && n.say === was.say) return;
+      was = n; host.set('bell', n && { at: Math.round(n.at), say: String(n.say || ''), here: !!n.here });
+    };
+    host.get('bell').then(function (v) { was = v || null; look(); setInterval(look, 1000); doc.addEventListener('visibilitychange', look); }, function () { /* no phone */ });
+  }
+
+  /* ---------------- a planned day or hour ---------------- */
+  // A birthday on 14 January stood at the 13th in New York, and a 14:00 appointment at 9:00 (29 December 2026): what was saved was a moment, and
+  // a moment has another day and hour somewhere else. So the day and hour as they were picked are kept beside it, and the moment is worked out again
+  // from them wherever the phone is. list: things with a moment under `key`. Call it as the app starts, as it is come back to and before each save; true when
+  // something changed. For what is planned only: what has happened is a moment, and stays one.
+  function wall(list, key) {
+    var hit = false; key = key || 't';
+    (list || []).forEach(function (o) {
+      var t = o && o[key], w = o && o[key + 'w'], two = function (n) { return ('0' + n).slice(-2); }; if (typeof t !== 'number' || !isFinite(t)) return;
+      if (Array.isArray(w) && w[1] === t) { var n = new Date(w[0]).getTime(); if (isFinite(n) && n !== t) { o[key] = n; w[1] = n; hit = true; } return; }
+      var d = new Date(t); if (!(d.getFullYear() > 999)) return;
+      o[key + 'w'] = [ymd(d) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()) + '.' + ('00' + d.getMilliseconds()).slice(-3), t]; hit = true;
+    });
+    return hit;
+  }
+
   /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
@@ -371,7 +426,7 @@
     wrap = $(wrap); if (!wrap) return null;
     // Given the picker itself (26 December 2026, a pub log: its second button was put away as if it were a pane): light that choice, move its panes.
     if (wrap.classList.contains('ui-seg') && wrap.getAttribute('data-panes')) {
-      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute(x.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-selected', j === i ? 'true' : 'false'); });
       wrap = $(wrap.getAttribute('data-panes')); if (!wrap) return null;
     }
     var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
@@ -405,7 +460,7 @@
     if (!seg.isConnected || b.parentElement !== seg || b.disabled) return; // the app has drawn it afresh by itself
     if (!box && was.on === b) return;
     var bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
-    var light = function () { bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); };
+    var light = function () { bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute(x.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-selected', j === i ? 'true' : 'false'); }); };
     var old = function () { return seg.isConnected && seg.querySelector(':scope > button.on') === was.on; };
     if (box) { light(); panes(box, i); } else if (old() && !hears(b) && !hears(seg)) light();
     try { seg.dispatchEvent(new CustomEvent('change', { detail: { get index() { asked = true; return i; } } })); } catch (x) { /* old browser */ }
@@ -527,10 +582,30 @@
   }
   function dragSheet(el) {
     if (el._drag) return; el._drag = true;
-    var y0 = 0, dy = 0, t0 = 0, on = false;
-    var start = function (e) { if (e.target.closest('button, input, textarea')) return; on = true; y0 = e.clientY; dy = 0; t0 = Date.now(); el.classList.add('is-drag'); try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } };
-    var move = function (e) { if (!on) return; dy = Math.max(0, e.clientY - y0); el.style.transform = 'translateY(' + dy + 'px)'; };
-    var end = function () { if (!on) return; on = false; el.classList.remove('is-drag'); var v = dy / Math.max(1, Date.now() - t0); if (dy > el.offsetHeight * 0.3 || v > 0.7) closeSheet(el); else el.style.transform = ''; };
+    // It goes on at the speed the finger lets go with, and where that would carry it (a scroll view's own rate, 0.998) says whether it closes: "Designing
+    // Fluid Interfaces", WWDC 2018, 803. The dark behind it lightens as it is pulled, as an iPhone's does.
+    var y0 = 0, dy = 0, had = 0, last = [], on = false;
+    var start = function (e) {
+      if (e.target.closest('button, input, textarea') || !el.classList.contains('is-open')) return;
+      var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m42) : 0; // caught on its way: from where it is
+      on = true; y0 = e.clientY; dy = had; last = [[e.clientY, e.timeStamp]]; el.style.transition = ''; el.classList.add('is-drag'); el.style.transform = 'translateY(' + had + 'px)';
+      try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+    };
+    var move = function (e) {
+      if (!on) return;
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([e.clientY, e.timeStamp]);
+      dy = Math.max(0, had + e.clientY - y0); el.style.transform = 'translateY(' + dy + 'px)';
+      if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
+    };
+    var end = function (e) {
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
+      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
+      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
+      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (out) closeSheet(el); else el.style.transform = '';
+      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+    };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
       h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); h.addEventListener('lostpointercapture', end);
@@ -1106,6 +1181,8 @@
     }
   }
   doc.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.ui-bigfield')) bigFit(); });
+  // A part that grows under its button (.ui-fold, kit.css): shut and open again, and turned round half way.
+  doc.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('.ui-fold[aria-expanded]') : null; if (b) b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
   doc.addEventListener('click', function () { setTimeout(bigFit, 0); }); // a plus or a minus writes in the box without a word
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { [].forEach.call(doc.querySelectorAll('.ui-bigfield input'), function (e) { e._big = ''; }); bigFit(); }, function () { /* fine */ });
   var snugQ = 0;
@@ -1703,7 +1780,7 @@
     formEl.querySelector('h2').textContent = o.of ? w[1] : w[0];
     box.innerHTML = o.say ? '<p class="ui-subhead">' + esc(o.say) + '</p>' : '';
     o.boxes.forEach(function (b) {
-      var key = b[0], q = b[2] || {}, num = q.type === 'number' || q.type === 'money', el;
+      var key = b[0], q = b[2] || {}, isNum = q.type === 'number' || q.type === 'money', el;
       var lab = doc.createElement('label'); lab.className = 'ui-footnote ui-form-lab'; lab.textContent = b[1]; lab.htmlFor = 'ui-form-' + key; box.appendChild(lab);
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
@@ -1714,7 +1791,7 @@
           feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
           el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
           units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
-          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          var read = function () { var n = num(m1.value, true), i = m2 ? num(m2.value, true) || 0 : 0; v[key] = n === null ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
           m1.oninput = read; if (m2) m2.oninput = read;
         };
         draw();
@@ -1725,10 +1802,10 @@
         el.children[0].onclick = by(-1); el.children[2].onclick = by(1); show();
       } else {
         el = doc.createElement(q.type === 'note' ? 'textarea' : 'input'); el.className = 'ui-input'; el.autocomplete = 'off';
-        if (q.type === 'note') { el.rows = 4; el.style.cssText = 'height:auto;padding-top:12px'; } else el.type = num ? 'text' : q.type || 'text';
-        if (num) el.inputMode = 'decimal';
-        el.placeholder = q.hint || ''; el.value = v[key] == null || (num && !v[key]) ? '' : v[key];
-        el.oninput = function () { v[key] = num ? parseFloat(el.value.replace(/[^\d.-]/g, '')) || 0 : el.value.trim(); }; box.appendChild(el);
+        if (q.type === 'note') { el.rows = 4; el.style.cssText = 'height:auto;padding-top:12px'; } else el.type = isNum ? 'text' : q.type || 'text';
+        if (isNum) el.inputMode = 'decimal';
+        el.placeholder = q.hint || ''; el.value = v[key] == null || (isNum && !v[key]) ? '' : v[key];
+        el.oninput = function () { v[key] = isNum ? num(el.value) || 0 : el.value.trim(); }; box.appendChild(el);
       }
       el.id = 'ui-form-' + key; at[key] = el;
     });
@@ -1762,7 +1839,7 @@
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });

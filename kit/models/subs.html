@@ -451,7 +451,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     L.forEach(function (s) { by[s.cat || 'other'] = (by[s.cat || 'other'] || 0) + perMonth(s); });
     var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }), R = 56, C = 2 * Math.PI * R, at = 0;
     var arcs = cats.map(function (c) { var f = m ? by[c] / m : 0, len = Math.max(0, f * C - (cats.length > 1 ? 1.8 : 0)), out = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '" stroke-width="28" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 75 75)" stroke-linecap="butt"/>'; at += f * C; return out; }).join('');
-    var h = '<div class="sb-sec" style="margin-top:18px"><div class="sb-donut"><div style="position:relative;flex:none"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div class="mid" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b>' + esc(money(m, m >= 100)) + '</b><div style="font:500 13px/17px var(--ui-font);color:var(--ink2)">a month</div></div></div></div><div class="sb-leg">' + cats.slice(0, 6).map(function (c) { return '<div><em style="background:' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '"></em><span>' + esc(catOf(c).t) + '</span><b>' + Math.round(by[c] / (m || 1) * 100) + '%</b></div>'; }).join('') + '</div></div></div>';
+    var h = '<div class="sb-sec" style="margin-top:18px"><div class="sb-donut"><div data-cap style="position:relative;flex:none"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div class="mid" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b>' + esc(money(m, m >= 100)) + '</b><div style="font:500 13px/17px var(--ui-font);color:var(--ink2)">a month</div></div></div></div><div class="sb-leg">' + cats.slice(0, 6).map(function (c) { return '<div><em style="background:' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '"></em><span>' + esc(catOf(c).t) + '</span><b>' + Math.round(by[c] / (m || 1) * 100) + '%</b></div>'; }).join('') + '</div></div></div>';
     var off = S.subs.filter(function (s) { return s.off; }), saved = off.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), sinceSaved = off.reduce(function (a, s) { var k = s.next, n = 0, g = 0; while (k <= s.off && g++ < 3000) k = step(k, s, 1); while (k <= today() && g++ < 6000) { n++; k = step(k, s, 1); } return a + n * (+s.price || 0); }, 0);
     var rises = []; S.subs.forEach(function (s) { (s.hist || []).forEach(function (hh) { if (hh.to > hh.from) rises.push({ s: s, h: hh }); }); });
     var riseYr = rises.reduce(function (a, r) { var f = r.s.unit === 'w' ? 52 / (r.s.n || 1) : r.s.unit === 'y' ? 1 / (r.s.n || 1) : 12 / (r.s.n || 1); return a + (r.h.to - r.h.from) * f; }, 0);
@@ -595,9 +595,9 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   $('#a-tend').onchange = function () { if (F.trial && this.value) $('#a-next').value = this.value; };
   $('#a-cancel').onclick = function () { UI.close('sh-add'); };
   $('#a-save').onclick = function () {
-    var name = $('#a-name').value.trim().replace(/\s+/g, ' '), price = parseFloat(String($('#a-price').value).replace(/[£$€,\s]/g, '')), next = $('#a-next').value, tend = $('#a-tend').value;
+    var name = $('#a-name').value.trim().replace(/\s+/g, ' '), price = UI.num($('#a-price').value), next = $('#a-next').value, tend = $('#a-tend').value;
     if (!name) { UI.need('#a-name', 'What is it called?'); return; }
-    if (!(price >= 0) || price > 100000) { UI.need('#a-price', 'Type the price, like 9.99'); return; }
+    if (price === null || price < 0 || price > 100000) { UI.need('#a-price', 'Type the price, like 9.99'); return; }
     if (F.trial && !tend) { UI.need('#a-tend', 'When does the free trial end?'); return; }
     if (!next) { UI.need('#a-next', 'When is the next payment?'); return; }
     var n = F.x ? Math.max(1, Math.min(99, Math.round(+$('#a-n').value) || 1)) : 1, cat = F.cat || 'other';
@@ -637,8 +637,8 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     var n = 0, have = {}; S.subs.forEach(function (s) { have[s.name.toLowerCase()] = 1; });
     (rows || []).slice(0, 500).forEach(function (r) {
       if (!r || typeof r !== 'object') return;
-      var name = String(r.name || '').trim().slice(0, 40), price = typeof r.price === 'number' ? Math.abs(r.price) : parseFloat(String(r.price || '').replace(/[£$€,\s]/g, ''));
-      if (!name || !(price >= 0) || have[name.toLowerCase()]) return;
+      var name = String(r.name || '').trim().slice(0, 40), price = typeof r.price === 'number' ? Math.abs(r.price) : UI.num(r.price);
+      if (!name || price === null || price < 0 || have[name.toLowerCase()]) return;
       var of = String(r.often || '').toLowerCase(), unit = /week/.test(of) ? 'w' : /year|annual/.test(of) ? 'y' : 'm', nn = parseInt(of, 10) || (/quarter/.test(of) ? 3 : 1); if (/quarter/.test(of)) unit = 'm';
       var next = /^\d{4}-\d{2}-\d{2}/.test(String(r.next || '')) ? String(r.next).slice(0, 10) : today();
       var c = String(r.cat || '').toLowerCase(), cat = (CATS.filter(function (x) { return c && (x.t.toLowerCase().indexOf(c) >= 0 || c.indexOf(x.id) >= 0); })[0] || { id: 'other' }).id;
@@ -676,6 +676,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (fresh) { bringIn(); if (!S.subs.length && root.getAttribute('data-demo') === '1') demo(); save(); }
+  UI.onDay(renderAll);
   try { renderHome(); } catch (e) { console.error(e); }
   UI.show('home');
 })();

@@ -801,7 +801,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   function openAny(e) { if (e.kind === 'guided') openGuide(e.part, e); else if (e.kind === 'write') openWrite(e); else openEntry(e); }
   function writeCard(e) {
     var n = wordsOf(e), body = e.title ? e.text : restOf(e.text);
-    return '<div class="jn-card jn-wentry" role="button" tabindex="0" data-wedit="' + e.id + '"><div class="hd"><span class="ic">' + icon('pen') + '</span><b>' + esc(e.title || firstLine(e.text) || 'Photos') + '</b><time>' + clock(e.at) + '</time></div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button>' +
+    return '<div class="jn-card jn-wentry" data-wedit="' + e.id + '"><div class="hd"><span class="ic">' + icon('pen') + '</span><b role="link" tabindex="0">' + esc(e.title || firstLine(e.text) || 'Photos') + '</b><time>' + clock(e.at) + '</time></div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button>' +
       (e.prompt ? '<small class="pr">' + esc(e.prompt) + '</small>' : '') + (body ? '<p class="jn-wtext">' + esc(body) + '</p>' : '') + photoGrid(photosOf(e), 'jn-wphotos') +
       '<div class="ft">' + (e.mood ? '<span class="fm">' + face(e.mood) + '</span><span style="color:' + mtxt(e.mood) + ';font-weight:600">' + MOODS[e.mood] + '</span><span>\u00b7</span>' : '') + '<span style="text-transform:none">' + plural(n, 'word') + '</span></div></div>';
   }
@@ -814,7 +814,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     }
     var acts = (e.acts || []).map(function (id) { var a = actOf(id); return '<span>' + icon(a.ic) + esc(a.name.toLowerCase()) + '</span>'; }).join('');
     var feels = (e.feels || []).map(function (f) { return '<span>' + esc(FEEL[f] || f) + '</span>'; }).join('');
-    return '<div class="jn-card jn-entry" role="button" tabindex="0" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b style="color:' + (e.mood ? mtxt(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
+    return '<div class="jn-card jn-entry" data-edit="' + e.id + '">' + (e.mood ? '<span class="f">' + face(e.mood) + '</span>' : '<span class="f jn-noface">' + icon('pen') + '</span>') + '<div><div class="hd"><b role="link" tabindex="0" aria-label="Open ' + (e.mood ? MOODS[e.mood] : 'Note') + ', ' + clock(e.at) + '" style="color:' + (e.mood ? mtxt(e.mood) : 'var(--ink)') + '">' + (e.mood ? MOODS[e.mood] : 'Note') + '</b><time>' + clock(e.at) + '</time></div>' +
       (acts ? '<div class="jn-tags">' + acts + '</div>' : '') + (feels ? '<div class="jn-feels">' + feels + '</div>' : '') +
       (e.note ? '<p class="jn-note">' + esc(e.note) + '</p>' : '') + photoGrid(photosOf(e), 'jn-photos') +
       '</div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button></div>';

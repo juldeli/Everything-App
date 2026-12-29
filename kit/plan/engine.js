@@ -123,7 +123,7 @@
     if (f.k === 'date') return C.isDay(v) ? v : typeof v === 'number' && v > 1e5 ? C.ymd(new Date(v * C.MIN)) : null;
     if (f.k === 'of') { if (C.isThing(v)) return v.id; const s = String(v).trim().toLowerCase(), h = cx.all(f.to).find((x) => x.id === v || C.titleOf(x, cx).toLowerCase() === s); return h ? h.id : null; }
     if (f.k === 'yes') return C.truthy(v);
-    if (f.k === 'num' || f.k === 'money' || f.k === 'mins' || f.k === 'rate' || f.k === 'time') { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.\-]/g, '')); return isFinite(n) ? n : null; }
+    if (f.k === 'num' || f.k === 'money' || f.k === 'mins' || f.k === 'rate' || f.k === 'time') { return UI.num(v); }
     if (f.k === 'lines' || f.k === 'picks') return Array.isArray(v) ? v.map(String) : String(v).split(/\s*[;\n]\s*/).filter(Boolean);
     if (f.k === 'many') return Array.isArray(v) ? v.map((x) => ({ id: x.id, n: x.n || 1 })) : null;
     return C.isThing(v) ? C.titleOf(v, cx) : String(v);
@@ -984,7 +984,7 @@
   }
   doc.addEventListener('change', (e) => {
     const t = e.target, id = t.getAttribute && t.getAttribute('data-set'); if (!id) return; const f = P.setMap[id]; let v = t.value;
-    if (f.k === 'time') v = /^\d\d:\d\d/.test(v) ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null; else if (f.k === 'num' || f.k === 'money') { v = parseFloat(String(v).replace(/[^\d.\-]/g, '')); if (!isFinite(v)) v = null; else v = Math.max(f.lo === undefined ? -1e9 : f.lo, Math.min(f.hi === undefined ? 1e9 : f.hi, v)); } else if (f.k === 'date') v = C.isDay(v) ? v : null; else v = C.tidy(v, 200);
+    if (f.k === 'time') v = /^\d\d:\d\d/.test(v) ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null; else if (f.k === 'num' || f.k === 'money') { v = UI.num(v); if (v !== null) v = Math.max(f.lo === undefined ? -1e9 : f.lo, Math.min(f.hi === undefined ? 1e9 : f.hi, v)); } else if (f.k === 'date') v = C.isDay(v) ? v : null; else v = C.tidy(v, 200);
     change('', () => { S.set[id] = v; }, true);
   });
   doc.addEventListener('input', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-find'); if (k) { U.find[k] = e.target.value; clearTimeout(findT); findT = setTimeout(paint, 120); } }); let findT = 0;
@@ -1038,7 +1038,7 @@
   }
   doc.addEventListener('input', (e) => { // typing goes into the draft; what is worked out from it follows at once
     if (!F || !e.target.getAttribute) return; const t = e.target, A = (n) => t.getAttribute('data-' + n); let id;
-    if ((id = A('num'))) { const n = parseFloat(t.value.replace(',', '.').replace(/[^\d.\-]/g, '')); F.d[id] = isFinite(n) ? n : null; t.style.width = Math.max(1.4, t.value.length * 0.62 + 0.3) + 'em'; }
+    if ((id = A('num'))) { const f = P.keep[F.c].map[id]; F.d[id] = UI.num(t.value); t.style.width = Math.max(1.4, t.value.length * 0.62 + 0.3) + 'em'; }
     else if ((id = A('text'))) F.d[id] = t.value; else if ((id = A('lines'))) F.d[id] = t.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 80);
     else if ((id = A('range'))) F.d[id] = +t.value; else return;
     clearTimeout(typeT); typeT = setTimeout(() => { if (F) drawForm(); }, 250);
