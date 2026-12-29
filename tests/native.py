@@ -715,6 +715,10 @@ def t_launch(b, e, s):
     board = (ROOT / 'ios/App/App/Base.lproj/LaunchScreen.storyboard').read_text()
     # The one picture there is our mark of today, the same that Opening.swift stands over the page with (29 December 2026): anything else would change under his eyes.
     ok(re.findall(r'image="(\w+)"', board) == ['LaunchMark'] and 'systemBackgroundColor' in board and not (ROOT / 'ios/App/App/Assets.xcassets/Splash.imageset').exists(), 'the launch screen shows something else than our mark')
+    # Apple's TN3118: a picture on the launch screen has to be a PNG or a JPG. Ours was an SVG, and in the film of 29 December 2026 every start was black.
+    marks = json.loads((ROOT / 'ios/App/App/Assets.xcassets/LaunchMark.imageset/Contents.json').read_text())['images']
+    ok(len(marks) == 6 and all(m['filename'].endswith('.png') and (ROOT / 'ios/App/App/Assets.xcassets/LaunchMark.imageset' / m['filename']).exists() for m in marks), f'the launch screen has a picture that an iPhone leaves black: {marks}')
+    ok('#boot svg { opacity: 1; animation: none; }' in (ROOT / 'dist-ios/index.html').read_text() if (ROOT / 'dist-ios/index.html').exists() else True, 'the mark builds itself again under the one of the launch screen')
     conf = '\n'.join(x for x in (ROOT / 'capacitor.config.ts').read_text().split('\n') if not x.strip().startswith('//'))
     ok('backgroundColor' not in conf and 'allowsLinkPreview: false' in conf and 'scrollEnabled: false' in conf and "Keyboard: { resize: 'none' }" in conf, 'capacitor.config.ts: ' + conf)
     ok('CapacitorKeyboard' in (ROOT / 'ios/App/CapApp-SPM/Package.swift').read_text(), 'the iPhone project does not have the keyboard plug-in')
