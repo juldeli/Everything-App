@@ -15,7 +15,8 @@ import { bootAi } from './lib/ai';
 import { LOOK, NATIVE, PLAN_WAY, PREVIEW, PUBLIC_CODE, SHOW_DESIGNS } from './config';
 import { bootLook } from './lib/look';
 import { bootPlans } from './lib/plans';
-import { nativeBoot } from './lib/native';
+import { nativeBoot, opened } from './lib/native';
+import { firstUp } from './lib/router';
 import { keepNotes } from './lib/alerts';
 import { renewOurs } from './lib/renew';
 import { bootTracking, getSettings, patchSettings, track } from './lib/track';
@@ -96,9 +97,11 @@ async function start(): Promise<void> {
   asked('start');
   const there = () => {
     begun();
+    void opened(); // the launch screen's mark goes, over a page that is drawn
     window.setTimeout(() => over(false, 'start'), 1000);
   };
-  draw();
+  if (NATIVE) await firstUp(draw);
+  else draw();
   requestAnimationFrame(() => requestAnimationFrame(there));
   if (!NATIVE) return;
   const phone = () => void (document.hidden || askPhone()); // Low Power Mode comes and goes

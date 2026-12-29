@@ -22,6 +22,7 @@ import { CUT, CUT_S } from '../lib/cuts';
 import { factOf, openedOf } from '../lib/fact';
 import { type At, Glide } from '../lib/flight';
 import { drawn, keptAs, useKept } from '../lib/plans';
+import { NATIVE } from '../config';
 import { asked, begun, over } from '../lib/felt';
 import { go, moveYourself, moves, movingOn, type Route, useSettled } from '../lib/router';
 import { useHidden } from '../lib/report';
@@ -416,6 +417,7 @@ const OFF = 50; // the cover goes this long after the app has left its card
 const ON = 130; // and is back this long after the app has set off for it
 
 let stages = 0;
+let fresh = NATIVE; // no Stage has been up yet
 let letGo: (() => void) | null = null; // the router's "something is moving", while it is this
 let start: ((id: string, open: boolean) => boolean) | null = null; // the Stage that is up: is there a card to come out of, or to go back into? It gets ready as it answers
 const home = (x: string[]): boolean => !x[0] || x[0] === 'x';
@@ -496,7 +498,10 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   const [glide] = useState(() => new Glide(1, 1, () => ({ over: over.current, pages: [...(over.current?.querySelectorAll<HTMLElement>('.lb-page2') || [])], shade: shade.current, under: behind.current })));
   const rim = () => Array<number>(4).fill((root.current?.querySelector<HTMLElement>('.lb-st')?.offsetHeight || 0) > 40 ? RIM : 0);
   const touched = useRef<Element | null>(null); // the card under the finger: the same app can stand in the library twice
-  const been = useRef(!!want); // it comes up behind an app: its cards are simply there, and do not rise into place
+  // The library an iPhone starts with is there whole as the launch screen's mark goes (ios/App/App/Opening.swift): its cards came up while the page was at its
+  // busiest, so they stood still half drawn and then leapt (his recording, 29 December 2026).
+  const [first] = useState(() => fresh);
+  const been = useRef(!!want || first); // it comes up behind an app: its cards are simply there, and do not rise into place
   if (want) been.current = true;
   const now = useRef({ want, held, open, rest, wait, spot });
   now.current = { want, held, open, rest, wait, spot };
@@ -657,6 +662,7 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
   };
   useEffect(() => {
     stages++;
+    fresh = false;
     start = (x, to) => {
       const n = now.current;
       if (to) return n.held === x || stand(x); // (`held`: on its way back into its card, it turns round)

@@ -136,6 +136,17 @@ export function holdMove(): () => void {
   return () => done();
 }
 
+/** The very first screen, put up in the same way: what comes back is there once the pictures in it are, or after WAIT. */
+export async function firstUp(draw: () => void): Promise<void> {
+  const waits: Promise<void>[] = (landing = []);
+  try {
+    flushSync(draw);
+  } finally {
+    landing = null;
+  }
+  if (waits.length) await Promise.race([Promise.all(waits), new Promise((r) => window.setTimeout(r, WAIT))]);
+}
+
 type Vt = { finished: Promise<void>; ready: Promise<void> };
 let running: Vt | null = null;
 /** Our own animations of the change of screens under way, or of the pictures the browser moves. */

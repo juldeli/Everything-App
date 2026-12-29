@@ -66,7 +66,7 @@ PHONE = r"""(() => {
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
     PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
-      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover screen'), P('EverythingBell', 'ring hush')],
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover screen opened'), P('EverythingBell', 'ring hush')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
       calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);
@@ -713,7 +713,8 @@ def t_launch(b, e, s):
     v = w.page.evaluate("document.querySelector('meta[name=viewport]').content")
     ok('maximum-scale=1' in v and 'user-scalable=no' in v and 'viewport-fit=cover' in v, 'the page can be left zoomed in: ' + v)
     board = (ROOT / 'ios/App/App/Base.lproj/LaunchScreen.storyboard').read_text()
-    ok('<image' not in board and 'systemBackgroundColor' in board and not (ROOT / 'ios/App/App/Assets.xcassets/Splash.imageset').exists(), 'the old logo is still in the launch screen')
+    # The one picture there is our mark of today, the same that Opening.swift stands over the page with (29 December 2026): anything else would change under his eyes.
+    ok(re.findall(r'image="(\w+)"', board) == ['LaunchMark'] and 'systemBackgroundColor' in board and not (ROOT / 'ios/App/App/Assets.xcassets/Splash.imageset').exists(), 'the launch screen shows something else than our mark')
     conf = '\n'.join(x for x in (ROOT / 'capacitor.config.ts').read_text().split('\n') if not x.strip().startswith('//'))
     ok('backgroundColor' not in conf and 'allowsLinkPreview: false' in conf and 'scrollEnabled: false' in conf and "Keyboard: { resize: 'none' }" in conf, 'capacitor.config.ts: ' + conf)
     ok('CapacitorKeyboard' in (ROOT / 'ios/App/CapApp-SPM/Package.swift').read_text(), 'the iPhone project does not have the keyboard plug-in')
@@ -1391,6 +1392,30 @@ def t_busy(b, e, s):
     w.page.wait_for_selector('.h-ban', timeout=15000)
     ok(w.page.locator('.h-ban').count() == 1 and time.time() - t0 < 12, 'the library is not there')
     other.close()
+
+
+def t_opening(b, e, s):
+    """The first second (his recording of 29 December 2026: black, then the library half drawn, stuck, and two leaps). The shell's mark lies over the page
+    (ios/App/App/Opening.swift) until our page says that its first screen is drawn, and where its full stop is. By then every card is wholly there."""
+    w = Phone(b, e, s)
+    w.page.add_init_script("""if (window === top) { window.__first = []; const look = () => { const c = [...document.querySelectorAll('.h-bans > .h-ban')];
+      if (c.length) window.__first.push(c.map((x) => +getComputedStyle(x).opacity)); if (window.__first.length < 30) requestAnimationFrame(look); }; requestAnimationFrame(look); }""")
+    w.plant([(f'app{i}', n, model(n)) for i, n in enumerate(('todo', 'water', 'budget'))])
+    w.wait(1500)
+    told = w.calls('EverythingAllows.opened')
+    ok(len(told) == 1, f'the shell was told {len(told)} times that the first screen is there')
+    r = w.page.evaluate("() => { const e = document.querySelector('.h-brand > i'), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, seen: getComputedStyle(e).visibility }; }")
+    at = told[0][1]
+    ok(all(abs(at.get(k, -99) - r[k]) < 1 for k in 'xyd'), f'the full stop flies to {at}, and ours is at {r}')
+    ok(all(0 <= at.get(k, -1) <= 255 for k in 'rgb'), f'it has no colour: {at}')
+    ok(r['seen'] == 'visible', 'our own full stop is still hidden once the other has landed')
+    first = w.page.evaluate('window.__first')
+    ok(first and all(o == 1 for f in first for o in f), f'the cards are not wholly there in the first pictures: {first[:3]}')
+    # A shell that does not know it: our full stop is seen all the same.
+    w.go('you')
+    w.go('')
+    ok(len(w.calls('EverythingAllows.opened')) <= 1, 'told again later')
+    return w
 
 
 def t_behind(b, e, s):

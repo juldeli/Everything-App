@@ -12,6 +12,10 @@ extension EverythingViewController {
     func feelNative() {
         // Behind the page is the phone's own paper, white or black. Without this a page loaded again flashed white in the dark.
         webView?.isOpaque = false
+        let opening = Opening() // the launch screen's mark, until the first screen is drawn (Opening.swift)
+        opening.frame = view.bounds
+        view.addSubview(opening)
+        Opening.up = opening
         // The page never scrolls as a whole, so a tap on the clock had nothing to take back to its top. The page is told, and moves
         // the list that is on the screen.
         NotificationCenter.default.addObserver(self, selector: #selector(clockTapped), name: .capacitorStatusBarTapped, object: nil)
@@ -170,7 +174,8 @@ final class EverythingAllows: CAPInstancePlugin, CAPBridgedPlugin {
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "camera", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cover", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "screen", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "screen", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "opened", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func camera(_ call: CAPPluginCall) {
@@ -183,6 +188,18 @@ final class EverythingAllows: CAPInstancePlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             Cover.wanted = on
             call.resolve()
+        }
+    }
+
+    /// Our first screen is drawn (src/lib/native.ts, `opened`): where its full stop is, and its colour.
+    @objc func opened(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let up = Opening.up else { return call.resolve() }
+            var to: CGRect?
+            if let x = call.getDouble("x"), let y = call.getDouble("y"), let d = call.getDouble("d") { to = CGRect(x: x - d / 2, y: y - d / 2, width: d, height: d) }
+            var colour: UIColor?
+            if let r = call.getDouble("r"), let g = call.getDouble("g"), let b = call.getDouble("b") { colour = UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1) }
+            up.go(to: to, colour: colour) { call.resolve() }
         }
     }
 
