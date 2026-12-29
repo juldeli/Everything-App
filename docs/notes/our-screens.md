@@ -3,6 +3,7 @@
 Moved here word for word from CLAUDE.md on 22 December 2026 (it had grown to 448 KB and was loaded whole at every start). "Below" and "above" in the text mean the notes as they were in one file: search `docs/notes/`. Newer facts win over older ones.
 
 - The first screen (0.15, 12 December 2026)
+- **The first screen as it is now: "a wish becomes the app", at the end (29 December 2026)**
 - One smooth page, and the library (0.16, 12 December 2026)
 - Everything's own look (0.19, 13 December 2026, night)
 - A plain library, and fixes from Julian's morning (0.20.0, 13 December 2026)
@@ -338,3 +339,14 @@ part) moves by a CSS transition and never by keyframes: keyframes start from the
 page gets its first place from `comeUp()` (`ui/kit.tsx`: the class `is-from`, for a moment), since `@starting-style` needs a newer iPhone than ours. `usePullDown`
 gives a sheet back to those transitions from where the finger left it. Motion is not used for them: its clock runs ahead of the picture while the page is busy,
 and it puts a stopped sheet where that clock says. `python3 tests/halfway.py` tries all of it; a new sheet or menu goes in there.
+
+## The first screen: a wish becomes the app (29 December 2026)
+
+Julian picked number 10 of 24 ("yes do 10 for landing screen but puff it up"), after "its just off for some reason". What was off: the phones were cut, about twelve things to look at where the leading apps have five, and two places to start. Now: the name and You, one whole iPhone, "Make me a…", one box. The four starts come once they are in the box. It takes the place of the carousel, everywhere `Start` is shown.
+
+- **What happens** (`src/lib/rise.ts`; what React does is only `src/pieces/RiseStage.tsx`). A wish types itself; the send button is pressed; its orange disc, our full stop, leaves it and is thrown to the phone, while the page takes the app's colour from where it was pressed; it lands, the phone gives a little, and it becomes the screen; the app's own cards come up one after another, two or three things from it look out from behind the phone; a finger uses the app; the words are wiped and the next begins. About four seconds each. After two rounds it rests.
+- **The eight apps** are real: seven of ours as the kit draws them today, and one our own AI wrote (the knitting, `design/examples`). None is about the body, and **none is a game, a puzzle or a toy, nor is any of the four starts** (Apple turned build 21 down on 29 December 2026: games looked like what the app is for). One app from one wish, never a wall of them, and no count of apps. `tools/rise/apps.py` says which page, its parts and how it is used; `tools/rise/shoot.py` photographs each part on nothing at all and writes `src/lib/rise-cuts.ts`; put together again they are the page itself, and it prints by how much they are not. **Run it again when one of the eight changes its looks** (`bash scripts/kit-build.sh`, then `FONTCONFIG_FILE=tools/sim/fonts.conf python3 tools/rise/shoot.py`). `tools/rise/things.py` makes the things behind the phone.
+- **A wish has to read on after "Make me a…"**, 27 letters at the most, or it runs into the microphone on a small iPhone.
+- **Why it is smooth:** only place, size and see-through, worked out beforehand as plain steps and handed over in one go, so the phone's chip runs it while the page is free. The next app is made ready while the words are typed. No blur, no clip, no script that draws. Measured with the processor four times slower: no long task in 16 seconds. Whether a real iPhone reaches 120 only a real iPhone says.
+- **By hand:** writing stops it at any moment and brings the app of that kind; a swipe brings the next; a tap on the phone, or the arrow over an empty box, puts the wish in the box. With less motion one app dissolves into the next. Under the launch screen it waits until its full stop has landed (`ev-opened`, `src/lib/native.ts`).
+- **To look at it:** `python3 tools/rise/film.py OUT --to=30` films it picture by picture. **Its test:** `python3 tests/rise.py`, the part `rise`. Under a test nothing moves unless the link says `?moves=1`.

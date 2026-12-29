@@ -534,11 +534,9 @@ def look_at(s, name, n=[0], root='.fi'):
     for x in p.evaluate(CROP_JS)[:3]:
         no(f'{name}: {x}')
     found = [f for f in L.check(p, root) if f['law'] not in ALLOW]
-    if root == '.h-start':  # today's own carousel, on its way past: tests/laws.py looks at it standing still
-        found = [f for f in found if not (f['law'] == 'margin' and re.match(r'"(div\.h-card|img)', f['say']))]
     for f in found[:6]:
         no(f"{name}: law {f['law']}: {f['say'][:170]}")
-    for x in [x for x in p.evaluate(R.PHONES_JS) if not (root == '.h-start' and 'h-card' in x)][:3]:
+    for x in p.evaluate(R.PHONES_JS)[:3]:
         no(f'{name}: {x}')
     for x in p.evaluate(R.FIT_JS)[:3]:
         no(f'{name}: {x}')
@@ -922,7 +920,7 @@ on_ = lambda ph: ph.page.evaluate('window.__mic')
 def seen(ph, name, root='.h-start'):
     """A picture of it, and the laws of layout."""
     # (Under a sheet is the bar of the app, whose corner is allowed, with the reason, in tests/sheets.py.)
-    for f in [f for f in L.check(ph.page, root) if f['law'] not in ALLOW and not (root == '.k-sheet' and f['law'] == 'corner' and '"Home"' in f['say']) and not (root == '.h-start' and re.match(r'"(div\.h-card|img)', f['say']))][:4]:
+    for f in [f for f in L.check(ph.page, root) if f['law'] not in ALLOW and not (root == '.k-sheet' and f['law'] == 'corner' and '"Home"' in f['say'])][:4]:
         no(f"{ph.tag} {ph.size[0]}, {name}: law {f['law']}: {f['say'][:170]}")
     if SHOTS:
         os.makedirs(SHOTS, exist_ok=True)
@@ -1416,7 +1414,7 @@ def same(browser):
     for tag, w, h, top, foot in SIZES:
         s = Screen(browser, '', w=w, h=h, top=top, foot=foot)
         s.p.wait_for_timeout(900)
-        yes(s.p.locator('.fi, .ld').count() == 0 and s.p.locator('.h-start .h-show').count() == 1 and s.p.locator('.h-make').inner_text() == 'Make me a…', f'with no switch: today’s first screen {tag}')
+        yes(s.p.locator('.fi, .ld').count() == 0 and s.p.locator('.h-start .ri-phone').count() == 1 and s.p.locator('.h-make').inner_text() == 'Make me a…', f'with no switch: today’s first screen {tag}')
         new = [u for u in s.got if '/loops/' in u or re.search(r'/(First|Land)-[\w-]+\.(js|css)|/land/', u)]
         yes(not new, f'with no switch, nothing of the new screens is fetched: {new[:3]}')
         s.done()

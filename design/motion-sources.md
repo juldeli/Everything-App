@@ -46,6 +46,16 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | An app comes off the screen in your hand and lands in its card | `Stage`, `src/lib/flight.ts` | Apple's zoom transition (WWDC 2024, 10145) and "Designing Fluid Interfaces" (WWDC 2018, 803): from the finger's own speed, and it can be caught on its way | the spring above |
 | Sheets go at the speed of the finger | `src/lib/pull.ts`, `dragSheet` in `kit/v1/kit.js` | the same talk (where the speed would carry it, at a scroll view's 0.998, says whether it closes); Ionic's sheet curve | MIT |
 
+## The first screen: a wish becomes the app (29 December 2026; `src/lib/rise.ts`, `src/rise.css`)
+| Move | Taken from | Version, licence |
+|---|---|---|
+| A wish types itself, is sent, and the answer comes | Perplexity's first screen | the idea alone |
+| The page takes a colour from the button that was pressed, and something rises | ChatGPT's own welcome, "ChatGPT Dot" on https://60fps.design : about 0.7 seconds, from the foot of the page up | the idea and its time alone |
+| Things look out from behind the phone and slip back | Wabi's first page, "Wabi hero" on https://60fps.design : out in 0.3 seconds | the idea and its time alone |
+| Our full stop travels from the button into the phone | Family, https://benji.org/family-values , and Material's arc (`src/lib/stop.ts`) | the idea alone |
+| Every spring: the cards, the things, the phone that gives, the button that comes back, the card that turns over | Motion's own sums for `visualDuration` and `bounce`, https://github.com/motiondivision/motion | `motion` 15.0.3, MIT |
+| The phone's size and place when there is less room, the ideas coming in | Ionic's sheet curve, cubic-bezier(.32, .72, 0, 1) | MIT |
+
 ## The phone's plain moves, live
 | Move | What it is |
 |---|---|

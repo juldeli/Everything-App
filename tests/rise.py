@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""The first screen's show (29 December 2026; src/lib/rise.ts): one whole iPhone, a wish that types itself, and the app it becomes.
+
+  npm run build && python3 tests/rise.py [parts] [--engine=webkit|chromium]
+
+  still   with nothing moving (as every other test sees it): one whole phone, inside the screen, one box, and no more than that to look at
+  made    each app put together again from its parts is there on the phone, its pictures are light, and none is about the body
+  show    the wish is typed, sent and becomes the app; the phone is never empty; only place, size and see-through move, so the phone's chip can carry it;
+          no long task on a machine four times slower; nothing is left behind after three apps
+  hands   writing stops it at any moment, what they write brings the app of that kind, a swipe the next one, a tap puts the words in the box, an arrow
+          pressed with an empty box as well, and it goes on when they have left it alone
+  calm    with less motion nothing flies: one app gives way to the next"""
+import io, json, os, re, sys
+
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+OPT = dict(a[2:].split('=', 1) if '=' in a else (a[2:], '1') for a in sys.argv[1:] if a.startswith('--'))
+sys.argv = sys.argv[:1]
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+os.environ.setdefault('PORT', '9641')
+sys.path.insert(0, HERE)
+import first as F  # noqa: E402
+from serve import serve  # noqa: E402
+from PIL import Image  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+DIST = os.environ.get('DIST') or os.path.join(ROOT, 'dist')
+bad = []
+CUTS = json.loads(open(os.path.join(ROOT, 'src/lib/rise-cuts.ts')).read().split('RiseCut> = ', 1)[1].rsplit(';', 1)[0])
+SRC = open(os.path.join(ROOT, 'src/lib/rise.ts')).read()
+WORDS = dict(re.findall(r"  app\('(\w+)', '([^']+)'", SRC))
+
+
+def yes(ok, what):
+    if not ok:
+        bad.append(what)
+        print('  FAULT ', what, flush=True)
+    return ok
+
+
+def open_(b, w=393, h=852, moving=True, **k):
+    return F.Screen(b, None, w, h, extra=('&moves=1' if moving else '') + '&apple=1', age='adult', top=(20 if h < 700 else 59) if b.browser_type.name == 'chromium' else 0, foot=0 if h < 700 else 34, **k)
+
+
+on = lambda s: s.p.locator('.ri').get_attribute('aria-label').split(': ')[1]
+KEYS = "() => { const o = new Set(); document.getAnimations().forEach((a) => { if (a.id !== 'rise') return; for (const k of a.effect.getKeyframes()) for (const p in k) if (!['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(p)) o.add(p); if (/linear\\(|steps/.test(a.effect.getTiming().easing)) o.add(a.effect.getTiming().easing) }); return [...o] }"
+
+
+def still(b):
+    for w, h in ((375, 667), (393, 852), (440, 956)):
+        s = open_(b, w, h, moving=False)
+        r = s.p.evaluate("() => { const q = (e) => { const r = document.querySelector(e).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }; return { phone: q('.ri-phone'), top: q('.h-top'), make: q('.h-make'), box: q('.h-ask'), n: document.querySelectorAll('.h-start button:not(.k-mic)').length, chips: document.querySelectorAll('.h-chip').length, app: q('.ri-app') } }")
+        p = r['phone']
+        yes(p[0] > 0 and p[2] < w and p[1] >= r['top'][3] - 4 and p[3] <= r['make'][1] + 2, f'{w}x{h}: the phone is not whole between the name and the words: {r}')
+        yes(abs((p[3] - p[1]) / (p[2] - p[0]) - 149.6 / 71.5) < 0.01, f'{w}x{h}: the phone is not the shape of an iPhone')
+        yes((p[3] - p[1]) > h * 0.5, f'{w}x{h}: the phone is only {(p[3] - p[1]) / h:.0%} of the screen')
+        yes(r['box'][3] < h - 8, f'{w}x{h}: the box runs off the foot')
+        yes(r['chips'] == 0 and r['n'] <= 2, f'{w}x{h}: {r["n"]} buttons and {r["chips"]} ideas before anybody has touched it')
+        yes(s.p.evaluate("() => !document.getAnimations().some((a) => a.id === 'rise')"), 'it moves in a test that did not ask for it')
+        s.ctx.close()
+
+
+def made(b):
+    yes(list(CUTS) == list(WORDS), f'the pictures and the wishes are not the same apps: {list(CUTS)} {list(WORDS)}')
+    for k, w in WORDS.items():
+        yes(len(w) <= 27, f'“{w}” does not fit the box on a small iPhone')
+        yes(not re.search(r'calorie|weight|period|fast|quit|sleep|pregnan|vap|water|skin|medit', w), f'“{w}” is about the body')
+        for e, most in (('', 40), ('-p', 200)):
+            kb = os.path.getsize(os.path.join(ROOT, f'public/rise/{k}{e}.webp')) / 1024
+            yes(kb < most, f'{k}{e}.webp is {kb:.0f} KB')
+    for t in re.findall(r"\['(\w+)', -?\d+", SRC):
+        yes(os.path.exists(os.path.join(ROOT, f'public/rise/t-{t}.webp')), f'there is no picture of {t}')
+    s = open_(b, 375, 667, moving=False)  # the box holds the longest wish on one line, beside the microphone
+    for w in WORDS.values():
+        r = s.p.evaluate("(w) => { const e = document.querySelector('.ri-type'); e.style.display = 'block'; e.textContent = w; const r = document.createRange(); r.selectNodeContents(e); const m = document.querySelector('.k-mic, .h-send').getBoundingClientRect(); return [r.getBoundingClientRect().right, m.left] }", w)
+        yes(r[0] <= r[1] + 4, f'“{w}” runs into the microphone by {r[0] - r[1]:.0f}')
+    s.ctx.close()
+
+
+def show(b):
+    s = open_(b)
+    if b.browser_type.name == 'chromium':
+        s.ctx.new_cdp_session(s.p).send('Emulation.setCPUThrottlingRate', {'rate': 4})
+        s.p.evaluate("() => { window.__long = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(Math.round(e.duration)))).observe({ entryTypes: ['longtask'] }) }")
+    seen, empty, typed = [], 0, set()
+    other = set()
+    for _ in range(170):
+        r = s.p.evaluate("() => ({ apps: [...document.querySelectorAll('.ri-app')].map((a) => getComputedStyle(a.querySelector('.ri-bare')).opacity + ' ' + [...a.querySelectorAll('.ri-flood')].map((f) => new DOMMatrix(getComputedStyle(f).transform).a)), t: document.querySelector('.ri-type').textContent, dots: document.querySelectorAll('.ri-dot').length })")
+        a = on(s)
+        if not seen or seen[-1] != a:
+            seen.append(a)
+            other |= set(s.p.evaluate(KEYS))
+        typed.add(r['t'])
+        empty += not r['apps']
+        s.p.wait_for_timeout(90)  # timing: a look every so often at a show that runs by the clock
+    all_ = list(WORDS.values())
+    yes(len(seen) >= 3 and seen == all_[:len(seen)], f'the apps did not come one after another in 15 seconds: {seen}')
+    yes({all_[1][:-3], all_[1]} & typed and len([t for t in typed if t]) > 12, f'the wish is not typed letter by letter: {sorted(typed)[:8]}')
+    yes(not empty, 'the phone was empty')
+    yes(not other, f'something moves that the phone’s chip cannot carry: {other}')
+    if b.browser_type.name == 'chromium':
+        yes(not [x for x in s.p.evaluate('window.__long') if x > 90], f'the page stood still: {s.p.evaluate("window.__long")} ms')
+    s.p.locator('.h-box').click()
+    s.p.wait_for_timeout(3000)  # timing: longer than one change takes, and then nothing may be left of it
+    n = s.p.evaluate("() => ['.ri-app', '.ri-things', '.ri-dot', '.ri-spread'].map((q) => document.querySelectorAll(q).length)")
+    yes(n == [1, 1, 0, 0], f'left behind once it has stopped (apps, things, dots, colours): {n}')
+    yes(not s.errors, f'errors: {s.errors[:3]}')
+    s.ctx.close()
+
+
+def until(s, js, most=6000):
+    """Waits for the thing itself; what is not so by then is found by the check after it."""
+    try: s.p.wait_for_function(js, timeout=most)
+    except Exception: pass
+
+
+def hands(b):
+    # Written into at many moments of a change: it never starts another by itself, what is there is whole, and the page has its colour.
+    for wait in (300, 900, 1250, 1500, 1800, 2300, 3400):
+        s = open_(b)
+        s.p.wait_for_timeout(wait)  # timing: the moment it is stopped at is what is tested
+        s.p.locator('.h-start .h-box').click()
+        s.p.wait_for_timeout(1900)  # timing: longer than one change takes: everything must have come to rest by then
+        was = on(s)
+        r = s.p.evaluate("() => { const a = document.querySelectorAll('.ri-app'); const bits = [...a[0].querySelectorAll('.ri-bit')]; return { n: a.length, bare: getComputedStyle(a[0].querySelector('.ri-bare')).opacity, live: !!document.querySelector('.ri-live'), chips: document.querySelectorAll('.h-chip').length, send: getComputedStyle(document.querySelector('.h-send')).transform, page: document.querySelector('.ri-page').style.backgroundColor, type: document.querySelector('.ri-type').textContent, see: bits.filter((e) => getComputedStyle(e).opacity === '1').length } }")
+        yes(r['n'] == 1 and r['bare'] == '1' and r['see'] >= 5 and not r['live'] and r['chips'] == 4 and not r['type'] and r['send'] in ('none', 'matrix(1, 0, 0, 1, 0, 0)'), f'stopped after {wait} ms: {r}')
+        s.p.wait_for_timeout(2500)  # timing: it must not go on by itself in this time
+        yes(on(s) == was, f'stopped after {wait} ms, it went on by itself')
+        yes(not s.errors, f'errors: {s.errors[:3]}')
+        s.ctx.close()
+    # Written and sent at once: the app of those words is on its way when the screen goes, and must not come to a screen that is gone (29 December 2026).
+    s = open_(b)
+    s.p.evaluate("() => { const go = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = function () { return new Promise((r) => { const look = () => (document.querySelector('.h-start') ? setTimeout(look, 30) : r()); look(); }).then(() => go.call(this)); }; }")
+    s.p.locator('.h-start .h-box').fill('a log of books')
+    s.p.locator('.h-start .h-send').click()
+    until(s, "() => !document.querySelector('.h-start')")
+    s.p.wait_for_timeout(600)  # timing: the pictures come only now, to a screen that is gone
+    yes(not s.errors, f'left while the next app was being fetched: {s.errors[:3]}')
+    s.ctx.close()
+    s = open_(b)
+    s.p.wait_for_timeout(500)  # timing: somebody writes while the first wish is still being typed
+    s.p.locator('.h-start .h-box').press_sequentially('books', delay=30)
+    s.p.wait_for_timeout(2600)  # timing: the app of what is written comes only once the writing has stopped, and takes a change's time
+    yes(on(s) == WORDS['books'], f'“books” brings {on(s)}')
+    s.p.locator('.h-start .h-box').fill('')
+    s.p.evaluate('() => document.activeElement.blur()')
+    s.p.wait_for_timeout(5200)  # timing: left alone, the next one comes by the clock
+    yes(on(s) != WORDS['books'], 'left alone again, it does not go on')
+    # A swipe, a tap, and the arrow with nothing written.
+    was = on(s)
+    p = s.p.locator('.ri-phone').bounding_box()
+    x, y = p['x'] + p['width'] / 2, p['y'] + p['height'] / 2
+    s.p.evaluate("""([x, y]) => { const e = document.querySelector('.ri-screen'); const f = (t, x) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 9, clientX: x, clientY: y, pointerType: 'touch' })); f('pointerdown', x); f('pointermove', x + 12); f('pointermove', x + 90); f('pointerup', x + 90) }""", [x, y])
+    s.p.wait_for_timeout(1500)  # timing: a change's time after the swipe
+    all_ = list(WORDS.values())
+    yes(all_.index(on(s)) in ((all_.index(was) - 1) % 8, all_.index(was)), f'a swipe back from {was} brings {on(s)}')
+    yes(s.p.evaluate("() => document.querySelector('.ri').style.getPropertyValue('--ri-dx')") == '0.0px', 'the phone does not come back after a swipe')
+    now = on(s)
+    s.p.touchscreen.tap(x, y)
+    until(s, "() => document.querySelector('.h-start .h-box').value !== ''")
+    yes(s.p.locator('.h-start .h-box').input_value() == now, f'a tap on the phone puts “{s.p.locator(".h-start .h-box").input_value()}” in the box, not “{now}”')
+    s.p.locator('.h-start .h-box').fill('')
+    s.p.evaluate('() => document.activeElement.blur()')
+    s.p.wait_for_timeout(1300)  # timing: until a wish is half typed
+    s.p.evaluate("() => document.querySelector('.h-start .h-send').click()")
+    until(s, "() => document.querySelector('.h-start .h-box').value !== ''")
+    yes(s.p.locator('.h-start .h-box').input_value() in all_ and s.p.locator('.h-start').count() == 1, 'the arrow pressed over a wish that types itself does not put it in the box')
+    s.p.evaluate("() => document.querySelector('.h-start .h-send').click()")
+    until(s, "() => !document.querySelector('.h-start')")
+    yes(s.p.locator('.h-start').count() == 0, 'and pressed again, it does not make it')
+    yes(not s.errors, f'errors: {s.errors[:3]}')
+    s.ctx.close()
+
+
+def calm(b):
+    s = open_(b, calm=True)
+    dots = False
+    for _ in range(80):
+        dots = dots or s.p.locator('.ri-dot').count() > 0 or s.p.evaluate("() => document.getAnimations().some((a) => a.id === 'rise' && a.effect.getKeyframes().some((k) => 'transform' in k))")
+        s.p.wait_for_timeout(80)  # timing: a look every so often at a show that runs by the clock
+    yes(not dots, 'with less motion something still flies')
+    yes(on(s) == list(WORDS.values())[1], f'with less motion the next app does not come: {on(s)}')
+    s.ctx.close()
+
+
+PARTS = {'still': still, 'made': made, 'show': show, 'hands': hands, 'calm': calm}
+if __name__ == '__main__':
+    serve(DIST, F.PORT)
+    with sync_playwright() as pw:
+        for e in [OPT['engine']] if OPT.get('engine') else ['chromium', 'webkit']:
+            b = getattr(pw, e).launch()
+            for n in ARGS or PARTS:
+                print(e, n, flush=True)
+                PARTS[n](b)
+            b.close()
+    print('\n' + (f'{len(bad)} faults' if bad else 'The first screen’s show holds.'))
+    sys.exit(bool(bad))

@@ -355,6 +355,7 @@ def part_where(browser):
     p = Phone(browser, seed=people(0))
     wait(p, '.h-start .h-box')
     p.page.wait_for_timeout(900)
+    p.finger('.h-start .h-box')  # the starts come once they are in the box
     p.finger('.h-chip:has-text("Planner")')
     p.page.wait_for_timeout(300)
     # and who it is for: the plain word alone opens our planner at once, and nobody is asked about Claude (since 0.99)

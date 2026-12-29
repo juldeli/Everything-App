@@ -333,6 +333,8 @@ export async function opened(): Promise<void> {
   }
   window.clearTimeout(late);
   seen();
+  document.documentElement.dataset.opened = '1';
+  window.dispatchEvent(new Event('ev-opened')); // the first screen's show begins now (pieces/RiseStage.tsx)
 }
 
 function feel(): void {

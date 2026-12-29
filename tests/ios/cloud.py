@@ -457,6 +457,27 @@ def pictures():
     return 0
 
 
+def opening(phone, name, look, say):
+    sim('ui', phone.udid, 'appearance', look)
+    for _ in range(2):
+        phone.launch()
+        nap(12)
+        phone.stop()
+        nap(3)
+    to = SHOTS / f'opening-{name}{look}.mp4'
+    cam = subprocess.Popen(['xcrun', 'simctl', 'io', phone.udid, 'recordVideo', '--codec', 'h264', '--force', str(to)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    nap(4)
+    phone.launch()
+    nap(10)
+    cam.send_signal(2)
+    try: cam.wait(60)
+    except subprocess.TimeoutExpired: cam.kill()
+    phone.stop()
+    said = sim('spawn', phone.udid, 'log', 'show', '--last', '2m', '--style', 'compact', '--predicate', "process == 'splashboardd' OR (process == 'SpringBoard' AND (eventMessage CONTAINS[c] 'snapshot' OR eventMessage CONTAINS[c] 'splash') AND eventMessage CONTAINS 'everything')", limit=120)
+    (SHOTS / f'opening-{name}{look}.txt').write_text(said or '')
+    say(f"{name}{look}: {to.stat().st_size if to.exists() else 0} bytes.")
+
+
 def film():
     """The first seconds of a start, as a film: in light and in dark, with apps in the library, the third time each (the first start of a new app
     is slow on these Macs). A still picture says nothing about a start (29 December 2026)."""
@@ -464,25 +485,20 @@ def film():
     phone = the_phone(say)
     if not isinstance(phone, Phone): return 0
     ours = [(f'own{i}', n, (ROOT / f'kit/models/{f}.html').read_text()) for i, (n, f) in enumerate((('To do', 'todo'), ('Water', 'water'), ('Habits', 'habits')))]
-    if not phone.fresh(copy_of('film', scene='')): return 0
-    plant(phone, ours)
-    for look in ('light', 'dark'):
-        sim('ui', phone.udid, 'appearance', look)
-        for _ in range(2):
-            phone.launch()
-            nap(12)
-            phone.stop()
-            nap(3)
-        to = SHOTS / f'opening-{look}.mp4'
-        cam = subprocess.Popen(['xcrun', 'simctl', 'io', phone.udid, 'recordVideo', '--codec', 'h264', '--force', str(to)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        nap(4)
-        phone.launch()
-        nap(10)
-        cam.send_signal(2)
-        try: cam.wait(60)
-        except subprocess.TimeoutExpired: cam.kill()
-        phone.stop()
-        say(f"{look}: {to.stat().st_size if to.exists() else 0} bytes.")
+    # The app; then, in light only, the build as it left Xcode and one with a launch screen of nothing but a colour. If those start on black too, the
+    # black is the simulator's and not ours (29 December 2026).
+    bare = copy_of('film-bare', scene='')
+    board = (ROOT / 'ios/App/App/Base.lproj/LaunchScreen.storyboard').read_text()
+    flat = WORK / 'LaunchScreen.storyboard'
+    flat.write_text(re.sub(r'<subviews>.*?</subviews>|<constraints>\s*<constraint firstItem.*?</constraints>|<image name="LaunchMark"[^>]*/>', '', board, flags=re.S))
+    done = next(iter(bare.rglob('LaunchScreen.storyboardc')), None)
+    if done:
+        shutil.rmtree(done)
+        run('ibtool', '--compile', str(done), str(flat), limit=120)
+    for name, app, looks in (('', copy_of('film', scene=''), ('light', 'dark')), ('plain-', APP, ('light',)), ('bare-', bare, ('light',))):
+        if not phone.fresh(app): continue
+        plant(phone, ours)
+        for look in looks: opening(phone, name, look, say)
     sim('ui', phone.udid, 'appearance', 'light')
     return 0
 

@@ -328,6 +328,17 @@ def t_font(b, e, s):
     return w
 
 
+def t_across(b, e, s):
+    """An app opened straight from another, as a tap on an alert does, is there each time: now and then it stayed empty (29 December 2026)."""
+    w = Phone(b, e, s)
+    w.plant([('one', 'One', app('<p>one</p>')), ('kitapp', 'Water', model('water')), ('two', 'Two', app('<p>two</p>'))])
+    for i in range(24):
+        w.go('t/' + ('one', 'kitapp', 'two')[i % 3])
+        w.page.wait_for_selector('.ap-frame', timeout=8000)
+        w.wait((0, 300, 900)[i // 8])
+    return w
+
+
 def t_insets(b, e, s):
     """1: the room at the phone's edges is counted once. No page here has any, so the frame's own page is read for it, and in
     Chrome the phone's room is put on."""
@@ -1508,6 +1519,14 @@ def main():
                             r.abort()
                         except Exception:
                             pass
+                    if why:  # what stood there instead: an app opened straight from another stayed empty now and then, in WebKit only (29 December 2026)
+                        for c in browser.contexts:
+                            for pg in c.pages:
+                                try:
+                                    why += ' | page ' + pg.evaluate("""() => JSON.stringify({at: location.hash, vt: document.documentElement.dataset.vt || '', hid: document.hidden, errs: (window.__errs || []).slice(0, 3),
+                                        up: [...document.querySelectorAll('.scr, .ap-hosted, .ap-wrap, .ap-last, .ap-frame, .k-empty')].map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.className, Math.round(r.width) + 'x' + Math.round(r.height), s.visibility, s.display, e.classList.contains('k-empty') ? e.textContent.slice(0, 80) : ''].join(' ') }).slice(0, 12)})""")[:1500]
+                                except Exception as x:
+                                    why += ' | page says nothing: ' + str(x)[:80]
                     bad += bool(why)
                     print(f"{'FAIL' if why else 'ok  '} {e:8} {s[0]}x{s[1]:<5} {k:9} {time.time() - t0:5.1f}s  {why}", flush=True)
                     for c in browser.contexts:

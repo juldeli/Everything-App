@@ -121,7 +121,7 @@ jobs:
       # The first seconds of a start, in light and dark (shots/opening-light.mp4 and -dark.mp4). Never fails the run.
       - name: Film the opening
         if: ${{ !cancelled() && env.DEV }}
-        timeout-minutes: 20
+        timeout-minutes: 30
         continue-on-error: true
         run: python3 tests/ios/cloud.py film
 
@@ -130,7 +130,7 @@ jobs:
         continue-on-error: true
         with:
           name: opening-${{ github.job }}
-          path: shots/opening-*.mp4
+          path: shots/opening-*
 
       # The app itself with an app in its library that freezes, after which it must open a new page by itself (ios/App/App/SignOfLife.swift).
       # Then twelve ways out in the real frame, the last a loop that never ends. What they found is judged below, so that the
