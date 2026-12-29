@@ -457,6 +457,36 @@ def pictures():
     return 0
 
 
+def film():
+    """The first seconds of a start, as a film: in light and in dark, with apps in the library, the third time each (the first start of a new app
+    is slow on these Macs). A still picture says nothing about a start (29 December 2026)."""
+    say = lambda t: note('film', t)
+    phone = the_phone(say)
+    if not isinstance(phone, Phone): return 0
+    ours = [(f'own{i}', n, (ROOT / f'kit/models/{f}.html').read_text()) for i, (n, f) in enumerate((('To do', 'todo'), ('Water', 'water'), ('Habits', 'habits')))]
+    if not phone.fresh(copy_of('film', scene='')): return 0
+    plant(phone, ours)
+    for look in ('light', 'dark'):
+        sim('ui', phone.udid, 'appearance', look)
+        for _ in range(2):
+            phone.launch()
+            nap(12)
+            phone.stop()
+            nap(3)
+        to = SHOTS / f'opening-{look}.mp4'
+        cam = subprocess.Popen(['xcrun', 'simctl', 'io', phone.udid, 'recordVideo', '--codec', 'h264', '--force', str(to)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        nap(4)
+        phone.launch()
+        nap(10)
+        cam.send_signal(2)
+        try: cam.wait(60)
+        except subprocess.TimeoutExpired: cam.kill()
+        phone.stop()
+        say(f"{look}: {to.stat().st_size if to.exists() else 0} bytes.")
+    sim('ui', phone.udid, 'appearance', 'light')
+    return 0
+
+
 # ---------- the verdict ----------
 
 WANT = {
@@ -479,7 +509,7 @@ def verdict():
 
 
 if __name__ == '__main__':
-    part = {'pick': pick, 'escape': escape, 'frozen': frozen, 'selftest': selftest, 'pictures': pictures, 'verdict': verdict}[sys.argv[1]]
+    part = {'pick': pick, 'escape': escape, 'frozen': frozen, 'selftest': selftest, 'pictures': pictures, 'film': film, 'verdict': verdict}[sys.argv[1]]
     SHOTS.mkdir(parents=True, exist_ok=True)
     if part not in (pick, verdict):
         if not APP.exists(): sys.exit(f'There is no app at {APP}')
