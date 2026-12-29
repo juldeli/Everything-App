@@ -41,7 +41,7 @@ final class Opening: UIView {
         ink()
         // Something to look at only when a start takes long. And whatever happens to the page, this never stays.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in self?.hop() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.go(to: nil, colour: nil) {} }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in self?.go(to: nil, colour: nil) {} }
     }
 
     @available(*, unavailable)

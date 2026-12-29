@@ -59,7 +59,12 @@ const iphoneApp = (): Plugin => {
     // An app that makes no apps from descriptions has nothing in it that draws one (DESIGN in src/config.ts, 22 December 2026): not the
     // checker, and not the engine it brings (kit/plan). In its place is this, which nothing there calls.
     load: (id) => (design === 'code' && !tester && /\/src\/lib\/planapp\.ts$/.test(id) ? "export const PLAN_FONTS = [];\nexport const planApp = () => ({ ok: false, why: '', notes: [] });\n" : undefined),
-    transformIndexHtml: (html) => html.replace(/\s*<link rel="manifest"[^>]*>/, ''),
+    // Its mark is whole from the start, as the one of the launch screen that stands over it is (ios/App/App/Opening.swift): where that one has gone before
+    // our first screen is drawn, the page's own began to build itself again, half an E on white (film of a slow start, 29 December 2026).
+    transformIndexHtml: (html) =>
+      html
+        .replace(/\s*<link rel="manifest"[^>]*>/, '')
+        .replace('</style>', '  #boot svg { opacity: 1; animation: none; } #boot rect, #boot .ed { animation: none; }\n      @media (prefers-reduced-motion: no-preference) { #boot .ed { animation: bt-hop 1.5s infinite; } }\n    </style>'),
     // Vite copies public/ before it writes the app, so by now they are there to take out. Only ever in a build.
     writeBundle() {
       // The pictures of Make another go in; their films are shown nowhere since 23 December 2026.
