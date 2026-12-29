@@ -199,7 +199,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   },
   meditate: {
     tips: [
-      { sel: '#path', say: "Today's three sessions. Tap one to begin." },
+      { sel: '#path [data-s]', say: "Today's three sessions. Tap one to begin." },
       { sel: '#first-go', say: 'New to this? Start with one minute of breathing.' },
       { sel: '#course-go', say: 'A course takes you a day at a time.' },
       { sel: '[data-tab=explore]', say: 'More meditations and breathing are in Explore.' },

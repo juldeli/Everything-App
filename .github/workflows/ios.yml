@@ -6,6 +6,10 @@ name: iPhone app
 
 on:
   workflow_dispatch:
+    inputs:
+      only: # 'film': only the build and the film of the opening, in a quarter of the time (29 December 2026)
+        required: false
+        default: ''
   push:
     branches: [main, iphone-test] # iphone-test: the lead's own tries, before main
     paths: ['src/**', 'kit/**', 'tests/ios/**', 'public/**', 'index.html', 'ios/**', 'capacitor.config.ts', 'vite.config.ts', 'package.json', 'package-lock.json', 'scripts/ios-check.mjs', 'scripts/selftest-build.mjs', '.github/workflows/ios.yml']
@@ -112,31 +116,45 @@ jobs:
           echo "Simulator: $DEV"
           test -n "$DEV"
           echo "DEV=$DEV" >> "$GITHUB_ENV"
-          DEV="$DEV" python3 tests/ios/cloud.py escape
+          if [ "${{ inputs.only }}" != film ]; then DEV="$DEV" python3 tests/ios/cloud.py escape; fi
+
+      # The first seconds of a start, in light and dark (shots/opening-light.mp4 and -dark.mp4). Never fails the run.
+      - name: Film the opening
+        if: ${{ !cancelled() && env.DEV }}
+        timeout-minutes: 20
+        continue-on-error: true
+        run: python3 tests/ios/cloud.py film
+
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() && env.DEV }}
+        continue-on-error: true
+        with:
+          name: opening-${{ github.job }}
+          path: shots/opening-*.mp4
 
       # The app itself with an app in its library that freezes, after which it must open a new page by itself (ios/App/App/SignOfLife.swift).
       # Then twelve ways out in the real frame, the last a loop that never ends. What they found is judged below, so that the
       # pictures are taken either way.
       - name: An app that freezes, in the app itself
-        if: ${{ !cancelled() && env.DEV }}
+        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
         timeout-minutes: 15
         run: python3 tests/ios/cloud.py frozen
 
       - name: The self-test, with the locks on and off
-        if: ${{ !cancelled() && env.DEV }}
+        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
         timeout-minutes: 25
         run: python3 tests/ios/cloud.py selftest
 
       # An iPhone 17 Pro, a small iPhone and an iPad (upright and turned), one after another. A picture that is missing never fails
       # the run (shots/pictures-notes.txt says which there are).
       - name: Take pictures on three sizes
-        if: ${{ !cancelled() && env.DEV }}
+        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
         timeout-minutes: 65
         continue-on-error: true
         run: python3 tests/ios/cloud.py pictures
 
       - name: A mini app must not reach the phone, nor freeze it
-        if: always()
+        if: ${{ always() && inputs.only != 'film' }}
         run: |
           cat shots/escape-notes.txt shots/frozen-notes.txt shots/selftest-notes.txt || true
           set -o pipefail
@@ -206,6 +224,7 @@ jobs:
   # The same on the iOS before this one, with its own Xcode, whenever GitHub has such a machine free. It never holds anything up: it says what it
   # found on a branch of its own, iphone-shots-26.
   older-ios:
+    if: ${{ inputs.only != 'film' }}
     runs-on: macos-26-intel # the newer Macs are short today and drop a job after a quarter of an hour; these are free too
     timeout-minutes: 80
     continue-on-error: true

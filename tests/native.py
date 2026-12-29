@@ -60,12 +60,13 @@ PHONE = r"""(() => {
     'LocalNotifications.schedule': (o) => { const a = JSON.parse(localStorage.getItem('__left') || '{}'); for (const n of o.notifications) a[n.id] = 1; localStorage.setItem('__left', JSON.stringify(a)); return {}; },
     'LocalNotifications.cancel': (o) => { const a = JSON.parse(localStorage.getItem('__left') || '{}'); for (const n of o.notifications) delete a[n.id]; localStorage.setItem('__left', JSON.stringify(a)); return {}; },
     'EverythingAllows.camera': () => ({ off: window.__may === false }),
+    'EverythingAllows.screen': () => ({ ios: '27.1', hz: 120, low: window.__low === true }),
   };
   const P = (name, methods) => ({ name, methods: [...methods.split(' ').map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'removeAllListeners', rtype: 'promise' }] });
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
     PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
-      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover'), P('EverythingBell', 'ring hush')],
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover screen opened'), P('EverythingBell', 'ring hush')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
       calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);
@@ -712,7 +713,12 @@ def t_launch(b, e, s):
     v = w.page.evaluate("document.querySelector('meta[name=viewport]').content")
     ok('maximum-scale=1' in v and 'user-scalable=no' in v and 'viewport-fit=cover' in v, 'the page can be left zoomed in: ' + v)
     board = (ROOT / 'ios/App/App/Base.lproj/LaunchScreen.storyboard').read_text()
-    ok('<image' not in board and 'systemBackgroundColor' in board and not (ROOT / 'ios/App/App/Assets.xcassets/Splash.imageset').exists(), 'the old logo is still in the launch screen')
+    # The one picture there is our mark of today, the same that Opening.swift stands over the page with (29 December 2026): anything else would change under his eyes.
+    ok(re.findall(r'image="(\w+)"', board) == ['LaunchMark'] and 'systemBackgroundColor' in board and not (ROOT / 'ios/App/App/Assets.xcassets/Splash.imageset').exists(), 'the launch screen shows something else than our mark')
+    # Apple's TN3118: a picture on the launch screen has to be a PNG or a JPG. Ours was an SVG, and in the film of 29 December 2026 every start was black.
+    marks = json.loads((ROOT / 'ios/App/App/Assets.xcassets/LaunchMark.imageset/Contents.json').read_text())['images']
+    ok(len(marks) == 6 and all(m['filename'].endswith('.png') and (ROOT / 'ios/App/App/Assets.xcassets/LaunchMark.imageset' / m['filename']).exists() for m in marks), f'the launch screen has a picture that an iPhone leaves black: {marks}')
+    ok('#boot svg { opacity: 1; animation: none; }' in (ROOT / 'dist-ios/index.html').read_text() if (ROOT / 'dist-ios/index.html').exists() else True, 'the mark builds itself again under the one of the launch screen')
     conf = '\n'.join(x for x in (ROOT / 'capacitor.config.ts').read_text().split('\n') if not x.strip().startswith('//'))
     ok('backgroundColor' not in conf and 'allowsLinkPreview: false' in conf and 'scrollEnabled: false' in conf and "Keyboard: { resize: 'none' }" in conf, 'capacitor.config.ts: ' + conf)
     ok('CapacitorKeyboard' in (ROOT / 'ios/App/CapApp-SPM/Package.swift').read_text(), 'the iPhone project does not have the keyboard plug-in')
@@ -1390,6 +1396,78 @@ def t_busy(b, e, s):
     w.page.wait_for_selector('.h-ban', timeout=15000)
     ok(w.page.locator('.h-ban').count() == 1 and time.time() - t0 < 12, 'the library is not there')
     other.close()
+
+
+def t_opening(b, e, s):
+    """The first second (his recording of 29 December 2026: black, then the library half drawn, stuck, and two leaps). The shell's mark lies over the page
+    (ios/App/App/Opening.swift) until our page says that its first screen is drawn, and where its full stop is. By then every card is wholly there."""
+    w = Phone(b, e, s)
+    w.page.add_init_script("""if (window === top) { window.__first = []; const look = () => { const c = [...document.querySelectorAll('.h-bans > .h-ban')];
+      if (c.length) window.__first.push(c.map((x) => +getComputedStyle(x).opacity)); if (window.__first.length < 30) requestAnimationFrame(look); }; requestAnimationFrame(look); }""")
+    w.plant([(f'app{i}', n, model(n)) for i, n in enumerate(('todo', 'water', 'budget'))])
+    w.wait(1500)
+    told = w.calls('EverythingAllows.opened')
+    ok(len(told) == 1, f'the shell was told {len(told)} times that the first screen is there')
+    r = w.page.evaluate("() => { const e = document.querySelector('.h-brand > i'), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, seen: getComputedStyle(e).visibility }; }")
+    at = told[0][1]
+    ok(all(abs(at.get(k, -99) - r[k]) < 1 for k in 'xyd'), f'the full stop flies to {at}, and ours is at {r}')
+    ok(all(0 <= at.get(k, -1) <= 255 for k in 'rgb'), f'it has no colour: {at}')
+    ok(r['seen'] == 'visible', 'our own full stop is still hidden once the other has landed')
+    first = w.page.evaluate('window.__first')
+    ok(first and all(o == 1 for f in first for o in f), f'the cards are not wholly there in the first pictures: {first[:3]}')
+    # A shell that does not know it: our full stop is seen all the same.
+    w.go('you')
+    w.go('')
+    ok(len(w.calls('EverythingAllows.opened')) <= 1, 'told again later')
+    return w
+
+
+def t_behind(b, e, s):
+    """The keyboard for a box in a sheet moves the sheet and nothing behind it, and no word of the sheet is read through the page's (the same recording)."""
+    w = Phone(b, e, s).plant([(f'app{i}', n, model(n)) for i, n in enumerate(('todo', 'water', 'budget'))])
+    p = w.page
+    p.wait_for_selector('.h-ban')
+    w.wait(700)
+    foot = lambda: p.evaluate("() => ['.h-lib2 .scr-foot', '.h-bans'].map((q) => document.querySelector(q)).filter(Boolean).map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })")
+    was = foot()
+    ok(was, 'the library has no foot to look at')
+    p.evaluate("""() => { window.__through = []; const look = () => { const x = document.querySelector('.k-sheet-wrap'); if (x) window.__through.push(+getComputedStyle(x).opacity * +getComputedStyle(x.querySelector('.k-sheet')).opacity);
+      if (window.__through.length < 20) requestAnimationFrame(look); }; look(); }""")
+    p.locator('.h-lib2 [aria-label="Suggest an improvement"]').first.tap()
+    p.wait_for_selector('.k-sheet textarea')
+    p.locator('.k-sheet textarea').focus()
+    p.evaluate("__fire('Keyboard.keyboardWillShow', { keyboardHeight: 320 })")
+    w.wait(700)
+    ok(foot() == was, f'the library moved behind the sheet: {was}, now {foot()}')
+    t = p.evaluate("() => { const r = document.querySelector('.k-sheet').getBoundingClientRect(), b = [...document.querySelectorAll('.k-sheet .k-slab')].pop().getBoundingClientRect(); return [Math.round(r.top), Math.round(b.bottom), innerHeight]; }")
+    ok(t[0] >= 0 and t[1] <= t[2] - 320, f'the sheet or its button is under the keyboard: {t}')
+    ok(all(o == 1 for o in p.evaluate('window.__through')), 'the sheet is see-through on its way')
+    p.locator('.k-sheet [aria-label="Close"]').tap()
+    w.wait(120)
+    ok(foot() == was, f'the library moved as the sheet went: {was}, now {foot()}')
+    p.evaluate("__fire('Keyboard.keyboardWillHide')")
+    w.wait(500)
+    ok(foot() == was and not p.evaluate("document.documentElement.hasAttribute('data-kbs')"), 'the library is not back as it was')
+    return w
+
+
+def t_letgo(b, e, s):
+    """A card that was held and is let go of stays where it is: it went out, left a hole for an eighth of a second and came up again (the same recording)."""
+    w = Phone(b, e, s).plant([(f'app{i}', n, model(n)) for i, n in enumerate(('todo', 'water', 'budget'))])
+    p = w.page
+    p.wait_for_selector('.h-ban')
+    w.wait(900)
+    p.evaluate("""() => { const x = document.querySelectorAll('.h-bans > .h-ban')[1]; window.__card = x; x.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 300 })); }""")
+    if not p.locator('.h-hold').count():
+        r = p.locator('.h-bans > .h-ban').nth(1).bounding_box()
+        p.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y })); }", [r['x'] + 60, r['y'] + 30])
+        w.wait(900)
+    ok(p.locator('.h-hold').count(), 'the menu did not come up')
+    p.evaluate("() => { window.__seen = []; const look = () => { window.__seen.push(+getComputedStyle(window.__card).opacity); if (window.__seen.length < 60) requestAnimationFrame(look); }; look(); document.querySelector('.h-hold').click(); }")
+    w.wait(1300)
+    ok(not p.locator('.h-hold').count(), 'the menu did not go')
+    ok(min(p.evaluate('window.__seen')) == 1, f"the card went out as it was let go of: {min(p.evaluate('window.__seen'))}")
+    return w
 
 
 TESTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('t_')}

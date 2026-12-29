@@ -65,7 +65,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-in { max-width: 720px; margin: 0 auto; }
 .num { font-variant-numeric: tabular-nums; }
 .wt-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 2px; }
-.wt-top h1 { margin: 0; min-width: 0; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wt-top h1 { margin: 0; min-width: 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-top .acts { display: flex; gap: 8px; flex: none; }
 .wt-top .ui-roundbtn { width: 36px; height: 36px; box-shadow: var(--lift); }
 .wt-top .ui-roundbtn svg.ui-i { width: 20px; height: 20px; }
@@ -88,7 +88,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-trio div { padding: 10px 4px; text-align: center; }
 .wt-trio div + div { box-shadow: inset .5px 0 0 var(--fill2); }
 .wt-trio b { display: block; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wt-trio small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wt-trio small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wt-miles { position: relative; display: flex; justify-content: space-between; margin: 16px 6px 0; }
 .wt-miles::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; margin-top: -1px; background: var(--fill2); }
 .wt-miles::after { content: ""; position: absolute; left: 6px; top: 50%; height: 2px; margin-top: -1px; width: var(--done, 0%); background: var(--accent); }
@@ -101,7 +101,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-chg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .wt-chg div { padding: 10px 2px 8px; border-radius: 12px; background: var(--fill); text-align: center; }
 .wt-chg div.good { background: var(--accent-soft); }
-.wt-chg b { display: block; font: 700 18px/23px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wt-chg b { display: block; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wt-chg div.good b { color: var(--accent); }
 .wt-chg small { display: block; margin-top: 2px; font: 500 11px/14px var(--ui-font); color: var(--ink2); }
 
@@ -111,7 +111,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-stat { display: grid; gap: 6px; }
 .wt-stat div { padding: 6px 8px; border-radius: 10px; background: var(--fill); }
 .wt-stat small { display: block; font: 600 11px/14px var(--ui-font); color: var(--ink2); }
-.wt-stat b { display: block; font: 700 16px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
+.wt-stat b { display: block; font: 700 17px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
 .wt-stat em { display: block; font-style: normal; font: 500 11px/14px var(--ui-font); color: var(--ink3); }
 .wt-stat .hi small { color: var(--hi); } .wt-stat .tr small { color: var(--accent); } .wt-stat .lo small { color: var(--lo); }
 .wt-ax { font: 500 10px/1 var(--ui-font); fill: var(--ink3); }
@@ -119,13 +119,13 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 /* BMI: a gauge with its bands, and the weights each band means for your height */
 .wt-one b { display: block; font: 800 34px/40px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .wt-one small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
-.wt-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
+.wt-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 15px/20px var(--ui-font); color: var(--accent); }
 .wt-note { margin: 10px 0 0; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 
 /* predictions */
 .wt-fc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 10px 0; }
 .wt-fc + .wt-fc { box-shadow: inset 0 .5px 0 var(--line); }
-.wt-fc b { font: 600 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
+.wt-fc b { font: 600 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .wt-fc .r { text-align: right; font: 500 15px/20px var(--ui-font); }
 .wt-fc small { font: 400 13px/17px var(--ui-font); color: var(--ink2); }
 .wt-fc small.r { font-size: 13px; }
@@ -134,7 +134,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 
 /* the log sheet: the day, one big number, a nudge either way */
 .wt-day { display: flex; align-items: center; justify-content: space-between; padding: 4px calc(var(--side) - 8px) 0; }
-.wt-day b { font: 600 16px/21px var(--ui-font); }
+.wt-day b { font: 600 17px/22px var(--ui-font); }
 .wt-big { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 18px var(--side) 2px; }
 .wt-big .val { display: flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 0; }
 .wt-big input { width: 4.4ch; min-width: 0; border: 0; outline: 0; background: none; text-align: center; padding: 0; color: var(--ink); font: 800 58px/1.05 var(--ui-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
@@ -142,7 +142,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-big .val span { font: 700 22px/1 var(--ui-display); color: var(--ink2); }
 .wt-step { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); transition: transform var(--t-tick) var(--ease); }
 .wt-step:active { transform: scale(.92); transition-duration: 60ms; }
-.wt-was { text-align: center; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.wt-was { text-align: center; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .wt-sbody { padding: 0 var(--side); }
 .wt-sbody label.lb { display: block; margin-top: 18px; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .wt-sbody .ui-input { margin-top: 6px; }
@@ -159,11 +159,11 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-row { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 58px; padding: 8px 14px; background: var(--surface); text-align: left; width: 100%; }
 .wt-sw + .wt-sw .wt-row::before { content: ""; position: absolute; top: 0; right: 0; left: 70px; height: .5px; background: var(--line); }
 .wt-row .dt { text-align: center; }
-.wt-row .dt b { display: block; font: 700 18px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
+.wt-row .dt b { display: block; font: 700 17px/19px var(--ui-font); font-variant-numeric: tabular-nums; }
 .wt-row .dt small { display: block; font: 600 11px/14px var(--ui-font); color: var(--ink2); }
 .wt-row .w b { font: 600 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .wt-row .w small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wt-row .d { font: 600 14px/18px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink2); white-space: nowrap; }
+.wt-row .d { font: 600 15px/19px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ink2); white-space: nowrap; }
 .wt-row .d.good { color: var(--accent); }
 
 /* reports */
@@ -173,7 +173,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-figs small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wt-figs b { display: block; font: 700 20px/26px var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .wt-figs b em { font-style: normal; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-left: 3px; }
-.wt-key { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wt-key { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wt-key span { display: inline-flex; align-items: center; gap: 6px; }
 .wt-key i { width: 14px; height: 3px; border-radius: 2px; background: var(--accent); }
 .wt-key i.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--raw); }
@@ -191,12 +191,12 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 /* the next weigh-in (Weigh In's and the NHS plan's way) */
 .wt-next { display: flex; align-items: center; gap: 12px; margin: 14px var(--side) 0; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--lift); }
 .wt-next .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
-.wt-next b { display: block; font: 600 16px/21px var(--ui-font); }
+.wt-next b { display: block; font: 600 17px/22px var(--ui-font); }
 .wt-next small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
 .wt-next .ui-btn { margin-left: auto; height: 38px; padding: 0 16px; flex: none; }
-.wt-rate { margin: 12px 0 0; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.wt-rate { margin: 12px 0 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .wt-rate b { color: var(--ink); font-weight: 600; }
-.wt-res { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--accent-soft); font: 400 14px/20px var(--ui-font); color: var(--ink); }
+.wt-res { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--accent-soft); font: 400 15px/21px var(--ui-font); color: var(--ink); }
 .wt-res:empty { display: none; }
 .wt-res b { font-weight: 600; }
 /* waist and body fat */
@@ -208,23 +208,23 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-bd em span { white-space: nowrap; }
 .wt-bd em.good { color: var(--accent); }
 .wt-whr { margin-top: 16px; }
-.wt-whr p { margin: 10px 0 0; font: 400 14px/20px var(--ui-font); color: var(--ink2); }
+.wt-whr p { margin: 10px 0 0; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 .wt-whr p b { color: var(--ink); font-weight: 600; }
 .wt-bde, .wt-phe { text-align: center; padding: 4px 6px 2px; }
 .wt-bde svg.art, .wt-phe svg.art { width: 150px; height: auto; display: block; margin: 0 auto 6px; }
-.wt-bde p, .wt-phe p { margin: 0 auto; max-width: 290px; font: 400 14px/20px var(--ui-font); color: var(--ink2); }
+.wt-bde p, .wt-phe p { margin: 0 auto; max-width: 290px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 .wt-bde .ui-btn, .wt-phe .ui-btn { margin-top: 12px; height: 42px; padding: 0 18px; }
-.wt-hnote { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill); text-align: left; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.wt-hnote { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--fill); text-align: left; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .wt-hnote b { color: var(--accent); font-weight: 600; }
 /* progress photos */
 .wt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wt-ph { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--fill); padding: 0; }
 .wt-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wt-ph .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 8px; text-align: left; color: #fff; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .55)); font: 600 13px/17px var(--ui-font); }
-.wt-ph .cap small { display: block; font: 500 12px/15px var(--ui-font); opacity: .92; }
-.wt-phnew { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; border: 1.5px dashed var(--fill2); background: transparent; color: var(--accent); font: 600 14px/19px var(--ui-font); text-align: center; }
+.wt-ph .cap small { display: block; font: 500 13px/16px var(--ui-font); opacity: .92; }
+.wt-phnew { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; border: 1.5px dashed var(--fill2); background: transparent; color: var(--accent); font: 600 15px/20px var(--ui-font); text-align: center; }
 .wt-phnew svg.ui-i { width: 26px; height: 26px; }
-.wt-phline { margin: 10px 0 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.wt-phline { margin: 10px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .wt-phline b { color: var(--ink); font-weight: 600; }
 .wt-phbtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .wt-phbtns .ui-btn { height: 42px; }
@@ -250,11 +250,11 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
 .wt-lgb small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-lgb .ui-chev { color: var(--ink3); }
 /* a milestone in the logbook, and the celebration */
-.wt-mrow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--accent-soft); color: var(--accent); font: 600 14px/19px var(--ui-font); }
+.wt-mrow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--accent-soft); color: var(--accent); font: 600 15px/20px var(--ui-font); }
 .wt-mrow svg.ui-i { width: 20px; height: 20px; }
 .wt-cel { text-align: center; padding: 8px 28px 6px; }
 .wt-cel svg.art { width: 120px; height: auto; display: block; margin: 0 auto 10px; }
-.wt-cel h3 { margin: 0; font: 800 26px/32px var(--ui-display); letter-spacing: -0.02em; }
+.wt-cel h3 { margin: 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
 .wt-cel p { margin: 8px auto 0; max-width: 300px; font: 400 15px/21px var(--ui-font); color: var(--ink2); }
 .wt-cel .ui-btn { margin-top: 20px; height: 50px; width: 100%; }
 
@@ -858,7 +858,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   function openEvent(e) {
     EV = e || null;
     $('#ev-t').textContent = e ? 'Edit event' : 'New event';
-    $('#ev-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="ev-n" maxlength="32" placeholder="Like Holiday, or Sam’s wedding" value="' + esc(e ? e.name : '') + '" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Event name">' +
+    $('#ev-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="ev-n" maxlength="32" placeholder="Like Holiday, or Sam’s wedding" value="' + esc(e ? e.name : '') + '" style="height:50px;font:600 17px/23px var(--ui-font)" aria-label="Event name">' +
       '<input class="ui-input" id="ev-d" type="date" min="' + addDays(today(), 1) + '" value="' + (e ? e.d : addDays(today(), 42)) + '" style="margin-top:10px" aria-label="Date">' +
       (e ? '<button class="ui-btn danger block" type="button" id="ev-del" style="margin-top:14px">Delete event</button>' : '') + '<div style="height:16px"></div>';
     var del = $('#ev-del'); if (del) del.onclick = function () { var i = S.events.indexOf(EV); if (i < 0) return; var gone = S.events.splice(i, 1)[0]; save(); UI.close('sh-event'); renderAll(); UI.toast(gone.name + ' deleted', { undo: function () { S.events.splice(i, 0, gone); save(); renderAll(); } }); };

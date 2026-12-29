@@ -80,6 +80,8 @@ if (job === 'id') {
     // People outside (28 December 2026): whether each group has a build, and whether its public link is on. A link's address is never shown.
     for (const g of (await ask(`apps/${app.id}/betaGroups?limit=50`)).filter((x) => !x.attributes.isInternalGroup)) {
       const has = await ask(`betaGroups/${g.id}/builds?limit=5`);
+      // Only the newest three are listed above, and the one Apple looks at may be older.
+      for (const b of has) console.log(`  Apple on build ${b.attributes.version}: ${(await ask(`builds/${b.id}/buildBetaDetail`)).attributes.externalBuildState}`);
       const who = await ask(`betaGroups/${g.id}/betaTesters?limit=100`);
       console.log(`  a group outside: builds ${has.map((b) => b.attributes.version).join(', ') || 'none'}, ${who.length} testers, public link ${g.attributes.publicLinkEnabled ? 'ON' : 'off'}`);
     }

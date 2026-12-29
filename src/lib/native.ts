@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { LOOK, MAKE_URL, NATIVE } from '../config';
 import { PAYS } from './plan'; // PAY
 import { go } from './router';
+import { stopHere } from './stop';
 import { read, write } from './store';
 import { buzzOn } from './track';
 import { who } from './who';
@@ -211,6 +212,9 @@ async function keyboard(): Promise<void> {
   const to = (h: number): void => {
     root.style.setProperty('--kb', Math.round(h) + 'px');
     root.toggleAttribute('data-kb', h > 0);
+    // For a box in a sheet: until the keyboard is down again, also when the sheet has gone before it.
+    if (h <= 0) root.removeAttribute('data-kbs');
+    else root.toggleAttribute('data-kbs', !!document.activeElement?.closest('.k-sheet-wrap') || (root.hasAttribute('data-kbs') && !document.activeElement?.matches('input, textarea')));
     tellApps('kb', h > 0);
     if (h > 0) window.setTimeout(showBox, 280);
   };
@@ -309,6 +313,26 @@ export function tellNewApp(): void {
   if (!NATIVE) return;
   tellApps('size', size);
   tellApps('foot', footInset(true));
+}
+
+/** The first screen is drawn: the launch screen's mark goes, and its full stop flies to the one on this screen (ios/App/App/Opening.swift). The one here is
+ *  not to be seen until the other lies on it, or after a second and a half, whatever has happened. */
+export async function opened(): Promise<void> {
+  if (!NATIVE) return;
+  const e = stopHere();
+  const r = e?.getBoundingClientRect();
+  const [red, g, b] = (e ? getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || [] : []).map(Number);
+  const seen = (): void => void e?.style.removeProperty('visibility');
+  e?.style.setProperty('visibility', 'hidden');
+  const late = window.setTimeout(seen, 1500);
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    await registerPlugin<{ opened(o: object): Promise<void> }>('EverythingAllows').opened(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, ...(b >= 0 ? { r: red, g, b } : {}) } : {});
+  } catch {
+    /* an older shell: no mark is over the page */
+  }
+  window.clearTimeout(late);
+  seen();
 }
 
 function feel(): void {

@@ -595,7 +595,10 @@ def part_stop(b):
         if calm:
             if v: fault(name, f'the full stop moves: {v}')
         elif not any('group' in x for x in v): fault(name, f'the send button does not go along to the next screen: {v}')
-        left = g.evaluate("() => [...document.querySelectorAll('*')].filter((e) => e.style && e.style.viewTransitionName).length")
+        NAMED = "[...document.querySelectorAll('*')].filter((e) => e.style && e.style.viewTransitionName).length"
+        try: g.wait_for_function(f'() => !{NAMED}', timeout=8000)  # a slow machine is still at the move after 700 ms
+        except Exception: pass
+        left = g.evaluate(f'() => {NAMED}')
         if left: fault(name, 'the full stop keeps its name after the move')
         r = g.locator('.aq-dot').bounding_box(); l = g.locator('.aq-bar').bounding_box()
         if abs(r['y'] + r['height'] / 2 - l['y'] - l['height'] / 2) > 1: fault(name, f'the full stop is not on its line: {r}, {l}')

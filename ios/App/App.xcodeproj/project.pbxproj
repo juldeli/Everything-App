@@ -19,6 +19,7 @@
 		9575E8513026850C004C1ED7 /* Bridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E8503026850A004C1ED7 /* Bridge.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		8E1D5C0B2EFA7B1C9B3821D4 /* SignOfLife.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E1D5C0A2EFA7B1C9B3821D4 /* SignOfLife.swift */; };
+		7C3E91B42F0A5D2E8A4417C2 /* Opening.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C3E91B32F0A5D2E8A4417C2 /* Opening.swift */; };
 		84DBBF2337720D85DEAA9FB4 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7C9E2047B9DA122C3CA4423A /* AppIcon.icon */; };
 		5F1C0A7F2EFA4C6D9B3821D4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5F1C0A7E2EFA4C6D9B3821D4 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
@@ -37,6 +38,7 @@
 		9575E8503026850A004C1ED7 /* Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		8E1D5C0A2EFA7B1C9B3821D4 /* SignOfLife.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignOfLife.swift; sourceTree = "<group>"; };
+		7C3E91B32F0A5D2E8A4417C2 /* Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Opening.swift; sourceTree = "<group>"; };
 		7C9E2047B9DA122C3CA4423A /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		5F1C0A7E2EFA4C6D9B3821D4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -79,6 +81,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				8E1D5C0A2EFA7B1C9B3821D4 /* SignOfLife.swift */,
+				7C3E91B32F0A5D2E8A4417C2 /* Opening.swift */,
 				7C9E2047B9DA122C3CA4423A /* AppIcon.icon */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -178,6 +181,7 @@
 				9575E8513026850C004C1ED7 /* Bridge.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				8E1D5C0B2EFA7B1C9B3821D4 /* SignOfLife.swift in Sources */,
+				7C3E91B42F0A5D2E8A4417C2 /* Opening.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

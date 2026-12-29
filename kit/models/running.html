@@ -94,7 +94,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-pw.now .dot { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 5px var(--accent-soft); }
 .rn-pw .dot svg.ui-i { width: 22px; height: 22px; stroke-width: 2.6; }
 .rn-pw .tx b { display: block; font: 700 17px/22px var(--ui-font); }
-.rn-pw .tx small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.rn-pw .tx small { display: block; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .rn-flag { margin: 6px 0 6px 52px; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; border-radius: 8px; background: var(--run); color: #3d2e00; font: 800 13px/1 var(--ui-font); letter-spacing: .02em; position: relative; }
 .rn-flag.off { background: var(--fill); color: var(--ink3); }
 .rn-pips { display: flex; gap: 4px; margin-top: 5px; }
@@ -107,11 +107,11 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-plan:active { transform: scale(.98); transition-duration: 60ms; }
 .rn-plan .tx { flex: 1; min-width: 0; }
 .rn-plan b { display: block; font: 700 17px/22px var(--ui-font); }
-.rn-plan small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.rn-plan small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .rn-badge { width: 54px; height: 60px; flex: none; }
 .rn-plan.on { box-shadow: 0 0 0 2px var(--accent); }
 .rn-hero-pick { margin: 16px var(--side) 18px; border-radius: 26px; background: linear-gradient(160deg, #262f63, #141a3a); color: #fff; padding: 22px 20px; position: relative; overflow: hidden; isolation: isolate; min-height: 150px; }
-.rn-hero-pick h3 { margin: 0; font: 800 26px/31px var(--ui-display); letter-spacing: -.02em; max-width: 78%; }
+.rn-hero-pick h3 { margin: 0; font: 800 28px/33px var(--ui-display); letter-spacing: -.02em; max-width: 78%; }
 .rn-hero-pick p { margin: 8px 0 0; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .78); max-width: 72%; }
 .rn-free { margin: 14px var(--side) 0; display: flex; gap: 10px; }
 .rn-free .ui-btn { flex: 1; }
@@ -130,8 +130,8 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-figs3 { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px var(--side) 0; border-radius: 20px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .08); }
 .rn-figs3 div { padding: 12px 6px; text-align: center; }
 .rn-figs3 div + div { box-shadow: inset .5px 0 0 rgba(255, 255, 255, .1); }
-.rn-figs3 b { display: block; font: 800 24px/28px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.rn-figs3 small { display: block; font: 500 12px/16px var(--ui-font); color: rgba(255, 255, 255, .6); margin-top: 2px; }
+.rn-figs3 b { display: block; font: 800 22px/26px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rn-figs3 small { display: block; font: 500 13px/17px var(--ui-font); color: rgba(255, 255, 255, .6); margin-top: 2px; }
 .rn-route { display: block; width: 100%; height: 150px; border-radius: 18px; background: #190f33; margin-top: 6px; }
 .rn-route.small { height: 40px; width: 40px; border-radius: 12px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rn-live::after { display: none; } }
@@ -144,14 +144,14 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-dial .left { font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .7); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .rn-dial .marker { transition: transform 1s linear; transform-origin: 50% 50%; }
 .rn-dial .sweep { transition: stroke-dashoffset 250ms linear; }
-.rn-nextup { text-align: center; margin-top: 14px; font: 500 16px/21px var(--ui-font); color: rgba(255, 255, 255, .75); min-height: 21px; }
+.rn-nextup { text-align: center; margin-top: 14px; font: 500 17px/22px var(--ui-font); color: rgba(255, 255, 255, .75); min-height: 21px; }
 .rn-nextup b { color: #fff; }
-.rn-gps { text-align: center; margin: 8px var(--side) 0; font: 500 14px/19px var(--ui-font); color: rgba(255, 255, 255, .7); }
+.rn-gps { text-align: center; margin: 8px var(--side) 0; font: 500 15px/20px var(--ui-font); color: rgba(255, 255, 255, .7); }
 .rn-gps:empty { display: none; }
 @media (max-height: 700px) { /* the smallest iPhone: End, Pause and Skip were cut by the bottom of the screen (22 December 2026) */
   .rn-dial { margin-top: 6px; }
   .rn-dial .big { font-size: 46px; }
-  .rn-dial .ph { font-size: 19px; line-height: 23px; }
+  .rn-dial .ph { font-size: 20px; line-height: 23px; }
   .rn-dial .left { margin-top: 4px; }
   .rn-figs3 { margin-top: 12px; }
   .rn-figs3 div { padding: 8px 6px; }
@@ -165,9 +165,9 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-ctl button svg.ui-i { width: 26px; height: 26px; }
 .rn-ctl button.main svg.ui-i { width: 34px; height: 34px; }
 .rn-ctl button:active { transform: scale(.92); transition-duration: 60ms; }
-.rn-ctl small { display: block; text-align: center; font: 500 12px/16px var(--ui-font); color: rgba(255, 255, 255, .6); margin-top: 6px; }
+.rn-ctl small { display: block; text-align: center; font: 500 13px/17px var(--ui-font); color: rgba(255, 255, 255, .6); margin-top: 6px; }
 .rn-ctl > div { display: flex; flex-direction: column; align-items: center; }
-.rn-tip { text-align: center; margin: 10px var(--side) 0; font: 400 14px/19px var(--ui-font); color: rgba(255, 255, 255, .6); }
+.rn-tip { text-align: center; margin: 10px var(--side) 0; font: 400 15px/20px var(--ui-font); color: rgba(255, 255, 255, .6); }
 @keyframes rn-pulse { from { transform: scale(.9); } }
 .rn-dial.pulse .mid { animation: rn-pulse var(--m-bouncy); }
 
@@ -179,39 +179,39 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-row .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 .rn-row .ic svg.ui-i { width: 22px; height: 22px; }
 .rn-row .m { flex: 1; min-width: 0; }
-.rn-row .m b { display: block; font: 600 16px/21px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rn-row .m small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
-.rn-row .v { text-align: right; font: 700 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
+.rn-row .m b { display: block; font: 600 17px/22px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rn-row .m small { display: block; font: 400 13px/18px var(--ui-font); color: var(--ink2); }
+.rn-row .v { text-align: right; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .rn-row .v small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
-.rn-empty { text-align: center; padding: 30px var(--side) 10px; color: var(--ink2); font: 400 16px/22px var(--ui-font); }
+.rn-empty { text-align: center; padding: 30px var(--side) 10px; color: var(--ink2); font: 400 17px/23px var(--ui-font); }
 .rn-empty svg { width: 150px; height: 110px; display: block; margin: 0 auto 10px; }
 
 /* progress */
 .rn-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 var(--side); }
 .rn-fig { border-radius: 18px; background: var(--surface); padding: 14px; box-shadow: 0 0 0 .5px var(--line); }
-.rn-fig b { display: block; font: 800 26px/30px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.rn-fig span { display: block; font: 400 14px/18px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.rn-fig b { display: block; font: 800 28px/32px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rn-fig span { display: block; font: 400 15px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .rn-card { margin: 0 var(--side); border-radius: 20px; background: var(--surface); padding: 14px; box-shadow: 0 0 0 .5px var(--line); }
 .rn-meds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 var(--side); }
-.rn-med { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: 600 12px/15px var(--ui-font); color: var(--ink2); }
+.rn-med { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: 600 13px/16px var(--ui-font); color: var(--ink2); }
 .rn-med svg { width: 58px; height: 64px; }
 .rn-med.off svg { filter: grayscale(1); opacity: .35; }
 
 /* sheets */
-.rn-lab { display: block; font: 600 14px/18px var(--ui-font); color: var(--ink2); margin: 18px 0 8px; }
+.rn-lab { display: block; font: 600 15px/19px var(--ui-font); color: var(--ink2); margin: 18px 0 8px; }
 .rn-feel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.rn-feel button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border-radius: 14px; background: var(--fill); color: var(--ink2); font: 600 12px/15px var(--ui-font); }
+.rn-feel button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border-radius: 14px; background: var(--fill); color: var(--ink2); font: 600 13px/16px var(--ui-font); }
 .rn-feel button svg { width: 28px; height: 28px; }
 .rn-feel button.on { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .rn-done-art { display: block; width: 170px; height: 130px; margin: 4px auto 0; }
 .rn-donebig { text-align: center; font: 800 44px/1 var(--ui-display); letter-spacing: -.03em; margin-top: 8px; font-variant-numeric: tabular-nums; }
-.rn-donecap { text-align: center; font: 500 16px/21px var(--ui-font); color: var(--ink2); margin: 8px 0 0; }
+.rn-donecap { text-align: center; font: 500 17px/22px var(--ui-font); color: var(--ink2); margin: 8px 0 0; }
 .rn-two { display: flex; gap: 10px; }
 .rn-two > * { flex: 1; min-width: 0; }
 .rn-pace { margin-top: 10px; font: 600 15px/20px var(--ui-font); color: var(--accent); min-height: 20px; }
 /* the pace sits at the end of the distance label's line, so no empty line waits for it */
 .rn-labrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.rn-labrow .rn-pace { margin: 18px 0 8px; min-height: 0; font: 600 14px/18px var(--ui-font); white-space: nowrap; }
+.rn-labrow .rn-pace { margin: 18px 0 8px; min-height: 0; font: 600 15px/19px var(--ui-font); white-space: nowrap; }
 .rn-segs { display: grid; gap: 6px; }
 .rn-seg { display: flex; align-items: center; gap: 10px; font: 500 15px/20px var(--ui-font); }
 .rn-seg i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
@@ -223,27 +223,27 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-kr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); text-align: left; color: var(--ink); }
 .rn-kr .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #1a1400; background: var(--c); }
 .rn-kr .ic svg.ui-i { width: 22px; height: 22px; }
-.rn-kr b { display: block; font: 700 16px/21px var(--ui-font); }
-.rn-kr small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
-.rn-kr .go { font: 700 14px/18px var(--ui-font); color: var(--accent); }
+.rn-kr b { display: block; font: 700 17px/22px var(--ui-font); }
+.rn-kr small { display: block; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.rn-kr .go { font: 700 15px/19px var(--ui-font); color: var(--accent); }
 
 /* records */
 .rn-recs { margin: 0 var(--side); border-radius: 20px; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 .5px var(--line); }
 .rn-rec { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; }
 .rn-rec + .rn-rec { box-shadow: inset 0 .5px 0 var(--line); }
-.rn-rec .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--run) 20%, var(--surface)); color: color-mix(in srgb, var(--run) 62%, var(--ink)); font: 800 12px/1 var(--ui-display); letter-spacing: -.02em; }
+.rn-rec .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--run) 20%, var(--surface)); color: color-mix(in srgb, var(--run) 62%, var(--ink)); font: 800 13px/1 var(--ui-display); letter-spacing: -.02em; }
 .rn-rec .ic svg.ui-i { width: 20px; height: 20px; }
 .rn-rec.off .ic { background: var(--fill); color: var(--ink3); }
-.rn-rec b { display: block; font: 600 16px/21px var(--ui-font); }
+.rn-rec b { display: block; font: 600 17px/22px var(--ui-font); }
 .rn-rec small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
 .rn-rec .v { text-align: right; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
-.rn-rec.off .v { color: var(--ink3); font-weight: 500; font-size: 14px; }
+.rn-rec.off .v { color: var(--ink3); font-weight: 500; font-size: 15px; }
 
 /* the month's goal */
 .rn-goal { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; }
 .rn-goal .ui-ring { width: 96px; height: 96px; }
-.rn-goal b { display: block; font: 800 24px/28px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.rn-goal small { display: block; font: 400 14px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.rn-goal b { display: block; font: 800 22px/26px var(--ui-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rn-goal small { display: block; font: 400 15px/20px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .rn-goal .ui-btn { margin-top: 10px; height: 36px; padding: 0 14px; }
 
 /* shoes */
@@ -251,11 +251,11 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
 .rn-shoe + .rn-shoe { box-shadow: inset 0 .5px 0 var(--line); }
 .rn-shoe .sw { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: var(--c); }
 .rn-shoe .sw svg { width: 30px; height: 30px; }
-.rn-shoe b { display: block; font: 600 16px/21px var(--ui-font); }
+.rn-shoe b { display: block; font: 600 17px/22px var(--ui-font); }
 .rn-shoe small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
 .rn-shoe .bar { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
 .rn-shoe .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
-.rn-shoe .v { text-align: right; font: 700 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
+.rn-shoe .v { text-align: right; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .rn-shoe.off { opacity: .55; }
 .rn-cols { display: flex; gap: 10px; flex-wrap: wrap; }
 .rn-cols button { width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
@@ -988,7 +988,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     var d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), left = last - d.getDate();
     $('#g-goal-t').textContent = d.toLocaleDateString('en-GB', { month: 'long' });
     $('#g-goal-edit').textContent = S.goal ? 'Change' : 'Set a goal';
-    if (!S.goal) { $('#g-goal').innerHTML = '<div class="rn-goal"><div class="ui-ring" id="g-ring"><div><b style="font-size:18px">—</b></div></div><div><b style="font-size:18px;line-height:23px">Set a goal for the month</b><small>Kilometres or runs. It starts again on the 1st.</small><button class="ui-btn gray" type="button" id="g-goal-go">Set a goal</button></div></div>'; UI.ring($('#g-ring'), 0, 96, 9); $('#g-goal-go').onclick = openGoalSheet; return; }
+    if (!S.goal) { $('#g-goal').innerHTML = '<div class="rn-goal"><div class="ui-ring" id="g-ring"><div><b style="font-size:17px">—</b></div></div><div><b style="font-size:17px;line-height:23px">Set a goal for the month</b><small>Kilometres or runs. It starts again on the 1st.</small><button class="ui-btn gray" type="button" id="g-goal-go">Set a goal</button></div></div>'; UI.ring($('#g-ring'), 0, 96, 9); $('#g-goal-go').onclick = openGoalSheet; return; }
     var g = goalNow(), unit = S.goal.kind === 'km' ? (S.unit === 'mi' ? ' mi' : ' km') : '', show = function (v) { return S.goal.kind === 'km' ? (S.unit === 'mi' ? (v / KM).toFixed(1) : v.toFixed(1)).replace(/\.0$/, '') : String(v); };
     var rest = Math.max(0, g.of - g.v);
     $('#g-goal').innerHTML = '<div class="rn-goal"><div class="ui-ring" id="g-ring"><div><b style="font-size:20px">' + Math.min(100, Math.round(g.v / g.of * 100)) + '%</b></div></div><div><b>' + show(g.v) + ' of ' + show(g.of) + (unit || (g.of === 1 ? ' run' : ' runs')) + '</b><small>' + (g.done ? 'Done. Brilliant.' : show(rest) + (unit || (rest === 1 ? ' run' : ' runs')) + ' to go, ' + (left === 0 ? 'last day' : left + (left === 1 ? ' day' : ' days') + ' left')) + '</small></div></div>';
@@ -1026,7 +1026,7 @@ MODEL: NHS Couch to 5K, Nike Run Club, Runna, Strava, Runkeeper -->
     var sec = $('#g-shoe-sec'); if (!UI.on('shoes')) { sec.hidden = true; return; }
     var list = S.shoes.slice().sort(function (a, b) { return (a.off ? 1 : 0) - (b.off ? 1 : 0) || (b.at || 0) - (a.at || 0); });
     $('#g-shoes').innerHTML = list.length ? '<div class="rn-recs">' + list.map(function (x) { var k = shoeKm(x), f = Math.min(1, k / 650); return '<button type="button" class="rn-shoe' + (x.off ? ' off' : '') + '" data-shoe="' + x.id + '" style="--c:' + x.c + '"><span class="sw">' + SHOE_ART + '</span><span><b>' + esc(x.name) + (S.shoe === x.id && !x.off ? ' · usual' : '') + '</b><small>' + (x.off ? 'Retired' : k >= 650 ? 'Time to think about a new pair' : 'About ' + Math.round(650 - k) + ' km left in them') + '</small><span class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></span></span><span class="v">' + dist(k).replace(/\.\d+/, '') + '</span></button>'; }).join('') + '</div><p style="margin:8px var(--side) 0;font:400 13px/18px var(--ui-font);color:var(--ink2)">Most running shoes last 500 to 800 km.</p>'
-      : '<div class="rn-card" style="text-align:center;padding:18px 16px"><span style="display:block;width:56px;height:56px;margin:0 auto 6px;color:#2a8fd6">' + SHOE_ART + '</span><b style="display:block;font:600 16px/21px var(--ui-font)">Track your trainers</b><small style="display:block;font:400 14px/19px var(--ui-font);color:var(--ink2)">See how far each pair has gone, and when they are worn.</small></div>';
+      : '<div class="rn-card" style="text-align:center;padding:18px 16px"><span style="display:block;width:56px;height:56px;margin:0 auto 6px;color:#2a8fd6">' + SHOE_ART + '</span><b style="display:block;font:600 17px/22px var(--ui-font)">Track your trainers</b><small style="display:block;font:400 15px/20px var(--ui-font);color:var(--ink2)">See how far each pair has gone, and when they are worn.</small></div>';
     $$('#g-shoes [data-shoe]').forEach(function (b) { b.onclick = function () { openShoe(shoeOf(b.getAttribute('data-shoe'))); }; });
   }
   var SH = null;

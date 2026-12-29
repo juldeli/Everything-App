@@ -31,7 +31,7 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-top p { margin: 2px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .rv-sec { margin-top: 26px; }
 .rv-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 var(--side); margin-bottom: 10px; }
-.rv-sh h2 { margin: 0; font: 800 21px/27px var(--ui-display); letter-spacing: -0.015em; }
+.rv-sh h2 { margin: 0; font: 800 20px/26px var(--ui-display); letter-spacing: -0.015em; }
 .rv-sh span, .rv-sh button { font: 600 15px/20px var(--ui-font); color: var(--ink2); }
 .rv-sh button { color: var(--accent); }
 
@@ -39,17 +39,17 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-next { --c: #0b7a75; --t: #fff; margin: 16px var(--side) 0; padding: 18px; border-radius: 24px; background: var(--c); color: var(--t); position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: end; text-align: left; width: calc(100% - 2 * var(--side)); }
 .rv-next::before { content: ''; position: absolute; right: -40px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: color-mix(in srgb, var(--t) 12%, transparent); }
 .rv-next small { font: 700 13px/17px var(--ui-font); opacity: .85; position: relative; }
-.rv-next b { display: block; font: 800 24px/1.12 var(--ui-display); letter-spacing: -0.02em; position: relative; overflow-wrap: anywhere; }
+.rv-next b { display: block; font: 800 22px/1.12 var(--ui-display); letter-spacing: -0.02em; position: relative; overflow-wrap: anywhere; }
 .rv-next span { display: block; font: 500 15px/20px var(--ui-font); position: relative; }
 .rv-next .days { text-align: right; position: relative; grid-row: 1 / span 3; grid-column: 2; align-self: center; opacity: 1; }
 .rv-next .days em { display: block; font: 800 54px/1 var(--ui-display); font-style: normal; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.rv-next .days i { font-style: normal; font: 700 14px/18px var(--ui-font); opacity: .85; }
+.rv-next .days i { font-style: normal; font: 700 15px/19px var(--ui-font); opacity: .85; }
 
 /* today's progress */
 .rv-prog { display: flex; align-items: center; gap: 16px; margin: 14px var(--side) 0; padding: 14px 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); }
 .rv-prog .ui-ring { flex: none; }
 .rv-prog b { display: block; font: 800 20px/24px var(--ui-display); letter-spacing: -0.01em; }
-.rv-prog span { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.rv-prog span { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 
 /* a session */
 .rv-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
@@ -57,10 +57,10 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-ses:active { transform: scale(.985); transition-duration: 60ms; }
 .rv-ses.done { box-shadow: none; background: color-mix(in srgb, var(--surface) 55%, transparent); }
 .rv-ses.done .m b { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--ink2); }
-.rv-tile { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--c); color: var(--t); font: 800 19px/1 var(--ui-display); }
+.rv-tile { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--c); color: var(--t); font: 800 20px/1 var(--ui-display); }
 .rv-ses .m { flex: 1; min-width: 0; }
 .rv-ses .m b { display: block; font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-ses .m small { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-ses .m small { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-ses .m small .rv-dot { display: inline-block; margin-right: 6px; vertical-align: 1px; }
 .rv-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .rv-go { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
@@ -71,7 +71,7 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 /* first open */
 .rv-start { margin: 18px var(--side) 0; padding: 20px; border-radius: 24px; background: var(--surface); box-shadow: var(--lift); }
 .rv-start svg.art { display: block; width: 100%; height: 120px; margin-bottom: 10px; }
-.rv-start b { display: block; font: 800 24px/30px var(--ui-display); letter-spacing: -0.02em; }
+.rv-start b { display: block; font: 800 22px/28px var(--ui-display); letter-spacing: -0.02em; }
 .rv-start p { margin: 6px 0 14px; font: 500 15px/21px var(--ui-font); color: var(--ink2); }
 .rv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .rv-chips button { padding: 9px 13px; border-radius: 18px; background: var(--fill); font: 600 15px/18px var(--ui-font); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
@@ -88,7 +88,7 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-day.past { box-shadow: none; background: color-mix(in srgb, var(--surface) 55%, transparent); }
 .rv-day.past .d b, .rv-day.past .d small { color: var(--ink3); }
 .rv-day .d { text-align: center; }
-.rv-day .d small { display: block; font: 700 12px/16px var(--ui-font); color: var(--ink2); text-transform: none; }
+.rv-day .d small { display: block; font: 700 13px/17px var(--ui-font); color: var(--ink2); text-transform: none; }
 .rv-day .d b { display: block; font: 800 22px/26px var(--ui-display); font-variant-numeric: tabular-nums; }
 .rv-pills { display: flex; flex-wrap: wrap; gap: 6px; align-self: center; min-height: 30px; align-items: center; }
 .rv-pill { --c: #0b7a75; --t: #fff; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 14px; background: var(--c); color: var(--t); font: 700 13px/18px var(--ui-font); max-width: 100%; }
@@ -107,15 +107,15 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 /* exams and subjects */
 .rv-exam { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); }
 .rv-exam .m { flex: 1; min-width: 0; }
-.rv-exam .m b { display: block; font: 700 16px/21px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-exam .m small { display: block; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.rv-exam .m b { display: block; font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-exam .m small { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .rv-exam .n { text-align: right; flex: none; }
-.rv-exam .n b { display: block; font: 800 24px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.rv-exam .n small { font: 600 12px/16px var(--ui-font); color: var(--ink2); }
+.rv-exam .n b { display: block; font: 800 22px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.rv-exam .n small { font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .rv-subj { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 var(--side); }
 .rv-sc { --c: #0b7a75; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); min-width: 0; }
 .rv-sc .h { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.rv-sc .h b { font: 700 16px/21px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-sc .h b { font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-sc small { font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .rv-rag { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--fill); }
 .rv-rag em { display: block; height: 100%; }
@@ -126,12 +126,12 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-band h2 { margin: 0; font: 800 28px/1.1 var(--ui-display); letter-spacing: -0.02em; position: relative; overflow-wrap: anywhere; }
 .rv-band p { margin: 6px 0 0; font: 600 15px/20px var(--ui-font); opacity: .88; position: relative; }
 .rv-band .figs { display: flex; gap: 22px; margin-top: 14px; position: relative; }
-.rv-band .figs b { display: block; font: 800 26px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
+.rv-band .figs b { display: block; font: 800 28px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
 .rv-band .figs small { font: 600 13px/17px var(--ui-font); opacity: .85; }
 .rv-topic { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); }
-.rv-topic .t { flex: 1; min-width: 0; font: 500 16px/21px var(--ui-font); overflow-wrap: anywhere; }
+.rv-topic .t { flex: 1; min-width: 0; font: 500 17px/22px var(--ui-font); overflow-wrap: anywhere; }
 .rv-ragbtns { display: flex; gap: 6px; flex: none; }
-.rv-ragbtns button { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 12px/1 var(--ui-font); background: var(--fill); color: var(--ink2); }
+.rv-ragbtns button { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 var(--ui-font); background: var(--fill); color: var(--ink2); }
 .rv-ragbtns button.on[data-r="1"] { background: var(--red); color: #fff; }
 .rv-ragbtns button.on[data-r="2"] { background: var(--amber); color: #fff; }
 .rv-ragbtns button.on[data-r="3"] { background: var(--green); color: #fff; }
@@ -159,12 +159,12 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-how button { padding: 14px 6px; border-radius: 18px; background: color-mix(in srgb, var(--t) 16%, transparent); color: inherit; font: 700 15px/19px var(--ui-font); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .rv-how button em { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--t); }
 .rv-how button.on { background: var(--t); color: var(--c); }
-.rv-lab { display: block; margin: 18px 0 8px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.rv-lab { display: block; margin: 18px 0 8px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .rv-cols { display: flex; flex-wrap: wrap; gap: 10px; }
 .rv-cols button { width: 34px; height: 34px; border-radius: 50%; }
 .rv-cols button.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
 .rv-wd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.rv-wd button { height: 40px; border-radius: 12px; background: var(--fill); font: 700 14px/1 var(--ui-font); color: var(--ink); }
+.rv-wd button { height: 40px; border-radius: 12px; background: var(--fill); font: 700 15px/1 var(--ui-font); color: var(--ink); }
 .rv-wd button.on { background: var(--ink); color: var(--bg); }
 
 /* homework, and the list for exam day */
@@ -175,7 +175,7 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-tick.on { background: var(--good); box-shadow: none; color: #fff; }
 button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-duration: 60ms; }
 .rv-chk { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0 var(--side); border-radius: 20px; background: var(--surface); box-shadow: var(--lift); overflow: hidden; }
-.rv-chk button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; font: 500 16px/21px var(--ui-font); color: var(--ink); }
+.rv-chk button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; font: 500 17px/22px var(--ui-font); color: var(--ink); }
 .rv-chk button + button { border-top: .5px solid var(--line); }
 .rv-chk button.on { color: var(--ink2); }
 
@@ -184,16 +184,16 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 .rv-xc:active { transform: scale(.985); transition-duration: 60ms; }
 .rv-xc .m { min-width: 0; }
 .rv-xc .m b { display: block; font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-xc .m small { display: block; font: 500 14px/19px var(--ui-font); opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-xc .m small { display: block; font: 500 15px/20px var(--ui-font); opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-xc .n { text-align: right; }
-.rv-xc .n b { display: block; font: 800 30px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.rv-xc .n small { font: 700 12px/16px var(--ui-font); opacity: .86; }
+.rv-xc .n b { display: block; font: 800 28px/1 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.rv-xc .n small { font: 700 13px/17px var(--ui-font); opacity: .86; }
 .rv-calbox { margin: 14px var(--side) 0; padding: 8px 10px 10px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); }
 #e-cal .ui-cal-d { position: relative; }
 .rv-cdot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
 .rv-cdot em { width: 5px; height: 5px; border-radius: 50%; }
 .rv-went { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.rv-went button { padding: 6px 12px; border-radius: 14px; background: var(--fill); font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.rv-went button { padding: 6px 12px; border-radius: 14px; background: var(--fill); font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .rv-went button.on { background: var(--ink); color: var(--bg); }
 .rv-exam .m .rv-went { display: flex; }
 
@@ -210,16 +210,16 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 .rv-don .lg i { width: 10px; height: 10px; border-radius: 50%; }
 .rv-don .lg b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .rv-runs { display: flex; gap: 28px; padding: 0 var(--side); margin-bottom: 12px; }
-.rv-runs b { display: block; font: 800 26px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
+.rv-runs b { display: block; font: 800 28px/1 var(--ui-display); font-variant-numeric: tabular-nums; }
 .rv-runs small { font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .rv-meds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; padding: 0 var(--side); }
-.rv-med { text-align: center; font: 600 12px/15px var(--ui-font); color: var(--ink3); }
+.rv-med { text-align: center; font: 600 13px/16px var(--ui-font); color: var(--ink3); }
 .rv-med svg { width: 54px; height: 62px; display: block; margin: 0 auto 6px; }
 .rv-med.on { color: var(--ink); }
 
 /* the timer: how you revised, and a break */
 .rv-meth { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 360px; }
-.rv-meth button { padding: 8px 12px; border-radius: 16px; background: color-mix(in srgb, var(--t) 14%, transparent); color: inherit; font: 600 14px/18px var(--ui-font); }
+.rv-meth button { padding: 8px 12px; border-radius: 16px; background: color-mix(in srgb, var(--t) 14%, transparent); color: inherit; font: 600 15px/19px var(--ui-font); }
 .rv-meth button.on { background: var(--t); color: var(--c); }
 
 /* past papers and grades */
@@ -227,14 +227,14 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 .rv-mark input { text-align: center; font-weight: 700; }
 .rv-mark span { font: 600 15px/1 var(--ui-font); color: var(--ink2); }
 .rv-mark b { text-align: right; font: 800 22px/1 var(--ui-display); font-variant-numeric: tabular-nums; color: var(--accent); }
-.rv-gbadge { display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 7px; border-radius: 9px; background: var(--fill); font: 800 14px/1 var(--ui-font); color: var(--ink); margin-left: 8px; }
-.rv-gl { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 12px; border-radius: 16px; background: color-mix(in srgb, var(--t) 18%, transparent); color: inherit; font: 700 14px/18px var(--ui-font); }
+.rv-gbadge { display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 7px; border-radius: 9px; background: var(--fill); font: 800 15px/1 var(--ui-font); color: var(--ink); margin-left: 8px; }
+.rv-gl { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 12px; border-radius: 16px; background: color-mix(in srgb, var(--t) 18%, transparent); color: inherit; font: 700 15px/19px var(--ui-font); }
 .rv-gl svg { width: 15px; height: 15px; }
 .rv-gseg { display: grid; grid-template-columns: repeat(var(--n, 9), minmax(0, 1fr)); gap: 6px; }
-.rv-gseg button { height: 40px; border-radius: 12px; background: var(--fill); font: 700 16px/1 var(--ui-font); color: var(--ink); transition: background 160ms, color 160ms, transform 120ms; }
+.rv-gseg button { height: 40px; border-radius: 12px; background: var(--fill); font: 700 17px/1 var(--ui-font); color: var(--ink); transition: background 160ms, color 160ms, transform 120ms; }
 .rv-gseg button:active { transform: scale(.94); }
 .rv-gseg button.on { background: var(--accent); color: var(--accent-ink); }
-.rv-saved { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 14px; background: color-mix(in srgb, var(--t) 14%, transparent); font: 600 14px/18px var(--ui-font); }
+.rv-saved { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 14px; background: color-mix(in srgb, var(--t) 14%, transparent); font: 600 15px/19px var(--ui-font); }
 .rv-saved svg { width: 15px; height: 15px; }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): the exams as cards in their colours, the week in blocks, today as plain rows with one button each ---------- */
@@ -245,7 +245,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 .rv-ex::-webkit-scrollbar { display: none; }
 .rv-ex button { flex: 0 0 132px; height: 136px; border-radius: 24px; background: var(--c); color: var(--t); padding: 14px 16px 12px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; }
 .rv-ex button:active { transform: scale(.97); transition-duration: 60ms; }
-.rv-ex b { font: 750 44px/44px var(--ui-font); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; } .rv-ex b.now { font-size: 30px; letter-spacing: -0.03em; }
+.rv-ex b { font: 750 44px/44px var(--ui-font); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; } .rv-ex b.now { font-size: 28px; letter-spacing: -0.03em; }
 .rv-ex span, .rv-ex small { font: 400 15px/19px var(--ui-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-ex em { margin-top: auto; font: 650 17px/21px var(--ui-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-sh h2 { font: 650 20px/26px var(--ui-font); letter-spacing: -0.01em; }
@@ -364,7 +364,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
 
 <!-- the timer -->
 <div class="rv-timer" id="tm" hidden>
-  <div class="rv-timer-top"><button type="button" id="tm-x" aria-label="Close"></button><span id="tm-t" style="font:700 16px/20px var(--ui-font)"></span><span style="width:44px"></span></div>
+  <div class="rv-timer-top"><button type="button" id="tm-x" aria-label="Close"></button><span id="tm-t" style="font:700 17px/21px var(--ui-font)"></span><span style="width:44px"></span></div>
   <div class="rv-timer-mid" id="tm-mid"></div>
   <div class="rv-timer-bot" id="tm-bot"></div>
 </div>
@@ -631,7 +631,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
   function readyHtml(td, ps) {
     var soon = ps.filter(function (x) { return gap(td, x.p.date) <= 1; })[0]; if (!soon) return '';
     var L = readyList(soon.s), got = S.ready[soon.p.id] || [], g = gap(td, soon.p.date);
-    return '<div class="rv-sec" id="t-ready"><div class="rv-sh"><h2>' + (g === 0 ? 'Ready for today?' : 'Ready for tomorrow?') + '</h2><span>' + got.length + ' of ' + L.length + '</span></div><div class="rv-chk" data-rp="' + soon.p.id + '">' + L.map(function (t, i) { var o = got.indexOf(i) >= 0; return '<button type="button" data-rd="' + i + '"' + (o ? ' class="on"' : '') + ' aria-pressed="' + o + '"><span class="rv-tick' + (o ? ' on' : '') + '">' + icon('check') + '</span><span>' + esc(t) + '</span></button>'; }).join('') + '</div><p class="rv-quiet" style="font-size:14px;margin-top:10px">' + esc(soon.s.name) + ' ' + esc(soon.p.label || 'paper') + (soon.p.time ? ', ' + (soon.p.time < '12' ? 'in the morning' : 'in the afternoon') : '') + (soon.p.room ? ', ' + esc(soon.p.room) : '') + '. Get there early, and eat something first.</p></div>';
+    return '<div class="rv-sec" id="t-ready"><div class="rv-sh"><h2>' + (g === 0 ? 'Ready for today?' : 'Ready for tomorrow?') + '</h2><span>' + got.length + ' of ' + L.length + '</span></div><div class="rv-chk" data-rp="' + soon.p.id + '">' + L.map(function (t, i) { var o = got.indexOf(i) >= 0; return '<button type="button" data-rd="' + i + '"' + (o ? ' class="on"' : '') + ' aria-pressed="' + o + '"><span class="rv-tick' + (o ? ' on' : '') + '">' + icon('check') + '</span><span>' + esc(t) + '</span></button>'; }).join('') + '</div><p class="rv-quiet" style="font-size:15px;margin-top:10px">' + esc(soon.s.name) + ' ' + esc(soon.p.label || 'paper') + (soon.p.time ? ', ' + (soon.p.time < '12' ? 'in the morning' : 'in the afternoon') : '') + (soon.p.room ? ', ' + esc(soon.p.room) : '') + '. Get there early, and eat something first.</p></div>';
   }
   function bindReady() {
     $$('#t-ready [data-rd]').forEach(function (b) { b.onclick = function () { var box = b.parentNode, pid = box.getAttribute('data-rp'), i = +b.getAttribute('data-rd'), a = S.ready[pid] = S.ready[pid] || [], j = a.indexOf(i), o = j < 0; if (o) a.push(i); else a.splice(j, 1); save(); b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); b.querySelector('.rv-tick').classList.toggle('on', o); var sp = $('#t-ready .rv-sh span'); if (sp) sp.textContent = a.length + ' of ' + box.children.length; if (o && a.length === box.children.length) UI.toast('Timetable created'); }; });
@@ -825,7 +825,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     var h = '<div class="ui-seg" id="e-seg" style="margin:14px var(--side) 0"><button type="button" data-v="up">Coming up</button><button type="button" data-v="cal">Calendar</button><button type="button" data-v="done">Done</button></div>';
     if (EV === 'up') h += '<div class="rv-sec" style="margin-top:16px">' + (up.length ? '<div class="rv-list">' + up.map(xCard).join('') + '</div>' : '<p class="rv-quiet">No exams coming up. Tap + to add one.</p>') + '</div>' + subjGrid();
     else if (EV === 'cal') h += '<div id="e-cal" class="rv-calbox"></div><div id="e-calday"></div>';
-    else h += '<div class="rv-sec" style="margin-top:16px">' + (past.length ? '<div class="rv-list">' + past.slice().reverse().map(doneCard).join('') + '</div><p class="rv-quiet" style="margin-top:12px;font-size:14px">How each one went is just for you, to look back on before the next.</p>' : '<p class="rv-quiet">Exams you’ve sat show here, with how each one went.</p>') + '</div>';
+    else h += '<div class="rv-sec" style="margin-top:16px">' + (past.length ? '<div class="rv-list">' + past.slice().reverse().map(doneCard).join('') + '</div><p class="rv-quiet" style="margin-top:12px;font-size:15px">How each one went is just for you, to look back on before the next.</p>' : '<p class="rv-quiet">Exams you’ve sat show here, with how each one went.</p>') + '</div>';
     $('#e-body').innerHTML = h;
     $$('#e-seg [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === EV); b.onclick = function () { if (EV === b.getAttribute('data-v')) return; EV = b.getAttribute('data-v'); renderExams(); }; });
     if (EV === 'cal') drawCal();
@@ -908,7 +908,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     var LS = listFor(s), miss = LS ? LS[2].filter(function (t) { return !(s.topics || []).some(function (x) { return x.t.toLowerCase() === t.toLowerCase(); }); }) : [];
     h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + (n ? r[1] + ' red · ' + r[2] + ' amber · ' + r[3] + ' green' : 'Rate each one') + '</span></div><div style="display:flex;gap:8px;padding:0 var(--side);margin-bottom:10px"><input enterkeyhint="done" class="ui-input" id="j-new" type="text" maxlength="60" placeholder="Add a topic, like Cell biology" style="flex:1"><button class="ui-btn" type="button" id="j-addt" aria-label="Add the topic">' + icon('add') + '</button></div>';
     if (miss.length) h += '<div style="padding:0 var(--side) 12px"><button class="ui-btn tinted block" type="button" id="j-list">' + icon('add') + ' ' + (miss.length === LS[2].length ? 'Add ' + LS[1] : 'Add the ' + plural(miss.length, 'missing topic')) + '</button><p class="ui-footnote" style="margin:6px 0 0">' + LS[3] + '</p></div>';
-    if (n) h += '<div class="ui-list" style="margin:0 var(--side)">' + s.topics.map(function (t) { return '<div class="ui-swipe" data-tid="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row rv-topic"><span class="t">' + esc(t.t) + '</span><span class="rv-ragbtns"><button type="button" data-r="1"' + (t.r === 1 ? ' class="on"' : '') + ' aria-label="Red: not yet">R</button><button type="button" data-r="2"' + (t.r === 2 ? ' class="on"' : '') + ' aria-label="Amber: getting there">A</button><button type="button" data-r="3"' + (t.r === 3 ? ' class="on"' : '') + ' aria-label="Green: got it">G</button></span></div></div>'; }).join('') + '</div><p class="rv-quiet" style="margin-top:10px;font-size:14px">Red topics come up most in your timetable. Swipe a topic to delete it.</p>';
+    if (n) h += '<div class="ui-list" style="margin:0 var(--side)">' + s.topics.map(function (t) { return '<div class="ui-swipe" data-tid="' + t.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row rv-topic"><span class="t">' + esc(t.t) + '</span><span class="rv-ragbtns"><button type="button" data-r="1"' + (t.r === 1 ? ' class="on"' : '') + ' aria-label="Red: not yet">R</button><button type="button" data-r="2"' + (t.r === 2 ? ' class="on"' : '') + ' aria-label="Amber: getting there">A</button><button type="button" data-r="3"' + (t.r === 3 ? ' class="on"' : '') + ' aria-label="Green: got it">G</button></span></div></div>'; }).join('') + '</div><p class="rv-quiet" style="margin-top:10px;font-size:15px">Red topics come up most in your timetable. Swipe a topic to delete it.</p>';
     else h += '<p class="rv-quiet">Add the topics on your exam board’s list, then rate each one. You can paste a list, one topic on each line.</p>';
     h += '<div style="height:40px"></div>';
     $('#j-body').innerHTML = h;
@@ -1051,7 +1051,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
       if (rows.length) h += '<div class="rv-sec"><div class="rv-sh"><h2>By subject</h2></div>' + don(rows.map(function (r) { return { v: r.v, c: col(r.sb), label: r.sb.name }; }), fmtM(mins), N ? (N === 7 ? 'this week' : 'in 30 days') : 'in all', function (v, t) { return Math.round(v / t * 100) + '%'; }) + '</div>';
       var bm = {}; logs.forEach(function (l) { if (l.m) bm[l.m] = (bm[l.m] || 0) + l.mins; });
       var mk = Object.keys(bm).sort(function (a, b) { return bm[b] - bm[a]; }), mx = Math.max.apply(null, mk.map(function (k) { return bm[k]; }).concat([1])), tested = (bm.pp || 0) + (bm.cards || 0) + (bm.blurt || 0) + (bm.teach || 0);
-      if (mk.length) h += '<div class="rv-sec"><div class="rv-sh"><h2>How you revise</h2></div><div class="rv-bars">' + mk.map(function (k) { var nm = (METHODS.filter(function (q) { return q[0] === k; })[0] || [k, k])[1]; return '<div class="rv-bar"><span>' + esc(nm) + '</span><b>' + fmtM(bm[k]) + '</b><i><em style="width:' + (bm[k] / mx * 100).toFixed(1) + '%;background:var(--accent)"></em></i></div>'; }).join('') + '</div><p class="rv-quiet" style="margin-top:12px;font-size:14px">' + (tested / Math.max(1, mins) < .4 ? 'Testing yourself, with past papers, flashcards or blurting, sticks far better than reading notes again.' : 'Good mix. Testing yourself is what makes it stick.') + '</p></div>';
+      if (mk.length) h += '<div class="rv-sec"><div class="rv-sh"><h2>How you revise</h2></div><div class="rv-bars">' + mk.map(function (k) { var nm = (METHODS.filter(function (q) { return q[0] === k; })[0] || [k, k])[1]; return '<div class="rv-bar"><span>' + esc(nm) + '</span><b>' + fmtM(bm[k]) + '</b><i><em style="width:' + (bm[k] / mx * 100).toFixed(1) + '%;background:var(--accent)"></em></i></div>'; }).join('') + '</div><p class="rv-quiet" style="margin-top:12px;font-size:15px">' + (tested / Math.max(1, mins) < .4 ? 'Testing yourself, with past papers, flashcards or blurting, sticks far better than reading notes again.' : 'Good mix. Testing yourself is what makes it stick.') + '</p></div>';
     }
     if (on('topics')) { var T = [0, 0, 0, 0]; S.subs.forEach(function (sb) { var r = ragOf(sb); for (var i = 0; i < 4; i++) T[i] += r[i]; }); var tn = T[0] + T[1] + T[2] + T[3]; if (tn) h += '<div class="rv-sec" data-f="topics"><div class="rv-sh"><h2>Topics</h2><span>' + T[3] + ' of ' + tn + ' green</span></div>' + don([{ v: T[3], c: 'var(--green)', label: 'Got it' }, { v: T[2], c: 'var(--amber)', label: 'Getting there' }, { v: T[1], c: 'var(--red)', label: 'Not yet' }, { v: T[0], c: 'var(--fill2)', label: 'Not rated' }], Math.round(T[3] / tn * 100) + '%', 'green', function (v) { return v; }) + '<div class="rv-bars" style="margin-top:18px">' + S.subs.filter(function (sb) { return (sb.topics || []).length; }).map(function (sb) { var r = ragOf(sb), n = sb.topics.length; return '<div class="rv-bar"><span>' + esc(sb.name) + '</span><b>' + Math.round(r[3] / n * 100) + '% green</b><i><em style="width:' + (r[3] / n * 100) + '%;background:var(--green)"></em><em style="width:' + (r[2] / n * 100) + '%;background:var(--amber)"></em><em style="width:' + (r[1] / n * 100) + '%;background:var(--red)"></em></i></div>'; }).join('') + '</div></div>'; }
     if (on('grades')) { var gs = S.subs.filter(function (sb) { return sb.tg || workingAt(sb); }); h += '<div class="rv-sec" data-f="grades"><div class="rv-sh"><h2>Grades</h2></div>' + (gs.length ? '<div class="ui-list" style="margin:0 var(--side)">' + gs.map(gradeRow).join('') + '</div>' : '<p class="rv-quiet">Open a subject and tap Set a target grade to see how close you are.</p>') + '</div>'; }

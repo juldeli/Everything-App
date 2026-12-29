@@ -141,6 +141,8 @@ src/screens/{Home,Lib2,Land,First}.tsx  quick @home
 src/{lib2,land,first}.css      quick @home
 # What moves (29 December 2026): the flight of an app, the full stop that goes along, words that change in place, sheets that are pulled down.
 src/lib/flight.ts              quick @home moves
+src/lib/felt.ts                quick felt moves native privacy
+tests/felt.py                  felt
 src/lib/stop.ts                quick @home @build moves
 src/signature.css              quick @home @build moves
 src/ui/Swap.tsx                quick @build

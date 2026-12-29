@@ -65,9 +65,9 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-in { max-width: 720px; margin: 0 auto; }
 .ui-largetitle, .ui-title1, .ui-title2 { font-weight: 800; }
 .bg-card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--lift); }
-.bg-pnote { margin: 8px var(--side) 0; font: 400 14px/19px var(--ui-font); color: var(--ink2); }
+.bg-pnote { margin: 8px var(--side) 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 .bg-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) var(--side) 4px; }
-.bg-top h1 { margin: 0; min-width: 0; font: 800 30px/36px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-top h1 { margin: 0; min-width: 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-top .acts { display: flex; gap: 8px; flex: none; }
 .bg-top .ui-roundbtn { width: 36px; height: 36px; box-shadow: var(--lift); }
 .bg-top .ui-roundbtn svg.ui-i { width: 20px; height: 20px; }
@@ -75,8 +75,8 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-month b { font: 700 17px/22px var(--ui-font); }
 .bg-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 24px var(--side) 10px; }
 .bg-h h2 { margin: 0; font: 700 20px/25px var(--ui-display); letter-spacing: -0.01em; }
-.bg-h > span { font: 500 14px/19px var(--ui-font); color: var(--ink2); }
-.bg-h > button { font: 500 16px/20px var(--ui-font); color: var(--accent); }
+.bg-h > span { font: 500 15px/20px var(--ui-font); color: var(--ink2); }
+.bg-h > button { font: 500 17px/21px var(--ui-font); color: var(--accent); }
 .num { font-variant-numeric: tabular-nums; }
 
 /* the month at a glance */
@@ -99,7 +99,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-rta.neg { background: var(--over); }
 .bg-rta div { flex: 1; min-width: 0; }
 .bg-rta b { display: block; font: 800 28px/32px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.bg-rta small { display: block; margin-top: 2px; font: 600 14px/18px var(--ui-font); opacity: .9; }
+.bg-rta small { display: block; margin-top: 2px; font: 600 15px/19px var(--ui-font); opacity: .9; }
 .bg-rta .ui-btn { flex: none; height: 38px; padding: 0 16px; background: rgba(255, 255, 255, .22); color: inherit; font-size: 15px; }
 .bg-rta.zero .ui-btn { background: var(--surface); color: var(--accent); }
 
@@ -110,20 +110,20 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-group.shut .bg-ghead { padding-bottom: 12px; }
 .bg-group.shut .bg-ghead svg.chev { transform: rotate(-90deg); }
 .bg-ghead b { flex: 1; min-width: 0; font: 700 15px/20px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bg-ghead span { font: 600 14px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.bg-ghead span { font: 600 15px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .bg-cat { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; text-align: left; transition: background var(--t-tick) linear; }
 .bg-cat + .bg-cat::before { content: ""; position: absolute; top: 0; right: 0; left: 62px; height: .5px; background: var(--line); }
 .bg-cat:active { background: var(--fill); transition-duration: 0ms; }
 .bg-cat .ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .bg-cat .ic svg.ui-i { width: 19px; height: 19px; }
-.bg-cat b { display: block; font: 500 16px/21px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-cat b { display: block; font: 500 17px/22px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-cat small { display: block; margin-top: 1px; font: 400 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-cat small.o { color: var(--over); font-weight: 600; } .bg-cat small.u { color: color-mix(in oklab, var(--under) 72%, var(--ink)); font-weight: 600; }
 .bg-cat .bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .bg-cat .bar i { display: block; height: 100%; border-radius: 2px; background: var(--money); }
 .bg-cat .bar i.u { background: var(--under); }
 .bg-cat .bar i.o { background: var(--over); }
-.pill { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 14px; font: 700 14px/1 var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--fill); color: var(--ink2); }
+.pill { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 14px; font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--fill); color: var(--ink2); }
 .pill.ok { background: var(--money-soft); color: var(--money); }
 .pill.u { background: var(--under-soft); color: color-mix(in oklab, var(--under) 68%, var(--ink)); }
 .pill.o { background: var(--over-soft); color: var(--over); }
@@ -132,7 +132,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 
 /* transactions */
 .bg-day { display: flex; align-items: baseline; justify-content: space-between; padding: 20px var(--side) 6px; }
-.bg-day h3 { margin: 0; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.bg-day h3 { margin: 0; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 .bg-day span { font: 600 13px/17px var(--ui-font); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .bg-txl { margin: 0 var(--side); overflow: hidden; }
 .bg-tx { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; background: var(--surface); text-align: left; width: 100%; }
@@ -142,9 +142,9 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-tx .ic svg.ui-i { width: 19px; height: 19px; }
 .bg-tx .ic.in { background: var(--money-soft); color: var(--money); }
 .bg-tx .ic.q { background: var(--under-soft); color: var(--under); }
-.bg-tx b { display: block; font: 500 16px/21px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-tx b { display: block; font: 500 17px/22px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-tx small { display: block; margin-top: 1px; font: 400 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bg-tx .amt { font: 600 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bg-tx .amt { font: 600 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bg-tx .amt.in { color: var(--money); }
 .bg-sw { position: relative; }
 
@@ -158,15 +158,15 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 :root[data-dark] .bg-fields { background: var(--fill); }
 .bg-f { position: relative; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 14px; }
 .bg-f + .bg-f::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: .5px; background: var(--line); }
-.bg-f span { flex: none; font: 500 16px/21px var(--ui-font); color: var(--ink2); }
-.bg-f input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; text-align: right; color: var(--ink); font: 400 16px/21px var(--ui-font); padding: 0; }
+.bg-f span { flex: none; font: 500 17px/22px var(--ui-font); color: var(--ink2); }
+.bg-f input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; text-align: right; color: var(--ink); font: 400 17px/22px var(--ui-font); padding: 0; }
 .bg-f input::placeholder { color: var(--ink3); }
-.bg-catgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 var(--side); }
-.bg-cg { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px 8px; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 500 12px/15px var(--ui-font); color: var(--ink2); text-align: center; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
+.bg-catgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; padding: 0 var(--side); }
+.bg-cg { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px 8px; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); font: 500 12px/16px var(--ui-font); color: var(--ink2); text-align: center; transition: background var(--t-tick) linear, color var(--t-tick) linear, transform var(--t-tick) var(--ease); } /* size: four names side by side */
 :root[data-dark] .bg-cg { background: var(--fill); }
 .bg-cg span.ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .bg-cg span.ic svg.ui-i { width: 18px; height: 18px; }
-.bg-cg .nm { max-width: 100%; text-wrap: balance; } .bg-cg .nm.long { font-size: 10.5px; letter-spacing: -0.01em; } /* a long category wraps inside its tile (21 Dec) */
+.bg-cg .nm { max-width: 100%; text-wrap: balance; } .bg-cg .nm.long { font-size: 11px; letter-spacing: -0.02em; } /* a long category wraps inside its tile (21 Dec) */
 .bg-cg.on { background: var(--accent); color: var(--accent-ink); }
 .bg-cg.on span.ic { background: rgba(255, 255, 255, .22); color: var(--accent-ink); }
 .bg-cg:active { transform: scale(.95); transition-duration: 60ms; }
@@ -184,8 +184,8 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-chero b.ok { color: var(--money); } .bg-chero b.o { color: var(--over); }
 .bg-cfig { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px var(--side) 0; text-align: center; }
 .bg-cfig div { padding: 10px 4px; border-radius: 14px; background: var(--fill); }
-.bg-cfig small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
-.bg-cfig b { display: block; margin-top: 2px; font: 700 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
+.bg-cfig small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
+.bg-cfig b { display: block; margin-top: 2px; font: 700 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
 .bg-assign { display: flex; align-items: center; gap: 10px; margin: 16px var(--side) 0; padding: 10px 14px; border-radius: 14px; background: var(--surface); box-shadow: var(--lift); }
 :root[data-dark] .bg-assign { background: var(--fill); }
 .bg-assign span { flex: 1; font: 600 15px/20px var(--ui-font); }
@@ -209,8 +209,8 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-donut .d { position: relative; width: 132px; height: 132px; }
 .bg-donut .d svg { width: 132px; height: 132px; transform: rotate(-90deg); }
 .bg-donut .d div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-.bg-donut .d div b { font: 800 18px/22px var(--ui-display); font-variant-numeric: tabular-nums; }
-.bg-donut .d div small { font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.bg-donut .d div b { font: 800 17px/21px var(--ui-display); font-variant-numeric: tabular-nums; }
+.bg-donut .d div small { font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .bg-leg { display: grid; gap: 8px; min-width: 0; }
 .bg-leg div { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; font: 500 13px/18px var(--ui-font); }
 .bg-leg i { width: 10px; height: 10px; border-radius: 3px; }
@@ -225,7 +225,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-topr .bar { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; }
 .bg-topr .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 .bg-topr em { font-style: normal; font: 600 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; }
-.bg-topr small { display: block; text-align: right; font: 500 12px/16px var(--ui-font); color: var(--ink3); }
+.bg-topr small { display: block; text-align: right; font: 500 13px/17px var(--ui-font); color: var(--ink3); }
 
 /* bills */
 .bg-billsum { margin: 10px var(--side) 0; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -234,12 +234,12 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-bill { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 64px; padding: 8px 14px; width: 100%; text-align: left; }
 .bg-bill + .bg-bill::before { content: ""; position: absolute; top: 0; right: 0; left: 66px; height: .5px; background: var(--line); }
 .bg-bill .lg { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font: 800 17px/1 var(--ui-display); color: #fff; }
-.bg-bill b { display: block; font: 500 16px/21px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-bill b { display: block; font: 500 17px/22px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-bill small { display: block; margin-top: 1px; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
 .bg-bill small.due { color: var(--under); font-weight: 600; }
 .bg-bill .r { text-align: right; }
-.bg-bill .r span { display: block; font: 600 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; }
-.bg-bill .r em { font-style: normal; font: 500 12px/16px var(--ui-font); color: var(--ink3); }
+.bg-bill .r span { display: block; font: 600 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; }
+.bg-bill .r em { font-style: normal; font: 500 13px/17px var(--ui-font); color: var(--ink3); }
 .bg-paid { display: block; margin: 4px 0 0 auto; height: 26px; padding: 0 12px; border-radius: 13px; background: var(--accent); color: var(--accent-ink); font: 600 13px/1 var(--ui-font); }
 
 .bg-empty { text-align: center; padding: 26px 30px 0; }
@@ -255,7 +255,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 /* accounts and net worth */
 .bg-nw { margin: 0 var(--side); padding: 16px 16px 10px; }
 .bg-nw small { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
-.bg-nw b { display: block; font: 800 32px/38px var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.bg-nw b { display: block; font: 800 34px/40px var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .bg-nw .sub { font: 500 13px/18px var(--ui-font); color: var(--ink2); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .bg-nw .sub .ok { color: var(--money); } .bg-nw .sub .o { color: var(--over); }
 .bg-accl { margin: 0 var(--side); overflow: hidden; }
@@ -263,9 +263,9 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-acc + .bg-acc { border-top: 1px solid var(--line); }
 .bg-acc .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--fill); color: var(--ink); }
 .bg-acc .ic.sv { background: var(--money-soft); color: var(--money); } .bg-acc .ic.ow { background: var(--over-soft); color: var(--over); }
-.bg-acc b { display: block; font: 600 16px/21px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-acc b { display: block; font: 600 17px/22px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-acc small { display: block; font: 400 13px/17px var(--ui-font); color: var(--ink2); }
-.bg-acc .v { text-align: right; font: 600 16px/21px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bg-acc .v { text-align: right; font: 600 17px/22px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bg-acc .v.o { color: var(--over); }
 .bg-acc .bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--fill); overflow: hidden; }
 .bg-acc .bar i { display: block; height: 100%; border-radius: 2px; background: var(--over); }
@@ -278,12 +278,12 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-pace { margin: 10px var(--side) 0; padding: 14px 14px 10px; }
 .bg-pace small { display: block; font: 600 13px/18px var(--ui-font); color: var(--ink2); }
 .bg-pace b { display: block; font: 800 28px/34px var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.bg-pace .cmp { font: 500 14px/19px var(--ui-font); color: var(--ink2); margin-top: 2px; }
+.bg-pace .cmp { font: 500 15px/20px var(--ui-font); color: var(--ink2); margin-top: 2px; }
 .bg-pace .cmp .o { color: var(--over); font-weight: 600; } .bg-pace .cmp .ok { color: var(--money); font-weight: 600; }
 .bg-pace svg.pl { display: block; width: 100%; height: 108px; margin-top: 10px; }
-.bg-pace .leg { display: flex; gap: 14px; font: 500 12px/16px var(--ui-font); color: var(--ink2); margin-top: 4px; }
+.bg-pace .leg { display: flex; gap: 14px; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin-top: 4px; }
 .bg-pace .leg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
-.bg-safe { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font: 500 14px/19px var(--ui-font); }
+.bg-safe { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font: 500 15px/20px var(--ui-font); }
 .bg-safe .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--money-soft); color: var(--money); flex: none; }
 .bg-safe b { font: 700 15px/19px var(--ui-font); display: inline; letter-spacing: 0; }
 
@@ -294,8 +294,8 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-calhead b { font: 700 17px/22px var(--ui-font); }
 .bg-cal { margin: 6px var(--side) 0; padding: 10px 8px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 2px; }
 .bg-cal .wd { text-align: center; font: 600 11px/16px var(--ui-font); color: var(--ink3); padding-bottom: 2px; }
-.bg-cal button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; height: 48px; padding-top: 5px; border-radius: 10px; font: 600 14px/18px var(--ui-font); color: var(--ink); font-variant-numeric: tabular-nums; }
-.bg-cal button em { font: 600 10px/13px var(--ui-font); font-style: normal; color: var(--over); white-space: nowrap; }
+.bg-cal button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; height: 48px; padding-top: 5px; border-radius: 10px; font: 600 15px/19px var(--ui-font); color: var(--ink); font-variant-numeric: tabular-nums; }
+.bg-cal button em { font: 600 11px/14px var(--ui-font); font-style: normal; color: var(--over); white-space: nowrap; }
 .bg-cal button em.in { color: var(--money); }
 .bg-cal button.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .bg-cal button.sel { background: var(--accent); color: var(--accent-ink); } .bg-cal button.sel em { color: var(--accent-ink); }
@@ -310,7 +310,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-insc p { margin: 0; font: 400 15px/21px var(--ui-font); }
 .bg-insc p b { font-weight: 600; }
 .bg-io svg { display: block; width: 100%; height: 150px; }
-.bg-io .leg { display: flex; gap: 14px; font: 500 12px/16px var(--ui-font); color: var(--ink2); margin: 6px 4px 0; }
+.bg-io .leg { display: flex; gap: 14px; font: 500 13px/17px var(--ui-font); color: var(--ink2); margin: 6px 4px 0; }
 .bg-io .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 
 /* a receipt on a payment */
@@ -360,7 +360,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 .bg-rta, .bg-rta.zero, .bg-rta:not(.zero):not(.neg) { margin-top: 18px; background: var(--surface); color: var(--ink); box-shadow: none; } .bg-rta b { font: 700 22px/28px var(--ui-display); } .bg-rta small { margin: 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); opacity: 1; } .bg-rta.neg b { color: var(--over); }
 .bg-rta:not(.zero) .ui-btn, .bg-rta.zero .ui-btn { height: 44px; background: var(--accent-soft); color: var(--accent); }
 .bc { margin: 18px var(--side) 0; } .bg-group { position: relative; margin: -46px 0 0; padding-bottom: 46px; border-radius: 22px; overflow: visible; background: var(--c); color: #fff; box-shadow: 0 -5px 14px rgba(20, 15, 50, .13); } .bg-group:first-child { margin-top: 0; } .bg-group:last-child { padding-bottom: 20px; }
-.bg-ghead { min-height: 72px; padding: 0 20px; } .bg-ghead b { font: 700 18px/24px var(--ui-font); } .bg-ghead span { font: 700 20px/26px var(--ui-font); letter-spacing: -.02em; color: #fff; }
+.bg-ghead { min-height: 72px; padding: 0 20px; } .bg-ghead b { font: 700 17px/23px var(--ui-font); } .bg-ghead span { font: 700 20px/26px var(--ui-font); letter-spacing: -.02em; color: #fff; }
 .bg-cat { grid-template-columns: minmax(0, 1fr) auto; min-height: 58px; padding: 7px 20px; color: #fff; } .bg-cat + .bg-cat::before { left: 20px; right: 20px; background: rgba(255, 255, 255, .22); } .bg-cat:active { background: rgba(255, 255, 255, .12); }
 .bg-cat .ic { display: none; } .bg-cat b { font: 600 17px/22px var(--ui-font); } .bg-cat small, .bg-cat small.u { font: 400 15px/20px var(--ui-font); color: rgba(255, 255, 255, .9); } .bg-cat small.o { color: #fff; font-weight: 700; }
 #groups .bg-cat .pill { padding: 0; background: none; color: #fff; font: 600 17px/22px var(--ui-font); } #groups .bg-cat .pill.o { padding: 5px 10px; border-radius: 14px; background: #fff; color: var(--c); }
@@ -368,7 +368,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 #groups .bg-addcat { padding-left: 20px; color: #fff; } #groups .bg-addcat svg { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .wl-st i { transition: none; } }
 :root[data-dark] .bg-group { background: color-mix(in srgb, var(--c) 82%, #000); } :root[data-dark] .bg-group:nth-child(5n + 4) { background: #333b50; }
-.wl-r p { font: 400 16px/22px var(--ui-font); } #wl-n + * + p b, .wl b:not(#wl-n) { font-size: 20px; }
+.wl-r p { font: 400 17px/23px var(--ui-font); } #wl-n + * + p b, .wl b:not(#wl-n) { font-size: 20px; }
 .bg-rta b { font-size: 20px; }
 </style>
 </head>
@@ -735,7 +735,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   function nameSheet(o) {
     NM = o; var c = o.cat || null;
     $('#nm-t').textContent = o.t;
-    $('#nm-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="nm-in" maxlength="32" placeholder="' + (o.newGroup ? 'Like Kids, or Car' : 'Like Petrol, or Eating out') + '" value="' + esc(c ? c.name : o.group && o.rename ? (S.groups.filter(function (g) { return g.id === o.group; })[0] || {}).name || '' : '') + '" autocomplete="off" style="height:50px;font:600 18px/24px var(--ui-font)">' +
+    $('#nm-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="nm-in" maxlength="32" placeholder="' + (o.newGroup ? 'Like Kids, or Car' : 'Like Petrol, or Eating out') + '" value="' + esc(c ? c.name : o.group && o.rename ? (S.groups.filter(function (g) { return g.id === o.group; })[0] || {}).name || '' : '') + '" autocomplete="off" style="height:50px;font:600 17px/23px var(--ui-font)">' +
       (o.newGroup || o.rename ? '' : '<label class="lb">Icon</label><div class="ui-chips" style="margin-top:8px" id="nm-ic">' + ICONS.map(function (k, i) { return '<button type="button" class="ui-chip' + ((c ? c.ic : 'list') === k ? ' on' : '') + '" data-ic="' + k + '" aria-label="' + k + '" style="width:44px;padding:0;justify-content:center">' + icon(k, 'sm') + '</button>'; }).join('') + '</div>') + '<div style="height:16px"></div>';
     NM.ic = c ? c.ic : 'list';
     $$('#nm-body [data-ic]').forEach(function (b) { b.onclick = function () { NM.ic = b.getAttribute('data-ic'); $$('#nm-body [data-ic]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
@@ -1090,7 +1090,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     BV = b ? { id: b.id, every: b.every || 'month', cat: b.cat || null } : { id: null, every: 'month', cat: null };
     if (!b && name) { var guess = cats().filter(function (c) { var n = c.name.toLowerCase(), w = name.toLowerCase(); return n.indexOf(w) >= 0 || (w === 'streaming' && /subscri/.test(n)) || (w === 'rent' && /rent|mortgage/.test(n)) || (w === 'gym' && /hobb|fit|gym/.test(n)) || (w === 'phone' && /phone/.test(n)); })[0]; if (guess) BV.cat = guess.id; }
     $('#bi-t').textContent = b ? 'Edit bill' : 'New bill';
-    $('#bi-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="bi-n" maxlength="32" placeholder="Name, like Rent" value="' + esc(b ? b.name : name || '') + '" autocomplete="off" style="height:50px;font:600 18px/24px var(--ui-font)" aria-label="Bill name">' +
+    $('#bi-body').innerHTML = '<input enterkeyhint="done" class="ui-input" id="bi-n" maxlength="32" placeholder="Name, like Rent" value="' + esc(b ? b.name : name || '') + '" autocomplete="off" style="height:50px;font:600 17px/23px var(--ui-font)" aria-label="Bill name">' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><input enterkeyhint="done" class="ui-input" id="bi-a" inputmode="decimal" placeholder="Amount" value="' + (b ? b.amt.toFixed(2) : '') + '" aria-label="Amount"><input class="ui-input" id="bi-d" type="date" value="' + (b ? b.next : today()) + '" aria-label="Next due"></div>' +
       '<label class="lb">How often</label><div class="ui-seg" id="bi-e" style="margin-top:8px">' + ['week', '4weeks', 'month', 'year'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (BV.every === k ? ' class="on"' : '') + '>' + { week: 'Week', '4weeks': '4 weeks', month: 'Month', year: 'Year' }[k] + '</button>'; }).join('') + '</div>' +
       '<label class="lb">Comes out of</label><div class="ui-chips" data-list="Comes out of" id="bi-c" style="margin-top:8px">' + cats().map(function (c) { return '<button type="button" class="ui-chip' + (BV.cat === c.id ? ' on' : '') + '" data-c="' + c.id + '">' + esc(c.name) + '</button>'; }).join('') + '</div>' +

@@ -84,7 +84,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-cup:active { transform: scale(.94); transition-duration: 60ms; }
 .wa-cup svg { width: 30px; height: 36px; }
 .wa-cup b { font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
-.wa-cup small { font: 500 12px/14px var(--ui-font); color: var(--ink2); }
+.wa-cup small { font: 500 13px/15px var(--ui-font); color: var(--ink2); }
 .wa-cup.add { background: var(--deep); color: #fff; }
 .wa-cup.add small { color: rgba(255, 255, 255, .85); }
 .wa-cup.pop { animation: wa-pop var(--m-bouncy); }
@@ -103,9 +103,9 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-row .ic { width: 34px; height: 34px; border-radius: 11px; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--dc) 18%, transparent); color: var(--dc); }
 .wa-row .ic svg { width: 20px; height: 22px; }
 .wa-row .m { flex: 1; min-width: 0; }
-.wa-row .m b { display: block; font: 600 16px/21px var(--ui-font); }
+.wa-row .m b { display: block; font: 600 17px/22px var(--ui-font); }
 .wa-row .m small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
-.wa-row time { font: 600 14px/18px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.wa-row time { font: 600 15px/19px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .wa-none { padding: 18px var(--side); color: var(--ink2); font: 500 15px/20px var(--ui-font); }
 
 /* history */
@@ -122,7 +122,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-cal span.blank::after { display: none; }
 .wa-mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font: 700 17px/22px var(--ui-font); }
 .wa-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 var(--side); }
-.wa-fig b { display: block; font: 800 24px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wa-fig b { display: block; font: 800 22px/1.05 var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .wa-fig span { display: block; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 
 /* sheets */
@@ -133,15 +133,15 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-amt { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 16px 0 10px; }
 .wa-amt .ui-iconbtn { width: 52px; height: 52px; border-radius: 50%; background: var(--fill); }
 .wa-amt b { min-width: 130px; text-align: center; font: 800 46px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-.wa-amt b small { font-size: 18px; color: var(--ink2); margin-left: 3px; }
-.wa-lab { display: block; margin: 14px 0 6px; font: 600 14px/18px var(--ui-font); color: var(--ink2); }
+.wa-amt b small { font-size: 17px; color: var(--ink2); margin-left: 3px; }
+.wa-lab { display: block; margin: 14px 0 6px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
 
 /* 17 December 2026: as deep as the leaders of the kind */
 .wa-boostrow { display: flex; gap: 8px; padding: 14px var(--side) 0; }
 .wa-boostrow:empty { display: none; }
-.wa-boost { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 14px/1 var(--ui-font); color: var(--ink); white-space: nowrap; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
+.wa-boost { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 15px/1 var(--ui-font); color: var(--ink); white-space: nowrap; transition: background var(--t-tick) linear, color var(--t-tick) linear; }
 .wa-boost svg.ui-i { width: 17px; height: 17px; color: var(--ink2); }
-.wa-boost small { font: 600 12px/1 var(--ui-font); color: var(--ink3); }
+.wa-boost small { font: 600 13px/1 var(--ui-font); color: var(--ink3); }
 .wa-boost.on { background: var(--deep); color: #fff; }
 .wa-boost.on svg.ui-i, .wa-boost.on small { color: rgba(255, 255, 255, .85); }
 .wa-boost:active { transform: scale(.96); }
@@ -151,8 +151,8 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-us { display: grid; grid-template-columns: 34px minmax(0, 1fr) 18px; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); }
 .wa-us .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--dc) 18%, transparent); color: var(--dc); }
 .wa-us .ic svg { width: 20px; height: 22px; }
-.wa-us b { display: block; font: 600 14px/18px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wa-us small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wa-us b { display: block; font: 600 15px/19px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-us small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wa-us > svg.ui-i { width: 18px; height: 18px; color: var(--deep); }
 .wa-us:active { transform: scale(.97); }
 .wa-us.pop { animation: wa-pop var(--m-bouncy); }
@@ -161,7 +161,7 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-nut .h svg { width: 46px; height: 46px; flex: none; }
 .wa-nut b { display: block; font: 800 20px/24px var(--ui-display); font-variant-numeric: tabular-nums; }
 .wa-nut b small { font: 600 13px/1 var(--ui-font); color: var(--ink2); }
-.wa-nut .h > span > small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wa-nut .h > span > small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wa-nut > svg.ui-i { width: 16px; height: 16px; color: var(--ink3); flex: none; }
 .wa-chnow { display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; align-items: center; gap: 12px; width: calc(100% - 2 * var(--side)); margin: 14px var(--side) 0; padding: 10px 14px; border-radius: 20px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); }
 .wa-chnow .art svg { width: 40px; height: 40px; display: block; }
@@ -170,14 +170,14 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-chnow > svg.ui-i { width: 16px; height: 16px; color: var(--ink3); }
 .wa-nutfigs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .wa-nutfigs div { padding: 14px; border-radius: 16px; background: var(--fill); }
-.wa-nutfigs b { display: block; font: 800 26px/30px var(--ui-display); font-variant-numeric: tabular-nums; }
+.wa-nutfigs b { display: block; font: 800 28px/32px var(--ui-display); font-variant-numeric: tabular-nums; }
 .wa-nutfigs span { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 #nut-body .wa-list { box-shadow: none; background: var(--fill); }
 #nut-body .wa-row { background: transparent; }
-.wa-dknut { min-height: 18px; margin: 10px 0 0; text-align: center; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.wa-dknut { min-height: 18px; margin: 10px 0 0; text-align: center; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .wa-types button span { display: block; text-align: center; padding: 0 2px; }
 .wa-hseg { margin: 0 var(--side) 12px; }
-.wa-lg { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px 12px; margin-top: 10px; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wa-lg { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 6px 12px; margin-top: 10px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .wa-lg.two { grid-template-columns: repeat(2, auto); }
 .wa-lg:empty { display: none; }
 .wa-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
@@ -202,15 +202,15 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-dots i.now { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--deep); }
 .wa-ch .acts { display: flex; gap: 8px; margin-top: 14px; }
 .wa-try .art svg { width: 40px; height: 40px; display: block; }
-.wa-try .go { flex: none; height: 32px; padding: 0 14px; border-radius: 16px; display: inline-flex; align-items: center; background: color-mix(in srgb, var(--deep) 14%, transparent); color: var(--deep); font: 700 14px/1 var(--ui-font); }
+.wa-try .go { flex: none; height: 32px; padding: 0 14px; border-radius: 16px; display: inline-flex; align-items: center; background: color-mix(in srgb, var(--deep) 14%, transparent); color: var(--deep); font: 700 15px/1 var(--ui-font); }
 .wa-list .wa-try + .wa-try { box-shadow: inset 0 .5px 0 var(--line); }
 .wa-won { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 var(--side); }
 .wa-won .b { padding: 12px 6px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: center; }
 .wa-won .b svg { width: 52px; height: 52px; display: block; margin: 0 auto 6px; }
 .wa-won .b b { display: block; font: 600 13px/17px var(--ui-font); }
-.wa-won .b small { display: block; font: 500 12px/16px var(--ui-font); color: var(--ink2); }
+.wa-won .b small { display: block; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
-.wa-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
+.wa-srcb { display: block; min-height: 44px; margin: 0 0 -8px; padding: 0 12px 0 0; font: 600 15px/20px var(--ui-font); color: var(--accent); }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): the day is a level of water behind the page ---------- */
 :root { --sea1: color-mix(in oklab, var(--accent) 92%, #0f4a78); --sea2: color-mix(in oklab, var(--accent) 80%, #0a2a48); --lift: none; }
@@ -225,22 +225,22 @@ MODEL: Water Reminder - Daily Tracker, Waterllama, WaterMinder, Plant Nanny -->
 .wa-hero { display: block; padding: 20px var(--side) 34px; text-align: center; }
 .wa-num b { font: 600 92px/92px var(--ui-display); letter-spacing: -.055em; transition: color .3s; }
 .wa-num b.long { font-size: 72px; }
-.wa-num span { margin-top: 4px; font: 500 19px/25px var(--ui-font); transition: color .3s; }
+.wa-num span { margin-top: 4px; font: 500 20px/26px var(--ui-font); transition: color .3s; }
 .wa-num span:first-child { margin: 0; }
 .wa-sky.full .wa-num b, .wa-sky.full .wa-num span { color: #fff; }
 .wa-pour { margin: auto var(--side) 0; padding: 14px; border-radius: 28px; background: var(--surface); box-shadow: 0 10px 28px rgba(12, 22, 30, .12); }
 .wa-cups { gap: 8px; margin: 0; }
 .wa-cup { justify-content: center; gap: 4px; height: 98px; padding: 0; border-radius: 18px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 .wa-cup svg { width: 32px; height: 32px; margin-bottom: 4px; color: var(--accent); }
-.wa-cup b { font: 600 16px/20px var(--ui-font); }
+.wa-cup b { font: 600 17px/21px var(--ui-font); }
 .wa-cup small { font: 500 13px/16px var(--ui-font); }
 .wa-cup.pop { animation: none; } .wa-cup.pop svg { animation: wa-pop var(--m-bouncy); }
-.wa-last { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 8px 6px -6px; font: 400 16px/21px var(--ui-font); color: var(--ink2); }
-.wa-last button { min-width: 54px; height: 44px; text-align: right; font: 600 16px/21px var(--ui-font); color: var(--accent); }
+.wa-last { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 8px 6px -6px; font: 400 17px/22px var(--ui-font); color: var(--ink2); }
+.wa-last button { min-width: 54px; height: 44px; text-align: right; font: 600 17px/22px var(--ui-font); color: var(--accent); }
 .wa-panel { padding-top: 4px; }
 .wa-run { padding-top: 14px; }
 .wa-streak { background: none; padding: 0; }
-.wa-sh h2 { font: 700 19px/25px var(--ui-font); letter-spacing: -.018em; }
+.wa-sh h2 { font: 700 20px/26px var(--ui-font); letter-spacing: -.018em; }
 .wa-row .ic, .wa-us .ic { color: color-mix(in srgb, var(--dc) 80%, var(--ink)); }
 .wa-row .ic svg, .wa-us .ic svg { width: 22px; height: 22px; }
 @media (max-height: 699px) { .wa-num b { font-size: 72px; line-height: 74px; } .wa-hero { padding-top: 8px; } }
