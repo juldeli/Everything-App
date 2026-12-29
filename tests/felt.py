@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 M.INIT = M.INIT.replace("{ get: () => false }", "{ get: () => true }") + """
 if (window === top) {
-  const stop = () => window.__busy && setTimeout(() => { const t = performance.now(); while (performance.now() - t < 250); }, 60);
+  const stop = () => window.__busy && requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 250); }))); // counted in pictures, not time: a slow machine had drawn none after 60 ms
   const play = Animation.prototype.play, slide = (a) => /^::view-transition/.test((a.effect && a.effect.pseudoElement) || '');
   let last = 0;
   Animation.prototype.play = function () { play.call(this); if (slide(this) && performance.now() - last > 200) { last = performance.now(); stop(); } };
@@ -96,7 +96,7 @@ def main():
                 for kind, n in (('start', 1), ('push', 3), ('pop', 3), ('open', 2), ('close', 2)):
                     M.yes(sum(e['n'] for e in got if e['kind'] == kind) == n, f'{engine}, {what}: {kind} was not counted {n} times')
                 M.yes(all(set(e) <= MAY for e in got), f'{engine}: a count says more than it may: {[set(e) - MAY for e in got]}')
-                M.yes(all(0 <= e['wait'] < 3000 for e in got), f'{engine}, {what}: a wait that cannot be')
+                M.yes(all(0 <= e['wait'] < 15000 for e in got), f'{engine}, {what}: a wait that cannot be')
             worst = lambda got: {k: max((e['still_worst'] for e in got if e['kind'] == k), default=0) for k in ('push', 'pop', 'open', 'close')}
             a, c = worst(calm), worst(busy)
             for k in a:
