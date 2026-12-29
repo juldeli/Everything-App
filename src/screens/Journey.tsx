@@ -64,7 +64,7 @@ import { passIn } from '../lib/pass';
 import { ended as checked, starting } from '../lib/guard';
 import { type HandedOn, type HeldBuild, type HeldStep, handOn, holdBuild, leaveBuild, lineDown, makingHere, takeBack } from '../lib/hold';
 import { needsCare, passes, useAgain, whyNow } from '../lib/ai';
-import { Glyph, shortName } from '../pieces/choice';
+import { Glyph, isAmount, wholeName } from '../pieces/choice';
 import { saveLeft } from '../pieces/Left';
 import { Drawing } from '../pieces/Moment';
 import { Care } from '../pieces/No';
@@ -1654,7 +1654,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     const adds = lines.filter((x) => x.startsWith('Adding: ')).map((x) => x.slice(8).toLowerCase()); // one of our own has the rest already
     const come = way2 ? `${d.model ? '' : d.text}\n${c.text}`.toLowerCase() : '';
     const picked = way2
-      ? [...qs.filter((x) => x.pick === 'many'), ...qs.filter((x) => x.pick === 'one')].flatMap((x) => (x.id === 'found-us' ? [] : (ans[x.id]?.picks || []).flatMap((p) => x.opts.filter((y) => y.l === p).map((y) => ({ word: y.i, name: shortName(y.l), done: made || (!!d.model && !adds.includes(y.l.toLowerCase())) || isIn(y.l, come) || isIn(y.eg, come) })))))
+      ? [...qs.filter((x) => x.pick === 'many'), ...qs.filter((x) => x.pick === 'one')].flatMap((x) => (x.id === 'found-us' || isAmount(x.ask) ? [] : (ans[x.id]?.picks || []).flatMap((p) => x.opts.filter((y) => y.l === p).map((y) => ({ word: y.i, name: wholeName(y.l), done: made || (!!d.model && !adds.includes(y.l.toLowerCase())) || isIn(y.l, come) || isIn(y.eg, come) })))))
           .filter((x, i, all) => !/^(yes|no|both|neither|maybe|not sure)\b/i.test(x.name) && all.findIndex((y) => y.name === x.name) === i) // a name that says nothing without its question
       : [];
     // How long it usually is: the code of an app is about 52,000 letters and 350 of them come in a second (docs/notes/making-apps.md), so it is

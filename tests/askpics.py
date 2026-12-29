@@ -212,7 +212,7 @@ THEIRS = {'How should it show the days?', 'What is your budget for presents?', '
 
 
 def part_words(b):
-    """a tray of fifteen words at most, names of three; a page of rows with one short line each"""
+    """a tray of fifteen words at most, but for what the AI wrote; an answer in all its words; a page of rows with one short line each"""
     for who in ('ours', 'made'):
         p = ours(b) if who == 'ours' else xmas(b, hold=('code',), design=True)
         begin(p)
@@ -223,11 +223,39 @@ def part_words(b):
             if c['n'] > (TRAY if tray else PLAIN) and not (tray and q in THEIRS): fault('words', f"{who}, {q}: {c['n']} words: {c['words']}")
             if len(q.split()) > 8: fault('words', f'{who}: a question of more than eight words: {q}')
             for x in p.page.locator('.aq-new .aq-name').all_inner_texts():
-                if tray and len(x.split()) > 3: fault('words', f'{who}, {q}: a name of more than three words: {x}')
+                if tray and len(x.split()) > 5: fault('words', f'{who}, {q}: a name of more than five words: {x}')
         walk(p, see)
         print('   ', who, '; '.join(f'{q} {n}' for q, n in got), flush=True)
         p.ctx.close()
-    say('words: no tray over fifteen, no page over forty-eight, every name in a tray within three')
+    say('words: no tray over fifteen, no page over forty-eight, every name in a tray within five')
+
+
+# What the AI asks about how big it should be, in the words our server gives it, and answers that say something else once they are cut down.
+AMOUNT = [{'t': 'q', 'id': 'size', 'when': 'design', 'ask': 'How much should it do?', 'pick': 'one', 'none': 'You choose', 'opts': [{'i': 'moon', 'l': 'Just the game', 'eg': 'One pond'}, {'i': 'sparkle', 'l': 'A bit more', 'eg': 'A few ponds'}, {'i': 'grid', 'l': 'The full app', 'eg': 'All of it'}]},
+          {'t': 'q', 'id': 'wrong', 'when': 'design', 'ask': 'What usually goes wrong?', 'pick': 'one', 'none': 'You choose', 'opts': [{'i': 'clock', 'l': 'Gone for ages', 'eg': ''}, {'i': 'people', 'l': 'Words I keep missing', 'eg': ''}, {'i': 'bell', 'l': 'Time in bed vs asleep', 'eg': ''}]}]
+
+
+def part_sense(b):
+    """every answer makes sense by itself: all of its words, one measure for how big it is, none cut off; and what goes to the AI is what it wrote (Julian, 29 December 2026: "Wtf does this question even mean")"""
+    for who in ('ours', 'made'):
+        for size in (PRO, SE):
+            p = ours(b, qs=AMOUNT, size=size) if who == 'ours' else xmas(b, qs=AMOUNT, hold=('code',), design=True, size=size)
+            begin(p); got = {}
+            def see(n):
+                if n.endswith(('-tap', '-two')): return
+                got[asked(p)] = [x.strip() for x in p.page.locator('.aq-new .aq-name').all_inner_texts()]
+                for x in p.page.evaluate("() => [...document.querySelectorAll('.aq-new .aq-pick .aq-name')].filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || e.closest('.aq-pick').scrollHeight > e.closest('.aq-pick').clientHeight + 1).map((e) => e.innerText)"): fault('sense', f'{who} {size[0]}: cut off: {x}')
+                if OPT.get('shots'): p.page.screenshot(path=f"{OPT['shots']}/sense-{who}-{size[0]}-{n}.png")
+            walk(p, see)
+            for q, l in {'Simple, or with extras?': ['Just the game', 'A few extras', 'Lots of extras'], 'What usually goes wrong?': [o['l'] for o in AMOUNT[1]['opts']]}.items():
+                if got.get(q) != l: fault('sense', f'{who} {size[0]}: {q} {l} is not there: {list(got.items())[1:4]}')
+            for _ in range(20):
+                if who == 'ours' or p.page.evaluate('() => __feeds.length'): break
+                p.page.wait_for_timeout(100)  # timing: why — the app is asked for a moment after the last answer: two seconds at the most
+            sent = json.dumps(p.page.evaluate('() => __feeds.map((f) => f.body)')) if who == 'made' else ''
+            if who == 'made' and not ('How much should it do?' in sent and 'Just the game' in sent): fault('sense', f"the AI was not told in its own words how much it should do: {sent[:300]}")
+            p.ctx.close()
+    say('sense: every answer whole, and how big it is in one measure')
 
 
 def part_names(b):

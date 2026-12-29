@@ -29,10 +29,19 @@ esac
 [ -z "${RELEASE:-}" ] || [ -z "${ONLY:-}" ] || { echo "Leave RELEASE out: parts sent again with ONLY count for the full run there is."; exit 1; }
 python3 tests/speed.py guard || { echo "Put that right first."; exit 1; }
 ! git grep -lE "^(<<<<<<< (HEAD|w-|apple)|>>>>>>> (w-|apple|origin))" HEAD -- src kit supabase scripts tests || { echo "A join was not finished in the files above."; exit 1; }
+[ -z "${RELEASE:-}" ] || [ -n "${AGAIN:-}" ] || python3 tests/speed.py owed || exit 1
 git diff --quiet HEAD || { echo "Commit first: only what is committed is tried."; exit 1; }
 # The quick checks first, here, before a full run: on 24 to 26 December one of every three full runs that failed had failed in the part "quick" too,
 # some within seconds, and the other parts ran for an hour all the same.
 [ -z "${RELEASE:-}" ] || { npx tsc --noEmit && npm run --silent check && node scripts/ios-check.mjs && node scripts/words-check.mjs; } || { echo "The quick checks do not pass: mend that first, nothing was sent."; exit 1; }
+# And three more of that part, side by side, about a minute and a half: on 29 December cost-check failed inside a full run of 0.101.0 for an example
+# older than its app. The rest of "quick" (hold-check, abuse-check) takes longer and still runs in the cloud.
+if [ -n "${RELEASE:-}" ]; then
+  said=$(mktemp -d); pids=(); bad=
+  for k in cost rank server; do node scripts/$k-check.mjs > "$said/$k" 2>&1 & pids+=("$!:$k"); done
+  for p in "${pids[@]}"; do wait "${p%%:*}" || { bad=1; echo "${p#*:}-check:"; tail -20 "$said/${p#*:}"; }; done
+  [ -z "$bad" ] || { echo "The quick checks do not pass: mend that first, nothing was sent."; exit 1; }
+fi
 git fetch -q origin main
 c=$(git commit-tree "HEAD^{tree}" -p origin/main -m "To be tried: $(git log -1 --format=%s)" ${ONLY:+-m "ONLY: $ONLY"} ${RELEASE:+-m "RELEASE: $(node -p "require('./package.json').version")"})
 git push -q -f origin "$c:refs/heads/try"

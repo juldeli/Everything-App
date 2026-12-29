@@ -320,6 +320,8 @@ Measured by `tests/stage.py` (every part of the 32 apps, the phone's place and s
 
 Julian sat down with his dad and the calorie app. What went wrong there is a principle for every app, ours and written ones (`tests/ease.py`):
 
+- **An answer stands in all its words** (29 December 2026; Julian on "Game, Bit, Full app": "Wtf does this question even mean"). It was cut to three words or fewer, which made "A bit more" into "Bit". The AI's question about how big the app should be is shown as "Simple, or with extras?" with Just the game, A few extras, Lots of extras (`saidOf` in `src/pieces/choice.tsx`); what is sent back is what the AI wrote, because the server's rules go by it.
+- **An app the AI drew stands under the room an iPhone keeps clear** (`low` in `ShowPhone.tsx`, 54 points, in the colour the page begins with). Our own apps leave that room themselves (`--safe-top`).
 - **Nothing is picked for them**, and the black button always means "leave it as it is" (`easyBtn`, `src/pieces/AskPics.tsx`). A part they asked for in the wish is put in and never asked about (`wantedParts`).
 - **Words a five-year-old reads:** `tooHard()` in `src/lib/make.ts` leaves a long or hard question out. The server's `EASY` rule says the same to the AI.
 - **Units:** `src/lib/units.ts` reads what the phone uses (the iPhone app puts `phoneUnits` and `phoneMoney` on the page). In an app: `UI.units.local(metric, us, uk)` for the start, `UI.units.choose` for the switch where it asks, `UI.money.local()` for the sign. A pick in one app starts the next. What is saved stays in kilos, centimetres and millilitres.

@@ -30,9 +30,9 @@ import { I } from '../ui/kit';
 import { EMark } from '../ui/mark';
 import { Swap } from '../ui/Swap';
 import { useWhole } from '../ui/whole';
-import { Glyph, partName, shortNames } from './choice';
+import { Glyph, partName, saidOf } from './choice';
 import { partWord } from './part-names';
-import { type Go, showDoc, ShowPhone, wears } from './ShowPhone';
+import { type Go, lowDoc, showDoc, ShowPhone, wears } from './ShowPhone';
 
 const MOVES_ON = 700; // one answer goes on by itself: long enough to see what it did, short enough not to be waited for
 // How it moves. The curve is an iPhone sheet's, as Ionic and vaul publish it (MIT; design/motion-sources.md).
@@ -227,8 +227,9 @@ export default function AskPics(o: Handed): ReactElement {
   const bare = o.model?.html || (o.ours ? o.page : '');
   const base = o.plan ? '' : bare ? filled(bare) : o.whole && o.page ? o.page : '';
   const kit = !!base && !!kitOf(base);
+  const low = !bare; // our own leave room for the island, and what the AI draws does not know of it
   const doc = useMemo(
-    () => (o.plan ? o.plan : kit ? showDoc(retitle(base, brief.name || 'My app')) : base ? frameDoc(renameApp(base, nameOf(base) || brief.name, called), false, undefined, null, font, accent) : ''),
+    () => (o.plan ? lowDoc(o.plan) : kit ? showDoc(retitle(base, brief.name || 'My app'), low) : base ? lowDoc(frameDoc(renameApp(base, nameOf(base) || brief.name, called), false, undefined, null, font, accent)) : ''),
     [o.plan, base, kit, ...(kit ? [] : [called, font?.id, accent])], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const wear = useMemo(() => (kit ? wears(kitAccent(themeModel(base, !bare && brief.named ? null : seen, true), accent), font, off.split(' ').filter(Boolean), called) : null), [kit, base, seen.id, seen.bg, accent, font?.id, called, off]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -308,7 +309,8 @@ export default function AskPics(o: Handed): ReactElement {
     const broad = o.sub ? q.opts.find((x) => x.l === o.sub && x.sub.length) : undefined;
     const has = picked.length > 0 || !!a?.own;
     back = broad ? () => o.setSub(null) : o.at > o.floor ? () => o.setAt(o.at - 1) : null;
-    ask = broad ? broad.l : ASK[q.id] || q.ask;
+    const said = saidOf(q);
+    ask = broad ? broad.l : ASK[q.id] || said.ask;
     more = broad ? (q.pick === 'many' ? 'Tap every one that fits.' : 'Which one?') : q.pick === 'many' ? `Tap any you want, or ${noneOf(q).replace(/^(?!I\b)./, (c) => c.toLowerCase())}.` : q.pick === 'one' ? 'Tap one.' : 'Type it in.';
     const none = () => o.answer({ picks: [], own: '', auto: true, none: true });
     const words = noneOf(q);
@@ -344,17 +346,16 @@ export default function AskPics(o: Handed): ReactElement {
     } else {
       if (!(DESIGN === 'plan' && isFeat)) type = () => o.type('q');
       mine = a?.own || '';
-      const short = shortNames(q.opts.map((x) => x.l));
       picks = q.opts.map((x, i) => {
         const inside = picked.filter((y) => y.startsWith(x.l + ': ')).map((y) => y.slice(x.l.length + 2));
         const on = now ? now.key === x.l : picked.includes(x.l) || inside.length > 0;
         const part = isFeat ? partOf(x.l) : '';
         return {
           key: x.l,
-          name: inside.length ? inside.join(', ') : part ? partName(kind, part, x.l) : staged ? short[i] : x.l,
+          name: inside.length ? inside.join(', ') : part ? partName(kind, part, x.l) : said.opts[i].name,
           line: staged || inside.length ? undefined : x.eg,
-          says: `${x.l}. ${inside.length ? inside.join(', ') : x.eg}`,
-          art: <Glyph word={isFeat ? partWord(kind, part, x.i) : x.i} />,
+          says: `${isFeat ? x.l : said.opts[i].name}. ${inside.length ? inside.join(', ') : x.eg}`,
+          art: <Glyph word={isFeat ? partWord(kind, part, x.i) : said.opts[i].icon} />,
           on,
           more: x.sub.length > 0,
           className: 'q-opt',
@@ -504,7 +505,7 @@ export default function AskPics(o: Handed): ReactElement {
               </p>
             )}
             {picks.length > 0 && (
-              <div className={cx('aq-picks q-opts', kindOf, 'n' + picks.length, picks.length === 3 && picks.some((c) => /\S{11}/.test(String(c.name))) && 'is-long')} role="group" aria-label={ask}>
+              <div className={cx('aq-picks q-opts', kindOf, 'n' + picks.length, picks.length === 3 && picks.some((c) => /\S{11}|^.{21}/.test(String(c.name))) && 'is-long')} role="group" aria-label={ask}>
                 {picks.map((c) => (
                   <Pick key={c.key} c={c} />
                 ))}
@@ -550,7 +551,7 @@ export default function AskPics(o: Handed): ReactElement {
         {has && (
           <div className="aq-stage">
             <motion.div className="aq-lift" initial={rise} animate={staged ? risen : rise} transition={still() ? { duration: 0.2 } : RISES}>
-              <ShowPhone doc={doc} wear={wear} go={go} bg={seen.bg} onUp={() => setReady(true)} />
+              <ShowPhone doc={doc} wear={wear} go={go} low={low} bg={seen.bg} onUp={() => setReady(true)} />
             </motion.div>
           </div>
         )}

@@ -130,6 +130,56 @@ def part_made(b):
     say('made: plain pages until the design is there, then the phone with it on')
 
 
+# A calm toy as the AI draws one: a scene from edge to edge, its title and its cog right at the top. No page it wrote in our kit is needed for this:
+# none leaves room for an island, because opened it stands under our strip (Julian, 29 December 2026: "Touch the water" behind the island).
+POND = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pond</title><style>
+html,body{margin:0;height:100%%;font-family:system-ui;color:#fff;background:#1d3a44}.s{position:absolute;inset:0;width:100%%;height:100%%;pointer-events:none}.t{position:absolute;top:28px;left:0;right:0;text-align:center}h1{font-size:22px;margin:0}p{margin:8px 0;font-size:15px}
+.c{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:none;color:#fff}</style></head><body%s><!-- Pond: a calm pond. Palette #17292f #22454f #ffffff #ffd76a. -->
+<svg class="s" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice"><rect width="390" height="844" fill="#17292f"/><rect y="430" width="390" height="414" fill="#1e3a44"/><circle cx="190" cy="480" r="7" fill="#ffd76a"/></svg>
+<div class="t"><h1>Touch the water</h1><p>Breathe out as each ring spreads</p><p>Slowly, and again</p></div><button class="c" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff"/></svg></button><div><div><script>0</script></div></div></body></html>"""
+
+# What of the page's words, small drawings and buttons is behind the island, or beside it at its height; and the colour over the page, and under it.
+BEHIND = r"""(at) => { const [L, T, R, B, room] = at, out = []; const hit = (r, what) => { if (r.width > 2 && r.height > 2 && (r.top < B - 1 && r.bottom > T + 1 && r.left < R && r.right > L)) out.push('behind the island: ' + what); else if (r.width > 2 && r.height > 2 && r.top >= -20 && (r.top + r.bottom) / 2 < room - 4 && r.right > 0 && r.left < innerWidth) out.push('at the height of the island: ' + what); };
+  const band = [...document.body.children].some((e) => !e.hidden && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).zIndex === '999' && e.offsetHeight > 50); if (band) return out; // it is scrolled, and what is up there is under the band our own apps have
+  const seen = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  const w = document.createTreeWalker(document.body, 4); while (w.nextNode()) { const e = w.currentNode.parentElement; if (!w.currentNode.nodeValue.trim() || /SCRIPT|STYLE/.test(e.tagName) || !seen(e)) continue; const g = document.createRange(); g.selectNodeContents(w.currentNode); for (const r of g.getClientRects()) hit(r, w.currentNode.nodeValue.trim().slice(0, 24)); }
+  for (const e of document.querySelectorAll('button, [role=button], svg, img')) { const r = e.getBoundingClientRect(); if (r.width <= 64 && seen(e) && !e.closest('[aria-hidden=true]')) hit(r, e.getAttribute('aria-label') || e.tagName); }
+  return [...new Set(out)].slice(0, 4); }"""
+# The island and the room for the clock, in the page's own points.
+ISLAND = """() => { const f = [...document.querySelectorAll('.aq-screen iframe')].pop(), r = f.getBoundingClientRect(), k = r.width / f.offsetWidth, i = document.querySelector('.aq-isl').getBoundingClientRect(), s = document.querySelector('.aq-screen').getBoundingClientRect();
+  return [i.left - r.left, i.top - r.top, i.right - r.left, i.bottom - r.top].map((x) => x / k).concat((s.top - r.top) / k + 54); }"""
+
+
+def part_under(b):
+    """nothing of an app stands behind the island of the phone over the questions, or beside it: what the AI drew, a scene of its own in and out of our kit, and ours"""
+    A.F.REAL['pond'] = POND % ''
+    n = 0
+    for k in ('pond', 'xmas', 'sleep', 'urge', 'ours', 'ours2'):
+        if k.startswith('ours'): p = A.ours(b, app=A.WATER.replace('"water"', '"calories"') if k == 'ours2' else A.WATER)
+        else: p = A.phone(b, make={'ask': A.F.ask_lines('xmas' if k == 'pond' else k, qs=(A.F.QS + A.FOUR)[:2]), 'design': A.F.design_of(k)}, hold=('code',))
+        pg = p.page
+        A.begin(p); A.until(p, 'Pick its look')
+        seen = set()
+
+        def see(name):
+            nonlocal n
+            if not pg.locator('.aq-phone[data-up="1"]').count(): return
+            pg.wait_for_timeout(700)  # timing: why — one picture has turned into the next, and the page has said what colour it begins with
+            if not pg.locator('.aq-screen iframe').count(): return  # the last answer: the wait has come
+            n += 1
+            for x in screen(pg).evaluate(BEHIND, pg.evaluate(ISLAND)):
+                if x not in seen: seen.add(x); fault('under', f'{k}, {name}: {x}')
+            if k == 'pond' and pg.evaluate("() => getComputedStyle(document.querySelector('.aq-screen')).backgroundColor") != 'rgb(23, 41, 47)': fault('under', f'{k}, {name}: the room over it is not the colour it begins with')
+            if OPT.get('pictures'): pathlib.Path(OPT['pictures']).mkdir(parents=True, exist_ok=True); pg.screenshot(path=f"{OPT['pictures']}/under-{k}-{name}.png")
+        A.walk(p, see)
+        # Safari's word for "I tell you of that size one picture later", which nobody sees and which changes nothing on the screen.
+        wrong = [w for w in p.wrong if 'ResizeObserver loop completed' not in str(w)]
+        if wrong: fault('under', str(wrong[:2]))
+        p.ctx.close()
+    if n < 12: fault('under', f'only {n} screens had a phone on them')
+    say(f'under: {n} screens, nothing behind the island')
+
+
 PARTS = {k[5:]: f for k, f in list(globals().items()) if k.startswith('part_')}
 
 if __name__ == '__main__':

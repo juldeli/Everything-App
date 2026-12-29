@@ -12,6 +12,8 @@
   var tell = function (o) { o.aqs = 1; parent.postMessage(o, '*'); };
   var nudge = function () { var i = document.createElement('i'); i.hidden = true; document.body.appendChild(i); i.remove(); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  // Our own apps leave room for the island themselves (--safe-top). A page the AI wrote stands under it already (ShowPhone's `low`).
+  var ROOM = root.hasAttribute('data-low') ? 0 : 54;
   var hide = document.createElement('style'), type = document.createElement('style'), css = document.createElement('style'), band = document.createElement('div');
   css.textContent = '*{caret-color:transparent!important;-webkit-tap-highlight-color:transparent!important}*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s!important;animation-timing-function:ease-in-out!important}';
 
@@ -56,7 +58,7 @@
     };
     var bar = here().querySelector('.ui-nav.float');
     // A line stands this far under the bar or the island, so that the foot of the one before it, about 3 points higher, is out of sight.
-    place(bar && box(bar).height ? box(bar).bottom + 5 : 58);
+    place(bar && box(bar).height ? box(bar).bottom + 5 : ROOM + 4);
     s.dispatchEvent(new Event('scroll')); // its bar comes down now: nothing is drawn while one picture turns into the next, and a page is told of a scroll only then
     return true;
   };
@@ -118,9 +120,9 @@
   addEventListener('load', function () {
     try { JSON.parse((document.getElementById('ui-features') || {}).textContent || '[]').forEach(function (f) { features[f.id] = '[data-f~="' + f.id + '"]' + (f.hide ? ', ' + f.hide : ''); }); } catch (e) { /* none */ }
     [css, hide, type].forEach(function (e) { document.head.appendChild(e); });
-    root.style.setProperty('--safe-top', '54px'); // as on the phone it stands in, under its island
+    root.style.setProperty('--safe-top', ROOM + 'px'); // as on the phone it stands in, under its island
     // A page that is scrolled ends under the island, as under the bar an iPhone app has there.
-    band.hidden = true; band.style.cssText = 'position:fixed;left:0;right:0;top:0;height:54px;background:var(--bg,Canvas);z-index:999';
+    band.hidden = true; band.style.cssText = 'position:fixed;left:0;right:0;top:0;height:' + ROOM + 'px;background:var(--bg,Canvas);z-index:999';
     document.body.appendChild(band);
     setTimeout(function () { tell({ stands: 1 }); }, 80);
   });

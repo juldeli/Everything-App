@@ -49,6 +49,7 @@ const Thing = ({ name }: { name: string }) => <img className="aq-thing" src={`${
 const FRONT = /^(a|an|the|my|your|some|just|it|i['\u2019]?m|i)\s+(?=\S)/i;
 const ASKS = /^(who|what|when|where|which|how|if|whether)$/i; // "I forget who" is not "Forget", and "Note who ran the stall today" is not "Note" (24 December 2026)
 const LOOSE = /^(a|an|the|of|to|for|in|on|by|and|or|with|that|which|at|so|when|from|my|your|is|are|i|as|than|per|if|how|what|who|still|each|every|more|just)$/i;
+const WEAK = /^(bit|little|few|lot|lots|one|other|own|only|both|all|whole|full|same|not|no|none|gone|out|up|new|extra|time|way|thing|things)$/i; // alone it says nothing
 export function shortName(label: string): string {
   let w = label.replace(/[.!?]+$/, '').trim();
   while (FRONT.test(w) && w.split(/\s+/).length > 1) w = w.replace(FRONT, '');
@@ -59,12 +60,22 @@ export function shortName(label: string): string {
   }
   while (words.length > 1 && LOOSE.test(words[words.length - 1]) && !(words.length === 2 && ASKS.test(words[1]))) words.pop();
   const out = words.join(' ').replace(/[,;:]$/, '');
-  return out ? out[0].toUpperCase() + out.slice(1) : label;
+  return out && !WEAK.test(out) ? out[0].toUpperCase() + out.slice(1) : wholeName(label);
 }
-/** The names of all the choices of one question: two that would come out the same stay as they were. */
-export function shortNames(labels: string[]): string[] {
-  const s = labels.map(shortName);
-  return s.map((x, i) => (s.some((y, j) => j !== i && y.toLowerCase() === x.toLowerCase()) ? labels[i] : x));
+/** An answer to a question, in all of its words. Cut down to one or two it said something else, or nothing: "A bit more" stood there as "Bit",
+ *  "Just the game" as "Game", "Gone for ages" as "Gone" (Julian, 29 December 2026: "Wtf does this question even mean"). */
+export const wholeName = (label: string): string => label.replace(/[.!?]+$/, '').trim() || label;
+
+// How big an app they want, which the AI asks in words of its server's: "How much should it do?", with a game, a bit more and a full app, three things
+// and no one measure. Here it is one measure, from little to much. What is sent back is still what the AI wrote: its instructions go by that.
+const AMOUNT = /^how (much|many things) should (it|the \w+|your \w+) do\W*$/i;
+export const isAmount = (ask: string): boolean => AMOUNT.test(ask.trim());
+export function saidOf(q: { ask: string; opts: { l: string; i: string }[] }): { ask: string; opts: { name: string; icon: string }[] } {
+  const as = q.opts.map((o) => ({ name: wholeName(o.l), icon: o.i }));
+  if (!isAmount(q.ask)) return { ask: q.ask, opts: as };
+  const more = q.opts.map((o) => (/\b(bit|little|few|some)\b/i.test(o.l) ? 1 : /\b(full|whole|everything|lots|all|proper)\b/i.test(o.l) ? 2 : 0));
+  if (new Set(more).size !== q.opts.length) return { ask: 'Simple, or with extras?', opts: as };
+  return { ask: 'Simple, or with extras?', opts: as.map((o, i) => (more[i] ? { name: more[i] === 1 ? 'A few extras' : 'Lots of extras', icon: more[i] === 1 ? 'plus' : 'grid' } : { name: /\bone\b|\bscreen\b/i.test(o.name) ? 'Keep it simple' : o.name, icon: 'check' })) };
 }
 
 /** The name of a part of one of our own apps: the short one written for it, else its own. */

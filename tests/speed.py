@@ -4,6 +4,7 @@
   python3 tests/speed.py changed [FILE ...]   the parts that what has changed can touch, longest first (npm run test:changed runs them)
   python3 tests/speed.py full                 every part, longest first
   python3 tests/speed.py guard                fails if one of the rules has been taken out: runs in the part "quick" and in every cloud run
+  python3 tests/speed.py owed                 fails while something that failed in the last full run has not passed since: that goes alone first
   python3 tests/speed.py gate                 fails unless every part has passed on exactly this code since the release's own full run began
   python3 tests/speed.py pauses [--save]      the pauses that say no reason, by file
 
@@ -206,6 +207,23 @@ def gate():
     return False
 
 
+def owed(names=None):
+    """What failed in the last full run and has not passed since: sent alone before another full run (29 December 2026: moves-webkit failed in two
+    full runs of 0.102.0 with one and the same fault, and the second took 67 minutes). `names`: (part, how it ended) to look at instead of asking GitHub."""
+    mem = kept() if names is None else {'release': {'run': '5'}, 'parts': {'a': {'run': '6'}, 'b': {'run': '4'}, 'c': {'run': '5'}}}
+    run = (mem.get('release') or {}).get('run')
+    if not run: return False
+    if names is None:
+        names = []
+        for page in (1, 2):
+            r = sh('curl', '-sf', f'https://api.github.com/repos/juldeli/Everything-App/actions/runs/{run}/jobs?per_page=100&page={page}')
+            if r.returncode: print('GitHub does not say which parts failed last time; going on.'); return False
+            names += [(j['name'], j['conclusion']) for j in json.loads(r.stdout)['jobs']]
+    left = [n for n, how in names if how == 'failure' and n in (cloud() if len(mem['parts']) > 3 else mem['parts']) and int(mem['parts'].get(n, {}).get('run') or 0) <= int(run)]
+    if left: print(f'These failed in the last full run ({run}) and have not passed since. Send them alone first, then the next full run (AGAIN=1 sends it all the same):\n  ONLY="{" ".join(left)}" bash scripts/try.sh')
+    return bool(left)
+
+
 def parts_for(message):
     """What a cloud run runs, from the message of its commit."""
     only = re.search(r'^ONLY: (.+)$', message, re.M)
@@ -220,6 +238,7 @@ def main():
     elif what == 'parts': print(json.dumps(parts_for(sh('git', 'log', '-1', '--format=%B').stdout)))
     elif what == 'guard': sys.exit(guard())
     elif what == 'gate': sys.exit(gate())
+    elif what == 'owed': sys.exit(owed())
     elif what == 'pauses':
         now = bare()
         print('\n'.join(f'{n:4} {f}' for f, n in sorted(now.items(), key=lambda x: -x[1])), f'\n{sum(now.values())} in all')
