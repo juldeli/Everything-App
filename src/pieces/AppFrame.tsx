@@ -15,6 +15,7 @@ import { drawn, isPlan, keptAs, useKept } from '../lib/plans';
 import { pageHash } from '../../supabase/functions/_shared/blocked';
 import { fontById, useFontReady } from '../lib/fonts';
 import { flushFiles } from '../lib/files';
+import { type Weight, fitsIn, fullness, fullWords, nearlyWords, stepOf, sumOf, tooDeep, weigh } from '../lib/space';
 import { plainErr } from '../lib/plain-err';
 import { read, useStore, write } from '../lib/store';
 import { helping, keep, withoutName } from '../lib/keep';
@@ -56,7 +57,6 @@ const beside = (job: Record<string, unknown>): string[] =>
   Object.entries({ What: job.what, How: job.way, Into: job.to, About: job.about, From: job.from, Until: job.until, 'How many': job.n, Taken: Array.isArray(job.taken) ? job.taken.join(', ') : undefined })
     .filter(([, v]) => v !== undefined && v !== '')
     .map(([k, v]) => `${k}: ${v}`);
-const ROOM = 3_000_000; // about 3MB of saved values for one app: far more than a personal tool needs
 // How often one app may ask for things from outside, per minute. A real app needs a handful; a fault that asks in a loop
 // is stopped here, and the server has a daily limit for each phone as well.
 const PER_MIN = { web: 40, ai: 10 };
@@ -183,6 +183,9 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   };
   const restLeft = (): number => NAG.rest - (Date.now() - (shut.current[shut.current.length - 1] || 0));
   const said = useRef({ t: 0, all: 0, drawn: 0 });
+  const fullSaid = useRef(0);
+  const weights = useRef(new Map<string, Weight>()); // how much each thing it saved takes up (lib/space.ts)
+  const late = useRef(new Map<string, string>()); // what a big app saved, as text, until it is read
   const tooMuch = (op: unknown): boolean => {
     const t = Date.now();
     const m = said.current;
@@ -317,9 +320,43 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
   // Before the app can run (22 December 2026). As an ordinary effect this came a moment after the frame was on the page, and in Safari's engine
   // an app could ask for what it had saved before anybody listened: it never got an answer, and stayed empty until it was opened again.
   useLayoutEffect(() => {
+    // What came as text, read. Ours is always good (make.ts): text that cannot be read, or nested without end, is no value at all, and it takes
+    // the place of what was there, or an app could keep any amount by sending something short after it.
+    const readLate = () => {
+      if (!late.current.size) return;
+      const next = { ...kv.current };
+      for (const [k, t] of late.current) {
+        try {
+          next[k] = JSON.parse(t);
+          if (tooDeep(next[k])) next[k] = null;
+        } catch {
+          next[k] = null;
+        }
+      }
+      late.current.clear();
+      kv.current = next;
+    };
+    // Nearly full is said once at 80 and once at 95 in a hundred. Full is said when something is not kept: none of the apps looks at the
+    // answer to a save, and "added" was said of what was gone at the next opening (28 December 2026).
+    const room = (all: Weight, fits: boolean) => {
+      const f = fullness(all);
+      if (!fits) {
+        if (Date.now() - fullSaid.current < 2500) return;
+        fullSaid.current = Date.now();
+        return toast(fullWords(f.photos));
+      }
+      const step = stepOf(f.pc);
+      const was = read<number>('app-room:' + tool.id, 0);
+      if (step > was) {
+        write('app-room:' + tool.id, step);
+        fullSaid.current = 0; // it takes the place of the other line, which may be needed again at once
+        toast(nearlyWords(f.pc, f.photos));
+      } else if (was && f.pc < 70) write('app-room:' + tool.id, 0);
+    };
     const flush = () => {
       window.clearTimeout(timer.current);
       timer.current = 0;
+      readLate();
       if (!keptAs(tool.id)) return; // removed a moment ago: its last save must not come back
       write('d:' + tool.id, kv.current);
       void followAlerts(tool, html, kv.current, true);
@@ -526,30 +563,42 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       // One of our sheets, asked for as another closes: a moment later, the same question again.
       if ((d.op === 'import' || d.op === 'photo' || d.op === 'adult' || (d.op === 'loc' && d.v !== 'stop')) && restLeft() > 0) return void window.setTimeout(() => on(e), restLeft() + 20);
       if (d.op === 'get' && d.k === 'host:no') win.postMessage({ __host: 1, id: d.id, v: noWas.current }, '*');
-      else if (d.op === 'get' && typeof d.k === 'string') win.postMessage({ __host: 1, id: d.id, v: Object.prototype.hasOwnProperty.call(kv.current, d.k) ? kv.current[d.k] : null }, '*');
+      else if (d.op === 'get' && typeof d.k === 'string' && (readLate(), true)) win.postMessage({ __host: 1, id: d.id, v: Object.prototype.hasOwnProperty.call(kv.current, d.k) ? kv.current[d.k] : null }, '*');
       else if (d.op === 'set' && d.k === '__proto__') win.postMessage({ __host: 1, id: d.id, v: false }, '*');
       else if (d.op === 'set' && typeof d.k === 'string') {
-        const next = { ...kv.current, [d.k.slice(0, 80)]: d.v };
+        const k = d.k.slice(0, 80);
+        // A big app sends text (make.ts), which is read when it is written down, and not at every tap.
+        const text = (d as { j?: unknown }).j === 1 && typeof d.v === 'string' ? d.v : null;
         let fits = false;
+        let w: Weight = { text: 0, pics: 0 };
+        let all = w;
         try {
-          fits = JSON.stringify(next).length <= ROOM;
+          const heavy = (key: string, json: string): Weight => {
+            const one = weigh(json);
+            return { text: one.text + key.length + 4, pics: one.pics };
+          };
+          if (!weights.current.size) for (const [was, v] of Object.entries(kv.current)) weights.current.set(was, heavy(was, JSON.stringify(v ?? null)));
+          w = heavy(k, text ?? JSON.stringify(d.v ?? null));
+          const before = sumOf(weights.current.values());
+          const had = weights.current.get(k);
+          all = { text: before.text - (had?.text || 0) + w.text, pics: before.pics - (had?.pics || 0) + w.pics };
+          fits = (text !== null || !tooDeep(d.v)) && fitsIn(all, before);
+          if (text !== null || !tooDeep(d.v)) room(all, fits);
         } catch {
           /* not something that can be saved */
         }
         if (fits) {
-          kv.current = next;
+          weights.current.set(k, w);
+          if (text === null) {
+            late.current.delete(k);
+            kv.current = { ...kv.current, [k]: d.v };
+          } else late.current.set(k, text);
           if (d.k === UNITS_KEY) keepUnits(d.v); // the next app starts the same way
-          if (!timer.current) timer.current = window.setTimeout(flush, 400);
+          if (!timer.current) timer.current = window.setTimeout(flush, text === null ? 400 : text.length < 2_000_000 ? 1000 : 2500);
           savedRef.current?.();
           first?.saved(frame.current); // ?feel=open
           if (helping()) {
-            let n = 0;
-            try {
-              n = JSON.stringify(d.v ?? null).length;
-            } catch {
-              /* not measurable */
-            }
-            note({ t: 'save', k: d.k.split(/[:/#|]/)[0].slice(0, 24), n, i: Array.isArray(d.v) ? d.v.length : null });
+            note({ t: 'save', k: d.k.split(/[:/#|]/)[0].slice(0, 24), n: w.text + w.pics, i: Array.isArray(d.v) ? d.v.length : null });
           }
         }
         win.postMessage({ __host: 1, id: d.id, v: fits }, '*');

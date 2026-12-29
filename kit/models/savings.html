@@ -1102,7 +1102,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
       } catch (e) { res(src); }
     });
   }
-  var photoRoom = function (exceptId) { return S.goals.reduce(function (n, g) { return n + (g.id !== exceptId && g.photo ? g.photo.length : 0); }, 0) < 2200000; };
+  var photoRoom = function (exceptId) { return S.goals.reduce(function (n, g) { return n + (g.id !== exceptId && g.photo ? g.photo.length : 0); }, 0) < 1.2e7; };
   function openGoalForm(id, pre, focus) {
     var g = id ? gById(id) : null;
     GF = g ? JSON.parse(JSON.stringify(g)) : Object.assign({ id: null, name: '', pic: 'star', col: COLS[0], target: null, date: null, freq: 'week', how: null, each: null, kept: null, rate: null, photo: null, credit: '', pays: [], first: '' }, pre || {});

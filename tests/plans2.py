@@ -233,7 +233,7 @@ def part_dates(browser):
         got = sorted({re.sub(r'^\w+day ', '', x) for x in re.findall(r'Cancel before (.{5,40}?) and you pay nothing', text)})
         seen[where] = got
         if len(got) != 1 or not re.fullmatch(r'\d+ \w+( \d{4})?, \d\d:\d\d', got[0]): fault('dates', f'{where}: "Cancel before" says {got}: {text[:260]}')
-        charge = re.findall(r'First charge on (\d+ \w+)|(\d+ \w+) First charge|Free until \w+ (\d+ \w+)|stay open until \w+ (\d+ \w+)', text)
+        charge = re.findall(r'First charge on (\d+ [A-Z][a-z]+(?: \d{4})?)|(\d+ [A-Z][a-z]+(?: \d{4})?) First charge|Free until (?:[A-Z][a-z]+ (?=\d))?(\d+ [A-Z][a-z]+(?: \d{4})?)|stay open until (?:[A-Z][a-z]+ (?=\d))?(\d+ [A-Z][a-z]+(?: \d{4})?)', text)
         if not charge or {next(x for x in c if x) for c in charge} != {day(3, True)}: fault('dates', f'{where}: the day it charges is {charge}, not {day(3, True)}')
     t0 = time.time() * 1000
     p = pay.Phone(browser, at='pay?w=first', seen=False)

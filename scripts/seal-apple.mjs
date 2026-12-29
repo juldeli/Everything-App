@@ -70,12 +70,18 @@ if (job === 'id') {
     for (const b of (await ask(`builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`)) || []) {
       const { version, processingState, expired, usesNonExemptEncryption, uploadedDate, buildAudienceType } = b.attributes;
       const beta = (await ask(`builds/${b.id}/buildBetaDetail`)).attributes;
-      console.log(`  build ${version}, sent ${uploadedDate}: ${processingState}, inside the team ${beta.internalBuildState}, expired ${expired}, encryption ${usesNonExemptEncryption}, for ${buildAudienceType}`);
+      console.log(`  build ${version}, sent ${uploadedDate}: ${processingState}, inside the team ${beta.internalBuildState}, people outside ${beta.externalBuildState}, expired ${expired}, encryption ${usesNonExemptEncryption}, for ${buildAudienceType}`);
     }
     for (const g of await inside(app)) {
       const has = await ask(`betaGroups/${g.id}/builds?limit=5`);
       const who = await ask(`betaGroups/${g.id}/betaTesters?limit=100`);
       console.log(`  a group inside the team: every build ${g.attributes.hasAccessToAllBuilds}, builds ${has.map((b) => b.attributes.version).join(', ') || 'none'}, testers ${who.map((t) => `${t.attributes.state} by ${t.attributes.inviteType}`).join(', ') || 'none'}`);
+    }
+    // People outside (28 December 2026): whether each group has a build, and whether its public link is on. A link's address is never shown.
+    for (const g of (await ask(`apps/${app.id}/betaGroups?limit=50`)).filter((x) => !x.attributes.isInternalGroup)) {
+      const has = await ask(`betaGroups/${g.id}/builds?limit=5`);
+      const who = await ask(`betaGroups/${g.id}/betaTesters?limit=100`);
+      console.log(`  a group outside: builds ${has.map((b) => b.attributes.version).join(', ') || 'none'}, ${who.length} testers, public link ${g.attributes.publicLinkEnabled ? 'ON' : 'off'}`);
     }
   }
 } else stop('Say which: id, there, group or look');

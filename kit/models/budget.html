@@ -1315,7 +1315,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   function accApply(t, sign) { var a = t && t.acc ? accOf(t.acc) : null; if (!a) return; a.bal = r2((+a.bal || 0) + sign * t.amt); snapNW(); }
   function netWorth() { var v = 0; S.accs.forEach(function (a) { v += +a.bal || 0; }); return r2(v); }
   function snapNW() { if (S.accs.length) S.nw[mOf(today())] = netWorth(); }
-  var roomForReceipt = function () { var n = 0; S.tx.forEach(function (t) { if (t.photo) n += t.photo.length; }); return n < 1500000; };
+  var roomForReceipt = function () { var n = 0; S.tx.forEach(function (t) { if (t.photo) n += t.photo.length; }); return n < 1.2e7; };
   function renderAccs() {
     var el = $('#acc-body');
     if (!S.accs.length) { el.innerHTML = '<div class="bg-empty">' + ART.jar + '<h3>No accounts yet</h3><p>Add your current account, savings and cards with what is in them now. Pick one when you add spending and it keeps the balance for you.</p><button class="ui-btn" type="button" id="acc-first" style="height:48px;padding:0 26px">Add an account</button></div>'; $('#acc-first').onclick = function () { openAcc(null); }; return; }

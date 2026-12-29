@@ -512,7 +512,9 @@ def part_keys(b):
 
 def part_known(b):
     """A wish that is only one of our own kinds goes from the box to the app with nothing sent to the AI; one that says more is asked about as ever"""
-    for words, name in (('a water tracker', 'Water'), ('subscriptions', 'Subscriptions')):
+    # All but the first are typed in our own films, letter for letter (28 December 2026): whoever types one gets the app that the film shows.
+    for words, name in (('a water tracker', 'Water'), ('what am i still paying for', 'Subscriptions'), ('who still owes me money', 'Split'), ('a list so i only buy milk', 'Shopping'),
+                        ('my 2027 resolutions', 'To Do'), ('a timer for my 12 grapes at midnight', 'Intervals'), ('plan my days until new year', 'Planner')):
         p = phone(b, query='?i=t-secret')
         begin(p, words)
         looks = p.page.locator('.q-look'); looks.nth(3).wait_for()
@@ -535,6 +537,11 @@ def part_known(b):
         if p.to('make'): fault('known', f'"{words}" sent {[x.get("kind") for x in p.to("make")]} to the AI')
         got = p.read('tools') or []
         if len(got) != 1: fault('known', f'"{words}" left {len(got)} apps in the library')
+        elif got[0].get('name') != name: fault('known', f'"{words}" opened {got[0].get("name")}, and not {name}')
+        if 'grapes' in words:  # already set, and it runs: ten seconds to get ready, then grape 1 of 12
+            f = next(x for x in p.page.frames if x.parent_frame and x.query_selector('.ui-tabs, nav'))
+            seen = f.evaluate('document.body.innerText')
+            if '12 grapes, 1 minute' not in seen or '1:10' not in seen or '12 rounds' not in seen: fault('known', f'the grapes timer is not there, or Start runs another: {seen[:300]}')
         if p.wrong: fault('known', f'"{words}": {p.wrong}')
         say(f'known: "{words}" opened after {steps}, and the AI was sent nothing')
         p.ctx.close()

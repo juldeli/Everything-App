@@ -5,7 +5,8 @@ import './fixwalks.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { boot } from './lib/store';
+import { boot, whenLost } from './lib/store';
+import { toast } from './ui/kit';
 import { madeElsewhere } from './lib/hold';
 import { bootGuard } from './lib/guard';
 import { applyTheme, cleanTools } from './lib/tools';
@@ -55,6 +56,13 @@ async function start(): Promise<void> {
   setUpPhone();
   setUpInstall();
   startAtHome();
+  // The phone itself would not keep something, because it is full. Said, but not at every tap.
+  let toldLost = 0;
+  whenLost(() => {
+    if (Date.now() - toldLost < 30_000) return;
+    toldLost = Date.now();
+    toast('Your phone is full, so this may not be saved. Delete some photos or apps on it, then try again');
+  });
   await boot();
   // Light or dark before the first screen is drawn, not just after it: in dark mode it was drawn white, then went black.
   if (NATIVE) applyTheme();

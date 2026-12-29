@@ -1900,7 +1900,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     });
   }
   var PC = null;
-  function roomForPics() { var n = 0; S.sets.forEach(function (st) { st.cards.forEach(function (c) { if (c.img) n += c.img.length; }); }); if (E) E.cards.forEach(function (c) { if (c.img) n += c.img.length; }); return n < 1600000; }
+  function roomForPics() { var n = 0; S.sets.forEach(function (st) { st.cards.forEach(function (c) { if (c.img) n += c.img.length; }); }); if (E) E.cards.forEach(function (c) { if (c.img) n += c.img.length; }); return n < 1.2e7; }
   function openPic(c) { if (!c) return; PC = { c: c, found: null, busy: false, none: false }; paintPic(); UI.sheet('pic'); }
   function paintPic() {
     var c = PC.c, q = String(c.t || c.d || '').trim(), h = '';

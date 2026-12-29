@@ -74,7 +74,7 @@ import { modelIsOff } from '../lib/off';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
 import { match, shelfOn } from '../lib/match';
-import { oursAsBrief, plainly } from '../lib/ours';
+import { filledFor, oursAsBrief, plainly } from '../lib/ours';
 import { NOT_UNDER_18 } from './Ready';
 import { kept } from '../lib/kept';
 import { Percent, scriptAt } from '../lib/percent';
@@ -100,6 +100,7 @@ import { askPics } from '../lib/askpics';
 import { askable, leftOut, wantedParts } from '../lib/extras';
 import { keep, standIn, standInRows } from '../lib/keep';
 import { lintApp, lintAsk } from '../lib/lint';
+import { manyApp } from '../lib/many';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
 
 // The wait and the reveal with a feel of their own (?feel=wait,reveal; order H, 22 December 2026; sections 5.2 and 5.3 of the research
@@ -1031,6 +1032,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           const setup = setupValues(brief, Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.own ? { ...a, own: standIn(a.own) } : a])));
           const shape = typedName && named ? standIn(named) : named;
           const faults = d.model || from?.stuck ? [] : await lintApp(callIt(dressed, shape), setup, rows, font || null, accent || null);
+          // And with 2,000 of their things in it, after the others so that it is timed alone (lib/many.ts).
+          if (!d.model && !from?.stuck) faults.push(...(await manyApp(callIt(dressed, shape), cols, setup, font || null, accent || null)));
           pol.found = faults.map((f) => f.id);
           // One try at it, before how it looks. It may open as it is, so if the edit does not fit, or what comes of it is not passed, it does.
           let base = dressed;
@@ -1148,6 +1151,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       saveAppBrought(id, brought);
       saveAppFont(id, font ? font.id : '');
       saveAppAccent(id, accent || '');
+      const filled = filledFor(wish, d.model || '');
+      if (filled) write('d:' + id, filled);
       write('app-kind:' + id, d.model || (st ? st.sort : 'other')); // which kind it is, for counting who comes back (lib/brings.ts); never the wish
       if (STORE) saveLeft(id, [brief.left, design.current.left, code.current.left]);
       // The reveal (orders C4, behind the plans switch): up to three of their own answers, shown as already inside it.

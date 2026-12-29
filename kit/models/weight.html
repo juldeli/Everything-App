@@ -1207,7 +1207,7 @@ MODEL: Happy Scale, Monitor Your Weight, Weight Diary, yourWeight, Weigh In -->
   var hasPhoto = function () { return !!(host && typeof host.photo === 'function'); };
   var phOf = function (id) { return S.photos.filter(function (x) { return x.id === id; })[0] || null; };
   var wOn = function (d) { var e = S.log.filter(function (x) { return x.d === d; })[0]; return e ? e.kg : trendAt(d); };
-  var roomForPhoto = function () { var n = 0; S.photos.forEach(function (x) { n += (x.img || '').length; }); return n < 1600000; };
+  var roomForPhoto = function () { var n = 0; S.photos.forEach(function (x) { n += (x.img || '').length; }); return n < 1.2e7; };
   var PH = { pose: 'front' };
   function bestPose() { var c = { front: 0, side: 0, back: 0 }; S.photos.forEach(function (x) { c[x.pose] = (c[x.pose] || 0) + 1; }); return c.front >= c.side && c.front >= c.back ? 'front' : c.side >= c.back ? 'side' : 'back'; }
   function phLine(d) { var n = S.photos.filter(function (x) { return x.d === d; }).length; return n ? plural(n, 'photo') + ' from this day' : 'Front, side or back'; }

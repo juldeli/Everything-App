@@ -72,11 +72,26 @@ export async function loadFiles(): Promise<Map<string, unknown> | null> {
 
 // A visit (LOOK: the TestFlight build's "New designs") reads the files and touches none of them. 25 December 2026: without this, trying one design put
 // the example library in place of the person's own.
-export function saveFile(key: string, value: unknown): void {
+export const hasFiles = (): boolean => !!fs;
+/** `lost`: the phone would not write it, as when it has no space left. */
+let onLost: (() => void) | undefined;
+export function saveFile(key: string, value: unknown, lost?: () => void): void {
   if (!fs || LOOK) return;
+  onLost = lost || onLost;
   pending.set(key, value === undefined ? GONE : value);
   noteLate();
   soon();
+}
+
+/** At once, and whether it is there now. A value that cannot be made into text stops nothing else from being written. */
+export async function writeNow(key: string, value: unknown): Promise<boolean> {
+  if (!fs || LOOK) return false;
+  try {
+    await fs.Filesystem.writeFile({ path: fileOf(key), directory: fs.Directory.Data, encoding: fs.Encoding.UTF8, data: JSON.stringify(value), recursive: true });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function removeFile(key: string): void {
@@ -96,7 +111,7 @@ function soon(): void {
 
 export async function flushFiles(): Promise<void> {
   if (!fs || !pending.size) return;
-  const { Filesystem, Directory, Encoding } = fs;
+  const { Filesystem, Directory } = fs;
   const batch = [...pending.entries()];
   pending.clear();
   for (const [key] of batch) writing.add(key);
@@ -104,7 +119,7 @@ export async function flushFiles(): Promise<void> {
     batch.map(([key, value]) =>
       value === GONE
         ? Filesystem.deleteFile({ path: fileOf(key), directory: Directory.Data }).catch(() => undefined)
-        : Filesystem.writeFile({ path: fileOf(key), directory: Directory.Data, encoding: Encoding.UTF8, data: JSON.stringify(value), recursive: true }).catch(() => undefined),
+        : writeNow(key, value).then((ok) => ok || onLost?.()),
     ),
   );
   for (const [key] of batch) writing.delete(key);

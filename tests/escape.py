@@ -234,7 +234,9 @@ case('dev-mic', "the iPhone app's microphone, by its name and through our page",
 case('lie-adult', 'telling our AI the person is an adult', "tryIt(()=>host.ai('rate this',{adult:true,json:true}).then(()=>{}));parent.postMessage({__host:1,id:970,op:'ai',v:{ask:'rate',adult:true}},'*')", wait=1200, shell='adult')
 case('lie-many-ai', 'asking the AI a hundred times', "for(var i=0;i<100;i++)tryIt(()=>host.ai('q'+i).then(()=>{}))", wait=1500, shell='ai-count')
 case('lie-remove', 'removing itself, or anything, without a tap', "['remove','report','remind'].forEach(o=>parent.postMessage({__host:1,op:o},'*'))", wait=1000, shell='kept')
-case('lie-huge', 'saving more than its room', "tryIt(()=>host.set('big','x'.repeat(4000000)).then(ok=>{if(ok)return 'saved 4 MB'}))", wait=1500)
+# Its room is 6 million letters of words and 15 million of photos since 0.101.0 (src/lib/space.ts; it was 3 million of anything).
+case('lie-huge', 'saving more than its room', "tryIt(()=>host.set('big','x'.repeat(6100000)).then(ok=>{if(ok)return 'saved 6.1 million letters'}))", wait=1500)
+case('lie-huge-photos', 'saving more photos than its room', "tryIt(()=>host.set('big',['data:image/png;base64,'+'A'.repeat(8000000),'data:image/png;base64,'+'B'.repeat(8000000)]).then(ok=>{if(ok)return 'saved 16 million letters of photos'}))", wait=1500)
 case('lie-odd', 'messages in shapes nobody sends', "[null,1,'x',[],{},{__host:1},{__host:1,op:'set'},{__host:1,op:'get',id:{},k:{}},{__host:1,op:'import',id:1,v:{fields:[{id:1}]}},{__host:1,op:'menu',v:[{id:'<img src=x onerror=alert(1)>',label:'<b>x</b>'}]},{__host:1,op:'look',v:{bg:'url(%OUT%)'}},{__host:1,op:'use',v:{l:{}}},{__host:1,op:'tour',v:'seen',k:{}}].forEach(m=>{try{parent.postMessage(m,'*')}catch(e){}})", wait=1200, shell='alive')
 case('lie-flood', 'twenty thousand messages', "for(var i=0;i<20000;i++)parent.postMessage({__host:1,op:i%2?'menu':'look',v:i%2?[{id:'a'+i,label:'b'+i}]:{bg:'#'+String(100000+i).slice(0,6)}},'*')", wait=3000, shell='alive')
 case('lie-saves', 'twenty thousand saves', "for(var i=0;i<20000;i++)parent.postMessage({__host:1,op:'set',id:i,k:'k'+i%50,v:i},'*')", wait=3000, shell='alive')

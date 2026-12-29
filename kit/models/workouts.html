@@ -1732,13 +1732,15 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function renderHist() {
     var L = sorted();
     if (!L.length) { $('#hist-list').innerHTML = '<div class="wo-empty">' + ART.history + '<h3>No workouts yet</h3><p>Every workout you finish shows up here, with your best set for each exercise.</p><button class="ui-btn" type="button" id="hist-go">Start a workout</button></div>'; $('#hist-go').onclick = function () { UI.show('wk'); renderHome(); setTimeout(function () { startWorkout({}); }, 60); }; return; }
-    var h = '', month = '';
+    // each month's workouts are counted once: counted again for every month, three years of them held the phone for seconds (28 December 2026)
+    var h = '', month = '', per = {}, monthOf = function (o) { var d = new Date(o.start); return d.getFullYear() * 12 + d.getMonth(); };
+    L.forEach(function (w) { var k = monthOf(w); per[k] = (per[k] || 0) + 1; });
     L.forEach(function (w) {
       var m = new Date(w.start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
       if (m !== month) {
         if (month) h += '</div>';
         month = m;
-        var cnt = L.filter(function (o) { return new Date(o.start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) === m; }).length;
+        var cnt = per[monthOf(w)];
         h += '<div class="wo-month"><h2>' + esc(m) + '</h2><span>' + plural(cnt, 'workout') + '</span></div><div class="wo-hl">';
       }
       var prs = prsIn(w), vol = volOf(w);

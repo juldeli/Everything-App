@@ -6,10 +6,10 @@
 # tests/part.sh and from what each test imports.
 
 # Groups. A part is named without its share or its engine: feel is feel-webkit and feel-chromium, apps every share of it.
-@kit = apps lint laws crit streaks sheet_cover health opts game play plan stage ease
+@kit = heavy apps lint laws crit streaks sheet_cover health opts game play plan stage ease
 @build = ai live survive uncover askpics stage ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer reviewer2 consent sheets native shell privacy privacy2 plans2 ease
 @buy = ai live pay plans2 freefix feelc planflow reviewer reviewer2 fixwalks fixwalks2 less change privacy2 sheets moves native ends
-@host = main ai live sealed escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library another planflow reviewer reviewer2 consent less uncover shell links plans2
+@host = main ai live sealed heavy escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library another planflow reviewer reviewer2 consent less uncover shell links plans2
 @home = main logs live ai library landing first ready another moves feel feelb feelc native shell reviewer reviewer2 less fixwalks fixwalks2 tips links sheets consent survive plans2 testers menus privacy
 @you = main live ai consent sheets privacy privacy2 plans2 pay links native shell reviewer reviewer2 less fixwalks fixwalks2 moves menus testers library
 @made = change survive ai live askpics feel uncover keepy ends moves less fixwalks fixwalks2 reviewer reviewer2 consent planflow freefix sheets privacy privacy2 plans2 native selftest crit plan
@@ -104,6 +104,9 @@ src/bored.css                  quick uncover less
 src/pieces/AskPics.tsx         quick @build
 src/pieces/ShowPhone.tsx       quick stage askpics
 src/lib/units.ts               quick ease @build
+src/lib/{space,pics}.ts        quick heavy native main sealed survive @made
+src/lib/many.ts                quick heavy @build
+tests/heavy.py                 heavy
 src/lib/show-run.js            quick stage askpics
 src/pieces/Making.tsx          quick @build testers
 src/lib/post.ts                quick sheets reviewer reviewer2 privacy2

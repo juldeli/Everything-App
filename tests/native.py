@@ -1247,6 +1247,45 @@ def t_late(b, e, s):
     ok(w.page.evaluate("localStorage.getItem('ea-late')") is None, 'the note of what is late stays')
 
 
+def t_photos(b, e, s):
+    """An app with many photos (28 December 2026): they are in files of their own, and they are all there when iOS has cleared what the web view
+    kept, when the page was stopped before they reached their files, and when the phone would not write (it says so)."""
+    if s != SIZES[0]:
+        return None
+    page = app('<h1>Photos</h1>', "const pic = (n) => 'data:image/jpeg;base64,' + (n + 'x').repeat(9000).slice(0, 9000);", 'Photos')
+    w = Phone(b, e, s).plant([('one1', 'Photos', page)])
+    f = w.enter('one1')
+    whole = "(async () => { const v = await host.get('all'); return v ? v.filter((x, i) => x.thumb === pic(i)).length : -1; })()"
+    ok(f.evaluate("host.set('all', Array.from({ length: 60 }, (_, i) => ({ id: i, thumb: pic(i) })))") is True, 'sixty photos do not fit')
+    w.wait(2500)
+    files = w.page.evaluate("Object.entries(JSON.parse(localStorage.getItem('__files'))).map(([k, v]) => [decodeURIComponent(k), v.length])")
+    size = dict(files)
+    ok(size.get('d:one1.json', 1e9) < 10000 and sum(v for k, v in size.items() if k.startswith('dp:one1:')) > 500000, f'the photos are not in a file of their own: {size}')
+    # iOS clears what the web view kept: the files have everything.
+    clear = """async () => { const db = await new Promise((r) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => r(q.result); }); await new Promise((r) => { const t = db.transaction('keyval', 'readwrite'); t.objectStore('keyval').clear(); t.oncomplete = () => r(); }); db.close(); }"""
+    w.page.evaluate(clear)
+    w.page.reload()
+    w.wait(1500)
+    f = w.enter('one1')
+    ok(f.evaluate(whole) == 60, f'photos are lost when iOS clears the web view: {f.evaluate(whole)} of 60')
+    # Stopped before the files were written: they are as they were, and the note says what is late.
+    before = w.page.evaluate("localStorage.getItem('__files')")
+    f.evaluate("(async () => { const v = await host.get('all'); v.push({ id: 60, thumb: pic(60) }); await host.set('all', v); })()")
+    w.wait(2500)
+    w.page.goto(w.site.replace('index.html', 'privacy.html'))  # a page that writes nothing as it goes
+    w.page.evaluate("(old) => { localStorage.setItem('__files', old); localStorage.setItem('ea-late', JSON.stringify(['d:one1'])); }", before)
+    w.page.goto(w.site + '#/')
+    w.wait(1500)
+    f = w.enter('one1')
+    ok(f.evaluate(whole) == 61, f'the last photo is lost when the page is stopped: {f.evaluate(whole)} of 61')
+    # The phone is full: the person is told.
+    w.page.evaluate("(() => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === '__files') throw new Error('no space'); return real.call(this, k, v); }; })()")
+    f.evaluate("host.set('more', 1)")
+    w.wait(1500)
+    ok('Your phone is full' in w.page.evaluate('document.body.innerText'), 'the phone would not keep it, and nobody was told')
+    return w
+
+
 def t_busy(b, e, s):
     """A page that froze can still hold the browser's own store when a new one is put in its place, and then that store never answers. The new page
     opens all the same, with everything there, out of the files (23 December 2026: a simulated iPhone stood on the first picture for good)."""

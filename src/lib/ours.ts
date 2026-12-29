@@ -25,8 +25,8 @@ const SAID: Partial<Record<ModelId, string>> = {
   sleep: 'sleep, sleep log, sleep diary, how well i sleep, how well am i sleeping, sleep better, how i sleep, how much sleep i get',
   budget: 'budget, budgeting, money, spending, monthly budget, budget planner, my spending, my money, my finances, where my money goes, what i spend, how much i spend',
   weight: 'weight, body weight, weight log, weigh in, weight loss, my weight every week, lose weight',
-  planner: 'day planner, daily planner, planner, daily schedule, plan my day, plan my week, weekly planner, my week',
-  todo: 'to do list, todo list, to do, todo, tasks, task list, task manager, things i need to do, things to do, jobs to do, list of jobs, my tasks',
+  planner: 'day planner, daily planner, planner, daily schedule, plan my day, plan my days, plan my week, weekly planner, my week, plan my days until new year',
+  todo: 'to do list, todo list, to do, todo, tasks, task list, task manager, things i need to do, things to do, jobs to do, list of jobs, my tasks, my 2027 resolutions, my resolutions, my new year resolutions, my new years resolutions, new year resolutions, new years resolutions',
   meals: 'meal planner, meal plan, meals, recipe book, recipes, plan my meals, weekly meal planner, weekly meal plan, what to cook this week, plan meals, dinners for the week, whats for dinner',
   focus: 'focus, focus timer, pomodoro, pomodoro timer, study timer, help me concentrate, concentrate',
   books: 'books, book log, reading, reading log, reading list, books i have read, books i want to read, books i read, my reading, what i read',
@@ -37,12 +37,12 @@ const SAID: Partial<Record<ModelId, string>> = {
   countdown: 'countdown, countdowns, days until, how many days until, days to go, countdown to a date',
   pregnancy: 'pregnancy, pregnancy week by week, how many weeks pregnant am i, baby size week by week, week by week pregnancy, how far along i am',
   meditate: 'meditation, meditate, mindfulness, guided meditation, meditation timer, learn to meditate',
-  subs: 'subscriptions, subscription, bills, subscriptions and bills, what i pay for every month, what im paying for every month, my monthly bills, monthly subscriptions, regular payments, all my subscriptions, list of all my subscriptions',
+  subs: 'subscriptions, subscription, bills, subscriptions and bills, what i pay for every month, what im paying for every month, my monthly bills, monthly subscriptions, regular payments, what am i still paying for, what im still paying for, what i still pay for, what am i paying for, all my subscriptions, list of all my subscriptions',
   revision: 'revision timetable, revision planner, study planner, revision, plan my revision, exam planner, revise for my exams, exam revision',
-  shopping: 'shopping list, grocery list, groceries, shopping, things to buy, food shopping, food shop, weekly shop',
-  intervals: 'interval timer, hiit timer, tabata timer, intervals, hiit, tabata, timer for circuits, circuit timer, boxing timer, rounds timer',
+  shopping: 'shopping list, grocery list, groceries, shopping, things to buy, food shopping, food shop, weekly shop, a list so i only buy milk, a list so i only buy what i need, a list so i only buy what we need',
+  intervals: 'interval timer, hiit timer, tabata timer, intervals, hiit, tabata, timer for circuits, circuit timer, boxing timer, rounds timer, a timer for my 12 grapes at midnight, a timer for 12 grapes, 12 grapes timer',
   chores: 'chore chart, chores, kids chores, chore chart for kids, reward chart, star chart, chore list, chores for my kids, chores for the kids, whose turn is it to do the dishes, whose turn it is, household chores, jobs for the kids',
-  split: 'split costs, split bills, bill splitter, split expenses, split the bill, who owes what, who owes who, shared costs, shared bills',
+  split: 'split costs, split bills, bill splitter, split expenses, split the bill, who owes what, who owes who, who still owes me money, who owes me money, who still owes me, who owes me, shared costs, shared bills',
   brief: 'morning brief, daily brief, morning briefing, morning summary, weather and news in the morning, news and weather',
   golf: 'golf, golf scorecard, golf scores, golf rounds, keep score at golf, my golf, golf score, my handicap, golf handicap',
   skincare: 'skincare, skin care, skincare routine, skin care routine, skin routine, morning and night skincare',
@@ -263,6 +263,18 @@ export function plainly(wish: string): ModelId | null {
   const t = wish.trim();
   if (!t || /\n/.test(t)) return null; // they told us more about themselves
   return said.get(core(t)) || said.get(core(words(t).replace(START, ''))) || null;
+}
+
+/**
+ * What one of ours has in it already when it first opens, for a wish that says exactly what that is, or null. The twelve grapes of New Year's Eve (29
+ * December 2026, one of our own films shows it): ten seconds to get under the table, then five for each grape. Read by the app like anything saved in it,
+ * and changed or deleted there like any other timer.
+ */
+export function filledFor(wish: string, id: ModelId | ''): Record<string, unknown> | null {
+  if (id !== 'intervals' || !/^12 grapes\b|\b12 grapes\b.*\bmidnight\b|\bfor 12 grapes\b/.test(words(wish)) || plainly(wish) !== id) return null;
+  const steps = Array.from({ length: 12 }, (_, i) => ({ id: `grape${i + 1}`, name: `Grape ${i + 1}`, secs: 5, col: i % 7 }));
+  // The large Start on its first screen runs the quick timer, so that is set the same way.
+  return { 'intervals:v1': { quick: { work: 5, rest: 0, ex: 1, rounds: 12, reset: 0, prep: 10 }, timers: [{ id: 'grapes', name: '12 grapes, 1 minute', col: 7, prep: 10, prepName: 'Get under the table', cool: 0, cycles: 1, restCycle: 0, secs: [{ id: 'grapes1', name: '', steps, rep: 1, restEach: 0, restRound: 0 }] }] } };
 }
 
 /** What the first step would have written, for one of ours: read by the same code (readBrief in make.ts). */

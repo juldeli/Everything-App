@@ -1197,7 +1197,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var can = host && typeof host.photo === 'function', el = $('#x-photo');
     if (XF.ph) el.innerHTML = '<img alt="The receipt" src="' + XF.ph + '"><button class="ui-btn gray sm" type="button" id="x-ph">Change</button><button class="ui-btn plain sm" type="button" id="x-phx" style="color:var(--bad)">Remove</button>';
     else el.innerHTML = can ? '<button class="ui-btn gray" type="button" id="x-ph">' + icon('camera') + ' Add a photo of the receipt</button>' : '<span class="bl-check" style="margin:0">Photos can be added in the app on your phone.</span>';
-    if ($('#x-ph')) $('#x-ph').onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { if (photoBytes() + p.thumb.length > 1.8e6) { UI.toast('Can’t add more photos. Remove some first'); return; } XF.ph = p.thumb; paintPhoto(); } } catch (e) { /* fine */ } };
+    if ($('#x-ph')) $('#x-ph').onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { if (photoBytes() + p.thumb.length > 1.2e7) { UI.toast('Can’t add more photos. Remove some first'); return; } XF.ph = p.thumb; paintPhoto(); } } catch (e) { /* fine */ } };
     if ($('#x-phx')) $('#x-phx').onclick = function () { XF.ph = null; paintPhoto(); };
   }
   var photoBytes = function () { var n = 0; S.groups.forEach(function (g) { if (g.photo) n += g.photo.length; g.items.forEach(function (x) { if (x.ph) n += x.ph.length; }); }); return n; };
