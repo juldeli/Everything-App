@@ -80,6 +80,9 @@ if (window === top) {
   window.__vts = []; window.__hold = false; window.__long = [];
   const go = document.startViewTransition && document.startViewTransition.bind(document);
   window.__pics = () => document.getAnimations().filter((a) => /^::view-transition/.test((a.effect && a.effect.pseudoElement) || ''));
+  // Held by the test, a move is not begun by the router either (it waits for the first picture, `set` in lib/router.ts).
+  const play = Animation.prototype.play;
+  Animation.prototype.play = function () { if (!(window.__hold && /^::view-transition/.test((this.effect && this.effect.pseudoElement) || ''))) play.call(this); };
   if (go) document.startViewTransition = (cb) => {
     const at = performance.now(), v = { ready: false, done: false, err: '', at };
     window.__vts.push(v);

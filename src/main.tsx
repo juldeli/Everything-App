@@ -20,6 +20,7 @@ import { keepNotes } from './lib/alerts';
 import { renewOurs } from './lib/renew';
 import { bootTracking, getSettings, patchSettings, track } from './lib/track';
 import { isIOS, isStandalone } from './lib/util';
+import { asked, askPhone, begun, over } from './lib/felt';
 
 /** What only the iPhone app's page needs, before anything of ours is drawn (22 December 2026). */
 function setUpPhone(): void {
@@ -84,13 +85,25 @@ async function start(): Promise<void> {
   // A saved tool this version could not read was set aside (or one came back): the maker needs to know.
   if (kept.held || kept.back) track('tools_held', kept);
   const root = document.getElementById('root');
-  if (root)
+  const draw = () =>
+    root &&
     createRoot(root).render(
       <StrictMode>
         <App />
       </StrictMode>,
     );
+  // How long the first screen took to come, and whether anything stood still in its first second (lib/felt.ts).
+  asked('start');
+  const there = () => {
+    begun();
+    window.setTimeout(() => over(false, 'start'), 1000);
+  };
+  draw();
+  requestAnimationFrame(() => requestAnimationFrame(there));
   if (!NATIVE) return;
+  const phone = () => void (document.hidden || askPhone()); // Low Power Mode comes and goes
+  phone();
+  document.addEventListener('visibilitychange', phone);
   window.setTimeout(() => void renewOurs(), 1500); // our own apps as this version has them, once the first screen is there
   // A reminder that the phone has lost stops without a word, and nobody misses what they have forgotten (29 December 2026)
   const notes = () => void (document.hidden || keepNotes(getTools()));

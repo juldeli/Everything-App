@@ -169,7 +169,8 @@ final class EverythingAllows: CAPInstancePlugin, CAPBridgedPlugin {
     let jsName = "EverythingAllows"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "camera", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "cover", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "cover", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "screen", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func camera(_ call: CAPPluginCall) {
@@ -182,6 +183,19 @@ final class EverythingAllows: CAPInstancePlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             Cover.wanted = on
             call.resolve()
+        }
+    }
+
+    /// For src/lib/felt.ts, which counts how smoothly our moves go: a page cannot tell any of the three. The browser calls every iPhone since iOS 26
+    /// "18", and in Low Power Mode it draws at half speed.
+    @objc func screen(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            let at = ProcessInfo.processInfo.operatingSystemVersion
+            call.resolve([
+                "ios": "\(at.majorVersion).\(at.minorVersion)",
+                "hz": self?.bridge?.viewController?.view.window?.screen.maximumFramesPerSecond ?? 0,
+                "low": ProcessInfo.processInfo.isLowPowerModeEnabled
+            ])
         }
     }
 }

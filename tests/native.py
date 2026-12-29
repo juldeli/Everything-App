@@ -60,12 +60,13 @@ PHONE = r"""(() => {
     'LocalNotifications.schedule': (o) => { const a = JSON.parse(localStorage.getItem('__left') || '{}'); for (const n of o.notifications) a[n.id] = 1; localStorage.setItem('__left', JSON.stringify(a)); return {}; },
     'LocalNotifications.cancel': (o) => { const a = JSON.parse(localStorage.getItem('__left') || '{}'); for (const n of o.notifications) delete a[n.id]; localStorage.setItem('__left', JSON.stringify(a)); return {}; },
     'EverythingAllows.camera': () => ({ off: window.__may === false }),
+    'EverythingAllows.screen': () => ({ ios: '27.1', hz: 120, low: window.__low === true }),
   };
   const P = (name, methods) => ({ name, methods: [...methods.split(' ').map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }, { name: 'removeAllListeners', rtype: 'promise' }] });
   const run = async (plugin, method, o) => { calls.push([plugin + '.' + method, o || {}, Math.round(performance.now())]); const f = does[plugin + '.' + method]; return f ? f(o || {}) : {}; };
   window.Capacitor = {
     PluginHeaders: [P('App', 'getInfo toggleEdgeGestureHandler'), P('Filesystem', 'readdir readFile writeFile deleteFile'), P('Haptics', 'impact notification vibrate'), P('Keyboard', 'setAccessoryBarVisible hide setResizeMode setScroll'),
-      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover'), P('EverythingBell', 'ring hush')],
+      P('LocalNotifications', 'checkPermissions requestPermissions schedule cancel getPending'), P('SystemBars', 'setStyle show hide'), P('EverythingShell', 'awake stars placeStart placeStop'), P('EverythingAllows', 'camera cover screen'), P('EverythingBell', 'ring hush')],
     nativePromise: run,
     nativeCallback: async (plugin, method, o, cb) => {
       calls.push([plugin + '.' + method, { ...(o || {}) }, Math.round(performance.now())]);

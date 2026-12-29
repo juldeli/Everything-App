@@ -22,6 +22,7 @@ import { CUT, CUT_S } from '../lib/cuts';
 import { factOf, openedOf } from '../lib/fact';
 import { type At, Glide } from '../lib/flight';
 import { drawn, keptAs, useKept } from '../lib/plans';
+import { asked, begun, over } from '../lib/felt';
 import { go, moveYourself, moves, movingOn, type Route, useSettled } from '../lib/router';
 import { useHidden } from '../lib/report';
 import { sfx } from '../lib/sound';
@@ -423,6 +424,7 @@ moveYourself((from, to) => {
   const open = home(from) && to[0] === 't';
   if (!open && !(from[0] === 't' && home(to))) return false;
   if (!start?.((open ? to[1] : from[1]) || '', open)) return false; // nothing to grow out of: the browser moves the two pages (moves.css)
+  asked(open ? 'open' : 'close');
   const was = letGo;
   letGo = movingOn();
   was?.();
@@ -431,6 +433,7 @@ moveYourself((from, to) => {
 const landed = (): void => {
   const f = letGo;
   letGo = null;
+  if (f) over();
   f?.();
 };
 
@@ -774,10 +777,12 @@ export default function Stage({ tool, route }: { tool?: Tool; route: Route }) {
     if (rest && held) return void (pull || glide.clear(true));
     if (!over.current) return void glide.clear(false);
     if (rest || wait) {
+      if (glide.flying && letGo) begun();
       if (glide.flying || (wait && glide.at && open)) return; // in the air, or in the hand
-      if (wait && open) return void glide.to(lifted(), rim(), () => undefined); // on its way home: it comes off the screen at once, while its card is got ready
+      if (wait && open) return void (glide.to(lifted(), rim(), () => undefined), begun()); // on its way home: it comes off the screen at once, while its card is got ready
       return void (open || !spot ? glide.put(glide.whole, rim()) : glide.put(flat(spot), spot.round));
     }
+    begun();
     stopGoes(open);
     if (open) glide.to(glide.whole, rim(), () => ended.current(true));
     else if (spot) glide.to(flat(spot), spot.round, () => ended.current(false));

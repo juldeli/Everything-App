@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { APP_LINKS, LINK } from '../config';
+import { asked, begun, type Move, over } from './felt';
 import { nameStop, stopHere } from './stop';
 
 export type Route = { parts: string[]; q: Record<string, string> };
@@ -140,6 +141,22 @@ let running: Vt | null = null;
 /** Our own animations of the change of screens under way, or of the pictures the browser moves. */
 const shifting = (): Animation[] => document.getAnimations().filter((a) => /^::view-transition/.test((a.effect as KeyframeEffect | null)?.pseudoElement || ''));
 
+/** Nothing moves before the first picture of the move is on the glass (29 December 2026, his screen recording). An iPhone starts the clock of a move and only then
+ *  draws the screen that comes, and the library takes it a twentieth of a second and more. So the first picture he saw of a move back to the library had
+ *  already done 55 to 70 hundredths of the way, four times out of four: a jump, and then a slow end. The move is held at its beginning until that
+ *  picture has been drawn, and its clock starts there. */
+async function set(): Promise<void> {
+  const all = shifting();
+  for (const a of all) {
+    a.pause();
+    a.currentTime = 0;
+  }
+  const drawn = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  await Promise.race([drawn, new Promise((r) => window.setTimeout(r, 150))]); // (put away meanwhile, a page is given no pictures)
+  for (const a of all) a.play();
+  begun(all[0]);
+}
+
 // On an iPhone's Safari a swipe from the edge has moved the pages by itself before we hear of it, so ours would be a second move over it.
 let swiped = false;
 // Every part of the page that reads the address hears of a change through this one place (23 December 2026). Each used to listen for
@@ -201,11 +218,13 @@ const on = () => {
   const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!kind || !doc.startViewTransition || !moves() || document.hidden) return show();
   put = false;
+  asked(slow ? 'fade' : (kind as Move)); // how long it takes and how smooth it is, on this phone (lib/felt.ts)
   document.documentElement.dataset.vt = slow ? 'fade' : kind;
   moving++;
   const sent = !slow && !!stopHere()?.matches('.h-send');
   let unname = slow ? () => undefined : nameStop(); // the full stop goes across with them (lib/stop.ts)
   const done = () => {
+    over(next);
     unname();
     running = null;
     moving = Math.max(0, moving - 1);
@@ -229,7 +248,7 @@ const on = () => {
       unname = nameStop();
     });
     running = t;
-    t.ready.catch(() => undefined); // ended before it began: the phone was put away
+    t.ready.then(set, () => undefined); // ended before it began: the phone was put away
     t.finished.catch(() => undefined).then(done);
   } catch {
     done();
