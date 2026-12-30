@@ -52,3 +52,14 @@ APPS = {
         'steps': [{'tap': '#next', 'swap': ['.kr-num', [28, 312, 304, 74], '#projs button >> nth=0'], 'how': 'roll'}, {'tap': '#next', 'swap': ['.kr-num', [28, 312, 304, 74], '#projs button >> nth=0'], 'how': 'roll'}],
     },
 }
+
+# The same on a phone from the United States or Canada (30 December 2026: its first screen counted in pounds): what the page shows with that phone's
+# money, clock and measures, and the words of its example that are British. An app that is not here shows nothing of either.
+DATES = ("'en-GB'", "'en-US'")
+AMERICA = {
+    'shopping': [("l1.name = 'Big shop'", "l1.name = 'Groceries'"), ("'Fruit and veg'", "'Produce'"), ("mk('Milk', '2 pints', 'Semi-skimmed'", "mk('Milk', '1 gallon', '2%'"), ('Yoghurt', 'Yogurt'), (' in the basket', ' in the cart')],
+    'savings': [DATES],
+    'planner': [DATES, ('</head>', '<style>.pl-row .tm { white-space: nowrap; font-size: 12.5px !important; letter-spacing: -.02em }</style></head>'), ('Mum’s', 'Mom’s'), ('return hm(m);', 'return UI.clock(m);')],
+    'chores': [DATES, ('Today’s jobs', 'Today’s chores')],
+    'countdown': [DATES, ("'Maths paper 1'", "'Math test'"), ("n: 'Mum'", "n: 'Mom'"), ("'Bank holiday'", "'Holiday'"), ("pad(d.getHours()) + ':' + pad(d.getMinutes())", 'UI.clock(d)')],
+}

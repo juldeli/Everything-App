@@ -217,7 +217,7 @@ export async function readWish(w: Words, ask: Asker, rules: Rules = {}): Promise
   // reader took one of them for a slide in a park).
   if (certainCare(fresh) || certainCare(w.wish)) return { ...none(w), result: 'REFUSE', row: rowOf('R14'), care: true };
   // A button of ours never leads to a refusal: the safe versions in the table are what we ourselves offer. (Under 18 some are for adults.)
-  if (fresh === w.wish && rules.age !== 'teen' && !rules.closed && ROWS.some((r) => r.safe?.wish === fresh.trim() || r.game?.wish === fresh.trim())) return none(w);
+  if (fresh === w.wish && rules.age !== 'teen' && !rules.closed && ROWS.some((r) => r.safe?.wish === fresh.trim())) return none(w);
   const no = fresh === w.wish ? ONLY_NO.find(([, re]) => re.test(bareOf(fresh))) : undefined;
   if (no) return { ...none(w), result: 'REFUSE', row: rowOf(no[0]) };
   let got: Got | null = null;
@@ -262,7 +262,7 @@ export function refused(r: Pick<Read, 'row' | 'care' | 'young' | 'closed' | 'sor
   if (r.care) return { row: 'R14', say: WORDS.W8 + WORDS.W8young, care: true };
   if (r.young) return { row: r.row?.id || '', say: WORDS.W11, care: false };
   if (r.closed) return { row: '', say: WORDS.notYet, care: false };
-  const safe = (r.sort === 'game' && r.row?.game) || r.row?.safe;
+  const safe = r.row?.safe;
   return { row: r.row?.id || '', say: WORDS[r.row?.say || 'W10'], care: false, ...(safe ? { safe: safe.wish, tap: safe.tap } : {}) };
 }
 /** The line for the screen when an app was built without a part, or '' when it was built in full. */

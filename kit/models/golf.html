@@ -175,8 +175,9 @@ MODEL: TheGrint, 18Birdies, Golfshot, Hole19, SwingU, Shot Scope, Golf GameBook 
 .gf-next { flex: 1; height: 54px; border-radius: 16px; flex-direction: column; gap: 1px; }
 .gf-next span { font: 700 17px/21px var(--ui-font); }
 .gf-next small { font: 500 13px/16px var(--ui-font); opacity: .82; }
-.gf-from-r { animation: gf-r var(--m-snappy) both; } .gf-from-l { animation: gf-l var(--m-snappy) both; }
-@keyframes gf-r { from { transform: translateX(34px); opacity: 0; } } @keyframes gf-l { from { transform: translateX(-34px); opacity: 0; } }
+.gf-hb { position: relative; }
+.gf-hb.gone { position: absolute; left: 0; right: 0; pointer-events: none; }
+.gf-hb.slide { transition: transform var(--m-snappy); }
 .gf-word { font: 700 13px/16px var(--ui-font); padding: 3px 9px; border-radius: 10px; color: #fff; white-space: nowrap; }
 .gf-word.d-e { background: var(--gold); } .gf-word.d-b { background: var(--birdie); } .gf-word.d-a { background: var(--gold); }
 
@@ -420,7 +421,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-hcard button.on { box-shadow: inset 0 0 0 2px var(--accent); }
 .gf-hcard button.on small { color: var(--accent); }
 .gf-mbars { margin: 0 var(--side); }
-@media (prefers-reduced-motion: reduce) { .gf-from-r, .gf-from-l { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gf-hb.fade { animation: ui-fade 120ms linear both; } }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): a deep green panel with the ball, large plain figures, white hole buttons ---------- */
 :root { --deep: var(--accent); } :root[data-dark] { --deep: color-mix(in srgb, var(--surface) 45%, #17593a); }
@@ -456,7 +457,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-mini button, .gf-fw button, .gf-ap button, .gf-tog, .gf-pick { background: var(--surface); }
 .gf-mini button.on, .gf-fw button.on, .gf-ap button.on { background: var(--accent); color: var(--accent-ink); }
 #pl-strip { background: none; border: 0; padding: 12px var(--side) 4px; gap: 6px; }
-.gf-sth { flex: 0 0 46px; height: 66px; border-radius: 14px; background: var(--surface); }
+.gf-sth { flex: 0 0 46px; height: 58px; border-radius: 14px; background: var(--surface); }
 .gf-sth small { font-size: 13px; line-height: 16px; }
 .gf-sth b { background: none; font-size: 17px; }
 .gf-sth b.empty { box-shadow: none; width: 8px; height: 8px; margin: 8px 0; border-radius: 50%; background: var(--fill2); }
@@ -466,8 +467,22 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 .gf-plbar { background: var(--bg); box-shadow: none; }
 
 .gf-plbar { flex-wrap: wrap; padding-top: 0; }
-#play .ui-scroll { padding-bottom: calc(172px + var(--safe-bottom)); }
-#pl-strip { flex: 0 0 100%; margin: 0 calc(-1 * var(--side)); padding: 8px var(--side); flex-basis: calc(100% + 2 * var(--side)); }
+/* a whole hole on one screen, down to the penalties */
+#pl-scroll { overflow-x: hidden; }
+.gf-hh { z-index: 1; padding: 4px var(--side) 12px; min-height: 100px; box-sizing: border-box; }
+.gf-hh img { width: 56px; height: 56px; }
+.gf-hno b { font-size: 60px; }
+.gf-pls { margin-top: 0; }
+.gf-pl { padding: 8px var(--side) 10px; }
+.gf-pl .gf-nums { margin-top: 6px; }
+.gf-det { margin-top: 0; padding-bottom: 6px; }
+.gf-dr { padding: 6px 0; }
+.gf-parb { height: 32px; margin: 0; padding: 0 12px; border-radius: 16px; background: rgba(255, 255, 255, .16); color: #fff; font: 700 20px/1 var(--ui-display); position: relative; }
+.gf-parb::after { content: ""; position: absolute; inset: -6px; }
+.gf-parb:active { transform: scale(.95); }
+.gf-mini button:disabled { opacity: .35; }
+#play .ui-scroll { padding-bottom: calc(148px + var(--safe-bottom)); }
+#pl-strip { flex: 0 0 100%; margin: 0 calc(-1 * var(--side)); padding: 4px var(--side) 0; flex-basis: calc(100% + 2 * var(--side)); }
 .gf-prev { background: var(--surface); }
 .gf-nums button.on, .gf-nums button.on.d-b, .gf-nums button.on.d-e, .gf-nums button.on.d-o, .gf-nums button.on.d-d { background: var(--accent); }
 .gf-cc { display: flex; align-items: center; gap: 12px; padding: 14px 16px; box-shadow: none; }
@@ -648,6 +663,17 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   </div></div>
 </div>
 
+<!-- a round left going -->
+<div class="ui-sheet" id="sh-cur" hidden role="dialog" aria-label="You have a round going">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><span></span><h2>You have a round going</h2><span></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad">
+    <p class="ui-subhead" id="cur-t" style="margin:4px 0 18px;text-align:center"></p>
+    <button class="ui-btn block" type="button" id="cur-on">Carry on with it</button>
+    <button class="ui-btn gray block" type="button" id="cur-new" style="margin-top:10px"></button>
+  </div></div>
+</div>
+
 <!-- a club -->
 <div class="ui-sheet" id="sh-club" hidden role="dialog" aria-label="A club">
   <div class="ui-sheet-grab"></div>
@@ -679,7 +705,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 <script>
 (async function () {
   'use strict';
-  var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var root = document.documentElement, $ = function (s, el) { return (el || document).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'golf:v1';
   var DEMO = root.getAttribute('data-demo') === '1';
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
@@ -771,10 +797,16 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function cById(id) { return S.courses.filter(function (c) { return c.id === id; })[0] || null; }
   function byDateAsc(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0); }
   function byDateDesc(a, b) { return -byDateAsc(a, b); }
+  function isAny(r) { return r.cid === 'any'; }
+  function scored(r) { return r.players.some(function (p) { return (r.sc[p.id] || []).some(function (v) { return v != null; }); }); }
+  // Putts can never be as many as the strokes: a slip of the thumb is left out of every sum
+  function ptOf(r, h) { var p = r.pt[h], v = r.sc[r.players[0].id][h]; return p != null && v > 0 && p >= v ? null : p; }
+  function okIdx(v) { return v != null && v >= -10 && v <= 54; }
   function doneRounds() { return S.rounds.filter(function (r) { return r.done; }); }
   function num(v) { if (v == null || v === '') return null; return UI.num(String(v).replace(/^\+/, '-'), true); }
   function f1(v) { return v == null || !isFinite(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1); }
   function toPar(d) { return d === 0 ? 'Level' : d > 0 ? '+' + d : '−' + Math.abs(d); }
+  function parThru(t) { return !t.n ? '' : toPar(t.gross - t.par) + (t.all ? '' : ' thru ' + t.n); }
   function hcpText(v) { return v == null ? '–' : v < 0 ? '+' + f1(-v) : f1(v); }
   function dist(yd) { return S.set.units === 'm' ? Math.round(yd * 0.9144) + ' m' : Math.round(yd) + ' yd'; }
   function myName() { return (S.set.name || '').trim() || 'You'; }
@@ -796,7 +828,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function recv(r, p) {
     var n = r.holes.length, out = r.holes.map(function () { return 0; }), ch = p.ch;
     if (ch == null || !ch) return out;
-    var order = r.holes.map(function (H, i) { return { i: i, s: H.si || H.no }; }).sort(function (a, b) { return a.s - b.s || a.i - b.i; });
+    var order = r.holes.map(function (H, i) { return { i: i, s: H.si || H.gi || H.no }; }).sort(function (a, b) { return a.s - b.s || a.i - b.i; });
     if (ch > 0) { var base = Math.floor(ch / n), extra = ch % n; order.forEach(function (o, k) { out[o.i] = base + (k < extra ? 1 : 0); }); }
     else { for (var j = 0; j < Math.min(n, -ch); j++) out[order[n - 1 - j].i] = -1; }
     return out;
@@ -820,7 +852,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var n = r.holes.length, out = [r.holes.map(function () { return 0; }), r.holes.map(function () { return 0; })];
     // without a handicap for both, it is played level, shot for shot
     var ca = a.ch || 0, cb = b.ch || 0, diff = a.ch == null || b.ch == null ? 0 : Math.abs(ca - cb), who = ca > cb ? 0 : 1;
-    if (diff) { var order = r.holes.map(function (H, i) { return { i: i, s: H.si || H.no }; }).sort(function (x, y) { return x.s - y.s || x.i - y.i; }); var base = Math.floor(diff / n), extra = diff % n; order.forEach(function (o, k) { out[who][o.i] = base + (k < extra ? 1 : 0); }); }
+    if (diff) { var order = r.holes.map(function (H, i) { return { i: i, s: H.si || H.gi || H.no }; }).sort(function (x, y) { return x.s - y.s || x.i - y.i; }); var base = Math.floor(diff / n), extra = diff % n; order.forEach(function (o, k) { out[who][o.i] = base + (k < extra ? 1 : 0); }); }
     return out;
   }
   function matchState(r) {
@@ -887,7 +919,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     for (var sc = 140; sc >= 50; sc--) { var d = Math.round(113 / slope * (sc - rating) * 10) / 10, ni = idxOfDs(ds.concat([d])); if (ni != null && ni < ix) return { score: sc, idx: ni }; }
     return null;
   }
-  function myIndex() { var o = num(S.set.idx); return o != null ? o : calcIndex(); }
+  function myIndex() { var o = num(S.set.idx); return o != null ? o : calcIndex() != null ? calcIndex() : S.myIdx == null ? null : S.myIdx; }
 
   function newRound(c, teeId, part, fmt, players, date) {
     var tee = (c.tees || []).filter(function (t) { return t.id === teeId; })[0] || null;
@@ -907,7 +939,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
         var v = s[h]; if (v == null) return;
         o.holes++; o.pen += r.pn[h] || 0;
         if (v > 0) { var d = v - H.par; o.dist[d <= -2 ? 0 : d === -1 ? 1 : d === 0 ? 2 : d === 1 ? 3 : d === 2 ? 4 : 5]++; var k = o.ps[H.par]; if (k) { k[0] += v; k[1]++; } }
-        var p = r.pt[h];
+        var p = ptOf(r, h);
         if (p != null && v > 0) { o.putts += p; o.pn++; if (p === 1) o.one++; if (p >= 3) o.three++; o.girN++; if (v - p <= H.par - 2) { o.gir++; o.girPutts += p; } else { o.scrN++; if (v <= H.par) o.scr++; } }
         var f = r.fw[h]; if (H.par >= 4 && f) { o.fw.n++; o.fw[f]++; }
         if (r.sd[h]) { o.sandN++; if (v > 0 && v <= H.par) o.sand++; }
@@ -934,6 +966,9 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       else if (calc != null) {
         var last = list[list.length - 1], prev = indexFrom(list.slice(0, -1)), ch = prev == null ? null : Math.round((calc - prev) * 10) / 10;
         ix.innerHTML = '<small>Handicap index</small><b>' + hcpText(calc) + '</b><em>' + (ch == null || ch === 0 ? 'No change after your last round' : (ch < 0 ? gi('down') + f1(-ch) + ' lower' : gi('up') + f1(ch) + ' higher') + ' after ' + esc(last.cname)) + '</em>';
+      } else if (S.myIdx != null) {
+        var more = 3 - list.length;
+        ix.innerHTML = '<small>Handicap index</small><b>' + hcpText(S.myIdx) + '</b><em>What you typed. ' + more + ' more full round' + (more === 1 ? '' : 's') + ' to work it out</em>';
       } else {
         var k = list.length;
         ix.innerHTML = '<small>Your first handicap index</small><b style="font-size:40px;line-height:1.15">' + (3 - k) + ' round' + (3 - k === 1 ? '' : 's') + '</b><em>of 18 holes to play first</em><div class="gf-dots3">' + [0, 1, 2].map(function (i) { return '<i' + (i < k ? ' class="on"' : '') + '></i>'; }).join('') + '</div>';
@@ -987,12 +1022,12 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (r.fmt === 'skins' && skinsState(r)) figs.push([skinsState(r).won.me, 'Skins']);
     if (UI.on('detail')) { if (S.set.putts && o.pn) figs.push([o.putts, 'Putts']); if (S.set.fw && o.fw.n) figs.push([o.fw.hit + '/' + o.fw.n, 'Fairways']); if (o.girN) figs.push([o.gir + '/' + o.girN, 'Greens']); }
     if (!figs.length) figs.push([o.dist[0] + o.dist[1], 'Birdies'], [o.dist[2], 'Pars']);
-    return '<button class="gf-last" type="button" id="h-last"><div class="gf-last-top"><div><b>' + esc(r.cname) + '</b><small>' + (r.tee ? r.tee.name + ' tees · ' : '') + r.holes.length + ' holes' + (r.fmt !== 'stroke' ? ' · ' + fmtName(r.fmt) : '') + '</small></div><div class="gf-score"><strong>' + t.gross + '</strong><span>' + toPar(t.gross - t.par) + '</span></div></div>' + stripHtml(r) +
+    return '<button class="gf-last" type="button" id="h-last"><div class="gf-last-top"><div><b>' + esc(r.cname) + '</b><small>' + (r.tee ? r.tee.name + ' tees · ' : '') + r.holes.length + ' holes' + (r.fmt !== 'stroke' ? ' · ' + fmtName(r.fmt) : '') + '</small></div><div class="gf-score"><strong>' + (t.n ? t.gross : '–') + '</strong><span>' + parThru(t) + '</span></div></div>' + stripHtml(r) +
       '<div class="gf-lfig">' + figs.slice(0, 3).map(function (f) { return '<div><b>' + f[0] + '</b><span>' + f[1] + '</span></div>'; }).join('') + '</div></button>';
   }
   function roundRow(r) {
     var me = r.players[0], t = tally(r, me), d = new Date(r.date + 'T12:00');
-    return '<button class="gf-rr" type="button" data-r="' + r.id + '"><span class="gf-day"><b>' + d.getDate() + '</b><small>' + d.toLocaleDateString('en-GB', { month: 'short' }) + '</small></span><span class="gf-rr-m"><b>' + esc(r.cname) + '</b><small>' + (r.tee ? '<i class="gf-tdot" style="background:' + esc(r.tee.col) + '"></i>' + esc(r.tee.name) + ' · ' : '') + r.holes.length + ' holes' + (r.fmt === 'stab' ? ' · ' + t.pts + ' pts' : r.fmt === 'match' && matchState(r) ? ' · ' + matchLine(r, true) : r.fmt === 'skins' && skinsState(r) ? ' · ' + skinsState(r).won.me + ' skin' + (skinsState(r).won.me === 1 ? '' : 's') : '') + (r.players.length > 1 ? ' · with ' + esc(r.players.slice(1).map(function (p) { return p.name; }).join(', ')) : '') + '</small></span><span class="gf-rr-s"><b>' + (t.n ? t.gross : '–') + '</b><small>' + (t.n ? toPar(t.gross - t.par) + (t.all ? '' : ' thru ' + t.n) : '') + '</small></span></button>';
+    return '<button class="gf-rr" type="button" data-r="' + r.id + '"><span class="gf-day"><b>' + d.getDate() + '</b><small>' + d.toLocaleDateString('en-GB', { month: 'short' }) + '</small></span><span class="gf-rr-m"><b>' + esc(r.cname) + '</b><small>' + (r.tee ? '<i class="gf-tdot" style="background:' + esc(r.tee.col) + '"></i>' + esc(r.tee.name) + ' · ' : '') + r.holes.length + ' holes' + (r.fmt === 'stab' ? ' · ' + t.pts + ' pts' : r.fmt === 'match' && matchState(r) ? ' · ' + matchLine(r, true) : r.fmt === 'skins' && skinsState(r) ? ' · ' + skinsState(r).won.me + ' skin' + (skinsState(r).won.me === 1 ? '' : 's') : '') + (r.players.length > 1 ? ' · with ' + esc(r.players.slice(1).map(function (p) { return p.name; }).join(', ')) : '') + '</small></span><span class="gf-rr-s"><b>' + (t.n ? t.gross : '–') + '</b><small>' + parThru(t) + '</small></span></button>';
   }
   function wireRows(el) { $$('[data-r]', el).forEach(function (b) { b.onclick = function () { var r = rById(b.getAttribute('data-r')); if (r) openRound(r); }; }); $$('[data-c]', el).forEach(function (b) { b.onclick = function () { var c = cById(b.getAttribute('data-c')); if (c) openCourse(c); }; }); }
   function firstEmpty(r) { var s = r.sc[r.players[0].id] || []; for (var i = 0; i < r.holes.length; i++) if (s[i] == null) return i; return Math.min(r.h || 0, r.holes.length - 1); }
@@ -1018,7 +1053,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function openRound(r) { RD = r.id; renderRound(); UI.push('rd'); }
   function cardHtml(r, edit) {
     var n = r.holes.length, blocks = n === 18 ? [[0, 9, 'Out'], [9, 18, 'In']] : [[0, n, 'Tot']], stab = r.fmt === 'stab';
-    var yd = r.holes.some(function (H) { return H.yd; }), si = r.holes.some(function (H) { return H.si; });
+    var yd = r.holes.some(function (H) { return H.yd; }), si = !isAny(r) && r.holes.some(function (H) { return H.si; });
     return blocks.map(function (b, bi) {
       var hs = r.holes.slice(b[0], b[1]), tot = n === 18 && bi === 1, cols = hs.length + 1 + (tot ? 1 : 0);
       var row = function (lab, cells, cls) { return '<div class="gf-cr ' + (cls || '') + '" style="grid-template-columns:48px repeat(' + cols + ',minmax(0,1fr))"><span class="lab">' + lab + '</span>' + cells.join('') + '</div>'; };
@@ -1037,7 +1072,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       if (ms) out += row('Match', hs.map(function (H, i) { var w = ms.res[b[0] + i]; return '<span class="gf-mres ' + (w == null ? '' : w > 0 ? 'w' : w < 0 ? 'l' : 'h') + '">' + (w == null ? '' : w > 0 ? 'W' : w < 0 ? 'L' : '–') + '</span>'; }).concat(['<span></span>']).concat(tot ? ['<span></span>'] : []), 'small');
       var ks = skinsState(r);
       if (ks) out += row('Skins', hs.map(function (H, i) { var q = ks.per[b[0] + i]; if (!q) return '<span></span>'; var wp = q.w ? r.players.filter(function (pp) { return pp.id === q.w; })[0] : null; return '<span class="gf-skin' + (wp ? (wp.me ? ' me' : ' on') : '') + '">' + (wp ? esc(initial(wp)) + (q.v > 1 ? '<sup>' + q.v + '</sup>' : '') : '·') + '</span>'; }).concat(['<span></span>']).concat(tot ? ['<span></span>'] : []), 'small');
-      if (UI.on('detail') && r.pt.some(function (x) { return x != null; })) out += row('Putts', hs.map(function (H, i) { var x = r.pt[b[0] + i]; return '<span>' + (x == null ? '' : x) + '</span>'; }).concat(['<span class="tot">' + sum(function (H, h) { return r.pt[h]; }, b[0], b[1]) + '</span>']).concat(tot ? ['<span class="tot">' + sum(function (H, h) { return r.pt[h]; }, 0, n) + '</span>'] : []), 'small');
+      if (UI.on('detail') && r.pt.some(function (x) { return x != null; })) out += row('Putts', hs.map(function (H, i) { var x = ptOf(r, b[0] + i); return '<span>' + (x == null ? '' : x) + '</span>'; }).concat(['<span class="tot">' + sum(function (H, h) { return ptOf(r, h); }, b[0], b[1]) + '</span>']).concat(tot ? ['<span class="tot">' + sum(function (H, h) { return ptOf(r, h); }, 0, n) + '</span>'] : []), 'small');
       return '<div class="gf-card">' + out + '</div>';
     }).join('') + '<div class="gf-key"><span><i class="d-e"></i>Eagle</span><span><i class="d-b"></i>Birdie</span><span><i class="d-o"></i>Bogey</span><span><i class="d-d"></i>Double or more</span></div>';
   }
@@ -1082,9 +1117,10 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (r.players.length > 1) html += '<div class="gf-sec"><div class="gf-sh"><h2>Everyone</h2></div><div class="gf-dlist">' + r.players.map(function (p) { var q = tally(r, p); return '<div class="gf-dr2"><span>' + esc(nameOf(p)) + '<small>' + (p.ch != null ? 'Playing off ' + p.ch : 'No handicap') + '</small></span>' + (r.fmt === 'stab' ? '<span class="ui-tag">' + q.pts + ' pts</span>' : '<span></span>') + '<b>' + (q.n ? q.gross : '–') + '</b></div>'; }).join('') + '</div></div>';
     if (figs.length) html += '<div class="gf-sec" data-f="detail"><div class="gf-sh"><h2>Your round</h2></div><div class="ui-figures' + (figs.length > 3 ? ' f4' : '') + '">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
     if (o.dist.some(function (x) { return x; })) html += '<div class="gf-sec"><div class="gf-sh"><h2>Hole by hole</h2></div>' + brkHtml(o) + '</div>';
-    html += '<div class="gf-act">' + (r.done ? '' : '<button class="ui-btn block" type="button" id="rd-go">Back to hole ' + r.holes[firstEmpty(r)].no + '</button>') + '<button class="ui-btn gray block" type="button" id="rd-copy">' + icon('copy') + 'Copy this round</button><button class="ui-btn danger block" type="button" id="rd-del" data-confirm="This round and its scorecard. You can undo it straight after.">Delete this round</button></div><div style="height:28px"></div>';
+    html += '<div class="gf-act">' + (r.done ? keepBtn(r, 'rd-keep') : '<button class="ui-btn block" type="button" id="rd-go">Back to hole ' + r.holes[firstEmpty(r)].no + '</button>') + '<button class="ui-btn gray block" type="button" id="rd-copy">' + icon('copy') + 'Copy this round</button><button class="ui-btn danger block" type="button" id="rd-del" data-confirm="This round and its scorecard. You can undo it straight after.">Delete this round</button></div><div style="height:28px"></div>';
     $('#rd-body').innerHTML = html;
     fitRound();
+    var kp = $('#rd-keep'); if (kp) kp.onclick = function () { openEditor(null, null, r); };
     $$('[data-eh]', $('#rd-body')).forEach(function (b) { b.onclick = function () { openPlay(r, +b.getAttribute('data-eh')); }; });
     $('#rd-copy').onclick = function () { var text = roundText(r); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { UI.toast('Copied. Paste it to anyone'); }, function () { UI.toast('Couldn’t copy'); }); };
     var go = $('#rd-go'); if (go) go.onclick = function () { if (P.rid === r.id && UI.top() === 'rd') { UI.pop(); renderPlay(); } else openPlay(r); };
@@ -1095,6 +1131,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       UI.toast('Round deleted', { undo: function () { S.rounds.splice(i, 0, r); if (wasCur) S.cur = r.id; save(); renderAll(); } });
     };
   }
+  // the first round somewhere new fills its course in, from the pars they put right as they played
+  function keepBtn(r, id) { return isAny(r) && r.holes[0].no === 1 ? '<button class="ui-btn gray block" type="button" id="' + id + '">' + gi('course') + 'Keep this as a course</button>' : ''; }
   // a round as words, to send to someone: the score, how it went, and the card
   function roundText(r) {
     var me = r.players[0], t = tally(r, me), o = statsOf([r]), L = [];
@@ -1120,21 +1158,41 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function openPlay(r, h) {
     P.rid = r.id; P.h = h == null ? firstEmpty(r) : Math.max(0, Math.min(r.holes.length - 1, h));
     renderPlay(); UI.push('play');
-    setTimeout(centreStrip, 60);
+    setTimeout(centreStrip, 60); setTimeout(function () { UI.look(); }, 650); // the bar above takes the green once the page has slid in
   }
   function curR() { return rById(P.rid); }
-  function renderPlay(dir) {
+  // dir slides to another hole: the green top stays and only its numbers change, the old hole leaves as the new one comes. x is where the finger let go.
+  function renderPlay(dir, x) {
     var r = curR(); if (!r) return;
     $('#pl-title').textContent = r.cname + (r.tee ? ' · ' + r.tee.name : '');
     $('#pl-back').innerHTML = icon('back') + '<span>' + (r.done ? 'Round' : 'Home') + '</span>';
     renderStrip(r);
-    var el = $('#pl-hole'), sc = $('#pl-scroll'), y = sc.scrollTop;
-    el.innerHTML = holeHtml(r, P.h);
+    var el = $('#pl-hole'), sc = $('#pl-scroll'), y = sc.scrollTop, old = dir ? $('.gf-hb', el) : null, top = old ? old.offsetTop - y : 0;
+    // the ball stays where it is: drawn afresh, it blinked at every tap
+    var t = document.createElement('div'), hh = $('.gf-hh', el); t.innerHTML = holeHtml(r, P.h);
+    if (hh) ['.gf-hno', '.gf-hinfo'].forEach(function (k) { $(k, hh).replaceWith($(k, t)); }); else el.appendChild(hh = $('.gf-hh', t));
+    $$('.gf-hb', el).forEach(function (b) { b.remove(); }); el.appendChild($('.gf-hb', t));
     wireHole(r);
-    if (dir) { el.classList.remove('gf-from-r', 'gf-from-l'); void el.offsetWidth; el.classList.add(dir > 0 ? 'gf-from-r' : 'gf-from-l'); sc.scrollTop = 0; } else sc.scrollTop = y;
+    sc.scrollTop = dir ? 0 : y;
+    if (old) slide(old, top, dir, x || 0);
     var last = P.h === r.holes.length - 1, nx = r.holes[P.h + 1];
     $('#pl-prev').disabled = P.h === 0;
-    $('#pl-next').innerHTML = r.done ? '<span>Done</span>' : last ? '<span>Finish round</span>' : '<span>Next hole</span><small>Hole ' + nx.no + ' · Par ' + nx.par + (nx.yd ? ' · ' + dist(nx.yd) : '') + '</small>';
+    $('#pl-next').innerHTML = r.done ? '<span>Done</span>' : last ? '<span>Finish round</span>' : '<span>Next hole</span><small>Hole ' + nx.no + (isAny(r) ? '' : ' · Par ' + nx.par) + (nx.yd ? ' · ' + dist(nx.yd) : '') + '</small>';
+  }
+  function still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function slide(old, top, dir, x) {
+    var el = $('#pl-hole'), now = $('.gf-hb', el), w = el.offsetWidth;
+    if (still()) { now.classList.add('fade'); return; }
+    old.classList.remove('slide'); old.classList.add('gone'); old.inert = true; old.style.top = top + 'px'; old.style.transform = 'translateX(' + x + 'px)';
+    el.appendChild(old); now.style.transform = 'translateX(' + (dir * w + x) + 'px)'; void el.offsetWidth;
+    old.classList.add('slide'); now.classList.add('slide');
+    old.style.transform = 'translateX(' + (-dir * w) + 'px)'; now.style.transform = 'translateX(0)';
+    setTimeout(function () { old.remove(); if (now.classList.contains('slide')) settle(now); }, 460);
+  }
+  function settle(b) { b.classList.remove('slide'); b.style.transform = ''; }
+  function setPar(r, h) {
+    var H = r.holes[h], p = H.par >= 5 ? 3 : H.par + 1; r.cpar += p - H.par; H.par = p;
+    r.cname = r.cname.replace(/^A par \d+ course$/, 'A par ' + r.cpar + ' course'); save(); renderPlay();
   }
   function renderStrip(r) {
     var s = r.sc[r.players[0].id] || [];
@@ -1144,9 +1202,12 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function centreStrip() { var st = $('#pl-strip'), c = $('#pl-strip .cur'); if (!st || !c) return; st.scrollTo({ left: c.offsetLeft - st.clientWidth / 2 + c.offsetWidth / 2, behavior: 'smooth' }); }
   function soFar(r, p) { var t = tally(r, p); return t.n ? toPar(t.gross - t.par) + ' so far' : 'Not started'; }
   function holeHtml(r, h) {
-    var H = r.holes[h], stab = r.fmt === 'stab', me = r.players[0], v = (r.sc[me.id] || [])[h], d = v > 0 ? v - H.par : null;
+    var H = r.holes[h], me = r.players[0], v = (r.sc[me.id] || [])[h], d = v > 0 ? v - H.par : null;
     var flag = d != null && d < 0 ? '<span class="gf-word ' + dkey(d) + '">' + (v === 1 ? 'Hole in one' : word(d)) + '</span>' : '';
-    var html = '<div class="gf-hh"><img src="' + UI.asset('golf-ball') + '" alt=""><div class="gf-hno"><small>Hole</small><b>' + H.no + '</b></div><div class="gf-hinfo"><b>Par ' + H.par + '</b>' + (H.yd ? '<span>' + dist(H.yd) + '</span>' : '') + (H.si ? '<span>Index ' + H.si + '</span>' : '') + flag + '</div></div>';
+    return '<div class="gf-hh"><img src="' + UI.asset('golf-ball') + '" alt=""><div class="gf-hno"><small>Hole</small><b>' + H.no + '</b></div><div class="gf-hinfo">' + (isAny(r) ? '<button type="button" class="gf-parb" data-cyc aria-label="Par ' + H.par + '. Tap to change it">Par ' + H.par + '</button><span>Tap to change</span>' : '<b>Par ' + H.par + '</b><span>' + [H.yd ? dist(H.yd) : '', H.si ? 'Index ' + H.si : ''].filter(Boolean).join(' · ') + '</span>') + flag + '</div></div>' + bodyHtml(r, h);
+  }
+  function bodyHtml(r, h) {
+    var H = r.holes[h], stab = r.fmt === 'stab', me = r.players[0], v = (r.sc[me.id] || [])[h], html = '<div class="gf-hb">';
     html += '<div class="gf-pls">' + r.players.map(function (p, i) {
       var rc = recv(r, p)[h], x = (r.sc[p.id] || [])[h], lo = H.par === 5 ? H.par - 2 : H.par - 1, nums = [];
       for (var k = lo; k < lo + 6; k++) nums.push(k);
@@ -1162,8 +1223,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var ks = skinsState(r);
     if (ks) { var here = ks.per[h], worth = here ? here.v : ks.pot; html += '<div class="gf-game">' + resArt('skins') + '<span><b>' + (here && here.w ? esc(mName(r.players.filter(function (q) { return q.id === here.w; })[0])) + ' won ' + (here.v === 1 ? 'this skin' : 'these ' + here.v + ' skins') : here ? 'Tied: ' + here.v + (here.v === 1 ? ' skin carries' : ' skins carry') + ' on' : 'This hole is worth ' + worth + ' skin' + (worth === 1 ? '' : 's')) + '</b><small>' + r.players.map(function (p) { return esc(mName(p)) + ' ' + ks.won[p.id]; }).join(' · ') + '</small></span></div>'; }
     if (UI.on('detail') && (S.set.putts || S.set.fw || S.set.sand || S.set.pen || S.set.ap)) {
-      var parts = [], p = r.pt[h], f = r.fw[h];
-      if (S.set.putts) parts.push('<div class="gf-dr"><span class="gf-dl">Putts</span><div class="gf-mini">' + [0, 1, 2, 3, 4].map(function (n) { return '<button type="button" data-putt="' + n + '"' + (p === n ? ' class="on"' : '') + '>' + (n === 4 ? '4+' : n) + '</button>'; }).join('') + '</div></div>');
+      var parts = [], p = ptOf(r, h), f = r.fw[h];
+      if (S.set.putts) parts.push('<div class="gf-dr"><span class="gf-dl">Putts</span><div class="gf-mini">' + [0, 1, 2, 3, 4].map(function (n) { return '<button type="button" data-putt="' + n + '"' + (p === n ? ' class="on"' : '') + (v > 0 && n >= v ? ' disabled' : '') + '>' + (n === 4 ? '4+' : n) + '</button>'; }).join('') + '</div></div>');
       if (S.set.fp && S.set.putts && p !== 0) { var fx = (r.fp || [])[h]; parts.push('<div class="gf-dr gf-drw"><span class="gf-dl">First putt</span><div class="gf-mini gf-fpm">' + FPS().map(function (b, i) { return '<button type="button" data-fp="' + i + '"' + (fx === i ? ' class="on"' : '') + '>' + b + '</button>'; }).join('') + '</div></div>'); }
       if (S.set.fw && H.par >= 4) parts.push('<div class="gf-dr"><span class="gf-dl">Tee shot</span><div class="gf-fw">' + [['left', 'Left'], ['hit', 'Fairway'], ['right', 'Right']].map(function (q) { return '<button type="button" data-fw="' + q[0] + '" class="' + q[0] + (f === q[0] ? ' on' : '') + '">' + gi(q[0]) + q[1] + '</button>'; }).join('') + '</div></div>');
       if (S.set.ap && H.par >= 3) { var ax = (r.ap || [])[h]; parts.push('<div class="gf-dr"><span class="gf-dl">' + (H.par === 3 ? 'Tee shot' : 'Approach') + '</span><div class="gf-ap">' + [['long', 'Long'], ['left', 'Left'], ['hit', 'Green'], ['right', 'Right'], ['short', 'Short']].map(function (q) { return '<button type="button" data-ap="' + q[0] + '" class="' + q[0] + (ax === q[0] ? ' on' : '') + '">' + q[1] + '</button>'; }).join('') + '</div></div>'); }
@@ -1178,39 +1239,51 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     }
     var t = tally(r, me);
     html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-sh"><h2>Round so far</h2><span>' + (t.n ? 'Thru ' + t.n : 'No holes yet') + '</span></div><div class="ui-figures"><div class="ui-figure"><b>' + (t.n ? t.gross : '–') + '</b><span>Strokes</span></div><div class="ui-figure"><b>' + (t.n ? toPar(t.gross - t.par) : '–') + '</b><span>To par</span></div>' + (stab ? '<div class="ui-figure"><b>' + t.pts + '</b><span>Points</span></div>' : me.ch != null ? '<div class="ui-figure"><b>' + (t.n ? t.net : '–') + '</b><span>Nett</span></div>' : '') + '</div></div>';
-    return html + '<div style="height:8px"></div>';
+    return html + '<div style="height:8px"></div></div>';
   }
   function wireHole(r) {
-    var h = P.h, el = $('#pl-hole');
+    var h = P.h, el = $('#pl-hole'), cy = $('[data-cyc]', el);
+    if (cy) cy.onclick = function () { setPar(r, h); };
     $$('.gf-pl', el).forEach(function (row) {
       var pid = row.getAttribute('data-p'), s = r.sc[pid], H = r.holes[h];
       $$('[data-n]', row).forEach(function (b) { b.onclick = function () { var n = +b.getAttribute('data-n'); setScore(r, pid, h, s[h] === n ? null : n); }; });
       $$('[data-d]', row).forEach(function (b) { b.onclick = function () { var d = +b.getAttribute('data-d'), v = s[h] > 0 ? s[h] : H.par; setScore(r, pid, h, Math.max(1, Math.min(15, s[h] > 0 ? v + d : v))); }; });
       var pk = $('[data-pick]', row); if (pk) pk.onclick = function () { setScore(r, pid, h, s[h] === 0 ? null : 0); };
     });
-    $$('[data-putt]', el).forEach(function (b) { b.onclick = function () { var n = +b.getAttribute('data-putt'); r.pt[h] = r.pt[h] === n ? null : n; save(); renderPlay(); }; });
+    $$('[data-putt]', el).forEach(function (b) { b.onclick = function () { var n = +b.getAttribute('data-putt'); P.was = null; r.pt[h] = r.pt[h] === n ? null : n; save(); renderPlay(); }; });
     $$('[data-fw]', el).forEach(function (b) { b.onclick = function () { var f = b.getAttribute('data-fw'); r.fw[h] = r.fw[h] === f ? null : f; save(); renderPlay(); }; });
     var sd = $('[data-sand]', el); if (sd) sd.onclick = function () { r.sd[h] = r.sd[h] ? 0 : 1; save(); renderPlay(); };
     $$('[data-ap]', el).forEach(function (b) { b.onclick = function () { if (!r.ap) r.ap = r.holes.map(function () { return null; }); var a = b.getAttribute('data-ap'); r.ap[h] = r.ap[h] === a ? null : a; save(); renderPlay(); }; });
     $$('[data-fp]', el).forEach(function (b) { b.onclick = function () { if (!r.fp) r.fp = r.holes.map(function () { return null; }); var q = +b.getAttribute('data-fp'); r.fp[h] = r.fp[h] === q ? null : q; save(); renderPlay(); }; });
     $$('[data-pen]', el).forEach(function (b) { b.onclick = function () { r.pn[h] = Math.max(0, Math.min(9, (r.pn[h] || 0) + +b.getAttribute('data-pen'))); save(); renderPlay(); }; });
   }
+  // putts that cannot be go, and come back when a slip of the score is put right
+  function keepPutts(r, h) {
+    var w = P.was, p = r.pt[h]; if (p == null && w && w.r === r.id && w.h === h) p = w.p;
+    r.pt[h] = p; r.pt[h] = ptOf(r, h); P.was = p != null && r.pt[h] == null ? { r: r.id, h: h, p: p } : null;
+  }
   function setScore(r, pid, h, v) {
-    r.sc[pid][h] = v; if (!r.done) r.h = h; save();
+    r.sc[pid][h] = v; if (pid === 'me') keepPutts(r, h); if (!r.done) r.h = h; save();
     renderPlay();
     if (pid === 'me' && v > 0 && v - r.holes[h].par < 0) { var big = $('.gf-pl[data-p="me"] .gf-big'); if (big && big.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) big.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.5,.5,1)' }); }
   }
-  function go(d) { var r = curR(); if (!r) return; var to = P.h + d; if (to < 0 || to >= r.holes.length) return; P.h = to; if (!r.done) { r.h = to; save(); } renderPlay(d); centreStrip(); }
+  function go(d, x) { var r = curR(); if (!r) return; var to = P.h + d; if (to < 0 || to >= r.holes.length) return; P.h = to; if (!r.done) { r.h = to; save(); } renderPlay(d, x); centreStrip(); }
   $('#pl-prev').onclick = function () { go(-1); };
   $('#pl-next').onclick = function () {
     var r = curR(); if (!r) return;
     if (r.done) { UI.pop(); renderAll(); return; }
     if (P.h < r.holes.length - 1) { go(1); return; }
     var miss = r.holes.filter(function (H, h) { return r.sc.me[h] == null; }).length;
+    $('#fin-go').textContent = scored(r) ? 'Finish anyway' : 'Leave without saving';
+    if (!scored(r)) { $('#fin-t').textContent = 'No hole has a score yet, so there is nothing to keep.'; UI.sheet('sh-fin'); return; }
     if (miss) { $('#fin-t').textContent = miss === 1 ? 'One hole has no score for you yet. A round needs every hole to count towards your index.' : miss + ' holes have no score for you yet. A round needs every hole to count towards your index.'; UI.sheet('sh-fin'); return; }
     finish(r);
   };
-  $('#fin-go').onclick = function () { UI.close('sh-fin'); var r = curR(); if (r) setTimeout(function () { finish(r); }, 260); };
+  $('#fin-go').onclick = function () { UI.close('sh-fin'); var r = curR(); if (r) setTimeout(function () { if (scored(r)) finish(r); else { dropRound(r); UI.show('home'); tab('home', true); } }, 260); };
+  function dropRound(r) {
+    var i = S.rounds.indexOf(r); if (i < 0) return; S.rounds.splice(i, 1); if (S.cur === r.id) S.cur = null; save(); renderAll();
+    UI.toast('Round not kept', { undo: function () { S.rounds.splice(i, 0, r); if (!S.cur) S.cur = r.id; save(); renderAll(); } });
+  }
   $('#fin-back').onclick = function () { UI.close('sh-fin'); var r = curR(); if (!r) return; var to = firstEmpty(r), d = to > P.h ? 1 : -1; P.h = to; renderPlay(d); centreStrip(); };
   $('#pl-back').onclick = function () { UI.pop(); var r = curR(); if (r && r.done) renderRound(); renderAll(); };
   $('#pl-card').innerHTML = gi('card');
@@ -1218,16 +1291,38 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   $('#pl-card').onclick = function () { var r = curR(); if (r) openRound(r); };
   // a swipe across the hole moves to the next or the last one
   (function () {
-    var el = $('#pl-hole'), x0 = null, y0 = 0, id = null;
-    el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; id = e.pointerId; });
-    el.addEventListener('pointerup', function (e) { if (x0 == null || e.pointerId !== id) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1); });
-    el.addEventListener('pointercancel', function () { x0 = null; });
+    var el = $('#pl-hole'), x0 = null, y0 = 0, id = null, on = false, dx = 0, peek = null, side = 0, own = null;
+    function drop() { if (peek) peek.remove(); peek = null; side = 0; }
+    function move() {
+      var r = curR(), w = el.offsetWidth, d = dx < 0 ? 1 : -1, to = P.h + d, has = r && to >= 0 && to < r.holes.length;
+      if (!has) { drop(); dx = dx * .25; }
+      else if (side !== d) { drop(); side = d; var t = document.createElement('div'); t.innerHTML = bodyHtml(r, to); peek = t.firstChild; peek.classList.add('gone'); peek.inert = true; peek.style.top = own.offsetTop + 'px'; el.appendChild(peek); }
+      own.style.transform = 'translateX(' + dx + 'px)'; if (peek) peek.style.transform = 'translateX(' + (side * w + dx) + 'px)';
+    }
+    function back() {
+      var p = peek, o = own, w = el.offsetWidth, s = side; peek = null; side = 0; on = false; if (!o) return;
+      o.classList.add('slide'); o.style.transform = 'translateX(0)'; if (p) { p.classList.add('slide'); p.style.transform = 'translateX(' + s * w + 'px)'; }
+      setTimeout(function () { if (p) p.remove(); if (o.classList.contains('slide')) settle(o); }, 460);
+    }
+    el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' || e.clientX < 25) return; if (on) back(); x0 = e.clientX; y0 = e.clientY; id = e.pointerId; on = false; });
+    el.addEventListener('pointermove', function (e) {
+      if (x0 == null || e.pointerId !== id) return; dx = e.clientX - x0;
+      if (!on) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - y0) * 1.6) return; on = true; $$('.gf-hb.gone', el).forEach(function (x) { x.remove(); }); own = $('.gf-hb', el); settle(own); }
+      if (!still()) move();
+    });
+    el.addEventListener('pointerup', function (e) {
+      if (x0 == null || e.pointerId !== id) return; var d = e.clientX - x0; x0 = null; if (!on) return;
+      var to = P.h + (d < 0 ? 1 : -1), r = curR();
+      if (Math.abs(d) > 70 && r && to >= 0 && to < r.holes.length) { drop(); on = false; go(d < 0 ? 1 : -1, d); } else back();
+    });
+    el.addEventListener('pointercancel', function () { x0 = null; if (on) back(); });
   })();
 
+  var SM = null;
   function finish(r) {
     var before = calcIndex(), prevBest = bestAt(r.cid, r);
     r.done = true; r.end = Date.now(); if (S.cur === r.id) S.cur = null; save();
-    renderSum(r, before, prevBest);
+    SM = [r, before, prevBest]; renderSum(r, before, prevBest);
     UI.push('sum');
     renderAll();
   }
@@ -1251,15 +1346,16 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (UI.on('detail')) { if (S.set.putts && o.pn) figs.push([o.putts, 'Putts']); if (S.set.fw && o.fw.n) figs.push([o.fw.hit + '/' + o.fw.n, 'Fairways']); if (o.girN) figs.push([o.gir + '/' + o.girN, 'Greens']); }
     var html = '<div class="gf-sum" style="padding-top:calc(var(--safe-top) + 24px)"><svg class="gf-sum-art" viewBox="0 0 120 120" aria-hidden="true">' + UI.obj3('golf', 120, 120, 1) + '</svg>' +
       '<h1 class="ui-largetitle">Round done</h1><p>' + esc(r.cname) + ' · ' + esc(dateText(r.date)) + '</p></div>' +
-      '<div class="gf-rhero" style="justify-content:center"><strong>' + t.gross + '</strong><div><b>' + toPar(t.gross - t.par) + '</b><span>' + (me.ch != null ? 'Nett ' + t.net : r.holes.length + ' holes') + '</span></div></div>' + idxLine +
+      '<div class="gf-rhero" style="justify-content:center"><strong>' + (t.n ? t.gross : '–') + '</strong><div><b>' + parThru(t) + '</b><span>' + (me.ch != null && t.n ? 'Nett ' + t.net : r.holes.length + ' holes') + '</span></div></div>' + idxLine +
       (matchState(r) ? '<div class="gf-res">' + resArt('match') + '<span><b>' + esc(matchLine(r)) + '</b><small>Match play against ' + esc(mName(r.players[1])) + '</small></span></div>' : '') +
       (skinsState(r) ? '<div class="gf-res">' + resArt('skins') + '<span><b>Skins</b><small>' + r.players.map(function (p) { return esc(mName(p)) + ' ' + skinsState(r).won[p.id]; }).join(' · ') + '</small></span></div>' : '');
     if (figs.length) html += '<div class="gf-sec" style="margin-top:22px"><div class="ui-figures">' + figs.map(function (x) { return '<div class="ui-figure"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
     if (bests.length) html += '<div class="gf-sec" style="margin-top:22px"><div class="gf-bests">' + bests.map(function (b) { return '<div class="gf-best">' + medalSvg(true, 'b') + '<span><b>' + esc(b[0]) + '</b><small>' + esc(b[1]) + '</small></span></div>'; }).join('') + '</div></div>';
     html += '<div class="gf-sec" style="margin-top:22px">' + brkHtml(o) + '</div>';
-    if (r.players.length > 1) html += '<div class="gf-sec"><div class="gf-sh"><h2>Everyone</h2></div><div class="gf-dlist">' + r.players.map(function (p) { var q = tally(r, p); return '<div class="gf-dr2"><span>' + esc(nameOf(p)) + '</span>' + (r.fmt === 'stab' ? '<span class="ui-tag">' + q.pts + ' pts</span>' : '<span></span>') + '<b>' + q.gross + '</b></div>'; }).join('') + '</div></div>';
-    html += '<div class="gf-act"><button class="ui-btn block" type="button" id="sum-done">Done</button><button class="ui-btn gray block" type="button" id="sum-card">See the scorecard</button></div><div style="height:calc(28px + var(--safe-bottom))"></div>';
+    if (r.players.length > 1) html += '<div class="gf-sec"><div class="gf-sh"><h2>Everyone</h2></div><div class="gf-dlist">' + r.players.map(function (p) { var q = tally(r, p); return '<div class="gf-dr2"><span>' + esc(nameOf(p)) + '</span>' + (r.fmt === 'stab' ? '<span class="ui-tag">' + q.pts + ' pts</span>' : '<span></span>') + '<b>' + (q.n ? q.gross : '–') + '</b></div>'; }).join('') + '</div></div>';
+    html += '<div class="gf-act"><button class="ui-btn block" type="button" id="sum-done">Done</button>' + keepBtn(r, 'sum-keep') + '<button class="ui-btn gray block" type="button" id="sum-card">See the scorecard</button></div><div style="height:calc(28px + var(--safe-bottom))"></div>';
     $('#sum-body').innerHTML = html;
+    var kp = $('#sum-keep'); if (kp) kp.onclick = function () { openEditor(null, null, r); };
     $('#sum-done').onclick = function () { UI.show('home'); tab('home', true); };
     $('#sum-card').onclick = function () { RD = r.id; renderRound(); UI.show('home'); tab('rds', true); UI.push('rd'); };
   }
@@ -1268,8 +1364,22 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   var ST = null;
   function coursesByUse() { return S.courses.slice().sort(function (a, b) { return (b.last || 0) - (a.last || 0); }); }
   function anyCourse() { return { id: 'any', name: 'A par 72 course', n: 18, holes: LAYOUT[72].map(function (p, i) { return { par: p, si: SI72[i], yd: null }; }), tees: [] }; }
-  function openStart(cid) {
-    var cur = rById(S.cur); if (cur) { openPlay(cur); return; }
+  // A round still going is carried on with, unless they asked for another course or it is from an earlier day: then they are asked.
+  function openStart(cid, on) {
+    var cur = rById(S.cur);
+    if (cur) {
+      var day = ymd(new Date(cur.at));
+      if (on || (day === today() && (!cid || cid === cur.cid))) { openPlay(cur); return; }
+      $('#cur-t').textContent = cur.cname + ', hole ' + cur.holes[firstEmpty(cur)].no + '. Started ' + (day === today() ? 'today' : dateText(day, true)) + '.';
+      $('#cur-new').textContent = scored(cur) ? 'Finish it and start a new one' : 'Drop it and start a new one';
+      $('#cur-on').onclick = function () { UI.close('sh-cur'); setTimeout(function () { openPlay(cur); }, 240); };
+      $('#cur-new').onclick = function () {
+        UI.close('sh-cur');
+        if (scored(cur)) { cur.done = true; cur.end = Date.now(); S.cur = null; save(); renderAll(); } else dropRound(cur);
+        setTimeout(function () { openStart(cid); }, 260);
+      };
+      UI.sheet('sh-cur'); return;
+    }
     var cs = coursesByUse();
     ST = { cid: cid || (cs[0] ? cs[0].id : 'any'), tee: null, part: 'all', fmt: UI.on('stab') ? S.set.fmt : 'stroke', players: [{ me: true, idx: myIndex() }], when: 'today', date: today() };
     pickTee(); renderStart(); UI.sheet('sh-start');
@@ -1288,7 +1398,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function renderStart() {
     var c = stCourse(), cs = coursesByUse(), html = '';
     html += '<div class="gf-lab" style="margin-top:6px">Course</div>' + cs.slice(0, 6).map(function (x) { return '<button type="button" class="gf-opt' + (ST.cid === x.id ? ' on' : '') + '" data-sc="' + x.id + '"><span><b>' + esc(x.name) + '</b><small>Par ' + x.holes.reduce(function (a, H) { return a + H.par; }, 0) + ' · ' + x.n + ' holes' + (x.place ? ' · ' + esc(x.place) : '') + '</small></span><i class="rad"></i></button>'; }).join('') +
-      '<button type="button" class="gf-opt' + (ST.cid === 'any' ? ' on' : '') + '" data-sc="any"><span><b>Somewhere else</b><small>Scored as a par 72 course</small></span><i class="rad"></i></button>' +
+      '<button type="button" class="gf-opt' + (ST.cid === 'any' ? ' on' : '') + '" data-sc="any"><span><b>Somewhere else</b><small>Put each par right as you play</small></span><i class="rad"></i></button>' +
       '<button type="button" class="gf-opt" id="st-newc">' + icon('add') + '<span><b>Add a course</b><small>Its pars and stroke index, from the scorecard</small></span></button>';
     if (c && c.tees && c.tees.length) html += '<div class="gf-lab">Tees</div><div class="ui-chips gf-tchip">' + c.tees.map(function (t) { return '<button type="button" class="ui-chip' + (ST.tee === t.id ? ' on' : '') + '" data-tee="' + t.id + '"><i class="gf-tdot" style="background:' + esc(t.col) + '"></i>' + esc(t.name) + '</button>'; }).join('') + '</div>';
     if (c && c.n === 18) html += '<div class="gf-lab">Holes</div><div class="ui-seg" id="st-part"><button type="button" data-v="all"' + (ST.part === 'all' ? ' class="on"' : '') + '>18 holes</button><button type="button" data-v="front"' + (ST.part === 'front' ? ' class="on"' : '') + '>Front 9</button><button type="button" data-v="back"' + (ST.part === 'back' ? ' class="on"' : '') + '>Back 9</button></div>';
@@ -1326,6 +1436,9 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     var c = stCourse(); if (!c) return;
     var blank = $$('#start-body [data-pn]').filter(function (el) { return !el.value.trim(); })[0];
     if (blank) { UI.need(blank, 'Add their name, or remove them'); return; }
+    var odd = $$('#start-body [data-ph]').filter(function (el) { return el.value.trim() && !okIdx(num(el.value.trim())); })[0];
+    if (odd) { UI.need(odd, 'A handicap is a number up to 54, like 18.4'); return; }
+    if (num(S.set.idx) == null && calcIndex() == null) S.myIdx = ST.players[0].idx == null ? null : ST.players[0].idx;
     var players = ST.players.map(function (p) { return { me: !!p.me, name: p.name, idx: p.idx }; });
     var fmt = fmtsFor(players.length).map(function (x) { return x[0]; }).indexOf(ST.fmt) >= 0 ? ST.fmt : 'stroke';
     var r = newRound(c, ST.tee, ST.part, fmt, players, ST.date);
@@ -1355,7 +1468,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function renderMeas() {
     if (!M) return;
     var yd = M.o && M.cur ? hav(M.o, M.cur) * 1.09361 : null, u = S.set.units === 'm' ? 'metres' : 'yards', shown = yd == null ? null : Math.round(S.set.units === 'm' ? yd * 0.9144 : yd);
-    var st = M.st === 'denied' ? 'Location is off for this app' : M.st === 'lost' ? 'Looking for GPS…' : M.st === 'wait' ? 'Finding where you are…' : M.st === 'rough' ? 'GPS is rough here: give it a moment' : 'Accurate to about ' + Math.round((M.acc || 5) * 1.09) + ' yd';
+    var st = M.st === 'denied' ? 'Location is off for this app' : M.st === 'lost' ? 'Looking for GPS…' : M.st === 'wait' ? 'Finding where you are…' : M.st === 'rough' ? 'GPS is rough here: give it a moment' : 'Accurate to about ' + dist((M.acc || 5) * 1.09361);
     var html = '<div class="gf-meas">';
     if (!M.o) html += '<strong>' + gi('ball').replace('class="ui-i"', 'style="width:80px;height:80px;color:var(--accent)"') + '</strong><span>Stand by your ball</span><p>Tap below where your ball is now. Then walk to where it lands, and the distance shows here.</p><button class="ui-btn block" type="button" id="m-mark"' + (M.cur ? '' : ' disabled') + '>My ball is here</button>';
     else html += '<strong>' + (shown == null ? '0' : shown) + '</strong><span>' + u + '</span><p>Walk to your ball. The distance is a straight line from where you marked it.</p><div class="ui-chips scroll gf-mclubs">' + S.bag.filter(function (b) { return b.on; }).map(function (b) { return '<button type="button" class="ui-chip' + (M.club === b.id ? ' on' : '') + '" data-mc="' + b.id + '">' + clubOf(b.id)[1] + '</button>'; }).join('') + '</div><button class="ui-btn block" type="button" id="m-save"' + (shown ? '' : ' disabled') + '>Keep this shot</button><button class="ui-btn gray block" type="button" id="m-again" style="margin-top:10px">Start again</button>';
@@ -1370,9 +1483,11 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   if (canGps) { $('#pl-meas').innerHTML = gi('measure'); $('#pl-meas').onclick = openMeasure; } else $('#pl-meas').remove();
 
   /* ---------- stats ---------- */
+  // what stands on the face of each award
+  var MF = { par: 'Par', bird: '−1', eag: '−2', ace: '1', b110: '110', b100: '100', b90: '90', b80: '80', b70: '70', p36: '36', b2b: '2×', par5: '5×', r10: '10', r25: '25', r50: '50', c5: '5' };
   function medalSvg(on, k) {
     var c1 = on ? '#e0a400' : '#b8c2bb', c2 = on ? '#f5c84a' : '#d4dbd6';
-    return '<svg viewBox="0 0 62 70" aria-hidden="true">' + UI.obj3('medal', 62, 70, 1, !on) + '</svg>';
+    return '<svg viewBox="0 0 62 70" aria-hidden="true">' + UI.obj3('medal', 62, 70, 1, !on) + (MF[k] ? '<circle cx="31" cy="46" r="12" fill="' + c2 + '"/><text x="31" y="46" text-anchor="middle" dominant-baseline="central" font-family="var(--ui-display)" font-weight="800" font-size="' + (MF[k].length > 2 ? 11 : 14) + '" fill="' + (on ? '#5c3a00' : '#6d776f') + '">' + MF[k] + '</text>' : '') + '</svg>';
   }
   // first putt lengths, in feet or metres
   function FPB() { return S.set.units === 'm' ? ['Under 1 m', '1 to 2 m', '2 to 3 m', '3 to 6 m', 'Over 6 m'] : ['Under 3 ft', '3 to 6 ft', '6 to 10 ft', '10 to 20 ft', 'Over 20 ft']; }
@@ -1413,15 +1528,15 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
 
   // practice: drills for each part of the game, written for this app, with every session kept
   var DRILLS = [
-    { id: 'clock', area: 'putt', name: 'Round the clock', of: 18, how: 'Put six balls in a circle 3 feet from a hole, then six at 4 feet and six at 5 feet. Hole as many as you can.', why: 'Short putts come up on almost every hole. Making them feel easy saves shots every round.' },
-    { id: 'ladder', area: 'putt', name: 'Lag ladder', of: 9, how: 'Putt three balls each from 20, 30 and 40 feet. Count the ones that finish within a putter’s length of the hole.', why: 'Long putts that finish close are how three-putts stop.' },
+    { id: 'clock', area: 'putt', name: 'Round the clock', of: 18, how: 'Put six balls in a circle 3 feet from a hole, then six at 4 feet and six at 5 feet. Hole as many as you can.', howM: 'Put six balls in a circle 1 metre from a hole, then six at 1.2 metres and six at 1.5 metres. Hole as many as you can.', why: 'Short putts come up on almost every hole. Making them feel easy saves shots every round.' },
+    { id: 'ladder', area: 'putt', name: 'Lag ladder', of: 9, how: 'Putt three balls each from 20, 30 and 40 feet. Count the ones that finish within a putter’s length of the hole.', howM: 'Putt three balls each from 6, 9 and 12 metres. Count the ones that finish within a putter’s length of the hole.', why: 'Long putts that finish close are how three-putts stop.' },
     { id: 'updown', area: 'short', name: 'Up and down nine', of: 9, how: 'Drop nine balls in different spots round a green, some on tight lies and some in the rough. Chip and putt each one, and count the ones you get down in two.', why: 'It is the scrambling you need when you miss a green, with a little pressure on.' },
     { id: 'towel', area: 'short', name: 'Landing spot', of: 10, how: 'Lay a towel a few paces onto the green and chip ten balls to land on it.', why: 'Chipping to a spot, not at the hole, is what makes your distance control repeat.' },
     { id: 'sand', area: 'short', name: 'Out first time', of: 10, how: 'Hit ten bunker shots from a good lie. Count the ones that finish on the green.', why: 'Getting out first time is worth more than getting close.' },
-    { id: 'wedge', area: 'app', name: 'Wedge ladder', of: 9, how: 'Hit three balls each to targets at 50, 75 and 100 yards. Count the ones that finish within ten yards of the target.', why: 'Many approaches come from inside 100 yards. Knowing your wedge distances turns them into chances.' },
-    { id: 'irons', area: 'app', name: 'Nine at a flag', of: 9, how: 'Pick a flag at your 7-iron distance and hit nine balls, with your full routine on each one. Count the ones that would have found a green about 30 yards wide.', why: 'One ball at a time, with a routine, is how the range carries over to the course.' },
-    { id: 'fairway', area: 'tee', name: 'Fairway finder', of: 14, how: 'Choose two markers on the range about 30 yards apart as your fairway. Hit fourteen drives, one for each hole of a round, and count the ones that finish between them.', why: 'Fourteen drives is a round of tee shots, so the count is your fairways for the day.' },
-    { id: 'tempo', area: 'tee', name: 'Three-quarter drives', of: 10, how: 'Hit ten drives at about three-quarter effort to the same fairway. Count the ones in play.', why: 'Swinging too hard costs more fairways than it gains yards. Find the speed you can keep in play.' }
+    { id: 'wedge', area: 'app', name: 'Wedge ladder', of: 9, how: 'Hit three balls each to targets at 50, 75 and 100 yards. Count the ones that finish within ten yards of the target.', howM: 'Hit three balls each to targets at 50, 75 and 100 metres. Count the ones that finish within ten metres of the target.', why: 'Many approaches are short ones. Knowing your wedge distances turns them into chances.' },
+    { id: 'irons', area: 'app', name: 'Nine at a flag', of: 9, how: 'Pick a flag at your 7-iron distance and hit nine balls, with your full routine on each one. Count the ones that would have found a green about 30 yards wide.', howM: 'Pick a flag at your 7-iron distance and hit nine balls, with your full routine on each one. Count the ones that would have found a green about 30 metres wide.', why: 'One ball at a time, with a routine, is how the range carries over to the course.' },
+    { id: 'fairway', area: 'tee', name: 'Fairway finder', of: 14, how: 'Choose two markers on the range about 30 yards apart as your fairway. Hit fourteen drives, one for each hole of a round, and count the ones that finish between them.', howM: 'Choose two markers on the range about 30 metres apart as your fairway. Hit fourteen drives, one for each hole of a round, and count the ones that finish between them.', why: 'Fourteen drives is a round of tee shots, so the count is your fairways for the day.' },
+    { id: 'tempo', area: 'tee', name: 'Three-quarter drives', of: 10, how: 'Hit ten drives at about three-quarter effort to the same fairway. Count the ones in play.', why: 'Swinging too hard costs more fairways than it gains distance. Find the speed you can keep in play.' }
   ];
   function drill(id) { return DRILLS.filter(function (d) { return d.id === id; })[0] || null; }
   function pracHtml(o) {
@@ -1437,7 +1552,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function renderDrill() {
     var d = DR.d, mine = S.prac.filter(function (x) { return x.d === d.id; }), best = mine.reduce(function (a, x) { return Math.max(a, x.n); }, -1);
     $('#dr-t').textContent = d.name;
-    $('#dr-body').innerHTML = '<p class="gf-dhow">' + esc(d.how) + '</p><p class="gf-explain" style="margin:8px 0 0">' + esc(d.why) + '</p>' +
+    $('#dr-body').innerHTML = '<p class="gf-dhow">' + esc(S.set.units === 'm' && d.howM || d.how) + '</p><p class="gf-explain" style="margin:8px 0 0">' + esc(d.why) + '</p>' +
       '<div class="gf-dscore"><button type="button" data-dn="-1" aria-label="One fewer">' + icon('minus') + '</button><span><b>' + DR.n + '</b><small>out of ' + d.of + '</small></span><button type="button" data-dn="1" aria-label="One more">' + icon('add') + '</button></div>' +
       '<button class="ui-btn block" type="button" id="dr-save">Save this session</button>' +
       (mine.length ? '<div class="gf-lab">Your sessions' + (best >= 0 ? ', best ' + best + ' of ' + d.of : '') + '</div><div class="gf-dhist">' + mine.slice(0, 10).reverse().map(function (x) { return '<span title="' + x.n + '"><i style="height:' + Math.max(6, Math.round(x.n / d.of * 100)) + '%"></i><small>' + x.n + '</small></span>'; }).join('') + '</div>' : '') + '<div style="height:10px"></div>';
@@ -1485,7 +1600,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
         [[110, 'b110'], [100, 'b100'], [90, 'b90'], [80, 'b80'], [70, 'b70']].forEach(function (x) { if (t.gross < x[0]) set(x[1]); });
         if (me.ch != null && t.net <= t.par) set('hcp');
         if (r.fmt === 'stab' && t.pts >= 36) set('p36');
-        if (r.pt.every(function (x) { return x != null; })) { if (r.pt.every(function (x) { return x < 3; })) set('no3'); if (r.pn.every(function (x) { return !x; })) set('nopen'); }
+        if (r.pt.every(function (x, h) { return ptOf(r, h) != null; })) { if (r.pt.every(function (x) { return x < 3; })) set('no3'); if (r.pn.every(function (x) { return !x; })) set('nopen'); }
       }
       var m = matchState(r); if (m && (m.over || m.played === m.n) && m.up > 0) set('match');
       var k = skinsState(r); if (k && k.won.me > 0) set('skin');
@@ -1527,12 +1642,12 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     }
     if (UI.on('stats')) html += vsHtml(o) + pracHtml(o);
     html += clubsHtml();
-    if (all.length >= 3) html += '<div class="gf-sec"><div class="gf-sh"><h2>Rounds by month</h2><span>' + new Date().getFullYear() + '</span></div><div class="gf-mbars" id="st-months"></div></div>';
+    if (all.length >= 3) html += '<div class="gf-sec"><div class="gf-sh"><h2>Rounds by month</h2><span>Last 12 months</span></div><div class="gf-mbars" id="st-months"></div></div>';
     // personal bests and milestones, over every round
     var allS = statsOf(all), bests = [], b18 = allS.g18.reduce(function (a, x) { return !a || x.g < a.g ? x : a; }, null), b9 = allS.g9.reduce(function (a, x) { return !a || x.g < a.g ? x : a; }, null);
     if (b18) bests.push(['Best 18 holes', b18.g + ' (' + toPar(b18.g - b18.par) + ')', b18.r]);
     if (b9) bests.push(['Best 9 holes', b9.g + ' (' + toPar(b9.g - b9.par) + ')', b9.r]);
-    var fp = null; all.forEach(function (r) { if (r.holes.length === 18 && r.pt.every(function (x) { return x != null; })) { var s = r.pt.reduce(function (a, b) { return a + b; }, 0); if (!fp || s < fp.v) fp = { v: s, r: r }; } });
+    var fp = null; all.forEach(function (r) { if (r.holes.length === 18 && r.pt.every(function (x, h) { return ptOf(r, h) != null; })) { var s = r.pt.reduce(function (a, b) { return a + b; }, 0); if (!fp || s < fp.v) fp = { v: s, r: r }; } });
     if (fp && UI.on('detail')) bests.push(['Fewest putts', fp.v + ' in a round', fp.r]);
     var mb = null; all.forEach(function (r) { var n = r.holes.filter(function (H, h) { var v = r.sc.me[h]; return v > 0 && v < H.par; }).length; if (n && (!mb || n > mb.v)) mb = { v: n, r: r }; });
     if (mb) bests.push(['Most birdies', mb.v + ' in a round', mb.r]);
@@ -1540,14 +1655,14 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (bests.length) html += '<div class="gf-sec"><div class="gf-sh"><h2>Personal bests</h2></div><div class="gf-dlist">' + bests.map(function (b) { return '<' + (b[2] ? 'button type="button" data-r="' + b[2].id + '"' : 'div') + ' class="gf-dr2" style="width:100%;text-align:left;color:var(--ink)"' + (b[3] ? ' data-f="' + b[3] + '"' : '') + '><span>' + b[0] + (b[2] ? '<small>' + esc(b[2].cname) + ', ' + esc(dateText(b[2].date)) + '</small>' : '') + '</span><span></span><b>' + b[1] + '</b></' + (b[2] ? 'button' : 'div') + '>'; }).join('') + '</div></div>';
     var first = awards(), got = AW.filter(function (m) { return first[m[0]]; }).length, showAll = !!AWO;
     var list = showAll ? AW : AW.filter(function (m) { return first[m[0]]; }).concat(AW.filter(function (m) { return !first[m[0]]; })).slice(0, 9);
-    html += '<div class="gf-sec"><div class="gf-sh"><h2>Awards</h2><span>' + got + ' of ' + AW.length + '</span></div><div class="gf-medals">' + list.map(function (m) { var r = first[m[0]]; return '<div class="gf-medal' + (r ? '' : ' off') + '">' + medalSvg(!!r, m[2]) + '<b>' + m[1] + '</b><small>' + (r ? esc(dateText(r.date)) : esc(m[3])) + '</small></div>'; }).join('') + '</div>' + (AW.length > 9 ? '<div class="gf-more"><button class="ui-btn gray sm" type="button" id="st-aw">' + (showAll ? 'Show fewer' : 'See all ' + AW.length) + '</button></div>' : '') + '</div><div style="height:28px"></div>';
+    html += '<div class="gf-sec"><div class="gf-sh"><h2>Awards</h2><span>' + got + ' of ' + AW.length + '</span></div><div class="gf-medals">' + list.map(function (m) { var r = first[m[0]]; return '<div class="gf-medal' + (r ? '' : ' off') + '">' + medalSvg(!!r, m[0]) + '<b>' + m[1] + '</b><small>' + (r ? esc(dateText(r.date)) : esc(m[3])) + '</small></div>'; }).join('') + '</div>' + (AW.length > 9 ? '<div class="gf-more"><button class="ui-btn gray sm" type="button" id="st-aw">' + (showAll ? 'Show fewer' : 'See all ' + AW.length) + '</button></div>' : '') + '</div><div style="height:28px"></div>';
     el.innerHTML = html;
     wireRows(el);
     $$('[data-ring]', el).forEach(function (rg) { UI.ring(rg, +rg.getAttribute('data-ring'), 92, 9, 'var(--accent)'); });
     var aw = $('#st-aw'); if (aw) aw.onclick = function () { AWO = !AWO; renderStats(); };
     wireVs(el); wirePrac(el); var sb = $('#st-bag'); if (sb) sb.onclick = openBag;
     $$('.gf-cb').forEach(function (e) { var a = e.getAttribute('data-cb').split(','), it = []; for (var bi = 0; bi < a.length; bi += 2) it.push({ label: a[bi], v: +a[bi + 1], cls: /^(Fairway|Green)/.test(a[bi]) ? '' : 'dim' }); UI.bars(e, { items: it, height: 120, every: 1, fmt: function (v) { return v + '%'; } }); });
-    var mo = $('#st-months'); if (mo) { var yr = new Date().getFullYear(), cnt = []; for (var mi = 0; mi < 12; mi++) cnt.push(0); all.forEach(function (r) { var d = new Date(r.date + 'T12:00'); if (d.getFullYear() === yr) cnt[d.getMonth()]++; }); UI.bars(mo, { items: cnt.map(function (v, i) { return { label: 'JFMAMJJASOND'[i], v: v }; }), height: 110, fmt: function (v) { return v + (v === 1 ? ' round' : ' rounds'); } }); }
+    var mo = $('#st-months'); if (mo) { var nd = new Date(), cnt = []; for (var mi = 11; mi >= 0; mi--) { var md = new Date(nd.getFullYear(), nd.getMonth() - mi, 1), mk = ymd(md).slice(0, 7); cnt.push({ label: 'JFMAMJJASOND'[md.getMonth()], v: all.filter(function (r) { return r.date.slice(0, 7) === mk; }).length }); } UI.bars(mo, { items: cnt, height: 110, fmt: function (v) { return v + (v === 1 ? ' round' : ' rounds'); } }); }
     var ln = $('#st-line'); if (ln) UI.line(ln, { points: g.slice().reverse().map(function (x) { return { t: new Date(x.r.date + 'T12:00').getTime(), v: x.g }; }), height: 150, fmt: function (v) { return Math.round(v); } });
   }
   $$('#st-per [data-v]').forEach(function (b) { b.onclick = function () { S.set.per = +b.getAttribute('data-v'); save(); renderStats(); }; });
@@ -1626,10 +1741,17 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   $('#cs-edit').onclick = function () { var c = cById(CS); if (c) openEditor(c); };
 
   /* ---------- the course editor ---------- */
-  var CE = null;
-  function openEditor(c, then) {
+  // What is typed is kept as it is typed (S.ced), so leaving half way through a card of 18 holes loses nothing.
+  var CE = null, CE0 = '';
+  function ceKey(c) { return JSON.stringify([c.name, c.place || '', c.n, c.holes.map(function (H) { return [H.par, H.si || null, H.yd || null]; }), c.tees]); }
+  function ceKeep() { S.ced = CE; save(); }
+  function openEditor(c, then, from) {
     CE = c ? JSON.parse(JSON.stringify(c)) : { id: null, name: '', place: '', n: 18, holes: LAYOUT[72].map(function (p) { return { par: p, si: null, yd: null }; }), tees: [] };
-    CE.then = then || null;
+    if (from) { CE.from = from.id; CE.n = from.holes.length; CE.holes = from.holes.map(function (H) { return { par: H.par, si: null, yd: null }; }); }
+    CE.then = then || null; CE0 = ceKey(CE);
+    var had = S.ced && S.ced.id === CE.id && (S.ced.from || null) === (CE.from || null) && ceKey(S.ced) !== CE0 ? S.ced : null, clean = CE;
+    if (had) { CE = had; CE.then = then || null; UI.toast('Here is what you typed before', { label: 'Start again', undo: function () { CE = clean; S.ced = null; save(); renderEditor(); } }); }
+    $('#ce-cancel').removeAttribute('data-confirm');
     $('#ce-t').textContent = c ? 'Edit course' : 'New course';
     renderEditor(); UI.push('ce');
   }
@@ -1641,39 +1763,46 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
       '<div class="gf-sec" style="margin-top:22px"><div class="gf-sh"><h2>Holes</h2><span class="gf-ptot" id="ce-par">Par ' + par + '</span></div><div class="ui-chips ui-pad" style="margin-bottom:12px">' + (CE.n === 18 ? [72, 71, 70] : [36, 35, 34]).map(function (p) { return '<button type="button" class="ui-chip" data-lay="' + p + '">Par ' + p + ' layout</button>'; }).join('') + '</div>' +
       '<div class="gf-holes"><div class="gf-er head"><span style="text-align:center">No.</span><span>Par</span><span style="text-align:center">Index</span><span style="text-align:center">' + u + '</span></div>' +
       CE.holes.map(function (H, i) { return '<div class="gf-er" data-i="' + i + '"><span class="no">' + (i + 1) + '</span><div class="ui-seg">' + [3, 4, 5].map(function (p) { return '<button type="button" data-par="' + p + '"' + (H.par === p ? ' class="on"' : '') + '>' + p + '</button>'; }).join('') + '</div><input enterkeyhint="done" type="text" inputmode="numeric" maxlength="2" data-si value="' + (H.si || '') + '" placeholder="–" aria-label="Stroke index, hole ' + (i + 1) + '"><input enterkeyhint="done" type="text" inputmode="numeric" maxlength="3" data-yd value="' + (H.yd ? Math.round(S.set.units === 'm' ? H.yd * 0.9144 : H.yd) : '') + '" placeholder="–" aria-label="' + u + ', hole ' + (i + 1) + '"></div>'; }).join('') + '</div>' +
-      '<p class="gf-explain">The stroke index says which holes are hardest, 1 to ' + CE.n + '. It decides where you get your shots. It’s on the scorecard.</p></div>' +
+      '<p class="gf-explain">The stroke index says which holes are hardest, 1 to ' + CE.n + (CE.n === 9 ? ', or up to 18 on some cards' : '') + '. It decides where you get your shots. It’s on the scorecard.</p></div>' +
       '<div class="gf-sec"><div class="gf-sh"><h2>Tees</h2></div>' + (CE.tees.length ? '<div class="gf-dlist">' + CE.tees.map(function (t, i) { return '<button type="button" class="gf-dr2" data-te="' + i + '" style="width:100%;text-align:left;color:var(--ink)"><span style="display:flex;align-items:center;gap:10px"><i class="gf-tdot" style="width:14px;height:14px;background:' + esc(t.col) + '"></i><span>' + esc(t.name) + '<small>' + (t.rating ? 'Rating ' + t.rating + ' · slope ' + (t.slope || 113) : 'No rating yet') + '</small></span></span><span></span>' + icon('forward').replace('class="ui-i"', 'class="ui-i" style="width:16px;height:16px;color:var(--ink3)"') + '</button>'; }).join('') + '</div>' : '') +
       '<div class="ui-pad" style="margin-top:12px"><button class="ui-btn tinted block" type="button" id="ce-tee">' + icon('add') + 'Add tees</button></div><p class="gf-explain">Each set of tees has a course rating and a slope, on the scorecard or the club’s website. They make your handicap right for the course.</p></div>' +
       (CE.id ? '<div class="gf-act"><button class="ui-btn danger block" type="button" id="ce-del" data-confirm="This course. Rounds you played here keep their scorecards.">Delete this course</button></div>' : '') + '<div style="height:32px"></div>';
     var sc = $('#ce .ui-scroll'), y = sc.scrollTop; $('#ce-body').innerHTML = html; sc.scrollTop = y;
-    $('#ce-name').oninput = function () { CE.name = this.value; };
-    $('#ce-place').oninput = function () { CE.place = this.value; };
-    $$('#ce-n [data-v]').forEach(function (b) { b.onclick = function () { var n = +b.getAttribute('data-v'); if (n === CE.n) return; CE.n = n; CE.holes = n === 9 ? CE.holes.slice(0, 9) : CE.holes.concat(LAYOUT[72].slice(9).map(function (p) { return { par: p, si: null, yd: null }; })); if (n === 9) CE.holes.forEach(function (H) { if (H.si > 9) H.si = null; }); renderEditor(); }; });
-    $$('[data-lay]').forEach(function (b) { b.onclick = function () { var L = LAYOUT[+b.getAttribute('data-lay')]; CE.holes.forEach(function (H, i) { H.par = L[i]; }); renderEditor(); }; });
+    $('#ce-name').oninput = function () { CE.name = this.value; ceKeep(); };
+    $('#ce-place').oninput = function () { CE.place = this.value; ceKeep(); };
+    $$('#ce-n [data-v]').forEach(function (b) { b.onclick = function () { var n = +b.getAttribute('data-v'); if (n === CE.n) return; CE.n = n; if (n === 9) { CE.back = CE.holes.slice(9); CE.holes = CE.holes.slice(0, 9); } else CE.holes = CE.holes.concat(CE.back || LAYOUT[72].slice(9).map(function (p) { return { par: p, si: null, yd: null }; })); ceKeep(); renderEditor(); }; });
+    $$('[data-lay]').forEach(function (b) { b.onclick = function () { var L = LAYOUT[+b.getAttribute('data-lay')]; CE.holes.forEach(function (H, i) { H.par = L[i]; }); ceKeep(); renderEditor(); }; });
     $$('.gf-er[data-i]').forEach(function (row) {
       var i = +row.getAttribute('data-i'), H = CE.holes[i];
-      $$('[data-par]', row).forEach(function (b) { b.onclick = function () { H.par = +b.getAttribute('data-par'); $$('[data-par]', row).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#ce-par').textContent = 'Par ' + CE.holes.reduce(function (a, q) { return a + q.par; }, 0); }; });
-      $('[data-si]', row).oninput = function () { var v = parseInt(this.value, 10); H.si = v >= 1 && v <= CE.n ? v : null; };
-      $('[data-yd]', row).oninput = function () { var v = parseInt(this.value, 10); H.yd = v > 0 ? Math.round(S.set.units === 'm' ? v / 0.9144 : v) : null; };
+      $$('[data-par]', row).forEach(function (b) { b.onclick = function () { H.par = +b.getAttribute('data-par'); $$('[data-par]', row).forEach(function (x) { x.classList.toggle('on', x === b); }); $('#ce-par').textContent = 'Par ' + CE.holes.reduce(function (a, q) { return a + q.par; }, 0); ceKeep(); }; });
+      $('[data-si]', row).oninput = function () { var v = parseInt(this.value, 10); H.si = v >= 1 && v <= 18 ? v : null; ceKeep(); };
+      $('[data-yd]', row).oninput = function () { var v = parseInt(this.value, 10); H.yd = v > 0 ? Math.round(S.set.units === 'm' ? v / 0.9144 : v) : null; ceKeep(); };
     });
     $$('[data-te]').forEach(function (b) { b.onclick = function () { openTee(+b.getAttribute('data-te')); }; });
     $('#ce-tee').onclick = function () { openTee(-1); };
     var del = $('#ce-del'); if (del) del.onclick = function () {
       var c = cById(CE.id), i = S.courses.indexOf(c); if (i < 0) return;
-      S.courses.splice(i, 1); save(); UI.show('home'); renderAll(); tab('crs', true);
+      S.courses.splice(i, 1); S.ced = null; save(); UI.show('home'); renderAll(); tab('crs', true);
       UI.toast('Course deleted', { undo: function () { S.courses.splice(i, 0, c); save(); renderAll(); } });
     };
   }
-  $('#ce-cancel').onclick = function () { UI.pop(); };
+  $('#ce-cancel').onclick = function () {
+    var b = this;
+    if (ceKey(CE) !== CE0 && !b.hasAttribute('data-confirm')) { b.setAttribute('data-confirm-title', 'Leave without saving?'); b.setAttribute('data-confirm-ok', 'Leave'); b.setAttribute('data-confirm', 'What you changed here will be gone.'); b.click(); return; }
+    b.removeAttribute('data-confirm'); S.ced = null; save(); UI.pop();
+  };
   $('#ce-save').onclick = function () {
     var nm = $('#ce-name');
     if (!CE.name.trim()) { UI.need(nm, 'Give the course a name'); return; }
+    var off = $$('.gf-er [data-si]').filter(function (el, i) { return el.value.trim() && CE.holes[i].si == null; })[0]; if (off) { UI.need(off, 'An index is a number from 1 to 18'); return; }
     var sis = CE.holes.map(function (H) { return H.si; }), filled = sis.filter(function (x) { return x != null; });
     if (filled.length && filled.length < CE.n) { var bad = $$('.gf-er [data-si]').filter(function (el) { return !el.value; })[0]; UI.need(bad, 'Give every hole its index, or leave them all empty'); return; }
-    if (filled.length) { var seen = {}, dup = null; sis.forEach(function (x, i) { if (seen[x] != null && dup == null) dup = i; seen[x] = i; }); if (dup != null) { UI.need($$('.gf-er [data-si]')[dup], 'Each index is used once, 1 to ' + CE.n); return; } }
+    if (filled.length) { var seen = {}, dup = null; sis.forEach(function (x, i) { if (seen[x] != null && dup == null) dup = i; seen[x] = i; }); if (dup != null) { UI.need($$('.gf-er [data-si]')[dup], 'Each index is used once, 1 to ' + (CE.n === 9 ? 18 : CE.n)); return; } }
     var then = CE.then, data = { id: CE.id || uid(), name: CE.name.trim(), place: (CE.place || '').trim(), n: CE.n, holes: CE.holes.map(function (H) { return { par: H.par, si: H.si || null, yd: H.yd || null }; }), tees: CE.tees };
     var old = cById(data.id); if (old) { data.last = old.last; data.lastTee = old.lastTee; S.courses[S.courses.indexOf(old)] = data; } else { data.last = Date.now(); S.courses.push(data); }
-    save(); UI.pop(); renderAll(); if (CS === data.id) renderCourse();
+    var fr = CE.from ? rById(CE.from) : null;
+    if (fr && fr.holes.length === data.n) { fr.cid = data.id; fr.cname = data.name; fr.cn = data.n; data.holes.forEach(function (H, i) { var F = fr.holes[i]; F.par = H.par; if (!H.si) F.gi = F.si || F.gi; F.si = H.si; /* without an index the shots stay on the holes they were played on, or the result would change (gi is never shown) */ fr.holes[i].yd = H.yd; }); fr.cpar = data.holes.reduce(function (a, H) { return a + H.par; }, 0); }
+    S.ced = null; save(); UI.pop(); renderAll(); if (CS === data.id) renderCourse(); if (fr && SM && SM[0] === fr) renderSum.apply(null, SM);
     UI.toast(old ? 'Course updated' : data.name + ' added');
     if (then === 'start') setTimeout(function () { openStart(data.id); }, 320);
   };
@@ -1694,7 +1823,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $$('[data-tn]').forEach(function (b) { b.onclick = function () { TE.name = b.getAttribute('data-tn'); $$('[data-tn]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     $('#te-r').oninput = function () { TE.rating = this.value; };
     $('#te-s').oninput = function () { TE.slope = this.value; };
-    var d = $('#te-del'); if (d) d.onclick = function () { CE.tees.splice(TE.i, 1); UI.close('sh-tee'); renderEditor(); };
+    var d = $('#te-del'); if (d) d.onclick = function () { CE.tees.splice(TE.i, 1); ceKeep(); UI.close('sh-tee'); renderEditor(); };
   }
   $('#tee-save').onclick = function () {
     var r = num(TE.rating), s = num(TE.slope);
@@ -1702,6 +1831,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     if (TE.slope !== '' && TE.slope != null && (s == null || s < 55 || s > 155)) { UI.need($('#te-s'), 'A slope is between 55 and 155'); return; }
     var t = { id: TE.id, name: TE.name, col: TEES[TE.name] || '#ccc', rating: r, slope: s == null ? null : Math.round(s) };
     if (TE.i >= 0) CE.tees[TE.i] = t; else CE.tees.push(t);
+    ceKeep();
     UI.close('sh-tee'); renderEditor();
   };
 
@@ -1743,20 +1873,20 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
     $$('#st-units [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.units); });
   }
   $('#st-name').oninput = function () { S.set.name = this.value.slice(0, 24); save(); };
-  $('#st-idx').onchange = function () { var v = num(this.value.trim().replace(/^\+/, '-')); S.set.idx = v == null || v < -10 || v > 54 ? null : Math.round(v * 10) / 10; this.value = S.set.idx == null ? '' : hcpText(S.set.idx); save(); renderHome(); };
+  $('#st-idx').onchange = function () { var v = num(this.value.trim().replace(/^\+/, '-')); if (this.value.trim() && !okIdx(v)) { UI.toast('A handicap is a number up to 54, like 18.4'); this.value = S.set.idx == null ? '' : hcpText(num(S.set.idx)); return; } S.set.idx = v == null ? null : Math.round(v * 10) / 10; this.value = S.set.idx == null ? '' : hcpText(S.set.idx); save(); renderHome(); };
   $$('[data-trk]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-trk'); S.set[k] = !S.set[k]; save(); UI.sw(b, S.set[k]); }; });
   $$('#st-fmt [data-v]').forEach(function (b) { b.onclick = function () { S.set.fmt = b.getAttribute('data-v'); save(); renderSet(); }; });
   $$('#st-units [data-v]').forEach(function (b) { b.onclick = function () { S.set.units = b.getAttribute('data-v'); save(); renderSet(); renderAll(); }; });
   $('#st-clubs').onclick = openBag;
   $('#st-copy').onclick = function () {
     var lines = ['date\tcourse\ttees\tholes\tformat\tplayer\thole\tpar\tstroke index\tscore\tputts\ttee shot\tbunker\tpenalties'];
-    doneRounds().sort(byDateAsc).forEach(function (r) { r.players.forEach(function (p) { r.holes.forEach(function (H, h) { var v = (r.sc[p.id] || [])[h]; lines.push([r.date, r.cname, r.tee ? r.tee.name : '', r.holes.length, r.fmt === 'stab' ? 'Stableford' : 'Stroke play', nameOf(p), H.no, H.par, H.si || '', v == null ? '' : v === 0 ? 'picked up' : v, p.me && r.pt[h] != null ? r.pt[h] : '', p.me && r.fw[h] ? r.fw[h] : '', p.me && r.sd[h] ? 'yes' : '', p.me ? (r.pn[h] || 0) : ''].join('\t')); }); }); });
+    doneRounds().sort(byDateAsc).forEach(function (r) { r.players.forEach(function (p) { r.holes.forEach(function (H, h) { var v = (r.sc[p.id] || [])[h]; lines.push([r.date, r.cname, r.tee ? r.tee.name : '', r.holes.length, fmtName(r.fmt), nameOf(p), H.no, H.par, isAny(r) ? '' : H.si || '', v == null ? '' : v === 0 ? 'picked up' : v, p.me && ptOf(r, h) != null ? ptOf(r, h) : '', p.me && r.fw[h] ? r.fw[h] : '', p.me && r.sd[h] ? 'yes' : '', p.me ? (r.pn[h] || 0) : ''].join('\t')); }); }); });
     $('#tx-text').value = lines.join('\n'); UI.sheet('sh-text');
   };
   $('#tx-copy').onclick = function () { var ta = $('#tx-text'); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(function () { UI.toast('Copied'); }, function () { UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); }); else UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
   $('#st-wipe').onclick = function () {
     var keep = JSON.stringify(S);
-    S.courses = []; S.rounds = []; S.shots = []; S.mates = []; S.mateIdx = {}; S.cur = null; S.set.idx = null; S.prac = []; S.bag = CLUBS.map(function (c) { return { id: c[0], on: c[0] !== '4i', yd: null }; }); save();
+    S.courses = []; S.rounds = []; S.shots = []; S.mates = []; S.mateIdx = {}; S.cur = null; S.set.idx = null; S.myIdx = null; S.ced = null; S.prac = []; S.bag = CLUBS.map(function (c) { return { id: c[0], on: c[0] !== '4i', yd: null }; }); save();
     UI.pop(); renderAll();
     UI.toast('Everything deleted', { undo: function () { S = JSON.parse(keep); save(); renderAll(); } });
   };
@@ -1774,7 +1904,7 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   $$('[data-gi]').forEach(function (s) { if (s.classList.contains('pl')) s.innerHTML = gi(s.getAttribute('data-gi')); else s.outerHTML = gi(s.getAttribute('data-gi')); });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
   $$('[data-play]').forEach(function (b) { b.onclick = function () { openStart(); }; });
-  $('#b-play').onclick = function () { openStart(); };
+  $('#b-play').onclick = function () { openStart(null, true); };
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderAll(); }; });
   $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });

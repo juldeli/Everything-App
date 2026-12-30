@@ -387,10 +387,10 @@ export function payNow(): number {
 /** "24 December, 17:28": a moment, for "Cancel before". `long` has the day of the week in it. */
 export const momentOf = (t: number, long = false): string => `${long ? dayOf(t) : dayOf(t).replace(/^[A-Z][a-z]+day /, '')}, ${new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`.replace(/, /, ',\u00a0');
 
-/** "Friday 25 December", with the year when it is not this one. The number and the month never part at the end of a line. */
+/** "Friday 25 December", with the year when it is not this one and more than two months away: on 30 December "1 January" is plain. The number and the month never part at the end of a line. */
 export const dayOf = (t: number, now = Date.now()): string => {
   const d = new Date(t);
-  const far = d.getFullYear() !== new Date(now).getFullYear();
+  const far = d.getFullYear() !== new Date(now).getFullYear() && Math.abs(t - now) > 60 * 86_400_000;
   return d
     .toLocaleDateString('en-GB', far ? { day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long' })
     .replace(',', '')

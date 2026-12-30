@@ -35,7 +35,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
       { sel: '#hero-new', say: 'Tap here to make your first set of cards.' },
       { sel: '#hero-imp', say: 'Have cards somewhere else? Bring them in here.' },
       { sel: '#hero-review', say: 'Cards due today wait here. Tap to review them.' },
-      { sel: '.fc-setcard', say: 'Tap a set to flip, learn, test or play Match.' },
+      { sel: '.fc-setcard', say: 'Tap a set to flip, learn or test yourself.' },
     ],
   },
   habits: {

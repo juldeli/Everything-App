@@ -37,6 +37,7 @@
 // To add an idea: it must be something the App Store version builds (the will-not-build table: nothing on drink, drugs, doses,
 // betting, sex, looks, spying, fortune telling or pretend functions), name no company, and need nothing an app here does not
 // have: no reminders except in our own apps, no step counting, no listening, nothing shared between two phones.
+import { STORE } from '../config';
 import type { ModelId } from './models';
 import type { Kind } from './suggest';
 
@@ -98,6 +99,8 @@ export type Idea = {
   pic?: 'first' | 'card';
 };
 
+// The games (`form: 'game'`) are left out of the App Store version until Apple has let us in: one is made for whoever asks, and none is
+// offered (Julian, 30 December 2026). scripts/no-games.mjs holds it.
 export const IDEAS: readonly Idea[] = [
   // ---------- food and body ----------
 
@@ -300,11 +303,11 @@ export const IDEAS: readonly Idea[] = [
   },
   // use 2: judgement. Played hard for a few days, then forgotten, like most small games.
   // pay 1: judgement. Adverts pay for this sort.
-  {
+  ...(STORE ? [] : [{
     key: 'van', kind: 'van', words: 'puzzle about packing a van', area: 'fun', form: 'game', use: 2, pay: 1, wild: true,
     tags: ['packing puzzle', 'packing game', 'block puzzle', 'packing a van', 'pack a van'], hint: ['puzzle', 'puzzles'],
     near: ['sudoku', 'wordsearch', 'patience'], glow: '#c9ab7c', pic: 'first',
-  },
+  }] satisfies Idea[]),
   // use 4: judgement. Every day in the weeks before exams, then not until the next ones.
   // pay 1: no leader: the best known exam planner has 1,700 ratings [S]. Schools and exam boards give timetables away.
   {
@@ -323,12 +326,12 @@ export const IDEAS: readonly Idea[] = [
   },
   // use 3: judgement. A few minutes on school nights, for a term or two.
   // pay 1: under $1,000 a month [A]. Schools pay for the big ones.
-  {
+  ...(STORE ? [] : [{
     key: 'timestables', kind: 'timestables', words: 'times tables game', area: 'study', form: 'game', use: 3, pay: 1, who: 'area',
     tags: ['times tables', 'times table', 'multiplication'], hint: ['mental maths', 'primary school', 'year 3', 'year 4'],
     near: ['chores', 'quizgame', 'books'],
     ends: { game: 'for times tables', tutor: 'for times tables' }, glow: '#ffc46b',
-  },
+  }] satisfies Idea[]),
 
   // ---------- money ----------
 
@@ -537,60 +540,60 @@ export const IDEAS: readonly Idea[] = [
   },
   // use 3: judgement. One with a cup of tea, a few days a week, for those who stay: in the middle game 0.7% of new players still open it on day 30 (GameAnalytics 2025).
   // pay 1: adverts pay: the two we found take under $1,000 a month [A]. Games turn the fewest downloads into payers, 1.0% [R].
-  {
+  ...(STORE ? [] : [{
     key: 'sudoku', kind: 'sudoku', words: 'daily sudoku', area: 'fun', form: 'game', use: 3, pay: 1,
     tags: ['sudoku'], hint: ['puzzle', 'puzzles', 'brain training', 'bored'],
     near: ['wordsearch', 'patience', 'books'],
     glow: '#9db7e8',
-  },
+  }] satisfies Idea[]),
   // use 3: as sudoku.
   // pay 1: as sudoku. The best known has 259,000 ratings and takes $5,000 a month [A].
-  {
+  ...(STORE ? [] : [{
     key: 'patience', kind: 'patience', words: 'game of patience', area: 'fun', form: 'game', use: 3, pay: 1,
     tags: ['game of patience', 'patience game', 'solitaire'], hint: ['card game', 'card games'],
     near: ['sudoku', 'wordsearch', 'books'],
     glow: '#8fcf9f',
-  },
+  }] satisfies Idea[]),
   // use 3: as sudoku.
   // pay 1: as sudoku. $5,000 a month at best [A], and adverts pay the rest.
-  {
+  ...(STORE ? [] : [{
     key: 'wordsearch', kind: 'wordsearch', words: 'word search', area: 'fun', form: 'game', use: 3, pay: 1,
     tags: ['word search', 'wordsearch'], hint: ['word game', 'word games', 'crossword', 'crosswords'],
     near: ['sudoku', 'patience', 'quizgame'],
     glow: '#e6c56f',
-  },
+  }] satisfies Idea[]),
   // use 2: judgement. Good for an evening, now and then.
   // pay 1: judgement. Quiz games live on adverts.
-  {
+  ...(STORE ? [] : [{
     key: 'quizgame', kind: 'quizgame', words: 'quiz on anything I pick', area: 'fun', form: 'game', use: 2, pay: 1,
     tags: ['quiz', 'quizzes', 'trivia'], hint: ['pub quiz', 'general knowledge', 'bored'],
     near: ['wordsearch', 'charades', 'films'],
     ends: { game: 'that quizzes me' }, glow: '#f0a6c0',
-  },
+  }] satisfies Idea[]),
   // use 1: judgement. Parties and long drives.
   // pay 1: under $1,000 a month [A].
-  {
+  ...(STORE ? [] : [{
     key: 'wouldyou', kind: 'wouldyou', words: 'would you rather game', area: 'fun', form: 'game', use: 1, pay: 1,
     tags: ['would you rather', 'this or that'], hint: ['party game', 'party games', 'long car journey'],
     near: ['charades', 'quizgame'],
     ends: { game: 'for long car journeys' }, glow: '#f7b267',
-  },
+  }] satisfies Idea[]),
   // use 1: judgement. Family get-togethers.
   // pay 3: Charades about $100,000 a month [A], 140,000 ratings [S].
-  {
+  ...(STORE ? [] : [{
     key: 'charades', kind: 'charades', words: 'charades game for family nights', area: 'fun', form: 'game', use: 1, pay: 3,
     tags: ['charades'], hint: ['party game', 'party games', 'family night', 'game night'],
     near: ['quizgame', 'wouldyou', 'trip'],
     ends: { game: 'for family nights' }, glow: '#ff9f7a',
-  },
+  }] satisfies Idea[]),
   // use 2: judgement. Played hard for a few days, then forgotten, like most small games.
   // pay 1: judgement. Adverts pay for this sort.
-  {
+  ...(STORE ? [] : [{
     key: 'game-hoop', kind: 'hoop', words: 'basketball flap game', area: 'fun', form: 'game', use: 2, pay: 1,
     tags: ['basketball', 'hoop', 'flap game'], hint: ['arcade', 'high score', 'bored'],
     near: ['football', 'quizgame', 'sudoku'],
     ends: { game: 'with a basketball' }, glow: '#f0a24a',
-  },
+  }] satisfies Idea[]),
   // use 2: judgement. A match a week.
   // pay 1: judgement. No leader for a player's own log; clubs pay for the big ones.
   {
@@ -630,6 +633,6 @@ export const HELP: readonly { id: HelpId; label: string; line: string; areas: re
   { id: 'study', label: 'Studying', line: 'Learn it, remember it, get it done', areas: ['study'] },
   { id: 'organised', label: 'Getting organised', line: 'Your day, your jobs and what’s next', areas: ['plan'] },
   { id: 'home', label: 'Home and family', line: 'Dinners, the shop and who does what', areas: ['home'] },
-  { id: 'fun', label: 'Fun', line: 'Games, books, films and hobbies', areas: ['fun'] },
+  { id: 'fun', label: 'Fun', line: STORE ? 'Books, films and hobbies' : 'Games, books, films and hobbies', areas: ['fun'] },
 ];
 export const HELP_ASK = { ask: 'What do you want help with?', hint: 'Pick up to three', none: 'Show me a bit of everything', most: 3 } as const;

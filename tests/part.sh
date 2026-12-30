@@ -19,8 +19,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit)
+ALL=(quick main logs live ai apps mended lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -62,10 +62,12 @@ case "$name" in
       python3 tests/apps.py
     fi
     ;;
+  # Every fault mended in our own apps on 30 December 2026: a check for each, in tests/mended.
+  mended) kit; python3 tests/mended.py ${share:+--share=$share} ;;
   # The look check finds every borrowed part on a page made of them, and none on our own apps.
   lint) kit; python3 tests/lint.py ;;
   # A sheet that opens can be tapped, in the apps the AI wrote (22 December: in two of three of them none could).
-  sheet_cover) python3 tests/sheet_cover.py && python3 tests/pick2.py && python3 tests/raised.py ;; # three small tests of the kit by itself
+  sheet_cover) python3 tests/shared.py && python3 tests/sheet_cover.py && python3 tests/pick2.py && python3 tests/raised.py ;; # small tests of the kit by itself
   # The laws of layout (21 December): the breaker (passing screens broken on purpose, every break caught), the exam (every fault to the eye
   # that Julian has reported, caught cold) and the sweep (no law broken on any of our own apps, any tab, two sizes).
   laws)
@@ -196,7 +198,9 @@ case "$name" in
     ;;
   # His phone test of 23 December 2026, each fault measured: Make another, the waiting game, every move between screens, changes of any size,
   # nothing cut off on a choice, and how much stands between a person and their first app.
-  another) built; phone; DIST="$WEB" IOS="$IOS" PORT=9431 python3 tests/another.py $engine ;;
+  # And what Apple refused on 29 December 2026: no game on any screen of ours, and no list that looks like a shop of apps.
+  another) built; phone; DIST="$WEB" IOS="$IOS" PORT=9431 python3 tests/another.py $engine && DIST="$WEB" IOS="$IOS" PORT=9441 python3 tests/nogames.py $engine &&
+    VITE_NATIVE=1 VITE_LIST32=1 npx vite build --logLevel warn --outDir "$PWD/dist-list32" --emptyOutDir && DIST="$WEB" IOS="$PWD/dist-list32" PORT=9443 python3 tests/nogames.py --only=every $engine ;; # with the line to all 32, which waits for Julian (LIST32)
   keepy) built; PORT=9411 python3 tests/keepy.py $engine ;;
   moves) built; PORT=9421 python3 tests/moves.py screens over steps made remove $engine ;;
   change) known whole 1-2 2-2; built; SHARE="$share" WEB="$WEB" PORT=9401 python3 tests/change.py $engine ;;

@@ -8,7 +8,7 @@ photos and answers from tools/critique/standin.py, long names, an empty app, the
   week     "Last 7 days": no square on a name, at two sizes
   made     "You made ..." never reaches Cancel or Save, for all 32 recipes on a small iPhone
   est      the foods of an estimate show their whole names
-  photos   every recipe in view gets its photo, six at a time and no more than one look-up each; a "Not now" ends it
+  photos   with Real photos on, every recipe in view gets its photo, six at a time and no more than one look-up each; a "Not now" ends it
   slip     a slip takes no medal back
   since    one month of weights is never called a year
   middle   a big number and its unit stand in the middle of their sheet, in five apps
@@ -126,13 +126,16 @@ def lum(c):
     return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2])
 
 
+REAL = "() => { document.querySelector('#pl-set').click(); document.querySelector('#s-ph').click(); }"  # photos are only looked up once somebody asks for them in Settings (30 December 2026)
+
+
 def hero(b):
     for kind in ('bright', 'dark', 'busy', 'tall'):
         def net(q, k=kind):
             r = standin.net(q)
             if q.get('src') == 'image': r['data']['image'] = standin.photo(k)
             return r
-        a = App(b, 'meals', demo=False, net=net); a.do(tab('dc'), WAIT(800))
+        a = App(b, 'meals', demo=False, net=net); a.js(REAL); a.ph.page.wait_for_timeout(1200); a.js("() => UI.pop()"); a.ph.page.wait_for_timeout(700); a.do(tab('dc'), WAIT(800))  # timing: why: Settings slides in and out again, and the first photo is asked for between
         try: a.f.wait_for_function("() => { const i = document.querySelector('.ml-hero img'); return i && i.src.startsWith('data:image/jpeg'); }", timeout=9000)
         except Exception: pass
         a.ph.page.wait_for_timeout(500)
@@ -162,7 +165,7 @@ def week(b):
 def made(b):
     a = App(b, 'meals', phone.SE); a.do(tab('dc'), WAIT(500))
     ids = a.js("() => [...new Set([...document.querySelectorAll('#dc-body [data-open^=\"L:\"]')].map((e) => e.getAttribute('data-open')))]")
-    check(len(ids) == 32, f'Discover holds {len(ids)} recipes, not 32')
+    check(len(ids) == 38, f'Discover holds {len(ids)} recipes, not 38')
     for i in ids:
         a.js("(i) => { document.querySelector('#dc-body [data-open=\"' + i + '\"]').click(); document.querySelector('#rp-made').click(); }", i)
         a.ph.page.wait_for_timeout(40)
@@ -186,12 +189,15 @@ def photos(b):
         if q.get('src') == 'image': asked.append(str(q.get('q')))
         return standin.net(q)
     TOYS = "() => [...document.querySelectorAll('[data-pic]')].filter((e) => { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.bottom > 4 && r.top < innerHeight - 4 && r.right > 4 && r.left < innerWidth - 4)) return false; const i = e.querySelector('img'); return !(i && i.src.startsWith('data:image/jpeg')); }).map((e) => e.getAttribute('data-pic'))"
-    a = App(b, 'meals', net=net); a.do(WAIT(100)); a.ph.page.wait_for_timeout(5000)
+    a = App(b, 'meals', net=net); a.js(REAL); a.ph.page.wait_for_timeout(1200); a.w.yes(); a.js("() => UI.pop()"); a.ph.page.wait_for_timeout(5000)  # timing: why: Settings slides in and out again, and the first photo is asked for between
     for where, step in (('the plan', None), ('the plan, further down', S(420)), ('the plan, at the end', S('end')), ('Recipes', tab('rc')), ('Recipes, further down', S(500)), ('Discover', tab('dc')), ('Discover, further down', S(600)), ('Discover, at the end', S('end'))):
         if step: a.do(step); a.ph.page.wait_for_timeout(3500)
+        for _ in range(16):  # a slow machine asks one after another: the plan alone has seven
+            if not a.js(TOYS): break
+            a.ph.page.wait_for_timeout(500)  # timing: why: only for as long as one is still on its way
         toys = a.js(TOYS); check(not toys, f'{where}: no photo yet for {", ".join(toys)}')
         if where in ('the plan', 'Discover'): a.shot('photos-' + where.split()[-1])
-    check(len(asked) == len(set(asked)), f'{len(asked)} photos asked for, {len(set(asked))} of them different'); check(len(asked) <= 32, f'{len(asked)} look-ups for 32 recipes')
+    check(len(asked) == len(set(asked)), f'{len(asked)} photos asked for, {len(set(asked))} of them different'); check(len(asked) <= 38, f'{len(asked)} look-ups for 38 recipes')
     print(f'  photos: {len(asked)} look-ups in all'); a.close()
     # how many are asked for at once, and what a "Not now" does: the page's own doors, held shut and then answered with nothing
     a = App(b, 'meals', demo=False); a.ph.page.wait_for_timeout(300)

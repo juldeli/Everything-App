@@ -182,6 +182,7 @@ def move(s, name, act, rest=2000, still=True):
         ims.append(s.shot())
         if t >= ends: break
         t += STEP
+    yes(not p.evaluate("() => document.getAnimations().some((a) => a.id === 'rise') || !!document.querySelector('.ri-live')"), f'{name}: the first screen\'s show began before the screen had landed')
     p.evaluate('() => { window.__hold = false; window.__pics().forEach((a) => a.finish()); }')
     after = []
     for ms in (30, 120, 250, 400):

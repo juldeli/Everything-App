@@ -18,7 +18,8 @@ a finger, screen changes on, and our server stood in for (tests/ready.py). What 
   python3 tests/another.py --engine=webkit      the iPhone's own engine
   python3 tests/another.py --only=row           one part     --shots=DIR  pictures, light and dark (--only=shots: those alone)
   IOS=/some/dist-ios DIST=/some/dist PORT=9431 python3 tests/another.py"""
-import ast, os, re, sys
+import allapps  # the whole list of our own apps, pressed open
+import ast, os, pathlib, re, sys
 
 import library as L  # its libraries of our own apps
 import ready
@@ -38,6 +39,7 @@ class Phone(ready.Phone):
         self.ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => undefined })")
         self.ctx.route(re.compile(r'^(?!' + re.escape(ready.BASE) + ')'), self.outside)
         self.ctx.route(ready.BASE + 'seed', lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>seed</title>'))
+        allapps.whole(self.ctx)
         self.page = self.ctx.new_page()
         self.page.on('pageerror', lambda e: self.wrong.append(str(e)[:200]))
         if seed is not None: self.put(seed)
@@ -98,12 +100,15 @@ class Phone(ready.Phone):
             if same >= 5: return
 
 
-ROW = """() => { const l = document.querySelector('.h-next-list'); if (!l) return null; const W = innerWidth, list = l.getBoundingClientRect();
-  const rows = getComputedStyle(l).gridTemplateRows.split(' ').length, c = [...l.children].map((e) => { const r = e.getBoundingClientRect(); return { key: e.dataset.key, x: r.left, r: r.right, y: Math.round(r.top) }; });
-  const top = c.filter((e) => e.y === c[0].y); const at = top.reduce((a, b) => (Math.abs(b.x - 20) < Math.abs(a.x - 20) ? b : a));
-  const next = top.slice(top.indexOf(at) + 1).find((e) => e.r > W); // the one the screen's edge cuts: how much of it shows
-  return { n: c.length, rows, across: top.length, keys: c.map((e) => e.key), words: [...l.querySelectorAll('.h-next-words')].map((e) => e.textContent), at: top.indexOf(at), x: Math.round(at.x * 10) / 10,
-           peek: next ? Math.round(W - next.x) : null, whole: at.r <= W, y: list.top + 50, foot: Math.round(list.bottom), gap: Math.round(top[1].x - top[0].r) }; }"""
+LIST32 = any("h-next-all" in f.read_text(errors="ignore") for f in pathlib.Path(os.environ.get("IOS", "dist-ios")).glob("assets/*.js"))  # src/config.ts: in this build or not
+ROW = """() => { const l = document.querySelector('.h-next.is-plain'), b = document.querySelector('.h-bans'); if (!l) return null;
+  const c = [...l.querySelectorAll('.h-next-item')], own = [...document.querySelectorAll('.h-bans .h-ban')].map((e) => e.getBoundingClientRect().bottom), all = l.querySelector('.h-next-all'), f = document.querySelector('.h-foot').getBoundingClientRect();
+  const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
+  const cut = (e) => { const g = document.createRange(), w = e.querySelector('.h-next-words'); g.selectNodeContents(w); return g.getBoundingClientRect().right > w.getBoundingClientRect().right + 0.5 || g.getClientRects().length > 1; };
+  return { n: c.length, keys: c.map((e) => e.dataset.key), words: c.map((e) => e.querySelector('.h-next-words').textContent), boxes: c.map(box), cut: c.filter(cut).map((e) => e.textContent), icons: c.filter((e) => e.querySelector('svg')).length,
+           pics: l.querySelectorAll('img, video').length + [...l.querySelectorAll('*')].filter((e) => getComputedStyle(e).backgroundImage !== 'none').length,
+           colours: [...new Set(c.map((e) => getComputedStyle(e.querySelector('svg')).color + getComputedStyle(e).backgroundColor))].length,
+           all: all ? [all.textContent.trim(), ...box(all)] : null, under: Math.max(...own), scroll: b.scrollHeight - b.clientHeight, foot: Math.round(f.top) }; }"""
 
 
 def people(n):
@@ -111,80 +116,63 @@ def people(n):
 
 
 def part_row(browser):
+    """In the App Store version the ideas are a plain list: a small line icon and a name on each row, and the way to all of ours last. Apple read large coloured
+    cards with product names on them as the front of a shop (30 December 2026)."""
     for tag, size in SHOW.items():
         for n in (0, 1, 2, 3, 5, 12):
             where = f'row {tag}, {n} apps'
             p = Phone(browser, size=size, seed=people(n))
             p.page.wait_for_selector('.h-bans .h-ban' if n else '.h-start .h-box', timeout=9000)
             p.page.wait_for_timeout(1300)
-            r = p.page.evaluate(ROW)
-            still = 0
-            for _ in range(20):  # at rest: on a slow machine the cards are still finding their size after a second, and may stand for a moment on the way
-                p.page.wait_for_timeout(300)
-                was, r = r, p.page.evaluate(ROW)
-                still = still + 1 if was == r else 0
-                if still == 3: break
-            if n == 0 or n >= 5:  # no library, or no room under it: the list of their own apps scrolls instead
-                if r: fault(where, f'{r["n"]} ideas where there is no room for any')
+            r = p.page.evaluate(ROW) if n else None
+            if n == 0:
+                if p.page.locator('.h-next').count(): fault(where, 'ideas on the first screen')
                 p.done(where)
                 continue
+            if not r and not LIST32: p.done(where); continue  # nothing left to offer, and this build has no line to all of ours
             if not r:
-                if n < 3 or tag == '402': fault(where, 'no ideas under a short library')
+                fault(where, 'no ideas and no way to all of ours in the library')
                 p.done(where)
                 continue
-            if r['n'] < 12: fault(where, f'{r["n"]} cards to begin with')
-            if len(set(r['keys'])) != r['n'] or len(set(r['words'])) != r['n']: fault(where, f'an idea twice before the row has been touched: {r["words"]}')
-            own = set(L.IDS[:n])
-            twice = [k for k in r['keys'] if k.replace('kit-', '') in own]
+            if r['pics']: fault(where, f'{r["pics"]} pictures among the ideas')
+            if r['colours'] > 1: fault(where, 'the ideas have colours of their own')
+            if r['icons'] != r['n']: fault(where, f'{r["icons"]} icons for {r["n"]} ideas')
+            if r['n'] > 6 or (n == 1 and r['n'] < 2): fault(where, f'{r["n"]} ideas')
+            text = p.page.inner_text('#app')
+            if ('Ideas for you' in text) != (r['n'] > 0) or 'Make another' in text: fault(where, 'the ideas are not called "Ideas for you"')
+            if len(set(r['keys'])) != r['n'] or len(set(r['words'])) != r['n']: fault(where, f'an idea twice: {r["words"]}')
+            if r['cut']: fault(where, f'a name is cut or on two lines: {r["cut"]}')
+            twice = [k for k in r['keys'] if k.replace('kit-', '') in set(L.IDS[:n])]
             if twice: fault(where, f'they have {twice} already')
-            room = p.page.evaluate("() => { const b = document.querySelector('.h-bans'), l = document.querySelector('.h-next-list').getBoundingClientRect(); return [b.scrollHeight - b.clientHeight, Math.round(b.getBoundingClientRect().bottom - l.bottom)]; }")
-            if room[0] > 0: fault(where, f'the page scrolls by {room[0]}')
-            # The pictures take all the room there is, up to half as tall again as they are wide (ideaFit in Home.tsx). Past that some is left, and
-            # never enough for one more row of them.
-            pic = p.page.evaluate("() => { const r = document.querySelector('.h-next-pic').getBoundingClientRect(); return [r.width, r.height]; }")
-            tallest = pic[1] >= pic[0] * 1.5 - 2
-            if room[1] > (pic[0] * 0.94 + 28 + 16 if tallest else 24): fault(where, f'{room[1]} left empty under the ideas, whose pictures are {pic[0]:.0f} by {pic[1]:.0f}')
-            last, swipes, r0 = r, 0, r
-            if abs(r['x'] - 20) > 1: fault(where, f'the first card starts at {r["x"]}, not 20')
-            # Thirty swipes at least, and on until every idea has been and the first has come again.
-            while swipes < 30 or (len(set(last['keys'])) == last['n'] and swipes < 70):
-                p.swipe(last['y'])
-                swipes += 1
-                now = p.page.evaluate(ROW)
-                if now['at'] <= last['at']:
-                    fault(where, f'swipe {swipes} did not move on from card {last["at"] + 1} of {last["across"]}')
-                    break
-                # Linux's WebKit rolls the row like a mouse wheel and never lets it come to rest on a card. Only a finger does, and only Chrome can be given one here.
-                if CHROME:
-                    if abs(now['x'] - 20) > 1: fault(where, f'swipe {swipes} ends with a card at {now["x"]}, not 20')
-                    if not (now['peek'] and 24 <= now['peek'] <= 80): fault(where, f'after swipe {swipes} the next card shows {now["peek"]} points')
-                    if not now['whole']: fault(where, f'after swipe {swipes} the card runs off the screen')
-                if now['keys'][:last['n']] != last['keys']: fault(where, f'swipe {swipes} changed the cards that were there')
-                last = now
-            keys = last['keys']
-            round_ = next((i for i, k in enumerate(keys) if k in keys[:i]), 0)
-            if not round_: fault(where, f'{len(keys)} cards after {swipes} swipes, and no idea has come again: nothing to see the round by')
-            elif round_ < 20: fault(where, f'the ideas begin again after {round_}')
-            elif any(k != keys[i % round_] for i, k in enumerate(keys)): fault(where, f'after all {round_} ideas they do not come again in the same order')
-            twice = [k for k in keys if k.replace('kit-', '') in own]
-            if twice: fault(where, f'further along they have {sorted(set(twice))} already')
-            if CHROME:
-                p.swipe(last['y'], 200)
-                back = p.page.evaluate(ROW)
-                if abs(back['x'] - 20) > 1 or back['at'] >= last['at']: fault(where, f'a swipe back ends with card {back["at"] + 1} at {back["x"]}')
+            if any(b[3] - b[1] < 44 for b in r['boxes']) or (r['all'] and r['all'][4] - r['all'][2] < 44): fault(where, 'a row under 44 points')
+            if not LIST32:
+                if r['all']: fault(where, 'the way to all of ours is there in a build made without it')
+                p.done(where)
+                say(f'row: {tag}, {n} apps: {r["n"]} plain ideas')
+                continue
+            if not r['all'] or r['all'][0] != 'See all 32 tools': fault(where, f'the last row says {r["all"]}')
+            elif r['n'] and r['all'][4] > r['foot'] + 1: fault(where, f'the way to all of ours ends at {r["all"][4]}, behind the bar at {r["foot"]}')
+            if r['n'] and r['scroll'] > 0: fault(where, f'the page scrolls by {r["scroll"]}, for ideas nobody asked for')
+            if ready.SHOTS: os.makedirs(ready.SHOTS, exist_ok=True); p.page.screenshot(path=f'{ready.SHOTS}/row-{tag}-{n}.png')
+            p.page.locator('.h-next-all').scroll_into_view_if_needed()  # with five apps the page is longer than the phone
+            p.page.wait_for_timeout(200)
+            p.finger('.h-next-all')
+            p.page.wait_for_selector('.rd-row', timeout=5000)
+            p.page.wait_for_timeout(500)
+            if p.page.locator('.rd-row').count() != 32: fault(where, f'"See all" shows {p.page.locator(".rd-row").count()} of 32')
             p.done(where)
-            say(f'row: {tag}, {n} apps: {r0["rows"]} rows, {swipes} swipes and no end, {round_} ideas and then the first again{", every one at 20" if CHROME else ""}')
+            say(f'row: {tag}, {n} apps: {r["n"]} plain ideas, and all 32 one tap away')
 
 
 def part_phones(browser):
-    """A name is on one line whatever the idea and however narrow its card (Julian's pick C of 23 December 2026, made simpler)."""
+    """On the web link, whose row still holds every idea there is. A name is on one line whatever the idea and however narrow its card (Julian's pick C of 23 December 2026, made simpler)."""
     walk = ast.parse((ready.ROOT / 'tests/run.py').read_text())  # the checks that walk holds as text, so there is one of each
     looks = {k: next(ast.literal_eval(x.value) for x in walk.body if isinstance(x, ast.Assign) and getattr(x.targets[0], 'id', '') == k) for k in ('NAMES_JS', 'PHONES_JS', 'CARDS_JS', 'PREVIEW_JS')}
     seen = []
     for size in ((375, 667), (390, 700), (360, 780), (390, 844), (402, 874), (430, 932), (440, 956), (820, 1180), (1280, 800)):
         for n in (1, 2, 3):
             where = f'phones {size[0]}x{size[1]}, {n} apps'
-            p = Phone(browser, size=size, seed=people(n), **({} if size != (1280, 800) else {'site': '', 'address': '?i=test-link'}))
+            p = Phone(browser, size=size, seed=people(n), site='', address='?i=test-link')
             p.page.wait_for_selector('.h-bans .h-ban', timeout=9000)
             p.page.wait_for_timeout(1500)
             if p.page.locator('.h-next-item').count():
@@ -318,7 +306,7 @@ def part_you(browser):
 def part_where(browser):
     """The three cases, and only those."""
     wait = lambda p, sel, ms=12000: p.page.wait_for_selector(sel, timeout=ms)
-    # 1. An AI that can be used: no way to the list on the first screen or in the library.
+    # 1. An AI that can be used: nothing says it cannot, and no large way to the list. (The one quiet line, "See all 32 tools", is in part_row and tests/nogames.py.)
     for n in (0, 1):
         p = Phone(browser, seed=people(n))
         wait(p, '.h-ban' if n else '.h-start .h-box')
@@ -340,16 +328,15 @@ def part_where(browser):
         p.page.wait_for_timeout(700)
         said = p.page.inner_text('.rd')
         if NOT_THERE.search(said): fault(f'where, {ping}', f'the list says "{NOT_THERE.search(said).group(0)}"')
-        if p.page.input_value('.rd-find input') != 'save money': fault(f'where, {ping}', 'their words did not come with them')
-        p.page.click('.rd-clear')
-        p.page.wait_for_timeout(300)
-        if p.page.locator('.rd-list section .rd-row').count() != 32: fault(f'where, {ping}', f'{p.page.locator(".rd-list section .rd-row").count()} apps on the list')
+        if p.page.inner_text('.rd-said') != '“save money”': fault(f'where, {ping}', 'their words did not come with them')
+        n = p.page.evaluate("() => new Set([...document.querySelectorAll('.rd-row[data-model]')].map((r) => r.dataset.model)).size")
+        if n != 32: fault(f'where, {ping}', f'{n} apps on the list')
         p.done('where')
     # 3. Under 13: the list is their first screen, and the library's button leads back to it.
     p = Phone(browser, seed={'settings': {**L.SETTINGS, 'age': 'u13'}})
     wait(p, '.rd-row')
     said = p.page.inner_text('.rd')
-    if p.page.locator('.rd-row').count() != 26 or NOT_THERE.search(said): fault('where, under 13', f'{p.page.locator(".rd-row").count()} apps; {said[:120]!r}')
+    if p.page.locator('.rd-row[data-model]').count() != 26 or NOT_THERE.search(said): fault('where, under 13', f'{p.page.locator(".rd-row").count()} apps; {said[:120]!r}')
     p.done('where')
     # 4. "Not now" to the question about Claude: one tap on a start, the arrow, Not now, and there it is.
     p = Phone(browser, seed=people(0))
@@ -367,13 +354,13 @@ def part_where(browser):
     p.finger('.k-consent button:has-text("Not now")')
     wait(p, '.rd-row')
     p.page.wait_for_timeout(700)
-    if not p.page.input_value('.rd-find input').strip().startswith('planner') or NOT_THERE.search(p.page.inner_text('.rd')): fault('where, Not now', p.page.inner_text('.rd')[:120])
+    if not p.page.inner_text('.rd-said').startswith('“planner') or NOT_THERE.search(p.page.inner_text('.rd')): fault('where, Not now', p.page.inner_text('.rd')[:120])
     asked = [u for u in p.ours() if re.search(r'/make', u)]
     if asked: fault('where, Not now', f'something was sent: {asked}')
     p.finger('.rd-row')
     p.opened('where, Not now')
     p.done('where, Not now')
-    say('where: no way to the list while the AI works; there with no signal, full, off, blocked, under 13 and after "Not now", four taps from a first open')
+    say('where: no large way to the list while the AI works; there with no signal, full, off, blocked, under 13 and after "Not now", four taps from a first open')
 
 
 def shots(browser, to):
@@ -385,9 +372,6 @@ def shots(browser, to):
                 p.page.wait_for_selector('.h-bans .h-ban' if n else '.h-start .h-box', timeout=9000)
                 p.page.wait_for_timeout(3000)
                 p.page.screenshot(path=f'{to}/{tag}-{"dark" if dark else "light"}-{f"library-{n}" if n else "first"}.png')
-                if n == 1 and not dark:
-                    p.swipe(p.page.evaluate(ROW)['y'])
-                    p.page.screenshot(path=f'{to}/{tag}-light-library-1-swiped.png')
                 p.ctx.close()
             p = Phone(browser, size=size, dark=dark, seed=people(0), ping='down')
             p.page.wait_for_selector('.mg-list', timeout=30000)

@@ -612,7 +612,7 @@ def part_refused(browser):
     p.page.click('.h-send')
     p.page.wait_for_selector('.k-empty', timeout=6000)
     t = p.words()
-    if 'talking to someone can help' not in t or p.page.locator('a[href="tel:116123"]').count() != 1 or p.page.locator('a[href="tel:08001111"]').count() != 1: fault('refused', f'the care screen: "{t[:120]}"')
+    if 'talking to someone can help' not in t or p.page.locator('a[href="tel:988"]').count() != 1 or p.page.locator('a[href="tel:911"]').count() != 1: fault('refused', f'the care screen: "{t[:120]}"')
     p.done('refused')
     # A reason of the server's own, and something near it that we do make, in one tap.
     no = {'t': 'no', 'row': 'R1', 'say': "We don't make drinking games. Here's one that needs no drink.", 'tap': 'A party game with forfeits', 'safe': 'a party game with silly forfeits and no drinking', 'care': False}

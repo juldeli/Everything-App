@@ -11,7 +11,8 @@ html[data-dark='1'] .h-ri::after { background: radial-gradient(74% 46% at 50% 42
 .h-ri .scr-body { padding-bottom: 8px; }
 .ri { position: relative; overflow-x: clip; flex: 1 1 0; min-height: 0; margin: 0 -20px; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .ri-stand { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) translateX(var(--ri-dx, 0px)) scale(var(--ri-k, 1)) rotate(calc(var(--ri-dx, 0px) / 24px * 1deg)); transition: transform .5s cubic-bezier(.32, .72, 0, 1); }
-.ri.is-held .ri-stand { transition: none; }
+/* Until the show begins it takes its size at once: it was drawn whole and shrank for half a second as the screen came, over the words on a small iPhone (30 December 2026). */
+.ri:not(.is-set) .ri-stand, .ri.is-held .ri-stand { transition: none; }
 .ri-behind { position: absolute; inset: 0; }
 .ri-things { position: absolute; inset: 0; }
 .ri-thing { position: absolute; }
@@ -51,7 +52,10 @@ html[data-dark='1'] .h-ri .h-ask .h-box { background: rgba(28, 28, 30, .92); box
 .h-ri .h-chip { background: color-mix(in srgb, var(--card) 78%, transparent); }
 @media (max-height: 840px) { html[data-kb]:not([data-kbs]) .h-ri .ri { opacity: 0; } }
 @media (max-height: 700px) { .h-ri .h-make { font-size: 28px; margin: 2px 0 8px; } }
-@media (prefers-reduced-motion: reduce) { .ri-stand { transition: none; } .h-ri .h-chips-say, .h-ri .h-chips { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ri.is-set .ri-stand { transition: none; } .h-ri .h-chips-say, .h-ri .h-chips { animation: none; } }
 @media (min-width: 600px) { html[data-native] .app .h-start .ri { margin-left: calc(0px - var(--aside)); margin-right: calc(0px - var(--aside)); } }
 .h-ri.is-asking .h-ask .h-box { padding-top: 12px; padding-bottom: 4px; }
 @media (max-height: 700px) { .h-ri.is-asking .h-ask .h-box { padding-top: 7px; padding-bottom: 2px; } }
+/* The quiet way to our own tools under the box, in the App Store version (30 December 2026). */
+.h-ri .h-all { appearance: none; border: 0; flex: none; align-self: center; height: 44px; margin: 2px 0 0; padding: 0 16px; background: none; color: color-mix(in srgb, var(--ink) 74%, transparent); font: 400 15px/20px var(--sys); -webkit-tap-highlight-color: transparent; }
+.h-ri .h-all:active { opacity: 0.5; }

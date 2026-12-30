@@ -22,7 +22,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 def sums(g):
     """The number and whether it is over, what is spent, and what the strip under it adds up to, in pounds."""
     return g.evaluate("""() => { const n = (t) => parseFloat(t.replace(/[^\\d.]/g, '')) || 0, q = (s) => document.querySelector(s), of = q('#wl-of').textContent;
-      return { left: n(q('#wl-n').textContent), over: /Over/.test(q('#wl-lab').textContent), red: q('#wl-n').classList.contains('o'), spent: n(q('#wl-sp').textContent), all: /^of/.test(of) ? n(of) : null,
+      return { none: document.querySelectorAll('#wl-bar i').length === 1 && q('#wl-bar i').style.getPropertyValue('--c') === 'var(--accent)', left: n(q('#wl-n').textContent), over: /Over/.test(q('#wl-lab').textContent), red: q('#wl-n').classList.contains('o'), spent: n(q('#wl-sp').textContent), all: /^of/.test(of) ? n(of) : null,
         strip: [...document.querySelectorAll('#wl-bar i')].reduce((a, i) => a + parseFloat(i.style.flexGrow || i.style.flex), 0), wide: [...document.querySelectorAll('#wl-bar i')].reduce((a, i) => a + i.offsetWidth, 0), room: q('#wl-bar').clientWidth }; }""")
 
 
@@ -30,8 +30,9 @@ def right(g, when):
     s = sums(g)
     if s['all'] is not None: ok(abs((-s['left'] if s['over'] else s['left']) + s['spent'] - s['all']) < .02, f'{when}: {s} does not add up')
     ok(s['over'] == s['red'], f'{when}: the words and the colour do not agree: {s}')
+    # (nothing in any group yet: one whole strip in the app's colour, since 30 December 2026)
     # the strip shows what each group still holds; a group that is over takes from the number and has no place in the strip
-    ok(s['over'] or s['strip'] > s['left'] - .02 or not s['left'], f'{when}: the strip holds {s["strip"]}, the number says {s["left"]}')
+    ok(s['over'] or s['strip'] > s['left'] - .02 or not s['left'] or s['none'], f'{when}: the strip holds {s["strip"]}, the number says {s["left"]}')
     ok(s['room'] - 14 <= s['wide'] <= s['room'] + 1, f'{when}: the strip is {s["wide"]} wide in {s["room"]}')
     whole = g.evaluate("""() => [...document.querySelectorAll('#wl-n, #wl-lab, #wl-sp, #wl-of, .bg-ghead b, .bg-ghead span')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(); return t.width && (t.left < 0 || t.right > innerWidth); }).map((e) => e.textContent)""")
     ok(not whole, f'{when}: cut off: {whole}')
@@ -67,9 +68,9 @@ with sync_playwright() as p:
             g.evaluate("[...document.querySelectorAll('[data-newcat]')].pop().click()"); g.fill('#nm-in', 'All of it'); g.evaluate("document.querySelector('#nm-save').click()")
         settle(); right(g, f'{w}: seven groups')
         ok(g.locator('#groups [data-g]').count() >= 7, f'{w}: a new group has no card')
-        g.evaluate("document.querySelectorAll('#groups [data-g]')[1].click()"); settle()
-        ok(g.evaluate("[...document.querySelectorAll('#groups .bg-group')].every((e, i) => e.classList.contains('shut') === (i !== 1) && (e.querySelector('.bc-in').offsetHeight > 40) === (i === 1))"), f'{w}: a tap on a card does not open that one alone')
-        g.evaluate("document.querySelectorAll('#groups [data-g]')[1].click()"); settle(); ok(g.locator('#groups .bg-group:not(.shut)').count() == 0, f'{w}: the open card does not shut')
+        g.evaluate("document.querySelectorAll('#groups [data-g]')[2].click()"); settle()  # the second is open: it was just spent from
+        ok(g.evaluate("[...document.querySelectorAll('#groups .bg-group')].every((e, i) => e.classList.contains('shut') === (i !== 2) && (e.querySelector('.bc-in').offsetHeight > 40) === (i === 2))"), f'{w}: a tap on a card does not open that one alone')
+        g.evaluate("document.querySelectorAll('#groups [data-g]')[2].click()"); settle(); ok(g.locator('#groups .bg-group:not(.shut)').count() == 0, f'{w}: the open card does not shut')
         spend(g, '9000'); settle(); g.evaluate("document.querySelector('#pl-scroll').scrollTop = 0"); s = right(g, f'{w}: far too much spent'); ok(s['over'], f'{w}: it does not say that it is over')
         g.evaluate("document.querySelector('#m-prev').click()"); settle(); right(g, f'{w}: the month before')
         c.close()

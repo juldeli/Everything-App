@@ -28,7 +28,7 @@ DIST = os.environ.get('DIST') or os.path.join(ROOT, 'dist')
 bad = []
 CUTS = json.loads(open(os.path.join(ROOT, 'src/lib/rise-cuts.ts')).read().split('RiseCut> = ', 1)[1].rsplit(';', 1)[0])
 SRC = open(os.path.join(ROOT, 'src/lib/rise.ts')).read()
-WORDS = dict(re.findall(r"  app\('(\w+)', '([^']+)'", SRC))
+WORDS = {k: w.replace('savings pot', 'savings goal') for k, w in re.findall(r"  app\('(\w+)', '([^']+)'", SRC)}  # as an American phone shows them, which is what a test's browser is
 
 
 def yes(ok, what):
@@ -46,6 +46,10 @@ on = lambda s: s.p.locator('.ri').get_attribute('aria-label').split(': ')[1]
 KEYS = "() => { const o = new Set(); document.getAnimations().forEach((a) => { if (a.id !== 'rise') return; for (const k of a.effect.getKeyframes()) for (const p in k) if (!['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(p)) o.add(p); if (/linear\\(|steps/.test(a.effect.getTiming().easing)) o.add(a.effect.getTiming().easing) }); return [...o] }"
 
 
+# From the first picture on: how far the phone reaches into the words, and every height it has had.
+FIRST = "window.__p = []; (function f() { const a = document.querySelector('.ri-phone'), m = document.querySelector('.h-make'); if (a && m) { const r = a.getBoundingClientRect(); window.__p.push([r.height, r.bottom - m.getBoundingClientRect().top, [document.querySelector('.h-ri'), ...document.querySelectorAll('.h-ri > *, .h-ri .scr-body > *, .h-ri .h-ask > *, .h-ri .h-foot > *')].map((e) => (e.className || e.tagName).toString().slice(0, 24) + ' ' + Math.round(e.getBoundingClientRect().height)).join(', ')]); } requestAnimationFrame(f); })()"
+
+
 def still(b):
     for w, h in ((375, 667), (393, 852), (440, 956)):
         s = open_(b, w, h, moving=False)
@@ -55,13 +59,25 @@ def still(b):
         yes(abs((p[3] - p[1]) / (p[2] - p[0]) - 149.6 / 71.5) < 0.01, f'{w}x{h}: the phone is not the shape of an iPhone')
         yes((p[3] - p[1]) > h * 0.5, f'{w}x{h}: the phone is only {(p[3] - p[1]) / h:.0%} of the screen')
         yes(r['box'][3] < h - 8, f'{w}x{h}: the box runs off the foot')
-        yes(r['chips'] == 0 and r['n'] <= 2, f'{w}x{h}: {r["n"]} buttons and {r["chips"]} ideas before anybody has touched it')
+        yes(r['chips'] == 0 and r['n'] <= 3, f'{w}x{h}: {r["n"]} buttons and {r["chips"]} ideas before anybody has touched it')
+        s.ctx.add_init_script(FIRST)
+        s.p.reload()
+        s.p.wait_for_function('() => window.__p.length > 30')
+        seen = s.p.evaluate('window.__p')
+        yes(max(x[1] for x in seen) <= 2, f'{w}x{h}: as it opens the phone lies {max(x[1] for x in seen):.0f} points over the words')
+        yes(max(x[0] for x in seen) - min(x[0] for x in seen) < 1, f'{w}x{h}: the phone changes its size as the screen opens, from {seen[0][0]:.0f} to {seen[-1][0]:.0f}; first {seen[0][2]}; at last {seen[-1][2]}')
         yes(s.p.evaluate("() => !document.getAnimations().some((a) => a.id === 'rise')"), 'it moves in a test that did not ask for it')
         s.ctx.close()
 
 
 def made(b):
-    yes(list(CUTS) == list(WORDS), f'the pictures and the wishes are not the same apps: {list(CUTS)} {list(WORDS)}')
+    us = [k for k in CUTS if k.endswith('-us')]  # the same app as an American has it: dollars, its dates, its words
+    yes(us == [k + '-us' for k in ('shopping', 'savings', 'planner', 'chores', 'countdown') if k + '-us' in us] and len(us) == 5, f'an American phone has pictures of its own for {us}')
+    for k in us:
+        for e, most in (('', 40), ('-p', 200)):
+            kb = os.path.getsize(os.path.join(ROOT, f'public/rise/{k}{e}.webp')) / 1024
+            yes(kb < most, f'{k}{e}.webp is {kb:.0f} KB')
+    yes([k for k in CUTS if k not in us] == list(WORDS), f'the pictures and the wishes are not the same apps: {list(CUTS)} {list(WORDS)}')
     for k, w in WORDS.items():
         yes(len(w) <= 27, f'“{w}” does not fit the box on a small iPhone')
         yes(not re.search(r'calorie|weight|period|fast|quit|sleep|pregnan|vap|water|skin|medit', w), f'“{w}” is about the body')
@@ -75,6 +91,25 @@ def made(b):
         r = s.p.evaluate("(w) => { const e = document.querySelector('.ri-type'); e.style.display = 'block'; e.textContent = w; const r = document.createRange(); r.selectNodeContents(e); const m = document.querySelector('.k-mic, .h-send').getBoundingClientRect(); return [r.getBoundingClientRect().right, m.left] }", w)
         yes(r[0] <= r[1] + 4, f'“{w}” runs into the microphone by {r[0] - r[1]:.0f}')
     s.ctx.close()
+
+
+def american(b):
+    """What is on the phone and what is asked for, on a phone from the United States and on a British one (30 December 2026)."""
+    for lang, tail, wish in (('en-US', '-us', 'savings goal for Portugal'), ('en-GB', '', 'savings pot for Portugal')):
+        s = open_(b, 375, 667, moving=False)
+        s.ctx.add_init_script(f"for (const [k, v] of [['language', '{lang}'], ['languages', ['{lang}']]]) Object.defineProperty(navigator, k, {{ get: () => v }})")
+        s.p.reload()
+        s.p.wait_for_selector('.ri-app')
+        got = s.p.evaluate("() => [...document.querySelectorAll('.ri img')].map((i) => i.src).concat([...document.querySelectorAll('.ri *')].map((e) => getComputedStyle(e).backgroundImage)).join(' ')")
+        yes(f'rise/shopping{tail}.webp' in got or f'rise/shopping{tail}-p.webp' in got, f'{lang}: the first picture is not its own: {re.findall(r"rise/shopping[^)]*", got)[:2]}')
+        r = s.p.locator('.ri-phone').bounding_box()
+        s.p.mouse.move(r['x'] + r['width'] * 0.7, r['y'] + 120)
+        s.p.mouse.down()
+        s.p.mouse.move(r['x'] + r['width'] * 0.2, r['y'] + 122, steps=5)
+        s.p.mouse.up()
+        s.p.wait_for_timeout(700)  # timing: the change of pictures
+        yes(on(s) == wish, f'{lang}: the second wish is “{on(s)}”')
+        s.ctx.close()
 
 
 def show(b):
@@ -183,7 +218,7 @@ def calm(b):
     s.ctx.close()
 
 
-PARTS = {'still': still, 'made': made, 'show': show, 'hands': hands, 'calm': calm}
+PARTS = {'still': still, 'made': made, 'american': american, 'show': show, 'hands': hands, 'calm': calm}
 if __name__ == '__main__':
     serve(DIST, F.PORT)
     with sync_playwright() as pw:

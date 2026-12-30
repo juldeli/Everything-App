@@ -650,7 +650,7 @@ def scenario(browser, tag, width, height, dark):
     links = {a.inner_text().strip(): a.get_attribute('href') or '' for a in page.locator('.y-links a, .y2 a.y-row').all()}
     assert links.get('Privacy', '').endswith('/privacy.html') and links.get('Help and contact', '').endswith('/support.html'), 'You should link to the privacy and help pages: ' + str(links)
     # Both give an email to write to (Apple asks for a way to reach us; the privacy page needs one for deleting records).
-    for doc, words in (('privacy.html', 'Anthropic'), ('support.html', 'Report this app'), ('privacy.html', 'mailto:'), ('support.html', 'mailto:')):
+    for doc, words in (('privacy.html', 'Anthropic'), ('support.html', '<b>Report</b>'), ('privacy.html', 'mailto:'), ('support.html', 'mailto:')):
         got = page.request.get(f'http://127.0.0.1:{PORT}/{doc}')
         assert got.ok and words in got.text(), f'{doc} should be served with the app and say "{words}"'
     page.get_by_role('button', name='Reset the app').click(); page.wait_for_timeout(250)
@@ -3039,7 +3039,7 @@ def start_screen_checks(browser, tag, width, height, dark):
     page.locator('.h-box').fill('planner for school '); page.wait_for_timeout(200)
     assert page.locator('.h-chips-say').inner_text().strip() == 'Tap to add', 'the buttons after words say Tap to add'
     got = [c.inner_text().strip() for c in page.locator('.h-chip').all()]
-    assert got == ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], 'planner for school gets school things: ' + str(got)
+    assert got == ['with my class schedule', 'with homework due dates', 'with exam countdowns', 'for studying'], 'planner for school gets school things: ' + str(got)
     page.locator('.h-box').fill(''); page.wait_for_timeout(200)
     r.check('first screen on an iPhone', shot=True)
     ctx.close()

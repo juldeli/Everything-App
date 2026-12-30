@@ -60,7 +60,6 @@ import { forStore } from './store.ts';
 import { fixOf, scanPage, scanPlan } from './page.ts';
 import { FINISHED_SCHEMA, FINISHED_SYS, type Finished, allWords, began, finishedAsk, oursIn, planWords, readFinished, sealedPicture, withSealed, wordsFix } from './finished.ts';
 import { PLAN_AI, PLAN_CUT, isPlan, notYet, planAsk, planOpened, planStep, planText } from './plan.ts'; // an app as a description
-import { whatItDoes } from './does.ts';
 import { BRINGS, bringsLine } from '../../../src/lib/brings.ts'; // what may bring people back to each kind of app: one table, the phone's too
 import { holding } from './hold.ts'; // HOLD
 import { sized } from '../_shared/sized.ts';
@@ -136,7 +135,7 @@ const str = (v: unknown, max: number): string => (typeof v === 'string' ? v : ''
 // the day is thrown away. The limit itself stays what it is, and what a day does not use is shared out over the days after it.
 const KEPT_BACK = 1;
 const EDITS_TO_FINISH = 3;
-type Pass = { ok: true; /** What the day may have cost, in dollars, for this call to begin. */ upto: number; day: Day /* LIMITS */; shared?: boolean; reads?: boolean; lead?: boolean; pass?: string; closed?: boolean; does?: boolean };
+type Pass = { ok: true; /** What the day may have cost, in dollars, for this call to begin. */ upto: number; day: Day /* LIMITS */; shared?: boolean; reads?: boolean; lead?: boolean; pass?: string; closed?: boolean };
 async function gate(code: string, device: string, counts = true, test: unknown = null, back = 0, ends: ((key: string) => Promise<boolean>) | null = null, trial = false): Promise<Pass | { ok: false; status: number; why: string; lead?: boolean }> {
   if (!/^[A-Za-z0-9_-]{3,24}$/.test(code) && !test) return { ok: false, status: 403, why: 'no_code' };
   const [codes, settings, today] = await Promise.all([
@@ -151,9 +150,9 @@ async function gate(code: string, device: string, counts = true, test: unknown =
   costSet(set('ai')); // COST: off unless the setting has a "trim" or an "outline" in it
   // A phone or a link Julian has stopped (_shared/blocked.ts).
   if (isBlocked(blockedOf(set('blocked')), code, device)) return { ok: false, status: 403, why: 'blocked' };
-  // kinds "closed": only trackers, planners, lists, timers and study aids (row 2.7). names "features": a named app may be looked
-  // up for what it does (row 4.1). Both wait for Julian, and are for the App Store version alone.
-  const cfg = { on: true, daily_usd: 2, shared_cache: false, check: true, kinds: 'open', names: 'off', ...((set('ai') as { on?: boolean; daily_usd?: number; shared_cache?: boolean; check?: boolean; kinds?: string; names?: string }) || {}) };
+  // kinds "closed": only trackers, planners, lists, timers and study aids (row 2.7). It waits for Julian, and is for the App
+  // Store version alone. Nothing here can switch on a look-up of a named app (30 December 2026: the notes for Apple say that none can be added).
+  const cfg = { on: true, daily_usd: 2, shared_cache: false, check: true, kinds: 'open', ...((set('ai') as { on?: boolean; daily_usd?: number; shared_cache?: boolean; check?: boolean; kinds?: string }) || {}) };
   const lead = isLead(set('test'), test) || (trial && row?.owner === true); // (on the copies kept for tests, our own link is the lead: the whole app can be walked there, on the tests' own money)
   // the lead trying something: needs no link code and has no daily count, but the day's money holds
   if (!lead && (!row || !row.ai)) return { ok: false, status: 403, why: 'no_code' };
@@ -167,7 +166,7 @@ async function gate(code: string, device: string, counts = true, test: unknown =
   const upto = cfg.daily_usd - (end ? 0 : Math.min(back, cfg.daily_usd / 5));
   const day = dayOf(cfg, upto, row, more); // LIMITS
   if (await dayOver(db, day, device, Number(used?.spent || 0))) return { ok: false, status: 429, why: 'budget', lead }; // LIMITS: a phone with a plan goes on past everybody's day
-  return { ok: true, upto, day, shared: cfg.shared_cache === true, reads: cfg.check !== false, lead, pass, closed: cfg.kinds === 'closed', does: cfg.names === 'features' };
+  return { ok: true, upto, day, shared: cfg.shared_cache === true, reads: cfg.check !== false, lead, pass, closed: cfg.kinds === 'closed' };
 }
 
 // One shared block of rules first, cached, so the design and code steps of one build read the same cache (orders E3,
@@ -1747,7 +1746,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   const shared = cost.shared; // COST: the setting "shared_cache", as before
 
   let wish = str(b.wish, 1500).trim();
-  const html = store && ['change', 'edit', 'repair'].includes(kind) ? nameless(str(b.html, 240000)) : str(b.html, 240000);
+  const html = store && ['change', 'edit', 'repair'].includes(kind) ? nameless(str(b.html, 260000)) : str(b.html, 260000);
   // What our own check found is longer than anything a person types: at 1,000 letters the fifth fault was cut off half way, so nobody was ever asked to
   // mend it (24 December 2026). Room for ten: any more and the App Store version's reader could not say them back (wish.ts).
   let ask = str(b.ask, b.fix === true ? 2400 : 1000).trim();
@@ -1796,7 +1795,6 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   // From the App Store version, someone who is not the writer reads the words first (step.ts). From here on `wish` and the
   // rest hold only what the writer may see: no name, and nothing that has to be left out.
   let ready: Extract<Ready, { go: true }> | null = null;
-  let does = '';
   if (store) {
     if (!g.pass) return no(req, 'server', 500);
     const t1 = Date.now();
@@ -1804,7 +1802,6 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
     const pieces: Pieces = { wish, ask, app, look, answers, setup, must, imp, art };
     const got = await readStep(kind, pieces, pl ? pl.plan : html, str(b.pass, 8000), { device, secret: g.pass, ask: askH, rules: { closed: g.closed, age }, fix: str(b.ask, 6000).trim(), err });
     const unread = !got.go && 'why' in got && got.why === 'unread';
-    if (got.go && kind === 'ask' && g.does && got.read && !shut && !early) does = await whatItDoes(got.read.names, (t) => storeSearch(t, 3, false), askH);
     const turned = !got.go && 'said' in got ? got.said : null; // LIMITS: written down too when words alone settled it, and no AI was asked
     if (cost.tin || unread || turned) await noteRead('net_wish', t1, cost, by, !unread, unread ? unreadWhy() : turned && declined(turned.care));
     if (!got.go) {
@@ -1926,7 +1923,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   // MOMENTS: two short drawings our own page does for an app, for a phone that has them (0.96, `moments`; an older phone's kit has neither).
   if (!pl && !play && b.moments === true && (kind === 'code' || kind === 'whole')) plan[kind].user += '\n\n' + MOMENTS;
   if (!pl && !play && /^(us|uk|metric)$/.test(String(b.units)) && /^(code|whole|change|edit)$/.test(kind)) plan[kind].user += '\n\n' + EASY(String(b.units));
-  const user = [plan[kind].user, close?.more, ready?.leave, does].filter(Boolean).join('\n\n');
+  const user = [plan[kind].user, close?.more, ready?.leave].filter(Boolean).join('\n\n');
 
   // One long build at a time per phone (orders D5, 21 Dec: nobody runs up the bill by firing many at once). The lead's own
   // tests are left out, since they run builds side by side. A lock left by a worker that died runs out after 400 seconds,

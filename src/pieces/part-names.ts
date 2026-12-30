@@ -1,6 +1,8 @@
 // What each part of our own apps is called under its picture (23 December 2026): so few words that a whole screen of them, with the question or
 // "Customise" and "Say a change", stays within twelve. From the drawings' own list of short names (tools/parts/names.json), shorter still. The
 // full name and its sentence are what VoiceOver reads, and what the pages themselves say is as it was. tests/askpics.py `names` counts them.
+import { local } from '../lib/american';
+
 const NAMES: Record<string, string> = {
   baby: 'next=Coming up|pump=Pumping|ribbon=24 hours|ins=Insights|growth=Growth|firsts=Firsts',
   books: 'goal=Goal|shelf=Shelf|quotes=Quotes|stats=Stats|streak=Reading streak|lists=Own lists',
@@ -35,7 +37,7 @@ const NAMES: Record<string, string> = {
   weight: 'trends=Trends|pred=Predictions|bmi=BMI|rp=Reports|photos=Progress photos|body=Waist',
   workouts: 'explore=Routines|rest=Rest timer|lift=Warm-ups|prog=Progress|build=New routine|body=Measurements',
 };
-export const partShort = (kind: string, part: string): string => (NAMES[kind] || '').split('|').find((x) => x.startsWith(part + '='))?.slice(part.length + 1) || '';
+export const partShort = (kind: string, part: string): string => local((NAMES[kind] || '').split('|').find((x) => x.startsWith(part + '='))?.slice(part.length + 1) || '');
 
 // One drawing stands for one part: where two of a kind would have the same one, or it says the wrong thing, another of the same set.
 const OTHER: Record<string, string> = { 'water:nut': 'cup', 'water:usual': 'star', 'baby:ribbon': 'timer', 'baby:next': 'bell' };

@@ -426,7 +426,7 @@ def part_box(browser):
         p.wish(words)
         p.page.wait_for_selector('.rd-care')
         buttons = [flat(b) for b in p.page.locator('.scr button:visible').all_inner_texts() if b.strip()]
-        if p.of('make', 'net', 'ai') or '116 123' not in p.text('.scr') or len(buttons) > 1: fault('box', f'"{words}": the care screen has {buttons}, and sent {p.of("make", "net", "ai")}')
+        if p.of('make', 'net', 'ai') or '988' not in p.text('.scr') or len(buttons) > 1: fault('box', f'"{words}": the care screen has {buttons}, and sent {p.of("make", "net", "ai")}')
         p.done('box')
     return 'box: no coach in quit, sleep and skincare, ours or changed, whatever the page asks; the tips stay; the care screen has the numbers, a way back and no app'
 

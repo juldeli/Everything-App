@@ -3,7 +3,7 @@ export const APP_NAME = 'Everything';
 // Shown in the notice that tells people who can see how they use the app.
 export const MAKER = 'Julian';
 // The same as in package.json: npm run check fails if they differ. On the phone our own apps are brought up to date when it changes (lib/renew.ts).
-export const VERSION = '0.105.0';
+export const VERSION = '0.106.0';
 // The version the App Store shows, and the only one the App Store version says on a screen (22 December 2026, row 8.4 of
 // tests/launch.md). The same as MARKETING_VERSION in ios/App/App.xcodeproj/project.pbxproj: npm run check fails if they differ.
 export const STORE_VERSION = '1.0';
@@ -17,7 +17,7 @@ export const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 export const NATIVE = import.meta.env.VITE_NATIVE === '1';
 // The TestFlight build is made with a code of its own, out of the build's secrets and never in this repo: the server knows its phones by it.
 export const PUBLIC_CODE: string = (import.meta.env.VITE_NATIVE === '1' && import.meta.env.VITE_LINK_CODE) || 'app-ios';
-/** A TestFlight build: Julian's own, or the one for people outside. It asks once what to call them and can show a message from him. */
+/** A TestFlight build: Julian's own, or the one for people outside. */
 export const TESTER: boolean = import.meta.env.VITE_NATIVE === '1' && !!import.meta.env.VITE_LINK_CODE;
 /** Julian's own TestFlight build, and no other: the designs he tries before anybody else has them. The build for people outside (VITE_OUTSIDE, 27 December
  *  2026) goes past Apple's reviewer, who turns down anything unfinished (2.1, 2.3.1), so it holds what the App Store's holds (scripts/ios-check.mjs). */
@@ -181,3 +181,7 @@ export const APPLE_AGE = NATIVE && import.meta.env.VITE_APPLE_AGE === '1';
  *  for the day Apple asks, and only by building it so (VITE_NO_HEALTH=1). */
 export const NO_HEALTH = NATIVE && import.meta.env.VITE_NO_HEALTH === '1';
 
+
+/** "See all 32 tools for your day" under the box on the first screen and in the library, App Store version only. Julian decides (30 December 2026), so it
+ *  is fixed when the app is built (VITE_LIST32=1) and leaves nothing behind when it is not. */
+export const LIST32 = STORE && import.meta.env.VITE_LIST32 === '1';

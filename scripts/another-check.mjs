@@ -61,7 +61,8 @@ for (const store of [false, true]) {
       }
       // Two in five, in every five, for as long as there is something left that goes with theirs.
       const five = list.slice(0, 10).filter((c) => c.from === 'theirs').length;
-      if (goes && five !== 4) bad(`${say}: ${five} of the first ten come from what they have made, not 4: ${words}`);
+      // (In the App Store version, which offers no game since 30 December 2026, a rare hobby may have three that go with it.)
+      if (goes && five !== 4 && !(store && five === 3 && p.made.length === 1)) bad(`${say}: ${five} of the first ten come from what they have made, not 4: ${words}`);
       if (!goes && five) bad(`${say}: "${list.find((c) => c.from === 'theirs').words}" is said to come from apps they do not have`);
       return five;
     };
@@ -108,13 +109,14 @@ for (const store of [false, true]) {
     }
     // One switched off for everyone is not offered.
     if (cardsFor({ made: [app('Gym: gym workout log')], age: 'adult' }, 20, (id) => id === 'budget').some((c) => c.model === 'budget')) bad(`${at}: a ready-made app that is switched off is offered`);
-    // The buttons under the box, now that the ranker orders them for everybody: a full row for each sort of app.
+    // The buttons under the box, now that the ranker orders them for everybody: a full row for each sort of app. (None after "game" in the App
+    // Store version, scripts/no-games.mjs.)
     const { suggest } = await server.ssrLoadModule('/src/lib/suggest.ts');
     for (const age of ['adult', 'teen']) {
       write('settings', { age });
       for (const k of ['tracker', 'planner', 'timer', 'game', 'journal', 'flashcards', 'list', 'coach']) {
         const got = suggest(k + ' ').map((c) => c.label);
-        if (got.length !== 4) bad(`${at}, ${age}: "${k}" is followed by ${got.length} buttons: ${got.join(', ')}`);
+        if (got.length !== (store && k === 'game' ? 0 : 4)) bad(`${at}, ${age}: "${k}" is followed by ${got.length} buttons: ${got.join(', ')}`);
         if (age === 'teen' && got.some((x) => HEAVY.test(x))) bad(`${at}: under 18, "${k}" is followed by ${got.join(', ')}`);
         if (store && got.some((x) => HEALTH.some(([ours]) => ours.test(x)))) bad(`${at}: "${k}" is followed by ${got.join(', ')} (row 9.5)`);
       }

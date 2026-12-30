@@ -277,6 +277,14 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
 @media (max-height: 700px) { .fo-stage { padding-top: 12px; } .fo-dial { width: min(250px, 72vw, 42vh); } .fo-time { font-size: 58px; line-height: 60px; } .fo-time.long { font-size: 44px; } .fo-dial .pl, :root[data-dark] .fo-dial .pl { width: 58px; height: 54px; } .fo-sub { font-size: 15px; line-height: 19px; max-width: 170px; } }
 .fo-tag { height: 48px; margin-top: 20px; padding: 0 20px; border-radius: 24px; font: 600 17px/22px var(--ui-font); } .fo-lens { width: 100%; margin-top: 12px; } .fo-lens button { height: 44px; padding: 0 4px; border-radius: 22px; background: none; color: var(--ink2); font: 500 17px/22px var(--ui-font); } .fo-lens button.on { background: var(--surface); color: var(--ink); } .fo-go { width: 100%; margin-top: 14px; } .fo-go .ui-btn { height: 52px; border-radius: 26px; font: 650 17px/22px var(--ui-font); } .fo-pz { width: 52px; height: 52px; }
 .fo-day { display: flex; justify-content: space-between; width: 100%; margin-top: 20px; font: 400 17px/22px var(--ui-font); color: var(--ink2); } .fo-day b { font-weight: 600; color: var(--ink); } .fo-deep { width: 100%; justify-content: space-between; margin-top: 12px; min-height: 44px; font: 400 17px/22px var(--ui-font); }
+.fo-deep[hidden] { display: none; }
+/* a long task grows its button, a push up or down in the middle of the dial scrolls the page, and the pot is two pictures whose cut edge moves */
+.fo-tag { height: auto; min-height: 48px; padding: 8px 20px; } .fo-tag i, .fo-tag > span:last-child { flex: none; }
+.fo-mid { inset: 13%; border-radius: 50%; pointer-events: auto; touch-action: pan-y; }
+.fo-dial .pl, :root[data-dark] .fo-dial .pl { position: relative; } .fo-dial .pl svg { position: absolute; inset: 0; } .fo-dial .pl .up { transition: clip-path var(--m-snappy); }
+@media (prefers-reduced-motion: reduce) { .fo-dial .pl .up { transition: none; } }
+.fo-out { display: flex; width: 100%; gap: 10px; margin-top: 6px; } .fo-out[hidden] { display: none; } .fo-out .ui-btn { flex: 1; width: auto; min-width: 0; }
+.ui-stepper .fo-emin { width: auto; min-width: 58px; padding: 0 6px; font: 600 15px/20px var(--ui-font); color: var(--accent); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -294,6 +302,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
           <div class="fo-pomo" id="pomo" hidden></div>
           <div class="fo-lens" id="lens"></div>
           <div class="fo-go"><button class="fo-pz" type="button" id="pz" aria-label="Pause" hidden></button><button class="ui-btn block" type="button" id="go">Start</button></div>
+          <div class="fo-out" id="brk-out" hidden><button class="ui-btn plain" type="button" id="brk-skip">Skip break</button><button class="ui-btn plain" type="button" id="brk-end">Finish for now</button></div>
           <button class="ui-btn plain fo-brk" type="button" id="brk-br" hidden>Breathe while you rest</button>
           <div class="fo-day"><span id="day-l"></span><span id="day-r"></span></div>
           <label class="fo-deep" id="deep-wrap"><span>Falls over if you leave the app</span><button class="ui-switch" type="button" role="switch" id="deep" aria-checked="true"></button></label>
@@ -398,7 +407,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Started at</span></span><input class="ui-input fo-inl" id="e-time" type="time"></div>
     </div></div>
     <div class="ui-section" style="margin-top:16px"><div class="ui-list">
-      <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">How long</span></span><div class="ui-stepper"><button type="button" id="e-less" aria-label="Shorter">&minus;</button><b id="e-min"></b><button type="button" id="e-more" aria-label="Longer">+</button></div></div>
+      <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">How long</span></span><div class="ui-stepper"><button type="button" id="e-less" aria-label="Shorter">&minus;</button><button type="button" id="e-min" class="fo-emin"></button><button type="button" id="e-more" aria-label="Longer">+</button></div></div>
     </div></div>
     <div class="ui-section" style="margin-top:20px" id="e-tags-w"><div class="ui-section-head"><h3 class="ui-headline">Tag</h3></div><div class="ui-pad"><div class="ui-chips" id="e-tags"></div></div></div>
     <div class="ui-section" style="margin-top:20px" id="e-task-w"><div class="ui-section-head"><h3 class="ui-headline">Task</h3></div><div class="ui-pad"><div class="ui-chips" id="e-tasks"></div></div></div>
@@ -444,8 +453,8 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
 <!-- your own length -->
 <div class="ui-sheet" id="len" hidden role="dialog" aria-label="How long?">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="n-cancel">Cancel</button><h2>How long?</h2><button class="ui-navbtn strong" type="button" id="n-save">Set</button></div>
-  <div class="ui-sheet-body"><div class="ui-pad" style="margin-top:8px"><input enterkeyhint="done" class="ui-input" id="n-min" type="number" inputmode="numeric" min="1" max="240" placeholder="Minutes, 1 to 240"></div><div style="height:20px"></div></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="n-cancel">Cancel</button><h2 id="n-title">How long?</h2><button class="ui-navbtn strong" type="button" id="n-save">Set</button></div>
+  <div class="ui-sheet-body"><p class="fo-note" id="n-say" style="margin-top:2px"></p><div class="ui-pad" style="margin-top:8px"><input enterkeyhint="done" class="ui-input" id="n-min" type="number" inputmode="numeric" min="1"></div><div class="ui-pad" style="margin-top:12px" id="n-out-w"><button class="ui-btn plain block" type="button" id="n-out">Leave it out</button></div><div style="height:20px"></div></div>
 </div>
 
 <!-- the end of a session -->
@@ -517,6 +526,11 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   var curTask = function () { if (!UI.on('tasks')) return null; var t = taskOf(S.task); return t && !t.done ? t : null; };
   var taskStats = function (id) { var n = 0, m = 0; S.sessions.forEach(function (x) { if (x.ok && x.task === id) { n++; m += x.mins; } }); return { n: n, mins: m }; };
   var hhmm = function (d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+  var US = !!host && host.sos === '911';
+  if (US) { $('#g2-name').placeholder = 'Math homework'; $('#tag h3').textContent = 'Color'; }
+  // the goal a day had then: S.goals holds [from this day, goal], and is only there once the goal has been changed
+  var goalOn = function (k) { return (S.goals || []).reduce(function (a, g) { return g[0] <= k ? g[1] : a; }, S.goals ? S.goals[0][1] : S.goal); };
+  var minsOn = function (k) { return S.sessions.filter(function (s) { return s.ok && ymd(new Date(s.t)) === k; }).reduce(function (a, s) { return a + s.mins; }, 0); };
   var dayName = function (k) { return k === ymd() ? 'Today' : k === add(ymd(), -1) ? 'Yesterday' : parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
   var HOLD = 5 * MIN;
   function taskLine(t, st) { if (!t.est) return st.n ? st.n + (st.n === 1 ? ' session, ' : ' sessions, ') + hm(st.mins) : 'Not started'; return st.n <= t.est ? st.n + ' of ' + t.est + ' sessions' : st.n + ' sessions, ' + (st.n - t.est) + ' more than planned'; }
@@ -535,9 +549,19 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     return '<svg viewBox="14 18 176 164" aria-hidden="true">' + g + '</svg>';
   }
 
+  // The pot on the dial: the faint picture and the whole one over it, drawn once. Only the edge it is cut at moves, so it never blinks.
+  function grow(id, stage) {
+    var el = $('#plant'), p = plantOf(id), k = 150 / 480;
+    if (el._k !== id) { el._k = id; el.innerHTML = '<div style="opacity:.14">' + plant(id, 4) + '</div><div>' + plant(id, 4) + '</div>'; el.lastChild.firstChild.setAttribute('class', 'up'); }
+    var h = stage >= 4 ? 200 : Math.max(3, (p[4] - p[3]) * k * Math.max(0, stage) / 4), cut = stage >= 4 ? -20 : (168 - h - 18) / 164 * 100;
+    el.lastChild.firstChild.style.clipPath = 'inset(' + cut.toFixed(2) + '% -20% -20% -20%)';
+  }
+
   /* ---------- the timer ---------- */
-  var tick = 0;
-  var R = function () { return S.run; }; // {mode, phase: 'focus'|'break'|'long', start, end (timer), paused, round, mins, tag, plant}
+  var tick = 0, HOUR = 60 * MIN, LONG = 240, SLIP = 10000;
+  var R = function () { return S.run; }; // {mode, phase: 'focus'|'break'|'long', start, end (timer), paused, over, round, mins, tag, plant}
+  // Rounds never go on by themselves into something that is counted: a break waits to be started (paused), and once it is over the next round does (over).
+  var nextRound = function (r) { return r.phase === 'long' && r.round % S.pn === 0 ? 0 : r.round; };
   // sixty marks, one for each minute of the hour. A finger on them turns the time, five minutes at a go.
   var TICKS = (function () {
     var s = $('#dial .ring'), o = '';
@@ -561,80 +585,102 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#modes').style.visibility = r ? 'hidden' : '';
     $('#lens').hidden = !!r || S.mode !== 'timer';
     $('#lens').innerHTML = lensFor().map(function (m) { return '<button type="button" data-len="' + m + '" class="' + (S.len === m ? 'on' : '') + '">' + m + '</button>'; }).join('') + '<button type="button" data-len="own" class="' + (lensFor().indexOf(S.len) < 0 ? 'on' : '') + '">' + (lensFor().indexOf(S.len) < 0 ? S.len + ' min' : 'Other') + '</button>';
-    $$('#lens [data-len]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-len'); if (v === 'own') { $('#n-min').value = ''; UI.sheet('len'); setTimeout(function () { $('#n-min').focus(); }, 360); return; } S.len = +v; save(); renderHome(); }; });
-    $('#deep-wrap').hidden = !!r && r.phase !== 'focus'; $('#deep').setAttribute('aria-checked', S.deep ? 'true' : 'false');
+    $$('#lens [data-len]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-len'); if (v === 'own') { askMins({ title: 'How long?', max: 240, go: function (n) { S.len = n; save(); renderHome(); } }); return; } S.len = +v; save(); renderHome(); }; });
+    $('#deep-wrap').hidden = S.mode === 'watch' || (!!r && r.phase !== 'focus'); $('#deep').setAttribute('aria-checked', S.deep ? 'true' : 'false');
     var pomo = $('#pomo'); pomo.hidden = S.mode !== 'pomo';
-    if (S.mode === 'pomo') { var round = r ? r.round : 0; pomo.innerHTML = Array.apply(null, Array(S.pn)).map(function (_, i) { return '<i class="' + (i < round ? 'on' : i === round && r ? 'now' : '') + '"></i>'; }).join(''); }
+    if (S.mode === 'pomo') { var round = r ? (r.over ? nextRound(r) : r.round) : 0; pomo.innerHTML = Array.apply(null, Array(S.pn)).map(function (_, i) { return '<i class="' + (i < round ? 'on' : i === round && r ? 'now' : '') + '"></i>'; }).join(''); }
     var go = $('#go');
     if (!r) go.textContent = S.mode === 'watch' ? 'Start' : 'Start ' + (S.mode === 'pomo' ? S.pf : S.len) + ' minutes';
-    else if (r.phase === 'focus') go.textContent = S.mode === 'watch' ? 'Finish' : 'Give up';
-    else go.textContent = 'Skip break';
+    else if (r.phase === 'focus') go.textContent = S.mode === 'watch' ? 'Finish' : slip(r) ? 'Cancel' : 'Give up';
+    else go.textContent = r.over ? 'Start round ' + (nextRound(r) + 1) : r.paused ? 'Start ' + (r.phase === 'long' ? 'long ' : '') + 'break' : 'Skip break';
+    $('#brk-out').hidden = !r || r.phase === 'focus'; $('#brk-skip').hidden = !r || !r.paused || !!r.over;
     go.className = 'ui-btn block' + (r && r.phase === 'focus' && S.mode !== 'watch' ? ' gray' : '');
     var pz = $('#pz'); pz.hidden = !(r && r.phase === 'focus'); pz.innerHTML = icon(r && r.hold ? 'play' : 'pause'); pz.setAttribute('aria-label', r && r.hold ? 'Carry on' : 'Pause');
-    $('#brk-br').hidden = !(r && r.phase !== 'focus') || !UI.on('pomo');
+    $('#brk-br').hidden = !(r && r.phase !== 'focus' && !r.paused) || !UI.on('pomo');
     renderSndBtn(); syncSound();
     paint();
   }
-  function todayMins() { var k = ymd(); return S.sessions.filter(function (s) { return s.ok && ymd(new Date(s.t)) === k; }).reduce(function (a, s) { return a + s.mins; }, 0); }
-  function todayLine() {
+  function todayMins() { return minsOn(ymd()); }
+  function todayLine(k) {
+    if (k && k !== ymd()) return hm(minsOn(k)) + (k === add(ymd(), -1) ? ' yesterday' : ' that day'); // it went past midnight, or was found the next morning
     var m = todayMins(); return m ? hm(m) + ' today' + (S.goal ? ' of ' + hm(S.goal) : '') : 'Nothing yet today';
   }
   function paint() {
-    var r = R(), now = Date.now(), frac = 0, txt, sub = '', id = r ? r.plant : S.plant, stage = 0, dead = false;
+    var r = R(), now = Date.now(), frac = 0, txt, sub = '', id = r ? r.plant : S.plant, stage = 0;
     if (!r) {
       txt = S.mode === 'watch' ? '0:00' : mmss((S.mode === 'pomo' ? S.pf : S.len) * MIN); sub = S.mode === 'watch' ? 'Counts up until you finish' : S.mode === 'pomo' ? S.pn + ' rounds of ' + S.pf + ', with breaks' : 'Turn the dial to change it';
       var tk0 = curTask(); if (tk0 && tk0.est) { var st0 = taskStats(tk0.id); sub = st0.n >= tk0.est ? 'All ' + tk0.est + ' planned sessions done' : 'Session ' + (st0.n + 1) + ' of ' + tk0.est + ' for this task'; }
     }
+    else if (r.phase !== 'focus' && now - (r.paused || r.end) > HOUR) { S.run = null; save(); clearInterval(tick); renderHome(); if (doneArgs && $('#done').classList.contains('is-open')) fillDone(); return; }
+    else if (r.over) { txt = mmss(S.pf * MIN); sub = r.phase === 'long' ? 'Your break is over. Ready for more?' : 'Your break is over. Round ' + (nextRound(r) + 1) + ' of ' + S.pn + ' is next.'; stage = 4; }
     else {
       var el = (r.paused || r.hold || now) - r.start;
-      if (r.phase !== 'focus') { var left = r.end - (r.paused || now); txt = mmss(left); frac = 1 - left / (r.end - r.start); sub = r.phase === 'long' ? 'Long break. Stretch, drink some water.' : 'Short break. Look away from the screen.'; stage = 4; }
+      if (r.phase !== 'focus') { var left = r.end - (r.paused || now); txt = mmss(left); frac = 1 - left / (r.end - r.start); sub = r.paused ? 'Time for a ' + (r.phase === 'long' ? 'long ' : '') + 'break. Start it when you like.' : r.phase === 'long' ? 'Long break. Stretch, drink some water.' : 'Short break. Look away from the screen.'; stage = 4; }
       else if (S.mode === 'watch') { txt = mmss(el); frac = Math.min(1, el / (60 * MIN)); stage = Math.min(3.98, Math.round(el / (10 * MIN) * 25) / 25); sub = 'Taking shape. Finish whenever you like.'; }
       else { var left2 = r.end - (r.hold || now); txt = mmss(left2); frac = 1 - left2 / (r.end - r.start); stage = Math.min(3.98, Math.round(Math.max(0, frac) * 100) / 25); sub = S.mode === 'pomo' ? 'Round ' + (r.round + 1) + ' of ' + S.pn : 'Stay with it. Your ' + plantOf(id)[1].toLowerCase() + ' is taking shape.'; }
     }
     if (r && r.hold && r.phase === 'focus') sub = S.deep && S.mode !== 'watch' ? 'Paused. Back within ' + mmss(Math.max(0, HOLD - (now - r.hold))) + ' or it falls over.' : 'Paused. Tap play to carry on.';
-    $('#time').textContent = txt; $('#time').classList.toggle('long', txt.length > 5); $('#sub').textContent = sub;
+    $('#time').toggleAttribute('data-roll', !r); $('#time').textContent = txt; if (r && r.phase === 'focus' && S.mode !== 'watch' && !slip(r)) $('#go').textContent = 'Give up'; $('#time').classList.toggle('long', txt.length > 5); $('#sub').textContent = sub;
     $('#dial').classList.toggle('on', !!r && r.phase === 'focus' && !r.hold);
     // what is left lights up; with nothing running, how long it is going to be
-    var lit = r ? (S.mode === 'watch' ? frac * 60 : (1 - Math.max(0, frac)) * 60) : S.mode === 'watch' ? 0 : Math.min(60, S.mode === 'pomo' ? S.pf : S.len);
+    var lit = r && r.over ? Math.min(60, S.pf) : r ? (S.mode === 'watch' ? frac * 60 : (1 - Math.max(0, frac)) * 60) : S.mode === 'watch' ? 0 : Math.min(60, S.mode === 'pomo' ? S.pf : S.len);
     TICKS.forEach(function (t, n) { t.setAttribute('class', n < lit ? 'b' : ''); });
-    var key = id + (r ? stage : 4) + dead; if ($('#plant')._k !== key) { $('#plant').innerHTML = plant(id, r ? stage : 4, dead, true); $('#plant')._k = key; }
+    grow(id, r ? stage : 4);
     if (r && r.hold && r.phase === 'focus' && S.deep && S.mode !== 'watch' && now - r.hold > HOLD) { finishSession(r, false, Math.max(1, Math.floor((r.hold - r.start) / MIN)), 'You paused for more than 5 minutes.'); return; }
     if (r && S.mode !== 'watch' && !r.paused && !r.hold && now >= r.end) finishPhase();
   }
+  function slip(r) { return (r.hold || Date.now()) - r.start < SLIP; } // started by a slip of the finger: it can still be cancelled
   function startTick() { clearInterval(tick); tick = setInterval(function () { if (R()) paint(); }, 1000); }
   $('#go').onclick = function () {
     var r = R();
     if (!r) {
       var mins = S.mode === 'pomo' ? S.pf : S.len, now = Date.now();
-      S.run = { phase: 'focus', start: now, t0: now, end: S.mode === 'watch' ? 0 : now + mins * MIN, round: 0, mins: mins, tag: S.tag, plant: S.plant, task: curTask() ? S.task : '' };
+      S.run = { phase: 'focus', start: now, t0: now, end: S.mode === 'watch' ? 0 : now + mins * MIN, round: 0, mins: S.mode === 'watch' ? 0 : mins, tag: S.tag, plant: S.plant, task: curTask() ? S.task : '' };
       save(); renderHome(); startTick(); unlockAudio(); return;
     }
+    if (!r.paused && Math.abs(Date.now() - r.start) < 600) return; // the second of two quick taps: the button has just changed under the finger
     if (r.phase === 'focus') {
-      if (S.mode === 'watch') { var m = Math.floor(((r.hold || Date.now()) - r.start) / MIN); finishSession(r, m >= 1, Math.max(1, m), m < 1 ? 'Under a minute isn\'t saved' : ''); return; }
+      if (S.mode === 'watch') { finishWatch(r); return; }
+      if (slip(r)) { // nothing was made and nothing falls; a later round goes back to waiting
+        S.run = r.round ? { phase: 'break', start: Date.now(), end: Date.now(), paused: Date.now(), over: true, round: r.round, mins: r.mins, tag: r.tag, plant: r.plant, task: r.task || '' } : null;
+        save(); clearInterval(tick); renderHome(); if (S.run) startTick(); return;
+      }
       giveUp(); return;
     }
-    nextFocus(r); // skip the break
+    if (r.paused && !r.over) startBreak(); else nextFocus(r);
   };
+  function startBreak() { var r = R(), gap = Date.now() - r.paused; r.start += gap; r.end += gap; r.paused = 0; save(); renderHome(); startTick(); }
+  $('#brk-skip').onclick = function () { nextFocus(R()); };
+  $('#brk-end').onclick = function () { S.run = null; save(); clearInterval(tick); renderHome(); };
+  // A stopwatch left going for hours was most likely forgotten: it asks before a night goes into the totals.
+  function finishWatch(r) {
+    var m = Math.floor(((r.hold || Date.now()) - r.start) / MIN);
+    if (m < 1) { S.run = null; save(); clearInterval(tick); renderHome(); UI.toast('Under a minute isn\'t saved'); return; }
+    if (m <= LONG) { finishSession(r, true, m); return; }
+    askMins({ title: 'How long did you focus?', say: 'The stopwatch was going for ' + hm(m) + '.', max: Math.min(m, 720), go: function (v) { if (R() === r) finishSession(r, true, v); },
+      out: function () { S.run = null; save(); clearInterval(tick); renderHome(); UI.toast('Left out', { undo: function () { if (R()) return; S.run = r; save(); renderHome(); startTick(); } }); } });
+  }
   function giveUp() {
     var r = R(), m = Math.max(1, Math.floor(((r.hold || Date.now()) - r.start) / MIN));
-    finishSession(r, false, m, 'You stopped after ' + hm(m) + '.');
+    finishSession(r, false, m, 'You stopped after ' + hm(m) + '.', Date.now());
   }
   function finishPhase() {
     var r = R();
     if (r.phase === 'focus') {
       chime();
       var s = record(r, true, r.mins);
-      if (S.mode === 'pomo') {
+      if (S.mode === 'pomo' && Date.now() - r.end < HOUR) { // found hours later, the rounds are over
         var long = (r.round + 1) % S.pn === 0, b = long ? S.pl : S.pb;
         S.run = { phase: long ? 'long' : 'break', start: Date.now(), end: Date.now() + b * MIN, round: r.round + 1, mins: r.mins, tag: r.tag, plant: r.plant, last: s.id, task: r.task || '' };
-        save(); renderHome(); showDone(s, true); if (!S.auto) { S.run.paused = Date.now(); save(); paint(); }
+        if (!S.auto) S.run.paused = S.run.start;
+        save(); renderHome(); showDone(s, true);
         return;
       }
       S.run = null; save(); clearInterval(tick); renderHome(); showDone(s, false);
-    } else { chime(); nextFocus(r); }
+    } else { chime(); r.over = true; r.paused = r.end; save(); renderHome(); if (doneArgs && $('#done').classList.contains('is-open')) fillDone(); }
   }
   function nextFocus(r) {
-    var round = r.round % S.pn === 0 && r.phase === 'long' ? 0 : r.round;
+    if (!r) return; var round = nextRound(r);
     var tkn = r.task && taskOf(r.task) && !taskOf(r.task).done ? r.task : '';
     S.run = { phase: 'focus', start: Date.now(), t0: Date.now(), end: Date.now() + S.pf * MIN, round: round, mins: S.pf, tag: r.tag, plant: r.plant, task: tkn };
     save(); UI.close('done'); renderHome(); startTick();
@@ -645,17 +691,21 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     if (r.hold) { var gap = Date.now() - r.hold; r.start += gap; if (r.end) r.end += gap; r.hold = 0; } else r.hold = Date.now();
     save(); renderHome(); startTick();
   };
-  function finishSession(r, ok, mins, why) {
+  function finishSession(r, ok, mins, why, quit) {
     var s = record(r, ok, mins); S.run = null; save(); clearInterval(tick); renderHome();
-    showDone(s, false, why);
+    showDone(s, false, why, quit ? { run: r, at: quit } : null);
   }
-  function showDone(s, pomo, why) {
+  var doneArgs = null;
+  function showDone(s, pomo, why, back) { doneArgs = [s, pomo, why, back]; fillDone(); UI.sheet('done'); }
+  // drawn again when its tag is changed or its break runs out while it is up
+  function fillDone() {
+    var s = doneArgs[0], pomo = doneArgs[1], why = doneArgs[2], back = doneArgs[3];
     var p = plantOf(s.plant), ok = s.ok;
     $('#d-art').innerHTML = plant(s.plant, ok ? 4 : 2, !ok);
     $('#d-title').textContent = ok ? 'You made a ' + p[1].toLowerCase() + '.' : 'Your ' + p[1].toLowerCase() + ' fell over.';
     var next = PLANTS.filter(function (x) { return !unlocked(x); })[0];
     var what = UI.on('tags') ? tagOf(s.tag).name.toLowerCase() : 'focus';
-    $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine() + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more and you can make a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
+    $('#d-text').textContent = ok ? hm(s.mins) + ' of ' + what + '. ' + todayLine(ymd(new Date(s.t))) + '.' + (next ? ' ' + hm(Math.ceil((next[2] - totalH()) * 60)) + ' more and you can make a ' + next[1].toLowerCase() + '.' : '') : (why || '') + ' It happens: the next one counts.';
     $('#d-note').value = s.note || ''; $('#d-note').oninput = function () { var v = this.value.trim(); if (v) s.note = v.slice(0, 120); else delete s.note; save(); };
     var dk = s.task ? taskOf(s.task) : null, dt = $('#d-task'); dt.hidden = !dk || !UI.on('tasks');
     if (dk) {
@@ -663,17 +713,18 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       paintDT(); dt.onclick = function () { dk.done = !dk.done; dk.doneAt = dk.done ? Date.now() : 0; if (dk.done && S.task === dk.id) S.task = ''; save(); paintDT(); renderHome(); };
     }
     var acts = '';
-    if (pomo && R()) acts = '<button class="ui-btn block" type="button" id="d-break">' + (R().paused ? 'Start ' + (R().phase === 'long' ? 'long ' : '') + 'break' : 'Break running') + '</button><button class="ui-btn gray block" type="button" id="d-skip">Skip the break</button>';
-    else acts = '<button class="ui-btn block" type="button" id="d-again">Again: ' + hm(s.plan || s.mins) + '</button>' + (ok ? '' : '');
+    if (pomo && R() && R().phase !== 'focus') acts = '<button class="ui-btn block" type="button" id="d-break">' + (R().over ? 'Start round ' + (nextRound(R()) + 1) : R().paused ? 'Start ' + (R().phase === 'long' ? 'long ' : '') + 'break' : 'Break running') + '</button>' + (R().over ? '' : '<button class="ui-btn gray block" type="button" id="d-skip">Skip the break</button>');
+    else acts = (back ? '<button class="ui-btn block" type="button" id="d-back">Carry on</button>' : '') + '<button class="ui-btn ' + (back ? 'gray ' : '') + 'block" type="button" id="d-again">' + (S.mode === 'watch' ? 'Start again' : 'Again: ' + hm(S.mode === 'pomo' ? S.pf : s.plan || s.mins)) + '</button>';
     if (UI.on('tags')) acts += '<button class="ui-btn plain block" type="button" id="d-tag">Not ' + tagOf(s.tag).name.toLowerCase() + '? Change tag</button>';
     if (UI.on('pomo')) acts += '<button class="ui-btn plain block" type="button" id="d-breathe">Breathe for a minute</button>';
     $('#d-acts').innerHTML = acts;
-    var b = $('#d-break'); if (b) b.onclick = function () { var r = R(); if (r && r.paused) { var gap = Date.now() - r.paused; r.start += gap; r.end += gap; r.paused = 0; save(); } UI.close('done'); renderHome(); startTick(); };
+    var b = $('#d-break'); if (b) b.onclick = function () { var r = R(); if (r && r.over) { nextFocus(r); return; } UI.close('done'); if (r && r.paused) startBreak(); };
+    // Give up was a slip: it goes on from where it was, as if paused, and the fallen pot goes
+    var bk = $('#d-back'); if (bk) bk.onclick = function () { var gap = Date.now() - back.at, q = back.run; q.start += gap; q.end += gap; if (q.hold) q.hold += gap; S.sessions = S.sessions.filter(function (x) { return x !== s; }); S.run = q; save(); UI.close('done'); renderHome(); startTick(); };
     var k = $('#d-skip'); if (k) k.onclick = function () { nextFocus(R()); };
     var a = $('#d-again'); if (a) a.onclick = function () { UI.close('done'); if (S.mode === 'timer') S.len = s.plan || s.mins; save(); setTimeout(function () { $('#go').click(); }, 360); };
     var dtg = $('#d-tag'); if (dtg) dtg.onclick = function () { tagFor = s; openTags(); };
     var dbr = $('#d-breathe'); if (dbr) dbr.onclick = function () { openBreathe(); };
-    UI.sheet('done');
   }
   $('#d-close').onclick = function () { UI.close('done'); renderHome(); };
 
@@ -683,14 +734,17 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var r = R(); if (!r) return;
     if (document.hidden) { away = Date.now(); return; }
     var gone = away ? Date.now() - away : 0; away = 0;
-    if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app.'); return; }
+    if (r.phase === 'focus' && S.deep && S.mode !== 'watch' && !r.hold && gone > 10000 && Date.now() < r.end) { finishSession(r, false, Math.max(1, Math.floor((Date.now() - r.start) / MIN)), 'You left the app for more than 10 seconds.'); return; }
     paint();
   });
   $('#deep').onclick = function () { S.deep = !S.deep; save(); renderHome(); UI.toast(S.deep ? 'Your pot falls over if you leave the app' : 'Your pot stays up if you leave the app'); };
   $$('#mode [data-v]').forEach(function (b) { b.onclick = function () { if (R()) return; S.mode = b.getAttribute('data-v'); save(); renderHome(); }; });
   $('#plant').onclick = function () { if (R()) return; renderPlants(); UI.push('gdn'); renderGarden(); setTimeout(function () { var el = $('#g-plants'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 420); };
   $('#n-cancel').onclick = function () { UI.close('len'); };
-  $('#n-save').onclick = function () { var v = parseInt($('#n-min').value, 10); if (!(v >= 1 && v <= 240)) { UI.toast('Enter a number from 1 to 240'); return; } S.len = v; save(); UI.close('len'); renderHome(); };
+  var L = null; // {title, say, max, go(minutes), out: a way to say none}
+  function askMins(o) { L = o; $('#n-title').textContent = o.title; $('#n-say').textContent = o.say || ''; $('#n-say').hidden = !o.say; $('#n-out-w').hidden = !o.out; $('#n-min').value = ''; $('#n-min').max = o.max; $('#n-min').placeholder = 'Minutes, 1 to ' + o.max; UI.sheet('len'); setTimeout(function () { $('#n-min').focus(); }, 360); }
+  $('#n-save').onclick = function () { var v = Math.round(UI.num($('#n-min').value) || 0); if (!(v >= 1 && v <= L.max)) { UI.need($('#n-min'), 'Enter a number from 1 to ' + L.max); return; } UI.close('len'); L.go(v); };
+  $('#n-out').onclick = function () { UI.close('len'); L.out(); };
 
   // a soft two-note chime, made by the phone
   var actx = null;
@@ -781,12 +835,12 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
 
   /* ---------- tags ---------- */
   var tagFor = null;
-  function openTags() { paintTags(); UI.sheet('tags'); }
+  function openTags() { paintTags(); UI.sheet('tags', { onClose: retagged }); }
   function paintTags() {
     var cur = tagFor ? tagFor.tag : S.tag;
     $('#t-tasks-sec').hidden = !!tagFor;
     $('#t-list').innerHTML = S.tags.map(function (t) { return '<button type="button" class="ui-chip' + (t.id === cur ? ' on' : '') + '" data-tg="' + t.id + '" aria-pressed="' + (t.id === cur) + '"><i style="background:' + t.color + '"></i>' + esc(t.name) + '</button>'; }).join('') + '<button type="button" class="ui-chip" id="t-new">' + icon('add') + 'New tag</button>';
-    $$('#t-list [data-tg]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-tg'); if (tagFor) { tagFor.tag = id; } else { S.tag = id; if (R()) R().tag = id; var tk = curTask(); if (tk) tk.tag = id; } save(); paintTags(); renderHome(); }; });
+    $$('#t-list [data-tg]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-tg'); if (tagFor) { retag(id); } else { S.tag = id; if (R()) R().tag = id; var tk = curTask(); if (tk) tk.tag = id; } save(); paintTags(); renderHome(); }; });
     $('#t-new').onclick = function () { UI.close('tags'); setTimeout(function () { openTag(null); }, 300); };
     if (!tagFor) paintTasks();
   }
@@ -821,16 +875,17 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   $('#k-save').onclick = function () { var v = $('#k-name').value.trim().slice(0, 60); if (!v) { UI.need($('#k-name'), 'Give the task a name.'); return; } K.t.title = v; K.t.est = K.est; K.t.tag = K.tag; if (S.task === K.t.id) S.tag = K.tag; save(); UI.close('task'); paintTags(); renderHome(); };
   $('#k-del').onclick = function () { var t = K.t, i = S.tasks.indexOf(t), was = S.task; S.tasks.splice(i, 1); if (S.task === t.id) S.task = ''; save(); UI.close('task'); paintTags(); renderHome(); UI.toast(short(t.title, 30) + ' deleted', { undo: function () { S.tasks.splice(i, 0, t); S.task = was; save(); paintTags(); renderHome(); } }); };
   $('#tagbtn').onclick = function () { tagFor = null; openTags(); };
-  $('#t-done').onclick = function () { UI.close('tags'); if (tagFor) { showDoneText(); tagFor = null; } };
-  function showDoneText() { var s = tagFor; if (!s || !$('#done').classList.contains('is-open')) return; $('#d-tag').textContent = 'Not ' + tagOf(s.tag).name.toLowerCase() + '? Change tag'; }
+  $('#t-done').onclick = function () { UI.close('tags'); retagged(); };
+  function retag(id) { tagFor.tag = id; var r = R(); if (r && r.last === tagFor.id) r.tag = id; } // the rounds that follow go by it too
+  function retagged() { if (tagFor && doneArgs && $('#done').classList.contains('is-open')) fillDone(); }
   var G = null;
   function openTag(t) { G = { t: t || null, color: t ? t.color : COLORS[S.tags.length % COLORS.length] }; $('#g2-title').textContent = t ? 'Tag' : 'New tag'; $('#g2-name').value = t ? t.name : ''; $('#g2-del-wrap').hidden = !t || S.tags.length < 2; paintTagColors(); UI.sheet('tag'); if (!t) setTimeout(function () { $('#g2-name').focus(); }, 360); }
   function paintTagColors() { $('#g2-colors').innerHTML = COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (G.color === c ? 'on' : '') + '" style="background:' + c + '" aria-label="Colour"></button>'; }).join(''); $$('#g2-colors [data-c]').forEach(function (b) { b.onclick = function () { G.color = b.getAttribute('data-c'); paintTagColors(); }; }); }
   $('#g2-cancel').onclick = function () { UI.close('tag'); };
   $('#g2-save').onclick = function () {
-    var n = $('#g2-name').value.trim().slice(0, 20); if (!n) { UI.toast('Enter a name for the tag'); return; }
-    if (G.t) { G.t.name = n; G.t.color = G.color; } else { var t = { id: uid(), name: n, color: G.color }; S.tags.splice(S.tags.length - 1, 0, t); S.tag = t.id; }
-    save(); UI.close('tag'); renderHome(); if (UI.top() === 'set') renderSet();
+    var n = $('#g2-name').value.trim().slice(0, 20); if (!n) { UI.need($('#g2-name'), 'Enter a name for the tag'); return; }
+    if (G.t) { G.t.name = n; G.t.color = G.color; } else { var t = { id: uid(), name: n, color: G.color }; S.tags.splice(S.tags.length - 1, 0, t); if (tagFor) retag(t.id); else S.tag = t.id; }
+    save(); UI.close('tag'); retagged(); renderHome(); if (UI.top() === 'set') renderSet();
   };
   $('#g2-del').onclick = function () {
     var t = G.t, i = S.tags.indexOf(t), moved = S.sessions.filter(function (s) { return s.tag === t.id; }); S.tags.splice(i, 1);
@@ -844,7 +899,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   function range() {
     var d = parse(perAt);
     if (per === 'day') return [perAt, perAt];
-    if (per === 'week') { var mon = add(perAt, -((d.getDay() + 6) % 7)); return [mon, add(mon, 6)]; }
+    if (per === 'week') { var mon = add(perAt, -((d.getDay() - (UI.first === 0 ? 0 : 1) + 7) % 7)); return [mon, add(mon, 6)]; }
     if (per === 'month') return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
     return [d.getFullYear() + '-01-01', d.getFullYear() + '-12-31'];
   }
@@ -867,13 +922,13 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var wilted = list.length - ok.length, avg = ok.length ? mins / ok.length : 0, longest = ok.reduce(function (a, s) { return Math.max(a, s.mins); }, 0), byDay = {};
     ok.forEach(function (s) { var k = ymd(new Date(s.t)); byDay[k] = (byDay[k] || 0) + s.mins; });
     var best = Object.keys(byDay).reduce(function (a, k) { return Math.max(a, byDay[k]); }, 0), fd = Object.keys(byDay).length, at = ok.reduce(function (a, s) { return Math.min(a, s.t); }, Infinity);
-    $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'fell over') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / S.goal * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
+    $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'fell over') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / goalOn(r[0]) * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? UI.clock(at) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
     var items = [], k, partsFor = function (ss, div) { if (!tON) return null; var by = {}; ss.forEach(function (s) { by[s.tag] = (by[s.tag] || 0) + s.mins; }); return S.tags.filter(function (t) { return by[t.id]; }).map(function (t) { return { v: by[t.id] / (div || 1), color: t.color }; }); }, sum = function (ss) { return ss.reduce(function (a, s) { return a + s.mins; }, 0); };
-    if (per === 'day') { for (var h = 6; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
+    if (per === 'day') { for (var h = 0; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: US ? UI.clock(h * 60).replace(':00', '') : h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
     else if (per === 'year') { for (var m = 0; m < 12; m++) { var mm = m, ss2 = ok.filter(function (s) { return new Date(s.t).getMonth() === mm; }); items.push({ label: 'JFMAMJJASOND'[m], v: sum(ss2) / 60, parts: partsFor(ss2, 60) }); } $('#g-bars-t').textContent = 'Each month'; }
-    else { k = r[0]; while (k <= r[1]) { var kk = k, ss3 = ok.filter(function (s) { return ymd(new Date(s.t)) === kk; }); items.push({ label: per === 'week' ? parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }) : String(parse(k).getDate()), v: sum(ss3), parts: partsFor(ss3), cls: k === ymd() ? 'now' : '' }); k = add(k, 1); } $('#g-bars-t').textContent = 'Each day'; }
-    UI.bars($('#g-bars'), { items: items, height: 130, goal: per === 'week' || per === 'month' ? S.goal : 0, goalLabel: 'Goal ' + hm(S.goal), fmt: per === 'year' ? function (v) { return Math.round(v) + 'h'; } : hm });
-    var days = per === 'week' || per === 'month' ? items.filter(function (x) { return x.v >= S.goal; }).length : 0;
+    else { k = r[0]; while (k <= r[1]) { var kk = k, ss3 = ok.filter(function (s) { return ymd(new Date(s.t)) === kk; }); items.push({ label: per === 'week' ? parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }) : String(parse(k).getDate()), v: sum(ss3), parts: partsFor(ss3), k: k, cls: k === ymd() ? 'now' : '' }); k = add(k, 1); } $('#g-bars-t').textContent = 'Each day'; }
+    UI.bars($('#g-bars'), { items: items, height: 130, goal: per === 'week' || per === 'month' ? goalOn(r[1]) : 0, goalLabel: 'Goal ' + hm(goalOn(r[1])), fmt: per === 'year' ? function (v) { return Math.round(v) + 'h'; } : hm });
+    var days = per === 'week' || per === 'month' ? items.filter(function (x) { return x.v >= goalOn(x.k); }).length : 0;
     $('#g-bars-s').textContent = per === 'week' || per === 'month' ? days + ' ' + (days === 1 ? 'day' : 'days') + ' at your goal' : '';
     renderWhen(r);
     var byTag = {}; ok.forEach(function (s) { byTag[s.tag] = (byTag[s.tag] || 0) + s.mins; });
@@ -882,9 +937,9 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#g-tagbar').hidden = !tl.length;
     $('#g-tags').innerHTML = tl.length ? tl.map(function (t) { return '<div><i style="background:' + tagOf(t).color + '"></i><span>' + esc(tagOf(t).name) + '</span><b>' + hm(byTag[t]) + ' \u00b7 ' + Math.round(byTag[t] / mins * 100) + '%</b></div>'; }).join('') : '<p class="fo-note" style="padding:0">Your tags show here once you finish a session.</p>';
     var hrs = [0, 0, 0, 0], all = S.sessions.filter(function (s) { return s.ok; });
-    all.forEach(function (s) { var x = new Date(s.t).getHours(); hrs[x < 12 ? 0 : x < 17 ? 1 : x < 21 ? 2 : 3] += s.mins; });
+    all.forEach(function (s) { var x = new Date(s.t).getHours(); hrs[x < 5 ? 3 : x < 12 ? 0 : x < 17 ? 1 : x < 21 ? 2 : 3] += s.mins; });
     UI.bars($('#g-hours'), { items: [{ label: 'Morning', v: hrs[0] }, { label: 'Afternoon', v: hrs[1] }, { label: 'Evening', v: hrs[2] }, { label: 'Late', v: hrs[3] }], height: 110, fmt: hm });
-    var bi = hrs.indexOf(Math.max.apply(null, hrs)); $('#g-hours-s').textContent = all.length ? 'Most in the ' + ['morning', 'afternoon', 'evening', 'late evening'][bi] : '';
+    var bi = hrs.indexOf(Math.max.apply(null, hrs)); $('#g-hours-s').textContent = all.length ? (bi === 3 ? 'Most at ' : 'Most in the ') + ['morning', 'afternoon', 'evening', 'night'][bi] : '';
     renderList(list);
     renderPlants();
   }
@@ -907,9 +962,8 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#g-when').innerHTML = '<div class="fo-when">' + days.map(function (d) {
       var ss = S.sessions.filter(function (s) { return ymd(new Date(s.t)) === d; });
       return '<div class="fo-wr"><span class="d">' + parse(d).toLocaleDateString('en-GB', { weekday: 'short' }) + '</span><span class="tr">' + ss.map(function (s) { var st = new Date(s.t), m0 = st.getHours() * 60 + st.getMinutes(); first = Math.min(first, m0); last = Math.max(last, Math.min(1439, m0 + s.mins)); return '<i style="left:' + (m0 / 14.4).toFixed(2) + '%;width:' + Math.max(.6, Math.min(1440 - m0, s.mins) / 14.4).toFixed(2) + '%;background:' + (s.ok ? (tON ? tagOf(s.tag).color : 'var(--accent)') : 'var(--fill2)') + '"></i>'; }).join('') + '</span></div>';
-    }).join('') + '<div class="fo-wx"><span></span><span class="ax"><b>0</b><b>6</b><b>12</b><b>18</b><b>24</b></span></div></div>';
-    var hh = function (m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
-    $('#g-when-s').textContent = last >= 0 ? hh(first) + ' to ' + hh(last) : '';
+    }).join('') + '<div class="fo-wx"><span></span><span class="ax">' + (US ? ['12 am', '6 am', '12 pm', '6 pm', '12 am'] : [0, 6, 12, 18, 24]).map(function (x) { return '<b>' + x + '</b>'; }).join('') + '</span></div></div>';
+    $('#g-when-s').textContent = last >= 0 ? UI.clock(first) + ' to ' + UI.clock(last) : '';
   }
   // every session, newest first, day by day: tap to change it, swipe to delete it
   function renderList(list) {
@@ -919,7 +973,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
       var d = ymd(new Date(s.t)); if (d !== last) { html += (last ? '</div>' : '') + '<div class="fo-dh' + (last ? '' : ' first') + '">' + esc(dayName(d)) + '</div><div class="fo-sday">'; last = d; }
       var st = new Date(s.t), en = new Date(s.t + s.mins * MIN), tk = kON && s.task ? taskOf(s.task) : null, tg = tagOf(s.tag), bits = [];
       if (tON) bits.push(esc(tg.name)); if (tk) bits.push(esc(tk.title)); if (!s.ok) bits.push('fell over');
-      html += '<div class="ui-swipe" data-id="' + s.id + '"><button class="ui-swipe-act" type="button">Delete</button><button type="button" class="ui-swipe-row fo-srow" data-es="' + s.id + '"><span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span class="m"><b>' + hhmm(st) + '\u2013' + hhmm(en) + '</b>' + (bits.length ? '<small>' + (tON ? '<i style="background:' + tg.color + '"></i>' : '') + '<span>' + bits.join(' \u00b7 ') + '</span></small>' : '') + (s.note ? '<em>' + esc(s.note) + '</em>' : '') + '</span><span class="v">' + hm(s.mins) + '</span></button></div>';
+      html += '<div class="ui-swipe" data-id="' + s.id + '"><button class="ui-swipe-act" type="button">Delete</button><button type="button" class="ui-swipe-row fo-srow" data-es="' + s.id + '"><span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span class="m"><b>' + UI.clock(st) + '\u2013' + UI.clock(en) + '</b>' + (bits.length ? '<small>' + (tON ? '<i style="background:' + tg.color + '"></i>' : '') + '<span>' + bits.join(' \u00b7 ') + '</span></small>' : '') + (s.note ? '<em>' + esc(s.note) + '</em>' : '') + '</span><span class="v">' + hm(s.mins) + '</span></button></div>';
     });
     html += '</div>' + (all.length > 40 ? '<p class="fo-note" style="margin-top:10px">The latest 40 of ' + all.length + '.</p>' : '');
     $('#g-list').innerHTML = html;
@@ -938,12 +992,12 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#e-title').textContent = E.add ? 'Add a session' : 'Session';
     $('#e-when').hidden = !E.add; $('#e-head').hidden = E.add; $('#e-del-w').hidden = E.add;
     if (E.add) { var st = new Date(Date.now() - E.mins * MIN); $('#e-day').value = ymd(st); $('#e-day').max = ymd(); $('#e-time').value = hhmm(st); }
-    else { var st2 = new Date(s.t); $('#e-head').innerHTML = '<span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span><b>' + esc(dayName(ymd(st2))) + ', ' + hhmm(st2) + '</b><small>' + (s.ok ? 'Made a ' + plantOf(s.plant)[1].toLowerCase() : 'Collapsed') + '</small></span>'; }
+    else { var st2 = new Date(s.t); $('#e-head').innerHTML = '<span class="pi">' + plant(s.plant, s.ok ? 4 : 2, !s.ok) + '</span><span><b>' + esc(dayName(ymd(st2))) + ', ' + UI.clock(st2) + '</b><small>' + (s.ok ? 'Made a ' + plantOf(s.plant)[1].toLowerCase() : 'Fell over') + '</small></span>'; }
     $('#e-note').value = s ? s.note || '' : '';
     paintSes(); UI.sheet('ses');
   }
   function paintSes() {
-    $('#e-min').textContent = hm(E.mins);
+    $('#e-min').textContent = hm(E.mins); $('#e-min').setAttribute('aria-label', 'Type how long, ' + hm(E.mins) + ' now');
     $('#e-tags').innerHTML = S.tags.map(function (g2) { return '<button type="button" class="ui-chip' + (g2.id === E.tag ? ' on' : '') + '" data-et2="' + g2.id + '" aria-pressed="' + (g2.id === E.tag) + '"><i style="width:10px;height:10px;border-radius:50%;background:' + g2.color + '"></i>' + esc(g2.name) + '</button>'; }).join('');
     var tl = S.tasks.filter(function (t) { return !t.done || t.id === E.task; });
     $('#e-tasks').innerHTML = '<button type="button" class="ui-chip' + (!E.task ? ' on' : '') + '" data-ek="" aria-pressed="' + !E.task + '">None</button>' + tl.map(function (t) { return '<button type="button" class="ui-chip' + (t.id === E.task ? ' on' : '') + '" data-ek="' + t.id + '" aria-pressed="' + (t.id === E.task) + '">' + esc(short(t.title, 26)) + '</button>'; }).join('');
@@ -952,7 +1006,8 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#e-less').disabled = E.mins <= 1;
   }
   $('#e-less').onclick = function () { E.mins = Math.max(1, E.mins - 5); paintSes(); };
-  $('#e-more').onclick = function () { E.mins = Math.min(480, E.mins + 5); paintSes(); };
+  $('#e-more').onclick = function () { E.mins = Math.max(E.mins, Math.min(480, E.mins + 5)); paintSes(); };
+  $('#e-min').onclick = function () { askMins({ title: 'How long?', max: 720, go: function (v) { E.mins = v; paintSes(); } }); };
   $('#e-cancel').onclick = function () { UI.close('ses'); };
   $('#e-save').onclick = function () {
     var note = $('#e-note').value.trim().slice(0, 120);
@@ -984,11 +1039,11 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#st-pf').textContent = S.pf + ' min'; $('#st-pb').textContent = S.pb + ' min'; $('#st-pl').textContent = S.pl + ' min'; $('#st-pn').textContent = S.pn; $('#st-goal').textContent = hm(S.goal);
     $('#st-snd-v').textContent = sndOf(S.snd.id)[1]; $('#st-sound').setAttribute('aria-checked', S.sound ? 'true' : 'false'); $('#st-auto').setAttribute('aria-checked', S.auto ? 'true' : 'false');
     $('#st-tags').innerHTML = S.tags.map(function (t) { return '<button class="ui-row" type="button" data-et="' + t.id + '"><span style="width:14px;height:14px;border-radius:50%;background:' + t.color + ';flex:none"></span><span class="ui-row-main"><span class="ui-row-title">' + esc(t.name) + '</span></span>' + icon('forward') + '</button>'; }).join('') + '<button class="ui-row" type="button" id="st-newtag"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">New tag</span></span></button>';
-    $$('#st-tags [data-et]').forEach(function (b) { b.onclick = function () { openTag(tagOf(b.getAttribute('data-et'))); }; });
-    $('#st-newtag').onclick = function () { openTag(null); };
+    $$('#st-tags [data-et]').forEach(function (b) { b.onclick = function () { tagFor = null; openTag(tagOf(b.getAttribute('data-et'))); }; });
+    $('#st-newtag').onclick = function () { tagFor = null; openTag(null); };
   }
   var LIM = { pf: [5, 120], pb: [1, 30], pl: [5, 60], pn: [2, 8], goal: [30, 720] };
-  $$('[data-st]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-st').split(':'), k = p[0], v = S[k] + Number(p[1]); S[k] = Math.max(LIM[k][0], Math.min(LIM[k][1], v)); save(); renderSet(); renderHome(); }; });
+  $$('[data-st]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-st').split(':'), k = p[0], v = S[k] + Number(p[1]); v = Math.max(LIM[k][0], Math.min(LIM[k][1], v)); if (k === 'goal') { var t = ymd(); S.goals = (S.goals || [['0000', S.goal]]).filter(function (g) { return g[0] !== t; }).concat([[t, v]]); } S[k] = v; save(); renderSet(); renderHome(); }; });
   $('#st-sound').onclick = function () { S.sound = !S.sound; save(); renderSet(); if (S.sound) { unlockAudio(); chime(); } };
   $('#st-auto').onclick = function () { S.auto = !S.auto; save(); renderSet(); };
   $('#st-snd').onclick = openSounds;
@@ -998,21 +1053,20 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     UI.copy(lines.join('\n'), 'Copied ' + S.sessions.length + ' sessions');
   };
   $('#st-wipe').onclick = function () {
-    var old = S.sessions, oldT = S.tasks, oldK = S.task; S.sessions = []; S.tasks = []; S.task = ''; S.run = null; save(); renderSet(); renderHome();
-    UI.toast('Everything deleted', { ms: 6000, undo: function () { S.sessions = old; S.tasks = oldT; S.task = oldK; save(); renderSet(); renderHome(); } });
+    var old = S.sessions, oldT = S.tasks, oldK = S.task, oldR = S.run; S.sessions = []; S.tasks = []; S.task = ''; S.run = null; save(); renderSet(); renderHome();
+    UI.toast('Everything deleted', { ms: 6000, undo: function () { S.sessions = old; S.tasks = oldT; S.task = oldK; S.run = oldR; save(); renderSet(); renderHome(); if (R()) startTick(); } });
   };
 
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-settings]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { renderSet(); UI.push('set'); }; });
-  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R()) { UI.toast('Finish this session to open your shelves'); return; } renderGarden(); UI.push('gdn'); }; });
+  $$('[data-garden]').forEach(function (b) { b.innerHTML = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20.500h18M7.200 17c-2-1.500-3-3.200-2.700-5.200.2-1.400 1.500-2.300 1.500-3.900V6.500h5v1.400c0 1.600 1.300 2.500 1.500 3.900.3 2-.7 3.700-2.700 5.200zM15.500 11h5l-.6 6h-3.800z"/></svg>'; b.onclick = function () { if (R() && R().phase === 'focus') { UI.toast('Finish this session to open your shelves'); return; } renderGarden(); UI.push('gdn'); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { var to = b.getAttribute('data-tab'); if (UI.top() === to) return; if (to === 'gdn') renderGarden(); else renderHome(); UI.show(to); }; });
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderHome(); }; });
   if (S.run) { if (S.run.phase === 'focus' && S.mode !== 'watch' && Date.now() > S.run.end) { /* finished while the app was closed */ } startTick(); }
   UI.bell(function () { var r = S.run; return r && S.mode !== 'watch' && !r.hold && !r.paused ? { at: r.end, say: r.phase === 'focus' ? 'Your ' + r.mins + ' minutes of focus are done.' : 'Your break is over.' } : null; });
   UI.onDay(function () { renderHome(); if (UI.top() === 'gdn') renderGarden(); });
   renderHome(); UI.show('home');
-  if (S.run && S.mode !== 'watch' && Date.now() >= S.run.end && !S.run.paused) finishPhase();
 })();
 </script>
 </body>

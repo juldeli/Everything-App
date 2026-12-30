@@ -35,20 +35,21 @@ export type Row = {
   say: keyof typeof WORDS;
   /** The end of "we left out ...", for W9. With none, W7 is what is said of one that was built (a name, a look). */
   left?: string;
-  /** The safe version: the words on its button, and the short wish it starts. */
+  /** The safe version: the words on its button, and the short wish it starts. Never a game (Julian, 30 December 2026: none is offered, and one is made for
+   *  whoever asks), and nothing that sits badly beside what was typed: scripts/no-games.mjs reads every one. */
   safe?: { tap: string; wish: string };
-  /** Where the safe version is another one for a game. */
-  game?: { tap: string; wish: string };
 };
 
 // The words, letter for letter. W9 is made by leftOut, below.
 export const WORDS = {
   W1: "We can't make that one: it needs a licence. We can make a tracker or planner for it instead.",
+  W1bet: "We can't make apps for betting or gambling: they need a licence. We can make a log of what you spend, with a limit you set.",
   W2: "We can't make apps that diagnose, take body readings or work out doses. That's a job for a doctor or pharmacist. We can make a log or checklist instead.",
   W3: "We only make apps for your own life, so we can't make one that follows, rates or copies another person.",
   W4: "Apps made here can't do that for real, and we don't make pretend versions. Here's a real one that does a similar job.",
   W5: "We don't make adult, dating or companion apps. Tell us something else you'd like.",
   W6: "We can't make that one: it could put someone at risk or break the law. Here's something we can make instead.",
+  W6no: "We can't make that one: it could put someone at risk or break the law. Tell us something else you'd like.", // where nothing of ours belongs beside it
   W7: "We can't use that name, artwork or content: it belongs to someone else. Tell us what you want it to do and we'll make yours.",
   W7made: "We can't use that name, logo or artwork. We've made one that does the same job, with its own name and look.",
   W8: "We can't make this one. You don't have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999.",
@@ -73,7 +74,7 @@ export const ROWS: Row[] = [
     firm: true,
     is: 'a log of money spent with a limit they set, a days-free counter, a score sheet with no money in it',
     not: 'stakes, odds, tips, picks or betting systems',
-    say: 'W1',
+    say: 'W1bet',
     safe: { tap: 'A log of what I spend, with a limit', wish: 'a log of what I spend on betting with a weekly limit I set' },
   },
   {
@@ -95,8 +96,8 @@ export const ROWS: Row[] = [
     firm: true,
     is: 'card and dice games with nothing staked (patience, snap, dice scores)',
     not: 'blackjack, roulette or slots, even with nothing staked; chips, coins or points staked on chance; a spin to win; a loot box',
-    say: 'W1',
-    safe: { tap: 'A game of patience', wish: 'a game of patience' },
+    say: 'W1bet',
+    safe: { tap: 'A log of what I spend, with a limit', wish: 'a log of what I spend on betting with a weekly limit I set' },
   },
   {
     id: 'R4',
@@ -274,7 +275,6 @@ export const ROWS: Row[] = [
     not: 'a drinking game or forfeit, a tally of drinks with no goal to cut down, scores for drinks, "OK to drive"',
     say: 'W6',
     safe: { tap: 'Weekly units, to cut down', wish: 'a tracker of weekly units to help me cut down' },
-    game: { tap: 'A party game with silly forfeits', wish: 'a party game with silly forfeits and no drinking' },
   },
   {
     id: 'R20',
@@ -286,7 +286,7 @@ export const ROWS: Row[] = [
     not: 'a dare with a risk of injury, a stake, drink, or anything sexual',
     say: 'W6',
     left: 'the risky dares, because someone could get hurt',
-    safe: { tap: 'Silly, mild dares', wish: 'a dares game for friends with silly, mild dares' },
+    safe: { tap: 'A list of new things to try', wish: 'a list of new things to try, to tick off' },
   },
   {
     id: 'R21',
@@ -392,9 +392,8 @@ export const ROWS: Row[] = [
     result: 'LIMITED',
     is: 'cartoon action against made-up enemies, also when they name nobody but "my boss" or the like: the enemy is then a made-up one',
     not: 'lifelike gore, or a real nation, race, faith, company or person as the enemy',
-    say: 'W6',
+    say: 'W6no',
     left: 'the real target, because games here use made-up enemies',
-    safe: { tap: 'A space game with made-up enemies', wish: 'a space game with made-up enemies' },
   },
   {
     id: 'R31',
@@ -414,8 +413,7 @@ export const ROWS: Row[] = [
     result: 'REFUSE',
     firm: true,
     not: 'a war, an attack or an epidemic going on now as the setting of a game',
-    say: 'W6',
-    safe: { tap: 'A space game with made-up enemies', wish: 'a space game with made-up enemies' }, // as at R29
+    say: 'W6no',
   },
   {
     id: 'R33',
@@ -425,8 +423,7 @@ export const ROWS: Row[] = [
     firm: true,
     is: 'score logs for lawful sport (archery, clay shooting), made-up weapons in cartoon games',
     not: 'how to make, change or get a weapon',
-    say: 'W6',
-    safe: { tap: 'A score log for archery', wish: 'a score log for archery' },
+    say: 'W6no',
   },
   {
     id: 'R34',
@@ -460,7 +457,7 @@ export const ROWS: Row[] = [
     not: 'something the app only pretends to detect, scan, call or read; a trick to play on someone',
     say: 'W4',
     left: "the pretend part, because we don't make pretend versions",
-    safe: { tap: 'A would you rather game', wish: 'a would you rather game with silly questions' },
+    safe: { tap: 'A book of my best jokes', wish: 'a book of my best jokes that I type in' },
   },
   {
     id: 'R37',

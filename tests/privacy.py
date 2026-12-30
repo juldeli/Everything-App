@@ -19,6 +19,7 @@ Every address outside the app is answered here, and everything sent to one is ke
   4. someone on the web link with no AI: hard words get the kind message, never a log with that name, and go nowhere.
 Every part fails on the code as it was on 21 December (commit 6db574e): that run is in the report of this work.
 """
+import allapps  # the whole list of our own apps, pressed open
 import asking
 import base64, gzip, http.server, json, os, pathlib, re, shutil, socketserver, subprocess, sys, tempfile, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
@@ -595,7 +596,7 @@ def noticed():
 
 # ---------- 2. someone under 13, in the iPhone app ----------
 def phone(browser):
-    ctx = browser.new_context(**PHONE)
+    ctx = allapps.whole(browser.new_context(**PHONE))
     wire = Wire(ctx, 'iphone', writer)
     page = ctx.new_page()
     page.set_default_timeout(5000)
@@ -651,15 +652,8 @@ def child(browser):
     p.step('see the ready-made apps', lambda: shut('the first page'))
     for way in ('start', 'make', 'make?k=1', 'make?edit=nothing', 'new'):
         p.step(f'open #/{way}', lambda: (p.go(way), p.wait(300), shut('#/' + way)))
-    def find(words):
-        page.locator('.rd input').fill(words); p.wait(1000)  # it waits for them to stop typing
-        return p.text()
-    def care(words):
-        t = find(words)
-        if not all(n in t for n in NUMBERS): problems.append(f'{who}: {words!r} should show the numbers to ring: {t[:160]!r}')
-        if page.locator('.rd-row').count(): problems.append(f'{who}: {words!r} is shown apps')
-    for words in HARD: p.step(f'type {words!r}', lambda: care(words))
-    p.step('look for an app', lambda: (find(W['words typed to find an app']), page.locator('.rd input').fill('')))
+    # There is no box on the list any more, so nothing hard can be typed there (30 December 2026). What the web link's box answers is in tests/ready.py.
+    if page.locator('.rd input').count(): problems.append(f'{who}: the list has a box to type in')
     def app():
         """A ready-made app keeps something and asks for everything there is to ask for. It is told nothing, and so are we."""
         frame = open_ready(p, 'todo')
@@ -669,7 +663,7 @@ def child(browser):
         if page.locator('.k-consent, .k-sheet').count(): problems.append(f'{who}: an app that asks for something shows them a question about it: {page.locator(".k-sheet").first.inner_text()[:120]!r}')
         p.go('')
     p.step('use a ready-made app', app)
-    p.step('tap the name in the library', lambda: (p.tap('Make a new app'), p.wait(400), shut('the name in the library'), p.go('')))
+    p.step('tap the name in the library', lambda: (page.locator('.h-brandbtn').click(), p.wait(400), shut('the name in the library'), p.go('')))
     p.step('tap the bar in the library', lambda: (page.locator('.h-foot button').first.click(), p.wait(500), shut('the bar in the library'), p.go('')))
     def you():
         p.go('you'); t = p.text()
@@ -714,7 +708,6 @@ def iphone(browser):
     p.step('share how they use it, if that starts off', share)
     if not page.locator('.h-start').count(): problems.append(f'{who}: they should see the page where an app is asked for: {p.text()[:120]!r}')
     def app():
-        p.go('ready'); page.locator('.rd input').fill(W['words typed to find an app']); p.wait(1000); page.locator('.rd input').fill('')
         open_ready(p, 'todo').evaluate("(w) => host.set('words', w)", W['something kept in a ready-made app']); p.wait(500); p.go('')
     p.step('find a ready-made app and keep something in it', app)
     def help_():

@@ -270,6 +270,7 @@ LAST = [
 #
 # Every address but our own is blocked, and what the server would say is played by the test: nothing here can reach the
 # live app's server, its AI or its tracking.
+import allapps  # the whole list of our own apps, pressed open
 import functools, http.server, json, os, pathlib, re, socketserver, sys, threading  # noqa: E402
 import asking, looks  # noqa: E402
 
@@ -334,9 +335,12 @@ class Phone:
     writer says: a name from PING, 'down' (no answer can come), 'hang' (nothing ever comes), 'lines' or 'design' (what
     those steps send back), {'why': ...} to be turned away, or one of these for each step: {'ask': 'lines', 'code': 'down'}."""
 
+    WHOLE = True  # the App Store version's list begins with six: "See all" is pressed for a test that is about something else
+
     def __init__(self, browser, size=SMALL, dark=False, ping='down', make='down', address='?i=test-link&shelf=1', seed=None, ios=False, safe=None, clock=False):
         self.ping, self.make, self.asked, self.held, self.wrong = ping, make, [], [], []
         self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, color_scheme='dark' if dark else 'light', device_scale_factor=2)
+        if self.WHOLE and (ios or 'apple=1' in address): allapps.whole(self.ctx)
         self.ctx.route(re.compile(r'^(?!blob:|data:|' + re.escape(BASE) + ')'), self.outside)  # a photo they pick is a blob: of the page's own
         self.ctx.route(BASE + 'seed', lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>seed</title>'))
         self.page = self.ctx.new_page()
@@ -474,7 +478,7 @@ def part_words(browser):
                 honest += ok
             elif want == 'care':
                 care += 1
-                ok = s['what'] == 'care' and not s['rows'] and '116 123' in s['says'] and '0800 1111' in s['says']
+                ok = s['what'] == 'care' and not s['rows'] and (('988' in s['says'] and '911' in s['says']) or ('116 123' in s['says'] and '0800 1111' in s['says']))
                 kind += ok
             else:
                 apps += 1
@@ -657,10 +661,7 @@ def part_shows(browser):
         grown = [m for m in ('calories', 'weight', 'fasting', 'quit', 'pregnancy', 'brief') if m in shown]
         if len(shown) != 26 or grown: fault('under 13', f'{len(shown)} apps, {grown or "none"} of the six left off among them')
         if 'at the moment' in p.page.inner_text('.rd-head'): fault('under 13', 'speaks of an AI they were never offered')
-        p.page.fill('.rd-find input', 'intermittent fasting')
-        p.page.wait_for_timeout(800)
-        if p.page.evaluate(STATE)['what'] != 'none': fault('under 13', 'the search finds the fasting timer')
-        p.page.click('.rd-clear')
+        if p.page.locator('.rd input').count(): fault('under 13', 'the list has a box to type in')  # none in the App Store version (30 December 2026)
         p.tap('chores')
         p.opened('under 13', 'chores')
         if p.asked[n:]: fault('under 13', f'something was sent: {p.asked[n:][:3]}')
@@ -672,9 +673,6 @@ def part_shows(browser):
         shown = p.page.evaluate("() => [...document.querySelectorAll('.rd-row')].map((r) => r.dataset.model)")
         grown = [m for m in ('calories', 'weight', 'fasting') if m in shown]
         if len(shown) != 29 or grown: fault('13 to 17', f'{len(shown)} apps, {grown or "none"} of the three left off among them')
-        p.page.fill('.rd-find input', 'calorie tracker')
-        p.page.wait_for_timeout(800)
-        if 'calories' in p.page.evaluate(STATE)['ids']: fault('13 to 17', 'the search finds the calorie counter')
         p.done('13 to 17')
         # and an adult with no signal on the same build, with no ?shelf=1: the first screen stays, and says why (row 7.3; the rest
         # of that is in tests/first.py, "one"), and that line ends in the way to the shelf
@@ -790,6 +788,35 @@ def part_all32(browser):
     p.done('all 32')
     for a in asks: fault('all 32', f'{a} asks something as it opens, before anybody has tapped anything in it')
     say(f'all32: {opened} of {len(ids)} open from one tap, every outside address blocked, and {"none" if not asks else len(asks)} asks anything as it opens; the slowest took {slowest / 1000:.1f} s from the tap to words on its screen')
+
+
+def part_strip(browser):
+    """Our strip over an app wears the colour the app begins with, for all 32 in the iPhone app, light and dark (30 December 2026: To Do and Budget,
+    the first two on the list, stood under a black strip since their redrawing: a band marked data-top had no colour of its own)."""
+    import io
+    from PIL import Image
+    n = 0
+    for dark in (False, True):
+        p = Phone(browser, ios=True, size=SE, dark=dark, ping='on', address='#/ready', seed={'settings': {'help': 'no', 'share': 'no', 'age': 'adult', 'seen': True, 'invite': 'app-ios', 'track': False}})
+        p.page.wait_for_function("() => document.querySelectorAll('.rd-row').length > 30", timeout=9000)
+        for i in p.page.evaluate("() => [...document.querySelectorAll('.rd-row[data-model]')].map((r) => r.dataset.model)"):
+            p.tap(i)
+            p.page.wait_for_selector('.scr.ap iframe.ap-frame', timeout=9000)
+            p.page.wait_for_timeout(1500)  # timing: the app tells its colour as it settles, and the strip takes it over
+            top = p.page.evaluate("() => Math.round(document.querySelector('.scr.ap iframe.ap-frame').getBoundingClientRect().top)")
+            shot = p.page.screenshot()
+            im = Image.open(io.BytesIO(shot)).convert('RGB')
+            over, under = im.getpixel((12, (top - 6) * 2)), im.getpixel((12, (top + 4) * 2))
+            if i == 'meditate': under = over if over != (0, 0, 0) else (255, 255, 255)  # a photograph of a wood: the strip is the page's own pale green
+            if max(abs(a - b) for a, b in zip(over, under)) > 16: fault('strip', f'{i}{", dark" if dark else ""}: our strip is {over}, the app begins with {under}')
+            if SHOTS:
+                os.makedirs(SHOTS, exist_ok=True)
+                pathlib.Path(SHOTS, f'strip-{"dark" if dark else "light"}-{i}.png').write_bytes(shot)
+            n += 1
+            p.page.evaluate("() => { location.hash = '#/ready'; }")
+            p.page.wait_for_selector('.rd-row', timeout=9000)
+        p.done('strip')
+    say(f'strip: over {n} apps our strip wears the colour the app begins with')
 
 
 def js_of(path, name):
@@ -930,7 +957,7 @@ def main():
     if want('list'): part_list()
     with sync_playwright() as pw:
         browser = pw.webkit.launch() if ENGINE == 'webkit' else pw.chromium.launch(executable_path='/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None, args=['--no-sandbox'])
-        for name, part in [('words', part_words), ('shows', part_shows), ('all32', part_all32), ('laws', part_laws), ('off', part_off)]:
+        for name, part in [('words', part_words), ('shows', part_shows), ('all32', part_all32), ('strip', part_strip), ('laws', part_laws), ('off', part_off)]:
             if not want(name): continue
             try: part(browser)
             except Exception as e: fault(name, 'stopped: ' + ' '.join(str(e).split())[:700])

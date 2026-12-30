@@ -11,7 +11,8 @@
 // or a thing from that app's own world, and every colour reads: text 7 to 1, the accent 3 to 1.
 //
 // For everybody since 25 December 2026 (Julian, of "a water tracker": "yes ok fine"). The AI's two questions are not asked then (OURS in config.ts).
-import { type ModelId, MODEL_CARD } from './models';
+import { local } from './american';
+import { type ModelId, MODEL_CARD, cardOf } from './models';
 import { bare } from './match';
 
 /** What is left of a wish that is only the kind, once the small words ("make me a", "app", "tracker") are gone. MODEL_CARD's own words count too. */
@@ -38,7 +39,7 @@ const SAID: Partial<Record<ModelId, string>> = {
   pregnancy: 'pregnancy, pregnancy week by week, how many weeks pregnant am i, baby size week by week, week by week pregnancy, how far along i am',
   meditate: 'meditation, meditate, mindfulness, guided meditation, meditation timer, learn to meditate',
   subs: 'subscriptions, subscription, bills, subscriptions and bills, what i pay for every month, what im paying for every month, my monthly bills, monthly subscriptions, regular payments, what am i still paying for, what im still paying for, what i still pay for, what am i paying for, all my subscriptions, list of all my subscriptions',
-  revision: 'revision timetable, revision planner, study planner, revision, plan my revision, exam planner, revise for my exams, exam revision',
+  revision: 'revision timetable, revision planner, study planner, study schedule, study plan, revision, plan my revision, exam planner, revise for my exams, exam revision',
   shopping: 'shopping list, grocery list, groceries, shopping, things to buy, food shopping, food shop, weekly shop, a list so i only buy milk, a list so i only buy what i need, a list so i only buy what we need',
   intervals: 'interval timer, hiit timer, tabata timer, intervals, hiit, tabata, timer for circuits, circuit timer, boxing timer, rounds timer, a timer for my 12 grapes at midnight, a timer for 12 grapes, 12 grapes timer',
   chores: 'chore chart, chores, kids chores, chore chart for kids, reward chart, star chart, chore list, chores for my kids, chores for the kids, whose turn is it to do the dishes, whose turn it is, household chores, jobs for the kids',
@@ -281,10 +282,10 @@ export function filledFor(wish: string, id: ModelId | ''): Record<string, unknow
 export function oursAsBrief(id: ModelId): string {
   const row = LOOKS[id];
   if (!row) return '';
-  const { name, ask } = MODEL_CARD[id];
-  const alt = row[0].filter((x) => x.toLowerCase() !== name.toLowerCase());
+  const { name, ask } = cardOf(id);
+  const alt = row[0].map(local).filter((x) => x.toLowerCase() !== name.toLowerCase());
   const lines: unknown[] = [{ t: 'app', name, alt, kind: ask.replace(/^an? /, ''), sort: SORT[id] || 'tracker', copy: '', like: '', model: id }];
-  row[1].forEach(([n, line, bg, card, ink, acc, acc2, font, corner], i) => lines.push({ t: 'look', id: `l${i + 1}`, name: n, line, bg, card, ink, acc, acc2, font, corner, ours: true }));
+  row[1].forEach(([n, line, bg, card, ink, acc, acc2, font, corner], i) => lines.push({ t: 'look', id: `l${i + 1}`, name: local(n), line: local(line), bg, card, ink, acc, acc2, font, corner, ours: true }));
   // The one of ours that is empty until it knows a few things of theirs, as its own first step asks (make/index.ts, With "habits").
   if (id === 'habits') lines.push({ t: 'first', what: 'your habits', fields: [{ id: 'name', label: 'Habit', type: 'text', need: true, eg: 'Read 20 pages' }] });
   return lines.map((l) => JSON.stringify(l)).join('\n') + '\n';

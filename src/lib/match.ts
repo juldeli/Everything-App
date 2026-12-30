@@ -3,6 +3,7 @@
 // What somebody types here is read on the phone and goes nowhere: it is never sent, tracked or kept.
 import { LINK, STORE } from '../config';
 import { firstOn } from './first';
+import { needsCare } from './ai';
 import { MODEL_COPIES, MODEL_IDS, type ModelId } from './models';
 import { PLAINWORDS } from '../../supabase/functions/make/names';
 
@@ -77,7 +78,7 @@ const WORDS: Record<ModelId, { is: string; near?: string; not?: string }> = {
   periods: {
     is: 'period, time of the month, =cycle, =cycles, menstrual, menstruation, menstruating, ovulate, ovulation, fertile, fertility, pms, pmt, cramp, trying for a baby, trying to get pregnant, trying to conceive, conceive, =spotting, tampon, perimenopause, menopause, hormones, late this month, am i late, due on, the pill, contraceptive, contraception, birth control, endometriosis, pcos',
     near: 'monthly, symptoms, mood swings, women',
-    not: 'free period, school period, period drama, period house, period property, trial period, notice period, water cycle, wash cycle, cycle to work, cycle ride, cycle route, life cycle, late for, spotting birds, essay due on, homework due on, baby due on, rent due on',
+    not: 'free period, school period, period drama, period house, period property, trial period, notice period, water cycle, wash cycle, cycle to work, cycle ride, cycle route, life cycle, late for, spotting birds, bird spotting, birds spotting, train spotting, plane spotting, spotting trains, spotting planes, essay due on, homework due on, baby due on, rent due on',
   },
   skincare: {
     is: 'skin, skincare, acne, =spots, spotty, pimple, zit, breakout, break outs, breaking out, blackhead, moisturiser, moisturizer, serum, retinol, niacinamide, spf, sunscreen, sun cream, cleanser, face wash, face cream, wash my face, wrinkle, dark circles, eye bags, oily, eczema, rosacea, beauty routine, basicbeauty, face mask, toner',
@@ -468,11 +469,14 @@ export type Match = {
   sure: boolean;
 };
 
+/** A wish that has been sent: its last word is whole (30 December 2026: "die" was taken for "diet", and answered with Calories). */
+export const matchSent = (wish: string): Match => match(wish + ' ');
 /** What the words mean, worked out on the phone. */
 export function match(typed: string): Match {
   const t = plain(typed);
   // Before anything else: "I don't want to be here" is made of small words alone, which the search does not count.
-  if (worrying(t)) return { asked: true, care: true, ids: [], sure: false };
+  // The app's own list as well (ai.ts), so there is no word that one place knows and another does not (30 December 2026).
+  if (worrying(t) || needsCare(typed)) return { asked: true, care: true, ids: [], sure: false };
   const q: Word[] = t ? t.split(' ').slice(0, 30).map((w) => ({ raw: w, stem: stem(w), exact: false, kind: false })) : [];
   const content = q.filter((w) => !STOP.has(w.raw));
   // Made of small words alone, and still the name of an app: "to do", "things to do".

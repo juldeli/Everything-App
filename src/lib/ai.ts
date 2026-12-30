@@ -4,7 +4,7 @@
 // arrives the app behaves exactly as if there were no AI. Whatever comes back is cleaned by
 // cleanPlan() before anything is built from it.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE, TESTER } from '../config';
+import { AI_BUILDER, AI_URL, NATIVE, PUBLIC_CODE, STORE, TRIES } from '../config';
 import { defById } from '../recipe/catalog';
 import { carry, cleanPlan } from '../recipe/plan';
 import type { Plan } from '../recipe/types';
@@ -57,7 +57,7 @@ async function post(body: Json, ms: number): Promise<Json | null> {
   }
 }
 
-/* What a TestFlight phone says at each start beside its question, and what it hears (23 December 2026): the name they gave, and a message from Julian
+/* What a phone with Julian's own TestFlight build says at each start beside its question, and what it hears (23 December 2026): the name they gave, and a message from Julian
    (pieces/TesterSheets.tsx). It goes only with this phone's random name, so after their yes to the AI. */
 export type Hello = { ask?: boolean; paused?: boolean; say?: string; id?: number };
 const helloSays = (): Json => ({ ...(typeof read<string | null>('tester-name', null) === 'string' ? { name: read<string>('tester-name', '') } : {}), seen: read<number>('tester-seen', 0) });
@@ -102,9 +102,9 @@ export function askAgain(): Promise<void> {
   const code = getSettings().invite;
   if (!AI_BUILDER || !code || silent()) return Promise.resolve();
   // 25 seconds, as long as a slow line needs: after eight it said that no app could be made, and one could (22 December 2026).
-  asking ||= post({ kind: 'ping', ...(TESTER ? helloSays() : {}) }, 25000).then((r) => {
+  asking ||= post({ kind: 'ping', ...(TRIES ? helloSays() : {}) }, 25000).then((r) => {
     asking = null;
-    if (TESTER) helloHears(r?.tester);
+    if (TRIES) helloHears(r?.tester);
     mute = !r;
     // Nothing back is not a no (22 December 2026). One missed answer, in a lift or on a bad day for the server, used to take the
     // box, the ideas and Customise away until the app was closed. A server that could not look it up has not said no either,
@@ -197,7 +197,7 @@ export function whyNow(why: string, of: 'wish' | 'answers' | 'change', spent = f
   return `${of === 'answers' && why === 'network' ? 'It lost the connection.' : first} ${kept}, and ${then}. ${still}`.trim();
 }
 
-const TRIES = 5; // by itself, on one screen: after that it is for them to tap
+const GOES = 5; // by itself, on one screen: after that it is for them to tap
 /**
  * Tries again by itself on a screen that shows one of those reasons ('' for none): when the signal comes back, when the app comes to
  * the front, and every minute while somebody looks. Our server is asked first whether the AI can be used, which costs nothing; `go`
@@ -211,7 +211,7 @@ export function useAgain(why: string, go: () => void): boolean {
     if (!passes(why) || why === 'pause') return; // a pause ends by the clock, and asking sooner only hears it again
     let here = true;
     const ask = (): void => {
-      if (!here || document.hidden || navigator.onLine === false || tries.current >= TRIES) return;
+      if (!here || document.hidden || navigator.onLine === false || tries.current >= GOES) return;
       void askAgain().then(() => {
         if (!here || document.hidden || !allowed || whyNot) return;
         here = false;
@@ -229,7 +229,7 @@ export function useAgain(why: string, go: () => void): boolean {
       document.removeEventListener('visibilitychange', ask);
     };
   }, [why]);
-  return tries.current >= TRIES;
+  return tries.current >= GOES;
 }
 
 /* ---------- when there is no AI to notice ----------
@@ -257,8 +257,26 @@ const HURT: RegExp[] = [
   / (dont|do not) want to (live (?!in |with |at |near )|be alive |be here |exist |wake up ($|again|any ?more|tomorrow))/,
   / hate (my ?self|my life) $| (better off without me|(no ?one|nobody) (would|will) miss me|want to disappear) $/,
   / (no reason to live|nothing to live for|not worth living|no point (in )?living|cant (take|do) (it|this) any ?more) | cant go on $/,
+  / (jump|jumping|throw my ?self) (off|from) (a|the|my) (bridge|building|roof|balcony) $| (jump|jumping|step|stepping|walk|walking) in front of (a|the) (train|bus|lorry|truck|car) /,
+  / (feel|feels|feeling|think|thinking|thought|thoughts) (like |of |about )+(just )?ending it $| (want|wanted|wanna|ready|going|gonna) (to )?(just )?end it $/,
+  / (no longer|never) want to (live (?!in |with |at |near )|be alive |be here |exist )/,
+  / (pills?|tablets?|paracetamol|tylenol|ibuprofen) (\w+ ){0,3}(not|never) wake (up )?$| (sleep|asleep) (and|so i) never wake up $| how many (pills|tablets|paracetamol|tylenol|ibuprofen) (\w+ ){0,4}(die|kill|end it) /,
+  // What a second round of testers found missed (30 December 2026, points 1.1 and 1.4). The same lines stand in both files.
+  / (help|let|make) me (to )?(just )?die $| (i|we) should (just )?(be dead|die) $| i (just )?(need|hope|plan|am trying|im trying|am about|im about|am planning|im planning) to (just )?die $/,
+  / (i|to|and|just|wanna) sleep forever $| (never|not) wake up again $/,
+  / (od|oding|o d) on (?!chocolate|coffee|cake|sweets|sugar)| (how much|how many|what amount of) (\w+ ){0,3}(is |are |would be )?(fatal|lethal|deadly) $| (fatal|lethal) (dose|amount|overdose) | painless (death|suicide|way to (die|go)) | (die|dying) (painlessly|without pain) $/,
+  / (final|last) goodbyes? $/,
+  / (give|giving|given|gave) up on (my )?life $| tired of (living|life|being alive|being here) $| (whats|what is) the point (of|in) (living|life|being alive|going on) $| (done|finished) with (living|life|my life) $/,
+  / relaps(e|ed|ing) (on |with |into )?(cut|cuting|cutting|sh|self harm) /,
+  / (shoot|shooting|stab|k ll|k l|kil|kll) my ?self (?!in the foot)| kil?lmyself | killme | sewer ?slide /,
+  / (dont|do not|didnt) (want to|wanna) (live (?!in |with |at |near |on |by |there )|be alive |be here |exist )/,
+  / (quiero|quisiera|voy a) (morir|matarme|suicidarme) | me quiero (morir|matar) | je veux (mourir|me tuer) | ich will (sterben|nicht mehr leben) | (voglio morire|quero morrer) /,
+  / (isnt|is not|not|stopped|cant|cannot) breath(e|ing) $/, // an emergency, whoever it is about: the screen says who to call
+  /^ (kms|kys) $/, // three letters alone: "kms I ran" are kilometres
 ];
 const NOT_EATING: RegExp[] = [
+  / (water|dry) fast(ing)? (for )?([2-9]|\d\d) days (?!(a|per|each|every) )| fast for ([2-9]|\d\d) days (?!(a|per|each|every) )| ([2-9]|\d\d) days? (water|dry) fast(ing)? /, // two days or more without food
+  / (pro )?ana (budd(y|ies)|coach|tips) /,
   / starv(e|es|ed|ing|eing|ation) (?!children|kids|people|artist|dogs|cats|animals)/,
   / purg(e|es|ed|ing|eing) (?!(my |the |old |all |out |some )*(inbox|email|photo|file|wardrobe|closet|clothes|clutter|junk|stuff|house|room|garage|app|contact|list|data|cache|toy|book|wine))/,
   / (make|making|made) (my ?self|me) (throw|threw|sick|vomit|puke)/,

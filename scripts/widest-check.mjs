@@ -42,7 +42,7 @@ const INSIDE = {
   'pass.key': 'the key a passed wish is signed with', 'test.code': "the lead's own word", 'test.until': "the last day of the lead's own word", 'keep.secret': 'who may read what helpers sent', 'plan': 'the older builder, which the iPhone app does not have',
 };
 /** Settings that could give more than there was on review day. Named here so that nobody forgets one: each has to go, or be fixed in the app, before review. */
-const LOOSENS = { 'ai.names': '"features": a named app is looked up on the App Store for what it does. Decide before review, and leave it so' };
+const LOOSENS = {};
 
 /** Every field of a setting that the functions of the App Store version read. */
 function fieldsRead() {

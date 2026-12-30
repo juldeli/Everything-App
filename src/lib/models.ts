@@ -3,6 +3,7 @@
 // they pick, under the name they pick, with any extras they asked for added as quick edits. Seconds, not two minutes.
 import type { Look } from './make';
 import { NATIVE } from '../config';
+import { local } from './american';
 import { setAttr, htmlAttr, kitOf } from './kit';
 import { MODEL_COPIES as COPIES, baseOf, sameApp } from '../../supabase/functions/make/names';
 
@@ -65,7 +66,7 @@ export const MODEL_HAS: Record<ModelId, readonly string[]> = {
  * if one drifts from its page); and `ask`, the wish that is kept with an app made from there, for when they ask for a change.
  */
 export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: string; ask: string }> = {
-  flashcards: { name: 'Flashcards', line: 'Flip, learn, test and match', acc: '#1f3fae', ask: 'flashcards' },
+  flashcards: { name: 'Flashcards', line: 'Flip, learn and test yourself', acc: '#1f3fae', ask: 'flashcards' },
   habits: { name: 'Habits', line: 'Tick off your habits each day', acc: '#1b1d21', ask: 'a habit tracker' },
   calories: { name: 'Calories', line: "See what's left to eat today", acc: '#c93a16', ask: 'a calorie tracker' },
   periods: { name: 'Period Tracker', line: "Know when your period's due", acc: '#cf2f4b', ask: 'a period tracker' },
@@ -98,6 +99,9 @@ export const MODEL_CARD: Record<ModelId, { name: string; line: string; acc: stri
   skincare: { name: 'Skincare Routine', line: 'Morning and evening, step by step', acc: '#b04a5a', ask: 'a skincare routine' },
   savings: { name: 'Savings Goals', line: 'Watch each goal fill up', acc: '#c4421f', ask: 'savings goals' },
 };
+
+/** The same, in the words of where this phone is from (lib/american.ts). */
+export const cardOf = (id: ModelId): { name: string; line: string; acc: string; ask: string } => ({ ...MODEL_CARD[id], name: local(MODEL_CARD[id].name), line: local(MODEL_CARD[id].line) });
 
 // Loaded only when someone asks for one of these kinds, so nobody else downloads them.
 const LOAD: Record<ModelId, () => Promise<string>> = {

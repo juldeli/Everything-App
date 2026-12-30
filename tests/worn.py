@@ -9,7 +9,7 @@ morning, or a birthday a day early after a flight.
   flown   a day counted down to, and an appointment, keep the day and hour they were given, in New York and in Tokyo
 
   python3 tests/worn.py [--engine=webkit] [--only=comma,night]      (needs a build in dist/ or DIST=..., and kit/out)"""
-import datetime, functools, http.server, json, os, pathlib, sys, threading
+import datetime, functools, http.server, json, os, pathlib, re, sys, threading
 os.environ.setdefault('PORT', '8799')
 import sealed as S
 from playwright.sync_api import sync_playwright
@@ -87,6 +87,7 @@ def t_comma(b, e):
         f.fill('#a-price', '')
         f.click('#a-price')
         w.page.keyboard.type('12,50')
+        f.evaluate("(() => { const t = document.querySelector('#a-when [data-v=t]'); if (t) t.click(); })()")  # when the next payment is, asked since 30 December 2026
         f.evaluate("(() => { const s = document.querySelector('#a-price').closest('.ui-screen,.ui-sheet'); [...s.querySelectorAll('button')].reverse().find((x) => /^(save|add|done)/i.test(x.innerText.trim())).click(); })()")
         for _ in range(40):
             got = json.dumps(w.read('d:' + id) or '')
@@ -122,7 +123,7 @@ def t_night(b, e):
         q.goto((fresh if fresh.exists() else page).as_uri())
         q.clock.run_for(3000)
         new = q.evaluate(LINES)
-        clocky = lambda s: any(c.isdigit() for c in s) and (':' in s or ' min' in s)  # a count that runs: seconds apart in the two
+        clocky = lambda s: any(c.isdigit() for c in s) and (':' in s or ' min' in s or re.search(r'\d ?s$', s))  # a count that runs: seconds apart in the two
         x = [s for s in left if s not in new and not clocky(s)]
         if x:
             bad.append(f'{name}: {" | ".join(x[:4])[:160]}')

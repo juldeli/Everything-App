@@ -2,7 +2,7 @@
 """Photographs the eight apps of the first screen (src/pieces/Rise.tsx), each taken apart into the cards, rows and buttons it really has.
 
   bash scripts/kit-build.sh first, then:
-  FONTCONFIG_FILE=tools/sim/fonts.conf python3 tools/rise/shoot.py [APP ...]
+  FONTCONFIG_FILE=tools/sim/fonts.conf python3 tools/rise/shoot.py [APP ...]      APP-us: the same app on an American phone (AMERICA in apps.py)
 
 For each: the page with its parts taken out (public/rise/APP.webp), and one picture of all its parts, each on nothing at all, with what changes as the app is
 used (APP-p.webp). Where each lies goes into src/lib/rise-cuts.ts. The page is 360 points wide and as tall as an iPhone, with the room a phone keeps clear
@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from apps import APPS  # noqa: E402
+from apps import AMERICA, APPS  # noqa: E402
 
 OUT, CUTS = os.path.join(ROOT, 'public', 'rise'), os.path.join(ROOT, 'src', 'lib', 'rise-cuts.ts')
 W, H, D = 360, 773, 2
@@ -31,13 +31,24 @@ await s.close();"""
 
 
 def shoot(b, tmp, name, a):
-    c = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=D, has_touch=True, is_mobile=True, locale='en-GB', timezone_id='Europe/London', reduced_motion='reduce', color_scheme='light')
+    us = name.endswith('-us')
+    c = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=D, has_touch=True, is_mobile=True, locale='en-US' if us else 'en-GB', timezone_id='Europe/London', reduced_motion='reduce', color_scheme='light')
     c.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); (() => { let n = 11; Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647 })()")
     g = c.new_page()
     g.on('pageerror', lambda e: print(name, 'ERROR', str(e)[:200]))
     g.clock.install(time=DAY)
     path = os.path.join(tmp, name + '.html')
-    if a.get('made'):
+    if us:
+        g.add_init_script("window.host={units:'us',money:'$',sos:'911',get:()=>Promise.resolve(null),set:()=>Promise.resolve(true)}")
+        html = open(os.path.join(ROOT, 'kit', 'out', name[:-3] + '-demo.html'), encoding='utf-8').read()
+        for was, now in AMERICA[name[:-3]]:
+            if was not in html:
+                raise SystemExit(f'{name}: "{was}" is not in the page')
+            html = html.replace(was, now)
+        if a.get('off'):
+            html = re.sub(r'<html([^>]*)>', lambda m: f'<html{m.group(1)} data-off="{a["off"]}">', html, count=1)
+        open(path, 'w', encoding='utf-8').write(html)
+    elif a.get('made'):
         g.add_init_script(HOST % json.dumps(DATA[name]))
     else:
         html = open(os.path.join(ROOT, 'kit', 'out', name + '-demo.html'), encoding='utf-8').read()
@@ -198,17 +209,18 @@ def shoot(b, tmp, name, a):
 
 
 def main():
-    names = sys.argv[1:] or list(APPS)
+    every = [*APPS, *(k + '-us' for k in AMERICA)]
+    names = sys.argv[1:] or every
     have = json.loads(open(CUTS).read().split('RiseCut> = ', 1)[1].rsplit(';', 1)[0]) if os.path.exists(CUTS) else {}
     tmp = tempfile.mkdtemp()
     os.symlink(os.path.join(ROOT, 'public', 'kit3d'), os.path.join(tmp, 'kit3d'))
-    made = [n for n in names if APPS[n].get('made')]
+    made = [n for n in names if APPS.get(n, {}).get('made')]
     if made:
         subprocess.run(['node', '--input-type=module', '-e', WITH_KIT, tmp, *made], cwd=ROOT, check=True)
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=['--force-color-profile=srgb'])
         for n in names:
-            have[n] = shoot(b, tmp, n, APPS[n])
+            have[n] = shoot(b, tmp, n, APPS[n.removesuffix('-us')])
         b.close()
     num = lambda s: re.sub(r'(\d)\.0(?=[,\]}])', r'\1', s)
     with open(CUTS, 'w') as f:
@@ -216,7 +228,7 @@ def main():
                 'export type Bit = [x: number, y: number, w: number, h: number, sx: number, sy: number];\n'
                 'export type Step = { at?: number[]; press?: number; gone?: number[]; dy?: number; up?: number[]; swap: number[]; how?: string };\n'
                 'export type RiseCut = { top: string; foot: string; sheet: number[]; n: number; bits: number[][]; steps: Step[] };\n'
-                'export const RISE: Record<string, RiseCut> = ' + num(json.dumps({k: have[k] for k in APPS if k in have}, separators=(', ', ': '))) + ';\n')
+                'export const RISE: Record<string, RiseCut> = ' + num(json.dumps({k: have[k] for k in every if k in have}, separators=(', ', ': '))) + ';\n')
 
 
 main()

@@ -11,10 +11,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STORE } from '../config';
 import { askAgain, needsCare, useAi, useAiWhy } from '../lib/ai';
 import { oneFirst } from '../lib/making';
-import { GROUPS, type Match, match, shelfOn } from '../lib/match';
+import { GROUPS, type Match, match, matchSent, shelfOn } from '../lib/match';
 import { appHtml, closeOf, conceptOf, holdWish, nearestHue, pageOf, saveAppAccent, saveAppBrought, saveAppFont, saveAppHtml, saveAppSetup, takeWish } from '../lib/make';
-import { MODEL_CARD, type ModelId, loadModel } from '../lib/models';
+import { MODEL_CARD, type ModelId, cardOf, loadModel, retitle } from '../lib/models';
+import { helpWay } from '../lib/help';
 import { plainly } from '../lib/ours';
+import { HelpAbroad } from '../pieces/No';
 import { type AppsOff, OFF_KEY, modelIsOff } from '../lib/off';
 import { isReady, payOn, readyNeedsPlan } from '../lib/plan';
 import { go } from '../lib/router';
@@ -55,8 +57,8 @@ export async function makeReady(model: ModelId): Promise<string> {
   const page = await loadModel(model);
   if (!page) return '';
   const id = uid();
-  const card = MODEL_CARD[model];
-  const html = closeOf(pageOf(page));
+  const card = cardOf(model);
+  const html = retitle(closeOf(pageOf(page)), card.name);
   const tool = checkTool({
     v: 1,
     id,
@@ -122,8 +124,48 @@ export function useShelf(need: boolean): string | null {
   return words;
 }
 
+/** The six at the top of the App Store version's list: what most people keep first. */
+/** What they typed, two lines of it at most: a long wish ends after a whole word. */
+const brief = (t: string): string => {
+  const s = t.trim().replace(/\s+/g, ' ');
+  return s.length > 80 ? s.slice(0, 78).replace(/[\s,.;:]*\S*$/, '') + '…' : s;
+};
+const FIRST_SIX: readonly ModelId[] = ['todo', 'budget', 'habits', 'shopping', 'focus', 'water'];
+let wide = false; // "See all 32" was tapped: still open when they come back from an app
+
+/** How many of ours this person has to choose from: 32 for an adult. */
+export function useHowMany(): number {
+  const { age } = { ...SETTINGS0, ...useStore<Partial<Settings>>('settings', SETTINGS0) };
+  const offList = useStore<AppsOff>(OFF_KEY, null);
+  const not = age === 'u13' ? NOT_UNDER_13 : age === 'teen' ? NOT_UNDER_18 : [];
+  return GROUPS.flatMap((g) => g.ids).filter((id) => !not.includes(id) && !modelIsOff(id, offList)).length;
+}
+/** The whole list, from the first screen or the library (30 December 2026: an adult found it only by saying no to the question about Claude). */
+export const seeAll = (): void => {
+  sfx('tap');
+  wide = true;
+  go('ready');
+};
+
+/** A row in the App Store version: a name and what it is for, as in iPhone Settings. No coloured letter and no arrow, because Apple read the page
+ *  as a shop of other people's apps (guideline 4.7, 29 December 2026). */
+function PlainRow({ id, mine, busy, onTap }: { id: ModelId; mine: boolean; busy: boolean; onTap: (id: ModelId) => void }) {
+  const c = cardOf(id);
+  return (
+    <button type="button" className={cx('rd-row rd-plain', busy && 'is-busy')} data-model={id} onClick={() => onTap(id)}>
+      <span className="rd-text">
+        <span className="rd-name">
+          <b>{c.name}</b>
+          {mine && <span className="rd-mine">Yours</span>}
+        </span>
+        <span className="rd-line">{c.line}</span>
+      </span>
+    </button>
+  );
+}
+
 function Row({ id, mine, busy, onTap }: { id: ModelId; mine: boolean; busy: boolean; onTap: (id: ModelId) => void }) {
-  const c = MODEL_CARD[id];
+  const c = cardOf(id);
   return (
     <button type="button" className={cx('rd-row', busy && 'is-busy')} data-model={id} onClick={() => onTap(id)}>
       {/* The app's own mark in its own colour, as in the library: its first letter and a dot. */}
@@ -159,18 +201,20 @@ export function Ready({ words }: { words?: string }) {
   const not = settings.age === 'u13' ? NOT_UNDER_13 : settings.age === 'teen' ? NOT_UNDER_18 : [];
   // Whatever they had already said comes with them: from the first screen's box, or from an app that could not be started.
   const [text, setText] = useState(() => words ?? takeWish());
+  const came = useRef(text); // sent from another screen, so its last word is no half of one
   const [finding, setFinding] = useState(false); // the title folds away once they use the box, and stays folded
   const [opening, setOpening] = useState<ModelId | ''>('');
   const busy = useRef(false); // two quick taps make one app, not two
   const list = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(wide);
   useCalmFrame();
   useAiAgain(ai);
 
   // Where there are plans, one they changed with the AI counts as made for them, and may be locked: ours as it comes is another app.
   const mine = useMemo(() => mineOf(payOn() ? tools.filter((t) => isReady(t.id)) : tools), [tools]);
   // The app's own list of worrying words is asked as well (lib/ai.ts), so a phrase added to it later is minded here too.
-  const said = useMemo((): Match => (needsCare(text) ? { asked: true, care: true, ids: [], sure: false } : sureOf(match(text), plainly(text))), [text]);
+  const said = useMemo((): Match => (needsCare(text) ? { asked: true, care: true, ids: [], sure: false } : sureOf(text === came.current ? matchSent(text) : match(text), plainly(text))), [text]);
   const calm = useLeftAlone(text);
   const offList = useStore<AppsOff>(OFF_KEY, null);
   // Nor one that is switched off for everyone (lib/off.ts): it would only open shut.
@@ -219,7 +263,10 @@ export function Ready({ words }: { words?: string }) {
 
   const above = show === 'fits' || show === 'nearest' ? found : []; // shown at the top, so not again in its group
   const groups = GROUPS.map((g) => ({ name: g.name, ids: all(g.ids).filter((id) => !above.includes(id)) })).filter((g) => g.ids.length > 0);
-  const rows = (ids: readonly ModelId[]) => ids.map((id) => <Row key={id} id={id} mine={mine.has(id)} busy={opening === id} onTap={tap} />);
+  const OneRow = STORE ? PlainRow : Row;
+  const rest = groups.flatMap((g) => g.ids);
+  const six = all(FIRST_SIX).filter((id) => !above.includes(id));
+  const rows = (ids: readonly ModelId[]) => ids.map((id) => <OneRow key={id} id={id} mine={mine.has(id)} busy={opening === id} onTap={tap} />);
   return (
     <div className={cx('scr h-v2 rd', finding && 'is-finding')}>
       <div className="scr-body">
@@ -240,23 +287,27 @@ export function Ready({ words }: { words?: string }) {
         <div className="rd-head" aria-hidden={finding || undefined}>
           <div>
             {/* Not "Ready now", and nothing here says which apps are made by hand (Julian, 23 December 2026). */}
-            <h1 className="h-make">Pick an app</h1>
+            <h1 className="h-make">{STORE ? 'Start with one of these' : 'Pick an app'}</h1>
             <p className="h-lede">
               {!ai && !young && settings.invite ? (
                 <>
-                  New apps can’t be made at the moment.
+                  {STORE ? 'New tools' : 'New apps'} can’t be made at the moment.
                   <br />
                   Tap one of these and it opens.
                 </>
               ) : young ? (
                 // Said here, where it covers nothing, and not in a note over the title as they come from the age question (22 December 2026).
-                `Making an app of your own is for ${MAKE_FROM} and over. These are all yours.`
+                `Making ${STORE ? 'a tool' : 'an app'} of your own is for ${MAKE_FROM} and over. These are all yours.`
+              ) : STORE ? (
+                'To keep track of your day. Tap one to use it.'
               ) : (
                 'Tap one and it opens.'
               )}
             </p>
           </div>
         </div>
+        {/* No search in the App Store version: a short plain list has no need of one. What they typed on the first screen still finds its match. */}
+        {!STORE && (
         <div className={cx('rd-find', text && 'has-text')}>
           <LineIcon name="search" size={20} />
           <input
@@ -290,17 +341,21 @@ export function Ready({ words }: { words?: string }) {
             </button>
           )}
         </div>
-        <div className="rd-list" ref={list}>
+        )}
+        <div className={cx('rd-list', STORE && 'is-plain')} ref={list}>
           <div role="status" aria-live="polite">
             {/* The same words and numbers as when the builder turns such a wish down (Builder.tsx). No apps under them. */}
-            {care && (
+            {care && helpWay() !== 'uk' && <HelpAbroad className="rd-care" />}
+            {care && helpWay() === 'uk' && (
               <p className="rd-care">
                 If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19,
                 Childline is free on <a href="tel:08001111">0800 1111</a>. Outside the UK, call your local emergency number.
               </p>
             )}
+            {/* With no box to see them in, their own words stand over what was found for them. */}
+            {STORE && show && <p className="rd-said">“{brief(text)}”</p>}
             {show === 'fits' && (
-              <h2 className="rd-h" aria-label={'Best match: ' + MODEL_CARD[found[0]].name}>
+              <h2 className="rd-h" aria-label={'Best match: ' + cardOf(found[0]).name}>
                 Best match
               </h2>
             )}
@@ -315,15 +370,30 @@ export function Ready({ words }: { words?: string }) {
               <p className="rd-say">
                 <b>None of these does that.</b>
                 <br />
-                Here is the whole list.
+                {STORE ? 'Here is what we have.' : 'Here is the whole list.'}
               </p>
             )}
           </div>
-          {show === 'fits' && rows(found.slice(0, 1))}
-          {show === 'fits' && found.length > 1 && <h2 className="rd-h">Or one of these</h2>}
-          {show === 'fits' && rows(found.slice(1))}
-          {show === 'nearest' && rows(found)}
-          {!care &&
+          {STORE && above.length > 0 && <div className="rd-card">{rows(show === 'fits' ? found.slice(0, 1) : found)}</div>}
+          {!STORE && show === 'fits' && rows(found.slice(0, 1))}
+          {STORE && !care && show === 'fits' && <h2 className="rd-h">Or one of these</h2>}
+          {!STORE && show === 'fits' && found.length > 1 && <h2 className="rd-h">Or one of these</h2>}
+          {!STORE && show === 'fits' && rows(found.slice(1))}
+          {!STORE && show === 'nearest' && rows(found)}
+          {STORE && !care && (
+            <div className="rd-card" data-all={open || undefined}>
+              {rows([...(show === 'fits' ? found.slice(1) : []), ...six])}
+              {open ? (
+                rows(rest.filter((id) => !six.includes(id)))
+              ) : (
+                <button type="button" className="rd-row rd-plain rd-all" onClick={() => (sfx('tap'), setOpen((wide = true)))}>
+                  See all {rest.length + above.length}
+                </button>
+              )}
+            </div>
+          )}
+          {!STORE &&
+            !care &&
             groups.map((g) => (
               <section key={g.name}>
                 <h2 className="rd-h">{g.name}</h2>
@@ -335,7 +405,7 @@ export function Ready({ words }: { words?: string }) {
       {back && !said.care && (
         <div className="scr-foot">
           <Slab size="lg" sound="pick" onClick={describe}>
-            {ai && !full && said.asked ? 'Make it with AI' : 'Describe my own app'}
+            {ai && !full && said.asked ? 'Make it with AI' : STORE ? 'Describe my own tool' : 'Describe my own app'}
           </Slab>
         </div>
       )}

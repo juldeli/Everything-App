@@ -204,12 +204,13 @@ def turn(pw):
                     yes(max(hi[k] - lo[k] for k in range(3)) > 60, f'{name}: the window is empty at picture {i}')
                 p.evaluate("() => document.getAnimations().forEach((a) => { if (a.__own) a.finish() })")
                 t += 920  # what the clock was moved on by, over the 46 frames
-                for _ in range(30):
+                for i in range(120):  # the page hears of the end in its own time, which on a busy machine is not ten thousandths of a second: its clock goes on only now and then
                     if p.evaluate(STATE)['app'] == key:
                         break
                     p.wait_for_timeout(10)
-                    p.clock.run_for(5)
-                    t += 5
+                    if i % 6 == 5:
+                        p.clock.run_for(5)
+                        t += 5
                 st = p.evaluate(STATE)
                 # The finger and the cat's breath have begun by themselves while we looked: back to their first moment.
                 p.evaluate("() => document.getAnimations().forEach((a) => { if (!a.__own) { a.pause(); a.currentTime = 0 } })")

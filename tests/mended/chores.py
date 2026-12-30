@@ -1,0 +1,249 @@
+"""Chores: what was mended in the overnight teardown (30 December 2026). See tests/mended.py. 15 December 2026 is a Tuesday."""
+KEY = 'chores:v1'
+ALL = [0, 1, 2, 3, 4, 5, 6]
+
+
+def _at(day, hour=9):
+    import datetime
+    return int(datetime.datetime.fromisoformat(f'{day}T{hour:02d}:00:00+00:00').timestamp() * 1000)
+
+
+def _family(**more):
+    s = {'v': 2, 'kids': [{'id': 'maya', 'name': 'Maya', 'face': 'fox', 'col': 0}, {'id': 'leo', 'name': 'Leo', 'face': 'bear', 'col': 1}],
+         'jobs': [{'id': 'bed', 't': 'Make your bed', 'ic': 'bed', 'when': 'am', 'who': 'all', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2026-11-01'}],
+         'done': {}, 'rews': [], 'spent': [], 'bonus': [], 'led': [], 'jars': [], 'allow': {}, 'won': {}, 'money': True, 'check': True}
+    s.update(more)
+    return {KEY: s}
+
+
+def _done(*days, job='bed', kid='maya', **more):
+    return {d: {f'{job}_{kid}': {'at': _at(d, 8), 's': 1, 'm': 0, **more}} for d in days}
+
+
+def _kid(a, n): a.tap(css='#t-kids [data-k="%s"]' % n)
+def _tab(a, n): a.tap(css='.ui-screen:not([hidden]) [data-tab=%s]' % n)
+def _settings(a): a.js("document.querySelector('#home [data-settings]').click()"); a.wait(700)
+def _back(a): a.js("document.querySelector('#set [data-back]').click()"); a.wait(700)
+def _weeks_back(a, n=1):
+    _tab(a, 'week')
+    for _ in range(n): a.tap(css='#w-prev')
+    return a.js("document.querySelector('#w-sub').textContent")
+def _money(a, kid='maya'): return round(sum(l['amt'] for l in a.saved[KEY]['led'] if l['kid'] == kid), 2)
+
+
+PAID = {'maya': {'amt': 3, 'day': 6, 'prop': False, 'from': '2026-11-20'}}
+
+
+def another_pocket_money_day_only_counts_from_today(a):
+    "Changing the day pocket money is paid paid every week gone by a second time."
+    a.open(_family(allow=PAID)); was = _money(a); a.yes(was == 12, f'four Saturdays should have paid 12, not {was}')
+    _settings(a); a.js("document.querySelector('#st-allow [data-a=maya]').click()"); a.wait(600); a.tap(css='#a-day [data-d="1"]'); a.tap(css='#a-save')
+    a.reopen(); a.yes(_money(a) == was, f'the past weeks were paid again: {_money(a)}')
+    a.days(6); a.yes(_money(a) == was + 3, f'the next Monday was not paid once: {_money(a)}')
+
+
+def a_deleted_pocket_money_payment_stays_deleted(a):
+    "A week of pocket money that was deleted came back at the next opening."
+    a.open(_family(allow=PAID)); was = _money(a); _tab(a, 'rew'); a.js("document.querySelector('#r-all').click()"); a.wait(700)
+    a.js("document.querySelector('#l-body [data-l] .ui-swipe-act').click()"); a.wait(700); a.yes(_money(a) == was - 3, 'it was not deleted')
+    a.reopen(); a.yes(_money(a) == was - 3, 'the deleted payment is back')
+    a.days(5); a.yes(_money(a) == was, 'the next week was not paid')
+
+
+def pocket_money_put_back_by_undo_is_paid_once(a):
+    "Undo of a deleted payment must leave the week paid, once."
+    a.open(_family(allow=PAID)); was = _money(a); _tab(a, 'rew'); a.js("document.querySelector('#r-all').click()"); a.wait(700)
+    a.js("document.querySelector('#l-body [data-l] .ui-swipe-act').click()"); a.wait(400); a.tap('Undo'); a.reopen()
+    a.yes(_money(a) == was, f'{was} became {_money(a)}'); a.yes(a.saved[KEY]['allow']['maya'].get('skip') == [], 'the week is still marked as deleted')
+
+
+def pocket_money_still_comes_after_a_year(a):
+    "Pocket money stopped for good 400 days after it was set up."
+    a.open(_family(allow={'maya': {'amt': 3, 'day': 6, 'prop': False, 'from': '2025-10-01'}}))
+    a.yes(any(l.get('wk') == '2026-12-12' for l in a.saved[KEY]['led']), 'last Saturday was not paid')
+
+
+def weeks_with_pocket_money_switched_off_are_not_paid_later(a):
+    "Switching pocket money back on paid every week it had been off."
+    d = _family(allow=PAID, money=False); a.open(d); _settings(a); a.tap(css='#st-money'); a.reopen()
+    a.yes(sum(l['amt'] for l in a.saved[KEY]['led']) == 0, 'the weeks it was off were paid')
+
+
+JAR = dict(jars=[{'id': 'kite', 'kid': 'maya', 't': 'Kite', 'target': 5.5}], led=[{'id': 'g', 'kid': 'maya', 'at': _at('2026-12-10'), 'amt': 20, 'k': 'add', 't': 'From Gran'}, {'id': 'k', 'kid': 'maya', 'at': _at('2026-12-11'), 'amt': -10, 'k': 'jar', 'jar': 'kite', 't': 'Saved in Kite'}])
+
+
+def what_is_over_in_a_jar_goes_back_to_spend(a):
+    "Bought it kept all the money in the jar, also what was over the price."
+    a.open(_family(**JAR)); _tab(a, 'rew'); a.js("document.querySelector('[data-jadd]').click()"); a.wait(700)
+    a.yes('£14.50' in a.text(), 'the £4.50 that was over has gone'); a.js("document.querySelector('#r-all').click()"); a.wait(700)
+    sums = a.js("document.querySelector('#l-body .ch-wsum').innerText").replace('\n', ' '); a.yes(sums == '£20.00 came in £5.50 spent or paid £0.00 in jars', sums)
+    # the row of what was bought deleted: the jar is back, with its money
+    a.js("[...document.querySelectorAll('#l-body [data-l]')].find(x => x.innerText.includes('Bought Kite')).querySelector('.ui-swipe-act').click()"); a.wait(700)
+    a.yes('£5.50\nin jars' in a.js("document.querySelector('#l-body .ch-wsum').innerText"), 'the jar did not come back')
+
+
+def a_jar_offers_just_what_is_still_needed(a):
+    "A jar that needed £5.50 offered £10 and all of the money."
+    d = _family(jars=JAR['jars'], led=JAR['led'][:1]); a.open(d); _tab(a, 'rew'); a.js("document.querySelector('[data-jadd]').click()"); a.wait(700)
+    got = a.js("[...document.querySelectorAll('#b-move button')].map(b => +b.dataset.in)"); a.yes(got == [1, 2, 5, 5.5], f'offered {got}')
+
+
+def money_taken_back_out_of_a_jar_is_not_new_money(a):
+    "Money taken out of a jar counted as money that came in."
+    d = _family(jars=JAR['jars'], led=JAR['led'] + [{'id': 'o', 'kid': 'maya', 'at': _at('2026-12-12'), 'amt': 10, 'k': 'jar', 'jar': 'kite', 't': 'Taken from Kite'}])
+    a.open(d); _tab(a, 'rew'); a.js("document.querySelector('#r-all').click()"); a.wait(700)
+    a.yes('£20.00\ncame in' in a.js("document.querySelector('#l-body').innerText"), 'more came in than was given')
+
+
+def _off(a, q): _settings(a); a.tap(css='#st-off'); a.tap(css='#o-quick [data-q="%s"]' % q); a.tap(css='#o-save'); _back(a)
+
+
+def a_new_day_off_leaves_the_last_holiday_alone(a):
+    "Setting a second day off turned the holiday before it into missed jobs."
+    a.open(_family(), at='2026-12-07T09:41'); _off(a, 6); a.days(8); _off(a, 0)
+    a.yes(_weeks_back(a) == 'Nothing due yet', 'last week, all of it a holiday, has jobs due: ' + a.js("document.querySelector('#w-sub').textContent"))
+
+
+def back_to_normal_keeps_the_days_off_that_have_been(a):
+    "Back to normal in the middle of a holiday made its first days count as missed."
+    a.open(_family(), at='2026-12-07T09:41'); _off(a, 13); a.days(3); a.tap('Back to normal'); _tab(a, 'week')
+    a.yes(a.js("document.querySelector('#w-sub').textContent") == '0 of 1 done so far', 'more than today is due: ' + a.js("document.querySelector('#w-sub').textContent"))
+
+
+def days_off_saved_before_are_kept_and_one_can_be_removed(a):
+    "Days off were one slot; an old one must still open, and a wrong one must be easy to take out."
+    a.open(_family(off={'from': '2026-12-07', 'to': '2026-12-13'})); a.yes(_weeks_back(a) == 'Nothing due yet', 'the old holiday was lost')
+    _tab(a, 'home'); _off(a, 0); _settings(a); a.tap(css='#st-off'); a.yes(a.count('#o-list .ui-row') == 2, 'both stretches should be listed')
+    a.js("document.querySelector('#o-list .ui-row:last-child button').click()"); a.wait(700); a.yes(len(a.saved[KEY]['offs']) == 1 and a.saved[KEY]['offs'][0]['from'] == '2026-12-15', str(a.saved[KEY]['offs']))
+
+
+def jobs_that_wait_for_a_check_never_drop_off(a):
+    "A job ticked four days ago and not checked was gone from the list, with its star."
+    a.open(_family(done=_done('2026-12-11', '2026-11-30', st='wait'))); a.yes('To check · 2' in a.text(), 'the old jobs are not on the list')
+    a.yes(a.js("(document.querySelector('#t-kids [data-k=maya] em') || {}).textContent") == '2', 'the red number does not count them')
+    a.tap('Looks good, all'); _kid(a, 'maya'); a.yes('2 · 0 of 1' in a.text() or '2 · 1 to do' in a.text(), 'the two stars did not arrive')
+
+
+def small_sums_are_in_dollars_in_america(a):
+    "An American phone read 20p beside $1.00."
+    a.open(_family(), us=True); a.tap(css='#home [data-addjob]'); got = a.js("document.querySelector('#j-money').innerText")
+    a.yes('$0.20' in got and '20p' not in got, got)
+
+
+def small_sums_stay_in_pence_at_home(a):
+    "20p must stay 20p in Britain, and a price set must show on the idea before it is added."
+    a.open(_family()); _settings(a); a.js("document.querySelector('#st-ideas').click()"); a.wait(700); a.yes('20p' in a.js("document.querySelector('#i-list').innerText"), 'no 20p')
+
+
+def ideas_go_on_in_one_tap_and_the_list_stays(a):
+    "Every idea closed the list and opened a long form. A second child got no way in at all."
+    a.open(_family(jobs=[{'id': 'bed', 't': 'Make your bed', 'ic': 'bed', 'when': 'am', 'who': 'maya', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2026-11-01'}])); _kid(a, 'leo')
+    a.tap('Ideas by age'); a.tap(css='#i-list [data-ii="0"]'); a.tap(css='#i-list [data-ii="1"]'); a.yes(a.count('#sh-ideas.is-open') == 1, 'the ideas closed')
+    got = [(j['t'], j['who'], j['ic']) for j in a.saved[KEY]['jobs'][1:]]; a.yes(got == [('Make your bed', 'leo', 'bed'), ('Tidy your room', 'leo', 'home')], str(got))
+    a.tap('Undo'); a.yes(len(a.saved[KEY]['jobs']) == 2, 'undo did not take the last one off')
+
+
+def a_chore_added_for_one_child_is_not_given_to_the_next(a):
+    "A child added later had no way in: just Nothing to do today, with no button."
+    a.open(_family(kids=[{'id': 'maya', 'name': 'Maya', 'face': 'fox', 'col': 0}], jobs=[])); a.tap('Ideas by age'); a.tap(css='#i-list [data-ii="0"]'); a.tap(css='[data-close=sh-ideas]')
+    a.tap(css='#t-kids [data-k="+"]'); a.type('Leo', css='#k-name'); a.tap(css='#k-save'); a.yes('Add Leo’s first chore' in a.text(), a.text()[:200])
+
+
+def _new(a, name, rep): a.tap(css='#home [data-addjob]'); a.type(name, css='#j-name'); a.tap(css='#j-rep [data-r=%s]' % rep)
+def _today(a): _tab(a, 'home') if a.js("UI.top()") != 'home' else None; _kid(a, 'maya'); return a.js("document.querySelector('#t-body').innerText")
+
+
+def a_chore_can_be_for_just_once(a):
+    "There was no chore for one day only."
+    a.open(_family()); _new(a, 'Clear the garage', 'once'); a.js("(e => { e.value = '2026-12-19'; e.dispatchEvent(new Event('change')) })(document.querySelector('#j-once'))"); a.tap(css='#j-save')
+    a.yes('garage' not in _today(a), 'it is on today'); a.days(4); a.yes('garage' in _today(a), 'it is not there on its day'); a.days(7); a.yes('garage' not in _today(a), 'it is back a week later')
+
+
+def a_chore_can_be_every_other_week(a):
+    "Bins that go out every other week could not be set."
+    a.open(_family()); _new(a, 'Bins', 'two'); a.tap('Next week'); a.tap(css='#j-save'); seen = []
+    for _ in range(5): seen.append('Bins' in _today(a)); a.days(7)
+    a.yes(seen == [False, True, False, True, False], str(seen))
+
+
+def weeks_gone_by_keep_the_plan_they_had(a):
+    "Changing the days of a chore changed what last week had asked for, and hid its stars."
+    a.open(_family(done=_done('2026-12-07', '2026-12-08', '2026-12-09'))); was = _weeks_back(a); a.yes(was == '3 of 7 done', was); _tab(a, 'home')
+    _settings(a); a.js("document.querySelector('#st-chores [data-j=bed]').click()"); a.wait(700)
+    for d in (1, 2, 3): a.tap(css='#j-days [data-d="%d"]' % d, wait=200)
+    a.tap(css='#j-save'); _back(a); now = _weeks_back(a, 0); a.yes(now == was, f'last week went from {was} to {now}')
+    a.tap(css='#w-next'); a.yes(a.js("document.querySelector('#w-sub').textContent") == '0 of 1 done so far', 'Monday was due and today no longer is')
+
+
+def a_change_of_who_does_it_leaves_last_week_alone(a):
+    "Giving a chore to one child took it out of the other child's past."
+    a.open(_family(done=_done('2026-12-07', '2026-12-08'))); _settings(a); a.js("document.querySelector('#st-chores [data-j=bed]').click()"); a.wait(700)
+    a.tap(css='#j-who [data-w=leo]'); a.tap(css='#j-save'); _back(a); a.yes(_weeks_back(a) == '2 of 7 done', a.js("document.querySelector('#w-sub').textContent"))
+
+
+def the_save_up_star_is_in_the_corner(a):
+    "The star to save up for a reward lay over the reward's picture."
+    a.open(_family(rews=[{'id': 'r', 't': 'Pick the film', 'ic': 'film', 'cost': 10, 'who': 'all'}])); _tab(a, 'rew')
+    gap = a.js("(() => { const p = document.querySelector('.ch-rt .pin').getBoundingClientRect(), c = document.querySelector('.ch-rt').getBoundingClientRect(); return c.right - p.right })()"); a.yes(0 < gap < 20, f'{gap} from the right side')
+
+
+def the_childs_board_can_be_read(a):
+    "The child's own board had white words on cream."
+    a.open(_family(rews=[{'id': 'r', 't': 'Pick the film', 'ic': 'film', 'cost': 10, 'who': 'all'}], kids=[{'id': 'maya', 'name': 'Maya', 'face': 'fox', 'col': 0, 'goal': 'r'}], done=_done('2026-12-14')))
+    a.tap(css='#t-board'); low = a.js("""[...document.querySelectorAll('#km-top b, #km-top button, #km-top .ch-kmbar span')].filter(e => { const n = getComputedStyle(e).color.match(/[\\d.]+/g).map(Number); return n[0] + n[1] + n[2] > 330 }).map(e => e.textContent)""")
+    a.yes(low == [], f'pale words: {low}'); a.yes(a.count('#km-top .ch-goal img') == 1, 'the reward has no picture')
+
+
+def a_typed_chore_finds_its_picture(a):
+    "Every chore typed by hand got a house."
+    a.open(_family())
+    for words, ic in (('Walk the dog', 'dog'), ('Feed the cat', 'paw'), ('Wash the dishes', 'dishes'), ('Something else', 'home')):
+        a.tap(css='#home [data-addjob]'); a.type(words, css='#j-name'); a.tap(css='#j-save'); got = a.saved[KEY]['jobs'][-1]['ic']; a.yes(got == ic, f'{words}: {got}')
+
+
+def everyone_is_still_chosen_after_another_tab(a):
+    "A look at Progress changed Today from Everyone to the first child."
+    a.open(_family())
+    for t in ('week', 'rew', 'prog'): _tab(a, t); _tab(a, 'home'); a.yes(a.js("document.querySelector('#t-kids .on').dataset.k") == 'all', f'after {t} it is one child')
+
+
+def every_two_weeks_the_turn_moves_on(a):
+    "A job every 2 weeks with turns each week was always the same child's."
+    for first in ('2026-12-14', '2026-12-21'):
+        a.open(_family(jobs=[{'id': 'bins', 't': 'Bins', 'ic': 'bin', 'when': 'am', 'who': 'turns', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2026-12-15', 'two': first, 'turn': {'kids': ['maya', 'leo'], 'every': 'week', 'from': '2026-12-15'}}])); seen = []
+        for _ in range(8):
+            got = ''
+            for k in ('maya', 'leo'): _kid(a, k); got += k[0] if 'Bins' in a.js("document.querySelector('#t-body').innerText") else ''
+            seen.append(got); a.days(7)
+        a.yes([s for s in seen if s] == ['m', 'l', 'm', 'l'] and seen[0 if first < '2026-12-15' else 1] == 'm', f'starting {first}: {seen}')
+
+
+def turns_each_week_still_move_every_week(a):
+    "Turns of a job that comes every week must go on as they did."
+    a.open(_family(jobs=[{'id': 'cat', 't': 'Feed the cat', 'ic': 'paw', 'when': 'am', 'who': 'turns', 'stars': 1, 'm': 0, 'days': ALL, 'made': '2026-12-15', 'turn': {'kids': ['maya', 'leo'], 'every': 'week', 'from': '2026-12-15'}}])); seen = []
+    for _ in range(4): _kid(a, 'maya'); seen.append('Feed the cat' in a.js("document.querySelector('#t-body').innerText")); a.days(7)
+    a.yes(seen == [True, False, True, False], str(seen))
+
+
+def _strike(a, words): a.js("[...document.querySelectorAll('#l-body [data-l]')].find(x => x.innerText.includes('%s')).querySelector('.ui-swipe-act').click()" % words); a.wait(700)
+
+
+def deleting_a_jar_payment_makes_no_money(a):
+    "Deleting what was saved in a jar already bought gave the money back a second time."
+    a.open(_family(**JAR)); _tab(a, 'rew'); a.js("document.querySelector('[data-jadd]').click()"); a.wait(700); a.js("document.querySelector('#r-all').click()"); a.wait(700)
+    for w in ('Saved in Kite', 'Left over from Kite'): _strike(a, w); a.yes(_money(a) == 14.5, f'{w}: {_money(a)} to spend, not 14.50'); a.yes('Bought Kite” first' in a.text(), 'it does not say what to do')
+    _strike(a, 'Bought Kite'); _strike(a, 'Saved in Kite'); a.yes(_money(a) == 14.5, f'the jar went below nothing: {_money(a)}')
+    _strike(a, 'Left over from Kite'); _strike(a, 'Saved in Kite'); a.yes(_money(a) == 20, f'all taken back should leave the 20 from Gran, not {_money(a)}')
+
+
+def a_payment_into_an_open_jar_can_be_deleted(a):
+    "A wrong payment into a jar must still come out by a swipe, with Undo."
+    a.open(_family(**JAR)); _tab(a, 'rew'); a.js("document.querySelector('#r-all').click()"); a.wait(700); _strike(a, 'Saved in Kite'); a.yes(_money(a) == 20, str(_money(a)))
+    a.tap('Undo'); a.yes(_money(a) == 10, f'undo: {_money(a)}')
+
+
+def each_pet_has_its_own_picture(a):
+    "Feed the fish got a picture of a cat."
+    a.open(_family())
+    for words, pic in (('Feed the fish', 'fish'), ('Clean out the rabbit', 'rabbit'), ('Feed the hamster', 'paw'), ('Feed the cat', 'cat')):
+        a.tap(css='#home [data-addjob]'); a.type(words, css='#j-name'); got = a.js("document.querySelector('#j-icons .on img').src.split('/').pop()"); a.yes(got == pic + '.webp', f'{words}: {got}'); a.tap(css='#j-cancel')

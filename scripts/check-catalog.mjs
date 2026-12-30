@@ -22,6 +22,8 @@ import { oldProblem, readSamples, srcHash, versionOf, writeSample } from './old-
 const WALKS = Number(process.env.WALKS || 400); // answer paths tried per built-in tool
 const PLANS = Number(process.env.PLANS || 1500); // made-up AI plans tried, of each kind
 const root = fileURLToPath(new URL('..', import.meta.url));
+// Read as a British phone, in the words they are written in. What an American one shows is scripts/american-check.mjs.
+Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-GB', languages: ['en-GB'], onLine: true, userAgent: '' }, configurable: true });
 const server = await createServer({
   root,
   configFile: false,
@@ -1156,10 +1158,10 @@ try {
     {
       const page = readFileSync(process.env.MEALS || join(root, 'kit/models/meals.html'), 'utf8');
       const cut = (from, to) => { const i = page.indexOf(from); const j = page.indexOf(to, i); return i < 0 || j < 0 ? '' : page.slice(i, j); };
-      const LIB = new Function(`${cut('var LIB_RAW = [', 'function nice(q)')}; return LIB;`)();
+      const LIB = new Function('UI', `${cut('var LIB_RAW = [', 'function nice(q)')}; return LIB;`)({ num: (await server.ssrLoadModule('/src/lib/num.ts')).numOf });
       const used = new Function('r', 's', `${cut('var CUTS = ', '\n')}\n${cut('var used = (r.ing', '\n')}\nreturn used;`);
       const key = new Function('n', `${cut('var nameKey = ', '\n')}\nreturn nameKey(n);`);
-      if (LIB.length !== 32) problems.add(`the meal planner has ${LIB.length} recipes, not 32`);
+      if (LIB.length !== 38) problems.add(`the meal planner has ${LIB.length} recipes, not 38`);
       const MEAT = /parmesan|pecorino|grana padano|gelatine|anchov|worcestershire|\b(chicken|beef|lamb|fish|pork)\b|bacon|\bham\b|mince(?!d)|prawn|salmon|tuna|\bcod\b/i;
       const GLUTEN = /\boats\b|bread|sourdough|pasta|spaghetti|orzo|noodle|couscous|flour|tortilla|\bwraps?\b|\bbuns?\b|soy sauce|granola/i;
       for (const r of LIB) {
@@ -1282,7 +1284,7 @@ try {
         asks += 1;
         const job = /\bjob: '(\w+)'/.exec(call)?.[1];
         if (!jobOf(job)) problems.add(`${file} asks Claude with no job, and gets no answer in the App Store version: ${call.slice(0, 90)}`);
-        if (/JSON\.stringify|\.map\(|\.join\(|\bS\./.test(call.replace(/until: S\.set\.sleep/, ''))) problems.add(`${file} sends Claude something it has saved: ${call.slice(0, 120)}`);
+        if (/JSON\.stringify|\.map\(|\.join\(|\bS\./.test(call.replace(/until: (?:mins\(S\.set\.sleep\) <= mins\(S\.set\.wake\) \? '23:59' : )?S\.set\.sleep/, ''))) problems.add(`${file} sends Claude something it has saved: ${call.slice(0, 120)}`);
       }
       if (!json) { if (HEALTH.includes(id)) problems.add(`${file} says things about the body and has no Sources`); continue; }
       const rows = JSON.parse(json);
@@ -1329,6 +1331,9 @@ try {
       const all = [...new Set(read(f).match(/[\w.+-]+@[\w-]+\.\w+/g))];
       if (all.join() !== EMAIL) problems.add(`${f} gives ${all.join(' and ') || 'no address'}, and the app says ${EMAIL} (src/lib/contact.ts)`);
     }
+    // The Help page is one tap from You in the iPhone app, and it told people of a web link they cannot have there (30 December 2026).
+    const help = read('public/support.html').replace(/<(style|script)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
+    for (const m of help.matchAll(/web link|web app|web version|test link|link code|Reset the app|add to home screen|in the iPhone app/gi)) problems.add(`public/support.html says "${m[0]}": the App Store version shows that page, and there is no other way to have Everything there`);
     // Every place something is looked up is named on the privacy page, and the page keeps to what the photo sheet says.
     const said = read('public/privacy.html');
     const WHO = { 'open-meteo.com': 'Open-Meteo', 'openfoodfacts.org': 'Open Food Facts', 'frankfurter.dev': 'Frankfurter', 'coingecko.com': 'CoinGecko', 'wikipedia.org': 'Wikipedia', 'wikidata.org': 'Wikidata', 'wikimedia.org': 'Wikimedia Commons', 'algolia.com': 'Hacker News', 'ycombinator.com': 'Hacker News', 'dictionaryapi.dev': 'Free Dictionary API', 'openlibrary.org': 'Open Library', 'espn.com': 'ESPN', 'itunes.apple.com': 'App Store', 'anthropic.com': 'Anthropic' };
@@ -1338,6 +1343,14 @@ try {
         const who = Object.entries(WHO).find(([end]) => host === end || host.endsWith('.' + end))?.[1];
         if (!who || !said.includes(who)) problems.add(`${f} reaches ${host}, and the privacy page (public/privacy.html) does not name ${who || 'it'}`);
       }
+    // The privacy page, the file inside the app and Apple's label name the same kinds of data (30 December 2026: the file had no
+    // performance data and no town, and the page said that no address was kept). Another kind in the file needs its words here.
+    const PAGE = { ProductInteraction: 'product interaction', CrashData: 'crash data', PerformanceData: 'performance data', CoarseLocation: 'coarse location', OtherDiagnosticData: 'other diagnostic data', DeviceID: 'device id', OtherUserContent: 'other user content', CustomerSupport: 'customer support', PhotosorVideos: 'photos', Health: 'health', Fitness: 'fitness', SensitiveInfo: 'sensitive information', SearchHistory: 'search history', OtherDataTypes: 'other data' };
+    const kinds = [...read('ios/App/App/PrivacyInfo.xcprivacy').matchAll(/<string>NSPrivacyCollectedDataType(?!Purpose)(\w+)<\/string>/g)].map((m) => m[1]);
+    const told = (said.split('<h2>Everything the iPhone app collects</h2>')[1] || '').split('<h2>')[0].toLowerCase();
+    const named = [...told.matchAll(/<li><b>([^<]*):<\/b>/g)].map((m) => m[1]).join(' | ');
+    for (const k of kinds) if (!PAGE[k] || !named.includes(PAGE[k])) problems.add(`PrivacyInfo.xcprivacy says ${k} is collected, and the list on the privacy page does not`);
+    for (const [k, w] of Object.entries(PAGE)) if (named.includes(w) && !kinds.includes(k)) problems.add(`the list on the privacy page says ${w}, and PrivacyInfo.xcprivacy does not`);
     for (const f of ['public/privacy.html', 'src/ui/consent.tsx', 'src/pieces/PhotoSheet.tsx']) if (!read(f).includes('within 30 days')) problems.add(`${f} does not say how long Anthropic keeps what it is sent, as the other two do`);
   }
   {

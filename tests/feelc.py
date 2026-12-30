@@ -267,14 +267,14 @@ def part_trial(browser):
 # ---------------------------------------------------------------------------------------------------------------- dates
 def as_day(t, now, short=False):
     """A day as the app writes it, worked out by Python's own calendar."""
-    far = t.year != now.year
+    far = t.year != now.year and abs((t.date() - now.date()).days) >= 60
     return f'{t.day} {t:%B}' + (f' {t.year}' if far else '') if short or far else f'{t:%A} {t.day} {t:%B}'
 
 
 CLOCKS = [
     ('Europe/London', '2026-12-22 10:55', 'Wednesday 23 December', 'an ordinary day'),
     ('Europe/London', '2026-12-30 21:00', 'Thursday 31 December', 'the last day but one of the year'),
-    ('Europe/London', '2026-12-31 09:00', '1 January 2027', 'the end of a year'),
+    ('Europe/London', '2026-12-31 09:00', 'Friday 1 January', 'the end of a year'),
     ('Europe/London', '2027-01-31 20:00', 'Monday 1 February', 'the end of a month'),
     ('Europe/London', '2027-02-28 12:00', 'Monday 1 March', 'the end of February'),
     ('Europe/London', '2028-02-28 12:00', 'Tuesday 29 February', 'a leap day'),
@@ -282,9 +282,9 @@ CLOCKS = [
     ('Europe/London', '2026-10-25 00:30', 'Sunday 25 October', 'half an hour into the day of 25 hours: a day later is still that day'),
     ('Europe/London', '2027-03-27 23:30', 'Monday 29 March', 'the night the clocks go forward: a day later is past the next midnight'),
     ('America/New_York', '2026-10-31 23:45', 'Sunday 1 November', 'the clocks and the month, in New York'),
-    ('America/Los_Angeles', '2026-12-31 16:30', '1 January 2027', 'already another year in London'),
+    ('America/Los_Angeles', '2026-12-31 16:30', 'Friday 1 January', 'already another year in London'),
     ('Asia/Tokyo', '2027-01-01 00:10', 'Saturday 2 January', 'still last year in London'),
-    ('Pacific/Kiritimati', '2026-12-31 23:59', '1 January 2027', 'the first place to see a new year'),
+    ('Pacific/Kiritimati', '2026-12-31 23:59', 'Friday 1 January', 'the first place to see a new year'),
     ('Pacific/Pago_Pago', '2026-11-30 00:01', 'Tuesday 1 December', 'the last place to see a new month'),
     ('Asia/Kathmandu', '2026-12-22 23:50', 'Wednesday 23 December', 'a clock that is a quarter of an hour off'),
 ]

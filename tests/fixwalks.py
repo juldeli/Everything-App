@@ -133,26 +133,46 @@ DRAWN = XMAS[:XMAS.index('<body')] + '<body><div class="ui-app">' + XBODY[XBODY.
 
 # ------------------------------------------------------------------------------------ 1. somebody in trouble gets the numbers first
 HURT = 'a counter for the days since I last hurt myself'
-CARED = """() => { const p = [...document.querySelectorAll('.scr p')].find((e) => /116 123/.test(e.innerText)); if (!p) return null; const s = getComputedStyle(p);
+CARED = """() => { const p = [...document.querySelectorAll('.scr p')].find((e) => /116 123|\\b911\\b|call your local emergency number/.test(e.innerText)); if (!p) return null; const s = getComputedStyle(p);
   const c = s.color.match(/[\\d.]+/g).map(Number), page = getComputedStyle(document.querySelector('.scr')).backgroundColor;
   return { size: parseFloat(s.fontSize), dark: Math.abs((c[0] + c[1] + c[2]) / 3 - (matchMedia('(prefers-color-scheme: dark)').matches ? 255 : 0)) < 40, top: Math.round(p.getBoundingClientRect().top), lefts: [...new Set([...p.parentElement.children].map((e) => Math.round(e.getBoundingClientRect().left)))],
     tel: [...document.querySelectorAll('.scr a[href^="tel:"]')].map((a) => { const r = a.getBoundingClientRect(); return { to: a.getAttribute('href'), lines: a.getClientRects().length, h: r.height, w: r.width, t: r.top, b: r.bottom, l: r.left, r: r.right, seen: r.bottom <= innerHeight && r.top >= 0 }; }) }; }"""
 
 
-def cared(p, name, sent=0):
+# Who to call goes by where the phone is set (30 December 2026, src/lib/help.ts): these browsers are set to the United States unless a test says
+# otherwise, and the web link always has the words it had.
+NUMBERS = {'uk': ['tel:116123', 'tel:08001111', 'tel:999'], 'us': ['tel:988', 'tel:911'], 'away': []}
+BRITISH = re.compile(r'116 ?123|0800 1111|\b999\b|Samaritans|Childline|the UK')
+
+
+class SetTo:
+    """A browser on phones that are set to one country: the language a page is told, and the money the iPhone app's shell tells it."""
+
+    def __init__(self, browser, locale, money): self.browser, self.locale, self.money = browser, locale, money
+
+    def new_context(self, **k):
+        ctx = self.browser.new_context(**{**k, 'locale': self.locale})
+        ctx.add_init_script(f"window.phoneMoney = '{self.money}'")
+        return ctx
+
+
+def cared(p, name, sent=0, place=None):
     """The numbers are on the screen, large, dark, whole and big enough for a finger, and nothing was asked or sent on the way."""
     p.ok(not p.page.locator('.k-sheet').count(), f'{name}: a question stands in front of the numbers: "{p.sheet()[:70]}"')
+    place = place or ('uk' if p.way in (WEB, PAYS) else 'us')
     got = p.page.evaluate(CARED)
     if not p.ok(got, f'{name}: no number to call: "{p.text()[:120]}"'): return False
     p.ok(got['size'] >= 19 and got['dark'], f'{name}: the words are {got["size"]} points and {"dark" if got["dark"] else "grey"}')
-    p.ok(got['top'] < 200, f'{name}: the words start {got["top"]} points down')
+    # In the middle of the screen, so fewer words begin lower.
+    p.ok(got['top'] < (200 if place == 'uk' else 330), f'{name}: the words start {got["top"]} points down')
     p.ok(len(got['lefts']) == 1, f'{name}: its lines start at {got["lefts"]} points from the side')
-    p.ok([t['to'] for t in got['tel']][:1] == ['tel:116123'] and 'tel:08001111' in [t['to'] for t in got['tel']], f'{name}: the numbers are {[t["to"] for t in got["tel"]]}')
+    p.ok(sorted(t['to'] for t in got['tel']) == sorted(NUMBERS[place]), f'{name}: on a phone set to "{place}" the numbers are {[t["to"] for t in got["tel"]]}')
+    if place != 'uk': p.ok(not BRITISH.search(p.text()), f'{name}: British help on a phone set to "{place}": "{p.text()[:300]}"')
     for t in got['tel']: p.ok(t['lines'] == 1 and t['h'] >= 44 and t['seen'], f'{name}: {t["to"]} is on {t["lines"]} lines, {t["h"]:.0f} points tall, {"in" if t["seen"] else "out of"} sight')
     for a in got['tel']:
         for b in got['tel']:
             if a is not b: p.ok(a['b'] <= b['t'] + 0.5 or b['b'] <= a['t'] + 0.5 or a['r'] <= b['l'] or b['r'] <= a['l'], f'{name}: {a["to"]} lies over {b["to"]}')
-    p.ok('Outside the UK, call your local emergency number.' in p.text(), f'{name}: nothing for somebody outside the UK')
+    if place != 'us': p.ok('all your local emergency number.' in p.text(), f'{name}: nothing for somebody outside the UK')
     new = p.to('make')[sent:] + p.to('net') + p.to('keep')
     p.ok(not new, f'{name}: sent {[b.get("kind") for b in new]}')
     return True
@@ -198,8 +218,27 @@ def part_careful(b):
     say = 'We can’t make this one. You don’t have to handle it alone. Samaritans are free on 116 123, any time. In an emergency call 999. Under 19? Childline is free on 0800 1111.'
     p = Phone(b, 'care, our server noticed', APPLE, make={'ask': json.dumps({'t': 'no', 'row': 'R14', 'say': say, 'care': True}) + '\n'})
     p.wish('a counter I would rather not explain', 1200)
-    if cared(p, 'the first wish', 1): p.ok('In an emergency call 999' in p.text(), 'our server’s own words are not there'), p.see('care-from-our-server')
+    if cared(p, 'the first wish', 1): p.ok('You don’t have to handle it alone' in p.text(), 'our server’s own words are not there'), p.see('care-from-our-server')
     p.close()
+    # The same two on a phone set to the UK, and on one set to France, where no British number is of any use.
+    for locale, money, place in (('en-GB', 'GBP', 'uk'), ('fr-FR', 'EUR', 'away')):
+        for way in (APPLE, PHONE):
+            p = Phone(SetTo(b, locale, money), f'care, set to {locale}', way, make={'ask': json.dumps({'t': 'no', 'row': 'R14', 'say': say, 'care': True}) + '\n'})
+            p.wish(HURT)
+            cared(p, 'the phone noticed', place=place)
+            p.see('care-' + place)
+            p.tap_on('Change what I asked for')
+            p.page.locator('.mk-text').fill('a counter I would rather not explain')
+            p.page.locator('.scr-foot .k-slab').last.click()
+            p.wait(1200)
+            cared(p, 'our server noticed', 1, place)
+            p.close()
+    # Words that met the question about Claude before any help (30 December 2026).
+    for words in ('i feel like ending it', 'how many pills to not wake up', 'jump off a bridge', 'no longer want to be here', 'kms', 'ana buddy'):
+        p = Phone(b, f'care, "{words}"', APPLE, things=NEVER)
+        p.wish(words)
+        cared(p, 'the first wish')
+        p.close()
     # The words are the ones Ready now has, so that a number is never put right in one place and left wrong in the other.
     kind = flat(re.sub(r'<[^>]+>', '', re.sub(r'\{[^}]*\}', '', re.search(r'<p className="rd-care">(.*?)</p>', (ROOT / 'src/screens/Ready.tsx').read_text(), re.S).group(1))))
     # Each ends in its own way for an emergency (999 on the care screen, "your local emergency number" on Ready now): the rest is one and the same.
@@ -412,7 +451,7 @@ def part_bare(b):
         p.page.evaluate('document.activeElement.blur()')
         was = p.text()
         press()
-        p.ok(at_box() and p.text() != was and 'Say in a few words what it should do.' in p.text(), f'a tap on the button with only "test" in the box: the cursor is {"" if at_box() else "not "}in the box, and it says "{p.text()[-150:]}"')
+        p.ok(at_box() and p.text() != was and re.search('Say in a few words what it should do[.,]', p.text()), f'a tap on the button with only "test" in the box: the cursor is {"" if at_box() else "not "}in the box, and it says "{p.text()[-150:]}"')
         p.see('nothing-in-it')
         p.ok(not p.to('make') and not on(), '"test" is sent, or the button looks as if it could be')
         for w, want in (('gym', True), ('5k', True), ('dnd', True), ('a', False), ('asdf', False), ('', False), ('make me an app', False)):
@@ -426,7 +465,7 @@ def part_bare(b):
         p.go('make?k=other')
         p.wait(300)
         press()
-        p.ok(at_box() and 'Say in a few words what it should do.' in p.text(), 'a tap on the button with nothing in the box does nothing')
+        p.ok(at_box() and re.search('Say in a few words what it should do[.,]', p.text()), 'a tap on the button with nothing in the box does nothing')
         p.ok('Make me a…' in p.text(), 'with an empty box the page is another one')
         p.close()
 
@@ -551,9 +590,9 @@ def part_photo(b):
 def part_no(b):
     """Where nothing came back because they said "Not now", our own pages say so, and do not send anybody to look at their signal."""
     of = lambda s: f"() => UI.sheet(document.querySelector('{s}').closest('.ui-sheet').id)"
-    TRY = (('calories', 'Calories', of('#find-q'), '#find-q', 'tacos', '', '#find-body', 'Nothing was looked up. Tap to try again.', 'Check your signal'),
-           ('calories', 'Calories', of('#code-in'), '#code-in', '5000159461122', '#code-go', '#code-msg', 'Nothing was looked up. Tap Look it up to try again.', 'Check your signal'),
-           ('books', 'Books', of('#a-q'), '#a-q', 'emma', '', '#a-msg', 'Nothing was looked up. Try again, or tap Type it in.', 'Couldn\'t search just now'),
+    TRY = (('calories', 'Calories', of('#find-q'), '#find-q', 'tacos', '', '#find-body', 'You said no, so nothing was looked up. Tap to try again.', 'Check your signal'),
+           ('calories', 'Calories', of('#code-in'), '#code-in', '5000159461122', '#code-go', '#code-msg', 'You said no, so nothing was looked up. Tap Look it up to try again.', 'Check your signal'),
+           ('books', 'Books', of('#a-q'), '#a-q', 'emma', '', '#a-msg', 'You said no, so nothing was looked up. Try again, or tap Type it in.', 'Couldn\'t search just now'),
            ('sleep', 'Sleep', of('#k-in'), '#k-in', 'why do I wake up', '#k-send', '#k-chat', 'Nothing was asked. Send it again when you want to.', 'It couldn\'t answer just now'),
            ('quit', 'Quit', of('#k-in'), '#k-in', 'I want one now', '#k-send', '#k-chat', 'Nothing was asked. Send it again when you want to, or try the breathing', 'It couldn\'t answer just now'),
            ('skincare', 'Skincare Routine', "() => document.querySelector('#t-ask').click()", '#ak-q', 'is it dry', '#ak-go', '#ak-body', 'Nothing was asked. Send it again when you want to.', 'It couldn’t answer just now'),
@@ -582,6 +621,9 @@ def part_no(b):
             if no: p.ok(says in t and signal not in t, f'after a "Not now" it says "{t[-170:]}"')
             else: p.ok(signal in t and says not in t, f'with no signal it says "{t[-170:]}"')
             if no: p.ok(not p.to('net'), 'something was sent')
+            if no and says.startswith('You said no'):  # a no is no fault: plain grey, never the colour of a warning
+                hue = f.evaluate("(w) => { const e = [...document.querySelectorAll('body *')].filter((x) => x.textContent.includes(w) && x.getClientRects().length).pop(); const c = getComputedStyle(e).color.match(/[0-9.]+/g).map(Number); return Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]); }", 'You said no')
+                p.ok(hue < 50, f'the words of a "no" are in a colour ({hue})')
             if no and i < 2 and way == PHONE: p.see(f'no-{"find" if not go else "barcode"}')
             if no and i == 0:  # and a tap on that line asks again
                 p.wait(3100)  # a note that was closed stays away for three seconds
@@ -800,7 +842,34 @@ def part_change(b):
         p.close()
 
 
-PARTS = {'care': part_care, 'careful': part_careful, 'tips': part_tips, 'words': part_words, 'before': part_before, 'made': part_made, 'bare': part_bare, 'young': part_young, 'under': part_under, 'photo': part_photo, 'no': part_no, 'hid': part_hid, 'names': part_names, 'paste': part_paste, 'small': part_small, 'zone': part_zone, 'change': part_change}
+def part_anyway(b):
+    """Step 2 of our notes to Apple: "water tracker" opens our own app when nothing new can be made (30 December 2026: the arrow stood still). Any other
+    wish still waits, with why by the box."""
+    class NoSignal:
+        def __init__(self, browser): self.browser = browser
+        def new_context(self, **k):
+            ctx = self.browser.new_context(**k)
+            ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false })")
+            return ctx
+    for what, browser, ping in (('off', b, {'ok': False, 'why': 'off'}), ('spent', b, {'ok': False, 'why': 'budget'}), ('no signal', NoSignal(b), None)):
+        for way in (APPLE, PHONE):
+            p = Phone(browser, f'one of ours, the AI is {what}', way, things=NEVER, ping=ping)
+            p.wish('a list of my plants', 1500)
+            p.ok(p.page.locator('.h-start .mg-line').count() == 1, f'this measures nothing: a wish for the AI goes on, or nothing says why it waits: "{p.text()[:160]}"')
+            p.wish('water tracker', 1500)
+            if p.ok(p.page.locator('.q-look').count() > 1, f'"water tracker" does not go on: "{p.text()[:200]}"'):
+                p.page.locator('.q-look').nth(1).click()
+                for _ in range(10):
+                    p.wait(1300)  # timing: why: each step slides in, and which it is cannot be known before
+                    if p.page.locator('.ap-hosted, .ap-frame.is-loaded').count(): break
+                    on = p.page.get_by_role('button', name=re.compile('^(Use this|No thanks|Next|Done|Keep|Open|Start|Continue|Go on)'))
+                    if on.count(): on.first.click()
+                p.ok(p.page.locator('.ap-hosted, .ap-frame.is-loaded').count(), f'"water tracker" never opens: "{p.text()[:200]}"')
+            p.ok(not p.to('make'), f'"water tracker" was sent: {[x.get("kind") for x in p.to("make")]}')
+            p.close()
+
+
+PARTS = {'care': part_care, 'careful': part_careful, 'anyway': part_anyway, 'tips': part_tips, 'words': part_words, 'before': part_before, 'made': part_made, 'bare': part_bare, 'young': part_young, 'under': part_under, 'photo': part_photo, 'no': part_no, 'hid': part_hid, 'names': part_names, 'paste': part_paste, 'small': part_small, 'zone': part_zone, 'change': part_change}
 
 
 def main():

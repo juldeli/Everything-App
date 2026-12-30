@@ -42,6 +42,7 @@ var N=function(){};N.permission='denied';N.maxActions=0;N.requestPermission=func
 // Keeping the screen on (a step being cooked, an interval timer): a sealed frame may not, so we do it while the app is open.
 var WL={request:function(){return new Promise(function(ok){var s=new EventTarget();s.type='screen';s.released=false;s.onrelease=null;s.release=function(){if(!s.released){s.released=true;post('awake',false)}return Promise.resolve()};post('awake',true);ok(s)})}};
 try{D(Navigator.prototype,'wakeLock',{get:function(){return WL},configurable:false})}catch(e){}
+['share','canShare'].forEach(function(k){try{D(Navigator.prototype,k,{value:undefined,writable:false,configurable:false})}catch(e){}});
 // Copying, on a tap: Chrome refuses the newer way in a sealed frame (it has no address to give the permission to), so every
 // Copy button failed on the web link there. The older way, a hidden box picked out and copied, steps in when it is refused.
 var CB=navigator.clipboard,wr=CB&&CB.writeText;

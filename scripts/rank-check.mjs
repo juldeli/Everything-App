@@ -545,7 +545,7 @@ try {
 
   const text = readFileSync(root + 'src/lib/ideas.ts', 'utf8');
   await part('a source beside every score', (bad) => {
-    const rows = [...text.matchAll(/((?: {2}\/\/ [^\n]*\n)+) {2}\{\n {4}key: '([^']+)'/g)];
+    const rows = [...text.matchAll(/((?: {2}\/\/ [^\n]*\n)+) {2}(?:\.\.\.\(STORE \? \[\] : \[)?\{\n {4}key: '([^']+)'/g)];
     if (rows.length !== IDEAS.length) bad(`${IDEAS.length} ideas, and ${rows.length} with notes`);
     let judged = 0;
     for (const [, notes, key] of rows) {

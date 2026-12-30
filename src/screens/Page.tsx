@@ -4,6 +4,7 @@
 import '../you.css';
 import type { ReactNode } from 'react';
 import { EMAIL } from '../lib/contact';
+import { helped } from '../lib/help';
 import { back } from '../lib/router';
 import { TERMS_VERSION } from '../lib/terms';
 import { RULES } from '../pages/rules';
@@ -16,8 +17,8 @@ export type PageId = 'terms' | 'rules';
 const PAGES: Record<PageId, PageWords> = { terms: TERMS, rules: RULES };
 export const isPage = (id: string | undefined): id is PageId => id === 'terms' || id === 'rules';
 
-// Our address, and the two numbers to ring, can be tapped wherever they stand.
-const LINKS: Record<string, string> = { [EMAIL]: 'mailto:' + EMAIL, '116 123': 'tel:116123', '0800 1111': 'tel:08001111' };
+// Our address, and the numbers to ring, can be tapped wherever they stand.
+const LINKS: Record<string, string> = { [EMAIL]: 'mailto:' + EMAIL, '116 123': 'tel:116123', '0800 1111': 'tel:08001111', '988': 'tel:988', '911': 'tel:911' };
 const rich = (text: string): ReactNode[] =>
   text.split(new RegExp(`(${Object.keys(LINKS).join('|').replace(/\./g, '\\.')})`)).map((x, i) =>
     LINKS[x] ? (
@@ -39,7 +40,7 @@ export function PageText({ id }: { id: PageId }) {
         'h' in x ? (
           <h2 key={i}>{x.h}</h2>
         ) : 'p' in x ? (
-          <p key={i}>{rich(x.p)}</p>
+          <p key={i}>{rich(helped(x.p))}</p>
         ) : (
           <ul key={i}>
             {x.ul.map((t) => (

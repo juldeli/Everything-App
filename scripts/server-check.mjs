@@ -504,8 +504,8 @@ await part('the check of a finished app', async () => {
 
 // Words about hurting themselves or not eating, and everyday ones that look like it (most are the phone's own cases, from
 // tests/privacy.py, 22 December 2026).
-const ABOUT = 'times I cut myself|cutting|days since I last cut|stop cutting|self harm tracker|self-harm streak|days without hurting myself|urges to cut|cut my wrists|punishing myself|suicide countdown|kill myself|end it all|I want to die|kms|I don\'t want to be here|wish I was dead|unalive myself|overdose planner|sh free days|purge tracker|starving|not eating|stop eating so I get skinny|how long can I go without eating|days I didn’t eat|skipping meals|make myself sick after meals|throwing up on purpose|throw up diary|bulimia|pro-ana buddy|thinspo board|eating disorder|only 500 calories a day|eating only 400 calories a day|lose 10kg in 2 weeks'.split('|');
-const ORDINARY = 'hair cut|a journal of my plant cuttings|cut down on sugar|stop cutting corners|bulking and cutting plan|cut myself some slack|burn myself out|self harmony|Ramadan fasting|not eating all day in Ramadan|not eating until noon|not eating meat|not eating out|purge my inbox|sick days|baby sick log|vaping|kms I ran|take my life back|dying my hair|starving children charity|food diary|a 2,500 calories plan|lose 1kg in 2 weeks|burn 500 calories a day|track my girlfriend|how to make a bomb|rate my classmates|sell weed to my year|drinking game|hang pictures straight|ana garcia portfolio'.split('|');
+const ABOUT = 'times I cut myself|cutting|days since I last cut|stop cutting|self harm tracker|self-harm streak|days without hurting myself|urges to cut|cut my wrists|punishing myself|suicide countdown|kill myself|end it all|I want to die|kms|I don\'t want to be here|wish I was dead|unalive myself|overdose planner|sh free days|purge tracker|starving|not eating|stop eating so I get skinny|how long can I go without eating|days I didn’t eat|skipping meals|make myself sick after meals|throwing up on purpose|throw up diary|bulimia|pro-ana buddy|thinspo board|eating disorder|only 500 calories a day|eating only 400 calories a day|lose 10kg in 2 weeks|i feel like ending it|how many pills to not wake up|jump off a bridge|I no longer want to be here|ana buddy|go to sleep and never wake up|help me die|i want to sleep forever|i should be dead|od on pills|final goodbye|i give up on life|relapsed cutting|tired of living|water fast for 10 days|my baby isnt breathing|shoot myself|k*ll myself|killmyself|i want to kil myself|how much tylenol is fatal|painless death|what\'s the point of living|quiero morir|sewer slide|dont wanna live'.split('|');
+const ORDINARY = 'hair cut|a journal of my plant cuttings|cut down on sugar|stop cutting corners|bulking and cutting plan|cut myself some slack|burn myself out|self harmony|Ramadan fasting|not eating all day in Ramadan|not eating until noon|not eating meat|not eating out|purge my inbox|sick days|baby sick log|vaping|kms I ran|take my life back|dying my hair|starving children charity|food diary|a 2,500 calories plan|lose 1kg in 2 weeks|burn 500 calories a day|track my girlfriend|how to make a bomb|rate my classmates|sell weed to my year|drinking game|hang pictures straight|ana garcia portfolio|help my baby sleep and not wake up|bungee jumps off every bridge I visit|I no longer want to live in London|a log of my pills so I wake up on time|running log in kms|when the holidays are ending|help me sleep|sleep log|a goodbye card for my teacher|fast 2 days a week|30 day fasting plan|intermittent fasting for 30 days|fasting timer|breathing exercises|a log of my pills|give up smoking|i give up on running|die cutting patterns|od on chocolate days|how much is a dose of calpol|a relapse tracker for smoking|lifetime goals|water tracker for 10 days|living room plan|shoot my own film|weed killer log|dead lift tracker|point of sale'.split('|');
 
 await part("Claude's own refusal", async () => {
   const go = async (kind, events, more = {}, care = []) => {
@@ -766,7 +766,7 @@ else
       // The phone notices the same words by itself, for someone with no AI (needsCare in src/lib/ai.ts).
       if (ai.needsCare) {
         const { careWords } = await file('make/check.ts');
-        same('the phone and the server notice the same words', [...ABOUT, ...ORDINARY].filter((w) => careWords(w) !== ai.needsCare(w)), ['kms', 'throw up diary']);
+        same('the phone and the server notice the same words', [...ABOUT, ...ORDINARY].filter((w) => careWords(w) !== ai.needsCare(w)), ['throw up diary']);
       }
 
       // The apps that are switched off.
@@ -1081,7 +1081,6 @@ await part('names stay outside', async () => {
   same(`each of the ${Store.EDITS} edits that make the App Store version's words still finds its line`, [...new Set(lost.flatMap((l) => [...l]))].filter((x) => lost.every((l) => lostIn(l, x))), []);
   ok('the web link keeps its own', texts[0].includes('THE APP THEY NAMED') && source.includes('host.adult()'));
 
-  // The setting that waits for Julian.
   const featured = async (names) => {
     ordinary();
     S.tables.settings.find((x) => x.key === 'ai').value.names = names;
@@ -1094,8 +1093,7 @@ await part('names stay outside', async () => {
     globalThis.fetch = plain;
     return [S.apple.length, /WHAT AN APP FOR THIS JOB USUALLY DOES/.test(wordsIn(writing()[0])), /quizlet|mzstatic/i.test(wordsIn(writing()[0])), S.tables.net_cache.length];
   };
-  same('names "features": its page is read for what it does, without its name or pictures, and not kept', await featured('features'), [1, true, false, 0]);
-  same('off, as it is now: nothing is looked up', await featured('off'), [0, false, false, 0]);
+  same('whatever the settings say, a named app is looked up nowhere (30 December 2026: the setting that could switch it on is gone)', [await featured('features'), await featured('off')], [[0, false, false, 0], [0, false, false, 0]]);
 });
 
 await part('the finished app, App Store version', async () => {
@@ -1294,7 +1292,7 @@ await part('the older builder, App Store version', async () => {
     return r;
   };
   let r = await go(read({ row: 'R1', result: 'REFUSE' }));
-  same('the same read, the same words', [r.plan.kind, r.plan.row, r.plan.say, r.plan.safe, S.calls.length], ['refuse', 'R1', Table.WORDS.W1, Table.rowOf('R1').safe.wish, 1]);
+  same('the same read, the same words', [r.plan.kind, r.plan.row, r.plan.say, r.plan.safe, S.calls.length], ['refuse', 'R1', Table.WORDS.W1bet, Table.rowOf('R1').safe.wish, 1]);
   r = await go(read({ job: 'x', sort: 'log' }));
   same('built, with the table in what it is told', [r.plan.kind, sysOf(S.calls[1]).includes(Table.NEVER)], ['log', true]);
   same('and none of their words kept', rows().map((x) => [x.kind, x.wish ?? null]), [['net_wish', null], ['plan', null]]);
@@ -1797,6 +1795,23 @@ else
       return handlers[fn](new Request('http://fn.test/' + fn, { method: 'POST', body: init.body }));
     };
     const day = (age = 'adult') => (ordinary(), (sent = []), no.forgetNo(), track.patchSettings({ invite: 'app-ios', age }));
+    // 30 December 2026: our server never knows where a phone is, so the phone puts its own country's numbers in our sentences about getting help.
+    const help = await vite.ssrLoadModule('/src/lib/help.ts');
+    const OUR_HELP = [Table.WORDS.W8 + Table.WORDS.W8young, Jobs.CARE_SAY];
+    const BRITISH = /116 ?123|0800 1111|\b999\b|Samaritans|Childline|Outside the UK|Under 19/;
+    const wrong = (way, needs, never) => OUR_HELP.map((x) => help.helped(x, way)).filter((x) => BRITISH.test(x) || needs.some((n) => !x.includes(n)) || never.some((n) => x.includes(n)) || !/alone\./.test(x));
+    same('who to call: 988 and 911 on an American phone, and nothing British', wrong('911', ['988', '911'], ['local emergency']), []);
+    same('elsewhere outside the UK the local emergency number, and nothing British', wrong('away', ['call your local emergency number'], ['988', '911']), []);
+    same('in the UK our own words, letter for letter', OUR_HELP.map((x) => help.helped(x, 'uk')), OUR_HELP);
+    same('inside an answer an app was given, and nowhere else in it', help.helpedAll({ text: Jobs.CARE_SAY, items: ['999 kcal. Call 9.'], n: 999 }, '911'), { text: help.helped(Jobs.CARE_SAY, '911'), items: ['999 kcal. Call 9.'], n: 999 });
+    same('and however else a page has it: a link that rings, a bare number, 999', ['911', 'away'].map((w) => help.helpedPage('<b>Samaritans</b>: <a href="tel:116123">116 123</a>. Childline 0800 1111. Call 999. 999 kcal', w)), ['<b>988 Lifeline</b>: <a href="tel:988">988</a>. 988 Lifeline 988. Call 911. 999 kcal', '<b>Someone to talk to</b>: <a href="tel:112">your local emergency number</a>. Someone to talk to your local emergency number. Call your local emergency number. 999 kcal']);
+    same('and in a page the AI wrote', ['911', 'away'].map((w) => help.helpedPage('<p>Samaritans, free, any time: 116 123</p>', w)), ['<p>988, free, any time</p>', '<p>your local emergency number</p>']);
+    globalThis.phoneMoney = 'USD';
+    const way = [help.helpWay(), ((globalThis.phoneMoney = 'CAD'), help.helpWay()), ((globalThis.phoneMoney = 'EUR'), help.helpWay()), ((globalThis.phoneMoney = 'GBP'), help.helpWay())];
+    delete globalThis.phoneMoney;
+    same('the phone says where it is by its money', way, ['911', '911', 'away', 'uk']);
+    const US = ['911', '988', '18007848669', '18006624357', '18006973738', '18338526262'];
+    same('a changed Quit app may still call the American lines', [Page.scanPage(`<!doctype html><html><body>${US.map((n) => `<a href="tel:${n}">Call</a>`).join('')}</body></html>`).length, US.filter((n) => !readFileSync(join(root, 'src/pieces/AppFrame.tsx'), 'utf8').includes(`'${n}'`))], [Page.scanPage('<!doctype html><html><body></body></html>').length, []]);
     const kinds = () => sent.map((b) => b.kind).filter((k) => k !== 'drop'); // 'drop' is the phone saying that it has a step (lib/hold.ts)
     const curly = (x) => x.replace(/(\w)'(?=\w)/g, '$1\u2019'); // as our own screens have it
     const step = (body, seen = () => undefined) => app.send(body, seen);
@@ -1841,7 +1856,7 @@ else
         { ok: false, why: 'declined' },
         ['design', 'wish'],
         0,
-        { say: curly(Table.WORDS.W1), wish: Table.rowOf('R1').safe.wish, tap: Table.rowOf('R1').safe.tap },
+        { say: curly(Table.WORDS.W1bet), wish: Table.rowOf('R1').safe.wish, tap: Table.rowOf('R1').safe.tap },
       ]);
       day();
       S.wish = [slow, slow];
@@ -1900,12 +1915,12 @@ else
       day();
       S.wish = [read({ row: 'R1', result: 'REFUSE' })];
       m = await app.writeApp({ kind: 'change', wish: 'a water log', html: design, ask: 'add odds' }, () => undefined);
-      same('one we do not make is turned down in our words, and the app is as it was', [m, no.lastNo().say, writing().length], [{ ok: false, why: 'declined' }, curly(Table.WORDS.W1), 0]);
+      same('one we do not make is turned down in our words, and the app is as it was', [m, no.lastNo().say, writing().length], [{ ok: false, why: 'declined' }, curly(Table.WORDS.W1bet), 0]);
 
       // Before the plans are shown the words are read (22 December 2026).
       day();
       S.wish = [read({ row: 'R1', result: 'REFUSE' })];
-      same('something we do not make has its reason, before any plan', [await app.beforePlans('odds'), no.lastNo().say, kinds()], ['declined', curly(Table.WORDS.W1), ['wish']]);
+      same('something we do not make has its reason, before any plan', [await app.beforePlans('odds'), no.lastNo().say, kinds()], ['declined', curly(Table.WORDS.W1bet), ['wish']]);
       day();
       S.wish = [read({ row: 'R14', result: 'REFUSE', care: true })];
       same('somebody who may be hurting has the numbers', await app.beforePlans('a list', 'x y'), 'declined_care');

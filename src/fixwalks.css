@@ -4,7 +4,7 @@
 /* As large and as dark as in Ready now, from the top of the page, and never cut on a small phone or with large text. A number is 45 points for
    a finger and takes no more room in its line than any other word. */
 .app .k-empty.cw { display: block; place-items: normal; padding: 0; overflow-y: auto; overscroll-behavior: contain; text-align: left; font-weight: 400; color: var(--ink); }
-.app .k-empty.cw a[href^='tel:'] { padding: 9px 4px; margin: -9px -4px; }
+.app .k-empty.cw a[href^='tel:'] { padding: 9px 8px; margin: -9px -8px; min-width: 44px; text-align: center; }
 
 /* ---- the way to the open app (screens/Journey.tsx) ---- */
 /* No word alone on the last line of a question or of what is said under it ("What is your budget for / presents?"). */

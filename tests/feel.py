@@ -252,10 +252,16 @@ def still(p, where, ms=1700):
     """Nothing comes for a while: nothing on the board, the line, the phone or the ball may move. (The words for the time left may.)"""
     look = """() => { const r = (s) => { const e = document.querySelector(s); if (!e) return ''; const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((x) => x.toFixed(2)).join() };
       return JSON.stringify([__board(), (__ball() || {}).sum, r('.jn-bigphone'), r('.fl-board'), r('.kp')]) }"""
-    for _ in range(20):  # the screen itself may still be arriving on a slow machine
-        a = p.page.evaluate(look)
-        p.page.wait_for_timeout(200)
-        if p.page.evaluate(look) == a: break
+    # the screen itself may still be arriving on a slow machine, and Safari's engine holds its first picture for a while before it goes: the
+    # same twice is not yet still (30 December 2026: the card was measured on its way, at 98.5 per cent)
+    a, same = p.page.evaluate(look), 0
+    for _ in range(40):
+        p.page.wait_for_timeout(200)  # timing: how long it has to have been still
+        z = p.page.evaluate(look)
+        coming = p.page.evaluate("() => !!document.documentElement.dataset.vt || document.getAnimations().some((x) => x.playState === 'running' && x.effect && x.effect.target && x.effect.target.closest && x.effect.target.contains(document.querySelector('.jn-bigphone')) && x.effect.getComputedTiming().endTime !== Infinity)")
+        same = same + 1 if z == a and not coming else 0
+        a = z
+        if same >= 3: break
     a, n = p.page.evaluate(look), len([m for m in moves(p) if m['b']])
     for _ in range(4):
         p.page.wait_for_timeout(ms // 4)

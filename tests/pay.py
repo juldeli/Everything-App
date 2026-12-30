@@ -142,7 +142,7 @@ class Phone(ready.Phone):
 def day(n, short=False):
     """The day n days from now, as the app writes it."""
     d = datetime.datetime.now() + datetime.timedelta(days=n)
-    far = d.year != datetime.datetime.now().year
+    far = d.year != datetime.datetime.now().year and abs((d - datetime.datetime.now()).days) > 60  # as dayOf in src/lib/shop.ts
     return f'{d.day} {d:%B}' + (f' {d.year}' if far else '') if short or far else f'{d:%A} {d.day} {d:%B}'
 
 

@@ -3,6 +3,7 @@
 import '../sheets.css';
 import { useEffect, useRef, useState } from 'react';
 import { STORE } from '../config';
+import { needsCare } from '../lib/ai';
 import { hushAlerts } from '../lib/alerts';
 import { send as post } from '../lib/post';
 import { Drawing } from './Moment';
@@ -14,6 +15,7 @@ import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
 import { useCalmFrame } from '../screens/Journey';
 import { I, IconBtn, Sheet, Slab, TextSheet, toast } from '../ui/kit';
+import { HelpAbroad } from './No';
 import { packPlane } from './Plane';
 
 const REASONS: [Reason, string][] = [
@@ -31,6 +33,7 @@ const REASONS: [Reason, string][] = [
 export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean; onClose: () => void }) {
   const [step, setStep] = useState<'why' | 'words' | 'going' | 'sent' | 'kept'>('why');
   const last = useRef<Reason>('other');
+  const hard = useRef(false); // what they wrote may be about themselves: the report goes, and who to talk to stands with the thanks
   const hidden = useHidden(tool.id);
   useEffect(() => {
     if (open) setStep('why'), void packPlane();
@@ -42,6 +45,7 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
   };
   const send = async (reason: Reason, note = '') => {
     last.current = reason;
+    hard.current = needsCare(note);
     if (reason === 'harm') hideNow();
     setStep('going');
     setStep((await post({ of: 'app', id: tool.id, reason, note })) ? 'sent' : 'kept');
@@ -68,6 +72,7 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
         )}
         {step === 'sent' && (
           <div className="sh-body">
+            {hard.current && <HelpAbroad className="sh-care" />}
             {/* The words are decided (claude/Apple screens and words checklist). The 24 hours is our own promise. */}
             <p className="sh-say">{harm ? 'Thanks. We’ve hidden it and will look within 24 hours.' : 'Thanks. We’ll look within 24 hours.'}</p>
             <p>{hidden ? 'What you saved in it is still on your phone, and you can show it again.' : `You can hide the ${what} until then. What you saved in it stays.`}</p>
@@ -83,6 +88,7 @@ export function ReportSheet({ tool, open, onClose }: { tool: Tool; open: boolean
         )}
         {step === 'kept' && (
           <div className="sh-body">
+            {hard.current && <HelpAbroad className="sh-care" />}
             <p className="sh-say">{harm ? 'We’ve hidden it. Your report has not gone yet.' : 'Your report has not gone yet.'}</p>
             <p>{navigator.onLine === false ? 'There is no connection. It is kept on this phone and goes as soon as there is one.' : 'It did not get through. It is kept on this phone and we keep trying.'}</p>
             <Slab tone="acc" size="lg" onClick={onClose}>

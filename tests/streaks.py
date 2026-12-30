@@ -268,6 +268,11 @@ OLD = json.loads(r'''{
 }''')
 
 
+def held(was, now):
+    """Everything that was there is there still. An app may add to its own keeping (skincare notes what each past day had, 30 December 2026)."""
+    return all(k in now and held(v, now[k]) for k, v in was.items()) if isinstance(was, dict) and isinstance(now, dict) else was == now
+
+
 def old(browser, name):
     a, was = APPS[name], OLD.get(name)
     if not was:
@@ -276,7 +281,7 @@ def old(browser, name):
     p.wait(3000)
     now = p.saved()
     for k, v in was.items():
-        check(now.get(k) == v, f'{name}: what was saved under {k} is changed by opening it')
+        check(held(v, now.get(k)), f'{name}: what was saved under {k} is changed by opening it')
     up = p.js("() => [...document.querySelectorAll('.ui-sheet.is-open, .ui-toast.is-open')].map((e) => e.textContent.trim().slice(0, 60))")
     check(not up, f'{name}: opening older saved things put something up: {up}')
     a.look(p)
@@ -428,7 +433,8 @@ def small(browser, row):
 def meals(browser):
     """A dish whose photo was asked for and not answered is asked for again next time; one with no photo is not."""
     dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
-    p = Phone(browser, 'meals', host=host("(k, a) => { if (a !== 'image') return null; const n = (window.__pics = (window.__pics || 0) + 1); return n === 1 ? null : n === 2 ? { found: false } : { found: true, image: '%s', credit: 'Test' }; }" % dot)).open(15)
+    p = Phone(browser, 'meals', host=host("(k, a) => { if (a !== 'image') return null; const n = (window.__pics = (window.__pics || 0) + 1); return n === 2 ? null : n === 3 ? { found: false } : { found: true, image: '%s', credit: 'Test' }; }" % dot)).open(15)
+    p.js("() => { document.querySelector('#pl-set').click(); document.querySelector('#s-ph').click(); }"); p.wait(1200); p.js("() => UI.pop()"); p.wait(700)  # photos come once asked for
     p.tap('#pl [data-tab=dc]', 1500); p.wait(3000)
     kept = p.js("() => Object.values(JSON.parse(localStorage.getItem('kv') || '{}')).filter((v) => v && typeof v === 'object').flatMap((v) => Object.values(v)).filter((x) => x && typeof x === 'object' && 'credit' in x)")
     none = [x for x in kept if x.get('none')]

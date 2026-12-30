@@ -81,7 +81,7 @@ jobs:
           VITE_NATIVE=1 npx vite build --outDir dist-ios
           npx cap sync ios
           npm run check:ios
-          if [ "$VITE_OUTSIDE" = 1 ] && grep -rlE "New designs|try-designs" ios/App/App/public; then echo "::error::What Julian tries is in the build for people outside"; exit 1; fi
+          if [ "$VITE_OUTSIDE" = 1 ] && grep -rlE "New designs|try-designs|What should we call you|A message for you" ios/App/App/public; then echo "::error::What Julian or his testers see is in the build for people outside"; exit 1; fi
           ! grep -rl "selftest\|escape.html" ios/App/App/public || { echo "::error::A test page is in the app"; exit 1; }
 
       # Named, never whatever the machine has on the day. Apple takes uploads from Xcode 26 and later (developer.apple.com, upcoming

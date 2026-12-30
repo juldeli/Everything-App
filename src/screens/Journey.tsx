@@ -5,7 +5,7 @@
 // theirs, not waiting. See supabase/functions/make.
 import { BORED, CODE_WAY, DESIGN, NATIVE, OURS, STORE, WAITS } from '../config';
 import { PAYS, payOn } from '../lib/plan';
-import { ownVersion } from './HaveIt';
+import { oursFor, ownVersion } from './HaveIt';
 import { read, write } from '../lib/store';
 import { kindTold } from '../lib/brings';
 import { numOf } from '../lib/num';
@@ -74,8 +74,8 @@ import { forWhom } from '../lib/host';
 import { modelIsOff } from '../lib/off';
 import { featuresOf, leaderNamed, withOff } from '../lib/features';
 import { keepQs, stepsFor } from '../lib/kinds';
-import { match, shelfOn } from '../lib/match';
-import { filledFor, oursAsBrief, plainly } from '../lib/ours';
+import { matchSent, shelfOn } from '../lib/match';
+import { filledFor, oursAsBrief } from '../lib/ours';
 import { NOT_UNDER_18 } from './Ready';
 import { kept } from '../lib/kept';
 import { Percent, scriptAt } from '../lib/percent';
@@ -578,13 +578,8 @@ function InFont({ as = '', style, children }: { as?: string; style?: CSSProperti
  *  was when the phone was switched off, to go on from (lib/hold.ts). */
 // What the first step is told beside the wish: in the App Store version, the most questions it may write.
 const ASK: Record<string, unknown> = STORE ? { most: MOST_QS } : {};
-/** The one of ours that a wish plainly is, where it may be given to them. */
-const oursFor = (wish: string): ModelId | null => {
-  const id = plainly(wish);
-  return !id || needsCare(wish) || modelIsOff(id) || (PAYS && ownVersion(wish)) || (getSettings().age === 'teen' && NOT_UNDER_18.includes(id)) ? null : id;
-};
 /** The ready-made apps nearest to a wish, for the questions: our server then tells the AI what those already do, and not all thirty-two (make/trim.ts, nearAsk). */
-const nearTo = (wish: string): string[] => match(wish.split('\n')[0]).ids.slice(0, 2);
+const nearTo = (wish: string): string[] => matchSent(wish.split('\n')[0]).ids.slice(0, 2);
 /** A question nobody else may answer for them, whoever is waiting: about their age, their body or their safety. */
 const THEIRS = /\b(age|old are|born|birth|weigh|weight|height|bmi|calorie|calories|kcal|diet|fasting|allerg\w*|intoleran\w*|medic\w*|pills?|doses?|dosage|tablets?|insulin|glucose|blood|pressure|pregnan\w*|period|cycle|symptoms?|pain|injur\w*|condition|disease|illness|diabet\w*|asthma|epilep\w*|heart|doctor|emergency|safety|safe|alcohol|drink|drinks|units)\b/i;
 const theirsToSay = (q: Q): boolean => THEIRS.test([q.ask, ...q.opts.map((o) => o.l)].join(' '));
@@ -1206,7 +1201,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
       }
     }
     if (allDesign && at >= firstBuild && c.state === 'idle') {
-      const near = match(wish);
+      const near = matchSent(wish);
       const body = d.model ? null : planBody(brief, look, ans, brief.model || (near.sure ? near.ids[0] : ''), st ? st.sort : 'other');
       if (body) run('plan', c, body);
       else {
@@ -1218,7 +1213,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
     if (c.state === 'fail' && !d.model) {
       // Two answers that could not be opened: one of our own apps, when there is one for this. Else the screen that says so, with everything
       // they answered kept.
-      const own = c.why === 'ai' && m.state === 'idle' ? match(wish) : null;
+      const own = c.why === 'ai' && m.state === 'idle' ? matchSent(wish) : null;
       if (own?.sure && !modelIsOff(own.ids[0]) && !kept(own.ids[0])) {
         m.id = own.ids[0];
         m.state = 'loading';
@@ -1631,7 +1626,8 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
           <BigPhone bg={lookObj?.bg}>{thumbEl()}</BigPhone>
         </div>
         {board && <Board {...board} acc={appAcc || '#ff5a3c'} light={contrast(appBg || '#fff1ec', '#000000') < 1.7} />}
-        <Keepy ink={appInk || '#1d1d1f'} acc={appAcc || '#ff5a3c'} line={{ at: end ? 1 : pct / 100, end, quiet: DESIGN === 'plan' && !waited.current.game, over }} ball={ballAt} />
+        {/* In the App Store version the ball only marks how far it has come: nothing to play (30 December 2026). */}
+        <Keepy ink={appInk || '#1d1d1f'} acc={appAcc || '#ff5a3c'} line={{ at: end ? 1 : pct / 100, end, quiet: STORE || (DESIGN === 'plan' && !waited.current.game), over }} ball={ballAt} />
       </div>
     );
   }
@@ -2074,7 +2070,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
             )}
           </p>
         )}
-        {(DESIGN !== 'plan' || waited.current.game) && <Keepy ink={appInk || '#1d1d1f'} acc={appAcc || '#ff5a3c'} ball={REVEAL ? ballAt : undefined} />}
+        {!STORE && (DESIGN !== 'plan' || waited.current.game) && <Keepy ink={appInk || '#1d1d1f'} acc={appAcc || '#ff5a3c'} ball={REVEAL ? ballAt : undefined} />}
       </div>
     );
     const tells = NATIVE && !d.model && DESIGN !== 'plan' && tell !== 'no' && at <= floor;

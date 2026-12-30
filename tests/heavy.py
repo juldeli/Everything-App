@@ -82,7 +82,7 @@ def t_full(b, e):
         if not nothing(w, 'Not saved', 500):
             break
     assert 'Not saved' in said(w), 'a full app kept nothing and nobody was told'
-    assert 'added' not in app_said(f), 'the app says "added" of what was not kept: ' + app_said(f)
+    assert until(w, lambda: 'added' not in app_said(f), 600), 'the app says "added" of what was not kept: ' + app_said(f)
     ok = f.evaluate("(async () => { const s = await host.get('cards:v2'); s.sets.splice(0, 1); return host.set('cards:v2', s); })()")
     assert ok is True, 'a full app cannot be emptied'
     f = again(w, 'Med cards')

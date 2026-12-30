@@ -184,7 +184,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
 
 /* sheets: one item */
 .sp-lab { display: block; margin: 20px 0 8px; font: 600 15px/19px var(--ui-font); color: var(--ink2); }
-.sp-lab:first-child { margin-top: 4px; }
+.ui-pad > .sp-lab:first-child { margin-top: 4px; }
 .sp-phrow { display: flex; align-items: center; gap: 14px; }
 .sp-phrow img { width: 72px; height: 72px; border-radius: 18px; object-fit: cover; flex: none; }
 .sp-phrow .ph0 { width: 72px; height: 72px; border-radius: 18px; flex: none; display: grid; place-items: center; color: #fff; }
@@ -364,6 +364,10 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
 .sp-foot > div { flex: 1; min-width: 0; } .sp-foot b { display: block; font: 600 22px/27px var(--ui-font); font-variant-numeric: tabular-nums; } .sp-foot span { display: block; font: 400 15px/19px var(--ui-font); color: #b9beb0; } .sp-foot .ui-btn { flex: none; background: #c8ee8d; color: #1b2a10; box-shadow: none; }
 #home:has(#h-foot[hidden]) .ui-scroll.ui-scroll { padding-bottom: calc(28px + var(--safe-bottom)); } /* no bar yet, no room for it */
 #home .ui-scroll { padding-bottom: calc(112px + var(--safe-bottom)); } .sp-has-foot .ui-toast { bottom: calc(100px + var(--safe-bottom)); }
+html.kb .sp-foot { visibility: hidden; } html.kb .sp-has-foot .ui-toast { bottom: 12px; } /* the list is what they look at while they type */
+.ui-list.sp-rows { overflow: visible; } .sp-rows .ui-swipe-row { position: relative; } .sp-rows .sp-row { padding-right: calc(var(--side) + 32px); }
+.sp-ed { position: absolute; right: calc(var(--side) - 12px); top: 50%; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; color: var(--ink2); } .sp-ed svg { width: 22px; height: 22px; } .sp-ed:active { opacity: .5; } .sp-ed { transition: opacity 200ms var(--ease); } .sp-row.go-out + .sp-ed { opacity: 0; }
+.sp-tile[data-buy] { aspect-ratio: auto; min-height: 108px; } .sp-tile[data-buy] .pr { position: static; padding: 0; font: 500 13px/16px var(--ui-font); }
 .sp-hrow .ui-row-icon { background: none !important; } .sp-hrow .ui-row-icon .th { width: 100%; height: 100%; } .ph0 .th { width: 70%; height: 70%; } .ph0 { background: var(--fill) !important; } .sp-done, .sp-empty { box-shadow: none; }
 #h-card svg { width: 18px; height: 18px; flex: none; }
 </style>
@@ -524,7 +528,9 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, KEY = 'shopping:v1', DAY = 864e5;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
-  var host = window.host || null;
+  var host = window.host || null, US = !!host && host.sos === '911';
+  // words as they are said on their phone
+  var T = function (t) { return US ? t.replace(/Colour/g, 'Color').replace(/colour/g, 'color').replace(/at the till/g, 'at the checkout').replace(/Chemist…/g, 'Drugstore…') : t; };
   var still = function () { return root.classList.contains('ui-still') || matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
   /* ---------- drawings: Lucide and Lucide Lab (ISC), the same two-pixel line ---------- */
@@ -546,8 +552,10 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   };
   // the thing itself, as a picture (Fluent emoji, MIT); 'x' means none fits and its shelf is shown
   var THINGS = [[/\b(?:sweet potato)/, 'sweet-potato'], [/\b(?:potato|yorkshire)/, 'potato'], [/\b(?:green apple)/, 'green-apple'], [/\b(?:apple)/, 'apple'], [/\b(?:banana)/, 'banana'], [/\b(?:orange juice|apple juice|juice|squash$)/, 'carton'], [/\b(?:butternut|pumpkin)/, 'x'], [/\b(?:orange|clementine|satsuma|tangerine|mandarin)/, 'orange'], [/\b(?:grape)/, 'grapes'], [/\b(?:strawberr)/, 'strawberry'], [/\b(?:ice cream|ice lolly)/, 'ice-cream'], [/\b(?:blueberr|blackberr|frozen berr)/, 'blueberries'], [/\b(?:cherr)/, 'cherries'], [/\b(?:lemon)/, 'lemon'], [/\b(?:pear)/, 'pear'], [/\b(?:peach|nectarine|apricot)/, 'peach'], [/\b(?:pineapple)/, 'pineapple'], [/\b(?:watermelon)/, 'watermelon'], [/\b(?:melon)/, 'melon'], [/\b(?:mango)/, 'mango'], [/\b(?:kiwi)/, 'kiwi'], [/\b(?:coconut)/, 'coconut'], [/\b(?:avocado)/, 'avocado'], [/\b(?:chopped tomato|tinned|canned|tuna|chickpea|baked bean|can of)/, 'tin'], [/\b(?:pasta sauce|passata|curry paste|hummus|jam|marmalade|peanut butter|chutney|pickle|salsa|pesto|mayonnaise|mustard|cranberry sauce)/, 'jar'], [/\b(?:tomato)/, 'tomato'], [/\b(?:cucumber|courgette|zucchini)/, 'cucumber'], [/\b(?:lettuce|spinach|cabbage|kale|greens|salad$|^salad|chard|rocket)/, 'lettuce'], [/\b(?:pepper(corn)?s? mill|^salt|spice)/, 'salt'], [/\b(?:pepper)/, 'pepper'], [/\b(?:spring onion|leek)/, 'leek'], [/\b(?:onion|shallot)/, 'onion'], [/\b(?:garlic bread)/, 'baguette'], [/\b(?:garlic)/, 'garlic'], [/\b(?:carrot|parsnip)/, 'carrot'], [/\b(?:broccoli|cauliflower)/, 'broccoli'], [/\b(?:mushroom)/, 'mushroom'], [/\b(?:fresh herb|herbs|basil|parsley|coriander|mint$|thyme|rosemary)/, 'herb'], [/\b(?:sweetcorn|corn on)/, 'corn'], [/^(fresh |frozen )?peas|broad bean|runner bean|green bean|mangetout/, 'peas'], [/\b(?:chestnut)/, 'chestnut'], [/\b(?:olive oil|\boil$)/, 'x'], [/\b(?:olive)/, 'olive'], [/\b(?:hot dog)/, 'hot-dog'], [/\b(?:burger)/, 'burger'], [/\b(?:bagel)/, 'bagel'], [/\b(?:croissant)/, 'croissant'], [/\b(?:wrap|pitta|naan|tortilla wrap|flatbread)/, 'flatbread'], [/\b(?:baguette)/, 'baguette'], [/\b(?:bread sauce)/, 'x'], [/\b(?:bread|loaf|toast|^rolls)/, 'bread'], [/\b(?:mince pie|pie$)/, 'pie'], [/\b(?:waffle)/, 'waffle'], [/\b(?:pancake)/, 'pancakes'], [/\b(?:birthday cake|^cake)/, 'cake'], [/\b(?:muffin|cupcake)/, 'cupcake'], [/\b(?:doughnut|donut)/, 'doughnut'], [/\b(?:cream cheese|sour cream|^cream|yogh?urt|cr.me)/, 'x'], [/\b(?:halloumi|cheese|cheddar|parmesan|mozzarella|feta)/, 'cheese'], [/\b(?:egg)/, 'egg'], [/\b(?:milk|formula)/, 'milk'], [/\b(?:butter$|margarine)/, 'butter'], [/\b(?:dog food|cat food|pet treat)/, 'bone'], [/\b(?:cat litter)/, 'cat'], [/\b(?:chicken|turkey)/, 'drumstick'], [/\b(?:bacon|pigs in)/, 'bacon'], [/\b(?:sausage)/, 'hot-dog'], [/\b(?:ham$|gammon)/, 'ham'], [/\b(?:mince|steak|beef|lamb|pork)/, 'steak'], [/\b(?:prawn|shrimp)/, 'shrimp'], [/\b(?:salmon|cod|fish|haddock|trout)/, 'fish'], [/\b(?:pizza)/, 'pizza'], [/\b(?:chips|fries)/, 'fries'], [/\b(?:pasta|spaghetti|penne|lasagne)/, 'pasta'], [/\b(?:noodle)/, 'noodles'], [/\b(?:rice cake)/, 'x'], [/\b(?:rice)/, 'rice'], [/\b(?:cereal|oats|granola|muesli)/, 'cereal'], [/\b(?:soup)/, 'soup'], [/\b(?:honey|syrup)/, 'honey'], [/\b(?:coffee)/, 'coffee'], [/\b(?:tea towel)/, 'x'], [/\b(?:\btea\b|teabag|tea bags)/, 'tea'], [/\b(?:water|lemonade|fizzy|cola)/, 'x'], [/\b(?:wine|prosecco|champagne)/, 'wine'], [/\b(?:beer|cider|lager)/, 'beer'], [/\b(?:biscuit|cookie)/, 'cookie'], [/\b(?:chocolate|cocoa)/, 'chocolate'], [/\b(?:nuts|peanut|cashew|almond)/, 'peanuts'], [/\b(?:popcorn)/, 'popcorn'], [/\b(?:sweets|candy)/, 'candy'], [/\b(?:toilet roll|kitchen roll|loo roll|paper towel|tissue|foil)/, 'paper-roll'], [/\b(?:toothbrush)/, 'toothbrush'], [/\b(?:toothpaste)/, 'tooth'], [/\b(?:shampoo|conditioner|shower gel|sun cream|lotion|moisturi|baby wash|deodorant|nappy cream)/, 'lotion'], [/\b(?:washing-up|sponge|cleaner|bleach|laundry|dishwasher)/, 'sponge'], [/\b(?:soap)/, 'soap'], [/\b(?:razor)/, 'razor'], [/\b(?:plaster)/, 'plaster'], [/\b(?:painkiller|paracetamol|ibuprofen|vitamin|medicine)/, 'pill'], [/\b(?:batter)/, 'battery'], [/\b(?:bulb)/, 'light-bulb'], [/\b(?:bin bag|nappy bag)/, 'wastebasket'], [/\b(?:candle)/, 'candle'], [/\b(?:charcoal)/, 'fire'], [/\b(?:flower)/, 'tulip'], [/\b(?:christmas cracker)/, 'party'], [/\b(?:baby food|nappies|baby wipes)/, 'baby-bottle']];
+  // the names Americans use, before the rest: an eggplant is no egg
+  THINGS = [[/eggplant|aubergine|\bsoda\b/, 'x'], [/\bdiaper (?:bag|pail)|trash bag|garbage bag/, 'wastebasket'], [/\bdiaper/, 'baby-bottle'], [/dish soap|detergent/, 'sponge'], [/oatmeal/, 'cereal'], [/bandage/, 'plaster'], [/pain reliever/, 'pill'], [/sunscreen|body wash/, 'lotion'], [/diced tomato|canned/, 'tin'], [/sprouts?$/, 'lettuce'], [/tortillas?$/, 'flatbread']].concat(US ? [[/^(?:potato )?chips?$/, 'x']] : [], THINGS);
   var SHELF = {veg: 'basket', bread: 'bread', dairy: 'milk', meat: 'steak', frozen: 'snowflake', cupboard: 'jar', drinks: 'carton', snacks: 'cookie', house: 'sponge', care: 'lotion', baby: 'baby-bottle', pets: 'paw', other: 'shopping-bags'};
-  function thing(name, cat) { var k = norm(name), p = 'x'; for (var i = 0; i < THINGS.length; i++) if (THINGS[i][0].test(k)) { p = THINGS[i][1]; break; } return '<img class="th" alt="" src="' + UI.asset(p === 'x' ? SHELF[cat] || SHELF.other : p) + '">'; }
+  function thing(name, cat) { var k = norm(name), all = String(name || '').toLowerCase(), p = 'x'; for (var i = 0; i < THINGS.length; i++) if (THINGS[i][0].test(k) || THINGS[i][0].test(all)) { p = THINGS[i][1]; break; } return '<img class="th" alt="" decoding="sync" src="' + UI.asset(p === 'x' ? SHELF[cat] || SHELF.other : p) + '">'; }
   var PASTE = G('<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>');
   var WHISK = G('<path d="M10 11v5"/><path d="M14 11v5"/><path d="M6 12.65c0-.457-.316-.844-.727-1.041A4 4 0 0 1 7.52 4.034a1.53 1.53 0 0 0 1.367-.547 4 4 0 0 1 6.225 0 1.53 1.53 0 0 0 1.367.547 4 4 0 0 1 2.248 7.575c-.411.197-.727.584-.727 1.04V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 16h12"/>');
   var CARD = G('<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/>');
@@ -571,6 +579,11 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   // things that are not tiles in the aisles but come up in ready-made lists, ideas and the seasons
   var EXTRA = { 'Garlic bread': 'frozen', 'Cheese slices': 'dairy', 'Salsa': 'cupboard', 'Tortilla chips': 'snacks', 'Wafer cones': 'cupboard', 'Coconut milk': 'cupboard', 'Curry paste': 'cupboard', 'Soy sauce': 'cupboard', 'Mustard': 'cupboard', 'Salad dressing': 'cupboard', 'Cranberry sauce': 'cupboard', 'Stuffing': 'cupboard', 'Gravy granules': 'cupboard', 'Bread sauce': 'cupboard', 'Olives': 'cupboard', 'Granola': 'cupboard', 'Baking powder': 'cupboard', 'Vanilla extract': 'cupboard', 'Cocoa powder': 'cupboard', 'Icing sugar': 'cupboard', 'Chocolate chips': 'cupboard', 'Brussels sprouts': 'veg', 'Parsnips': 'veg', 'Red cabbage': 'veg', 'Clementines': 'veg', 'Satsumas': 'veg', 'Cranberries': 'veg', 'Chestnuts': 'veg', 'Swede': 'veg', 'Cabbage': 'veg', 'Kale': 'veg', 'Cauliflower': 'veg', 'Blood oranges': 'veg', 'Purple sprouting broccoli': 'veg', 'Spring onions': 'veg', 'Rhubarb': 'veg', 'Wild garlic': 'veg', 'Asparagus': 'veg', 'Radishes': 'veg', 'New potatoes': 'veg', 'Spring greens': 'veg', 'Fresh peas': 'veg', 'Broad beans': 'veg', 'Raspberries': 'veg', 'Cherries': 'veg', 'Blackberries': 'veg', 'Plums': 'veg', 'Sweetcorn': 'veg', 'Runner beans': 'veg', 'Green beans': 'veg', 'Butternut squash': 'veg', 'Pumpkins': 'veg', 'Pears': 'veg', 'Wild mushrooms': 'veg', 'Corn on the cob': 'veg', 'Salad': 'veg', 'Burgers': 'meat', 'Hot dog rolls': 'bread', 'Coleslaw': 'dairy', 'Charcoal': 'house', 'Pigs in blankets': 'meat', 'Christmas pudding': 'bread', 'Mince pies': 'bread', 'Christmas crackers': 'house', 'Sparkling water': 'drinks', 'Candles': 'house', 'Sausage rolls': 'meat', 'Scotch eggs': 'meat', 'Napkins': 'house', 'Cotton wool': 'care', 'Baby wash': 'baby', 'Muslin cloths': 'baby', 'Nappy cream': 'baby', 'Breast pads': 'baby', 'Sweets': 'snacks', 'Dips': 'dairy', 'Multi-surface cleaner': 'house', 'Hand soap': 'care', 'Tea towels': 'house', 'Bleach': 'house', 'Mouthwash': 'care', 'Poo bags': 'pets', 'Brandy butter': 'dairy', 'Yorkshire puddings': 'frozen', 'Hummus': 'dairy', 'Kidney beans': 'cupboard', 'Fabric conditioner': 'house' };
 
+  // the same things under their American names, on an American phone
+  var USN = { 'Courgettes': 'Zucchini', 'Peppers': 'Bell peppers', 'Wraps': 'Tortillas', 'Crumpets': 'English muffins', 'Pitta': 'Pita', 'Yoghurt': 'Yogurt', 'Halloumi': 'Mozzarella', 'Mince': 'Ground beef', 'Prawns': 'Shrimp', 'Chips': 'Fries', 'Fish fingers': 'Fish sticks', 'Porridge oats': 'Oatmeal', 'Chopped tomatoes': 'Diced tomatoes', 'Stock cubes': 'Bouillon cubes', 'Jam': 'Jelly', 'Squash': 'Iced tea', 'Fizzy drinks': 'Soda', 'Crisps': 'Chips', 'Biscuits': 'Cookies', 'Cereal bars': 'Granola bars', 'Toilet roll': 'Toilet paper', 'Kitchen roll': 'Paper towels', 'Bin bags': 'Trash bags', 'Washing-up liquid': 'Dish soap', 'Dishwasher tablets': 'Dishwasher pods', 'Laundry liquid': 'Laundry detergent', 'Foil': 'Aluminum foil', 'Shower gel': 'Body wash', 'Sun cream': 'Sunscreen', 'Plasters': 'Bandages', 'Painkillers': 'Pain relievers', 'Nappies': 'Diapers', 'Nappy bags': 'Diaper bags', 'Nappy cream': 'Diaper cream', 'Wafer cones': 'Ice cream cones', 'Gravy granules': 'Gravy mix', 'Bread sauce': 'Cornbread mix', 'Icing sugar': 'Powdered sugar', 'Swede': 'Rutabaga', 'Spring onions': 'Green onions', 'Spring greens': 'Collard greens', 'Sweetcorn': 'Corn', 'Hot dog rolls': 'Hot dog buns', 'Christmas pudding': 'Pumpkin pie', 'Mince pies': 'Pecan pie', 'Christmas crackers': 'Paper plates', 'Sausage rolls': 'Hot dogs', 'Scotch eggs': 'Deli meat', 'Cotton wool': 'Cotton balls', 'Muslin cloths': 'Burp cloths', 'Breast pads': 'Nursing pads', 'Sweets': 'Candy', 'Multi-surface cleaner': 'All-purpose cleaner', 'Tea towels': 'Dish towels', 'Poo bags': 'Poop bags', 'Brandy butter': 'Whipped cream', 'Fabric conditioner': 'Fabric softener' };
+  var said = function (n) { return US && USN[n] || n; };
+  if (US) { CATS.forEach(function (c) { c.items = c.items.map(said); }); EXTRA = Object.keys(EXTRA).reduce(function (o, n) { o[said(n)] = EXTRA[n]; return o; }, {}); }
+
   /* ---------- names, and which aisle a thing is in ---------- */
   // a name made comparable: small letters, single spaces, the last word made singular
   function norm(n) {
@@ -585,30 +598,32 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   function forAll(c) { if (root.getAttribute('data-who') === 'young') c.items = c.items.filter(function (n) { return n !== 'Wine' && n !== 'Beer'; }); }
   CATS.forEach(forAll);
   Object.keys(EXTRA).forEach(function (n) { if (!CANON[norm(n)]) CANON[norm(n)] = { name: n, cat: EXTRA[n] }; });
-  var RULES = [
+  var RULES = (US ? [[/\bsquash\b/, 'veg'], [/^(potato |corn |tortilla )?chip$/, 'snacks']] : []).concat([
+    [/\bbaking soda\b/, 'cupboard'], [/^hot dogs?$/, 'meat'], [/\b(acorn|summer|winter|yellow|spaghetti) squash\b/, 'veg'], [/\bhalf (and|&) half\b/, 'dairy'], [/\b(ice cream sandwich|popsicle|french fry|fish stick|tater tot)\b/, 'frozen'], [/\b(corn dog|deli meat)\b/, 'meat'],
     [/\b(sausage roll|pork pie|scotch egg|pigs? in blanket)/, 'meat'],
     [/\b(hot dog|bread roll|finger roll|sub roll|dinner roll|crusty roll|brioche)/, 'bread'],
     [/\bbaby (spinach|leaf|leave|carrot|corn|potato|tomato|plum|gem|sweetcorn)/, 'veg'],
-    [/\b(washing|laundry|fabric|detergent|bleach|cleaner|cleaning|dishwasher|bin bag|bin liner|toilet roll|toilet paper|loo roll|kitchen roll|kitchen towel|foil|cling ?film|battery|batterie|light bulb|bulb|candle|charcoal|napkin|tea towel|sponge|scourer|polish|air freshener|matches|freezer bag|sandwich bag|christmas cracker|wrapping paper|bin)\b/, 'house'],
-    [/\b(tooth|toothbrush|shampoo|conditioner|shower|deodorant|razor|shaving|plaster|painkiller|paracetamol|ibuprofen|sun ?cream|suncream|moisturi[sz]er|lotion|tampon|sanitary|cotton wool|cotton bud|mouthwash|hand soap|hand wash|lip balm|vitamin|tissue|soap|floss|hairspray|hair gel|nail|make ?up|mascara|cleanser)\b/, 'care'],
-    [/\b(nappy|nappie|baby|formula|muslin|breast pad|teether|dummy|dummie)\b/, 'baby'],
+    [/\b(washing|laundry|fabric|detergent|bleach|cleaner|cleaning|dishwasher|bin bag|bin liner|toilet roll|toilet paper|loo roll|kitchen roll|kitchen towel|foil|cling ?film|battery|batterie|light bulb|bulb|candle|charcoal|napkin|tea towel|sponge|scourer|polish|air freshener|matches|freezer bag|paper towel|trash bag|garbage bag|dish soap|dish towel|paper plate|sandwich bag|christmas cracker|wrapping paper|bin)\b/, 'house'],
+    [/\b(tooth|toothbrush|shampoo|conditioner|shower|deodorant|razor|shaving|plaster|painkiller|paracetamol|ibuprofen|sun ?cream|suncream|moisturi[sz]er|lotion|tampon|sanitary|cotton wool|cotton bud|mouthwash|hand soap|hand wash|lip balm|vitamin|tissue|soap|floss|hairspray|hair gel|nail|make ?up|mascara|cleanser|bandage|sunscreen|body wash|pain reliever|cotton ball)\b/, 'care'],
+    [/\b(nappy|nappie|diaper|pacifier|baby|formula|muslin|breast pad|teether|dummy|dummie)\b/, 'baby'],
     [/\b(dog|cat|puppy|kitten|pet|litter|poo bag|bird seed|fish food|hamster|rabbit food)\b/, 'pets'],
-    [/\b(coffee|tea|water|juice|smoothie|cola|coke|lemonade|squash|cordial|wine|beer|lager|cider|gin|vodka|whisky|rum|prosecco|champagne|fizz|tonic|drink|milkshake|kombucha)\b/, 'drinks'],
-    [/\b(crisp|biscuit|chocolate|snack|nut|popcorn|cracker|cereal bar|flapjack|pretzel|popadom|poppadom|tortilla chip|nacho)\b/, 'snacks'],
-    [/\b(stock|gravy|sauce|paste|pesto|ketchup|mayo|mayonnaise|mustard|chutney|pickle|relish|vinegar|dressing|seasoning|spice|coconut milk|soy|cone|sprinkle|extract|powder|syrup|tin|tinned|canned|dried|jelly|stuffing|olive|caper|lentil|baked bean|kidney bean|black bean|butter bean|cannellini|chickpea|noodle|pasta|spaghetti|penne|fusilli|lasagne|rice|couscous|quinoa|flour|sugar|oil|salt|black pepper|peppercorn|cereal|granola|muesli|oat|porridge|jam|marmalade|honey|peanut butter|spread|tuna|sardine|soup|crouton|yeast|bicarbonate|cocoa|chocolate chip|icing|raisin|sultana|nut butter)\b/, 'cupboard'],
+    [/\b(coffee|tea|water|juice|smoothie|cola|coke|lemonade|squash|cordial|wine|beer|lager|cider|gin|vodka|whisky|rum|prosecco|champagne|fizz|tonic|drink|milkshake|kombucha|soda|seltzer)\b/, 'drinks'],
+    [/\b(crisp|biscuit|cookie|candy|candie|granola bar|potato chip|corn chip|chocolate|snack|nut|popcorn|cracker|cereal bar|flapjack|pretzel|popadom|poppadom|tortilla chip|nacho)\b/, 'snacks'],
+    [/\b(stock|broth|bouillon|oatmeal|gravy|sauce|paste|pesto|ketchup|mayo|mayonnaise|mustard|chutney|pickle|relish|vinegar|dressing|seasoning|spice|coconut milk|soy|cone|sprinkle|extract|powder|syrup|tin|tinned|canned|dried|jelly|stuffing|olive|caper|lentil|baked bean|kidney bean|black bean|butter bean|cannellini|chickpea|noodle|pasta|spaghetti|penne|fusilli|lasagne|rice|couscous|quinoa|flour|sugar|oil|salt|black pepper|peppercorn|cereal|granola|muesli|oat|porridge|jam|marmalade|honey|peanut butter|spread|tuna|sardine|soup|crouton|yeast|bicarbonate|cocoa|chocolate chip|icing|raisin|sultana|nut butter)\b/, 'cupboard'],
     [/\b(frozen|ice cream|ice lolly|lolly|lollie|ice|fish finger|chip|oven chip|waffle)\b/, 'frozen'],
     [/\b(milk|egg|cheese|yoghurt|yogurt|cream|butter|kefir|custard|hummu|houmou|dip|coleslaw|halloumi|feta|mozzarella|parmesan|cheddar|quark|creme fraiche|margarine)\b/, 'dairy'],
-    [/\b(chicken|beef|pork|lamb|turkey|fish|cod|haddock|salmon|prawn|mince|burger|chorizo|meat|steak|bacon|sausage|ham|gammon|duck|venison|salami|pepperoni|meatball|kebab|mackerel|trout|sea bass|crab|mussel|scampi)\b/, 'meat'],
+    [/\b(chicken|beef|pork|lamb|turkey|fish|cod|haddock|salmon|prawn|shrimp|lobster|tilapia|brisket|mince|burger|chorizo|meat|steak|bacon|sausage|ham|gammon|duck|venison|salami|pepperoni|meatball|kebab|mackerel|trout|sea bass|crab|mussel|scampi)\b/, 'meat'],
     [/\b(bread|loaf|loave|roll|bun|bagel|crumpet|croissant|pitta|pita|naan|wrap|muffin|baguette|sourdough|pancake|scone|cake|doughnut|pastry|mince pie|christmas pudding|teacake|tortilla)\b/, 'bread'],
-    [/\b(apple|pear|plum|melon|mango|lime|lemon|orange|grape|berry|cherry|kiwi|pineapple|banana|peach|nectarine|apricot|fig|date|pomegranate|clementine|satsuma|tangerine|grapefruit|rhubarb|avocado|tomato|cucumber|lettuce|salad|spinach|kale|cabbage|cauliflower|broccoli|sprout|pepper|onion|garlic|ginger|chilli|chillie|potato|carrot|parsnip|swede|turnip|beetroot|leek|celery|celeriac|courgette|aubergine|squash|pumpkin|mushroom|pea|bean|sweetcorn|corn|asparagus|radish|herb|basil|coriander|parsley|mint|rocket|watercress|fennel|veg|vegetable|fruit)\b/, 'veg']
-  ];
+    [/\b(apple|pear|plum|melon|mango|lime|lemon|orange|grape|berry|cherry|kiwi|pineapple|banana|peach|nectarine|apricot|fig|date|pomegranate|clementine|satsuma|tangerine|grapefruit|rhubarb|avocado|tomato|cucumber|lettuce|salad|spinach|kale|cabbage|cauliflower|broccoli|sprout|pepper|onion|garlic|ginger|chilli|chillie|potato|carrot|parsnip|swede|turnip|beetroot|leek|celery|celeriac|courgette|aubergine|squash|pumpkin|mushroom|pea|bean|sweetcorn|corn|asparagus|radish|herb|basil|coriander|parsley|mint|rocket|watercress|fennel|zucchini|eggplant|cilantro|scallion|arugula|rutabaga|beet|jicama|okra|veg|vegetable|fruit)\b/, 'veg']
+  ]);
   var KEYS = Object.keys(CANON).sort(function (a, b) { return b.length - a.length; }).map(function (k) { return [k, new RegExp('(^| )' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)')]; });
   function guess(name) {
     var k = norm(name); if (!k) return 'other';
     if (S && S.aisle && S.aisle[k]) return S.aisle[k];
     if (CANON[k]) return CANON[k].cat;
     if (S && S.hist && S.hist[k] && S.hist[k].cat) return S.hist[k].cat;
-    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(k)) return RULES[i][1];
+    var ones = k.split(' ').map(norm).join(' '); // "tins of tomatoes" is a tin
+    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(k) || RULES[i][0].test(ones)) return RULES[i][1];
     for (var j = 0; j < KEYS.length; j++) if (KEYS[j][1].test(k)) return CANON[KEYS[j][0]].cat;
     return 'other';
   }
@@ -619,7 +634,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   /* ---------- reading what they type: "2 pints of milk", "200g rice", "milk x2" ---------- */
   var UNITS = [
     ['g', 'g|gr|grams?|grammes?', 0, 1], ['kg', 'kg|kgs|kilos?|kilograms?', 0, 1], ['ml', 'ml|mls|millilit(?:re|er)s?', 0, 1], ['cl', 'cl', 0, 1], ['l', 'l|ltrs?|lit(?:re|er)s?', 0, 1],
-    ['pint', 'pints?|pt', 0], ['oz', 'oz', 0, 1], ['lb', 'lbs?|pounds?', 0, 1], ['tbsp', 'tbsps?|tbs|tablespoons?', 0], ['tsp', 'tsps?|teaspoons?', 0], ['cup', 'cups?', 0],
+    ['pint', 'pints?|pt', 0], ['quart', 'quarts?|qts?', 0], ['gallon', 'gallons?|gal', 0], ['fl oz', 'fl\\.?\\s?oz|fluid ounces?', 0], ['oz', 'oz|ounces?', 0, 1], ['lb', 'lbs?|pounds?', 0, 1], ['tbsp', 'tbsps?|tbs|tablespoons?', 0], ['tsp', 'tsps?|teaspoons?', 0], ['cup', 'cups?', 0],
     ['pack', 'packs?|packets?|pk|pks', 1], ['multipack', 'multipacks?', 1], ['bag', 'bags?', 1], ['box', 'box(?:es)?', 1], ['tin', 'tins?', 1], ['can', 'cans?', 1], ['bottle', 'bottles?', 1], ['jar', 'jars?', 1],
     ['loaf', 'loaf|loaves', 1], ['bunch', 'bunch(?:es)?', 1], ['punnet', 'punnets?', 1], ['carton', 'cartons?', 1], ['tub', 'tubs?', 1], ['head', 'heads?', 1], ['bar', 'bars?', 1], ['roll', 'rolls?', 1],
     ['slice', 'slices?', 1], ['clove', 'cloves?', 1], ['piece', 'pieces?', 1], ['sachet', 'sachets?', 1], ['block', 'blocks?', 1], ['dozen', 'dozens?', 1]
@@ -632,11 +647,16 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   var FR = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 0.33, '⅔': 0.67, '⅛': 0.13 };
   var NUMW = { 'half a dozen': 6, 'a dozen': 12, 'dozen': 12, 'a couple of': 2, 'a couple': 2, 'a few': 3, 'half a': 0.5, 'half an': 0.5, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
   function unitOf(w) { if (!w) return ''; for (var i = 0; i < UNITS.length; i++) if (UNIT[UNITS[i][0]].re.test(w)) return UNITS[i][0]; return ''; }
-  function plural(u) { return { loaf: 'loaves', box: 'boxes', bunch: 'bunches', tbsp: 'tbsp', tsp: 'tsp' }[u] || u + 's'; }
+  function plural(u) { return { loaf: 'loaves', box: 'boxes', bunch: 'bunches', tbsp: 'tbsp', tsp: 'tsp', 'fl oz': 'fl oz' }[u] || u + 's'; }
   function fmtNum(q) {
     var w = Math.floor(q + 1e-9), f = Math.round((q - w) * 100) / 100, fr = { 0.5: '½', 0.25: '¼', 0.75: '¾', 0.33: '⅓', 0.67: '⅔', 0.13: '⅛' }[f];
     return fr ? (w ? w : '') + fr : String(Math.round(q * 100) / 100);
   }
+  // what an amount weighs or holds, so 500g can be set beside 1kg. A pint is bigger here than in America
+  var HOLDS = { g: ['g', 1], kg: ['g', 1000], oz: ['g', 28.35], lb: ['g', 453.6], ml: ['ml', 1], cl: ['ml', 10], l: ['ml', 1000], 'fl oz': ['ml', US ? 29.57 : 28.41], pint: ['ml', US ? 473.2 : 568.3], quart: ['ml', US ? 946.4 : 1136.5], gallon: ['ml', US ? 3785 : 4546] };
+  var holds = function (u) { return HOLDS[u || ''] || ['of ' + (u || ''), 1]; };
+  // so much more of the same: 1kg and 500g is 1.5kg. Null when the two can't be added up
+  function plus(q, u, q2, u2) { var a = holds(u), b = holds(u2); return a[0] === b[0] ? Math.round((q + q2 * b[1] / a[1]) * 100) / 100 : null; }
   function fmtAmt(q, u, sz) {
     if (q == null || isNaN(q)) return sz || '';
     if (!u) return fmtNum(q) + (sz ? ' ' + sz : '');
@@ -645,22 +665,30 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   }
   var NOT_NUM = /\b(size|no|number|stage|step|age|year|years|mark|part|series|vol|volume|pack of|grade|level|factor|spf)$/i;
   // one line, as typed or pasted, into a thing to buy
+  var MEAS = '(?:kg|g|ml|cl|l|lbs?|oz|fl oz|grams?|lit(?:re|er)s?|pints?)', BOX = 'packs?|packets?|bags?|box(?:es)?|tins?|cans?|bottles?|jars?|cartons?|tubs?|blocks?|sachets?|bars?|loaf|loaves|punnets?';
+  var EACHSIZE = new RegExp('^(\\d+)\\s*(?:x|×)\\s*(\\d+(?:\\.\\d+)?\\s*' + MEAS + ')\\s+(?:(' + BOX + ')\\s+)?(?:of\\s+)?(.+)$', 'i'), ONESIZE = new RegExp('^(?:(\\d+)\\s+)?(\\d+(?:\\.\\d+)?\\s*' + MEAS + ')\\s+(' + BOX + ')\\s+(?:of\\s+)?(.+)$', 'i'), OTHERWAY = new RegExp('(\\d\\s*' + MEAS + ')\\s*\\/\\s*\\d+(?:\\.\\d+)?\\s*' + MEAS + '\\b', 'i');
+  // 1,5 kg is one and a half, and 1,000g a thousand: neither comma parts two things
+  var commas = function (t) { return String(t || '').replace(/(\d),(\d{3})(?=\s*(?:g|ml)\b)/gi, '$1$2').replace(new RegExp('(\\d),(\\d{1,2})(?=\\s*' + MEAS + '\\b)', 'gi'), '$1.$2'); };
   function parseLine(raw) {
-    var s = String(raw == null ? '' : raw).replace(/[\u00a0\t]/g, ' ');
+    var s = commas(raw == null ? '' : raw).replace(/[\u00a0\t]/g, ' ');
     s = s.replace(/^\s*(?:[-*•●▪◦–—>]+|\d+[.)](?=\s)|\[\s?[xX✓ ]?\s?\]|[☐☑✓✔])\s*/, '').trim();
     if (!s) return null;
     var notes = [];
     s = s.replace(/\(([^)]*)\)/g, function (m, a) { a = a.trim(); if (a) notes.push(a); return ' '; }).replace(/\s+/g, ' ').trim();
     var ci = s.indexOf(','); if (ci > 0) { notes.unshift(s.slice(ci + 1).trim()); s = s.slice(0, ci).trim(); }
-    var tm = s.match(/\s+((?:to (?:serve|garnish|decorate)|for (?:greasing|dusting|drizzling|frying|brushing))\b.*|optional)$/i);
+    var tm = s.match(/\s+((?:to (?:serve|garnish|decorate)|for (?:greasing|dusting|drizzling|frying|brushing))\b.*|to taste|optional)$/i);
     if (tm) { notes.unshift(tm[1]); s = s.slice(0, tm.index).trim(); }
     var fm = s.match(/^(.{3,}?)\s+(for\s+\S.*)$/i);
     if (fm && !/^(food|something|stuff|things|bits|presents?)$/i.test(fm[1])) { notes.unshift(fm[2]); s = fm[1]; }
     s = s.replace(/(\d)\s*([½¼¾⅓⅔⅛])/g, function (m, d, f) { return String(+d + FR[f]); }).replace(/[½¼¾⅓⅔⅛]/g, function (f) { return String(FR[f]); });
-    s = s.replace(/(\d+)\s*\/\s*(\d+)/g, function (m, a, b) { return +b ? String(Math.round(+a / +b * 100) / 100) : m; });
+    s = s.replace(OTHERWAY, '$1').replace(/(?:(\d+)\s+)?\b(\d+)\s*\/\s*([234568])\b/g, function (m, w, a, b) { return +a < +b ? String(Math.round((+(w || 0) + +a / +b) * 100) / 100) : m; });
+    s = s.replace(/^\d+(?:\.\d+)?\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)(?=\s|[a-z])/i, '$1'); // 2-3 onions: enough is three
+    var hm = s.match(/^(?:an? )?((?:(?:small|large|big|good) )?(?:handful|pinch|splash|drizzle|knob|sprig|dash)) of (.+)$/i); if (hm) { notes.unshift('a ' + hm[1].toLowerCase()); s = hm[2]; }
     s = s.replace(/^(half a dozen|a dozen|dozen|a couple of|a couple|a few|half an?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+/i, function (m, w) { return NUMW[w.toLowerCase()] + ' '; });
-    var q = null, u = '', sz = '', name = s, m = s.match(LEAD);
-    if (m && /[a-z]/i.test(m[4])) { q = +m[1]; u = unitOf(m[2]); sz = (m[3] || '').toLowerCase(); name = m[4]; }
+    var q = null, u = '', sz = '', name = s, m = s.match(LEAD), e = s.match(EACHSIZE) || s.match(ONESIZE);
+    if (m && !m[2] && /^\d+(?:\.\d+)?[a-z/]/i.test(s) && !known(m[4])) m = null; // 7up is a name, 6eggs is six
+    if (e) { q = +(e[1] || 1); u = unitOf(e[3]); name = e[4]; notes.unshift(e[2]); }
+    else if (m && /[a-z]/i.test(m[4])) { q = +m[1]; u = unitOf(m[2]); sz = (m[3] || '').toLowerCase(); name = m[4]; }
     else { var t = s.match(TRAIL); if (t && !NOT_NUM.test(t[1]) && /[a-z]/i.test(t[1])) { name = t[1]; q = +t[2]; u = unitOf(t[3]); } }
     if (u === 'dozen') { q = q * 12; u = ''; }
     name = name.replace(/^(?:of|the)\s+/i, '');
@@ -672,14 +700,14 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   function parseAmt(t) {
     t = String(t || '').trim(); if (!t) return { q: null, u: '', sz: '', text: '' };
     var p = parseLine(t + ' x'); // a stand-in name, so the amount reads the same way
-    if (p && p.q != null && /^x$/i.test(p.name)) return { q: p.q, u: p.u, sz: p.sz, text: '' };
+    if (p && p.q != null && !p.note && /^x$/i.test(p.name)) return { q: p.q, u: p.u, sz: p.sz, text: '' };
     var n = t.match(/^(\d+(?:\.\d+)?)$/); if (n) return { q: +n[1], u: '', sz: '', text: '' };
     return { q: null, u: '', sz: '', text: t.slice(0, 30) };
   }
   // "milk, eggs and bread" is three things; "salt and vinegar crisps" is one
   function known(n) { var k = norm(n); return !!(CANON[k] || (S && S.hist[k]) || (S && S.mine.some(function (x) { return norm(x.name) === k; }))); }
   function splitMany(s, lines) {
-    var parts = String(s || '').split(lines ? /\s*\n\s*/ : /\s*(?:[\n;]|,(?![^(]*\)))\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var parts = commas(s).split(lines ? /\s*\n\s*/ : /\s*(?:[\n;]|,(?![^(]*\)))\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
     var out = [];
     parts.forEach(function (p) {
       var a = p.split(/\s+(?:and|&|\+)\s+/i);
@@ -726,8 +754,8 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     ['Blackberries', 'Plums', 'Sweetcorn', 'Runner beans', 'Tomatoes', 'Courgettes'],
     ['Apples', 'Plums', 'Blackberries', 'Sweetcorn', 'Butternut squash', 'Tomatoes'],
     ['Apples', 'Pears', 'Pumpkins', 'Butternut squash', 'Kale', 'Wild mushrooms'],
-    ['Apples', 'Pears', 'Parsnips', 'Brussels sprouts', 'Cranberries', 'Butternut squash'],
-    ['Brussels sprouts', 'Parsnips', 'Red cabbage', 'Clementines', 'Cranberries', 'Chestnuts']
+    ['Apples', 'Pears', 'Parsnips', 'Brussels sprouts', 'Chestnuts', 'Butternut squash'],
+    ['Brussels sprouts', 'Parsnips', 'Red cabbage', 'Clementines', 'Pears', 'Chestnuts']
   ];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -745,6 +773,13 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     { id: 'breakfast', name: 'Weekend breakfast', c: '#0c8599', pic: 'cup', items: ['Eggs', 'Bacon', 'Bread', 'Butter', 'Orange juice', 'Croissants', 'Yoghurt', 'Granola', 'Blueberries'] },
     { id: 'bake', name: 'Baking day', c: '#a1683a', pic: 'whisk', items: ['Flour', 'Sugar', 'Butter', 'Eggs', 'Baking powder', 'Vanilla extract', 'Cocoa powder', 'Icing sugar', 'Chocolate chips'] }
   ];
+  if (US) {
+    var usKeys = {}; Object.keys(USN).forEach(function (n) { usKeys[norm(n)] = norm(USN[n]); });
+    var rekey = function (o, f) { return Object.keys(o).reduce(function (n, k) { n[usKeys[k] || k] = f(o[k]); return n; }, {}); };
+    PAIRS = rekey(PAIRS, function (a) { return a.map(said); }); SPEC = rekey(SPEC, function (a) { return a; });
+    Object.assign(SPEC, { 'milk': ['2%', 'Whole', 'Skim', 'Lactose-free'], 'bread': ['White', 'Whole wheat', 'Multigrain', 'Sourdough', 'Gluten-free'], 'egg': ['Cage-free', 'Large', 'Organic'], 'yogurt': ['Greek', 'Plain', 'Fruit', 'For the kids'], 'cream': ['Heavy', 'Half and half', 'Whipping'], 'ground beef': ['Lean', 'Extra lean', 'Organic'], 'bacon': ['Thick cut', 'Turkey', 'Low sodium'], 'sausage': ['Pork', 'Italian', 'Breakfast', 'Veggie'], 'potato': ['Russet', 'Red', 'Baby', 'For mashing'], 'apple': ['Gala', 'Fuji', 'Honeycrisp', 'Granny Smith'], 'onion': ['Yellow', 'Red', 'White'], 'chip': ['Lightly salted', 'Party size', 'Barbecue'], 'iced tea': ['Sweet', 'Unsweetened', 'Lemon'], 'soda': ['Cola', 'Lemon-lime', 'Diet', 'Cans'], 'laundry detergent': ['Liquid', 'Pods', 'Unscented'] });
+    TPLS.forEach(function (t) { t.items = t.items.map(said); });
+  }
   TPLS.forEach(forAll);
   var LCOLS = ['#e8453c', '#2f9e44', '#3b7dd8', '#7950f2', '#e8590c', '#0c8599', '#c2255c', '#495057'];
   var PICS = { cart: icon('cart'), home: icon('home'), party: icon('glass'), gift: icon('gift'), fir: icon('fir'), tree: icon('fir'), trip: icon('luggage'), work: icon('briefcase'), baby: DRAW.baby, drop: icon('drop'), glass: icon('glass'), flame: icon('flame'), sun: icon('sun'), tv: icon('tv'), cup: icon('cup'), whisk: WHISK };
@@ -774,12 +809,12 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   var idx = function (a, id) { for (var i = 0; i < a.length; i++) if (a[i].id === id) return i; return -1; };
 
   // what they have bought, by name: the days, and the prices
-  function histAdd(name, cat, at, p, shop, pe) {
+  function histAdd(name, cat, at, p, shop, pe, q, u) { // q, u: how much of it that price was for (since 30 December 2026; not there before)
     var k = norm(name); if (!k) return;
     var h = S.hist[k] || (S.hist[k] = { name: name, cat: cat || guess(name), d: [], p: [] });
     h.name = name; if (cat) h.cat = cat; h.d = arr(h.d); h.p = arr(h.p);
     h.d.push(at); h.d.sort(function (a, b) { return a - b; }); if (h.d.length > 40) h.d = h.d.slice(-40);
-    if (p != null && isFinite(p)) { h.p.push({ d: at, v: p, pe: !!pe, shop: shop || '' }); h.p.sort(function (a, b) { return a.d - b.d; }); if (h.p.length > 24) h.p = h.p.slice(-24); }
+    if (p != null && isFinite(p)) { h.p.push({ d: at, v: p, pe: !!pe, shop: shop || '', q: q == null ? null : q, u: u || '' }); h.p.sort(function (a, b) { return a.d - b.d; }); if (h.p.length > 24) h.p = h.p.slice(-24); }
   }
   function histDrop(name, at) {
     var h = S.hist[norm(name)]; if (!h) return;
@@ -811,7 +846,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   /* ---------- money ---------- */
   function money(v, whole) {
     if (v == null || !isFinite(v)) return '';
-    var neg = v < 0, a = Math.abs(v), s = whole || a >= 1000 ? Math.round(a).toLocaleString('en-GB') : a.toFixed(2);
+    var neg = v < 0, a = Math.abs(v), s = whole ? Math.round(a).toLocaleString('en-GB') : a < 1000 ? a.toFixed(2) : a.toLocaleString('en-GB', a % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {});
     return (neg ? '−' : '') + S.cur$ + s;
   }
   function readMoney(t) { if (!String(t == null ? '' : t).trim()) return null; var v = UI.num(t); return v !== null && v >= 0 && v < 100000 ? Math.round(v * 100) / 100 : NaN; }
@@ -821,6 +856,21 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   var priceWord = function (v, pe) { return money(v) + (pe ? ' each' : ''); };
   var sum = function (a) { return Math.round(a.reduce(function (t, x) { var c = cost(x); return t + (c || 0); }, 0) * 100) / 100; };
   var lastPrice = function (name) { var h = S.hist[norm(name)]; return h && h.p && h.p.length ? h.p[h.p.length - 1] : null; };
+
+  // what a price paid (or one on the list) comes to for another amount: 1kg at 4.50 is 2.25 for 500g. Null when the two can't be set side by side
+  function priceFor(e, q, u) {
+    u = u || ''; var one = function (n, w) { return n == null || (n === 1 && countOf({ q: 2, u: w || '' }) === 2); };
+    if (e.pe) return q == null || (countOf({ q: 2, u: u }) === 2 && (e.u == null || (e.u || '') === u)) ? { v: e.v, pe: true } : null;
+    if (one(e.q, e.u) && one(q, u)) return !e.u || !u || e.u === u ? { v: e.v, pe: false } : null;
+    if (e.q == null || q == null) return null;
+    var a = holds(e.u), b = holds(u); if (a[0] !== b[0]) return null;
+    var v = Math.round(e.v * q * b[1] / (e.q * a[1]) * 100) / 100; return v > 0 || !e.v ? { v: v, pe: false } : null;
+  }
+  // something on the list with a price and no amount is one of it: milk at 1.50 made three is 4.50
+  var amtOf = function (x) { return x.q == null && !x.amt ? 1 : x.q; };
+  var paidWord = function (e) { return priceWord(e.v, e.pe) + (!e.pe && e.q != null && (e.q !== 1 || e.u) ? ' for ' + fmtAmt(e.q, e.u, '') : ''); };
+  // an older price as it would be for what the last one bought, so up and down are true
+  function asLast(e, last) { var p = priceFor(e, last.q, last.u), n = last.pe ? countOf(last) : 1; return p ? Math.round(p.v * (p.pe ? countOf(last) : 1) / n * 100) / 100 : null; }
 
   /* ---------- days ---------- */
   var dayOf = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -841,9 +891,9 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   /* ---------- example content, for a look at it only ---------- */
   if (fresh && root.getAttribute('data-demo') === '1') {
     var now = Date.now(), b0 = dayOf(now);
-    var mk = function (n, amt, note, p, pe) { var a = parseAmt(amt || ''); return { id: uid(), name: canonName(n), cat: guess(n), q: a.q, u: a.u, sz: a.sz, amt: a.q != null ? fmtAmt(a.q, a.u, a.sz) : a.text, note: note || '', p: p == null ? null : p, pe: !!pe, at: now }; };
+    var mk = function (n, amt, note, p, pe) { n = said(n); if (US) { amt = { '1kg': '2 lb', '2 pints': '1 gallon', '3 tins': '3 cans' }[amt] || amt; note = { 'Semi-skimmed': '2%', 'Free-range': 'Cage-free', '9 rolls': '12 rolls' }[note] || note; } var a = parseAmt(amt || ''); return { id: uid(), name: canonName(n), cat: guess(n), q: a.q, u: a.u, sz: a.sz, amt: a.q != null ? fmtAmt(a.q, a.u, a.sz) : a.text, note: note || '', p: p == null ? null : p, pe: !!pe, at: now }; };
     var l1 = S.lists[0]; l1.name = 'Big shop'; l1.col = 0; l1.pic = 'cart'; l1.shop = 'Supermarket'; l1.budget = 60;
-    var l2 = { id: uid(), name: 'Party', col: 3, pic: 'party' }, l3 = { id: uid(), name: 'Chemist', col: 2, pic: 'home' };
+    var l2 = { id: uid(), name: 'Party', col: 3, pic: 'party' }, l3 = { id: uid(), name: US ? 'Drugstore' : 'Chemist', col: 2, pic: 'home' };
     S.lists.push(l2, l3);
     S.items[l1.id] = [mk('Bananas', '6', '', 0.15, true), mk('Tomatoes', '', 'On the vine', 1.20), mk('Spinach', '1 bag', '', 1.10), mk('Milk', '2 pints', 'Semi-skimmed', 1.55), mk('Eggs', '12', 'Free-range', 3.10), mk('Yoghurt', '', 'Greek', 1.65), mk('Chicken', '1kg', 'Thighs', 4.50), mk('Pasta', '', 'Penne', 0.95), mk('Chopped tomatoes', '3 tins', '', 0.55, true), mk('Coffee', '', 'Ground', 4.20), mk('Toilet roll', '', '9 rolls', 4.75), mk('Washing-up liquid', '', '', 1.30)];
     S.basket[l1.id] = [mk('Bread', '', 'Seeded', 1.40), mk('Apples', '6', 'Gala', 2.00), mk('Butter', '', 'Salted', 2.25)];
@@ -852,16 +902,17 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     S.items[l3.id] = [mk('Toothpaste', '', 'Sensitive'), mk('Plasters'), mk('Sun cream')];
     var buys = [['Milk', 3.5, 1, [1.45, 1.45, 1.55]], ['Bread', 5, 0, [1.40]], ['Bananas', 7, 1, null], ['Eggs', 7, 2, [2.95, 3.10]], ['Apples', 7, 0, null], ['Coffee', 14, 3, [4.50, 4.20]], ['Toilet roll', 21, 6, [4.75]], ['Washing-up liquid', 28, 9, null], ['Yoghurt', 7, 2, null], ['Pasta', 10, 4, null], ['Cheese', 7, 9, [2.85]], ['Orange juice', 6, 8, null], ['Butter', 10, 0, null], ['Spinach', 7, 3, null], ['Chicken', 7, 2, null], ['Tomatoes', 7, 2, null], ['Crisps', 10, 5, null], ['Tea', 18, 6, null], ['Bin bags', 30, 12, null], ['Cereal', 9, 11, null], ['Hummus', 9, 3, null], ['Peppers', 12, 4, null]];
     buys.forEach(function (b) {
+      b[0] = said(b[0]);
       var last = b0 - b[2] * DAY + 11 * 3600000, n = Math.max(3, Math.round(56 / b[1])), ps = b[3];
       for (var i = n - 1; i >= 0; i--) { var t = Math.round(last - i * b[1] * DAY); histAdd(b[0], guess(b[0]), t, ps ? ps[Math.max(0, ps.length - 1 - Math.min(i, ps.length - 1))] : null, 'Supermarket'); }
     });
-    S.basket[l1.id].forEach(function (x) { histAdd(x.name, x.cat, x.inAt, x.p, 'Supermarket', x.pe); });
+    S.basket[l1.id].forEach(function (x) { histAdd(x.name, x.cat, x.inAt, x.p, 'Supermarket', x.pe, x.q, x.u); });
     S.favs = ['milk', 'banana', 'hummu'];
     var spent = [66.40, 58.15, 71.90, 62.35, 69.80, 54.60, 73.25, 61.10];
     for (var w = 0; w < 8; w++) S.trips.push({ id: uid(), d: b0 - (w * 7 + 6) * DAY + 18 * 3600000, list: l1.id, ln: 'Big shop', shop: 'Supermarket', n: 24 + (w % 4) * 3, spent: spent[w], items: [] });
     [[3, 'Corner shop', 8.45, 4], [10, 'Corner shop', 11.20, 6], [17, 'Market', 14.00, 7], [24, 'Corner shop', 6.30, 3], [38, 'Market', 12.50, 6]].forEach(function (t) { S.trips.push({ id: uid(), d: b0 - t[0] * DAY + 12 * 3600000, list: l1.id, ln: 'Big shop', shop: t[1], n: t[3], spent: t[2], items: [] }); });
     S.trips.sort(function (a, b) { return b.d - a.d; });
-    S.cards = [{ id: 'c1', shop: 'Supermarket', num: '6338001234567890', col: 2 }, { id: 'c2', shop: 'Chemist', num: '9826441000572', col: 3 }];
+    S.cards = [{ id: 'c1', shop: 'Supermarket', num: '6338001234567890', col: 2 }, { id: 'c2', shop: US ? 'Drugstore' : 'Chemist', num: '9826441000572', col: 3 }];
     l1.card = 'c1'; l3.card = 'c2';
     S.tpls = [{ id: uid(), name: 'Sunday roast', c: '#a1683a', pic: 'home', items: [{ name: 'Chicken', amt: '', note: 'Whole', cat: 'meat' }, { name: 'Potatoes', amt: '', note: 'For roasting', cat: 'veg' }, { name: 'Carrots', amt: '', note: '', cat: 'veg' }, { name: 'Parsnips', amt: '', note: '', cat: 'veg' }, { name: 'Broccoli', amt: '', note: '', cat: 'veg' }, { name: 'Gravy granules', amt: '', note: '', cat: 'cupboard' }, { name: 'Stuffing', amt: '', note: '', cat: 'cupboard' }, { name: 'Yorkshire puddings', amt: '', note: '', cat: 'frozen' }] }];
     S.v = 2; save();
@@ -900,11 +951,11 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var c = catOf(x.cat), ph = UI.on('photos') ? photoOf(x) : null, pic = ph ? '<img class="ph" src="' + esc(ph) + '" alt="">' : thing(x.name, c.id);
     var l = line != null ? line : lineOf(x), pr = '';
     if (cls === '' && UI.on('prices')) { var cs = cost(x); if (cs != null) pr = '<span class="pr">' + money(cs) + '</span>'; }
-    return '<button class="sp-tile ' + cls + '" type="button" style="--c:' + c.c + '" ' + (attrs || '') + '>' + pr + pic + '<b>' + esc(x.name) + '</b>' + (l ? '<small>' + esc(l) + '</small>' : '') + (cls === 'bk' ? '<span class="tk">' + icon('check') + '</span>' : '') + '</button>';
+    return '<button class="sp-tile ' + cls + '" type="button" style="--c:' + c.c + '" ' + (attrs || '') + '>' + pic + '<b>' + esc(x.name) + '</b>' + (l ? '<small>' + esc(l) + '</small>' : '') + pr + (cls === 'bk' ? '<span class="tk">' + icon('check') + '</span>' : '') + '</button>';
   }
   function rowHtml(x, done) {
     var c = catOf(x.cat), ph = UI.on('photos') ? photoOf(x) : null, cs = UI.on('prices') ? cost(x) : null, l = lineOf(x);
-    return '<div class="ui-swipe" data-sw="' + x.id + '"' + (done ? ' data-bk="1"' : '') + '><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><button class="sp-row' + (done ? ' done' : '') + '" type="button" ' + (done ? 'data-unbuy' : 'data-buy') + '="' + x.id + '">' + (ph ? '<img class="ph" src="' + esc(ph) + '" alt="">' : thing(x.name, c.id)) + '<span class="m"><b>' + esc(x.name) + '</b>' + (l ? '<small>' + esc(l) + '</small>' : '') + '</span>' + (cs != null ? '<span class="v">' + money(cs) + '</span>' : '') + '</button></div></div>';
+    return '<div class="ui-swipe" data-sw="' + x.id + '"' + (done ? ' data-bk="1"' : '') + '><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><button class="sp-row' + (done ? ' done' : '') + '" type="button" ' + (done ? 'data-unbuy' : 'data-buy') + '="' + x.id + '">' + (ph ? '<img class="ph" src="' + esc(ph) + '" alt="">' : thing(x.name, c.id)) + '<span class="m"><b>' + esc(x.name) + '</b>' + (l ? '<small>' + esc(l) + '</small>' : '') + '</span>' + (cs != null ? '<span class="v">' + money(cs) + '</span>' : '') + '</button><button class="sp-ed" type="button" data-ed="' + x.id + '"' + (done ? ' data-bk="1"' : '') + ' aria-label="Change ' + esc(x.name) + '">' + icon('more') + '</button></div></div>';
   }
   var catHead = function (c, sm, extra) { return '<div class="sp-cat-h' + (sm ? ' sm' : '') + '"><b>' + c.t + '</b>' + (extra ? '<span>' + extra + '</span>' : '') + '</div>'; };
   function moneyHtml(it, bk, l) {
@@ -912,8 +963,8 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var all = it.concat(bk), priced = all.filter(function (x) { return cost(x) != null; }).length;
     if (!priced && !l.budget) return '';
     var t = Math.round((sum(it) + sum(bk)) * 100) / 100, h = '<div class="sp-money" data-f="prices">';
-    if (l.budget) { var over = t > l.budget; h += '<div class="sp-budget' + (over ? ' over' : '') + '"><div class="ui-progress"><i style="width:' + Math.min(100, Math.round(t / l.budget * 100)) + '%"></i></div><p>' + (over ? '<b>' + money(t - l.budget) + ' over</b> your ' + money(l.budget, true) + ' budget' : money(l.budget - t) + ' left of your ' + money(l.budget, true) + ' budget') + '</p></div>'; }
-    if (priced < all.length) { var n = all.length - priced; h += '<p class="sp-note">' + n + (n === 1 ? ' thing has' : ' things have') + ' no price yet. Hold one to add it.</p>'; }
+    if (l.budget) { var over = t > l.budget; h += '<div class="sp-budget' + (over ? ' over' : '') + '"><div class="ui-progress"><i style="width:' + Math.min(100, Math.round(t / l.budget * 100)) + '%"></i></div><p>' + (over ? '<b>' + money(t - l.budget) + ' over</b> your ' + money(l.budget, l.budget % 1 === 0) + ' budget' : money(l.budget - t) + ' left of your ' + money(l.budget, l.budget % 1 === 0) + ' budget') + '</p></div>'; }
+    if (priced < all.length) { var n = all.length - priced; h += '<p class="sp-note">' + n + (n === 1 ? ' thing has' : ' things have') + ' no price yet. ' + (S.view === 'rows' ? 'Tap the three dots' : 'Hold one') + ' to add ' + (n === 1 ? 'it' : 'one') + '.</p>'; }
     if (!l.budget && priced === all.length) return '';
     return h + '</div>';
   }
@@ -962,7 +1013,8 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     return '<div class="sp-sec" data-f="recent"><div class="sp-sh"><h2>Your usuals</h2><button type="button" data-tool="hist">See all</button></div><div class="sp-grid">' + u.map(function (x) { return tileHtml(x, 'off', 'data-add="' + esc(x.name) + '" data-cat="' + x.cat + '"', x.line || ''); }).join('') + '</div></div>';
   }
   function seasonHtml() {
-    if (!S.season) return ''; var m = new Date().getMonth(), names = SEASON[m];
+    if (!S.season || US) return ''; // the months here are Britain's
+    var m = new Date().getMonth(), names = SEASON[m];
     return '<div class="sp-sec"><div class="sp-sh"><h2>In season in ' + MONTHS[m] + '</h2></div><div class="sp-grid">' + names.map(function (n) { return catTile(n, guess(n)); }).join('') + '</div></div>';
   }
   function catTile(n, cat, line) {
@@ -981,7 +1033,26 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       return catHead(c, false, onN ? onN + ' on your list' : '') + '<div class="sp-grid">' + show.map(function (n) { return catTile(n, c.id); }).join('') + (open ? '' : '<button class="sp-tile more" type="button" data-more="' + c.id + '" aria-label="' + (names.length - 5) + ' more in ' + c.t + '"><b>+' + (names.length - 5) + '</b><small>more</small></button>') + '</div>';
     }).join('') + '</div>';
   }
+  // what stays on the list slides to its new place, and what is new rises in, instead of everything jumping
+  var DREW = '';
+  function places() { var o = {}; $$('#h-body [data-sw], #h-body .sp-tile, #h-body .sp-cat-h, #h-body .sp-bkh, #home .sp-sec').forEach(function (e) { var b = e.querySelector ? e.getAttribute('data-sw') || e.getAttribute('data-buy') || e.getAttribute('data-unbuy') : ''; if (!b && e.classList.contains('sp-sec')) return; o[(b || e.textContent) + (e.hasAttribute('data-bk') || e.hasAttribute('data-unbuy') ? ' in' : '')] = [e, e.getBoundingClientRect()]; }); return o; }
   function render() {
+    var how = S.cur + S.view, was = DREW === how && !still() ? places() : null; DREW = how;
+    var kept = {}; $$('#h-body img, #h-more img').forEach(function (i) { (kept[i.src] = kept[i.src] || []).push(i); });
+    draw();
+    $$('#h-body img, #h-more img').forEach(function (i) { var o = kept[i.src] && kept[i.src].shift(); if (o && o.className === i.className) i.replaceWith(o); }); // a picture made anew blinks
+    if (!was) return;
+    var now = places(), fresh = Object.keys(now).filter(function (k) { return !was[k]; }), moved = [];
+    Object.keys(now).forEach(function (k) {
+      if (!was[k]) return; var e = now[k][0], a = was[k][1], b = now[k][1], dx = a.left - b.left, dy = a.top - b.top;
+      if ((Math.abs(dx) < 1 && Math.abs(dy) < 1) || Math.abs(dy) > innerHeight || b.top > innerHeight && a.top > innerHeight) return;
+      e.style.transition = 'none'; e.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; moved.push(e);
+    });
+    if (fresh.length < 5) fresh.forEach(function (k) { now[k][0].classList.add('ui-rise'); });
+    if (!moved.length) return; void document.body.offsetWidth;
+    moved.forEach(function (e) { e.style.transition = 'transform var(--m-snappy)'; e.style.transform = ''; setTimeout(function () { e.style.transition = ''; }, 450); });
+  }
+  function draw() {
     var l = L(), it = items(), bk = basket(), many = UI.on('lists') && S.lists.length > 1;
     $('#h-name').textContent = l.name;
     var dot = $('#h-dot'); dot.style.background = LCOLS[l.col || 0]; dot.hidden = !many;
@@ -1008,6 +1079,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   function bind() {
     $$('#home [data-buy]').forEach(function (b) { var id = b.getAttribute('data-buy'); press(b, function () { buy(id, b); }, function () { openItem(id, false); }); });
     $$('#home [data-unbuy]').forEach(function (b) { var id = b.getAttribute('data-unbuy'); press(b, function () { unbuy(id); }, function () { openItem(id, true); }); });
+    $$('#home [data-ed]').forEach(function (b) { b.onclick = function () { openItem(b.getAttribute('data-ed'), b.hasAttribute('data-bk')); }; });
     $$('#home [data-add]').forEach(function (b) { b.onclick = function () { addParsed({ name: b.getAttribute('data-add') }, b.getAttribute('data-cat') || null); }; });
     $$('#home [data-off]').forEach(function (b) { press(b, function () { remove(b.getAttribute('data-off')); }, function () { openItem(b.getAttribute('data-off'), false); }); });
     $$('#home [data-more]').forEach(function (b) { b.onclick = function () { OPEN[b.getAttribute('data-more')] = true; render(); }; });
@@ -1017,14 +1089,19 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     $('#h-finish').onclick = openFinish;
     var hc = $('#h-card'); if (hc) hc.onclick = function () { showCard(L().card); };
   }
+  // The finger is still down when a hold opens the sheet, and letting go pressed whatever had come up under it: that one click goes nowhere
+  function hush() {
+    var no = function (e) { e.preventDefault(); e.stopPropagation(); }, evs = ['pointerup', 'pointercancel'], over = function () { evs.forEach(function (v) { window.removeEventListener(v, up, true); }); window.removeEventListener('pointerdown', over, true); window.removeEventListener('keydown', over, true); window.removeEventListener('click', no, true); }, up = function () { setTimeout(over, 400); };
+    window.addEventListener('click', no, true); window.addEventListener('pointerdown', over, true); window.addEventListener('keydown', over, true); evs.forEach(function (v) { window.addEventListener(v, up, true); });
+  }
   // a tap, or holding for half a second
   function press(el, tap, hold) {
     var t = null, held = false, x0 = 0, y0 = 0;
-    el.addEventListener('pointerdown', function (e) { held = false; x0 = e.clientX; y0 = e.clientY; if (hold) t = setTimeout(function () { held = true; try { navigator.vibrate && navigator.vibrate(10); } catch (x) { } hold(); }, 480); });
+    el.addEventListener('pointerdown', function (e) { held = false; x0 = e.clientX; y0 = e.clientY; if (hold) t = setTimeout(function () { held = true; try { navigator.vibrate && navigator.vibrate(10); } catch (x) { } hush(); hold(); }, 480); });
     el.addEventListener('pointermove', function (e) { if (t && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) { clearTimeout(t); t = null; } });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { el.addEventListener(ev, function () { clearTimeout(t); t = null; }); });
     el.addEventListener('click', function (e) { if (held) { e.preventDefault(); held = false; return; } tap(); });
-    if (hold) el.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(t); if (!held) { held = true; hold(); } });
+    if (hold) el.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(t); if (!held) { held = true; hush(); hold(); } });
   }
 
   /* ---------- into the basket, and back ---------- */
@@ -1032,7 +1109,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var it = items(), i = idx(it, id); if (i < 0) return; var x = it[i];
     var go = function () {
       var j = it.indexOf(x); if (j < 0) return; it.splice(j, 1); x.inAt = Date.now(); basket().push(x);
-      histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe);
+      histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe, x.q, x.u);
       save(); render();
       UI.toast(it.length ? x.name + ' moved to the basket. ' + it.length + ' left' : 'Everything on your list is in the basket', { undo: function () { histDrop(x.name, x.inAt); var b = basket(), k = b.indexOf(x); if (k >= 0) b.splice(k, 1); delete x.inAt; it.splice(Math.min(i, it.length), 0, x); save(); render(); } });
     };
@@ -1041,10 +1118,10 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   function unbuy(id) {
     var b = basket(), i = idx(b, id); if (i < 0) return; var x = b[i], at = x.inAt;
     b.splice(i, 1); histDrop(x.name, at); delete x.inAt; items().push(x); save(); render();
-    UI.toast(x.name + ' moved back to your list', { undo: function () { var it = items(), k = it.indexOf(x); if (k >= 0) it.splice(k, 1); x.inAt = at; histAdd(x.name, x.cat, at, x.p, L().shop || '', x.pe); b.splice(Math.min(i, b.length), 0, x); save(); render(); } });
+    UI.toast(x.name + ' moved back to your list', { undo: function () { var it = items(), k = it.indexOf(x); if (k >= 0) it.splice(k, 1); x.inAt = at; histAdd(x.name, x.cat, at, x.p, L().shop || '', x.pe, x.q, x.u); b.splice(Math.min(i, b.length), 0, x); save(); render(); } });
   }
   function remove(id) { var it = items(), i = idx(it, id); if (i < 0) return; var x = it.splice(i, 1)[0]; save(); render(); UI.toast(x.name + ' removed from your list', { undo: function () { it.splice(i, 0, x); save(); render(); } }); }
-  function dropBasket(id) { var b = basket(), i = idx(b, id); if (i < 0) return; var x = b.splice(i, 1)[0]; histDrop(x.name, x.inAt); save(); render(); UI.toast(x.name + ' removed from the basket', { undo: function () { histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe); b.splice(i, 0, x); save(); render(); } }); }
+  function dropBasket(id) { var b = basket(), i = idx(b, id); if (i < 0) return; var x = b.splice(i, 1)[0]; histDrop(x.name, x.inAt); save(); render(); UI.toast(x.name + ' removed from the basket', { undo: function () { histAdd(x.name, x.cat, x.inAt, x.p, L().shop || '', x.pe, x.q, x.u); b.splice(i, 0, x); save(); render(); } }); }
 
   /* ---------- adding ---------- */
   // one thing onto a list: new, or more of what is already there
@@ -1052,15 +1129,17 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     lid = lid || S.cur; var name = canonName(p.name); if (!name) return null;
     var had = inList(name, lid);
     if (had) {
-      var was = { q: had.q, u: had.u, sz: had.sz, amt: had.amt, note: had.note };
+      var was = { q: had.q, u: had.u, sz: had.sz, amt: had.amt, note: had.note, p: had.p };
       if (p.q != null) {
-        if (had.q != null && (had.u || '') === (p.u || '')) had.q = Math.round((had.q + p.q) * 100) / 100; else { had.q = p.q; had.u = p.u || ''; had.sz = p.sz || ''; }
+        var more = had.q != null ? plus(had.q, had.u, p.q, p.u) : null, q0 = { v: had.p, pe: had.pe, q: amtOf(had), u: had.u };
+        if (more != null) had.q = more; else { had.q = p.q; had.u = p.u || ''; had.sz = p.sz || ''; }
+        if (had.p != null && !had.pe) { var np = priceFor(q0, had.q, had.u); had.p = np ? np.v : null; }
         had.amt = fmtAmt(had.q, had.u, had.sz); if (p.note) had.note = p.note; return { x: had, was: was, lid: lid };
       }
       if (p.note && p.note !== had.note) { had.note = p.note; return { x: had, was: was, lid: lid }; }
       return { x: had, dup: true, lid: lid };
     }
-    var lp = lastPrice(name);
+    var lp = lastPrice(name); if (lp) lp = priceFor(lp, p.q != null ? p.q : null, p.q != null ? p.u : '');
     var x = { id: uid(), name: name, cat: cat || guess(name), q: p.q != null ? p.q : null, u: p.q != null ? (p.u || '') : '', sz: p.q != null ? (p.sz || '') : '', amt: '', note: p.note || '', p: lp ? lp.v : null, pe: !!(lp && lp.pe), at: Date.now() };
     x.amt = x.q != null ? fmtAmt(x.q, x.u, x.sz) : (p.text || '');
     items(lid).push(x); remember(name, x.cat);
@@ -1115,7 +1194,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       var um = t.match(/^(\d+(?:\.\d+)?)\s*([a-z]*)$/i);
       if (um) {
         var w = um[2].toLowerCase(), q = +um[1];
-        var us = w ? UNITS.filter(function (u) { return u[0] !== 'dozen' && (u[0].indexOf(w) === 0 || new RegExp('^(?:' + u[1] + ')$', 'i').test(w)); }).slice(0, 5) : ['pack', 'bag', 'bottle', 'kg', 'g'].map(function (id) { return UNITS.filter(function (u) { return u[0] === id; })[0]; });
+        var us = w ? UNITS.filter(function (u) { return u[0] !== 'dozen' && (u[0].indexOf(w) === 0 || new RegExp('^(?:' + u[1] + ')$', 'i').test(w)); }).slice(0, 5) : ['pack', 'bag', 'bottle'].concat(US ? ['lb', 'oz'] : ['kg', 'g']).map(function (id) { return UNITS.filter(function (u) { return u[0] === id; })[0]; });
         h = us.map(function (u) { var lab = fmtAmt(q, u[0], ''); return '<button type="button" data-fill="' + esc(lab) + ' "><span>' + esc(lab) + ' <i>of…</i></span></button>'; }).join('');
       } else {
         var p = parseLine(t);
@@ -1210,16 +1289,17 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   }
   // a basket left from a shop more than half a day ago was paid for: it is finished by itself
   (function () {
-    var now = Date.now(), n = 0;
+    var now = Date.now(), n = 0, back = [];
     S.lists.forEach(function (l) {
       var bk = basket(l.id); if (!bk.length) return;
       var last = Math.max.apply(null, bk.map(function (x) { return x.inAt || 0; }));
-      if (now - last < 12 * 3600000) return;
-      var est = sum(bk);
-      S.trips.unshift({ id: uid(), d: last, list: l.id, ln: l.name, shop: l.shop || '', n: bk.length, spent: UI.on('prices') && est ? est : null, est: true, items: bk.map(function (x) { return x.name; }) });
+      if (now - Math.max(last, l.back || 0) < 12 * 3600000) return; // l.back: they said this one was not over
+      var est = bk.every(function (x) { return cost(x) != null; }) ? sum(bk) : null; // the price of some of it is not what it came to
+      var trip = { id: uid(), d: last, list: l.id, ln: l.name, shop: l.shop || '', n: bk.length, spent: UI.on('prices') && est ? est : null, est: true, items: bk.map(function (x) { return x.name; }) };
+      S.trips.unshift(trip); back.push([l, bk, trip]);
       S.basket[l.id] = []; n += bk.length;
     });
-    if (n) { save(); setTimeout(function () { UI.toast('Your last shop was finished: ' + n + (n === 1 ? ' thing' : ' things')); }, 700); }
+    if (n) { save(); setTimeout(function () { UI.toast('Your last shop was finished: ' + n + (n === 1 ? ' thing' : ' things'), { ms: 8000, undo: function () { back.forEach(function (b) { var i = S.trips.indexOf(b[2]); if (i >= 0) S.trips.splice(i, 1); b[0].back = Date.now(); S.basket[b[0].id] = b[1].concat(basket(b[0].id)); }); save(); render(); } }); }, 700); }
   })();
 
   /* ---------- copying the list ---------- */
@@ -1237,12 +1317,13 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
 
   /* ---------- one thing ---------- */
   var IT = null, IF = null;
-  var UCH = [['', 'Each'], ['g', 'g'], ['kg', 'kg'], ['ml', 'ml'], ['l', 'Litres'], ['pint', 'Pints'], ['pack', 'Packs'], ['bag', 'Bags'], ['bottle', 'Bottles'], ['tin', 'Tins'], ['jar', 'Jars'], ['box', 'Boxes'], ['loaf', 'Loaves'], ['bunch', 'Bunches']];
-  var STEP = { g: 100, kg: 0.5, ml: 100, l: 0.5 }, START = { g: 500, kg: 1, ml: 500, l: 1 };
+  var UCH = US ? [['', 'Each'], ['oz', 'oz'], ['lb', 'lb'], ['fl oz', 'fl oz'], ['quart', 'Quarts'], ['gallon', 'Gallons'], ['pack', 'Packs'], ['bag', 'Bags'], ['bottle', 'Bottles'], ['can', 'Cans'], ['jar', 'Jars'], ['box', 'Boxes'], ['loaf', 'Loaves'], ['bunch', 'Bunches']] : [['', 'Each'], ['g', 'g'], ['kg', 'kg'], ['ml', 'ml'], ['l', 'Litres'], ['pint', 'Pints'], ['pack', 'Packs'], ['bag', 'Bags'], ['bottle', 'Bottles'], ['tin', 'Tins'], ['jar', 'Jars'], ['box', 'Boxes'], ['loaf', 'Loaves'], ['bunch', 'Bunches']];
+  var STEP = { g: 100, kg: 0.5, ml: 100, l: 0.5 }, START = { g: 500, kg: 1, ml: 500, l: 1, oz: 8, 'fl oz': 12 };
   function openItem(id, inBk) {
     var a = inBk ? basket() : items(), x = a.filter(function (y) { return y.id === id; })[0]; if (!x) return;
     IT = { x: x, bk: !!inBk, cat0: x.cat, ph0: photoOf(x) };
     IF = { q: x.q, u: x.u || '', sz: x.sz || '', text: x.q == null ? (x.amt || '') : '', note: x.note || '', cat: x.cat, ph: photoOf(x), fav: S.favs.indexOf(norm(x.name)) >= 0, pe: x.p != null ? !!x.pe : !!(x.u && UNIT[x.u] && UNIT[x.u].count && x.q > 1) };
+    IF.at = x.p != null && !x.pe ? { v: x.p, q: amtOf(x), u: x.u || '', t: x.p.toFixed(2) } : null;
     $('#i-t').textContent = x.name;
     var others = inBk ? [] : S.lists.filter(function (l) { return l.id !== S.cur; }), lp = lastPrice(x.name);
     $('#i-body').innerHTML = '<div id="i-photo-sec" data-f="photos"><div class="sp-phrow" id="i-ph"></div></div>' +
@@ -1252,14 +1333,14 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
       '<input enterkeyhint="done" class="ui-input" id="i-amt" type="text" maxlength="30" placeholder="Or say it: a big one, enough for four" style="margin-top:10px" value="' + esc(IF.text) + '" aria-label="How much, in your words">' +
       '<div id="i-spec-sec"><span class="sp-lab">Which one?</span><div class="ui-chips sp-specs" id="i-specs"></div></div>' +
       '<span class="sp-lab">Note</span><input enterkeyhint="done" class="ui-input" id="i-note" type="text" maxlength="80" placeholder="The ripe ones, the big bag…" value="' + esc(IF.note) + '" aria-label="Note">' +
-      '<div id="i-price-sec" data-f="prices"><span class="sp-lab" id="i-plab">Price</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="i-p" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price" value="' + (x.p != null ? x.p.toFixed(2) : '') + '"></div><div class="ui-seg sp-pe" id="i-pe"><button type="button" data-v="0">For all of it</button><button type="button" data-v="1" id="i-pe1">Each</button></div>' + (lp ? '<p class="sp-was">Last time <b>' + priceWord(lp.v, lp.pe) + '</b>' + (lp.shop ? ' at ' + esc(lp.shop) : '') + ', ' + dateLine(lp.d) + '</p>' : '') + '</div>' +
+      '<div id="i-price-sec" data-f="prices"><span class="sp-lab" id="i-plab">Price</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="i-p" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price" value="' + (x.p != null ? x.p.toFixed(2) : '') + '"></div><div class="ui-seg sp-pe" id="i-pe"><button type="button" data-v="0">For all of it</button><button type="button" data-v="1" id="i-pe1">Each</button></div>' + (lp ? '<p class="sp-was">Last time <b>' + paidWord(lp) + '</b>' + (lp.shop ? ' at ' + esc(lp.shop) : '') + ', ' + dateLine(lp.d) + '</p>' : '') + '</div>' +
       '<span class="sp-lab">Aisle</span><div class="ui-chips sp-cats" id="i-cats"></div>' +
       '<div id="i-fav-sec" data-f="recent"><div class="ui-list sp-inlist" style="margin-top:20px"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">One of your usuals</span><span class="ui-row-sub">Kept at the top of your usuals</span></span><button class="ui-switch" type="button" role="switch" id="i-fav" aria-label="One of your usuals"></button></div></div></div>' +
       (others.length ? '<div id="i-move-sec" data-f="lists"><span class="sp-lab">Move it to another list</span><div class="ui-chips sp-move" id="i-move">' + others.map(function (l) { return '<button class="ui-chip" type="button" data-mv="' + l.id + '"><em style="background:' + LCOLS[l.col || 0] + '"></em>' + esc(l.name) + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="sp-btns"><button class="ui-btn block" type="button" id="i-buy">' + (inBk ? 'Put it back on the list' : 'It’s in the basket') + '</button><button class="ui-btn danger block" type="button" id="i-del">' + (inBk ? 'Take it out of the basket' : 'Take it off the list') + '</button></div><div style="height:12px"></div>';
     paintPhoto(); paintQty(); paintSpecs(); paintCats(); UI.sw($('#i-fav'), IF.fav);
     $('#i-name').oninput = paintSpecs;
-    $('#i-amt').oninput = function () { if (this.value.trim()) { IF.text = this.value.trim(); IF.q = null; } else IF.text = ''; paintQty(); };
+    $('#i-amt').oninput = function () { if (this.value.trim()) { IF.text = this.value.trim(); IF.q = null; var a = parseAmt(IF.text); if (a.q != null) reprice(a.q, a.u); } else IF.text = ''; paintQty(); };
     $('#i-note').oninput = function () { IF.note = this.value; paintSpecs(); };
     $('#i-minus').onclick = function () { if (IF.q == null) return; var st = STEP[IF.u] || 1, q = Math.round((IF.q - st) * 100) / 100; IF.q = q > 0 ? q : null; if (IF.q == null) IF.sz = ''; paintQty(); };
     $('#i-plus').onclick = function () { var st = STEP[IF.u] || 1; IF.q = IF.q == null ? (START[IF.u] || 1) : Math.round((IF.q + st) * 100) / 100; IF.text = ''; $('#i-amt').value = ''; paintQty(); };
@@ -1279,7 +1360,13 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var sn = $('#i-snap'); if (sn) sn.onclick = async function () { var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (p && p.thumb) { IF.ph = p.thumb; paintPhoto(); } };
     var un = $('#i-unph'); if (un) un.onclick = function () { IF.ph = null; paintPhoto(); };
   }
+  // a price nobody has touched in this sheet goes with the amount: six tins at 3.00 made three is 1.50
+  function reprice(q, u) {
+    var el = $('#i-p'), o = IF.at; if (!o || !el || IF.pe || el.value !== o.t) return;
+    var p = priceFor(o, q, u); if (p) { o.t = p.v.toFixed(2); el.value = o.t; }
+  }
   function paintQty() {
+    if (IF.q != null) reprice(IF.q, IF.u);
     var short = IF.u && UNIT[IF.u] && UNIT[IF.u].short;
     $('#i-q').textContent = IF.q != null ? (short ? String(Math.round(IF.q * 100) / 100) : fmtNum(IF.q)) : '–';
     $('#i-minus').disabled = IF.q == null;
@@ -1309,12 +1396,13 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     return { name: n, p: p };
   }
   function applyItem(r) {
-    var x = IT.x, k = norm(r.name);
+    var x = IT.x, k = norm(r.name), oldName = x.name, paid = IT.bk && x.inAt ? arr((S.hist[norm(oldName)] || {}).p).filter(function (e) { return e.d === x.inAt; })[0] : null;
     x.name = r.name; x.cat = IF.cat; x.note = $('#i-note').value.trim().slice(0, 80); x.p = r.p; x.pe = !!IF.pe;
     var t = $('#i-amt').value.trim();
     if (t) { var a = parseAmt(t); x.q = a.q; x.u = a.u; x.sz = a.sz; x.amt = a.q != null ? fmtAmt(a.q, a.u, a.sz) : a.text; }
     else { x.q = IF.q; x.u = IF.q != null ? IF.u : ''; x.sz = IF.q != null ? IF.sz : ''; x.amt = IF.q != null ? fmtAmt(x.q, x.u, x.sz) : ''; }
     if (IF.cat !== IT.cat0) S.aisle[k] = IF.cat;
+    if (IT.bk && x.inAt) { histDrop(oldName, x.inAt); histAdd(x.name, x.cat, x.inAt, x.p, paid ? paid.shop : L().shop || '', x.pe, x.q, x.u); } // it was bought as it says now
     if (IF.ph !== IT.ph0 || IF.ph) { if (IF.ph) S.photos[k] = IF.ph; else delete S.photos[k]; var ks = Object.keys(S.photos); if (ks.length > 60) delete S.photos[ks[0]]; }
     var fi = S.favs.indexOf(k); if (IF.fav && fi < 0) S.favs.push(k); if (!IF.fav && fi >= 0) S.favs.splice(fi, 1);
     remember(x.name, x.cat);
@@ -1347,13 +1435,13 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     LE = { id: id, col: l ? (l.col || 0) : S.lists.length % LCOLS.length, pic: l ? (l.pic || 'cart') : 'cart', card: l ? (l.card || '') : '', order: (l && Array.isArray(l.order) && l.order.length ? l.order : CATS.map(function (c) { return c.id; })).slice() };
     CATS.forEach(function (c) { if (LE.order.indexOf(c.id) < 0) LE.order.push(c.id); });
     $('#le-t').textContent = l ? 'This list' : 'New list';
-    $('#le-body').innerHTML = '<span class="sp-lab">Name</span><input enterkeyhint="done" class="ui-input" id="le-name" type="text" maxlength="30" placeholder="Big shop, Party, Chemist…" aria-label="Name" value="' + esc(l ? l.name : '') + '">' +
+    $('#le-body').innerHTML = T('<span class="sp-lab">Name</span><input enterkeyhint="done" class="ui-input" id="le-name" type="text" maxlength="30" placeholder="Big shop, Party, Chemist…" aria-label="Name" value="' + esc(l ? l.name : '') + '">' +
       '<div data-f="lists"><span class="sp-lab">Colour</span><div class="sp-cols" id="le-cols"></div><span class="sp-lab">Picture</span><div class="sp-pics" id="le-pics"></div></div>' +
       '<span class="sp-lab">Where you shop</span><input enterkeyhint="done" class="ui-input" id="le-shop" type="text" maxlength="40" placeholder="The shop’s name, if you like" aria-label="Where you shop" value="' + esc(l ? l.shop || '' : '') + '">' +
       '<div id="le-budget-sec" data-f="prices"><span class="sp-lab">Budget for a shop</span><div class="sp-price"><span class="cur">' + S.cur$ + '</span><input enterkeyhint="done" class="ui-input" id="le-budget" type="text" inputmode="decimal" placeholder="No budget" aria-label="Budget" value="' + (l && l.budget ? l.budget : '') + '"></div><p class="sp-note">Your total shows against it as you go round.</p></div>' +
       '<div id="le-card-sec" data-f="cards"><span class="sp-lab">Loyalty card</span><div class="ui-chips" id="le-card"></div></div>' +
       '<span class="sp-lab">Your shop’s aisle order</span><p class="sp-note" style="margin:0 0 10px">Put the aisles in the order you walk round, and your list follows it.</p><div class="sp-order" id="le-order"></div><button class="ui-btn plain" type="button" id="le-reset" style="margin-top:6px">Back to the usual order</button>' +
-      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn danger block" type="button" id="le-del">Delete this list</button>' : '') + '</div><div style="height:12px"></div>';
+      '<div class="sp-btns">' + (l ? '<button class="ui-btn gray block" type="button" id="le-tpl" data-f="templates">Save it to use again</button>' : '') + (l && S.lists.length > 1 ? '<button class="ui-btn danger block" type="button" id="le-del">Delete this list</button>' : '') + '</div><div style="height:12px"></div>');
     paintLE(); paintOrder();
     $('#le-reset').onclick = function () { LE.order = CATS.map(function (c) { return c.id; }); paintOrder(); UI.toast('Shop order reset'); };
     var t = $('#le-tpl'); if (t) t.onclick = function () { saveTpl(l); };
@@ -1361,7 +1449,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     UI.sheet('sh-list');
   }
   function paintLE() {
-    $('#le-cols').innerHTML = LCOLS.map(function (c, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + c + '"' + (LE.col === i ? ' class="on"' : '') + '></button>'; }).join('');
+    $('#le-cols').innerHTML = LCOLS.map(function (c, i) { return '<button type="button" data-i="' + i + '" aria-label="' + T('Colour ') + (i + 1) + '" style="background:' + c + '"' + (LE.col === i ? ' class="on"' : '') + '></button>'; }).join('');
     $('#le-pics').innerHTML = LPICS.map(function (p) { return '<button type="button" data-p="' + p + '" aria-label="Picture: ' + p + '" style="--pc:' + LCOLS[LE.col] + '"' + (LE.pic === p ? ' class="on"' : '') + '>' + picOf(p) + '</button>'; }).join('');
     $('#le-card').innerHTML = '<button class="ui-chip' + (!LE.card ? ' on' : '') + '" type="button" data-cd="">None</button>' + S.cards.map(function (c) { return '<button class="ui-chip' + (LE.card === c.id ? ' on' : '') + '" type="button" data-cd="' + c.id + '">' + esc(c.shop) + '</button>'; }).join('') + '<button class="ui-chip" type="button" id="le-newcard">' + icon('add') + 'Add a card</button>';
     $$('#le-cols [data-i]').forEach(function (b) { b.onclick = function () { LE.col = +b.getAttribute('data-i'); paintLE(); }; });
@@ -1416,18 +1504,22 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var raw = $('#p-text').value, lines = raw.indexOf('\n') >= 0 ? splitMany(raw, true) : splitMany(raw), seen = {};
     var keep = {}; PV.forEach(function (v) { keep[norm(v.name)] = v.on; });
     PV = [];
-    lines.forEach(function (ln) {
+    // a recipe's own headings, and the steps after "Method", are not things to buy
+    var HEAD = /^(?:the )?(?:ingredients?|shopping list|you(?:.ll| will) need|for the [^\d]+|(?:serves|makes|feeds|servings|(?:prep|cook|cooking|total) time)\b.*)\s*:?$|[^\d]:$/i, STEPS = /^(?:method|directions|instructions|steps|preparation|how to make.*)\s*:?$/i, ing = lines.findIndex(function (l) { return /^(?:the )?ingredients?\s*:?$/i.test(l.trim()); }), steps = false;
+    lines.forEach(function (ln, at) {
+      if (STEPS.test(ln.trim())) steps = true; else if (/^(?:the )?ingredients?\s*:?$/i.test(ln.trim())) steps = false;
+      var head = steps || at < ing || HEAD.test(ln.trim()) || /\((?:serves|makes|feeds) [^)]*\)\s*$/i.test(ln);
       var p = parseLine(ln); if (!p) return; var name = canonName(p.name), k = norm(name); if (!k || seen[k]) return; seen[k] = 1;
-      var staple = STAPLE.test(p.name), have = inList(name), on = !staple && !have;
+      var staple = STAPLE.test(p.name), have = inList(name), on = !staple && !have && !head;
       if (keep[k] != null && !have) on = keep[k];
-      PV.push({ p: p, name: name, cat: guess(name), on: on, why: have ? 'Already on your list' : staple ? 'You probably have it' : '' });
+      PV.push({ p: p, name: name, cat: guess(name), on: on, why: have ? 'Already on your list' : head ? 'Not a thing to buy' : staple ? 'You probably have it' : '' });
     });
     var on = PV.filter(function (v) { return v.on; }).length;
     $('#p-add').textContent = on ? 'Add ' + on : 'Add';
     $('#p-prev').innerHTML = PV.length ? '<span class="sp-lab">' + PV.length + (PV.length === 1 ? ' thing' : ' things') + ' · tap any to leave it out</span><div class="sp-prev">' + PV.map(function (v, i) {
       var c = catOf(v.cat), sub = [v.p.q != null ? fmtAmt(v.p.q, v.p.u, v.p.sz) : '', v.p.note, v.why].filter(Boolean).join(' · ') || c.t;
       return '<button type="button" data-pv="' + i + '" class="' + (v.on ? 'on' : '') + '" style="--c:' + c.c + '" aria-pressed="' + v.on + '"><span class="tick">' + icon('check') + '</span><span class="m"><b>' + esc(v.name) + '</b><small>' + esc(sub) + '</small></span><em style="background:' + c.c + '"></em></button>';
-    }).join('') + '</div>' : '<p class="sp-note" style="margin-top:16px">Paste from a note, a message or a recipe. Amounts like 200g or 2 tins are kept, and each thing goes in its aisle.</p>';
+    }).join('') + '</div>' : '<p class="sp-note" style="margin-top:16px">Paste from a note, a message or a recipe. Amounts like ' + (US ? '8 oz or 2 cans' : '200g or 2 tins') + ' are kept, and each thing goes in its aisle.</p>';
     $$('#p-prev [data-pv]').forEach(function (b) { b.onclick = function () { var v = PV[+b.getAttribute('data-pv')]; if (v.why === 'Already on your list') { UI.toast(v.name + ' is already on your list'); return; } v.on = !v.on; preview(); }; });
   }
   async function readPhoto() {
@@ -1541,10 +1633,11 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var isoOf = function (t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   function colFor(s) { var h = 0; String(s).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; }); return LCOLS[h % LCOLS.length]; }
-  function tripRow(t) { return '<button class="ui-row" type="button" data-trip="' + t.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(t.shop || t.ln || 'A shop') + '</span><span class="ui-row-sub">' + dateLine(t.d) + ' · ' + t.n + (t.n === 1 ? ' thing' : ' things') + (t.ln && t.shop && S.lists.length > 1 ? ' · ' + esc(t.ln) : '') + '</span></span><span class="ui-row-value">' + (t.spent != null ? (t.est ? 'about ' : '') + money(t.spent) : '') + '</span></button>'; }
+  function tripRow(t) { return '<button class="ui-row" type="button" data-trip="' + t.id + '"><span class="ui-row-main"><span class="ui-row-title">' + esc(t.shop || t.ln || 'A shop') + '</span><span class="ui-row-sub">' + dateLine(t.d) + (t.n ? ' · ' + t.n + (t.n === 1 ? ' thing' : ' things') : '') + (t.ln && t.shop && S.lists.length > 1 ? ' · ' + esc(t.ln) : '') + '</span></span><span class="ui-row-value">' + (t.spent != null ? (t.est ? 'about ' : '') + money(t.spent) : '') + '</span></button>'; }
   function priceRow(h) {
-    var p = h.p, last = p[p.length - 1], prev = p.length > 1 ? p[p.length - 2] : null, ch = prev ? Math.round((last.v - prev.v) * 100) / 100 : 0, c = catOf(h.cat || guess(h.name));
-    var sub = prev ? (ch ? '<span class="' + (ch > 0 ? 'sp-up' : 'sp-down') + '">' + (ch > 0 ? 'Up ' : 'Down ') + money(Math.abs(ch)) + '</span> since ' + dateLine(prev.d) : 'Same as last time') : 'Paid ' + dateLine(last.d);
+    var p = h.p, last = p[p.length - 1], prev = p.length > 1 ? p[p.length - 2] : null, was = prev ? asLast(prev, last) : null, ch = was != null ? Math.round((last.v - was) * 100) / 100 : 0, c = catOf(h.cat || guess(h.name));
+    var sub = was != null ? (ch ? '<span class="' + (ch > 0 ? 'sp-up' : 'sp-down') + '">' + (ch > 0 ? 'Up ' : 'Down ') + money(Math.abs(ch)) + '</span> since ' + dateLine(prev.d) : 'Same as last time') : 'Paid ' + dateLine(last.d);
+    if (!last.pe && last.q != null && (last.q !== 1 || last.u)) sub = 'For ' + fmtAmt(last.q, last.u, '') + ' · ' + sub.replace(/^(Same|Paid)/, function (w) { return w.toLowerCase(); });
     return '<button class="ui-row sp-hrow" type="button" data-price="' + esc(norm(h.name)) + '"><span class="ui-row-icon" style="background:' + c.c + '">' + thing(h.name, c.id) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(h.name) + '</span><span class="ui-row-sub">' + sub + '</span></span><span class="ui-row-value">' + priceWord(last.v, last.pe) + '</span></button>';
   }
   function mondayOf(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
@@ -1560,7 +1653,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     var paid = T.filter(function (t) { return t.d >= Date.now() - 90 * DAY && t.spent != null; }), avg = paid.length ? paid.reduce(function (a, t) { return a + t.spent; }, 0) / paid.length : null;
     var h = '<div class="sp-ov"><div class="ui-figures"><div class="ui-figure"><b>' + money(mSpent, mSpent >= 100) + '</b><span>Spent this month</span></div><div class="ui-figure"><b>' + month.length + '</b><span>' + (month.length === 1 ? 'Shop' : 'Shops') + ' this month</span></div><div class="ui-figure"><b>' + (avg != null ? money(avg, avg >= 100) : '–') + '</b><span>A shop, on average</span></div></div></div>';
     h += '<div class="sp-seg"><div class="ui-seg" id="tr-seg"><button type="button" data-v="w"' + (TRV === 'w' ? ' class="on"' : '') + '>Each week</button><button type="button" data-v="m"' + (TRV === 'm' ? ' class="on"' : '') + '>Each month</button></div></div><div class="sp-chart" id="tr-chart"></div>';
-    var by = {}; T.forEach(function (t) { var s = t.shop || 'Somewhere'; var o = by[s] || (by[s] = { n: 0, v: 0, paid: 0 }); o.n++; if (t.spent != null) { o.v += t.spent; o.paid++; } });
+    var by = {}; T.forEach(function (t) { var s = t.shop || 'No name'; var o = by[s] || (by[s] = { n: 0, v: 0, paid: 0 }); o.n++; if (t.spent != null) { o.v += t.spent; o.paid++; } });
     var shops = Object.keys(by).map(function (s) { return { s: s, n: by[s].n, v: by[s].v, avg: by[s].paid ? by[s].v / by[s].paid : null }; }).sort(function (x, y) { return y.v - x.v || y.n - x.n; }), top = shops.length && shops[0].v ? shops[0].v : 1;
     h += '<div class="sp-hdr"><h2>Where you shop</h2><span>All your shops</span></div><div class="ui-section" style="margin-top:0"><div class="ui-list">' + shops.slice(0, 6).map(function (o) { return '<div class="ui-row sp-shoprow"><span class="sp-pic0" style="background:' + colFor(o.s) + '">' + icon('cart') + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(o.s) + '</span><span class="ui-row-sub">' + o.n + (o.n === 1 ? ' shop' : ' shops') + (o.avg != null ? ' · ' + money(o.avg) + ' each' : '') + '</span><div class="bar"><i style="width:' + Math.max(3, Math.round(o.v / top * 100)) + '%"></i></div></span><span class="ui-row-value">' + (o.v ? money(o.v, o.v >= 100) : '') + '</span></div>'; }).join('') + '</div></div>';
     var pr = Object.keys(S.hist).map(function (k) { return S.hist[k]; }).filter(function (x) { return arr(x.p).length; }).sort(function (x, y) { return y.p[y.p.length - 1].d - x.p[x.p.length - 1].d; });
@@ -1586,13 +1679,14 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     UI.bars(el, { items: its, fmt: function (v) { return money(v, true); }, height: 150, every: TRV === 'w' ? 2 : 1 });
   }
   function openPrice(k) {
-    var h = S.hist[k]; if (!h || !arr(h.p).length) return; var p = h.p, vs = p.map(function (x) { return x.v; }), last = p[p.length - 1];
+    var h = S.hist[k]; if (!h || !arr(h.p).length) return; var p = h.p, last = p[p.length - 1], same = p.map(function (x) { return { t: x.d, v: asLast(x, last) }; }).filter(function (x) { return x.v != null; }), vs = same.map(function (x) { return x.v; });
     $('#pr-t').textContent = h.name;
     $('#pr-body').innerHTML = '<div class="ui-figures" style="padding:0"><div class="ui-figure"><b>' + money(last.v) + '</b><span>Last time</span></div><div class="ui-figure"><b>' + money(Math.min.apply(null, vs)) + '</b><span>Lowest</span></div><div class="ui-figure"><b>' + money(Math.max.apply(null, vs)) + '</b><span>Highest</span></div></div>' +
-      (p.length > 1 ? '<div id="pr-line" style="margin-top:18px"></div>' : '') +
-      '<span class="sp-lab">Every time you paid</span><div class="ui-list sp-inlist">' + p.slice().reverse().map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + priceWord(x.v, x.pe) + '</span><span class="ui-row-sub">' + dateLine(x.d) + (x.shop ? ' · ' + esc(x.shop) : '') + '</span></span></div>'; }).join('') + '</div><div style="height:12px"></div>';
+      (!last.pe && last.q != null && (last.q !== 1 || last.u) ? '<p class="sp-note">All three are for ' + fmtAmt(last.q, last.u, '') + '.</p>' : '') +
+      (same.length > 1 ? '<div id="pr-line" style="margin-top:18px"></div>' : '') +
+      '<span class="sp-lab">Every time you paid</span><div class="ui-list sp-inlist">' + p.slice().reverse().map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + paidWord(x) + '</span><span class="ui-row-sub">' + dateLine(x.d) + (x.shop ? ' · ' + esc(x.shop) : '') + '</span></span></div>'; }).join('') + '</div><div style="height:12px"></div>';
     UI.sheet('sh-price');
-    if (p.length > 1) setTimeout(function () { var el = $('#pr-line'); if (el) UI.line(el, { points: p.map(function (x) { return { t: x.d, v: x.v }; }), fmt: function (v) { return money(v); }, height: 140 }); }, 30);
+    if (same.length > 1) setTimeout(function () { var el = $('#pr-line'); if (el) UI.line(el, { points: same, fmt: function (v) { return money(v); }, height: 140 }); }, 30);
   }
   var TP = null;
   function openTrip(id) {
@@ -1641,7 +1735,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   function renderCards() {
     var b = $('#cd-body');
     if (!S.cards.length) {
-      b.innerHTML = blankHtml(CARDS, 'No cards yet', 'Add your loyalty cards and show the barcode at the till, without hunting for the plastic one.', [['#3b7dd8', CARD, 'Type the number, or snap the card', 'It draws the barcode for you'], ['#2f9e44', icon('cart'), 'Link it to a list', 'It’s right there in your basket at the till']], '<button class="ui-btn" type="button" id="cd-add2">Add a card</button>');
+      b.innerHTML = blankHtml(CARDS, 'No cards yet', T('Add your loyalty cards and show the barcode at the till, without hunting for the plastic one.'), [['#3b7dd8', CARD, 'Type the number, or snap the card', 'It draws the barcode for you'], ['#2f9e44', icon('cart'), 'Link it to a list', T('It’s right there in your basket at the till')]], '<button class="ui-btn" type="button" id="cd-add2">Add a card</button>');
       $('#cd-add2').onclick = function () { openCardForm(null); };
       return;
     }
@@ -1655,7 +1749,7 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
   function showCard(id) {
     var c = S.cards.filter(function (x) { return x.id === id; })[0]; if (!c) { UI.toast('That card was deleted'); return; } SC = c;
     var num = String(c.num).replace(/\s+/g, ''), svg = barSvg(num), spaced = num.replace(/(.{4})/g, '$1 ').trim(), lists = S.lists.filter(function (l) { return l.card === c.id; }).map(function (l) { return l.name; });
-    $('#sw-body').innerHTML = '<div class="sp-showh"><em style="background:' + LCOLS[c.col || 0] + '">' + CARD + '</em><div><b>' + esc(c.shop) + '</b><small>' + (lists.length ? 'Your card for ' + esc(lists.join(', ')) : 'Show this at the till') + '</small></div></div>' +
+    $('#sw-body').innerHTML = '<div class="sp-showh"><em style="background:' + LCOLS[c.col || 0] + '">' + CARD + '</em><div><b>' + esc(c.shop) + '</b><small>' + (lists.length ? 'Your card for ' + esc(lists.join(', ')) : T('Show this at the till')) + '</small></div></div>' +
       '<div class="sp-show">' + (svg || '<p style="margin:0;font:500 15px/20px var(--ui-font)">This number can’t be shown as a barcode, so show the number.</p>') + '<b>' + esc(spaced) + '</b><small>If it won’t scan, they can type the number in.</small></div>' +
       '<p class="sp-note" style="text-align:center;margin-top:14px">Turn your screen up bright if the scanner can’t read it.</p>';
     UI.sheet('sh-show');
@@ -1669,9 +1763,9 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     $('#cf-body').innerHTML = '<span class="sp-lab">Shop</span><input enterkeyhint="done" class="ui-input" id="cf-shop" type="text" maxlength="30" placeholder="The shop’s name" aria-label="Shop" value="' + esc(c ? c.shop : '') + '">' +
       '<span class="sp-lab">Number on the card</span><input enterkeyhint="done" class="ui-input" id="cf-num" type="text" inputmode="numeric" maxlength="44" placeholder="Under the barcode" aria-label="Number on the card" value="' + esc(c ? c.num : '') + '">' +
       (canRead ? '<button class="ui-btn gray block" type="button" id="cf-read" style="margin-top:10px">' + icon('camera') + '<span>Read it from a photo of the card</span></button><p class="sp-note" id="cf-msg"></p>' : '') +
-      '<span class="sp-lab">Colour</span><div class="sp-cols" id="cf-cols"></div>' +
+      '<span class="sp-lab">' + T('Colour') + '</span><div class="sp-cols" id="cf-cols"></div>' +
       (c ? '<button class="ui-btn danger block" type="button" id="cf-del" style="margin-top:24px">Delete this card</button>' : '') + '<div style="height:12px"></div>';
-    var paint = function () { $('#cf-cols').innerHTML = LCOLS.map(function (col, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + col + '"' + (CF.col === i ? ' class="on"' : '') + '></button>'; }).join(''); $$('#cf-cols [data-i]').forEach(function (x) { x.onclick = function () { CF.col = +x.getAttribute('data-i'); paint(); }; }); };
+    var paint = function () { $('#cf-cols').innerHTML = LCOLS.map(function (col, i) { return '<button type="button" data-i="' + i + '" aria-label="' + T('Colour ') + (i + 1) + '" style="background:' + col + '"' + (CF.col === i ? ' class="on"' : '') + '></button>'; }).join(''); $$('#cf-cols [data-i]').forEach(function (x) { x.onclick = function () { CF.col = +x.getAttribute('data-i'); paint(); }; }); };
     paint();
     var rd = $('#cf-read'); if (rd) rd.onclick = async function () {
       var p = null; try { p = await host.photo({ from: 'camera', read: true }); } catch (e) { p = null; } if (!p) return;
@@ -1708,9 +1802,11 @@ MODEL: Bring!, AnyList, Listonic, Shopping UK, Our Groceries -->
     $$('#st-view [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.view); b.onclick = function () { S.view = b.getAttribute('data-v'); save(); renderSet(); render(); }; });
     $$('#st-cur [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.cur$); b.onclick = function () { S.cur$ = b.getAttribute('data-v'); save(); renderSet(); render(); }; });
     UI.sw($('#st-all'), S.all); UI.sw($('#st-season'), S.season); UI.sw($('#st-goes'), S.goes);
+    if (US) $$('#set .ui-row-sub').forEach(function (e) { e.textContent = T(e.textContent); });
     $('#st-list-sub').textContent = L().name + ': its name, shop and aisle order';
     $('#st-lists-sub').textContent = S.lists.map(function (l) { return l.name; }).join(', ');
-    $('#st-cards-sub').textContent = S.cards.length ? S.cards.length + (S.cards.length === 1 ? ' card' : ' cards') + ', ready at the till' : 'Show the barcode at the till';
+    $('#st-cards-sub').textContent = S.cards.length ? S.cards.length + (S.cards.length === 1 ? ' card' : ' cards') + T(', ready at the till') : T('Show the barcode at the till');
+    $('#st-season').closest('.ui-row').hidden = US;
     $('#st-import').hidden = !(host && typeof host.importRows === 'function');
   }
   $('#st-all').onclick = function () { S.all = !S.all; save(); renderSet(); render(); };

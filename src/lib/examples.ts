@@ -1,4 +1,5 @@
-import { NATIVE } from '../config';
+import { NATIVE, STORE } from '../config';
+import { local } from './american';
 import { kept, unasked } from './kept';
 import { exampleScreen } from './example-tops';
 import type { ModelId } from './models';
@@ -43,7 +44,8 @@ export const EXAMPLES: Example[] = [
   { key: 'kit-calories', words: 'calorie tracker', glow: '#eaa394', tags: ['calorie', 'calories', 'food', 'macros', 'protein', 'diet'], form: 'tracker', area: 'food' },
   { key: 'kit-water', words: 'water tracker', glow: '#8fc2ea', tags: ['water', 'drink', 'drinking', 'hydration'], form: 'tracker', area: 'body' },
   { key: 'kit-periods', words: 'period tracker', glow: '#ec9fb0', tags: ['period', 'periods', 'cycle'], form: 'tracker', area: 'body' },
-  { key: 'van', words: 'puzzle about packing a van', wild: true, glow: '#c9ab7c', tags: ['puzzle', 'puzzles', 'packing', 'parcels', 'van', 'blocks'], form: 'game', area: 'day' },
+  // No game in the App Store version until Apple has let us in (Julian, 30 December 2026: "Hide them, but make one if asked").
+  ...(STORE ? [] : [{ key: 'van', words: 'puzzle about packing a van', wild: true, glow: '#c9ab7c', tags: ['puzzle', 'puzzles', 'packing', 'parcels', 'van', 'blocks'], form: 'game', area: 'day' }] satisfies Example[]),
   { key: 'kit-fasting', words: 'fasting tracker', glow: '#dd92cb', tags: ['fasting', 'fast'], form: 'tracker', area: 'food' },
   { key: 'kit-flashcards', words: 'flashcards for my Spanish', glow: '#97a8ee', tags: ['flashcards', 'cards', 'french', 'spanish', 'vocab', ...(NATIVE ? [] : ['quizlet'])], form: 'cards', area: 'study' },
   { key: 'kit-sleep', words: 'sleep tracker', glow: '#8990d2', tags: ['sleep', 'sleeping', 'bedtime', 'nap'], form: 'tracker', area: 'sleep' },
@@ -102,4 +104,4 @@ export const cardsFor = (who: Who, count: number, off: (id: ModelId) => boolean 
   another(who, { count: count + 8, drawn: DRAWN })
     .filter((c) => !(c.model && off(c.model)))
     .slice(0, count)
-    .map((c) => ({ ...c, words: (c.model && AS_IT_COMES[c.model]) || c.words }));
+    .map((c) => ({ ...c, words: local((c.model && AS_IT_COMES[c.model]) || c.words) }));

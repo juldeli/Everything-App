@@ -14,6 +14,8 @@
 .app[data-jn] .sh-body p { margin: 0; font-size: 16px; line-height: 1.4; text-wrap: pretty; }
 .app[data-jn] .sh-body .k-slab, .app[data-jn] .scr-foot .k-slab.sh-long { height: auto; min-height: 52px; padding: 12px 20px; line-height: 1.25; text-wrap: balance; }
 .app[data-jn] .sh-body a.k-slab { text-decoration: none; }
+.app[data-jn] .sh-body .sh-care { margin: 0; font-size: 18px; line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+.app[data-jn] .sh-body .sh-care a { font-weight: 600; color: var(--ink); white-space: nowrap; padding: 8px 0; }
 .app[data-jn] .sh-body .sh-say, .app[data-jn] .sh-mid .sh-say { margin: 0; font-family: var(--display); font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
 .app[data-jn] p.sh-small, .app[data-jn] .sh-body p.sh-small { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink2); text-wrap: pretty; }
 /* An app's own menu can hold eight rows: on the smallest iPhone it scrolls inside the sheet rather than losing its last one. */

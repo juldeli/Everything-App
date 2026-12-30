@@ -36,7 +36,7 @@ import { Blocked, Care, Refused } from '../pieces/No';
 import { DictField, I, IconBtn, Slab, confetti, toast } from '../ui/kit';
 import { useWhole } from '../ui/whole';
 import { useBeam } from './Home';
-import { HaveIt, readyFor } from './HaveIt';
+import { HaveIt, opensAnyway, readyFor } from './HaveIt';
 
 // Two everyday ideas, then two surprises, from the first screen's examples (0.16).
 // Asked in place of a build when a wish says nothing yet ("test", "asdf", one letter: lib/no.ts).
@@ -576,7 +576,7 @@ export function Make({ route }: { route: Route }) {
           <MakeBox text={text} setText={setText} box={box} />
           <p className="small muted">
             <b className="mk-miss" role="status">
-              {missed && bare ? 'Say in a few words what it should do. ' : ''}
+              {bare && (missed || (STORE && empty)) ? (STORE && empty && missed ? 'Say in a few words what it should do, or tap one below. ' : 'Say in a few words what it should do. ') : ''}
             </b>
             {STORE ? (
               'What you type goes to Claude, an AI made by Anthropic, to make your app.'
@@ -610,7 +610,7 @@ export function Make({ route }: { route: Route }) {
           disabled={!STORE && !ai}
           className={bare ? 'is-off' : undefined}
           aria-disabled={bare || undefined}
-          onClick={() => (making.can || bare || needsCare(text) ? make() : void making.again().then((can) => can && make()))}
+          onClick={() => (making.can || bare || needsCare(text) || opensAnyway(text) ? make() : void making.again().then((can) => can && make()))}
         >
           {STORE ? 'Make it' : ai ? 'Start building' : 'This link cannot make new apps'}
         </Slab>

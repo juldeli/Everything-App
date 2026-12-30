@@ -8,13 +8,14 @@
 import { NATIVE, STORE } from '../config';
 import { htmlAttr, setAttr } from './kit';
 import { isIcon } from '../ui/icons';
+import { local } from './american';
 import { tooYoung } from './track';
 
 export type Feat = { id: string; label: string; say: string; icon: string };
 
 /** Parts that can never fill in the iPhone app, because nothing there looks up what they show (lib/net.ts: matches and league tables).
  *  "Your team" in the morning brief only ever said that nothing was looked up (22 December 2026). Off there, and not offered. */
-const DEAD: readonly string[] = [...(NATIVE ? ['sport'] : []), ...(STORE ? ['fert'] : [])]; // fert: the guessed fertile days of Period Tracker, which the App Store version has none of (row R13 of the server's rules.ts)
+const DEAD: readonly string[] = [...(NATIVE ? ['sport'] : []), ...(STORE ? ['fert', 'match'] : [])]; // fert: the guessed fertile days of Period Tracker, which the App Store version has none of (row R13 of the server's rules.ts); match: the matching game of Flashcards, for Apple says no game is in the app (30 December 2026)
 /** The page as this build can show it: without the parts that would stay empty. */
 export const liveParts = (html: string): string => (DEAD.length && allParts(html).some((f) => DEAD.includes(f.id)) ? withOff(html, [...offOf(html), ...DEAD]) : html);
 
@@ -44,11 +45,11 @@ function allParts(html: string): Feat[] {
     if (!x || typeof x !== 'object') continue;
     const o = x as Record<string, unknown>;
     const id = clip(o.id, 24);
-    const label = clip(o.label, 32);
+    const label = local(clip(o.label, 32));
     if (!ID.test(id) || !label || seen.has(id)) continue;
     seen.add(id);
     const icon = clip(o.icon, 12);
-    out.push({ id, label, say: clip((STORE && o.plain) || o.say, 80), icon: isIcon(icon) ? icon : '' });
+    out.push({ id, label, say: local(clip((STORE && o.plain) || o.say, 80)), icon: isIcon(icon) ? icon : '' });
   }
   return out.slice(0, 12);
 }

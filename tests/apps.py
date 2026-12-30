@@ -133,6 +133,7 @@ SPILL = r"""
     { const mx = Math.min(innerWidth - 1, Math.max(0, (Math.max(t.left, 0) + Math.min(t.right, innerWidth)) / 2)), my = Math.min(innerHeight - 1, Math.max(0, (t.top + t.bottom) / 2));
       const hit = document.elementFromPoint(mx, my); if (!hit || !(hit === el || el.contains(hit) || hit.contains(el) || (el.closest('svg') && el.closest('svg').contains(hit)))) continue; }
     let box = el.closest('svg') ? el.closest('svg') : boxOf(el); if (!box) continue;
+    if (box.getBoundingClientRect().height < 2) continue; // folded away, the last of its words still fading ("From yesterday" in the brief, 30 December 2026)
     // words cut on purpose after a line or two (line clamp) end in an ellipsis: fine
     { let clamp = false; for (let a = el; a && a !== box.parentElement; a = a.parentElement) { const c = getComputedStyle(a); if ((c.webkitLineClamp && c.webkitLineClamp !== 'none') || c.textOverflow === 'ellipsis') { clamp = true; break; } } if (clamp) continue; }
     const b = box.getBoundingClientRect(); if (b.width < 8) continue;
@@ -448,9 +449,10 @@ async () => {
   const W = innerWidth, H = innerHeight, out = [], seen = new Set();
   const op = (e) => { if (away(e)) return 0; let o = 1; for (let a = e; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a); if (s.display === 'none' || s.visibility === 'hidden') return 0; o *= +s.opacity; } return o; };
   const scroller = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowY)) return a; return null; };
-  const chrome = (h, e) => { for (let a = h; a && a.nodeType === 1 && a !== document.body; a = a.parentElement) { const p = getComputedStyle(a).position;
+  const chrome = (h, e) => { let held = null; for (let a = h; a && a.nodeType === 1 && a !== document.body; a = a.parentElement) { const p = getComputedStyle(a).position;
       if (p === 'fixed' || p === 'sticky') return a;
-      if (p === 'absolute') { const sc = scroller(e); return sc && sc.contains(a) ? null : a; } } return null; };
+      // what lies loose inside a screen that covers everything (a session in Intervals) is part of that screen, not a bar of its own
+      if (p === 'absolute' && !held) { const sc = scroller(e); if (sc && sc.contains(a)) return null; held = a; } } return held; };
   const layer = topLayer();
   const items = [];
   for (const e of layer.querySelectorAll('*')) {

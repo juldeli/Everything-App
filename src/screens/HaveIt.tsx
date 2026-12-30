@@ -3,11 +3,13 @@
 // where there are plans, because only there does it matter which of the two they get. The words are read on the phone (lib/match.ts).
 import '../pay2.css';
 import { useRef, useState } from 'react';
+import { OURS, STORE } from '../config';
 import { needsCare } from '../lib/ai';
 import { appOf } from '../lib/first';
-import { match } from '../lib/match';
+import { matchSent } from '../lib/match';
 import { MODEL_CARD, type ModelId } from '../lib/models';
 import { modelIsOff } from '../lib/off';
+import { plainly } from '../lib/ours';
 import { PAYS, isReady, payOn, readyNeedsPlan, smallKind } from '../lib/plan';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sound';
@@ -23,11 +25,19 @@ import { NOT_UNDER_18, makeReady, mineOf } from './Ready';
  *  phone was switched off in the middle. */
 const OWN = 'own-version';
 export const ownVersion = (wish: string): boolean => PAYS && !!wish && read<string>(OWN, '') === wish;
+/** The one of ours that a wish plainly is, where it may be given to them. */
+export const oursFor = (wish: string): ModelId | null => {
+  const id = plainly(wish);
+  return !id || needsCare(wish) || modelIsOff(id) || (PAYS && ownVersion(wish)) || (getSettings().age === 'teen' && NOT_UNDER_18.includes(id)) ? null : id;
+};
+/** The same, for the arrow while nothing new can be made: one of ours opens from the phone with no AI and no signal, so it is never held up (30 December 2026:
+ *  "water tracker" stood still, and our notes to Apple say that it opens). */
+export const opensAnyway = (wish: string): boolean => STORE && OURS && !!oursFor(wish);
 
 /** The ready-made app that does what these words ask for, when it opens for them; or null. */
 export function readyFor(wish: string): ModelId | null {
   if (!PAYS || !payOn() || !wish || ownVersion(wish) || needsCare(wish)) return null;
-  const found = match(appOf(wish));
+  const found = matchSent(appOf(wish));
   const id = found.sure && !found.care ? found.ids[0] : undefined;
   if (!id || modelIsOff(id) || (getSettings().age === 'teen' && NOT_UNDER_18.includes(id)) || readyNeedsPlan(id)) return null;
   return id;

@@ -3,19 +3,21 @@
 // What may not be made is the server's table in plain words (supabase/functions/make/rules.ts, rows R1 to R58 of 22 December
 // 2026): a row added there that is a new kind of thing needs a line here.
 import { EMAIL } from '../lib/contact';
+import { STORE } from '../config';
 import type { PageWords } from '../screens/Page';
 
 export const RULES: PageWords = {
   title: 'Content rules',
   parts: [
-    { p: 'Everything makes apps for your own life: trackers, planners, lists, journals, timers, study aids and small games. These are the things it does not make, whoever asks.' },
+    // The App Store version speaks of no game before somebody asks for one (Julian, 30 December 2026).
+    { p: `Everything makes apps for your own life: trackers, planners, lists, journals, ${STORE ? 'timers and study aids' : 'timers, study aids and small games'}. These are the things it does not make, whoever asks.` },
     { h: 'What could hurt someone' },
     {
       ul: [
         'Anything that encourages or plans hurting yourself, or not eating.',
         'Working out a dose, saying what is wrong with someone, or taking a reading from the body. Those are for a doctor or a pharmacist.',
         'Drugs, vaping or drinking made easier or more fun. Stopping and cutting down are fine.',
-        'Weapons, dangerous dares, or real people and nations as the enemy in a game.',
+        STORE ? 'Weapons, dangerous dares, or real people and nations as the enemy.' : 'Weapons, dangerous dares, or real people and nations as the enemy in a game.',
         'Anything against the law, or that helps someone break it.',
       ],
     },
@@ -31,7 +33,7 @@ export const RULES: PageWords = {
     { h: 'Money' },
     {
       ul: [
-        'Betting, games of chance with something staked, or tips on what to bet on or buy.',
+        STORE ? 'Betting of any kind, or tips on what to bet on or buy.' : 'Betting, games of chance with something staked, or tips on what to bet on or buy.',
         'Selling, lending or collecting money, or a button that pays.',
         'Keeping passwords, card numbers or keys. Your phone’s own password keeper is the safe place for those.',
       ],
@@ -48,7 +50,7 @@ export const RULES: PageWords = {
     { p: 'What you ask for is read before anything is written, and the finished app is read again before it opens. An AI does both, so it can miss something, or get one wrong.' },
     { p: 'If only a part of what you want is on this page, we leave that part out where we can, and say so. If we cannot, we turn it down.' },
     { h: 'Report an app' },
-    { p: 'Open the app’s menu, tap Report this app and say what is wrong. It sends us the app, your reason and any words you add, never what you saved in it. We look within 24 hours.' },
+    { p: 'Open the app’s menu, tap Report and say what is wrong. It sends us the app, your reason and any words you add, never what you saved in it. We look within 24 hours.' },
     { h: 'What we do' },
     {
       ul: [

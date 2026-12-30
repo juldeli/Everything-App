@@ -48,7 +48,7 @@ export const MUST: Record<string, readonly Must[]> = {
     line('advice', /under 18, pregnant or breastfeeding, or have or have had an eating disorder/, "the line on who should not fast: under 18, pregnant or breastfeeding, or have or have had an eating disorder"),
     line('helpline', /0808 801 0677/, "Beat's helpline, 0808 801 0677, in the line it stood in"),
   ],
-  water: [NMA, SRC, line('limit', /Math\.min\(5000, GL \+ 100\)/, 'the highest daily goal, 5,000 ml')],
+  water: [NMA, SRC, line('limit', /Math\.min\(5000, (?:GL \+ 100|step\(GL)/, 'the highest daily goal, 5,000 ml')],
   sleep: [NMA, SRC, line('advice', /See a GP if/, 'the line on when to see a GP')],
   quit: [
     NMA,
@@ -96,7 +96,7 @@ export function gone(id: string, html: string): Must[] {
 }
 
 // A line that sends somebody to a person who can help, says how sure a number is, or says how low one goes.
-const HELP = /medical advice|\bGPs?\b|\bdoctors?\b|midwife|pharmacist|health visitor|maternity unit|\b111\b|\b999\b|A&E|helpline|samaritans|childline|drinkline|\bFRANK\b|116 ?123|emergency|BMI (?:is |of )?under|\bthe least\b|\bestimate/i;
+const HELP = /medical advice|\bGPs?\b|\bdoctors?\b|midwife|pharmacist|health visitor|maternity unit|\b111\b|\b999\b|A&E|helpline|samaritans|childline|drinkline|\bFRANK\b|116 ?123|\b988\b|\b911\b|lifeline|hotline|quitline|emergency|BMI (?:is |of )?under|\bthe least\b|\bestimate/i;
 /** Every such line in a page, and every line of its Sources, as our server reads its words. `wordsOf`: the one in check.ts, which allWords in
  *  finished.ts reads with too, so a line here is letter for letter one of ours-lines.ts. */
 export function careLines(html: string, wordsOf: (html: string, max: number) => { text: string }): string[] {

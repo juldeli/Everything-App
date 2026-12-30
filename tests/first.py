@@ -1243,7 +1243,7 @@ def ready(browser):
         had, top = s.p.locator('.rd input').input_value(), s.p.locator('.rd-row').first.get_attribute('data-model')
         yes(had == 'my money is gone by the 20th' and top == 'budget', f'their words are there, and Budget is the first it shows: {had!r}, {top}')
         s.p.get_by_role('button', name='Clear').click()
-        s.p.get_by_role('button', name='Describe my own app').click()
+        s.p.get_by_role('button', name=re.compile('Describe my own (app|tool)')).click()
         s.p.wait_for_selector('.fi .fi-area', timeout=6000)  # the question, not the first screen once more
         s.p.locator('.fi-ready').click()
         s.p.locator('.rd-row[data-model="budget"]').click()

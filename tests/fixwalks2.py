@@ -150,7 +150,7 @@ def full(k):
     w.tap('See apps that still open')
     pic(k, 'ready')
     k.must(not w.has('Make it with AI'), 'the day is full, and Ready now offers "Make it with AI"')
-    w.tap('Describe my own app')
+    w.tap('Describe my own tool')
     k.must(w.has('.mg-line') and w.page.input_value('.h-start .h-box') == WISH, 'the way back does not lead to the reason, with their words in the box')
     w.ctx.close()
     fresh()  # filled up since they came: what the app writer said is heard in Ready now too

@@ -125,7 +125,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-tabs button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--fill); font: 600 15px/1 var(--ui-font); color: var(--ink); }
 .bk-tabs button.on { background: var(--ink); color: var(--bg); }
 .bk-ldot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-.bk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 14px; padding: 0 var(--side); }
+.bk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 14px; padding: 0 var(--side); align-items: start; }
 .bk-cell { text-align: left; color: var(--ink); min-width: 0; }
 .bk-cell .bk-cv { width: 100%; }
 .bk-cell b { display: block; font: 600 15px/19px var(--ui-font); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -168,8 +168,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-res small { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .bk-res .add { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 .bk-res .add svg.ui-i { width: 20px; height: 20px; }
-.bk-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 var(--side); }
-.bk-status button { padding: 12px 6px; border-radius: 14px; background: var(--fill); font: 600 15px/19px var(--ui-font); color: var(--ink); text-align: center; }
+.bk-status { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--side); }
+.bk-status button { flex: 1 1 auto; white-space: nowrap; padding: 12px 8px; border-radius: 14px; background: var(--fill); font: 600 15px/19px var(--ui-font); color: var(--ink); text-align: center; }
 .bk-status button.on { background: var(--accent); color: var(--accent-ink); }
 
 /* the reading timer */
@@ -239,6 +239,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-log div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; font: 500 15px/20px var(--ui-font); }
 .bk-log div + div { box-shadow: inset 0 .5px 0 var(--line); }
 .bk-log span { color: var(--ink2); }
+.bk-log button { margin: -12px -8px -12px 4px; padding: 12px 8px; font: 600 15px/20px var(--ui-font); color: var(--accent); }
 .bk-log b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* the year in books */
@@ -290,7 +291,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 .bk-cday { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; background: var(--fill); display: grid; place-items: center; font: 600 13px/1 var(--ui-font); color: var(--ink3); overflow: hidden; }
 .bk-cday.has { background: none; padding: 0; }
 .bk-cday.has .bk-cv { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 4px 5px 5px 4px; }
-.bk-cday.has .bk-cv text { display: none; }
+.bk-cday.has .bk-cv text, .bk-cday.has .bk-cv rect { display: none; }
 .bk-cday.has em { position: absolute; left: 3px; top: 3px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 11px/18px var(--ui-font); font-style: normal; text-align: center; z-index: 1; }
 .bk-cday.done::before { content: ""; position: absolute; right: 4px; top: 0; width: 9px; height: 14px; background: #e0a526; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); z-index: 1; }
 .bk-cday.mark { background: var(--accent-soft); color: var(--accent); }
@@ -487,7 +488,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     </div>
     <div class="ui-pad" style="margin-top:10px"><button class="ui-btn sm gray" type="button" id="e-photo">Use a photo of the cover</button></div>
     <div class="ui-section" style="margin-top:22px"><div class="ui-section-head"><h3 class="ui-headline">Shelf</h3></div><div class="bk-status" id="e-status"></div></div>
-    <div class="ui-section" style="margin-top:22px" id="e-done-wrap"><div class="ui-section-head"><h3 class="ui-headline">Finished on</h3></div><div class="ui-pad"><input class="ui-input" id="e-done" type="date"></div></div>
+    <div class="ui-section" style="margin-top:22px" id="e-on-wrap"><div class="ui-section-head"><h3 class="ui-headline">Page you are on</h3></div><div class="ui-pad"><input enterkeyhint="done" class="ui-input" id="e-on" type="number" inputmode="numeric" min="0" placeholder="0 if you have not started"></div></div>
+    <div class="ui-section" style="margin-top:22px" id="e-done-wrap"><div class="ui-section-head"><h3 class="ui-headline">Finished on</h3></div><div class="bk-status" id="e-when" style="margin-bottom:10px"></div><div class="ui-pad" id="e-done-d"><input class="ui-input" id="e-done" type="date"></div></div>
     <div class="ui-section" style="margin-top:36px" id="e-del-wrap"><div class="ui-list"><button class="ui-row center" type="button" id="e-del"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Remove this book</span></span></button></div></div>
     <div style="height:24px"></div>
   </div>
@@ -501,6 +503,22 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     <div class="bk-pg"><button type="button" id="u-dn" aria-label="Back a page">−</button><input enterkeyhint="done" id="u-pg" type="number" inputmode="numeric" min="0"><button type="button" id="u-up" aria-label="Forward a page">+</button></div>
     <p class="bk-pgl" id="u-l"></p>
     <div class="ui-pad" style="margin-top:16px"><button class="ui-btn tinted block" type="button" id="u-fin">I finished it</button></div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- one reading session, put right, or a timer that was left running -->
+<div class="ui-sheet" id="se" hidden role="dialog" aria-labelledby="se-t">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="se-cancel">Cancel</button><h2 id="se-t">Reading session</h2><button class="ui-navbtn strong" type="button" id="se-save">Save</button></div>
+  <div class="ui-sheet-body">
+    <p class="bk-empty" id="se-say"></p>
+    <div class="ui-pad" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px">
+      <label class="bk-tlab" style="margin:0">From page<input enterkeyhint="done" class="ui-input" id="se-a" type="number" inputmode="numeric" min="0" style="margin-top:6px"></label>
+      <label class="bk-tlab" style="margin:0">To page<input enterkeyhint="done" class="ui-input" id="se-b" type="number" inputmode="numeric" min="0" style="margin-top:6px"></label>
+      <label class="bk-tlab" style="margin:0">Minutes<input enterkeyhint="done" class="ui-input" id="se-m" type="number" inputmode="numeric" min="0" style="margin-top:6px"></label>
+    </div>
+    <div class="ui-pad" style="margin-top:20px" id="se-del-w"><button class="ui-btn danger block" type="button" id="se-del">Delete this session</button></div>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -578,6 +596,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   var hm = function (m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + m % 60 + 'm' : '') : m + 'm'; };
   var nice = function (t, o) { return new Date(t).toLocaleDateString('en-GB', o || { day: 'numeric', month: 'short', year: 'numeric' }); };
   var SHELVES = [['reading', 'Reading'], ['want', 'Want to read'], ['read', 'Read'], ['dnf', 'Stopped']];
+  var CHOICES = [SHELVES[1], SHELVES[0], SHELVES[2], SHELVES[3]];
   var KINDS = [['fiction', 'Fiction', '#b3412e'], ['fantasy', 'Fantasy', '#6a4fb6'], ['crime', 'Crime', '#2c3e50'], ['romance', 'Romance', '#d1497b'], ['scifi', 'Sci-fi', '#1f7a8c'], ['classic', 'Classic', '#5e1f2b'], ['ya', 'Young adult', '#d9931c'], ['history', 'History', '#8a6d3b'], ['bio', 'Biography', '#c76b3a'], ['self', 'Self-help', '#2f8f5b'], ['nonfic', 'Non-fiction', '#3b6fd6'], ['poetry', 'Poetry', '#9b59b6']];
   var PAL = [['#1f3a5f', '#f2c14e'], ['#b3412e', '#f7e8d0'], ['#2f6f6a', '#f4d9a6'], ['#3d2c4f', '#e8a3b3'], ['#e7d7b8', '#2a2420'], ['#203a2a', '#d8c27a'], ['#c76b3a', '#1f1a17'], ['#e9e3d6', '#8a2f2f'], ['#14213d', '#fca311'], ['#6b4f3a', '#f1e3c8'], ['#8aa29e', '#1f2a2a'], ['#5e1f2b', '#f0c9a0']];
   var hash = function (s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -586,7 +605,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   var S = null;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   var fresh = !S || !Array.isArray(S.books);
-  if (fresh) S = { books: [], goal: 12, shelf: 'want' };
+  if (fresh) S = { books: [], goal: 12, shelf: 'want', since: ymd() };
   S.days = S.days && typeof S.days === 'object' ? S.days : {}; S.lists = Array.isArray(S.lists) ? S.lists : []; S.daily = S.daily && S.daily.v > 0 ? S.daily : null;
   S.snd = S.snd && S.snd.id ? S.snd : { id: 'off' }; S.won = S.won && typeof S.won === 'object' ? S.won : {}; S.qi = S.qi || 0;
   S.books.forEach(function (b) { if (!Array.isArray(b.lists)) b.lists = []; if (!Array.isArray(b.sessions)) b.sessions = []; if (!Array.isArray(b.quotes)) b.quotes = []; });
@@ -657,25 +676,35 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 
   /* ---------- the library ---------- */
   var yearOf = function (b) { return b.done ? +b.done.slice(0, 4) : 0; };
-  function readThisYear() { var y = new Date().getFullYear(); return on('read').filter(function (b) { return yearOf(b) === y; }); }
+  // every time a book was finished: b.past keeps the earlier ones, so reading it again never takes a finish away
+  var ends = function (b) { return (b.past || []).concat(b.status === 'read' ? [{ done: b.done || '', started: b.started || '' }] : []); };
+  function finished(y) { var o = []; S.books.forEach(function (b) { ends(b).forEach(function (e) { if (yearOf(e) === y) o.push(Object.assign({}, b, { done: e.done, started: e.started || '' })); }); }); return o; }
+  function readThisYear() { return finished(new Date().getFullYear()); }
+  var daysTo = function (a, b) { return Math.round((parse(b) - parse(a)) / DAY); };
+  // the day the goal is counted from: the day they began here, or the first book they finished this year if that was before
+  function goalFrom(read) {
+    var y0 = new Date().getFullYear() + '-01-01', d = S.since || S.books.reduce(function (m, b) { var k = b.added ? ymd(new Date(b.added)) : m; return k < m ? k : m; }, ymd());
+    read.forEach(function (b) { if (b.done < d) d = b.done; }); return d < y0 ? y0 : d;
+  }
   function renderLib() {
     var y = new Date().getFullYear(), read = readThisYear(), n = read.length, g = S.goal;
     $('#lib-sub').textContent = S.books.length ? plural(S.books.length, 'book') + ' on your shelves' : 'Add the books you read';
-    var dayOfYear = Math.floor((Date.now() - new Date(y, 0, 1)) / DAY) + 1, should = g * dayOfYear / (new Date(y, 11, 31) - new Date(y, 0, 1) + DAY) * DAY, diff = Math.round(n - should);
-    var pace = n >= g ? 'Goal reached. Well read.' : diff > 0 ? plural(diff, 'book') + ' ahead of schedule' : diff < 0 ? plural(-diff, 'book') + ' behind schedule' : 'Right on schedule';
+    var should = g * (daysTo(goalFrom(read), ymd()) + 1) / (daysTo(y + '-01-01', y + '-12-31') + 1), diff = Math.round(n - should);
+    var line = n >= g ? 'Goal reached. Well read.' : diff > 0 ? plural(diff, 'book') + ' ahead of schedule' : diff < 0 ? plural(g - n, 'book') + ' to go' : 'Right on schedule';
     // until the year's first finished book the line is the goal itself, never a zero (pick A, 21 December 2026)
-    if (!n) pace = on('reading').length ? 'Your goal. Finish one and it counts.' : g === 12 ? 'Your goal, a book a month. Tap to change it.' : 'Your goal. Tap to change it.';
-    $('#goal').innerHTML = '<div class="txt"><b>' + (n ? n + ' of ' + g + ' books in ' : plural(g, 'book') + ' in ') + y + '</b><small>' + pace + '</small>' + (n ? '<div class="bar"><i id="goal-bar"></i></div>' : '') + '</div>';
+    if (!n) line = on('reading').length ? 'Your goal. Finish one and it counts.' : g === 12 ? 'Your goal, a book a month. Tap to change it.' : 'Your goal. Tap to change it.';
+    $('#goal').innerHTML = '<div class="txt"><b>' + (n ? n + ' of ' + g + ' books in ' : plural(g, 'book') + ' in ') + y + '</b><small>' + line + '</small>' + (n ? '<div class="bar"><i id="goal-bar"></i></div>' : '') + '</div>';
     $('#goal').onclick = function () { renderSet(); UI.push('set'); };
     var gb = $('#goal-bar'); UI.fill('goal', gb, Math.min(100, n / g * 100), function (x) { gb.style.width = x + '%'; });
     // the book read last stands large, any others you are in come first in the list under it
     var at = function (b) { return b.sessions.reduce(function (m, x) { return Math.max(m, x.t); }, 0); }, now = on('reading').slice().sort(function (a, b) { return at(b) - at(a); }), b = now[0], el = $('#now');
     $('#lib-t').textContent = b ? 'Reading now' : 'Books';
     el.innerHTML = !b ? (S.books.length ? '' : '<div class="bk-one" style="text-align:center;padding-top:20px"><h3>What are you reading?</h3><p>Add it and keep your page here.</p><button class="ui-btn" type="button" id="now-add">Add a book</button></div>') : '<div class="bk-one">' + cv(b) + '<button type="button" class="who" data-open="' + b.id + '"><h3>' + esc(b.title) + '</h3><p>' + esc(b.author || '') + '</p></button>' +
-      (b.pages ? '<div class="bar"><i style="width:' + Math.min(100, b.page / b.pages * 100).toFixed(1) + '%"></i></div><div class="pr"><span>' + Math.round(b.page / b.pages * 100) + '% read</span><span>' + leftTxt(b) + '</span></div>' : '') +
-      '<div class="bk-st"><button type="button" class="s" data-d="-10" aria-label="Ten pages back">' + icon('minus') + '</button><button type="button" class="n" id="now-n" aria-label="Change the page">Page ' + b.page + '</button><button type="button" class="s" data-d="10" aria-label="Ten pages on">' + icon('add') + '</button><button type="button" class="rd" data-timer>Start</button></div></div>';
+      (b.pages ? '<div class="bar"><i id="now-bar"></i></div><div class="pr"><span id="now-pct" data-n="' + pctOf(b) + '">' + pctOf(b) + '% read</span><span id="now-left">' + leftTxt(b) + '</span></div>' : '') +
+      '<div class="bk-st"><button type="button" class="s" data-d="-10" aria-label="Ten pages back">' + icon('minus') + '</button><button type="button" class="n" id="now-n" aria-label="Change the page">Page <span id="now-p" data-n="' + b.page + '">' + Math.max(1, b.page) + '</span></button><button type="button" class="s" data-d="10" aria-label="Ten pages on">' + icon('add') + '</button><button type="button" class="rd" data-timer>Start</button></div></div>';
     if ($('#now-add')) $('#now-add').onclick = openAdd;
     if (b) {
+      fillNow(b);
       el.querySelector('.bk-cv').onclick = el.querySelector('[data-open]').onclick = function () { openBook(b.id); };
       el.querySelector('[data-timer]').onclick = function () { openTimer(b); };
       $('#now-n').onclick = function () { openUpd(b); };
@@ -688,23 +717,44 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     renderStreak(); renderQuoteCard(); renderShelf(); renderGrid();
   }
 
+  var pctOf = function (b) { return b.pages ? Math.min(100, Math.round(b.page / b.pages * 100)) : 0; };
+  function fillNow(b) { var x = $('#now-bar'); UI.fill('now ' + b.id, x, b.pages ? Math.min(100, b.page / b.pages * 100) : 0, function (v) { x.style.width = v + '%'; }); }
+  // their pace, from sessions with both a time and pages: pages with no time beside them made it 310 an hour
+  function pace(b) { var o = { mins: 0, pg: 0 }; b.sessions.forEach(function (x) { if (x.mins > 0 && x.to > x.from) { o.mins += x.mins; o.pg += x.to - x.from; } }); return o; }
   // how long is left, only from their own timed reading: no guess before there is some
   function leftTxt(b) {
-    var mins = 0, pg = 0; b.sessions.forEach(function (x) { if (x.mins > 0 && x.to > x.from) { mins += x.mins; pg += x.to - x.from; } });
-    var left = b.pages - b.page; if (left <= 0) return 'Finished'; if (pg < 10) return plural(left, 'page') + ' left';
+    var t = pace(b), mins = t.mins, pg = t.pg, left = b.pages - b.page; if (left <= 0) return 'Finished'; if (pg < 10) return plural(left, 'page') + ' left';
     var h = Math.round(left * mins / pg / 30) / 2; return h < 1 ? 'About half an hour left' : 'About ' + (h % 1 ? Math.floor(h) + '½' : h) + (h === 1 ? ' hour' : ' hours') + ' left';
   }
   // ten pages on or back: taps close together count as one go
   function turn(b, d) {
     var old = b.page, v = Math.max(0, old + d); if (b.pages) v = Math.min(b.pages, v); if (v === old) return;
-    var before = todayAmt(), l = b.sessions[b.sessions.length - 1], same = l && l.quick && Date.now() - l.t < 10 * MIN; b.page = v;
-    if (same) { l.to = v; l.t = Date.now(); if (l.to <= l.from) b.sessions.pop(); } else if (v > old) b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v, quick: 1 });
-    save(); renderLib(); dailyCheer(before);
-    if (b.pages && v >= b.pages) { setStatus(b, 'read'); save(); renderLib(); celebrate(b); }
+    var before = todayAmt(), was = snap(b), l = b.sessions[b.sessions.length - 1], same = l && l.quick && l.to === old && Date.now() - l.t < 10 * MIN && ymd(new Date(l.t)) === ymd();
+    if (v < old) cutTo(b, v); else if (same) { l.to = v; l.t = Date.now(); } else b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v, quick: 1 });
+    b.page = v;
+    if (b.pages && v >= b.pages) { setStatus(b, 'read'); b.was = old; save(); renderLib(); dailyCheer(before, 1); celebrate(b, was); return; }
+    // in place, so the bar moves and the number rolls: drawn again it could only jump
+    save(); UI.count($('#now-p'), Math.max(1, v), 400); if (b.pages) { UI.count($('#now-pct'), pctOf(b), 400, function (x) { return Math.round(x) + '% read'; }); $('#now-left').textContent = leftTxt(b); fillNow(b); }
+    renderStreak(); dailyCheer(before);
+  }
+
+  /* ---------- a book's reading, put back or put right ---------- */
+  var KEEP = ['page', 'status', 'done', 'started', 'sessions', 'past', 'was'];
+  function snap(b) { var o = {}; KEEP.forEach(function (k) { if (b[k] !== undefined) o[k] = b[k]; }); return JSON.stringify(o); }
+  function putBack(b, was) { var o = JSON.parse(was); KEEP.forEach(function (k) { if (o[k] === undefined) delete b[k]; else b[k] = o[k]; }); save(); renderLib(); if (UI.top() === 'book') renderBook(); }
+  // back to page v: the pages past it come off the sessions that logged them, newest first, as far as they join up with the page they were on
+  function cutTo(b, v) {
+    var at = b.page, today = ymd();
+    for (var i = b.sessions.length - 1; i >= 0 && at > v; i--) {
+      var s = b.sessions[i], from = s.from; if (s.to !== at) break;
+      s.to = Math.max(v, from); if (s.to === from) { s.from = s.to = Math.min(v, from); if (!s.mins && ymd(new Date(s.t)) === today) b.sessions.splice(i, 1); } // an older day stays a day they read
+      at = from;
+    }
+    b.page = v;
   }
 
   /* ---------- days in a row ---------- */
-  function sesDays() { var o = {}; S.books.forEach(function (b) { b.sessions.forEach(function (x) { var k = ymd(new Date(x.t)); o[k] = o[k] || { mins: 0, pages: 0 }; o[k].mins += x.mins || 0; o[k].pages += Math.max(0, x.to - x.from); }); if (b.done) { o[b.done] = o[b.done] || { mins: 0, pages: 0 }; } }); return o; }
+  function sesDays() { var o = {}; S.books.forEach(function (b) { b.sessions.forEach(function (x) { var k = ymd(new Date(x.t)); o[k] = o[k] || { mins: 0, pages: 0 }; o[k].mins += x.mins || 0; o[k].pages += Math.max(0, x.to - x.from); }); ends(b).forEach(function (e) { if (e.done) o[e.done] = o[e.done] || { mins: 0, pages: 0 }; }); }); return o; }
   function readDays() { var o = sesDays(); Object.keys(S.days).forEach(function (k) { if (S.days[k] && !o[k]) o[k] = { mins: 0, pages: 0, mark: true }; }); return o; }
   // the kit works out the run, with one missed day a week covered by a freeze (22 December 2026)
   function run() { return UI.streak(readDays()); }
@@ -716,9 +766,10 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var btn = real ? '<span class="done">' + icon('check') + 'Read today</span>' : marked ? '<button class="ui-btn gray" type="button" id="stk-btn">Marked today</button>' : '<button class="ui-btn" type="button" id="stk-btn">I read today</button>';
     var sub = real || marked ? (n >= 2 && n >= best ? 'Your best run yet' : best > n ? 'Your best is ' + plural(best, 'day') : 'Come back tomorrow') : n ? 'Read today to keep it going' : best > 1 ? 'Your best is ' + plural(best, 'day') : 'A few pages a day is enough';
     var dg = '';
-    if (S.daily) { var amt = dayAmt(so, k), f = Math.min(1, amt / S.daily.v); dg = '<button class="bk-dg" type="button" id="stk-dg"><span>Today</span><span class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></span><b>' + (f >= 1 ? 'Done' : amt + ' of ' + unit(S.daily.v)) + '</b></button>'; }
+    if (S.daily) { var amt = dayAmt(so, k), f = Math.min(1, amt / S.daily.v); dg = '<button class="bk-dg" type="button" id="stk-dg"><span>Today</span><span class="bar"><i id="stk-bar"></i></span><b>' + (f >= 1 ? 'Done' : amt + ' of ' + unit(S.daily.v)) + '</b></button>'; }
     else dg = '<button class="bk-dg" type="button" id="stk-dg"><span>Add a goal for each day</span><span class="bar" style="visibility:hidden"></span><b style="color:var(--accent)">Set</b></button>';
     el.innerHTML = '<div class="bk-stk"><span class="fl' + (n ? '' : ' off') + '">' + icon('flame') + '</span><span class="tx"><b>' + (n ? plural(n, 'day') + ' in a row' : 'Start a streak') + '</b><small>' + sub + '</small></span>' + btn + '</div><div id="stk-week"></div>' + dg;
+    if (S.daily) { var sb = $('#stk-bar'); UI.fill('daily', sb, f * 100, function (x) { sb.style.width = x + '%'; }); }
     UI.week($('#stk-week'), { frac: function (d) { if (!o[d]) return null; return S.daily ? Math.max(.12, Math.min(1, dayAmt(so, d) / S.daily.v)) : 1; }, run: r, onTap: openDay });
     var b = $('#stk-btn'); if (b) b.onclick = function () {
       if (S.days[k]) { delete S.days[k]; save(); renderStreak(); UI.toast('Removed from today', { undo: function () { S.days[k] = 1; save(); renderStreak(); } }); }
@@ -735,7 +786,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     S.books.forEach(function (b) {
       var ses = b.sessions.filter(function (x) { return ymd(new Date(x.t)) === k; });
       if (ses.length) { var m = ses.reduce(function (a, x) { return a + (x.mins || 0); }, 0), pg = ses.reduce(function (a, x) { return a + Math.max(0, x.to - x.from); }, 0); tm += m; tp += pg; rows.push([b, [m ? hm(m) : '', pg ? plural(pg, 'page') : ''].filter(Boolean).join(', ') || 'A session']); }
-      if (b.done === k) rows.push([b, 'Finished it']);
+      if (ends(b).some(function (e) { return e.done === k; })) rows.push([b, 'Finished it']);
     });
     $('#d-title').textContent = parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = rows.map(function (r) { return '<div class="bk-drow">' + cv(r[0]) + '<span style="min-width:0"><b>' + esc(r[0].title) + '</b><small>' + esc(r[1]) + '</small></span></div>'; }).join('');
@@ -853,7 +904,9 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 
   /* ---------- adding a book ---------- */
   var qT = 0, lastQ = '';
-  function openAdd() { $('#a-q').value = ''; lastQ = ''; $('#a-res').innerHTML = ''; $('#a-scan-w').hidden = !(host && host.photo && host.ai && host.web); $('#a-msg').textContent = host && host.web ? 'Search by title, author or ISBN.' : 'Type the title and author in.'; UI.sheet('add'); setTimeout(function () { $('#a-q').focus(); }, 360); }
+  // from "What are you reading?" the book is one they are in; from the plus it goes on the shelf they are looking at
+  var ASKED = false;
+  function openAdd() { ASKED = !S.books.length; $('#a-q').value = ''; lastQ = ''; $('#a-res').innerHTML = ''; $('#a-scan-w').hidden = !(host && host.photo && host.ai && host.web); $('#a-msg').textContent = host && host.web ? 'Search by title, author or ISBN.' : 'Type the title and author in.'; UI.sheet('add'); setTimeout(function () { $('#a-q').focus(); }, 360); }
   $('#a-scan').onclick = async function () {
     var p = null; try { p = await host.photo({ from: 'camera', read: true }); } catch (e) { p = null; } if (!p) return;
     $('#a-msg').textContent = 'Reading the barcode…'; var r = null;
@@ -876,7 +929,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     if (q !== $('#a-q').value.trim()) return;
     if (!r) lastQ = ''; // nothing was looked up: the same words may be tried again
     var items = r && Array.isArray(r.items) ? r.items.filter(function (x) { return x && x.title; }) : [];
-    $('#a-msg').textContent = no ? 'Nothing was looked up. Try again, or tap Type it in.' : !r ? 'Couldn\'t search just now. Tap Type it in.' : items.length ? 'From Open Library' : 'Nothing found. Try fewer words, or type it in.';
+    $('#a-msg').textContent = no ? 'You said no, so nothing was looked up. Try again, or tap Type it in.' : !r ? 'Couldn\'t search just now. Tap Type it in.' : items.length ? 'From Open Library' : 'Nothing found. Try fewer words, or type it in.';
     $('#a-res').innerHTML = items.map(function (x, i) { var b = { title: x.title, author: x.author || '' }; return '<button class="bk-res" type="button" data-r="' + i + '">' + cv(b) + '<span style="min-width:0"><b>' + esc(x.title) + '</b><small>' + esc([x.author, x.year].filter(Boolean).join(', ')) + (x.pages ? ' · ' + x.pages + ' pages' : '') + '</small></span><span class="add">' + icon('add') + '</span></button>'; }).join('');
     $$('#a-res [data-r]').forEach(function (b) { b.onclick = function () { var x = items[+b.getAttribute('data-r')]; UI.close('add'); setTimeout(function () { openEd(null, { title: x.title, author: x.author || '', pages: x.pages || 0 }); }, 320); }; });
   }
@@ -885,38 +938,62 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 
   var E = null;
   function openEd(b, pre) {
-    E = { b: b || null, status: b ? b.status : (S.shelf === 'read' || S.shelf === 'reading' ? S.shelf : 'want'), photo: b ? b.photo || '' : '' };
+    var fin = b ? b.done || (slipOf(b) || {}).done : '';
+    E = { b: b || null, status: b ? b.status : ASKED ? 'reading' : SHELVES.some(function (s) { return s[0] === S.shelf; }) ? S.shelf : 'want', photo: b ? b.photo || '' : '', when: !b || (b.status === 'read' && !b.done) || (slipOf(b) && !fin) ? 'no' : fin && fin !== ymd() ? 'day' : 'today' };
     var src = b || pre || {};
     $('#e-title').textContent = b ? 'Edit book' : 'New book'; $('#e-save').textContent = b ? 'Save' : 'Add';
     $('#e-t').value = src.title || ''; $('#e-a').value = src.author || ''; $('#e-p').value = src.pages || '';
-    $('#e-done').value = b && b.done ? b.done : ymd(); $('#e-del-wrap').hidden = !b; $('#e-photo').hidden = !(host && host.photo);
+    $('#e-done').value = fin || ymd(); $('#e-done').max = ymd(); $('#e-on').value = ''; $('#e-del-wrap').hidden = !b; $('#e-photo').hidden = !(host && host.photo);
     paintEd(); UI.sheet('ed'); if (!src.title) setTimeout(function () { $('#e-t').focus(); }, 360);
   }
   function paintEd() {
     var tmp = { title: $('#e-t').value || 'Untitled', author: $('#e-a').value, photo: E.photo };
     $('#e-cv').style.backgroundImage = E.photo ? 'url(' + E.photo + ')' : ''; $('#e-cv').innerHTML = cover(tmp);
-    $('#e-status').innerHTML = [['want', 'Want to read'], ['reading', 'Reading'], ['read', 'Read']].map(function (s) { return '<button type="button" data-st="' + s[0] + '" class="' + (E.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('');
+    $('#e-status').innerHTML = CHOICES.map(function (s) { return '<button type="button" data-st="' + s[0] + '" class="' + (E.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('');
     $$('#e-status [data-st]').forEach(function (x) { x.onclick = function () { E.status = x.getAttribute('data-st'); paintEd(); }; });
-    $('#e-done-wrap').hidden = E.status !== 'read';
+    $('#e-on-wrap').hidden = !!E.b || E.status !== 'reading'; $('#e-done-wrap').hidden = E.status !== 'read'; $('#e-done-d').hidden = E.when !== 'day';
+    $('#e-when').innerHTML = [['today', 'Today'], ['day', 'Another day'], ['no', 'Not sure']].map(function (w) { return '<button type="button" data-w="' + w[0] + '" class="' + (E.when === w[0] ? 'on' : '') + '" aria-pressed="' + (E.when === w[0]) + '">' + w[1] + '</button>'; }).join('');
+    $$('#e-when [data-w]').forEach(function (x) { x.onclick = function () { E.when = x.getAttribute('data-w'); paintEd(); }; });
   }
   $('#e-t').oninput = $('#e-a').oninput = function () { paintEd(); };
   $('#e-cv').onclick = $('#e-photo').onclick = async function () { if (!host || !host.photo) return; var p = null; try { p = await host.photo(); } catch (e) { p = null; } if (p && p.thumb) { E.photo = p.thumb; paintEd(); } };
   $('#e-cancel').onclick = function () { UI.close('ed'); };
   $('#e-save').onclick = function () {
     var t = $('#e-t').value.trim().slice(0, 140); if (!t) { $('#e-t').focus(); UI.toast('Enter the title'); return; }
-    var a = $('#e-a').value.trim().slice(0, 80), p = Math.max(0, Math.min(5000, parseInt($('#e-p').value, 10) || 0)), dk = $('#e-done').value || ymd();
+    var a = $('#e-a').value.trim().slice(0, 80), p = Math.max(0, Math.min(5000, parseInt($('#e-p').value, 10) || 0)), dk = E.when === 'no' ? '' : E.when === 'day' && $('#e-done').value ? $('#e-done').value : ymd();
+    if (dk > ymd()) { UI.need('#e-done', 'That day has not come yet'); return; }
+    if (E.b && E.status === 'reading' && E.b.status !== 'read' && p && p < E.b.page) { UI.need('#e-p', 'You are on page ' + E.b.page + ' already'); return; }
+    var pg = !E.b && E.status === 'reading' ? Math.max(0, parseInt($('#e-on').value, 10) || 0) : 0; if (p && pg >= p) { UI.need('#e-on', 'This book has ' + plural(p, 'page')); return; }
     if (E.b) {
-      var b = E.b, was = b.status; b.title = t; b.author = a; b.pages = p; b.photo = E.photo; setStatus(b, E.status, dk);
-      if (was !== 'read' && E.status === 'read') celebrate(b);
+      var b = E.b, was = b.status, old = snap(b); b.title = t; b.author = a; b.pages = p; b.photo = E.photo; setStatus(b, E.status, dk);
+      if (was !== 'read' && E.status === 'read') setTimeout(function () { celebrate(b, old); }, 0);
     } else {
-      var nb = { id: uid(), title: t, author: a, pages: p, status: 'want', page: 0, rating: 0, added: Date.now(), done: '', sessions: [], quotes: [], note: '', photo: E.photo, lists: [] };
+      var nb = { id: uid(), title: t, author: a, pages: p, status: 'want', page: pg, rating: 0, added: Date.now(), done: '', sessions: [], quotes: [], note: '', photo: E.photo, lists: [] };
       if (S.shelf.indexOf('l:') === 0 && listOf(S.shelf.slice(2))) nb.lists.push(S.shelf.slice(2));
       S.books.push(nb); setStatus(nb, E.status, dk); if (S.shelf.indexOf('l:') !== 0) S.shelf = E.status;
       UI.toast('Added to ' + SHELVES.filter(function (s) { return s[0] === E.status; })[0][1], { undo: function () { S.books.splice(S.books.indexOf(nb), 1); save(); renderLib(); } });
     }
     save(); UI.close('ed'); renderLib(); if (UI.top() === 'book') renderBook();
   };
-  function setStatus(b, st, dk) { b.status = st; if (st === 'read') { b.done = dk || b.done || ymd(); if (b.pages) b.page = b.pages; } else b.done = ''; if (st === 'reading' && !b.started) b.started = ymd(); }
+  // a finish taken away today with nothing read since: a slip of the finger, so Read gives it back
+  function slipOf(b) { var e = (b.past || [])[(b.past || []).length - 1]; return b.status !== 'read' && e && e.off === ymd() && e.n === b.sessions.length ? e : null; }
+  // the page they were on before a finish: b.was, or for one saved before that was kept, what the last session says
+  function pageBefore(b) { var l = b.sessions[b.sessions.length - 1]; return b.was != null ? b.was : !b.pages ? b.page : !l ? 0 : l.to === b.page && ymd(new Date(l.t)) === ymd() ? l.from : l.to; }
+  function setStatus(b, st, dk, again) {
+    var was = b.status, slip = st === 'read' && slipOf(b);
+    if (slip) { b.past.pop(); b.done = dk != null ? dk : slip.done; b.started = slip.started; if (slip.was != null) b.was = slip.was; if (b.pages) b.page = b.pages; }
+    else if (st === 'read') {
+      if (was !== 'read') b.was = b.page || 0;
+      b.done = dk != null ? dk : b.done || ymd();
+      if (b.pages) { if (was === 'reading' && b.page < b.pages && b.done === ymd()) b.sessions.push({ t: Date.now(), mins: 0, from: b.page, to: b.pages }); b.page = b.pages; }
+    } else if (was === 'read') {
+      // read again, or finished on an earlier day: that finish is kept. Finished today: it was a slip, and they are back on their page
+      if (again || (b.done ? b.done < ymd() : b.sessions.length)) { b.past = (b.past || []).concat([{ done: b.done || '', started: b.started || '', was: b.was, off: ymd(), n: b.sessions.length }]); b.started = ''; b.page = 0; }
+      else cutTo(b, pageBefore(b));
+      b.done = ''; delete b.was;
+    }
+    b.status = st; if (st === 'reading' && !b.started) b.started = ymd();
+  }
   $('#e-del').onclick = function () {
     var b = E.b, i = S.books.indexOf(b); S.books.splice(i, 1); save(); UI.close('ed');
     if (UI.top() === 'book') UI.pop(); renderLib();
@@ -926,7 +1003,8 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
 
   /* ---------- a book's page ---------- */
   var cur = null;
-  function openBook(id) { cur = byId(id); if (!cur) return; renderBook(); UI.push('book'); }
+  var allSes = false;
+  function openBook(id) { cur = byId(id); if (!cur) return; allSes = false; renderBook(); UI.push('book'); }
   function renderBook() {
     var b = cur; if (!b) return;
     $('#b-nav').textContent = b.title; $('#b-cv').outerHTML = '<div class="bk-cv" id="b-cv"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>';
@@ -934,14 +1012,14 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     $('#b-rate').innerHTML = [1, 2, 3, 4, 5].map(function (n) { var full = b.rating >= n, half = !full && b.rating >= n - .5; return '<button type="button" data-rt="' + n + '" class="' + (full ? 'on' : '') + '" aria-label="' + n + ' stars">' + (half ? STAR.replace('fill="currentColor"', 'fill="url(#bk-half)"') : STAR) + '</button>'; }).join('');
     $('#b-rhint').textContent = b.rating ? rStr(b.rating) + (b.rating === 1 ? ' star' : ' stars') + '. Tap the star again for a half.' : 'Tap a star to rate it. Twice for a half.';
     $$('#b-rate [data-rt]').forEach(function (x) { x.onclick = function () { var n = +x.getAttribute('data-rt'); b.rating = b.rating === n ? n - .5 : b.rating === n - .5 ? 0 : n; save(); renderBook(); renderLib(); }; });
-    $('#b-status').innerHTML = [['want', 'Want to read'], ['reading', 'Reading'], ['read', 'Read']].map(function (s) { return '<button type="button" data-st="' + s[0] + '" class="' + (b.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('');
-    $$('#b-status [data-st]').forEach(function (x) { x.onclick = function () { var st = x.getAttribute('data-st'), was = b.status, old = { done: b.done, page: b.page }; if (st === was) return; setStatus(b, st); save(); renderBook(); renderLib(); if (st === 'read') celebrate(b); else UI.toast('Moved to ' + SHELVES.filter(function (s) { return s[0] === st; })[0][1], { undo: function () { b.status = was; b.done = old.done; b.page = old.page; save(); renderBook(); renderLib(); } }); }; });
-    var pct = b.pages ? Math.round(b.page / b.pages * 100) : 0;
+    $('#b-status').innerHTML = CHOICES.map(function (s) { return '<button type="button" data-st="' + s[0] + '" class="' + (b.status === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('');
+    $$('#b-status [data-st]').forEach(function (x) { x.onclick = function () { var st = x.getAttribute('data-st'), was = snap(b); if (st === b.status) return; setStatus(b, st); save(); renderBook(); renderLib(); if (st === 'read') celebrate(b, was); else UI.toast('Moved to ' + SHELVES.filter(function (s) { return s[0] === st; })[0][1], { undo: function () { putBack(b, was); } }); }; });
+    var pct = pctOf(b);
     $('#b-prog-wrap').hidden = b.status === 'want';
-    $('#b-bar').style.width = (b.status === 'read' ? 100 : pct) + '%'; $('#b-pg').textContent = b.status === 'read' ? 'Finished ' + (b.done ? nice(parse(b.done)) : '') : b.pages ? 'Page ' + b.page + ' of ' + b.pages : 'Page ' + b.page;
+    $('#b-bar').style.width = (b.status === 'read' ? 100 : pct) + '%'; $('#b-pg').textContent = b.status === 'read' ? 'Finished' + (b.done ? ' ' + nice(parse(b.done)) : '') : b.pages ? 'Page ' + b.page + ' of ' + b.pages : 'Page ' + b.page;
     $('#b-pct').textContent = b.status === 'read' ? '100%' : b.pages ? pct + '%' : '';
     $('#b-read').textContent = b.status === 'read' ? 'Read again' : 'Start reading'; $('#b-upd').hidden = b.status === 'read';
-    var mins = b.sessions.reduce(function (a, s) { return a + s.mins; }, 0), pp = b.sessions.reduce(function (a, s) { return a + Math.max(0, s.to - s.from); }, 0), speed = mins >= 10 && pp ? pp / mins : 0;
+    var mins = b.sessions.reduce(function (a, s) { return a + s.mins; }, 0), sp = pace(b), speed = sp.mins >= 10 && sp.pg ? sp.pg / sp.mins : 0;
     var left = b.pages && b.status !== 'read' ? b.pages - b.page : 0;
     $('#b-stat').innerHTML = '<div><b>' + (b.pages || '–') + '</b><span>pages</span></div><div><b>' + (mins ? hm(mins) : '–') + '</b><span>read so far</span></div><div><b>' + (speed && left ? hm(left / speed) : speed ? Math.round(speed * 60) + '/h' : '–') + '</b><span>' + (speed && left ? 'to the end' : speed ? 'pages an hour' : 'to the end') + '</span></div>';
     var log = [];
@@ -949,8 +1027,10 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     if (b.started) log.push(['Started', nice(parse(b.started))]);
     if (b.done) log.push(['Finished', nice(parse(b.done))]);
     if (b.started && b.done) { var took = Math.max(1, Math.round((parse(b.done) - parse(b.started)) / DAY) + 1); log.push(['Took', plural(took, 'day') + (b.pages ? ', ' + Math.round(b.pages / took) + ' pages a day' : '')]); }
-    else if (b.started && b.status === 'reading') { var since = Math.max(1, Math.round((Date.now() - parse(b.started)) / DAY) + 1); log.push(['Reading for', plural(since, 'day')]); }
-    $('#b-log').innerHTML = log.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join(''); $('#b-log-sec').hidden = log.length < 2; $('#b-log-s').textContent = '';
+    else if (b.started && b.status === 'reading') { var since = Math.max(1, daysTo(b.started, ymd()) + 1); log.push(['Reading for', plural(since, 'day')]); }
+    (b.past || []).forEach(function (e, i) { log.push(['Finished before', e.done ? nice(parse(e.done)) : 'Not sure when', i]); });
+    $('#b-log').innerHTML = log.map(function (r) { return '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + (r[2] != null ? '<button type="button" data-past="' + r[2] + '">Remove</button>' : '') + '</b></div>'; }).join('');
+    $$('#b-log [data-past]').forEach(function (x) { x.onclick = function () { var was = snap(b); b.past.splice(+x.getAttribute('data-past'), 1); save(); renderBook(); renderLib(); UI.toast('Reading removed', { undo: function () { putBack(b, was); } }); }; }); $('#b-log-sec').hidden = log.length < 2; $('#b-log-s').textContent = '';
     $('#b-kind').innerHTML = KINDS.map(function (k) { var o = b.kind === k[0]; return '<button type="button" data-k="' + k[0] + '" style="--c:' + k[2] + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '"><i></i>' + k[1] + '</button>'; }).join('');
     $$('#b-kind [data-k]').forEach(function (x) { x.onclick = function () { var k = x.getAttribute('data-k'); b.kind = b.kind === k ? '' : k; save(); $$('#b-kind [data-k]').forEach(function (y) { var o = y.getAttribute('data-k') === b.kind; y.classList.toggle('on', o); y.setAttribute('aria-pressed', o); }); }; });
     $('#b-lists').innerHTML = S.lists.map(function (l) { var o = b.lists.indexOf(l.id) >= 0; return '<button type="button" data-l="' + l.id + '" style="--c:' + l.c + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '"><i></i>' + esc(l.name) + '</button>'; }).join('') + '<button type="button" class="add" id="b-lnew">+ New list</button>';
@@ -960,16 +1040,52 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     $$('#b-quotes [data-q]').forEach(function (x) { x.onclick = function () { openQuote(b, b.quotes.filter(function (q) { return q.id === x.getAttribute('data-q'); })[0]); }; });
     $('#b-note').value = b.note || ''; $('#b-note-s').textContent = '';
     $('#b-ses-s').textContent = b.sessions.length ? plural(b.sessions.length, 'session') : '';
-    var ses = b.sessions.slice().sort(function (x, y) { return y.t - x.t; }).slice(0, 12);
-    $('#b-ses').innerHTML = ses.length ? ses.map(function (s) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + nice(s.t, { weekday: 'short', day: 'numeric', month: 'short' }) + '</span><span class="ui-row-sub">' + [s.mins ? hm(s.mins) : '', s.to > s.from ? 'pages ' + s.from + ' to ' + s.to : ''].filter(Boolean).join(', ') + '</span></span></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">Tap Start reading to time a session.</span></span></div>';
+    var ses = b.sessions.slice().sort(function (x, y) { return y.t - x.t; }), more = !allSes && ses.length > 12; if (more) ses = ses.slice(0, 12);
+    $('#b-ses').innerHTML = ses.length ? ses.map(function (s) { return '<button type="button" class="ui-row" data-ses="' + b.sessions.indexOf(s) + '"><span class="ui-row-main"><span class="ui-row-title">' + nice(s.t, { weekday: 'short', day: 'numeric', month: 'short' }) + '</span><span class="ui-row-sub">' + [s.mins ? hm(s.mins) : '', s.to > s.from ? 'pages ' + s.from + ' to ' + s.to : ''].filter(Boolean).join(', ') + '</span></span></button>'; }).join('') + (more ? '<button type="button" class="ui-row" id="b-ses-all"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">Show all ' + b.sessions.length + '</span></span></button>' : '') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-sub">Tap Start reading to time a session.</span></span></div>';
+    $$('#b-ses [data-ses]').forEach(function (x) { x.onclick = function () { openSes(b, b.sessions[+x.getAttribute('data-ses')]); }; });
+    if (more) $('#b-ses-all').onclick = function () { allSes = true; renderBook(); };
   }
-  var noteT = 0; $('#b-note').oninput = function () { clearTimeout(noteT); noteT = setTimeout(function () { if (cur) { cur.note = $('#b-note').value.slice(0, 4000); save(); $('#b-note-s').textContent = 'Saved'; } }, 600); };
+
+  /* ---------- one session, put right ---------- */
+  // with no session it asks about a timer that was left running (S.run)
+  var SE = null, LONG = 240; // minutes
+  function openSes(b, s) {
+    SE = { b: b, s: s || null }; var r = S.run;
+    $('#se-t').textContent = s ? 'Reading session' : 'How long did you read?'; $('#se-cancel').textContent = s ? 'Cancel' : 'Not now'; $('#se-del').textContent = s ? 'Delete this session' : 'Throw it away';
+    $('#se-say').textContent = s ? nice(s.t, { weekday: 'long', day: 'numeric', month: 'long' }) : 'The timer for ' + b.title + ' has been on since ' + nice(r.began, { weekday: 'long' }) + ' at ' + UI.clock(r.began) + '.';
+    $('#se-a').value = s ? s.from : r.from; $('#se-b').value = s ? s.to : ''; $('#se-m').value = s && s.mins ? s.mins : ''; UI.sheet('se');
+  }
+  $('#se-cancel').onclick = function () { UI.close('se'); };
+  $('#se-save').onclick = function () {
+    var b = SE.b, s = SE.s, a = Math.max(0, parseInt($('#se-a').value, 10) || 0), z = Math.max(0, parseInt($('#se-b').value, 10) || 0), m = Math.max(0, parseInt($('#se-m').value, 10) || 0);
+    if (!s && !$('#se-b').value) z = a;
+    if (z < a) { UI.need('#se-b', 'That is before page ' + a); return; }
+    if (b.pages && z > b.pages) { UI.need('#se-b', 'This book has ' + plural(b.pages, 'page')); return; }
+    if (m > 1440) { UI.need('#se-m', 'A day has 1,440 minutes'); return; }
+    if (!m && z === a) { UI.need(s ? '#se-b' : '#se-m', s ? 'Add pages or minutes, or delete it' : 'Type how many minutes'); return; }
+    var was = snap(b), run = S.run;
+    if (s) { if (b.status !== 'read' && s.to === b.page && s === b.sessions[b.sessions.length - 1]) b.page = z; s.from = a; s.to = z; s.mins = m; }
+    else { if (b.status !== 'reading') setStatus(b, 'reading', null, run.again); b.sessions.push({ t: run.began, mins: m, from: a, to: z }); if (z > a) b.page = z; S.run = null; }
+    var end = b.pages && b.status === 'reading' && b.page >= b.pages; if (end) { setStatus(b, 'read'); b.was = a; }
+    save(); UI.close('se'); renderLib(); if (UI.top() === 'book') renderBook();
+    if (end) celebrate(b, was); else UI.toast('Session saved', { undo: function () { if (!s) S.run = run; putBack(b, was); } });
+  };
+  $('#se-del').onclick = function () {
+    var b = SE.b, s = SE.s, was = snap(b), run = S.run;
+    if (s) { var i = b.sessions.indexOf(s); if (b.status !== 'read' && i === b.sessions.length - 1 && s.to === b.page) b.page = s.from; b.sessions.splice(i, 1); } else S.run = null;
+    save(); UI.close('se'); renderLib(); if (UI.top() === 'book') renderBook();
+    UI.toast(s ? 'Session deleted' : 'Thrown away', { undo: function () { if (!s) S.run = run; putBack(b, was); } });
+  };
+  // the words are the book's as they are typed, and kept the moment the box is left: opening another book inside the wait lost them
+  var noteT = 0, noteKeep = function () { if (!noteT) return; clearTimeout(noteT); noteT = 0; save(); $('#b-note-s').textContent = 'Saved'; };
+  $('#b-note').oninput = function () { if (!cur) return; cur.note = this.value.slice(0, 4000); clearTimeout(noteT); noteT = setTimeout(noteKeep, 400); };
+  $('#b-note').onblur = noteKeep; document.addEventListener('visibilitychange', noteKeep); window.addEventListener('pagehide', noteKeep);
   $('#b-edit').onclick = function () { openEd(cur); };
-  $('#b-read').onclick = function () { if (cur.status !== 'reading') { setStatus(cur, 'reading'); if (cur.pages && cur.page >= cur.pages) cur.page = 0; save(); renderLib(); } openTimer(cur); };
+  $('#b-read').onclick = function () { openTimer(cur); };
   $('#b-upd').onclick = function () { openUpd(cur); };
   $('#b-qadd').onclick = function () { openQuote(cur, null); };
-  function celebrate(b) {
-    var n = readThisYear().length; UI.toast(n === S.goal ? 'You reached your goal: ' + plural(n, 'book') + ' this year' : plural(n, 'book') + ' finished this year', { ms: 5000 }); if (n === S.goal) UI.reached('#goal .txt b');
+  function celebrate(b, was) {
+    var n = readThisYear().length, now = yearOf(b) === new Date().getFullYear(); UI.toast(!now ? 'Moved to Read' : n === S.goal ? 'You reached your goal: ' + plural(n, 'book') + ' this year' : plural(n, 'book') + ' finished this year', { ms: 5000, undo: function () { putBack(b, was); } }); if (!now) return; if (n === S.goal) UI.reached('#goal .txt b');
     if (!b.rating && UI.top() === 'book') setTimeout(function () { var r = $('#b-rate'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
   }
 
@@ -982,36 +1098,60 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $('#u-up').onclick = function () { var v = (parseInt($('#u-pg').value, 10) || 0) + 1; $('#u-pg').value = U.b.pages ? Math.min(U.b.pages, v) : v; paintUpd(); };
   $('#u-cancel').onclick = function () { UI.close('upd'); };
   $('#u-save').onclick = function () {
-    var b = U.b, v = Math.max(0, parseInt($('#u-pg').value, 10) || 0); if (b.pages) v = Math.min(b.pages, v);
-    var old = b.page; b.page = v; if (b.status === 'want') setStatus(b, 'reading');
-    var before = todayAmt();
-    if (v > old) b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v });
-    save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before);
-    if (b.pages && v >= b.pages) { setStatus(b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(b); }
-    else UI.toast(v > old ? plural(v - old, 'page') + ' added' : 'Page updated', { undo: function () { b.page = old; if (v > old) b.sessions.pop(); save(); renderLib(); if (UI.top() === 'book') renderBook(); } });
+    var b = U.b, v = parseInt($('#u-pg').value, 10); if (!(v >= 0)) { UI.need('#u-pg', 'Type the page you are on'); return; }
+    if (b.pages && v > b.pages) { UI.need('#u-pg', 'This book has ' + plural(b.pages, 'page')); return; } // cut down to the last page it finished the book (30 December 2026)
+    toPage(v);
   };
-  $('#u-fin').onclick = function () { var b = U.b; UI.close('upd'); setStatus(b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(b); };
+  $('#u-fin').onclick = function () { toPage(U.b.pages || U.b.page, true); };
+  // the one way a page is saved from the sheet; a timed session (U.ses) takes the pages itself
+  function toPage(v, fin) {
+    var b = U.b, ses = U.ses, was = snap(b), old = b.page || 0, before = todayAmt(); fin = fin || (b.pages && v >= b.pages);
+    if (b.status !== 'reading') setStatus(b, 'reading');
+    if (v < old) cutTo(b, v); else if (ses) ses.to = v; else if (v > old) b.sessions.push({ t: Date.now(), mins: 0, from: old, to: v });
+    b.page = v; if (fin) { setStatus(b, 'read'); b.was = old; }
+    save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before, 1);
+    if (fin) celebrate(b, was);
+    else UI.toast(ses ? 'Session saved: ' + hm(ses.mins) + ', ' + plural(Math.max(0, v - old), 'page') : v > old ? plural(v - old, 'page') + ' added' : v < old ? plural(old - v, 'page') + ' taken off' : 'Page updated', { undo: function () { putBack(b, was); } });
+  }
 
   function todayAmt() { return dayAmt(sesDays(), ymd()); }
-  function dailyCheer(before) { if (!S.daily || !UI.on('streak')) return; var now = todayAmt(); if (before < S.daily.v && now >= S.daily.v) setTimeout(function () { UI.toast('You reached today’s goal: ' + unit(S.daily.v), { ms: 4000 }); }, 900); }
+  function dailyCheer(before, later) { if (!S.daily || !UI.on('streak')) return; var now = todayAmt(); if (before < S.daily.v && now >= S.daily.v) setTimeout(function () { UI.toast('You reached today’s goal: ' + unit(S.daily.v), { ms: 4000 }); }, later ? 5200 : 900); } // later: not over the Undo of what was just saved
 
   /* ---------- the reading timer ---------- */
   var T = null, tT = 0;
+  // S.run is the running timer: kept as it starts, so it is there again when the app is left and opened
+  function keepT() { S.run = T ? { id: T.b.id, start: T.start, began: T.began, acc: T.acc, paused: T.paused, from: T.from, goal: T.goal, rang: !!T.rang, again: T.again } : null; save(); }
   function openTimer(b) {
-    T = { b: b, start: Date.now(), acc: 0, paused: false, from: b.page || 0 };
-    $('#t-cv').outerHTML = '<div class="bk-cv" id="t-cv"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>';
-    $('#t-title').textContent = b.title; $('#t-pause').textContent = 'Pause'; T.goal = S.tfor || 0;
-    paintTimerOpts(); UI.sheet('tm', { onClose: function () { stopSound(); if (T) finishTimer(); } }); clearInterval(tT); tT = setInterval(paintT, 500); paintT(); unlockAudio(); syncSound();
+    if (S.run && byId(S.run.id)) { bringBack(); return; }
+    var again = b.status === 'read'; // the shelf changes only once a session is saved
+    showTimer({ b: b, start: Date.now(), began: Date.now(), acc: 0, paused: false, from: again ? 0 : b.page || 0, goal: S.tfor || 0, again: again }); keepT(); unlockAudio(); syncSound();
   }
-  var elapsed = function () { return T.acc + (T.paused ? 0 : Date.now() - T.start); };
+  function bringBack() {
+    var r = S.run, b = r && byId(r.id); if (!b) { S.run = null; return; }
+    if (tooLong(r)) { openSes(b, null); return; }
+    showTimer({ b: b, start: r.start, began: r.began, acc: r.acc, paused: r.paused, from: r.from, goal: r.goal, rang: r.rang, again: r.again });
+  }
+  var ran = function (r) { return r.acc + (r.paused ? 0 : Date.now() - r.start); }, tooLong = function (r) { return ran(r) > LONG * MIN; };
+  function showTimer(t) {
+    T = t; var b = T.b;
+    $('#t-cv').outerHTML = '<div class="bk-cv" id="t-cv"' + (b.photo ? ' style="background-image:url(' + b.photo + ')"' : '') + '>' + cover(b) + '</div>';
+    $('#t-title').textContent = b.title; $('#t-pause').textContent = T.paused ? 'Carry on' : 'Pause';
+    paintTimerOpts(); UI.sheet('tm', { onClose: function () { stopSound(); if (T) finishTimer(); } }); clearInterval(tT); tT = setInterval(paintT, 500); paintT();
+  }
+  var elapsed = function () { return ran(T); };
+  $('#tm').addEventListener('click', function () { if (T && !T.paused && S.snd.id !== 'off' && !SN.id) { unlockAudio(); syncSound(); } }); // a timer brought back waits for a tap before it may sound
   function paintT() { if (!T) return; var s = Math.floor(elapsed() / 1000), m = Math.floor(s / 60); $('#t-t').textContent = (m >= 60 ? Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2) : m) + ':' + ('0' + s % 60).slice(-2); $('#t-l').textContent = T.paused ? 'Paused' : T.goal && !T.rang ? Math.max(0, Math.ceil(T.goal - elapsed() / MIN)) + ' min to go' : 'Starting from page ' + T.from; }
-  $('#t-pause').onclick = function () { if (T.paused) { T.start = Date.now(); T.paused = false; this.textContent = 'Pause'; } else { T.acc += Date.now() - T.start; T.paused = true; this.textContent = 'Carry on'; } paintT(); syncSound(); };
-  $('#t-cancel').onclick = function () { clearInterval(tT); T = null; stopSound(); UI.close('tm'); };
+  $('#t-pause').onclick = function () { if (T.paused) { T.start = Date.now(); T.paused = false; this.textContent = 'Pause'; } else { T.acc += Date.now() - T.start; T.paused = true; this.textContent = 'Carry on'; } keepT(); paintT(); syncSound(); };
+  $('#t-cancel').onclick = function () {
+    var was = T, long = T && elapsed() >= MIN; if (T && !T.paused) { T.acc += Date.now() - T.start; T.start = Date.now(); }
+    clearInterval(tT); T = null; keepT(); stopSound(); UI.close('tm');
+    if (long) UI.toast(hm(ran(was) / MIN) + ' of reading thrown away', { ms: 6000, undo: function () { was.start = Date.now(); showTimer(was); keepT(); } });
+  };
   // the time they chose to read for: a soft chime, then they carry on or finish
-  setInterval(function () { if (!T || T.paused || !T.goal || T.rang) return; if (elapsed() >= T.goal * MIN) { T.rang = true; chime(); UI.toast('You reached ' + T.goal + ' minutes. Keep going, or tap Finish', { ms: 6000 }); paintT(); } }, 1000);
+  setInterval(function () { if (!T || T.paused || !T.goal || T.rang) return; if (elapsed() >= T.goal * MIN) { T.rang = true; keepT(); chime(); UI.toast('You reached ' + T.goal + ' minutes. Keep going, or tap Finish', { ms: 6000 }); paintT(); } }, 1000);
   function paintTimerOpts() {
     $('#t-for').innerHTML = [0, 15, 30, 60].map(function (m) { var o = (T ? T.goal : 0) === m; return '<button type="button" data-m="' + m + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + (m ? m + ' min' : 'No limit') + '</button>'; }).join('');
-    $$('#t-for [data-m]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-m'); S.tfor = m; save(); if (T) { T.goal = m; T.rang = !!m && elapsed() >= m * MIN; } paintTimerOpts(); paintT(); }; });
+    $$('#t-for [data-m]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-m'); S.tfor = m; save(); if (T) { T.goal = m; T.rang = !!m && elapsed() >= m * MIN; keepT(); } paintTimerOpts(); paintT(); }; });
     $('#t-snd').innerHTML = TSND.map(function (x) { var o = S.snd.id === x[0]; return '<button type="button" data-s="' + x[0] + '" class="' + (o ? 'on' : '') + '" aria-pressed="' + o + '">' + icon(x[2]) + x[1] + '</button>'; }).join('');
     $$('#t-snd [data-s]').forEach(function (b) { b.onclick = function () { S.snd.id = b.getAttribute('data-s'); save(); unlockAudio(); paintTimerOpts(); syncSound(); }; });
   }
@@ -1062,13 +1202,12 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   // Finish, or the sheet pulled down: the time is never lost
   function finishTimer() {
     if (!T) return;
-    var mins = Math.max(1, Math.round(elapsed() / MIN)), b = T.b, from = T.from; clearInterval(tT);
-    T = null; stopSound(); UI.close('tm');
-    var before = todayAmt(); b.sessions.push({ t: Date.now(), mins: mins, from: from, to: from }); save(); renderLib(); dailyCheer(before);
+    var mins = Math.max(1, Math.round(elapsed() / MIN)), b = T.b, from = T.from, again = T.again; clearInterval(tT);
+    if (tooLong(T)) { keepT(); T = null; stopSound(); UI.close('tm'); setTimeout(function () { openSes(b, null); }, 360); return; }
+    T = null; S.run = null; stopSound(); UI.close('tm');
+    var before = todayAmt(); if (b.status !== 'reading') setStatus(b, 'reading', null, again); b.sessions.push({ t: Date.now(), mins: mins, from: from, to: from }); save(); renderLib(); if (UI.top() === 'book') renderBook(); dailyCheer(before);
     setTimeout(function () { U = { b: b, ses: b.sessions[b.sessions.length - 1] }; $('#u-pg').value = from; paintUpd(); $('#u-title').textContent = 'Update page'; $('#u-l').textContent = hm(mins) + ' of reading. What page are you on?'; UI.sheet('upd'); }, 360);
   };
-  // when the page sheet closes after a timed session, the session takes the new page
-  var saveUpd = $('#u-save').onclick; $('#u-save').onclick = function () { var ses = U && U.ses, v = parseInt($('#u-pg').value, 10) || 0; if (ses) { var before = todayAmt(); ses.to = Math.max(ses.from, U.b.pages ? Math.min(U.b.pages, v) : v); var old = U.b.page; U.b.page = ses.to; save(); UI.close('upd'); renderLib(); if (UI.top() === 'book') renderBook(); if (U.b.pages && ses.to >= U.b.pages) { setStatus(U.b, 'read'); save(); renderLib(); if (UI.top() === 'book') renderBook(); celebrate(U.b); } else UI.toast('Session saved: ' + hm(ses.mins) + ', ' + plural(ses.to - ses.from, 'page')); dailyCheer(before); return; } saveUpd(); };
   $('#t-quote').onclick = function () { openQuote(T.b, null); };
   $('#t-thought').onclick = function () { $('#th-text').value = ''; UI.sheet('th'); setTimeout(function () { $('#th-text').focus(); }, 360); };
   $('#th-cancel').onclick = function () { UI.close('th'); };
@@ -1094,14 +1233,14 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   /* ---------- stats ---------- */
   var stYear = new Date().getFullYear();
   function renderSt() {
-    var years = {}; on('read').forEach(function (b) { if (yearOf(b)) years[yearOf(b)] = 1; }); years[new Date().getFullYear()] = 1;
+    var years = {}; S.books.forEach(function (b) { ends(b).forEach(function (e) { if (yearOf(e)) years[yearOf(e)] = 1; }); }); years[new Date().getFullYear()] = 1;
     var ys = Object.keys(years).map(Number).sort().slice(-4);
     $('#st-year').parentNode.hidden = ys.length < 2;
     $('#st-year').innerHTML = ys.map(function (y) { return '<button type="button" data-y="' + y + '" class="' + (y === stYear ? 'on' : '') + '">' + y + '</button>'; }).join('');
     $$('#st-year [data-y]').forEach(function (b) { b.onclick = function () { stYear = +b.getAttribute('data-y'); renderSt(); }; });
-    var read = on('read').filter(function (b) { return yearOf(b) === stYear; }), pages = read.reduce(function (a, b) { return a + (b.pages || 0); }, 0);
+    var read = finished(stYear), once = read.filter(function (b, i) { return !read.slice(0, i).some(function (x) { return x.id === b.id; }); }), pages = read.reduce(function (a, b) { return a + (b.pages || 0); }, 0);
     var allSes = []; S.books.forEach(function (b) { b.sessions.forEach(function (s) { if (new Date(s.t).getFullYear() === stYear) allSes.push(s); }); });
-    var mins = allSes.reduce(function (a, s) { return a + s.mins; }, 0), rated = read.filter(function (b) { return b.rating; }), avg = rated.length ? rated.reduce(function (a, b) { return a + b.rating; }, 0) / rated.length : 0;
+    var mins = allSes.reduce(function (a, s) { return a + s.mins; }, 0), rated = once.filter(function (b) { return b.rating; }), avg = rated.length ? rated.reduce(function (a, b) { return a + b.rating; }, 0) / rated.length : 0;
     $('#st-sub').textContent = stYear === new Date().getFullYear() ? read.length + ' of ' + S.goal + ' books so far this year' : read.length + ' books in ' + stYear;
     var isNow = stYear === new Date().getFullYear(), dayN = isNow ? Math.floor((Date.now() - new Date(stYear, 0, 1)) / DAY) + 1 : 365, timed = read.filter(function (b) { return b.started && b.done; }), took = timed.length ? timed.reduce(function (a, b) { return a + Math.max(1, Math.round((parse(b.done) - parse(b.started)) / DAY) + 1); }, 0) / timed.length : 0, withP = read.filter(function (b) { return b.pages; });
     $('#st-figs').innerHTML = fig(read.length, read.length === 1 ? 'book read' : 'books read') + fig(pages.toLocaleString('en-GB'), 'pages') + fig(pages ? Math.round(pages / dayN) : '–', 'pages a day') + fig(withP.length ? Math.round(withP.reduce(function (a, b) { return a + b.pages; }, 0) / withP.length) : '–', 'pages in an average book') + fig(took ? Math.round(took) + (Math.round(took) === 1 ? ' day' : ' days') : '–', 'to finish a book') + fig(avg ? avg.toFixed(1) + ' ★' : '–', 'average rating');
@@ -1119,7 +1258,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     S.books.forEach(function (b) { b.sessions.forEach(function (s) { var k = ymd(new Date(s.t)), d = days.filter(function (x) { return x.k === k; })[0]; if (d) d.v += Math.max(0, s.to - s.from); }); });
     UI.bars($('#st-pages'), { items: days, height: 110, every: 7 });
     var tot = days.reduce(function (a, d) { return a + d.v; }, 0); $('#st-p-s').textContent = tot ? plural(tot, 'page') : '';
-    var hist = [5, 4, 3, 2, 1].map(function (n) { return [n, read.filter(function (b) { return Math.floor(b.rating) === n; }).length]; }), mx = Math.max.apply(null, hist.map(function (h) { return h[1]; }).concat([1]));
+    var hist = [5, 4, 3, 2, 1].map(function (n) { return [n, once.filter(function (b) { return Math.floor(b.rating) === n; }).length]; }), mx = Math.max.apply(null, hist.map(function (h) { return h[1]; }).concat([1]));
     $('#st-rates').innerHTML = hist.map(function (h) { return '<div><span>' + '★★★★★'.slice(0, h[0]) + '</span><i><em style="width:' + (h[1] / mx * 100) + '%"></em></i><b>' + h[1] + '</b></div>'; }).join('');
     $('#st-r-s').textContent = rated.length ? plural(rated.length, 'book') + ' rated' : '';
     var hi = '', top = rated.slice().sort(function (a, b) { return b.rating - a.rating || (b.done || '').localeCompare(a.done || ''); })[0], longest = read.slice().sort(function (a, b) { return (b.pages || 0) - (a.pages || 0); })[0], shortest = read.filter(function (b) { return b.pages; }).sort(function (a, b) { return a.pages - b.pages; })[0];
@@ -1148,7 +1287,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     return '<svg viewBox="0 0 58 66" aria-hidden="true">' + UI.obj3('medal', 58, 66, .98, !got) + '</svg>';
   }
   function renderMeds(rd) {
-    var x = { books: on('read').length, pages: on('read').reduce(function (a, b) { return a + (b.pages || 0); }, 0) + on('reading').reduce(function (a, b) { return a + (b.page || 0); }, 0), best: UI.streak(rd).best }, got = 0, changed = false;
+    var x = { books: S.books.filter(function (b) { return ends(b).length; }).length, pages: S.books.reduce(function (a, b) { return a + ends(b).length * (b.pages || 0); }, 0) + on('reading').reduce(function (a, b) { return a + (b.page || 0); }, 0), best: UI.streak(rd).best }, got = 0, changed = false;
     $('#st-meds').innerHTML = BADGES.map(function (m) { var g = m[4](x); if (g) { got++; if (!S.won[m[0]]) { S.won[m[0]] = ymd(); changed = true; } } return '<div class="bk-med' + (g ? ' on' : '') + '">' + medal(m[1], m[3], g) + m[2] + (g && S.won[m[0]] ? '<br><span style="font-weight:500;color:var(--ink3)">' + nice(parse(S.won[m[0]]), { day: 'numeric', month: 'short' }) + '</span>' : '') + '</div>'; }).join('');
     $('#st-b-s').textContent = got + ' of ' + BADGES.length; if (changed) save();
   }
@@ -1163,7 +1302,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     var D = {}, key = function (t) { return ymd(new Date(t)); }, inM = function (k) { return +k.slice(0, 4) === y && +k.slice(5, 7) === m + 1; };
     S.books.forEach(function (b) {
       b.sessions.forEach(function (x) { var k = key(x.t); if (!inM(k)) return; var d = D[k] = D[k] || { by: {}, fin: [], pages: 0, mins: 0 }; var pg = Math.max(0, x.to - x.from); d.pages += pg; d.mins += x.mins || 0; d.by[b.id] = (d.by[b.id] || 0) + pg + (x.mins || 0) / 10 + .01; });
-      if (b.done && inM(b.done)) { var d2 = D[b.done] = D[b.done] || { by: {}, fin: [], pages: 0, mins: 0 }; d2.fin.push(b); }
+      ends(b).forEach(function (e) { if (e.done && inM(e.done)) { var d2 = D[e.done] = D[e.done] || { by: {}, fin: [], pages: 0, mins: 0 }; d2.fin.push(b); } });
     });
     Object.keys(S.days).forEach(function (k) { if (S.days[k] && inM(k) && !D[k]) D[k] = { by: {}, fin: [], pages: 0, mins: 0, mark: true }; });
     var ks = Object.keys(D), fin = ks.reduce(function (a, k) { return a + D[k].fin.length; }, 0), pg = ks.reduce(function (a, k) { return a + D[k].pages; }, 0), mn = ks.reduce(function (a, k) { return a + D[k].mins; }, 0);
@@ -1206,7 +1345,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
     S.books.forEach(function (b) { var k = KINDS.filter(function (x) { return x[0] === b.kind; })[0]; lines.push(['"' + b.title.replace(/"/g, '""') + '"', '"' + (b.author || '').replace(/"/g, '""') + '"', b.status, b.rating || '', b.pages || '', b.done || '', k ? k[1] : ''].join(',')); });
     UI.copy(lines.join('\n'), 'Copied ' + plural(S.books.length, 'book'));
   };
-  $('#s-wipe').onclick = function () { var old = { books: S.books, days: S.days, lists: S.lists, won: S.won, daily: S.daily }; S.books = []; S.days = {}; S.lists = []; S.won = {}; S.daily = null; S.shelf = 'want'; save(); renderLib(); renderSet(); UI.toast('Everything deleted', { ms: 6000, undo: function () { S.books = old.books; S.days = old.days; S.lists = old.lists; S.won = old.won; S.daily = old.daily; save(); renderLib(); renderSet(); } }); };
+  $('#s-wipe').onclick = function () { var old = { books: S.books, days: S.days, lists: S.lists, won: S.won, daily: S.daily, run: S.run }; S.run = null; S.books = []; S.days = {}; S.lists = []; S.won = {}; S.daily = null; S.shelf = 'want'; save(); renderLib(); renderSet(); UI.toast('Everything deleted', { ms: 6000, undo: function () { S.books = old.books; S.days = old.days; S.lists = old.lists; S.won = old.won; S.daily = old.daily; S.run = old.run; save(); renderLib(); renderSet(); } }); };
 
   /* ---------- moving around ---------- */
   $$('[data-ti]').forEach(function (s) { s.innerHTML = icon(s.getAttribute('data-ti')); });
@@ -1215,7 +1354,7 @@ MODEL: Goodreads, Bookly, Reading List, Fable, StoryGraph, Bookmory -->
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderLib(); if (UI.top() === 'st') renderSt(); if (UI.top() === 'qs') renderQuotes(); }; });
   UI.bell(function () { return T && !T.paused && T.goal && !T.rang ? { at: T.start - T.acc + T.goal * MIN, say: 'You have read for ' + T.goal + ' minutes.', here: true } : null; });
   UI.onDay(function () { renderLib(); if (UI.top() === 'st') renderSt(); });
-  renderLib(); UI.show('lib');
+  renderLib(); UI.show('lib'); if (S.run) bringBack();
   window.addEventListener('resize', function () { if (UI.top() === 'lib') renderShelf(); });
 })();
 </script>

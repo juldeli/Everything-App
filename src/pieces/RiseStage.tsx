@@ -1,8 +1,9 @@
 // The first screen's phone and what is behind it. All that moves is in lib/rise.ts; here is only what it moves, and when it may.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '../rise.css';
-import { NATIVE } from '../config';
+import { NATIVE, STORE } from '../config';
 import { PHONE, RISE_APPS, Rise, riseFor, warm } from '../lib/rise';
+import { holdMove, isMoving, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
 
 const n = RISE_APPS.length;
@@ -15,18 +16,27 @@ export const warmRise = () => void warm(was).catch(() => {});
 export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: string, typing: boolean) {
   const [at, setAt] = useState(was);
   const rise = useRef<Rise | null>(null);
+  const size = useRef(() => {});
   const [up, setUp] = useState(false);
+  // Not while the screen is still sliding in: it began a third of a second after it was put up, half way, and its colours flashed by (30 December 2026).
+  const settled = useSettled();
+  const [set, setSet] = useState(false);
+  const [slid] = useState(isMoving);
+  if (up && settled && !set) setSet(true);
   useLayoutEffect(() => {
     const scr = root.current!;
     const q = (c: string) => scr.querySelector<HTMLElement>(c)!;
     const r = new Rise({ scr, page: q('.ri-page'), stand: q('.ri-stand'), things: q('.ri-behind'), phone: q('.ri-phone'), screen: q('.ri-screen'), ask: q('.h-ask'), type: q('.ri-type') }, was, (i) => setAt((was = i)));
     rise.current = r;
+    const shown = holdMove(); // the phone is full before the screen moves
+    void warm(was).then(shown, shown);
     // As large as there is room for: 24 points are kept clear above and below it.
     const room = q('.ri');
     const fit = () => {
       const k = Math.max(0.3, Math.min((room.clientHeight - 22) / PHONE.h, (room.clientWidth * 0.68) / PHONE.w, 1.5));
       room.style.setProperty('--ri-k', k.toFixed(4));
     };
+    size.current = fit;
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(room);
@@ -37,6 +47,7 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
     const late = window.setTimeout(go, NATIVE && !document.documentElement.dataset.opened ? 1800 : 350);
     window.addEventListener('ev-opened', go);
     return () => {
+      shown();
       window.removeEventListener('ev-opened', go);
       window.clearTimeout(late);
       mo.disconnect();
@@ -47,13 +58,17 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
   }, [root]);
   const quiet = typing || !!wish.trim();
   useEffect(() => {
-    if (!up) return;
+    if (!set) return;
+    // Its size as the screen stands now, with nothing painted between: on a slow start the words above it had changed since it was measured, and it shrank in sight.
+    size.current();
+    void root.current?.querySelector<HTMLElement>('.ri-stand')?.getBoundingClientRect();
+    root.current?.querySelector('.ri')?.classList.add('is-set'); // from now on another size is a move
     const r = rise.current;
     let id = 0;
     const look = () => {
       window.clearTimeout(id);
       if (quiet || document.hidden) r?.stop();
-      else id = window.setTimeout(() => r?.start(), r?.fresh ? 0 : 900);
+      else id = window.setTimeout(() => r?.start(slid), r?.fresh ? 0 : 900);
     };
     look();
     document.addEventListener('visibilitychange', look);
@@ -62,7 +77,7 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
       document.removeEventListener('visibilitychange', look);
       r?.stop();
     };
-  }, [quiet, up]);
+  }, [quiet, set, slid, root]);
   // What they write brings the app of that kind, if it is one of these.
   const hit = riseFor(wish);
   useEffect(() => {
@@ -99,7 +114,7 @@ export function RiseStage({ at, onSwipe, onTap }: { at: number; onSwipe: (dir: n
       className="ri"
       ref={box}
       role="img"
-      aria-label={`An app made here: ${RISE_APPS[at].words}`}
+      aria-label={`${STORE ? 'A tool' : 'An app'} made here: ${RISE_APPS[at].words}`}
       onPointerDown={(e) => {
         from.current = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false }; // a new finger takes over from an old one
       }}

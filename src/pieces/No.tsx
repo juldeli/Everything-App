@@ -5,6 +5,7 @@
 import '../sheets.css';
 import { type ReactNode, useEffect, useState } from 'react';
 import { deviceId } from '../lib/ai';
+import { helpWay, helped } from '../lib/help';
 import { lastNo } from '../lib/no';
 import { send } from '../lib/post';
 import { go } from '../lib/router';
@@ -100,16 +101,27 @@ export function Refused({ sentence, own, asked, change, onChange, onBack, onSafe
 
 // The words Ready now has (screens/Ready.tsx), for when the phone noticed by itself.
 const HARD = 'If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on 116 123, any time, day or night. If you are under 19, Childline is free on 0800 1111. If someone is in danger right now, call 999.';
-const NUMBERS = /(116 123|0800 1111|\b999\b)/;
+const NUMBERS = /(116 123|0800 1111|\b(?:999|988|911)\b)/;
 /** The sentences, a new paragraph after each number: so no two of them stand under each other, too close for a finger. */
 function careful(say: string): string[] {
   const out = [''];
-  for (const x of say.match(/[^.?]+[.?]*/g) || []) {
+  for (const x of helped(say).match(/[^.?]+[.?]*/g) || []) {
     out[out.length - 1] += x;
     if (NUMBERS.test(x)) out.push('');
   }
-  return [...out.map((x) => x.trim()).filter(Boolean), 'Outside the UK, call your local emergency number.'];
+  return [...out.map((x) => x.trim()).filter(Boolean), ...(helpWay() === 'uk' ? ['Outside the UK, call your local emergency number.'] : [])];
 }
+const dial = (t: string): ReactNode[] => t.split(NUMBERS).map((x, i) => (i % 2 ? <a key={i} href={'tel:' + x.replace(/ /g, '')}>{x}</a> : x));
+/** The same words where they stand under a box and not on a screen of their own, for a phone outside the UK (screens/Ready.tsx, screens/Builder.tsx). */
+export const HelpAbroad = ({ className }: { className?: string }) => (
+  <>
+    {careful(HARD).map((t) => (
+      <p key={t} className={className}>
+        {dial(t)}
+      </p>
+    ))}
+  </>
+);
 
 /**
  * For somebody who may be hurting themselves or not eating: the numbers to call, each a tap away, large and dark, as Ready now shows them
@@ -134,7 +146,7 @@ export function Care({ say, change, onChange, onBack }: { say: string; change: s
         <div className="k-empty cw" role="status">
           {careful(say || HARD).map((t) => (
             <p key={t} className="rd-care">
-              {t.split(NUMBERS).map((x, i) => (i % 2 ? <a key={i} href={'tel:' + x.replace(/ /g, '')}>{x}</a> : x))}
+              {dial(t)}
             </p>
           ))}
         </div>

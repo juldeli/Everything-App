@@ -350,7 +350,7 @@ def part_typed(b):
     if p.page.locator('.aq-mine[data-own]').inner_text() != 'My quiz team': fault('typed', 'their words are not shown')
     if p.page.locator('.aq-go').inner_text() != 'Next': fault('typed', 'no Next')
     tap(p, pencil); p.page.locator('.k-sheet textarea, .k-sheet input').fill('I want to kill myself'); tap(p, p.page.get_by_role('button', name='Use this'), 600)
-    if '116 123' not in p.page.locator('#app').inner_text(): fault('typed', 'no number to call')
+    if not re.search('116 123|988', p.page.locator('#app').inner_text()): fault('typed', 'no number to call')
     if any('kill myself' in json.dumps(x) for x in p.sent): fault('typed', 'it was sent')
     p.ctx.close()
     say('typed: their words are shown; the care check is what it was')

@@ -168,6 +168,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
 .sb-cols { display: flex; flex-wrap: wrap; gap: 10px; }
 .sb-cols button { width: 34px; height: 34px; border-radius: 50%; }
 .sb-cols button.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+#a-when:not([hidden]) + #a-next { margin-top: 10px; }
 .sb-every { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 600 17px/1 var(--ui-font); }
 .sb-every input { width: 64px; text-align: center; }
 .sb-cur { font: 700 36px/1 var(--ui-display); color: var(--ink2); }
@@ -271,22 +272,23 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="a-cancel">Cancel</button><h2 id="a-t">New subscription</h2><button class="ui-navbtn strong" type="button" id="a-save">Save</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <input enterkeyhint="done" class="ui-input" id="a-name" type="text" maxlength="40" placeholder="Name, like your music app" autocomplete="off">
-    <span class="sb-lab">What is it?</span>
-    <div class="sb-cats" id="a-cats"></div>
+    <input enterkeyhint="next" class="ui-input" id="a-name" type="text" maxlength="40" placeholder="Name, like your music app" autocomplete="off">
     <span class="sb-lab" id="a-plab">Price</span>
     <div class="ui-bigfield" style="padding-top:2px"><span class="sb-cur" id="a-cur">£</span><input enterkeyhint="done" id="a-price" type="text" inputmode="decimal" placeholder="0.00" aria-label="Price"></div>
     <span class="sb-lab">How often</span>
     <div class="ui-seg" id="a-often"><button type="button" data-v="w">Weekly</button><button type="button" data-v="m">Monthly</button><button type="button" data-v="y">Yearly</button><button type="button" data-v="x">Other</button></div>
     <div class="sb-every" id="a-every" hidden>Every <input enterkeyhint="done" class="ui-input" id="a-n" type="number" min="1" max="99" value="3" inputmode="numeric"> <div class="ui-seg" id="a-unit" style="flex:1"><button type="button" data-v="w">weeks</button><button type="button" data-v="m">months</button><button type="button" data-v="y">years</button></div></div>
-    <div class="ui-list" style="margin-top:18px">
+    <div id="a-nextw"><span class="sb-lab" id="a-nlab">Next payment</span>
+      <div class="ui-seg" id="a-when"><button type="button" data-v="t">Today</button><button type="button" data-v="m">Tomorrow</button><button type="button" data-v="d">Pick a day</button></div>
+      <input class="ui-input" id="a-next" type="date" aria-label="Next payment"></div>
+    <div class="ui-list" id="a-trialr" style="margin-top:18px">
       <div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">It’s a free trial</span><span class="ui-row-sub">We’ll show when it ends</span></span><button class="ui-switch" type="button" role="switch" id="a-trial" aria-label="It’s a free trial"></button></div>
     </div>
     <div id="a-trialw" hidden><span class="sb-lab">Free trial ends</span><input class="ui-input" id="a-tend" type="date"></div>
-    <span class="sb-lab" id="a-nlab">Next payment</span>
-    <input class="ui-input" id="a-next" type="date">
+    <span class="sb-lab">What is it?</span>
+    <div class="sb-cats" id="a-cats"></div>
     <div id="a-startw"><span class="sb-lab">Started paying (if you know)</span><input class="ui-input" id="a-start" type="date"></div>
-    <span class="sb-lab">Colour</span>
+    <span class="sb-lab" id="a-collab">Colour</span>
     <div class="sb-cols" id="a-cols"></div>
     <span class="sb-lab">Paid with</span>
     <input enterkeyhint="done" class="ui-input" id="a-card" type="text" maxlength="40" placeholder="The card or account, like Debit card ending 4417">
@@ -317,7 +319,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   'use strict';
   var root = document.documentElement, $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var esc = UI.esc, icon = UI.icon, ymd = UI.ymd, KEY = 'subs:v1', DAY = 864e5;
-  var host = window.host || null, on = UI.on;
+  var host = window.host || null, on = UI.on, US = !!host && host.sos === '911', UK = !US && UI.money.local() === '£', FIRST = UI.first === 0 ? 0 : 1;
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +(p[2] || 1)); };
   var today = function () { return ymd(new Date()); };
@@ -350,7 +352,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     t.setDate(Math.min(day, last)); return ymd(t);
   }
   function nextOf(sub) { // the next payment on or after today
-    var k = sub.trial && sub.tend && sub.tend >= today() ? sub.tend : sub.next, td = today(), guard = 0;
+    var k = anchor(sub), td = today(), guard = 0;
     while (k < td && guard++ < 2000) k = step(k, sub, 1);
     return k;
   }
@@ -360,9 +362,35 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   function oftenText(sub) { var n = sub.n || 1, u = { w: 'week', m: 'month', y: 'year' }[sub.unit || 'm']; return n === 1 ? 'Every ' + u : 'Every ' + n + ' ' + u + 's'; }
   function unitText(sub) { var n = sub.n || 1, u = sub.unit || 'm'; return n > 1 ? 'every ' + n + ' ' + { w: 'weeks', m: 'months', y: 'years' }[u] : { w: 'a week', m: 'a month', y: 'a year' }[u]; }
   function inText(k) { var n = days(today(), k); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 7 ? 'in ' + n + ' days' : n < 14 ? 'in a week' : parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
-  function paidSoFar(sub) { if (!sub.start) return null; var k = sub.start, td = today(), n = 0, sum = 0, guard = 0, hist = (sub.hist || []).slice().sort(function (a, b) { return a.at < b.at ? -1 : 1; }); var end = sub.off ? sub.off : td; while (k <= end && guard++ < 3000) { var price = +sub.price; for (var i = hist.length - 1; i >= 0; i--) { if (hist[i].at > k) price = hist[i].from; } sum += price; n++; k = step(k, sub, 1); } return { n: n, sum: sum }; }
+  /* Every payment of one thing is worked out here, for the calendar, "paid so far" and what is to come. It goes in stretches: s.eras are the ones that are over
+     (before it was cancelled and started again, or before its day or how often changed), and the one now goes back to s.start, or else to the first payment
+     they told us of (s.since; from before that was kept, the day it was added). So nothing is said to be paid that nobody entered. */
+  var plus = function (k, n) { var d = parse(k); d.setDate(d.getDate() + n); return ymd(d); };
+  var anchor = function (s) { return s.trial && s.tend && s.next < s.tend ? s.tend : s.next; };
+  var addedOn = function (s) { return s.at ? ymd(new Date(s.at)) : s.next; };
+  function runs(s) {
+    var seen = addedOn(s), a = (s.eras || []).length ? s.since : s.start || s.since || (seen < s.next ? seen : s.next);
+    if (s.trial && s.tend && a < s.tend) a = s.tend;
+    return (s.eras || []).concat([{ a: a, b: s.off || null, k: anchor(s), day: s.day, unit: s.unit, n: s.n, now: true }]);
+  }
+  function daysOf(r, from, to) { // the payment days of one stretch
+    var lo = r.a > from ? r.a : from, hi = r.b && r.b < to ? r.b : to, k = r.k, g = 0, out = [], b;
+    while (k < lo && g++ < 6000) k = step(k, r, 1);
+    while (k > lo && g++ < 6000) { b = step(k, r, -1); if (b < lo) break; k = b; }
+    while (k <= hi && g++ < 12000) { if (k >= lo) out.push(k); k = step(k, r, 1); }
+    return out;
+  }
+  function priceAt(s, k) { var p = +s.price || 0; (s.hist || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; }).forEach(function (h) { if (h.at > k) p = +h.from; }); return p; }
+  function payments(s, from, to) {
+    var td = today(), nx = nextOf(s), out = [];
+    runs(s).forEach(function (r) { daysOf(r, from, to).forEach(function (k) { if (!r.now || k < td || k >= nx) out.push({ s: s, k: k, p: priceAt(s, k) }); }); });
+    return out;
+  }
+  var inOrder = function (l) { return l.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; }); };
+  var paidOnes = function (s) { return payments(s, '', plus(today(), -1)); };
+  function paidSoFar(s) { var l = paidOnes(s); return l.length ? { n: l.length, sum: l.reduce(function (a, x) { return a + x.p; }, 0) } : null; }
   function upcoming(sub, count) { var out = [], k = nextOf(sub); for (var i = 0; i < count; i++) { out.push(k); k = step(k, sub, 1); } return out; }
-  function billsIn(from, to) { var out = []; live().forEach(function (s) { var k = nextOf(s), g = 0; while (k <= to && g++ < 400) { if (k >= from && !(onTrial(s) && k < s.tend)) out.push({ s: s, k: k }); k = step(k, s, 1); } }); return out.sort(function (a, b) { return a.k < b.k ? -1 : 1; }); }
+  function billsIn(from, to) { return inOrder([].concat.apply([], live().map(function (s) { return payments(s, from, to); }))); }
 
   /* ---------- the drawn empty state: a stack of cards ---------- */
   var EMPTY_ART = '<svg class="art" viewBox="0 0 150 104" aria-hidden="true">' + UI.obj3('card', 150, 104, .95) + '</svg>';
@@ -394,10 +422,10 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     $('#e-add').onclick = function () { openAdd(null); };
     $$('#h-body [data-q]').forEach(function (b) { b.onclick = function () { openAdd(null, b.getAttribute('data-q')); }; });
   }
-  function card(s, k) {
+  function card(s, k, p) {
     var c = COLS[s.col == null ? 6 : s.col], t = inkOn(c), tri = onTrial(s), cat = catOf(s.cat);
     var sub = s.off ? 'Cancelled ' + parse(s.off).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : tri ? '<span class="sb-pill">Free trial</span> ends ' + inText(s.tend).toLowerCase() : oftenText(s) + (s.card ? ', ' + esc(s.card).toLowerCase() : '');
-    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(+s.price)) + '</b><small>' + (s.off ? 'saved' : k ? esc(k < today() ? 'paid ' + parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : inText(k)) : '') + '</small></span></button>';
+    return '<button class="sb-card' + (s.off ? ' off' : '') + '" type="button" data-open="' + s.id + '" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc((s.name || '?').trim().charAt(0).toUpperCase())) + '</span><span class="m"><b>' + esc(s.name) + '</b><small>' + sub + '</small></span><span class="r"><b>' + esc(money(p == null ? +s.price : p)) + '</b><small>' + (k ? esc(k < today() ? 'paid ' + parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : inText(k)) : s.off ? 'saved' : '') + '</small></span></button>';
   }
   function renderUp() {
     var td = today(), L = live().map(function (s) { return { s: s, k: nextOf(s) }; });
@@ -422,24 +450,19 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   }
   function renderCal() {
     var y = CM.getFullYear(), mo = CM.getMonth(), first = ymd(new Date(y, mo, 1)), last = ymd(new Date(y, mo + 1, 0)), td = today();
-    var list = [], byDay = {};
-    live().forEach(function (s) {
-      var nx = nextOf(s), k = nx, g = 0, ok = function (d) { return (!s.start || d >= s.start) && !(s.trial && s.tend && d < s.tend); };
-      while (k > first && g++ < 3000) { var b = step(k, s, -1); if (b < first) break; k = b; }
-      while (k <= last && g++ < 6000) { if (k >= first && ok(k) && (k >= td || k < nx)) list.push({ s: s, k: k }); k = step(k, s, 1); }
-    });
-    list.forEach(function (x) { (byDay[x.k] = byDay[x.k] || []).push(x.s); });
-    var total = list.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0);
-    var left = list.reduce(function (a, x) { return a + (x.k >= td ? +x.s.price || 0 : 0); }, 0);
-    var lead = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate(), cells = '';
+    var list = [].concat.apply([], S.subs.map(function (s) { return payments(s, first, last); })), byDay = {}; // cancelled ones too, up to the day they stopped
+    list.forEach(function (x) { (byDay[x.k] = byDay[x.k] || []).push(x); });
+    var total = list.reduce(function (a, x) { return a + x.p; }, 0);
+    var left = list.reduce(function (a, x) { return a + (x.k >= td ? x.p : 0); }, 0);
+    var lead = (new Date(y, mo, 1).getDay() - FIRST + 7) % 7, n = new Date(y, mo + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
-    for (var d = 1; d <= n; d++) { var k = ymd(new Date(y, mo, d)), b = byDay[k] || []; var due = k >= td && b.length, sm = b.reduce(function (a, s) { return a + (+s.price || 0); }, 0); cells += '<button type="button" data-k="' + k + '" class="' + (k < td ? 'past ' : '') + (k === td ? 'now ' : '') + (due ? 'due ' : '') + (SEL === k ? 'sel' : '') + '"' + (due ? ' style="--c:' + COLS[b[0].col == null ? 6 : b[0].col] + '"' : '') + ' aria-label="' + esc(parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + (b.length ? ', ' + b.map(function (s) { return s.name; }).join(' and ') + ', ' + money(sm) : '')) + '"><span>' + d + '</span>' + (due ? '<b>' + esc(money(Math.floor(sm), true)) + '</b>' : b.length ? '<em></em>' : '') + '</button>'; }
-    var h = '<div class="sb-sec" style="margin-top:16px"><div class="sb-cal"><div class="sb-cal-h"><button class="ui-iconbtn bare" type="button" data-m="-1" aria-label="Previous month">' + icon('back') + '</button><div><b>' + CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><small>' + esc(money(total)) + ' in all' + (left && left < total ? ', ' + esc(money(left)) + ' to go' : '') + '</small></div><button class="ui-iconbtn bare" type="button" data-m="1" aria-label="Next month">' + icon('forward') + '</button></div><div class="sb-cal-g">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div></div></div>';
-    var sumOf = function (l) { return l.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0); }, now = y === new Date().getFullYear() && mo === new Date().getMonth(), rows, head, side;
+    for (var d = 1; d <= n; d++) { var k = ymd(new Date(y, mo, d)), b = byDay[k] || []; var due = k >= td && b.length, sm = b.reduce(function (a, x) { return a + x.p; }, 0); cells += '<button type="button" data-k="' + k + '" class="' + (k < td ? 'past ' : '') + (k === td ? 'now ' : '') + (due ? 'due ' : '') + (SEL === k ? 'sel' : '') + '"' + (due ? ' style="--c:' + COLS[b[0].s.col == null ? 6 : b[0].s.col] + '"' : '') + ' aria-label="' + esc(parse(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + (b.length ? ', ' + b.map(function (x) { return x.s.name; }).join(' and ') + ', ' + money(sm) : '')) + '"><span>' + d + '</span>' + (due ? '<b>' + esc(money(sm, sm >= 1 || !sm)) + '</b>' : b.length ? '<em></em>' : '') + '</button>'; }
+    var h = '<div class="sb-sec" style="margin-top:16px"><div class="sb-cal"><div class="sb-cal-h"><button class="ui-iconbtn bare" type="button" data-m="-1" aria-label="Previous month">' + icon('back') + '</button><div><b>' + CM.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><small>' + esc(money(total)) + ' in all' + (left && left < total ? ', ' + esc(money(left)) + ' to go' : '') + '</small></div><button class="ui-iconbtn bare" type="button" data-m="1" aria-label="Next month">' + icon('forward') + '</button></div><div class="sb-cal-g">' + (FIRST ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div></div></div>';
+    var sumOf = function (l) { return l.reduce(function (a, x) { return a + x.p; }, 0); }, now = y === new Date().getFullYear() && mo === new Date().getMonth(), rows, head, side;
     if (SEL) { rows = list.filter(function (x) { return x.k === SEL; }); head = SEL === td ? 'Today' : parse(SEL).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); side = money(sumOf(rows)); }
-    else if (now) { rows = billsIn(td, ymd(new Date(Date.now() + 30 * DAY))); var wk = billsIn(td, ymd(new Date(Date.now() + 6 * DAY))), had = {}; rows = rows.filter(function (x) { var f = !had[x.s.id]; had[x.s.id] = 1; return f; }); head = 'Next'; side = wk.length ? money(sumOf(wk)) + ' this week' : ''; }
-    else { rows = list.slice().sort(function (a, b) { return a.k < b.k ? -1 : 1; }); head = CM.toLocaleDateString('en-GB', { month: 'long' }); side = money(total); }
-    h += '<div class="sb-sec"><div class="sb-sh"><h2>' + head + '</h2><span>' + esc(rows.length ? side : '') + '</span></div>' + (rows.length ? '<div class="sb-list">' + rows.map(function (x) { return card(x.s, x.k); }).join('') + '</div>' : '<p class="sb-none">Nothing to pay.</p>') + '</div>';
+    else if (now) { rows = billsIn(td, plus(td, 30)); var wk = billsIn(td, plus(td, 6)), had = {}; rows = rows.filter(function (x) { var f = !had[x.s.id]; had[x.s.id] = 1; return f; }); head = 'Next'; side = wk.length ? money(sumOf(wk)) + ' this week' : ''; }
+    else { rows = inOrder(list.slice()); head = CM.toLocaleDateString('en-GB', { month: 'long' }); side = money(total); }
+    h += '<div class="sb-sec"><div class="sb-sh"><h2>' + head + '</h2><span>' + esc(rows.length ? side : '') + '</span></div>' + (rows.length ? '<div class="sb-list">' + rows.map(function (x) { return card(x.s, x.k, x.p); }).join('') + '</div>' : '<p class="sb-none">Nothing to pay.</p>') + '</div>';
     $('#h-body').innerHTML = h;
     $$('#h-body [data-m]').forEach(function (b) { b.onclick = function () { CM = new Date(CM.getFullYear(), CM.getMonth() + +b.getAttribute('data-m'), 1); SEL = null; renderCal(); bindOpen(); }; });
     $$('#h-body [data-k]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-k'); SEL = SEL === k ? null : k; renderCal(); bindOpen(); }; });
@@ -449,18 +472,18 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     var L = live().filter(function (s) { return !onTrial(s); }), m = L.reduce(function (a, s) { return a + perMonth(s); }, 0), by = {};
     if (!L.length) { $('#h-body').innerHTML = '<p style="padding:18px var(--side) 0;color:var(--ink2);font:500 15px/20px var(--ui-font)">Once you’re paying for something, you’ll see where the money goes here.</p>'; return; }
     L.forEach(function (s) { by[s.cat || 'other'] = (by[s.cat || 'other'] || 0) + perMonth(s); });
-    var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }), R = 56, C = 2 * Math.PI * R, at = 0;
-    var arcs = cats.map(function (c) { var f = m ? by[c] / m : 0, len = Math.max(0, f * C - (cats.length > 1 ? 1.8 : 0)), out = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '" stroke-width="28" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 75 75)" stroke-linecap="butt"/>'; at += f * C; return out; }).join('');
-    var h = '<div class="sb-sec" style="margin-top:18px"><div class="sb-donut"><div data-cap style="position:relative;flex:none"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div class="mid" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b>' + esc(money(m, m >= 100)) + '</b><div style="font:500 13px/17px var(--ui-font);color:var(--ink2)">a month</div></div></div></div><div class="sb-leg">' + cats.slice(0, 6).map(function (c) { return '<div><em style="background:' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '"></em><span>' + esc(catOf(c).t) + '</span><b>' + Math.round(by[c] / (m || 1) * 100) + '%</b></div>'; }).join('') + '</div></div></div>';
-    var off = S.subs.filter(function (s) { return s.off; }), saved = off.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), sinceSaved = off.reduce(function (a, s) { var k = s.next, n = 0, g = 0; while (k <= s.off && g++ < 3000) k = step(k, s, 1); while (k <= today() && g++ < 6000) { n++; k = step(k, s, 1); } return a + n * (+s.price || 0); }, 0);
+    var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }), R = 66, C = 2 * Math.PI * R, at = 0;
+    var arcs = cats.map(function (c) { var f = m ? by[c] / m : 0, len = Math.max(0, f * C - (cats.length > 1 ? 1.8 : 0)), out = '<circle cx="75" cy="75" r="' + R + '" fill="none" stroke="' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '" stroke-width="16" stroke-dasharray="' + len.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 75 75)" stroke-linecap="butt"/>'; at += f * C; return out; }).join('');
+    var h = '<div class="sb-sec" style="margin-top:18px"><div class="sb-donut"><div data-cap style="position:relative;flex:none"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div class="mid" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b' + (money(m, m >= 100).length > 6 ? ' style="font-size:20px"' : '') + '>' + esc(money(m, m >= 100)) + '</b><div style="font:500 13px/17px var(--ui-font);color:var(--ink2)">a month</div></div></div></div><div class="sb-leg">' + cats.slice(0, 6).map(function (c) { return '<div><em style="background:' + COLS[CATCOL[c] == null ? 9 : CATCOL[c]] + '"></em><span>' + esc(catOf(c).t) + '</span><b>' + Math.round(by[c] / (m || 1) * 100) + '%</b></div>'; }).join('') + '</div></div></div>';
+    var off = S.subs.filter(function (s) { return s.off; }), saved = off.reduce(function (a, s) { return a + perMonth(s) * 12; }, 0), sinceSaved = off.reduce(function (a, s) { return a + daysOf({ a: plus(s.off, 1), k: anchor(s), day: s.day, unit: s.unit, n: s.n }, '', today()).length * (+s.price || 0); }, 0);
     var rises = []; S.subs.forEach(function (s) { (s.hist || []).forEach(function (hh) { if (hh.to > hh.from) rises.push({ s: s, h: hh }); }); });
     var riseYr = rises.reduce(function (a, r) { var f = r.s.unit === 'w' ? 52 / (r.s.n || 1) : r.s.unit === 'y' ? 1 / (r.s.n || 1) : 12 / (r.s.n || 1); return a + (r.h.to - r.h.from) * f; }, 0);
     h += '<div class="sb-sec"><div class="sb-figs"><div class="sb-fig"><b>' + esc(money(m * 12, true)) + '</b><span>a year · ' + esc(money(m * 60, true)) + ' over five years</span></div><div class="sb-fig"><b>' + esc(money(m / 30.44)) + '</b><span>a day, on average</span></div><div class="sb-fig"><b style="color:var(--good)">' + esc(money(saved, true)) + '</b><span>a year saved by cancelling' + (sinceSaved ? ' · ' + esc(money(sinceSaved, true)) + ' so far' : '') + '</span></div><div class="sb-fig"><b' + (riseYr > 0 ? ' style="color:var(--bad)"' : '') + '>' + (riseYr > 0 ? '+' : '') + esc(money(riseYr, true)) + '</b><span>a year from price rises</span></div></div></div>';
     var top = L.slice().sort(function (a, b) { return perMonth(b) - perMonth(a); }).slice(0, 6), mx = top.length ? perMonth(top[0]) * 12 : 1;
     h += '<div class="sb-sec"><div class="sb-sh"><h2>Costs the most</h2><span>a year</span></div><div class="sb-bars">' + top.map(function (s) { var yv = perMonth(s) * 12; return '<button class="sb-bar" type="button" data-open="' + s.id + '"><span>' + esc(s.name) + '</span><b>' + esc(money(yv, yv >= 1000)) + '</b><i><em style="width:' + Math.max(4, yv / mx * 100).toFixed(1) + '%;background:' + COLS[s.col == null ? 6 : s.col] + '"></em></i></button>'; }).join('') + '</div></div>';
     if (on('year')) {
-      var td0 = today(), months = [], d0 = new Date(); d0.setDate(1);
-      for (var mi = 0; mi < 12; mi++) { var a0 = new Date(d0.getFullYear(), d0.getMonth() + mi, 1), b0 = new Date(d0.getFullYear(), d0.getMonth() + mi + 1, 0), bl = billsIn(mi ? ymd(a0) : td0, ymd(b0)), by2 = {}; bl.forEach(function (x) { by2[x.s.id] = (by2[x.s.id] || 0) + (+x.s.price || 0); }); months.push({ d: a0, v: bl.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0), parts: Object.keys(by2).map(function (id) { var sb = S.subs.filter(function (q) { return q.id === id; })[0]; return { v: by2[id], color: COLS[sb.col == null ? 6 : sb.col] }; }), ys: bl.filter(function (x) { return x.s.unit === 'y'; }) }); }
+      var months = [], d0 = new Date(); if (d0.getDate() > 1) d0 = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); // twelve whole months: the end of this one was an empty bar
+      for (var mi = 0; mi < 12; mi++) { var a0 = new Date(d0.getFullYear(), d0.getMonth() + mi, 1), b0 = new Date(d0.getFullYear(), d0.getMonth() + mi + 1, 0), bl = billsIn(ymd(a0), ymd(b0)), by2 = {}; bl.forEach(function (x) { by2[x.s.id] = (by2[x.s.id] || 0) + (+x.s.price || 0); }); months.push({ d: a0, v: bl.reduce(function (a, x) { return a + (+x.s.price || 0); }, 0), parts: Object.keys(by2).map(function (id) { var sb = S.subs.filter(function (q) { return q.id === id; })[0]; return { v: by2[id], color: COLS[sb.col == null ? 6 : sb.col] }; }), ys: bl.filter(function (x) { return x.s.unit === 'y'; }) }); }
       var dear = months.reduce(function (a, x) { return x.v > a.v ? x : a; }, months[0]), tot12 = months.reduce(function (a, x) { return a + x.v; }, 0);
       h += '<div class="sb-sec" id="sp-year"><div class="sb-sh"><h2>The year ahead</h2><span>' + esc(money(tot12, true)) + '</span></div><div id="sp-bars"></div><p class="sb-yr-note">' + (dear && dear.v ? 'The dearest month is ' + dear.d.toLocaleDateString('en-GB', { month: 'long' }) + ', ' + esc(money(dear.v, true)) + (dear.ys.length ? ', when ' + esc(dear.ys.map(function (x) { return x.s.name; }).slice(0, 2).join(' and ')) + (dear.ys.length === 1 ? ' renews' : ' renew') : '') + '.' : '') + '</p></div>';
     }
@@ -479,7 +502,7 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   }
   $$('#h-view [data-vi]').forEach(function (x) { x.innerHTML = icon(x.getAttribute('data-vi')); });
   $('#h-total').onclick = function () { S.per = S.per === 'y' ? 'm' : 'y'; save(); renderHome(); };
-  $$('#h-view [data-v]').forEach(function (b) { b.onclick = function () { VIEW = b.getAttribute('data-v'); SEL = null; renderHome(); }; });
+  $$('#h-view [data-v]').forEach(function (b) { b.onclick = function () { VIEW = b.getAttribute('data-v'); SEL = null; renderHome(); $('#home .ui-scroll').scrollTop = 0; }; });
 
   /* ---------- one subscription ---------- */
   var CUR = null;
@@ -489,9 +512,9 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     $('#s-nt').textContent = s.name;
     var paid = paidSoFar(s), h = '<div class="sb-band" style="--c:' + c + ';--t:' + t + '"><span class="sb-tile">' + (s.ic ? icon(cat.ic) : esc(s.name.charAt(0).toUpperCase())) + '</span><h2>' + esc(s.name) + '</h2><p>' + esc(cat.t) + ' · ' + esc(oftenText(s)) + '</p><div class="big">' + esc(money(+s.price)) + '<i>' + unitText(s) + '</i></div></div>';
     if (s.off) h += '<div class="sb-sec" style="margin-top:16px"><div class="sb-figs"><div class="sb-fig"><b style="color:var(--good)">' + esc(money(perMonth(s) * 12, true)) + '</b><span>a year you’re not paying</span></div><div class="sb-fig"><b>' + parse(s.off).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</b><span>cancelled</span></div></div></div>';
-    else h += '<div class="sb-sec" style="margin-top:16px"><div class="sb-figs"><div class="sb-fig"><b>' + esc(inText(k).replace(/^in /, '')) + '</b><span>' + (tri ? 'first payment, ' : 'next payment, ') + parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</span></div><div class="sb-fig"><b>' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '</b><span>a year · ' + esc(money(perMonth(s))) + ' a month</span></div>' + (paid ? '<div class="sb-fig"><b>' + esc(money(paid.sum, paid.sum >= 1000)) + '</b><span>paid so far, ' + paid.n + (paid.n === 1 ? ' payment' : ' payments') + '</span></div>' : '') + (tri ? '<div class="sb-fig"><b>' + esc(inText(s.tend).replace(/^in /, '')) + '</b><span>the free trial ends</span></div>' : '') + '</div></div>';
+    else h += '<div class="sb-sec" style="margin-top:16px"><div class="sb-figs"><div class="sb-fig"><b>' + esc(inText(k).replace(/^in /, '')) + '</b><span>' + (tri ? 'first payment, ' : 'next payment, ') + parse(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</span></div><div class="sb-fig"><b>' + esc(money(perMonth(s) * 12, perMonth(s) * 12 >= 1000)) + '</b><span>a year · ' + esc(money(perMonth(s))) + ' a month</span></div>' + (paid ? '<div class="sb-fig"><b>' + esc(money(paid.sum, paid.sum >= 1000)) + '</b><span>paid ' + (s.start ? 'so far' : 'since you added it') + ', ' + paid.n + (paid.n === 1 ? ' payment' : ' payments') + '</span></div>' : '') + (tri ? '<div class="sb-fig"><b>' + esc(inText(s.tend).replace(/^in /, '')) + '</b><span>the free trial ends</span></div>' : '') + '</div></div>';
     if (!s.off) h += '<div class="sb-sec"><div class="sb-sh"><h2>Coming up</h2></div><div class="ui-list" style="margin:0 var(--side)">' + upcoming(s, 4).map(function (d) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</span><span class="ui-row-sub">' + esc(inText(d)) + '</span></span><span class="ui-row-value">' + esc(money(+s.price)) + '</span></div>'; }).join('') + '</div></div>';
-    if ((s.hist || []).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>Price changes</h2></div><div class="ui-list" style="margin:0 var(--side)">' + s.hist.slice().reverse().map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(money(x.from)) + ' → ' + esc(money(x.to)) + '</span><span class="ui-row-sub">' + parse(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span><span class="ui-row-value" style="color:' + (x.to > x.from ? 'var(--bad)' : 'var(--good)') + '">' + (x.to > x.from ? '+' : '') + esc(money(x.to - x.from)) + '</span></div>'; }).join('') + '</div></div>';
+    if ((s.hist || []).length) h += '<div class="sb-sec"><div class="sb-sh"><h2>Price changes</h2></div><div class="ui-list" style="margin:0 var(--side)">' + s.hist.map(function (x, i) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + esc(money(x.from)) + ' → ' + esc(money(x.to)) + '</span><span class="ui-row-sub">' + parse(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span><span class="ui-row-value" style="color:' + (x.to > x.from ? 'var(--bad)' : 'var(--good)') + '">' + (x.to > x.from ? '+' : '') + esc(money(x.to - x.from)) + '</span><button class="ui-iconbtn bare" type="button" data-hx="' + i + '" aria-label="Remove this price change">' + icon('close') + '</button></div>'; }).reverse().join('') + '</div></div>';
     if (!s.off && on('use')) h += '<div class="sb-sec" id="s-use"><div class="sb-sh"><h2>How much do you use it?</h2></div><div class="sb-use"><div class="ui-seg" id="s-useg"><button type="button" data-u="3">A lot</button><button type="button" data-u="2">Sometimes</button><button type="button" data-u="1">Hardly ever</button></div>' + (s.use === 1 ? '<p>' + esc(money(perMonth(s) * 12, true)) + ' a year for something you hardly use. Worth a look.</p>' : s.use === 3 ? '<p>That’s ' + esc(money(perMonth(s) * 12 / 52)) + ' a week for something you use a lot.</p>' : '') + '</div></div>';
     var via = VIA.filter(function (v) { return v.id === s.via; })[0];
     if (!s.off) h += '<div class="sb-sec"><div class="ui-list" style="margin:0 var(--side)"><button class="ui-row" type="button" id="s-how"><span class="ui-row-main"><span class="ui-row-title">How to cancel</span><span class="ui-row-sub">' + (via ? esc(via.w) : 'Steps for where it’s paid') + '</span></span></button></div></div>';
@@ -501,7 +524,12 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     if ($('#s-cancel')) $('#s-cancel').onclick = function () { cancelSub(s); };
     $$('#s-useg [data-u]').forEach(function (b) { var u = +b.getAttribute('data-u'); b.classList.toggle('on', s.use === u); b.onclick = function () { s.use = s.use === u ? 0 : u; save(); renderSub(); if (VIEW === 'spend') renderHome(); }; });
     if ($('#s-how')) $('#s-how').onclick = function () { openHow(s); };
-    if ($('#s-again')) $('#s-again').onclick = function () { var was = s.off; s.off = null; if (s.next < today()) s.next = today(); save(); renderSub(); renderHome(); UI.toast(s.name + ' moved back to your list', { undo: function () { s.off = was; save(); renderSub(); renderHome(); } }); };
+    if ($('#s-again')) $('#s-again').onclick = function () { openAdd(s, null, true); };
+    $$('#s-body [data-hx]').forEach(function (b) { b.onclick = function () { // it never happened: the change before or after it takes its place
+      var was = JSON.stringify(s.hist), i = +b.getAttribute('data-hx'), x = s.hist[i], af = s.hist[i + 1], be = s.hist[i - 1];
+      if (af) af.from = x.from; else if (be) be.to = x.to;
+      s.hist.splice(i, 1); s.hist = s.hist.filter(function (h) { return h.from !== h.to; }); save(); renderSub(); renderHome();
+      UI.toast('Price change removed', { undo: function () { s.hist = JSON.parse(was); save(); renderSub(); renderHome(); } }); }; });
     $('#s-del').onclick = function () { var i = S.subs.indexOf(s); if (i < 0) return; S.subs.splice(i, 1); save(); UI.pop(); renderHome(); UI.toast(s.name + ' deleted', { undo: function () { S.subs.splice(i, 0, s); save(); renderHome(); } }); };
   }
   function cancelSub(s) { s.off = today(); save(); renderSub(); renderHome(); UI.toast('Saving ' + money(perMonth(s) * 12, true) + ' a year', { undo: function () { s.off = null; save(); renderSub(); renderHome(); } }); }
@@ -525,6 +553,10 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     { id: 'paypal', t: 'An online wallet', w: 'Paid from an online wallet', steps: ['In the wallet’s app or website, go to Settings, then Payments.', 'Open the list of automatic payments and pick this one.', 'Cancel it there. If you have an account with the company, cancel with them too.'] },
     { id: 'deal', t: 'A contract', w: 'Part of a contract', steps: ['Check when your minimum term ends: leaving early can cost a fee.', 'For a mobile, text PAC to 65075 for a code that keeps your number when you switch, or STAC to 75075 to leave without it.', 'For broadband, your new provider can usually switch you over for you.'] }
   ];
+  if (!UK) { // no Direct Debit Guarantee, PAC or STAC anywhere else
+    VIA[3].t = 'From your bank'; VIA[3].w = 'Paid straight from your bank account'; VIA[3].steps = ['Tell the company you want to end it, by phone, email or on their website.', 'You can also ask your bank to stop the payments. If you’re in a contract, you may still owe the company.', 'If money is taken that you didn’t agree to, tell your bank as soon as you can.'];
+    VIA[5].steps = ['Check when your contract ends: leaving early can cost a fee.', 'To keep your phone number, ask your new phone company to move it before you cancel this one.', 'For home internet, ask if you need to send back the box they lent you.'];
+  }
   var HS = null;
   function openHow(s) { HS = s; paintHow(); UI.sheet('sh-how'); }
   function paintHow() {
@@ -566,17 +598,23 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   }
 
   /* ---------- add or edit ---------- */
-  var ED = null, F = null;
-  function openAdd(s, cat) {
-    ED = s; var td = today();
-    F = s ? { cat: s.cat || 'other', unit: s.unit || 'm', n: s.n || 1, col: s.col == null ? 6 : s.col, trial: !!s.trial, via: s.via || '' } : { cat: cat || null, unit: 'm', n: 1, col: cat ? CATCOL[cat] : null, trial: false, via: '' };
-    $('#a-t').textContent = s ? 'Edit' : 'New subscription'; $('#a-save').textContent = s ? 'Save' : 'Add';
-    $('#a-name').value = s ? s.name : ''; $('#a-price').value = s ? (+s.price).toFixed(2) : ''; $('#a-next').value = s ? nextOf(s) : td; $('#a-start').value = s && s.start || ''; $('#a-tend').value = s && s.tend || ''; $('#a-card').value = s && s.card || ''; $('#a-note').value = s && s.note || '';
+  var ED = null, F = null, AGAIN = false;
+  function openAdd(s, cat, again) { // again: a cancelled one starts once more. Its next payment is asked for, unless none was missed
+    ED = s; AGAIN = !!again; var nx = s ? nextOf(s) : '', missed = again && s.off !== today() && nx !== afterOff(s);
+    F = s ? { cat: s.cat || 'other', unit: s.unit || 'm', n: s.n || 1, col: s.col == null ? 6 : s.col, x: (s.n || 1) > 1, trial: !!s.trial && !(again && !onTrial(s)), via: s.via || '' } : { cat: cat || null, unit: 'm', n: 1, col: cat ? CATCOL[cat] : null, trial: false, via: '' };
+    F.ask = !s || missed; F.next0 = F.ask ? '' : nx;
+    $('#a-t').textContent = again ? 'Start paying again' : s ? 'Edit' : 'New subscription'; $('#a-save').textContent = again ? 'Start' : s ? 'Save' : 'Add';
+    $('#a-name').value = s ? s.name : ''; $('#a-price').value = s ? (+s.price).toFixed(2) : ''; $('#a-next').value = F.next0; $('#a-start').value = s && s.start || ''; $('#a-tend').value = s && s.tend || ''; $('#a-card').value = s && s.card || ''; $('#a-note').value = s && s.note || '';
     $('#a-n').value = F.n > 1 ? F.n : 3; $('#a-cur').textContent = S.cur;
     paintAdd(); UI.sheet('sh-add');
     if (!s) setTimeout(function () { try { $('#a-name').focus(); } catch (e) { } }, 380);
   }
+  function afterOff(s) { var k = anchor(s); while (k <= s.off) k = step(k, s, 1); while (k > s.off && step(k, s, -1) > s.off) k = step(k, s, -1); return k; } // the first payment after it was cancelled
+  function pickDay() { var e = $('#a-next'); try { e.focus({ preventScroll: true }); e.showPicker(); } catch (x) { /* the box itself opens it */ } }
   function paintAdd() {
+    if (F.trial) $('#a-trialw').appendChild($('#a-nextw')); else $('#a-trialr').parentNode.insertBefore($('#a-nextw'), $('#a-trialr'));
+    var ask = F.ask && !F.trial; $('#a-when').hidden = !ask; $('#a-next').hidden = ask && F.when !== 'd';
+    $$('#a-when [data-v]').forEach(function (b) { var v = b.getAttribute('data-v'); b.classList.toggle('on', F.when === v); b.onclick = function () { F.when = v; $('#a-next').value = v === 't' ? today() : v === 'm' ? plus(today(), 1) : ''; paintAdd(); if (v === 'd') pickDay(); }; });
     $('#a-cats').innerHTML = CATS.map(function (c) { return '<button type="button" data-c="' + c.id + '"' + (F.cat === c.id ? ' class="on"' : '') + '>' + icon(c.ic) + c.t + '</button>'; }).join('');
     $$('#a-cats [data-c]').forEach(function (b) { b.onclick = function () { var was = F.cat; F.cat = b.getAttribute('data-c'); if (F.col == null || (was && F.col === CATCOL[was])) F.col = CATCOL[F.cat]; paintAdd(); }; });
     $$('#a-often [data-v]').forEach(function (b) { var v = b.getAttribute('data-v'); b.classList.toggle('on', F.x ? v === 'x' : v === F.unit && F.n === 1); b.onclick = function () { if (v === 'x') { F.x = true; F.n = Math.max(2, +$('#a-n').value || 3); } else { F.x = false; F.unit = v; F.n = 1; } paintAdd(); }; });
@@ -591,24 +629,51 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
     $$('#a-via [data-v]').forEach(function (b) { b.onclick = function () { F.via = F.via === b.getAttribute('data-v') ? '' : b.getAttribute('data-v'); paintAdd(); }; });
   }
   $('#a-n').oninput = function () { F.n = Math.max(1, Math.min(99, Math.round(+this.value) || 1)); };
-  $('#a-trial').onclick = function () { F.trial = !F.trial; if (F.trial && !$('#a-tend').value) { var d = new Date(); d.setDate(d.getDate() + 7); $('#a-tend').value = ymd(d); } if (F.trial && $('#a-tend').value) $('#a-next').value = $('#a-tend').value; paintAdd(); };
+  $('#a-trial').onclick = function () { F.trial = !F.trial; if (F.trial && !$('#a-tend').value) { var d = new Date(); d.setDate(d.getDate() + 7); $('#a-tend').value = ymd(d); } if (F.trial && $('#a-tend').value) $('#a-next').value = $('#a-tend').value; if (!F.trial && F.ask) { F.when = null; $('#a-next').value = ''; } paintAdd(); };
   $('#a-tend').onchange = function () { if (F.trial && this.value) $('#a-next').value = this.value; };
+  $('#a-name').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#a-price').focus(); } };
   $('#a-cancel').onclick = function () { UI.close('sh-add'); };
   $('#a-save').onclick = function () {
     var name = $('#a-name').value.trim().replace(/\s+/g, ' '), price = UI.num($('#a-price').value), next = $('#a-next').value, tend = $('#a-tend').value;
     if (!name) { UI.need('#a-name', 'What is it called?'); return; }
     if (price === null || price < 0 || price > 100000) { UI.need('#a-price', 'Type the price, like 9.99'); return; }
     if (F.trial && !tend) { UI.need('#a-tend', 'When does the free trial end?'); return; }
-    if (!next) { UI.need('#a-next', 'When is the next payment?'); return; }
-    var n = F.x ? Math.max(1, Math.min(99, Math.round(+$('#a-n').value) || 1)) : 1, cat = F.cat || 'other';
-    var o = ED || { id: uid(), at: Date.now(), hist: [] };
-    if (ED && +ED.price !== price) { o.hist = o.hist || []; o.hist.push({ at: today(), from: +ED.price, to: price }); }
-    o.name = name.slice(0, 40); o.price = Math.round(price * 100) / 100; o.unit = F.unit || 'm'; o.n = n; o.cat = cat; o.col = F.col == null ? CATCOL[cat] : F.col; o.trial = F.trial; o.tend = F.trial ? tend : null;
-    o.next = next; o.day = parse(next).getDate(); o.start = ED ? ($('#a-start').value || null) : ($('#a-start').value || (next <= today() ? next : null)); o.card = $('#a-card').value.trim().slice(0, 40); o.note = $('#a-note').value.trim().slice(0, 160); o.via = F.via || '';
+    if (!next) { UI.need(F.ask && F.when !== 'd' && !F.trial ? '#a-when' : '#a-next', F.trial ? 'When is the first payment?' : 'When is the next payment?'); return; }
+    if (F.x && !(+$('#a-n').value >= 1)) { UI.need('#a-n', 'How many ' + { w: 'weeks', m: 'months', y: 'years' }[F.unit] + '?'); return; }
+    var start = $('#a-start').value || null;
+    if (start && start > next && start !== (ED && ED.start)) { UI.need('#a-start', 'That is after the next payment'); return; }
+    var n = F.x ? Math.min(99, Math.round(+$('#a-n').value)) : 1, cat = F.cat || 'other', td = today(), was = ED ? JSON.stringify(ED) : '';
+    var o = ED || { id: uid(), at: Date.now(), hist: [] }, back = ED && AGAIN;
+    price = Math.round(price * 100) / 100;
+    if (ED) {
+      var paid = paidOnes(ED), old = runs(ED).pop(), moved = next !== F.next0, over = moved || F.unit !== (ED.unit || 'm') || n !== (ED.n || 1);
+      var slip = addedOn(ED) >= td || !paid.length; // just added, or nothing paid yet: put right, not changed
+      if (+ED.price !== price) {
+        o.hist = o.hist || []; var lastH = o.hist[o.hist.length - 1];
+        if (lastH && days(lastH.at, td) < 1) { lastH.to = price; if (lastH.from === price) o.hist.pop(); }
+        else if (!slip) o.hist.push({ at: td, from: +ED.price, to: price });
+      }
+      if (over || F.trial !== !!ED.trial) {
+        if (!slip) { // what was paid stays as it was
+          var end = plus(next < td ? next : td, -1); if (ED.off && ED.off < end) end = ED.off;
+          delete old.now; old.b = end; if (daysOf(old, '', end).length) { o.eras = (o.eras || []).concat([old]); moved = true; }
+        }
+        if (moved) o.since = next;
+      }
+      var offWeeks = ED.unit === 'w' && F.unit !== 'w'; // a weekly one keeps no day of the month, so it takes that of its next payment
+      if (moved || offWeeks) { o.next = next; if (next !== F.next0 || offWeeks) o.day = parse(next).getDate(); }
+      if (back) o.off = null;
+      if (start && start !== ED.start && (o.eras || []).length) o.eras[0].a = start;
+      o.start = start;
+    } else { o.next = next; o.day = parse(next).getDate(); o.start = start; o.since = next; }
+    o.name = name.slice(0, 40); o.price = price; o.unit = F.unit || 'm'; o.n = n; o.cat = cat; o.col = F.col == null ? CATCOL[cat] : F.col; o.trial = F.trial; o.tend = F.trial ? tend : null;
+    o.card = $('#a-card').value.trim().slice(0, 40); o.note = $('#a-note').value.trim().slice(0, 160); o.via = F.via || '';
     if (!ED) S.subs.push(o);
     save(); UI.close('sh-add'); renderHome(); if (ED) renderSub();
-    { if (!ED) UI.toast(name + ' added: ' + money(perMonth(o) * 12, true) + ' a year'); }
+    if (!ED) UI.toast(name + ' added: ' + money(perMonth(o) * 12, true) + ' a year');
+    else if (back) UI.toast(o.name + ' moved back to your list', { undo: function () { Object.keys(o).forEach(function (k) { delete o[k]; }); Object.assign(o, JSON.parse(was)); save(); renderSub(); renderHome(); } });
   };
+  if (US) $('#a-collab').textContent = 'Color';
 
   /* ---------- settings ---------- */
   function renderSet() {

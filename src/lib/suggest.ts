@@ -3,6 +3,7 @@
 // ordinary things ("timer for studying"); the twists are where it turns into something nobody would think to ask
 // for ("with a cat that sits with me"). Worked out on the phone from fixed lists: nothing typed here leaves it.
 import { STORE } from '../config';
+import { local } from './american';
 import { ends } from './rank';
 import { kept, unasked } from './kept';
 import { getSettings } from './track';
@@ -72,7 +73,7 @@ const TOPICS: Topic[] = [
   { words: ['study', 'studying', 'revision', 'revise', 'exam', 'exams', 'homework', 'focus'], kinds: ['timer', 'planner', 'flashcards'], plain: ['with 25 minute blocks', 'for my exams'], wild: ['with a cat beside me', 'that grows a little tree'] },
   { words: ['period', 'periods', 'cycle'], kinds: ['tracker'], plain: ['that predicts my next', 'with symptoms'], wild: ['with a calm moon garden', 'with a sleepy cat'] },
   { words: ['calorie', 'calories', 'food', 'eating', 'macros', 'protein', 'diet'], kinds: ['tracker'], plain: ['from a photo of my plate', 'with protein'], wild: ['that feeds a monster', 'with a judgy chef'] },
-  { words: ['baby', 'feeds', 'feeding', 'nappies', 'nappy', 'newborn'], kinds: ['tracker'], plain: ['with feeds and nappies', 'with sleep times'], wild: ['with a sleepy moon', 'that makes a baby book'] },
+  { words: ['baby', 'feeds', 'feeding', 'nappies', 'nappy', 'diapers', 'diaper', 'newborn'], kinds: ['tracker'], plain: ['with feeds and nappies', 'with sleep times'], wild: ['with a sleepy moon', 'that makes a baby book'] },
   { words: ['sleep', 'sleeping', 'bedtime', 'nap', 'naps'], kinds: ['tracker', 'coach'], plain: ['with a chart of my week', 'with my bedtime'], wild: ['with sleepy animals', 'where the stars come out'] },
   { words: ['meal', 'meals', 'dinner', 'dinners', 'recipes', 'recipe', 'cooking', 'cook'], kinds: ['planner', 'timer'], plain: ['with a shopping list', 'for fussy kids'], wild: ["from what's in my fridge", 'with a sassy chef'] },
   { words: ['school', 'homework', 'lessons', 'class', 'classes', 'gcse', 'gcses', 'a-level', 'uni', 'university'], kinds: ['planner', 'flashcards', 'timer'], plain: ['with my timetable', 'with homework due dates', 'with exam countdowns', 'for revision'], wild: [] },
@@ -105,7 +106,7 @@ const TOPICS: Topic[] = [
   { words: ['fasting', 'fast'], kinds: ['tracker', 'timer'], plain: ['with my eating window', 'with a countdown'], wild: ['with a rising sun', 'with a flame that glows'] },
   { words: ['skincare', 'skin'], kinds: ['tracker', 'planner'], plain: ['morning and night', 'with my products'], wild: ['with a glowing moon face', 'like a spa menu'] },
   { words: ['travel', 'holiday', 'holidays', 'trip', 'packing'], kinds: ['planner', 'list'], plain: ['with a packing list', 'with a budget'], wild: ['with a postcard a day', 'with passport stamps'] },
-  { words: ['kid', 'kids', 'children', 'son', 'daughter', 'toddler'], kinds: ['tracker', 'planner', 'game'], plain: ['with stickers', 'with rewards'], wild: ['that builds a castle', 'with a dragon who cheers'] },
+  { words: ['kid', 'kids', 'children', 'son', 'daughter', 'toddler'], kinds: ['tracker', 'planner', 'game'], plain: ['with stickers', 'with rewards'], wild: ['with a rocket that counts down', 'with a dragon who cheers'] },
 ];
 
 // What each kind usually has, added after a topic's own turns: one common, concrete thing each, never another kind
@@ -125,6 +126,13 @@ const KPLAIN: Record<Kind, string[]> = {
   tutor: ['with daily lessons', 'with a quiz', 'for beginners', 'with progress'],
   collection: ['with photos', 'with notes', 'with a map', 'with a wishlist'],
 };
+
+// In the App Store version nothing here speaks of a game before they do (Julian, 30 December 2026: "Hide them, but make one if asked").
+// Somebody who types one of these words is made one, from their own words: no button helps it along, and none turns another app into one
+// ("math tutor" was offered "against the clock" and "with stars to win"; a gym timer, "where a knight levels up").
+const GAMEY = /\b(?:games?|quiz(?:zes)?|puzzles?|high score|two players|arcade)\b/i;
+const PLAY = /\b(?:against the clock|chess|levels?|to win|dragon|knight|zombies|battle|treasure hunt|spelling bee)\b/i;
+const unsaid = (label: string): boolean => STORE && (GAMEY.test(label) || PLAY.test(label));
 
 // Every word a button can finish while it is being typed: kinds first, then topics.
 const VOCAB: string[] = (() => {
@@ -186,7 +194,7 @@ function context(t: string): Chip[] {
     const typed = wordsOf(waits ? t.slice(0, waits.index) : t);
     // Never repeat a word already typed ("chore chart" with "a weekly chart", "shopping list" with "for shopping").
     const again = wordsOf(c.label).some((w) => w.length > 3 && typed.includes(w));
-    if (out.length < 4 && !again && !unasked(c.label, t) && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
+    if (out.length < 4 && !again && !unasked(c.label, t) && !unsaid(c.label) && !out.some((o) => o.next.toLowerCase() === c.next.toLowerCase()) && !has(t, c.label)) out.push(c);
   };
   if (waits) {
     const before = t.slice(0, waits.index);
@@ -221,20 +229,36 @@ function context(t: string): Chip[] {
   const more = twisted(t);
   const own = !more && topic && topic.kinds.includes(k) ? topic.plain : [];
   for (const p of [...own, ...KPLAIN[k]].map((x) => (more ? x.replace(/^with /, 'and ') : x))) push({ label: p, next: join(t, p) });
-  if ((k === 'game' || k === 'timer') && !more && topic?.wild[0] && out.length === 4) out[3] = { label: topic.wild[0], next: join(t, topic.wild[0]), wild: true };
+  if ((k === 'game' || k === 'timer') && !more && topic?.wild[0] && !unsaid(topic.wild[0]) && out.length === 4) out[3] = { label: topic.wild[0], next: join(t, topic.wild[0]), wild: true };
   return out;
 }
 
 const starts = (): Chip[] => STARTERS.map((s) => ({ label: s.label, next: s.word + ' ' }));
+
+/** Those, in the words of where this phone is from. Only the button's own words are changed, never one they typed; a word that would finish what they are
+ *  typing goes if it no longer begins with it. */
+export function suggest(text: string): Chip[] {
+  const typed = /([a-z0-9'-]*)$/i.exec(text)![1].toLowerCase();
+  const out: Chip[] = [];
+  for (const c of british(text)) {
+    const label = local(c.label);
+    if (label !== c.label && typed && c.label.toLowerCase().startsWith(typed) && !label.toLowerCase().startsWith(typed)) continue;
+    const at = label === c.label ? -1 : c.next.lastIndexOf(c.label);
+    const next = at < 0 ? c.next : c.next.slice(0, at) + label + c.next.slice(at + c.label.length);
+    if (!out.some((o) => o.label === label)) out.push({ ...c, label, next });
+  }
+  return out;
+}
 
 /**
  * The buttons for what is in the box now: at most four. An empty box gets the four starts. A word still being
  * typed narrows them to the ones that begin with it ("timer for studying wi" → "with a cat beside me"), or else
  * finishes the word ("tim" → "timer"). A finished word gets what comes next.
  */
-export function suggest(text: string): Chip[] {
+function british(text: string): Chip[] {
   const t = text.replace(/\s+/g, ' ').replace(/^\s+/, '');
   if (!t) return starts();
+  if (STORE && GAMEY.test(t)) return [];
   const m = /([a-z0-9'-]+)$/i.exec(t);
   const part = m && !/\s$/.test(t) ? m[1] : '';
   if (part) {
@@ -244,7 +268,7 @@ export function suggest(text: string): Chip[] {
     const fit = base.filter((c) => c.label.toLowerCase().startsWith(p) && c.label.toLowerCase() !== p);
     if (fit.length) return fit;
     if (p.length >= 2 && !VOCAB.includes(p) && !COMMON.has(p)) {
-      const words = VOCAB.filter((w) => w.startsWith(p) && !has(head, w) && !kept(w, head)).slice(0, 4);
+      const words = VOCAB.filter((w) => w.startsWith(p) && !has(head, w) && !kept(w, head) && !unsaid(w)).slice(0, 4);
       if (words.length) return words.map((w) => ({ label: w, next: head + w + ' ' }));
     }
   }

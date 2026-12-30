@@ -314,8 +314,6 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 .bl-icons button svg { width: 22px; height: 22px; }
 .bl-icons button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .bl-icons button.on { background: var(--c, var(--accent)); color: #fff; }
-.bl-cols { display: flex; gap: 10px; flex-wrap: wrap; }
-.bl-cols button { width: 36px; height: 36px; border-radius: 50%; }
 .bl-people { display: grid; gap: 8px; }
 .bl-prow { display: flex; align-items: center; gap: 8px; }
 .bl-prow .bl-av { width: 36px; height: 36px; font-size: 15px; }
@@ -499,6 +497,29 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   <div class="ui-sheet-body"><div class="ui-pad" id="d-body"></div></div>
 </div>
 
+<!-- deleting a cost that repeats -->
+<div class="ui-sheet" id="sh-rdel" hidden role="dialog" aria-label="Delete a cost that repeats">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-rdel">Cancel</button><h2>Delete</h2><span style="width:56px"></span></div>
+  <div class="ui-sheet-body"><div class="ui-pad">
+    <p class="bl-check" id="rd-t" style="margin:0 0 14px"></p>
+    <button class="ui-btn gray block" type="button" id="rd-one">Just this one</button>
+    <button class="ui-btn danger block" type="button" id="rd-all" style="margin-top:10px">This one, and stop repeating</button>
+    <div style="height:18px"></div>
+  </div></div>
+</div>
+
+<!-- a friend's name -->
+<div class="ui-sheet" id="sh-ren" hidden role="dialog" aria-label="Their name">
+  <div class="ui-sheet-grab"></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-ren">Cancel</button><h2>Their name</h2><button class="ui-navbtn strong" type="button" id="rn-save">Save</button></div>
+  <div class="ui-sheet-body"><div class="ui-pad">
+    <input enterkeyhint="done" class="ui-input" id="rn-name" type="text" maxlength="20" placeholder="Their name" aria-label="Their name">
+    <p class="bl-check">It changes in every group they’re in.</p>
+    <div style="height:18px"></div>
+  </div></div>
+</div>
+
 <!-- a payment -->
 <div class="ui-sheet" id="sh-pay" hidden role="dialog" aria-label="A payment">
   <div class="ui-sheet-grab"></div>
@@ -536,8 +557,6 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     <input enterkeyhint="done" class="ui-input" id="n-name" type="text" maxlength="30" placeholder="Flat 4B, Lisbon trip, Friday nights…">
     <span class="bl-lab">Picture</span>
     <div class="bl-icons" id="n-icons"></div>
-    <span class="bl-lab">Colour</span>
-    <div class="bl-cols" id="n-cols"></div>
     <span class="bl-lab">Who’s in it</span>
     <div class="bl-people" id="n-people"></div>
     <button class="ui-btn gray block" type="button" id="n-addp" style="margin-top:10px"></button>
@@ -611,6 +630,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var dec = function (code) { var c = CUR[code]; return c && c[2] != null ? c[2] : 2; };
   var sym = function (code) { return (CUR[code] || CUR.GBP)[0].trim(); };
   function money(v, code) { var c = CUR[code] || CUR.GBP, d = dec(code); return c[0] + Math.abs(v || 0).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  // "in euros", "in US dollars": most of the others have no plural of their own
+  var inCur = function (code) { return { GBP: 'pounds', EUR: 'euros', BRL: 'Brazilian reais' }[code] || ((CUR[code] || [])[1] || code).replace(/(dollar|franc|rupee|peso|shekel)$/, '$1s'); };
   var readAmt = function (s) { var v = UI.num(s); return v > 0 ? v : 0; };
 
   /* ---------- what a cost was for, guessed from its words ---------- */
@@ -625,13 +646,18 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     { id: 'stay', t: 'Stay', ic: pict('bed'), c: '#d6336c', k: /hotel|airbnb|apartment|hostel|\broom\b|cabin|villa|camping|campsite|lodge|\bstay\b|cottage/ },
     { id: 'fun', t: 'Fun', ic: pict('ticket'), c: '#e0a10b', k: /cinema|film|gig|concert|festival|\bgame|bowling|golf|pitch|match|museum|tour|activity|escape room|karaoke|ticket|\bshow\b|theatre|ski|lift pass|surf|boat|trip/ },
     { id: 'gift', t: 'Gifts', ic: pict('gift'), c: '#be4bdb', k: /gift|present|birthday|card\b|flowers|leaving do/ },
-    { id: 'other', t: 'Other', ic: pict('pound'), c: '#5c6b73', k: /$^/ }
+    { id: 'other', t: 'Other', ic: pict('coin'), c: '#5c6b73', k: /$^/ }
   ];
   var catOf = function (id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[CATS.length - 1]; };
+  // a flight is not a car, and a coffee is not a cocktail
+  var catPic = function (x) { var t = String(x.t || '').toLowerCase(); return x.cat === 'travel' && /flight|plane|airport/.test(t) ? pict('plane') : x.cat === 'travel' && /train|\btram|\btube\b|metro|railcard/.test(t) ? pict('train') : x.cat === 'drinks' && /coffee|latte|cappuccino/.test(t) ? pict('coffee') : catOf(x.cat).ic; };
   var guessCat = function (t) { t = String(t || '').toLowerCase(); for (var i = 0; i < CATS.length - 1; i++) if (CATS[i].k.test(t)) return CATS[i].id; return null; };
 
   /* ---------- groups: a picture and a colour each ---------- */
-  var GICONS = { home: pict('house'), luggage: pict('plane'), glass: pict('cocktail'), cup: pict('coffee'), car: pict('car'), people: pict('people'), heart: pict('heart'), gift: pict('gift'), music: pict('music'), game: pict('game'), trophy: pict('trophy'), tree: pict('tree'), snow: pict('snowflake'), sun: pict('sun'), cart: pict('trolley'), briefcase: pict('briefcase') };
+  var GICONS = { home: pict('house'), luggage: pict('plane'), glass: pict('cocktail'), cup: pict('coffee'), car: pict('car'), people: pict('people'), heart: pict('heart'), gift: pict('gift'), music: pict('music'), game: pict('game'), trophy: pict('trophy'), tree: pict('tree'), snow: pict('snowflake'), sun: pict('sun'), cart: pict('trolley'), briefcase: pict('briefcase'), bill: pict('receipt') };
+  // the picture a new group starts with, from its name, until one is chosen
+  var GWORDS = [['snow', /\bski|snow/], ['tree', /camp|christmas|forest/], ['sun', /beach|summer/], ['music', /festival|\bgigs?\b|concert|\bband\b/], ['gift', /birthday|present|gift|wedding|leaving do/], ['luggage', /\btrips?\b|holiday|weekend|travel|abroad|city break|getaway/], ['home', /\bflat|\bhouse|\bhome|\brent\b|\broom|apartment/], ['glass', /night|drinks|\bpub|party|\bhen\b|\bstag\b/], ['heart', /partner|couple|\bwife\b|husband|girlfriend|boyfriend/], ['trophy', /team|football|a.side|tennis|\bclub\b|league|sport/], ['briefcase', /\bwork|office/], ['cup', /coffee|lunch/], ['car', /\bcar\b|car ?share|road/], ['cart', /shopping|grocer|food/]];
+  var guessIc = function (name, cur) { var n = String(name || '').toLowerCase(), hit = GWORDS.filter(function (w) { return w[1].test(n); })[0]; return hit ? hit[0] : cur !== S.code ? 'luggage' : 'bill'; };
   var GCOLS = ['#12a37f', '#3b6fd8', '#e8590c', '#c2255c', '#7048e8', '#0c8599', '#d99a06', '#3f4a45'];
   var STARTS = [['Our flat', 'home', 1], ['A trip away', 'luggage', 2], ['A night out', 'glass', 3], ['Me and my partner', 'heart', 3], ['A sports team', 'trophy', 4], ['A present for someone', 'gift', 5]];
   // everyone keeps the same colour in every group
@@ -662,6 +688,10 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (!g.people.some(function (p) { return p.me; })) g.people.unshift({ id: uid(), name: 'You', me: true });
     g.items.forEach(function (x) { if (!x.kind) x.kind = 'cost'; if (!x.date) x.date = ymd(new Date(x.at || Date.now())); if (!x.at) x.at = parse(x.date).getTime(); });
     g.pays.forEach(function (p) { if (!p.date) p.date = ymd(new Date(p.at || Date.now())); if (!p.at) p.at = parse(p.date).getTime(); });
+    // Edit group could drop somebody who had paid (until 30 December 2026): they are back as "Someone", to be named again, and the money adds up
+    var lost = 0, back = function (id) { if (!id || g.people.some(function (p) { return p.id === id; })) return; g.people.push({ id: id, name: 'Someone' + (lost++ ? ' ' + lost : '') }); };
+    g.items.concat(g.reps.map(function (r) { return r.x || {}; })).forEach(function (x) { if (x.byx) Object.keys(x.byx).forEach(back); else back(x.by); });
+    g.pays.forEach(function (p) { back(p.from); back(p.to); });
   });
   S.v = 2;
   var save = function () { UI.store.set(KEY, S); };
@@ -678,10 +708,12 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 
   /* ---------- the sums ---------- */
   // shares an amount out by weights in the money's smallest units, so the parts always add up exactly
-  function spread(amt, w, tot, d) {
+  function spread(amt, w, tot, d, odd) {
     var u = Math.pow(10, d == null ? 2 : d), whole = Math.round(amt * u), ids = Object.keys(w), out = {}, given = 0, rem = [];
     ids.forEach(function (id) { var exact = whole * w[id] / tot, f = Math.floor(exact + 1e-9); out[id] = f; given += f; rem.push({ id: id, r: exact - f }); });
-    rem.sort(function (a, b) { return b.r - a.r || (a.id < b.id ? -1 : 1); });
+    // the spare penny goes to the next person each time (odd: a cost's own number). A cost from before has none, and keeps the shares it had
+    if (odd != null) rem.sort(function (a, b) { return a.id < b.id ? -1 : 1; }).forEach(function (m, i) { m.o = (i - odd % rem.length + rem.length) % rem.length; });
+    rem.sort(function (a, b) { return b.r - a.r || (odd != null ? a.o - b.o : a.id < b.id ? -1 : 1); });
     for (var i = 0; given < whole && i < rem.length; i++, given++) out[rem[i].id]++;
     ids.forEach(function (id) { out[id] = out[id] / u; });
     return out;
@@ -691,10 +723,10 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var ids = g.people.map(function (p) { return p.id; }), sp = x.split || { mode: 'eq' }, m = sp.mode || 'eq';
     if ((m === 'ex' || m === 'sh' || m === 'pc') && sp[m]) {
       var w = {}, tot = 0; Object.keys(sp[m]).forEach(function (id) { var v = +sp[m][id] || 0; if (v > 0 && ids.indexOf(id) >= 0) { w[id] = v; tot += v; } });
-      if (tot) return spread(x.amt, w, tot, dec(g.cur));
+      if (tot) return spread(x.amt, w, tot, dec(g.cur), x.odd);
     }
     var on = (sp.who || ids).filter(function (id) { return ids.indexOf(id) >= 0; }); if (!on.length) return {};
-    var w2 = {}; on.forEach(function (id) { w2[id] = 1; }); return spread(x.amt, w2, on.length, dec(g.cur));
+    var w2 = {}; on.forEach(function (id) { w2[id] = 1; }); return spread(x.amt, w2, on.length, dec(g.cur), x.odd);
   }
   // who paid how much of it (for money in: who got it)
   function payers(g, x) {
@@ -721,7 +753,9 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   }
   function pairwise(g) {
     var d = {}, owe = function (a, b, v) { v = r2(v); if (a === b || v <= 0) return; var k2 = b + '|' + a; if (d[k2]) { var m = Math.min(d[k2], v); d[k2] = r2(d[k2] - m); v = r2(v - m); } if (v > 0) d[a + '|' + b] = r2((d[a + '|' + b] || 0) + v); };
-    g.items.forEach(function (x) { var pd = payers(g, x), sh = shares(g, x); if (!x.amt) return; Object.keys(sh).forEach(function (i) { Object.keys(pd).forEach(function (p) { var v = sh[i] * pd[p] / x.amt; if (x.kind === 'in') owe(p, i, v); else owe(i, p, v); }); }); });
+    g.items.forEach(function (x) { var pd = payers(g, x), sh = shares(g, x); if (!x.amt) return;
+      // each part is taken from what is left of what each payer paid, so the debts add up to the cost to the penny
+      Object.keys(sh).forEach(function (i) { var left = {}, tot = 0; Object.keys(pd).forEach(function (p) { if (pd[p] > 0) { left[p] = pd[p]; tot += pd[p]; } }); if (!tot || !sh[i]) return; var part = spread(sh[i], left, r2(tot), dec(g.cur)); Object.keys(part).forEach(function (p) { pd[p] = r2(pd[p] - part[p]); if (x.kind === 'in') owe(p, i, part[p]); else owe(i, p, part[p]); }); }); });
     g.pays.forEach(function (p) { owe(p.to, p.from, p.amt); });
     var out = []; Object.keys(d).forEach(function (k) { if (d[k] > .005) { var ab = k.split('|'); out.push({ from: ab[0], to: ab[1], amt: d[k] }); } });
     return out.sort(function (a, b) { return b.amt - a.amt; });
@@ -730,7 +764,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var myBal = function (g) { return balances(g)[meOf(g)] || 0; };
   // the lines under a group: who owes you, and who you owe
   function myLines(g) { var me = meOf(g); return settle(g).filter(function (t) { return t.from === me || t.to === me; }); }
-  var live = function () { return S.groups.filter(function (g) { return !g.solo || UI.on('friends'); }); };
+  var live = function () { return S.groups.filter(function (g) { return !g.solo || (UI.on('friends') && (g.items.length || g.pays.length || g.reps.length)); }); };
 
   /* ---------- friends: everyone you split with, by name, across groups ---------- */
   var fkey = function (n) { return String(n || '').trim().toLowerCase(); };
@@ -740,18 +774,26 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
       var me = meOf(g), tr = settle(g);
       g.people.forEach(function (p) {
         if (p.me) return; var k = fkey(p.name); if (!k) return;
-        var f = map[k] = map[k] || { k: k, name: p.name, groups: [], bal: 0, last: '' };
+        var f = map[k] = map[k] || { k: k, name: p.name, groups: [], by: {}, last: '' };
         var v = 0; tr.forEach(function (t) { if (t.from === p.id && t.to === me) v += t.amt; else if (t.from === me && t.to === p.id) v -= t.amt; });
-        f.groups.push({ g: g, p: p, v: r2(v) }); f.bal = r2(f.bal + v);
+        f.groups.push({ g: g, p: p, v: r2(v) }); f.by[g.cur] = r2((f.by[g.cur] || 0) + v);
         g.items.forEach(function (x) { if (x.date > f.last && (x.by === p.id || (shares(g, x)[p.id] || 0) > 0)) f.last = x.date; });
       });
     });
-    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return Math.abs(b.bal) - Math.abs(a.bal) || (a.last < b.last ? 1 : -1); });
+    // pounds and euros are never added together: what is owed is a list, one figure for each currency, your own first
+    var fs = Object.keys(map).map(function (k) { return map[k]; }), mc = mainCode(fs);
+    fs.forEach(function (f) { f.bals = Object.keys(f.by).filter(function (c) { return Math.abs(f.by[c]) > .005; }).sort(function (a, b) { return a === mc ? -1 : b === mc ? 1 : a < b ? -1 : 1; }).map(function (c) { return { c: c, v: f.by[c] }; }); });
+    return fs.sort(function (a, b) { return Math.abs(b.by[mc] || 0) - Math.abs(a.by[mc] || 0) || b.bals.length - a.bals.length || (a.last < b.last ? 1 : -1); });
+  }
+  // the currency the big figure is in: yours, or the one the debts are in when none are in yours
+  function mainCode(fs) {
+    var n = {}; fs.forEach(function (f) { Object.keys(f.by).forEach(function (c) { if (Math.abs(f.by[c]) > .005) n[c] = (n[c] || 0) + 1; }); });
+    return n[S.code] ? S.code : Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); })[0] || S.code;
   }
   // the group for costs with just one friend
-  function soloWith(name, make) {
+  function soloWith(name, make) { // not kept until its first cost is (x-save): Cancel leaves nobody behind
     var k = fkey(name), g = S.groups.filter(function (x) { return x.solo && x.people.some(function (p) { return !p.me && fkey(p.name) === k; }); })[0];
-    if (!g && make) { g = { id: uid(), solo: true, name: name, ic: 'people', col: 0, cur: S.code, simp: true, made: today(), people: [{ id: uid(), name: 'You', me: true }, { id: uid(), name: name.trim().slice(0, 20) }], items: [], pays: [], reps: [] }; S.groups.push(g); }
+    if (!g && make) { g = { id: uid(), solo: true, name: name, ic: 'people', col: 0, cur: S.code, simp: true, made: today(), people: [{ id: uid(), name: 'You', me: true }, { id: uid(), name: name.trim().slice(0, 20) }], items: [], pays: [], reps: [] }; }
     return g;
   }
 
@@ -763,7 +805,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
       (g.reps || []).forEach(function (r) {
         var guard = 0;
         while (r.on !== false && r.next && r.next <= td && guard++ < 60) {
-          var x = JSON.parse(JSON.stringify(r.x)); x.id = uid(); x.date = r.next; x.at = parse(r.next).getTime() + 9 * 36e5; x.rep = r.id; g.items.push(x);
+          var x = JSON.parse(JSON.stringify(r.x)); x.id = uid(); x.date = r.next; x.at = parse(r.next).getTime() + 9 * 36e5; x.rep = r.id; x.odd = g.items.length; g.items.push(x);
           r.next = nextOf(r, r.next); changed = true;
         }
       });
@@ -804,7 +846,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     five.reps.push({ id: 'r2', every: 'week', next: add(D(2), 7), on: true, x: { kind: 'cost', t: 'Pitch hire', amt: 60, by: V[1].id, cat: 'fun', split: { mode: 'eq', who: V.map(function (p) { return p.id; }) } } });
     X(five, 'Bibs and a new ball', 26.50, V[2].id, 'shop', 8);
     Y(five, V[0].id, V[1].id, 30, 9); Y(five, V[3].id, V[1].id, 30, 9); Y(five, V[2].id, V[1].id, 45, 8, 'cash'); Y(five, V[0].id, V[1].id, 15, 1);
-    var maya = soloWith('Maya', true), M = maya.people; maya.made = D(40);
+    var maya = soloWith('Maya', true); S.groups.push(maya); var M = maya.people; maya.made = D(40);
     X(maya, 'Concert tickets', 68, M[0].id, 'fun', 6); X(maya, 'Coffee', 7.40, M[1].id, 'drinks', 2);
     var bd = mk('Ben’s birthday', 'gift', 3, ['Ben', 'Lucy'], { arch: true }), B = bd.people;
     X(bd, 'Present from all of us', 45, B[0].id, 'gift', 52); Y(bd, B[1].id, B[0].id, 15, 50); Y(bd, B[2].id, B[0].id, 15, 49);
@@ -814,25 +856,29 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
 
   /* ---------- Groups ---------- */
   var FIL = 'all', SHOWARCH = false;
-  function hero(bal, owed, owe, code) {
-    var on = Math.abs(bal) > .005;
-    return '<div class="bl-hero' + (on && bal < 0 ? ' owe' : '') + '"><h1>' + (on ? bal > 0 ? 'You’re owed' : 'You owe' : 'Balances') + '</h1><b data-roll>' + (on ? money(bal, code) : 'All square') + '</b>' +
-      (owed > .005 && owe > .005 ? '<p>' + money(owed, code) + ' owed to you, ' + money(owe, code) + ' you owe</p>' : '') + '</div>';
+  function hero(o) {
+    var on = Math.abs(o.bal) > .005;
+    return '<div class="bl-hero' + (on && o.bal < 0 ? ' owe' : '') + '"><h1>' + (on ? o.bal > 0 ? 'You’re owed' : 'You owe' : 'Balances') + '</h1><b data-roll>' + (on ? money(o.bal, o.c) : 'All square') + '</b>' +
+      (o.owed > .005 && o.owe > .005 ? '<p>' + money(o.owed, o.c) + ' owed to you, ' + money(o.owe, o.c) + ' you owe</p>' : '') + '</div>';
   }
-  // each friend on a line: what they owe you goes right, what you owe them goes left, as long as it is large
-  function between() {
-    var fs = friends().filter(function (f) { return Math.abs(f.bal) > .005; }).sort(function (a, b) { return b.bal - a.bal; }), top = fs.reduce(function (m, f) { return Math.max(m, Math.abs(f.bal)); }, 0);
-    if (!fs.length) return '';
-    return '<div class="bl-ps">' + fs.slice(0, 8).map(function (f) {
-      var bar = '<i style="width:' + Math.round(48 + 52 * Math.abs(f.bal) / top) + '%">' + money(f.bal, S.code) + '</i>', nm = '<span>' + esc(f.name) + '</span>';
-      return '<button type="button" class="bl-p ' + (f.bal > 0 ? 'in' : 'out') + '" data-fr="' + esc(f.k) + '" aria-label="' + esc(f.name) + (f.bal > 0 ? ' owes you ' : ', you owe ') + money(f.bal, S.code) + '">' + (f.bal > 0 ? nm : bar) + avName(f.name) + (f.bal > 0 ? bar : nm) + '</button>';
-    }).join('') + '</div>';
+  var others = function (o) { return o.others.length ? '<p class="bl-note">Plus ' + o.others.map(function (x) { return (x.v > 0 ? 'you’re owed ' : 'you owe ') + money(x.v, x.c); }).join(' and ') + ' in other currencies.</p>' : ''; };
+  // each friend on a line: what they owe you goes right, what you owe them goes left, as long as it is large (among those in the same currency)
+  function between(fs, o) {
+    var ls = [], top = {}; fs.forEach(function (f) { f.bals.forEach(function (x) { ls.push({ f: f, c: x.c, v: x.v }); top[x.c] = Math.max(top[x.c] || 0, Math.abs(x.v)); }); });
+    if (!ls.length) return '';
+    var mine = function (l) { return l.c === o.c ? 0 : 1; }, more = ls.length - 8;
+    ls.sort(function (a, b) { return mine(a) - mine(b) || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0) || Math.abs(b.v) - Math.abs(a.v); });
+    return '<div class="bl-ps">' + ls.slice(0, 8).sort(function (a, b) { return mine(a) - mine(b) || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0) || b.v - a.v; }).map(function (l) {
+      var bar = '<i style="width:' + Math.round(48 + 52 * Math.abs(l.v) / top[l.c]) + '%">' + money(l.v, l.c) + '</i>', nm = '<span>' + esc(l.f.name) + '</span>';
+      return '<button type="button" class="bl-p ' + (l.v > 0 ? 'in' : 'out') + '" data-fr="' + esc(l.f.k) + '" aria-label="' + esc(l.f.name) + (l.v > 0 ? ' owes you ' : ', you owe ') + money(l.v, l.c) + '">' + (l.v > 0 ? nm : bar) + avName(l.f.name) + (l.v > 0 ? bar : nm) + '</button>';
+    }).join('') + '</div>' + (more > 0 ? '<p class="bl-note" style="text-align:center">and ' + more + ' more in Friends</p>' : '');
   }
-  // a total across groups only adds up when they share a currency: the rest are listed apart
-  function overall() {
-    var by = {}; live().forEach(function (g) { var v = myBal(g), o = by[g.cur] = by[g.cur] || { bal: 0, owed: 0, owe: 0 }; o.bal = r2(o.bal + v); if (v > 0) o.owed = r2(o.owed + v); else o.owe = r2(o.owe - v); });
-    var main = by[S.code] || { bal: 0, owed: 0, owe: 0 }, others = Object.keys(by).filter(function (c) { return c !== S.code && Math.abs(by[c].bal) > .005; });
-    return { main: main, others: others.map(function (c) { return { c: c, v: by[c].bal }; }) };
+  // the big figure and the small line under it come from the same friends as the bars, so they always agree
+  function overall(fs) {
+    var mc = mainCode(fs), o = { c: mc, bal: 0, owed: 0, owe: 0, others: [] }, by = {};
+    fs.forEach(function (f) { f.bals.forEach(function (x) { if (x.c === mc) { o.bal = r2(o.bal + x.v); if (x.v > 0) o.owed = r2(o.owed + x.v); else o.owe = r2(o.owe - x.v); } else by[x.c] = r2((by[x.c] || 0) + x.v); }); });
+    o.others = Object.keys(by).filter(function (c) { return Math.abs(by[c]) > .005; }).map(function (c) { return { c: c, v: by[c] }; });
+    return o;
   }
   function groupCard(g) {
     var v = myBal(g), n = g.items.length;
@@ -843,7 +889,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   function balText(v, code) { return v > .005 ? '<small class="pos">you’re owed</small><b class="pos">' + money(v, code) + '</b>' : v < -.005 ? '<small class="neg">you owe</small><b class="neg">' + money(v, code) + '</b>' : '<small class="zero">settled up</small>'; }
   function renderHome() {
     var gs = S.groups.filter(function (g) { return !g.solo; });
-    if (!gs.length) {
+    if (!gs.length && !live().length) {
       $('#h-body').innerHTML = '<div class="bl-first">' + ART_FIRST + '<b>Split costs, not friendships</b><p>Make a group for your flat, a trip or a night out. Add what each person paid and see who owes who.</p><button class="ui-btn block" type="button" id="h-first">' + icon('add') + ' Make a group</button></div>' +
         '<div class="bl-sec"><div class="bl-sh"><h2>Start one for</h2></div><div class="bl-starts">' + STARTS.map(function (st, i) { return '<button class="bl-start" type="button" data-st="' + i + '" style="--c:' + GCOLS[st[2]] + '"><span class="bl-pic" style="--c:' + GCOLS[st[2]] + '">' + GICONS[st[1]] + '</span>' + st[0] + '</button>'; }).join('') + '</div></div>' +
         '<div class="bl-how"><h2>How it works</h2>' +
@@ -854,16 +900,17 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
       $$('#h-body [data-st]').forEach(function (b) { b.onclick = function () { openGrp(null, STARTS[+b.getAttribute('data-st')]); }; });
       return;
     }
-    var o = overall(), owing = [];
+    var fs = friends(), o = overall(fs), owing = [];
     live().forEach(function (g) { myLines(g).forEach(function (t) { owing.push(t); }); });
-    var h = hero(o.main.bal, o.main.owed, o.main.owe, S.code) + between() + (owing.length ? '<div class="bl-do"><button class="ui-btn" type="button" id="h-up">Settle up</button><button class="ui-btn gray" type="button" id="h-nudge">Remind</button></div>' : '');
-    if (o.others.length) h += '<p class="bl-note">Plus ' + o.others.map(function (x) { return (x.v > 0 ? 'you’re owed ' : 'you owe ') + money(x.v, x.c); }).join(' and ') + ' in other currencies.</p>';
+    var h = hero(o) + between(fs, o) + (owing.length ? '<div class="bl-do"><button class="ui-btn" type="button" id="h-up">Settle up</button><button class="ui-btn gray" type="button" id="h-nudge">Remind</button></div>' : '');
+    h += others(o);
     var open = gs.filter(function (g) { return !g.arch; }), arch = gs.filter(function (g) { return g.arch; });
+    if (open.length <= 2) FIL = 'all'; // the filters are not shown for so few, so none may still be on
     var FILS = [['all', 'All'], ['owed', 'Owe you'], ['owe', 'You owe'], ['even', 'Settled']];
     var pick = open.filter(function (g) { var v = myBal(g); return FIL === 'all' || (FIL === 'owed' ? v > .005 : FIL === 'owe' ? v < -.005 : Math.abs(v) <= .005); });
-    h += '<div class="bl-sh top"><h2>Groups</h2><span>' + open.length + '</span></div>';
+    if (gs.length) h += '<div class="bl-sh top"><h2>Groups</h2><span>' + open.length + '</span></div>';
     if (open.length > 2) h += '<div class="bl-fil" id="h-fil">' + FILS.map(function (f) { return '<button type="button" data-f="' + f[0] + '"' + (FIL === f[0] ? ' class="on"' : '') + ' aria-pressed="' + (FIL === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>';
-    h += '<div class="bl-sec first">' + (pick.length ? '<div class="bl-list">' + pick.sort(function (a, b) { return Math.abs(myBal(b)) - Math.abs(myBal(a)); }).map(groupCard).join('') + '</div>' : '<p class="bl-note" style="padding-top:4px">No groups here.</p>') + '</div>';
+    if (gs.length) h += '<div class="bl-sec first">' + (pick.length ? '<div class="bl-list">' + pick.sort(function (a, b) { return Math.abs(myBal(b)) - Math.abs(myBal(a)); }).map(groupCard).join('') + '</div>' : '<p class="bl-note" style="padding-top:4px">No groups here.</p>') + '</div>';
     if (arch.length) h += '<button class="bl-fold ui-fold" type="button" id="h-arch" aria-expanded="' + SHOWARCH + '">' + icon('check') + (arch.length === 1 ? '1 settled group' : arch.length + ' settled groups') + icon('forward') + '</button>' + '<div class="ui-grow"><div><div class="bl-list" style="margin-top:10px">' + arch.map(groupCard).join('') + '</div></div></div>';
     h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="h-new">' + icon('add') + ' Make a group</button></div><div style="height:24px"></div>';
     $('#h-body').innerHTML = h;
@@ -880,9 +927,9 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   function renderFriends() {
     var fs = friends();
     if (!fs.length) { $('#f-body').innerHTML = '<div class="bl-first">' + ART_FIRST + '<b>Everyone you split with</b><p>Friends from your groups show here, with what you and each of them owe across every group.</p><button class="ui-btn block" type="button" id="f-first">' + icon('add') + ' Add a cost with a friend</button></div>'; $('#f-first').onclick = function () { openFriendNew(); }; return; }
-    var o = overall(), h = hero(o.main.bal, o.main.owed, o.main.owe, S.code);
-    var owed = fs.filter(function (f) { return f.bal > .005; }), owe = fs.filter(function (f) { return f.bal < -.005; }), even = fs.filter(function (f) { return Math.abs(f.bal) <= .005; });
-    var row = function (f) { var gn = f.groups.filter(function (x) { return !x.g.solo; }).map(function (x) { return x.g.name; }), two = f.groups.some(function (x) { return x.g.solo && x.g.items.length; }); return '<button class="bl-fr" type="button" data-f="' + esc(f.k) + '">' + avName(f.name) + '<span class="m"><b>' + esc(f.name) + '</b><small>' + (gn.length ? 'In ' + gn.slice(0, 2).map(esc).join(' and ') + (gn.length > 2 ? ' and ' + (gn.length - 2) + ' more' : '') + (two ? ', and just you two' : '') : 'Just you two') + '</small></span><span class="bl-amt">' + (f.bal > .005 ? '<small class="pos">owes you</small><b class="pos">' + money(f.bal, S.code) + '</b>' : f.bal < -.005 ? '<small class="neg">you owe</small><b class="neg">' + money(f.bal, S.code) + '</b>' : '<small class="zero">settled up</small>') + '</span></button>'; };
+    var o = overall(fs), h = hero(o) + others(o), sg = function (f) { return f.bals.length ? f.bals[0].v : 0; };
+    var owed = fs.filter(function (f) { return sg(f) > 0; }), owe = fs.filter(function (f) { return sg(f) < 0; }), even = fs.filter(function (f) { return !sg(f); });
+    var row = function (f) { var gn = f.groups.filter(function (x) { return !x.g.solo; }).map(function (x) { return x.g.name; }), two = f.groups.some(function (x) { return x.g.solo && x.g.items.length; }); return '<button class="bl-fr" type="button" data-f="' + esc(f.k) + '">' + avName(f.name) + '<span class="m"><b>' + esc(f.name) + '</b><small>' + (gn.length ? 'In ' + gn.slice(0, 2).map(esc).join(' and ') + (gn.length > 2 ? ' and ' + (gn.length - 2) + ' more' : '') + (two ? ', and just you two' : '') : 'Just you two') + '</small></span><span class="bl-amt">' + (f.bals.map(function (x, i) { var p = x.v > 0, w = p ? 'owes you' : 'you owe', k = p ? 'pos' : 'neg'; return i ? '<small class="' + k + '">' + w + ' ' + money(x.v, x.c) + '</small>' : '<small class="' + k + '">' + w + '</small><b class="' + k + '">' + money(x.v, x.c) + '</b>'; }).join('') || '<small class="zero">settled up</small>') + '</span></button>'; };
     var sec = function (t, l) { return l.length ? '<div class="bl-sec"><div class="bl-sh"><h2>' + t + '</h2><span>' + l.length + '</span></div><div class="bl-box">' + l.map(row).join('') + '</div></div>' : ''; };
     h += sec('Owe you', owed) + sec('You owe', owe) + sec('Settled up', even);
     h += '<div style="padding:16px var(--side) 0"><button class="ui-btn gray block" type="button" id="f-new">' + icon('add') + ' Add a cost with a friend</button></div><div style="height:24px"></div>';
@@ -911,7 +958,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var paid = x.kind === 'in' ? esc(who(g, x.by, true)) + ' got ' + money(x.amt, g.cur) : (many ? Object.keys(pd).length + ' people paid ' : esc(who(g, x.by, true)) + ' paid ') + money(x.amt, g.cur);
     var orig = x.cur && x.cur !== g.cur && x.orig ? ' (' + money(x.orig, x.cur) + ')' : '';
     var me2 = Math.abs(s) < .005 ? '<small class="zero">' + ((shares(g, x)[me] || 0) || (pd[me] || 0) ? 'even' : 'not in it') + '</small>' : x.kind === 'in' ? (s > 0 ? '<small class="pos">you get back</small><b class="pos">' + money(s, g.cur) + '</b>' : '<small class="neg">you owe</small><b class="neg">' + money(s, g.cur) + '</b>') : (s > 0 ? '<small class="pos">you lent</small><b class="pos">' + money(s, g.cur) + '</b>' : '<small class="neg">you borrowed</small><b class="neg">' + money(s, g.cur) + '</b>');
-    return '<button class="bl-exp" type="button" data-x="' + g.id + '|' + x.id + '">' + day + '<span class="bl-cat" style="--cc:' + (x.kind === 'in' ? 'var(--owed)' : c.c) + '">' + (x.ph ? '<img alt="" src="' + x.ph + '">' : x.kind === 'in' ? icon('import') : c.ic) + (x.rep ? '<span class="rp">' + icon('repeat') + '</span>' : '') + '</span><span class="m"><b>' + esc(x.t) + '</b><small>' + place + paid + orig + '</small></span><span class="bl-amt">' + me2 + '</span></button>';
+    return '<button class="bl-exp" type="button" data-x="' + g.id + '|' + x.id + '">' + day + '<span class="bl-cat" style="--cc:' + (x.kind === 'in' ? 'var(--owed)' : c.c) + '">' + (x.ph ? '<img alt="" src="' + x.ph + '">' : x.kind === 'in' ? icon('import') : catPic(x)) + (x.rep ? '<span class="rp">' + icon('repeat') + '</span>' : '') + '</span><span class="m"><b>' + esc(x.t) + '</b><small>' + place + paid + orig + '</small></span><span class="bl-amt">' + me2 + '</span></button>';
   }
   function wireRows(el) {
     $$(el + ' [data-x]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-x').split('|'), g = groupOf(p[0]); if (!g) return; var x = g.items.filter(function (i) { return i.id === p[1]; })[0]; if (x) openDet(g, x); }; });
@@ -952,13 +999,14 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var me = meOf(g), v = myBal(g), lines = myLines(g), plan = settle(g);
     $('#g-nt').textContent = g.name;
     var h = band(g, '<button class="bl-glass" type="button" data-gedit>Edit</button>') + '<div class="bl-ghead">' + gpic(g) + '<h1>' + esc(g.name) + '</h1>' +
-      '<div class="who"><span class="bl-avs" style="--c2:var(--bg)">' + g.people.slice(0, 6).map(function (p) { return av(g, p.id, 'sm'); }).join('') + '</span><span>' + g.people.length + ' people' + (g.cur !== S.code ? ' · in ' + esc((CUR[g.cur] || [])[1] || g.cur) + 's' : '') + '</span></div>' +
+      '<div class="who"><span class="bl-avs" style="--c2:var(--bg)">' + g.people.slice(0, 6).map(function (p) { return av(g, p.id, 'sm'); }).join('') + '</span><span>' + g.people.length + ' people' + (g.cur !== S.code ? ' · in ' + esc(inCur(g.cur)) : '') + '</span></div>' +
       '<div class="bl-you">' + (v > .005 ? 'You’re owed <b class="pos">' + money(v, g.cur) + '</b> in all' : v < -.005 ? 'You owe <b class="neg">' + money(v, g.cur) + '</b> in all' : g.items.length ? 'You’re settled up' : 'Nothing added yet') +
       lines.slice(0, 3).map(function (t) { return '<span class="ln">' + (t.to === me ? esc(pname(g, t.from)) + ' owes you <b class="pos">' + money(t.amt, g.cur) + '</b>' : 'You owe ' + esc(pname(g, t.to)) + ' <b class="neg">' + money(t.amt, g.cur) + '</b>') + '</span>'; }).join('') + (lines.length > 3 ? '<span class="ln">and ' + (lines.length - 3) + ' more</span>' : '') + '</div></div>' +
       '<div class="bl-pills">' + (plan.length ? '<button type="button" class="main' + (v >= -.005 ? ' ok' : '') + '" id="g-up">' + icon('swap') + 'Settle up</button><button type="button" id="g-nudge">' + icon('bell') + 'Remind</button>' : '<button type="button" id="g-pay">' + icon('wallet') + 'Record a payment</button>') + '<button type="button" id="g-share">' + icon('share') + 'Share</button></div>';
     $('#g-head').innerHTML = h;
     $$('#g-view [data-v]').forEach(function (x) { var on = x.getAttribute('data-v') === VIEW; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     if (VIEW === 'tot' && !UI.on('tot')) VIEW = 'exp';
+    $('#g-add').hidden = VIEW !== 'exp' || !(g.items.length || g.pays.length); // it lay over the Paid buttons, and beside the empty page's own button
     if (VIEW === 'exp') renderSpend(g); else if (VIEW === 'bal') renderBal(g); else renderTot(g);
     wireBack('#g-head');
     $$('#g-head [data-gedit]').forEach(function (b) { b.onclick = function () { openGrp(g); }; });
@@ -969,10 +1017,14 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   }
   function wireBack(el) { $$(el + ' [data-back]').forEach(function (b) { b.onclick = goBack; }); }
 
+  // the costs that add themselves, each with Stop
+  function repBox(g) {
+    var reps = UI.on('repeat') ? (g.reps || []).filter(function (r) { return r.on !== false; }) : [];
+    return reps.length ? '<div class="bl-reps">' + reps.map(function (r) { var c = catOf(r.x.cat); return '<div class="bl-rep"><span class="bl-cat" style="--cc:' + c.c + '">' + catPic(r.x) + '<span class="rp">' + icon('repeat') + '</span></span><span class="m"><b>' + esc(r.x.t) + '</b><small>' + money(r.x.amt, g.cur) + (r.every === 'week' ? ' every week' : ' every month') + ' · next ' + nice(r.next, { day: 'numeric', month: 'short' }) + '</small></span><button type="button" data-stop="' + r.id + '">Stop</button></div>'; }).join('') + '</div>' : '';
+  }
   function renderSpend(g) {
     var rows = feed([g]), q = GQ.trim().toLowerCase(), h = '';
-    var reps = UI.on('repeat') ? (g.reps || []).filter(function (r) { return r.on !== false; }) : [];
-    if (reps.length) h += '<div class="bl-reps">' + reps.map(function (r) { var c = catOf(r.x.cat); return '<div class="bl-rep"><span class="bl-cat" style="--cc:' + c.c + '">' + c.ic + '<span class="rp">' + icon('repeat') + '</span></span><span class="m"><b>' + esc(r.x.t) + '</b><small>' + money(r.x.amt, g.cur) + (r.every === 'week' ? ' every week' : ' every month') + ' · next ' + nice(r.next, { day: 'numeric', month: 'short' }) + '</small></span><button type="button" data-stop="' + r.id + '">Stop</button></div>'; }).join('') + '</div>';
+    h += repBox(g);
     if (!rows.length) {
       h += '<div class="bl-first">' + ART_FIRST + '<b>Nothing added yet</b><p>Add the first cost: what it was, who paid and who it’s for.</p><button class="ui-btn block" type="button" id="g-first">' + icon('add') + ' Add a cost</button></div>';
       $('#g-body').innerHTML = h; $('#g-first').onclick = function () { openExp(g, null); }; wireStops(g); return;
@@ -998,12 +1050,24 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     wireRows('#g-list');
     $$('#g-list [data-sw]').forEach(function (w) { UI.swipeRow(w, function () { var p = w.getAttribute('data-sw').split('|'); if (p[0] === 'x') delCost(g, p[1]); else delPay(g, p[1]); }); });
   }
-  function wireStops(g) {
-    $$('#g-body [data-stop]').forEach(function (b) { b.onclick = function () { var r = g.reps.filter(function (x) { return x.id === b.getAttribute('data-stop'); })[0]; if (!r) return; r.on = false; save(); renderGroup(); UI.toast(r.x.t + ' stopped repeating', { undo: function () { r.on = true; save(); renderGroup(); } }); }; });
+  function wireStops(g, el) {
+    $$((el || '#g-body') + ' [data-stop]').forEach(function (b) { b.onclick = function () { var r = g.reps.filter(function (x) { return x.id === b.getAttribute('data-stop'); })[0]; if (!r) return; r.on = false; save(); refresh(); UI.toast(r.x.t + ' stopped repeating', { undo: function () { r.on = true; save(); refresh(); } }); }; });
   }
+  // everything one tap can change in a group, to put back with Undo: its costs, and the ones that repeat
+  function before(g) {
+    var was = JSON.stringify([g.items, g.reps || []]), had = S.groups.indexOf(g) >= 0;
+    return function () { var w = JSON.parse(was), i = S.groups.indexOf(g); g.items = w[0]; g.reps = w[1]; if (!had && i >= 0 && !g.pays.length) S.groups.splice(i, 1); save(); refresh(); };
+  }
+  // a cost that repeats is asked about first, as a calendar does: this one, or the next ones too
   function delCost(g, id) {
-    var i = g.items.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var x = g.items.splice(i, 1)[0]; save(); refresh();
-    UI.toast(x.t + ' deleted', { undo: function () { g.items.splice(i, 0, x); save(); refresh(); } });
+    var x = g.items.filter(function (y) { return y.id === id; })[0]; if (!x) return;
+    var r = UI.on('repeat') && x.rep && (g.reps || []).filter(function (y) { return y.id === x.rep && y.on !== false; })[0];
+    var go = function (stop) { var undo = before(g); g.items.splice(g.items.indexOf(x), 1); if (stop) r.on = false; save(); refresh(); UI.toast(x.t + (stop ? ' deleted, and it won’t repeat' : ' deleted'), { undo: undo }); };
+    if (!r) { go(false); return; }
+    $('#rd-t').textContent = x.t + ' repeats every ' + r.every;
+    $('#rd-one').onclick = function () { UI.close('sh-rdel'); go(false); };
+    $('#rd-all').onclick = function () { UI.close('sh-rdel'); go(true); };
+    refresh(); setTimeout(function () { UI.sheet('sh-rdel'); }, 260);
   }
   function delPay(g, id) {
     var i = g.pays.findIndex(function (p) { return p.id === id; }); if (i < 0) return; var p = g.pays.splice(i, 1)[0]; save(); refresh();
@@ -1044,8 +1108,10 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     h += '<div class="bl-sec" style="margin-top:18px"><div class="bl-figs"><div><b>' + money(tot, g.cur) + '</b><small>spent in all</small></div><div><b>' + money(mine, g.cur) + '</b><small>your share</small></div><div><b>' + money(paid, g.cur) + '</b><small>you paid</small></div><div><b>' + costs.length + '</b><small>' + (costs.length === 1 ? 'cost' : 'costs') + ', ' + money(tot / Math.max(1, costs.length), g.cur) + ' on average</small></div></div></div>';
     var by = {}; costs.forEach(function (x) { by[x.cat || 'other'] = (by[x.cat || 'other'] || 0) + x.amt; });
     var cats = Object.keys(by).sort(function (a, c) { return by[c] - by[a]; }), R = 52, C = 2 * Math.PI * R, at = 0;
+    // the ring is 78 points across inside: a long figure is smaller, and a very long one loses its pennies (they stand above)
+    var ringSay = money(tot, g.cur); if (ringSay.length > 9) ringSay = money(tot, g.cur).replace(/\.\d\d$/, ''); var ringSize = Math.max(11, Math.min(20, Math.floor(118 / ringSay.length)));
     var arcs = cats.map(function (k) { var f = by[k] / tot, l = Math.max(0, f * C - (cats.length > 1 ? 1.7 : 0)), o = '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + catOf(k).c + '" stroke-width="26" stroke-dasharray="' + l.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 70 70)"/>'; at += f * C; return o; }).join('');
-    h += '<div class="bl-sec"><div class="bl-sh"><h2>What it went on</h2></div><div class="bl-box"><div class="bl-donut"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div><span><b>' + money(tot, g.cur) + '</b><small>spent</small></span></div></div><div class="bl-leg">' + cats.slice(0, 6).map(function (k) { return '<div><em style="background:' + catOf(k).c + '"></em><span>' + catOf(k).t + '</span><b>' + Math.round(by[k] / tot * 100) + '%</b></div>'; }).join('') + '</div></div></div></div>';
+    h += '<div class="bl-sec"><div class="bl-sh"><h2>What it went on</h2></div><div class="bl-box"><div class="bl-donut"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="16"/>' + arcs + '</svg><div><span><b style="font-size:' + ringSize + 'px">' + ringSay + '</b><small>spent</small></span></div></div><div class="bl-leg">' + cats.slice(0, 6).map(function (k) { return '<div><em style="background:' + catOf(k).c + '"></em><span>' + catOf(k).t + '</span><b>' + Math.round(by[k] / tot * 100) + '%</b></div>'; }).join('') + '</div></div></div></div>';
     // each month, in what it went on
     var months = {}; costs.forEach(function (x) { var m = x.date.slice(0, 7), o = months[m] = months[m] || {}; o[x.cat || 'other'] = (o[x.cat || 'other'] || 0) + x.amt; });
     var mk = Object.keys(months).sort().slice(-6);
@@ -1059,8 +1125,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var days = {}; costs.forEach(function (x) { days[x.date] = (days[x.date] || 0) + x.amt; }); var bigDay = Object.keys(days).sort(function (a, c) { return days[c] - days[a]; })[0];
     h += '<div class="bl-sec"><div class="bl-sh"><h2>Good to know</h2></div><div class="bl-box bl-facts">' +
       '<div class="bl-fact">' + av(g, most.id, 'sm') + '<span class="m"><b>' + esc(who(g, most.id, true)) + (isMe(g, most.id) ? ' paid the most' : ' paid the most') + '</b>' + Math.round(pd[most.id] / tot * 100) + '% of everything</span><span class="v">' + money(pd[most.id], g.cur) + '</span></div>' +
-      (often ? '<div class="bl-fact">' + av(g, often, 'sm') + '<span class="m"><b>' + esc(who(g, often, true)) + ' paid for the most things</b>' + n[often] + ' of ' + costs.length + ' costs</span><span class="v">' + n[often] + '</span></div>' : '') +
-      '<div class="bl-fact"><span class="bl-cat" style="--cc:' + catOf(big.cat).c + '">' + catOf(big.cat).ic + '</span><span class="m"><b>' + esc(big.t) + '</b>The biggest cost, ' + nice(big.date, { day: 'numeric', month: 'short' }) + '</span><span class="v">' + money(big.amt, g.cur) + '</span></div>' +
+      (often ? '<div class="bl-fact">' + av(g, often, 'sm') + '<span class="m"><b>' + esc(who(g, often, true)) + ' paid for the most things</b>' + n[often] + ' of ' + costs.length + (costs.length === 1 ? ' cost' : ' costs') + '</span><span class="v">' + n[often] + '</span></div>' : '') +
+      '<div class="bl-fact"><span class="bl-cat" style="--cc:' + catOf(big.cat).c + '">' + catPic(big) + '</span><span class="m"><b>' + esc(big.t) + '</b>The biggest cost, ' + nice(big.date, { day: 'numeric', month: 'short' }) + '</span><span class="v">' + money(big.amt, g.cur) + '</span></div>' +
       (bigDay ? '<div class="bl-fact"><span class="bl-cat" style="--cc:var(--accent)">' + icon('calendar') + '</span><span class="m"><b>' + nice(bigDay, { weekday: 'long', day: 'numeric', month: 'long' }) + '</b>The day the most was spent</span><span class="v">' + money(days[bigDay], g.cur) + '</span></div>' : '') +
       '</div></div>';
     $('#g-body').innerHTML = h;
@@ -1099,7 +1165,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     o = o || {};
     var ids = g.people.map(function (p) { return p.id; });
     XF = { g: g, x: x || null, kind: x ? x.kind || 'cost' : 'cost', cur: x && x.cur ? x.cur : g.cur, rate: x && x.rate ? x.rate : null, rateOwn: !!(x && x.rateOwn), by: x ? x.by : (o.by || meOf(g)), multi: !!(x && x.byx), byx: x && x.byx ? JSON.parse(JSON.stringify(x.byx)) : {},
-      split: x && x.split ? JSON.parse(JSON.stringify(x.split)) : { mode: 'eq', who: ids.slice() }, cat: x ? x.cat : null, catSet: !!x, date: x ? x.date : today(), rep: '', ph: x ? x.ph || null : null };
+      split: x && x.split ? JSON.parse(JSON.stringify(x.split)) : { mode: 'eq', who: ids.slice() }, cat: x ? x.cat : null, catSet: !!x, date: x ? x.date : today(), rep: '', ph: x ? x.ph || null : null, odd: x && !o.dup ? x.odd : g.items.length };
     if (!XF.split.who) XF.split.who = ids.slice();
     if (x && x.rep) { var r = (g.reps || []).filter(function (y) { return y.id === x.rep && y.on !== false; })[0]; if (r) XF.rep = r.every; }
     $('#x-t').textContent = x ? 'Change cost' : g.solo ? 'With ' + g.people.filter(function (p) { return !p.me; })[0].name : 'Add a cost'; $('#x-save').textContent = x ? 'Save' : 'Add'; $('#x-del').hidden = !x;
@@ -1124,7 +1190,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (c === g.cur) fx.innerHTML = '';
     else if (XF.rate) fx.innerHTML = (A ? '= <b>' + money(inGroup(A), g.cur) + '</b> · ' : '') + '1 ' + c + ' = ' + XF.rate.toFixed(4) + ' ' + g.cur + (XF.rateOwn ? ', your rate' : XF.rateDay ? ', the European Central Bank\'s rate on ' + nice(XF.rateDay, { day: 'numeric', month: 'short' }) : '') + ' · <button type="button" id="x-rate">Change</button>';
     else if (XF.rateWait) fx.innerHTML = 'Getting the day’s rate for ' + c + '…';
-    else fx.innerHTML = (XF.rateNo ? 'Nothing was looked up. ' : 'Couldn’t get the rate just now. ') + '<button type="button" id="x-rate">Type it in</button>';
+    else fx.innerHTML = (XF.rateNo ? 'You said no, so nothing was looked up. ' : 'Couldn’t get the rate just now. ') + '<button type="button" id="x-rate">Type it in</button>';
     if ($('#x-rate')) $('#x-rate').onclick = ownRate;
     // who paid
     $('#x-bylab').textContent = XF.kind === 'in' ? 'Who got it' : 'Paid by';
@@ -1152,7 +1218,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   }
   function paintSplit() {
     var g = XF.g, sp = XF.split, ids = g.people.map(function (p) { return p.id; }), h = '';
-    var A = amtNow(), x = { amt: inGroup(A) || 0, split: sp }, sh = A ? shares(g, x) : {};
+    var A = amtNow(), x = { amt: inGroup(A) || 0, split: sp, odd: XF.odd }, sh = A ? shares(g, x) : {};
     h = g.people.map(function (p) {
       var n = esc(p.me ? S.me : p.name), id = p.id, part = sh[id] ? money(sh[id], g.cur) : '';
       if (sp.mode === 'eq') { var on = sp.who.indexOf(id) >= 0; return '<button type="button" class="bl-sp' + (on ? '' : ' off') + '" data-w="' + id + '" aria-pressed="' + on + '" style="width:100%;text-align:left"><span class="tk' + (on ? ' on' : '') + '">' + icon('check') + '</span>' + av(g, id, 'sm') + '<span class="n">' + n + '</span><span class="v">' + (on ? part : 'not in it') + '</span></button>'; }
@@ -1162,14 +1228,16 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     }).join('');
     $('#x-split').innerHTML = h;
     $$('#x-split [data-w]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-w'), i = sp.who.indexOf(id); if (i >= 0) { if (sp.who.length > 1) sp.who.splice(i, 1); else { UI.toast('Select at least one person'); return; } } else sp.who.push(id); paintSplit(); checkExp(); }; });
-    $$('#x-split [data-s]').forEach(function (i) { i.oninput = function () { sp[sp.mode][i.getAttribute('data-s')] = i.value; checkExp(); if (sp.mode === 'pc') { var A2 = amtNow(), sh2 = A2 ? shares(XF.g, { amt: inGroup(A2), split: sp }) : {}; var sm = i.parentNode.querySelector('small'); if (sm) sm.textContent = sh2[i.getAttribute('data-s')] ? money(sh2[i.getAttribute('data-s')], XF.g.cur) : ''; } }; });
+    $$('#x-split [data-s]').forEach(function (i) { i.oninput = function () { sp[sp.mode][i.getAttribute('data-s')] = i.value; checkExp(); if (sp.mode === 'pc') { var A2 = amtNow(), sh2 = A2 ? shares(XF.g, { amt: inGroup(A2), split: sp, odd: XF.odd }) : {}; var sm = i.parentNode.querySelector('small'); if (sm) sm.textContent = sh2[i.getAttribute('data-s')] ? money(sh2[i.getAttribute('data-s')], XF.g.cur) : ''; } }; });
     $$('#x-split [data-sh]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-sh').split('|'); sp.sh[p[0]] = Math.max(0, Math.min(20, (+sp.sh[p[0]] || 0) + (+p[1]))); paintSplit(); checkExp(); }; });
   }
+  // £10 between three is £3.34 or £3.33 each, never one figure that does not add up
+  function each(A, n, c) { var u = Math.pow(10, dec(c)), w = Math.round(A * u), lo = Math.floor(w / n); return (w % n ? money((lo + 1) / u, c) + ' or ' : '') + money(lo / u, c); }
   // does it add up? says what's left, and whether it can be saved
   function checkExp() {
     var g = XF.g, sp = XF.split, A = amtNow(), c = XF.cur, el = $('#x-check'), ok = true, say = '';
     var sum = function (o) { var t = 0; g.people.forEach(function (p) { t += +readAmtSigned(o[p.id]) || 0; }); return t; };
-    if (sp.mode === 'eq') { var n = sp.who.filter(function (id) { return personOf(g, id); }).length; say = A ? money(A, c) + ' split ' + (n === 1 ? 'to one person' : n + ' ways') + ', ' + money(A / n, c) + ' each' : (n === g.people.length ? 'Everyone' : n + ' of ' + g.people.length) + ' share it'; }
+    if (sp.mode === 'eq') { var n = sp.who.filter(function (id) { return personOf(g, id); }).length; say = A ? money(A, c) + ' split ' + (n === 1 ? 'to one person' : n + ' ways') + ', ' + each(A, n, c) + ' each' : n === g.people.length ? 'Everyone shares it' : n + ' of ' + g.people.length + (n === 1 ? ' shares it' : ' share it'); }
     else if (sp.mode === 'ex') { var t = rnd(sum(sp.ex), dec(c)), left = rnd(A - t, dec(c)); if (!A) say = 'Type the amount first'; else if (Math.abs(left) < 1 / Math.pow(10, dec(c)) / 2) say = 'All ' + money(A, c) + ' split'; else { ok = false; say = left > 0 ? money(left, c) + ' left to split' : money(-left, c) + ' too much'; } }
     else if (sp.mode === 'pc') { var p = r2(sum(sp.pc)); if (Math.abs(p - 100) < .005) say = '100% split'; else { ok = false; say = p < 100 ? r2(100 - p) + '% left to split' : r2(p - 100) + '% too much'; } }
     else { var k = 0; g.people.forEach(function (p) { k += +sp.sh[p.id] || 0; }); if (!k) { ok = false; say = 'Give someone a share'; } else say = k + (k === 1 ? ' share' : ' shares') + (A ? ', ' + money(A / k, c) + ' a share' : ''); }
@@ -1229,7 +1297,8 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (!A) { UI.need('#x-amt', 'How much?'); return; }
     if (XF.cur !== g.cur && !XF.rate) { UI.toast('Enter the rate for ' + XF.cur); ownRate(); return; }
     if (!checkExp()) { UI.toast($('#x-check').textContent && $('#x-check').classList.contains('bad') ? $('#x-check').textContent : ($('#x-bxc') ? $('#x-bxc').textContent : 'The shares must add up to the total')); var sc = $('#sh-exp .ui-sheet-body'), tgt = $('#x-check'); if (sc && tgt) try { tgt.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); } catch (e) { /* fine */ } return; }
-    var x = XF.x || { id: uid(), at: Date.now() }, was = XF.x ? JSON.parse(JSON.stringify(XF.x)) : null;
+    if (!inGroup(A)) { UI.need('#x-amt', 'That comes to nothing in ' + inCur(g.cur)); return; }
+    var x = XF.x || { id: uid(), at: Date.now(), odd: XF.odd }, was = !!XF.x, undo = before(g);
     x.kind = XF.kind; x.t = t.slice(0, 40); x.amt = inGroup(A); x.date = XF.date; x.cat = XF.cat || guessCat(t) || 'other'; x.note = $('#x-note').value.trim().slice(0, 300) || undefined;
     if (XF.cur !== g.cur) { x.cur = XF.cur; x.orig = rnd(A, dec(XF.cur)); x.rate = XF.rate; x.rateOwn = XF.rateOwn || undefined; } else { delete x.cur; delete x.orig; delete x.rate; delete x.rateOwn; }
     if (XF.multi) { x.byx = {}; ids.forEach(function (id) { var v = readAmtSigned(XF.byx[id]); if (v > 0) x.byx[id] = v; }); x.by = Object.keys(x.byx).sort(function (a, b) { return x.byx[b] - x.byx[a]; })[0]; } else { x.by = XF.by; delete x.byx; }
@@ -1239,12 +1308,18 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     if (UI.on('repeat')) {
       var r = x.rep && (g.reps || []).filter(function (y) { return y.id === x.rep; })[0];
       var tmpl = { kind: x.kind, t: x.t, amt: x.amt, cur: x.cur, orig: x.orig, rate: x.rate, by: x.by, byx: x.byx, cat: x.cat, split: JSON.parse(JSON.stringify(x.split)) };
-      if (XF.rep) { if (r && r.on !== false) { r.every = XF.rep; r.x = tmpl; } else { r = { id: uid(), every: XF.rep, day: parse(x.date).getDate(), on: true, x: tmpl }; r.next = nextOf(r, x.date); (g.reps = g.reps || []).push(r); x.rep = r.id; } }
+      if (XF.rep) { if (r && r.on !== false) {
+        r.x = tmpl;
+        if (r.every !== XF.rep) { // a new rhythm counts on from the last one that was added
+          var last = g.items.reduce(function (a, y) { return y.rep === r.id && y.date > a ? y.date : a; }, x.date); r.every = XF.rep; r.day = parse(last).getDate(); r.next = nextOf(r, last); while (r.next <= today()) r.next = nextOf(r, r.next);
+        }
+      } else { r = { id: uid(), every: XF.rep, day: parse(x.date).getDate(), on: true, x: tmpl }; r.next = nextOf(r, x.date); (g.reps = g.reps || []).push(r); x.rep = r.id; } }
       else if (r) r.on = false;
     }
+    if (S.groups.indexOf(g) < 0) S.groups.push(g);
     if (!XF.x) g.items.push(x);
     save(); UI.close('sh-exp'); var catchUp = runReps(); refresh();
-    UI.toast(was ? x.t + ' updated' : x.t + ' added' + (catchUp ? ', and the repeats due' : ''), { undo: function () { if (was) { Object.keys(x).forEach(function (k) { delete x[k]; }); Object.keys(was).forEach(function (k) { x[k] = was[k]; }); } else { var i = g.items.indexOf(x); if (i >= 0) g.items.splice(i, 1); } save(); refresh(); } });
+    UI.toast(was ? x.t + ' updated' : x.t + ' added' + (catchUp ? ', and the repeats due' : ''), { undo: undo });
   };
   $('#x-del').onclick = function () { var g = XF.g, x = XF.x; if (!x) return; UI.close('sh-exp'); UI.close('sh-det'); delCost(g, x.id); };
 
@@ -1255,7 +1330,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     var c = catOf(x.cat), pd = payers(g, x), sh = shares(g, x), me = meOf(g), s = side(g, x);
     var rep = x.rep && (g.reps || []).filter(function (r) { return r.id === x.rep && r.on !== false; })[0];
     $('#d-t').textContent = x.kind === 'in' ? 'Money in' : 'Cost';
-    var h = '<div class="bl-dhead"><span class="bl-cat" style="--cc:' + (x.kind === 'in' ? 'var(--owed)' : c.c) + '">' + (x.kind === 'in' ? icon('import') : c.ic) + '</span><div style="min-width:0"><b>' + esc(x.t) + '</b><big>' + money(x.amt, g.cur) + '</big></div></div>';
+    var h = '<div class="bl-dhead"><span class="bl-cat" style="--cc:' + (x.kind === 'in' ? 'var(--owed)' : c.c) + '">' + (x.kind === 'in' ? icon('import') : catPic(x)) + '</span><div style="min-width:0"><b>' + esc(x.t) + '</b><big>' + money(x.amt, g.cur) + '</big></div></div>';
     h += '<p class="bl-dmeta">' + (x.kind === 'in' ? 'Money in' : c.t) + ' · ' + nice(x.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + esc(g.solo ? 'just you two' : g.name) + (x.orig ? '<br>' + money(x.orig, x.cur) + ' at 1 ' + x.cur + ' = ' + (+x.rate).toFixed(4) + ' ' + g.cur + (x.rateOwn ? ' (your rate)' : '') : '') + (rep ? '<br>' + icon('repeat').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px"') + ' Added ' + (rep.every === 'week' ? 'every week' : 'every month') + ', next on ' + nice(rep.next, { day: 'numeric', month: 'short' }) : '') + '</p>';
     if (Math.abs(s) > .005) h += '<p class="bl-check ' + (s > 0 ? 'ok' : 'bad') + '" style="font-weight:600;color:' + (s > 0 ? 'var(--owed)' : 'var(--owe)') + '">' + (x.kind === 'in' ? (s > 0 ? 'You get back ' : 'You owe ') : (s > 0 ? 'You lent ' : 'You borrowed ')) + money(s, g.cur) + '</p>';
     h += '<div class="bl-dwho">' + Object.keys(pd).map(function (id) { return '<div class="r pay">' + av(g, id, 'sm') + '<span class="m"><b>' + esc(who(g, id, true)) + '</b> ' + (x.kind === 'in' ? 'got ' : 'paid ') + money(pd[id], g.cur) + '</span></div>'; }).join('') +
@@ -1283,14 +1358,14 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     $('#y-sym').textContent = sym(g.cur);
     paintPay(); UI.sheet('sh-pay');
   }
-  function owedBetween(g, a, b) { var v = 0; settle(g).forEach(function (t) { if (t.from === a && t.to === b) v += t.amt; }); return r2(v); }
+  // the payment being changed is left out, or it would be taken off twice
+  function owedBetween(g, a, b, not) { var v = 0; settle(not ? { people: g.people, items: g.items, cur: g.cur, simp: g.simp, pays: g.pays.filter(function (p) { return p !== not; }) } : g).forEach(function (t) { if (t.from === a && t.to === b) v += t.amt; }); return r2(v); }
   function paintPay() {
     var g = YF.g;
     var chips = function (el, key) { $(el).innerHTML = g.people.map(function (p) { var on = YF[key] === p.id; return '<button type="button" data-p="' + p.id + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + av(g, p.id) + esc(p.me ? S.me : p.name) + '</button>'; }).join(''); $$(el + ' [data-p]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-p'); if (key === 'from' && id === YF.to) YF.to = YF.from; if (key === 'to' && id === YF.from) YF.from = YF.to; YF[key] = id; if (!YF.p) { var o = owedBetween(g, YF.from, YF.to); $('#y-amt').value = o ? o.toFixed(dec(g.cur)) : ''; } paintPay(); }; }); };
     chips('#y-from', 'from'); chips('#y-to', 'to');
     $('#y-flow').innerHTML = '<span class="side">' + av(g, YF.from, 'lg') + '<span>' + esc(who(g, YF.from, true)) + '</span></span>' + icon('forward') + '<span class="side">' + av(g, YF.to, 'lg') + '<span>' + esc(who(g, YF.to, true)) + '</span></span>';
-    var o = owedBetween(g, YF.from, YF.to), A = readAmt($('#y-amt').value);
-    $('#y-say').textContent = o ? who(g, YF.from, true) + (isMe(g, YF.from) ? ' owe ' : ' owes ') + who(g, YF.to) + ' ' + money(o, g.cur) + (A && A < o - .005 ? ', so ' + money(o - A, g.cur) + ' will still be owed' : A > o + .005 ? '. This is more than that' : '') : (YF.p ? '' : who(g, YF.from, true) + (isMe(g, YF.from) ? ' don’t' : ' doesn’t') + ' owe ' + who(g, YF.to) + ' anything right now');
+    paySay();
     $('#y-how').innerHTML = [['bank', 'Bank transfer', 'swap'], ['cash', 'Cash', 'wallet'], ['other', 'Other', 'more']].map(function (x) { var on = YF.how === x[0]; return '<button type="button" data-h="' + x[0] + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '">' + icon(x[2]) + x[1] + '</button>'; }).join('');
     $$('#y-how [data-h]').forEach(function (b) { b.onclick = function () { YF.how = b.getAttribute('data-h'); paintPay(); }; });
     var td = today(), yd = add(td, -1), k = YF.date, other = k !== td && k !== yd;
@@ -1299,10 +1374,14 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     $$('#y-when [data-d]').forEach(function (b) { b.onclick = function () { var d = b.getAttribute('data-d'); if (d === 'pick') { $('#y-date').hidden = false; try { $('#y-date').showPicker(); } catch (e) { $('#y-date').focus(); } return; } YF.date = d; paintPay(); }; });
   }
   $('#y-date').onchange = function () { if (this.value) { YF.date = this.value > today() ? today() : this.value; paintPay(); } };
-  $('#y-amt').oninput = function () { var g = YF.g, o = owedBetween(g, YF.from, YF.to), A = readAmt(this.value); $('#y-say').textContent = o ? who(g, YF.from, true) + (isMe(g, YF.from) ? ' owe ' : ' owes ') + who(g, YF.to) + ' ' + money(o, g.cur) + (A && A < o - .005 ? ', so ' + money(o - A, g.cur) + ' will still be owed' : A > o + .005 ? '. This is more than that' : '') : ''; };
+  $('#y-amt').oninput = paySay;
+  function paySay() {
+    var g = YF.g, o = owedBetween(g, YF.from, YF.to, YF.p), A = readAmt($('#y-amt').value), a = who(g, YF.from, true), me = isMe(g, YF.from);
+    $('#y-say').textContent = o ? a + (me ? ' owe ' : ' owes ') + who(g, YF.to) + ' ' + money(o, g.cur) + (YF.p ? ' without this payment' : '') + (A && A < o - .005 ? ', so ' + money(o - A, g.cur) + ' will still be owed' : A > o + .005 ? '. This is more than that' : '') : YF.p ? '' : a + (me ? ' don’t' : ' doesn’t') + ' owe ' + who(g, YF.to) + ' anything right now';
+  }
   $('#y-save').onclick = function () {
     var g = YF.g, A = readAmt($('#y-amt').value);
-    if (!A) { UI.need('#y-amt', 'How much?'); return; }
+    if (!rnd(A, dec(g.cur))) { UI.need('#y-amt', 'How much?'); return; }
     if (YF.from === YF.to) { UI.toast('Select two different people'); return; }
     var was = YF.p ? JSON.parse(JSON.stringify(YF.p)) : null, p = YF.p || { id: uid(), at: Date.now() };
     p.from = YF.from; p.to = YF.to; p.amt = rnd(A, dec(g.cur)); p.how = YF.how; p.date = YF.date;
@@ -1354,19 +1433,18 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var NF = null;
   function openGrp(g, start) {
     NF = g ? { g: g, ic: g.ic, col: g.col || 0, photo: g.photo || null, cur: g.cur, simp: g.simp !== false, arch: !!g.arch, people: g.people.map(function (p) { return { id: p.id, name: p.name, me: !!p.me }; }) }
-      : { g: null, ic: start ? start[1] : 'people', col: start ? start[2] : (S.groups.length % GCOLS.length), photo: null, cur: S.code, simp: S.simp !== false, arch: false, people: [{ id: uid(), name: 'You', me: true }, { id: uid(), name: '' }, { id: uid(), name: '' }] };
+      : { g: null, auto: !start, ic: start ? start[1] : 'bill', col: start ? start[2] : (S.groups.length % GCOLS.length), photo: null, cur: S.code, simp: S.simp !== false, arch: false, people: [{ id: uid(), name: 'You', me: true }, { id: uid(), name: '' }, { id: uid(), name: '' }] };
     $('#n-t').textContent = g ? 'Edit group' : 'New group'; $('#n-save').textContent = g ? 'Save' : 'Make';
     $('#n-name').value = g ? g.name : start ? start[0] : ''; $('#n-del').hidden = !g; $('#n-csv').hidden = !g; $('#n-archw').hidden = !g;
     paintGrp(); UI.sheet('sh-grp');
   }
-  var inUse = function (g, id) { return g && (g.items.some(function (x) { return x.by === id || (x.byx && x.byx[id]) || (shares(g, x)[id] || 0) > 0; }) || g.pays.some(function (p) { return p.from === id || p.to === id; })); };
+  var inUse = function (g, id) { return g && (g.items.some(function (x) { return x.by === id || (x.byx && x.byx[id]) || (shares(g, x)[id] || 0) > 0; }) || g.pays.some(function (p) { return p.from === id || p.to === id; }) || (g.reps || []).some(function (r) { return r.on !== false && (r.x.by === id || (r.x.byx && r.x.byx[id]) || (shares(g, r.x)[id] || 0) > 0); })); };
   function paintGrp() {
+    if (NF.auto) NF.ic = guessIc($('#n-name').value, NF.cur);
     var c = GCOLS[NF.col], can = host && typeof host.photo === 'function';
     $('#n-icons').style.setProperty('--c', c);
     $('#n-icons').innerHTML = Object.keys(GICONS).map(function (k) { var on = !NF.photo && NF.ic === k; return '<button type="button" data-i="' + k + '"' + (on ? ' class="on"' : '') + ' aria-pressed="' + on + '" aria-label="' + k + '">' + GICONS[k] + '</button>'; }).join('') + (can || NF.photo ? '<button type="button" data-i="photo"' + (NF.photo ? ' class="on"' : '') + ' aria-pressed="' + !!NF.photo + '" aria-label="A photo">' + (NF.photo ? '<img alt="" src="' + NF.photo + '">' : icon('camera')) + '</button>' : '');
-    $$('#n-icons [data-i]').forEach(function (b) { b.onclick = async function () { var k = b.getAttribute('data-i'); if (k !== 'photo') { NF.ic = k; NF.photo = null; paintGrp(); return; } if (!can) return; try { var p = await host.photo(); if (p && p.thumb) { NF.photo = p.thumb; paintGrp(); } } catch (e) { /* fine */ } }; });
-    $('#n-cols').innerHTML = GCOLS.map(function (x, i) { var on = NF.col === i; return '<button type="button" data-c="' + i + '" aria-label="Colour ' + (i + 1) + '" aria-pressed="' + on + '" style="background:' + x + ';' + (on ? 'box-shadow:0 0 0 2px var(--surface),0 0 0 4px ' + x : '') + '"></button>'; }).join('');
-    $$('#n-cols [data-c]').forEach(function (b) { b.onclick = function () { NF.col = +b.getAttribute('data-c'); paintGrp(); }; });
+    $$('#n-icons [data-i]').forEach(function (b) { b.onclick = async function () { var k = b.getAttribute('data-i'); if (k !== 'photo') { NF.auto = false; NF.ic = k; NF.photo = null; paintGrp(); return; } if (!can) return; try { var p = await host.photo(); if (p && p.thumb) { NF.photo = p.thumb; paintGrp(); } } catch (e) { /* fine */ } }; });
     $('#n-people').innerHTML = NF.people.map(function (p, i) {
       if (p.me) return '<div class="bl-prow"><span class="bl-av me">' + esc(S.me.charAt(0).toUpperCase()) + '</span><span class="you">' + esc(S.me) + ' <span style="color:var(--ink2);font-weight:500">(you)</span></span></div>';
       return '<div class="bl-prow">' + avName(p.name || '?') + '<input enterkeyhint="done" class="ui-input" type="text" maxlength="20" data-pn="' + i + '" value="' + esc(p.name) + '" placeholder="Their name" aria-label="Name"><button type="button" data-px="' + i + '" aria-label="Take ' + esc(p.name || 'them') + ' out">' + icon('close') + '</button></div>';
@@ -1377,6 +1455,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     $('#n-cur-v').textContent = NF.cur + ' ' + sym(NF.cur);
     UI.sw($('#n-simp'), NF.simp); UI.sw($('#n-arch'), NF.arch);
   }
+  $('#n-name').oninput = function () { if (NF.auto && guessIc(this.value, NF.cur) !== NF.ic) paintGrp(); };
   $('#n-addp').onclick = function () { NF.people.push({ id: uid(), name: '' }); paintGrp(); var l = $$('#n-people [data-pn]'); if (l.length) l[l.length - 1].focus(); };
   $('#n-cur').onclick = function () { if (NF.g && NF.g.items.length) { UI.toast('You can only change the currency before adding costs'); return; } openCur(NF.cur, function (c) { NF.cur = c; paintGrp(); }); };
   $('#n-simp').onclick = function () { NF.simp = !NF.simp; paintGrp(); };
@@ -1385,6 +1464,9 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   $('#n-csv').onclick = function () { if (NF.g) copy(csv([NF.g]), 'Copied. Paste it into a spreadsheet'); };
   $('#n-save').onclick = function () {
     var n = $('#n-name').value.trim(); if (!n) { UI.need('#n-name', 'Give it a name'); return; }
+    // a name rubbed out takes nobody out of their costs, just as the cross beside it doesn't
+    var gap = NF.people.findIndex(function (p) { return !p.me && !p.name.trim() && inUse(NF.g, p.id); });
+    if (gap >= 0) { UI.need('#n-people [data-pn="' + gap + '"]', (pname(NF.g, NF.people[gap].id)) + ' is in some costs, so they need a name'); return; }
     var ps = NF.people.filter(function (p) { return p.me || p.name.trim(); });
     if (ps.length < 2) { var e = $('#n-people [data-pn]'); if (e) UI.need(e, 'Add at least one other person'); else UI.toast('Add at least one other person'); return; }
     var g = NF.g, isNew = !g;
@@ -1393,7 +1475,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     g.people = ps.map(function (p) { return p.me ? (g.people || []).filter(function (x) { return x.me; })[0] || { id: p.id, name: 'You', me: true } : { id: p.id, name: p.name.trim().slice(0, 20) }; });
     if (isNew) S.groups.push(g);
     save(); UI.close('sh-grp');
-    if (isNew) { setTimeout(function () { openGroup(g.id); }, 200); UI.toast(g.name + ' created. Add the first cost'); } else { refresh(); {} }
+    if (isNew) setTimeout(function () { openGroup(g.id); }, 200); else refresh(); // its page says to add the first cost; a message lay over that button
   };
   $('#n-del').onclick = function () {
     var g = NF.g; if (!g) return; var i = S.groups.indexOf(g); if (i < 0) return;
@@ -1433,29 +1515,43 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     $$('#w-known [data-f]').forEach(function (b) { b.onclick = function () { $('#w-name').value = b.getAttribute('data-f'); $('#w-go').click(); }; });
     UI.sheet('sh-friend');
   }
-  $('#w-go').onclick = function () { var n = $('#w-name').value.trim(); if (!n) { UI.need('#w-name', 'Type their name'); return; } if (fkey(n) === fkey(S.me) || fkey(n) === 'you') { UI.need('#w-name', 'Type their name, not yours'); return; } var g = soloWith(n, true); save(); UI.close('sh-friend'); setTimeout(function () { openExp(g, null); }, 240); };
+  $('#w-go').onclick = function () { var n = $('#w-name').value.trim(); if (!n) { UI.need('#w-name', 'Type their name'); return; } if (fkey(n) === fkey(S.me) || fkey(n) === 'you') { UI.need('#w-name', 'Type their name, not yours'); return; } var g = soloWith(n, true); UI.close('sh-friend'); setTimeout(function () { openExp(g, null); }, 240); };
 
   /* ---------- one friend: what you owe each other, everywhere ---------- */
   var CF = null;
+  function openRen() { var f = friends().filter(function (x) { return x.k === CF; })[0]; if (!f) return; $('#rn-name').value = f.name; UI.sheet('sh-ren'); }
+  $('#rn-save').onclick = function () {
+    var n = $('#rn-name').value.trim().slice(0, 20), was = CF; if (!n) { UI.need('#rn-name', 'Type their name'); return; }
+    if (fkey(n) !== was && (fkey(n) === fkey(S.me) || fkey(n) === 'you')) { UI.need('#rn-name', 'Type their name, not yours'); return; }
+    // two people under one name would have their money added together
+    if (fkey(n) !== was && S.groups.some(function (g) { return g.people.some(function (p) { return !p.me && fkey(p.name) === fkey(n); }); })) { UI.need('#rn-name', 'You already have ' + n + '. Add a letter to tell them apart'); return; }
+    var hit = []; S.groups.forEach(function (g) { g.people.forEach(function (p) { if (!p.me && fkey(p.name) === was) hit.push({ p: p, g: g, n: p.name, gn: g.name }); }); });
+    hit.forEach(function (h) { h.p.name = n; if (h.g.solo) h.g.name = n; });
+    CF = fkey(n); save(); UI.close('sh-ren'); refresh();
+    UI.toast('Name changed to ' + n, { undo: function () { hit.forEach(function (h) { h.p.name = h.n; h.g.name = h.gn; }); if (CF === fkey(n)) CF = was; save(); refresh(); } });
+  };
   function openFriend(k) { CF = k; renderFP(); UI.push('fp'); }
   function renderFP() {
     var f = friends().filter(function (x) { return x.k === CF; })[0];
-    if (!f) { var s0 = S.groups.filter(function (g) { return g.solo && g.people.some(function (p) { return !p.me && fkey(p.name) === CF; }); })[0]; f = { k: CF, name: s0 ? s0.people.filter(function (p) { return !p.me; })[0].name : CF, groups: [], bal: 0 }; }
+    if (!f) { var s0 = S.groups.filter(function (g) { return g.solo && g.people.some(function (p) { return !p.me && fkey(p.name) === CF; }); })[0]; f = { k: CF, name: s0 ? s0.people.filter(function (p) { return !p.me; })[0].name : CF, groups: [], by: {}, bals: [] }; }
     var solo = soloWith(f.name, false), c = pcol(f.name);
     $('#p-nt').textContent = f.name;
-    var h = '<div class="bl-gband" style="--c:' + c + '">' + pattern('f' + f.k) + '<div class="bl-gtop"><button class="bl-glass round" type="button" data-back aria-label="Back">' + icon('back') + '</button></div></div>' +
-      '<div class="bl-ghead">' + avName(f.name, 'lg') + '<h1>' + esc(f.name) + '</h1><div class="bl-you">' + (f.bal > .005 ? esc(f.name) + ' owes you <b class="pos">' + money(f.bal, S.code) + '</b>' : f.bal < -.005 ? 'You owe ' + esc(f.name) + ' <b class="neg">' + money(f.bal, S.code) + '</b>' : 'You’re settled up') + (f.groups.length > 1 ? '<span class="ln">Across ' + f.groups.length + ' places you split costs</span>' : '') + '</div></div>' +
-      '<div class="bl-pills">' + (Math.abs(f.bal) > .005 ? '<button type="button" class="main' + (f.bal > 0 ? ' ok' : '') + '" id="p-up">' + icon('swap') + 'Settle up</button>' : '') + (f.bal > .005 ? '<button type="button" id="p-nudge">' + icon('bell') + 'Remind</button>' : '') + '<button type="button" id="p-new">' + icon('add') + 'Add a cost</button></div>';
+    var h = '<div class="bl-gband" style="--c:' + c + '">' + pattern('f' + f.k) + '<div class="bl-gtop"><button class="bl-glass round" type="button" data-back aria-label="Back">' + icon('back') + '</button>' + (f.groups.length ? '<button class="bl-glass" type="button" data-pedit>Edit</button>' : '') + '</div></div>' +
+      '<div class="bl-ghead">' + avName(f.name, 'lg') + '<h1>' + esc(f.name) + '</h1><div class="bl-you">' + (f.bals.map(function (x, i) { var t = x.v > 0 ? esc(f.name) + (i ? ' also owes you <b class="pos">' : ' owes you <b class="pos">') + money(x.v, x.c) + '</b>' : (i ? 'You also owe ' : 'You owe ') + esc(f.name) + ' <b class="neg">' + money(x.v, x.c) + '</b>'; return i ? '<span class="ln">' + t + '</span>' : t; }).join('') || 'You’re settled up') + (f.groups.length > 1 ? '<span class="ln">Across ' + f.groups.length + ' places you split costs</span>' : '') + '</div></div>' +
+      '<div class="bl-pills">' + (f.bals.length ? '<button type="button" class="main' + (f.bals[0].v > 0 ? ' ok' : '') + '" id="p-up">' + icon('swap') + 'Settle up</button>' : '') + (f.bals.some(function (x) { return x.v > 0; }) ? '<button type="button" id="p-nudge">' + icon('bell') + 'Remind</button>' : '') + '<button type="button" id="p-new">' + icon('add') + 'Add a cost</button></div>';
     var gs = f.groups.filter(function (x) { return !x.g.solo; });
     if (gs.length) h += '<div class="bl-sec"><div class="bl-sh"><h2>In groups</h2></div><div class="bl-box bl-rows">' + gs.map(function (x) { return '<button class="bl-fr" type="button" data-g="' + x.g.id + '">' + gpic(x.g).replace('class="bl-pic"', 'class="bl-pic" style="width:40px;height:40px;border-radius:13px;--c:' + GCOLS[x.g.col || 0] + '"') + '<span class="m"><b>' + esc(x.g.name) + '</b><small>' + x.g.people.length + ' people</small></span><span class="bl-amt">' + (x.v > .005 ? '<small class="pos">owes you</small><b class="pos">' + money(x.v, x.g.cur) + '</b>' : x.v < -.005 ? '<small class="neg">you owe</small><b class="neg">' + money(x.v, x.g.cur) + '</b>' : '<small class="zero">settled up</small>') + '</span></button>'; }).join('') + '</div></div>';
     var rows = solo ? feed([solo]) : [];
+    if (solo) h += repBox(solo);
     h += '<div class="bl-sec"><div class="bl-sh"><h2>Just you two</h2>' + (solo && rows.length ? '<span>' + rows.length + '</span>' : '') + '</div>' + (rows.length ? '<div class="bl-box bl-rows">' + rows.map(function (r) { return '<div class="ui-swipe" data-sw="' + (r.x ? 'x' : 'p') + '|' + (r.x || r.p).id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row">' + expRow(r, { day: true }) + '</div></div>'; }).join('') + '</div>' : '<p class="bl-note" style="padding-top:0">Costs between just you two, outside any group, show here.</p>') + '</div>';
     var shared = [];
     gs.forEach(function (x) { var me = meOf(x.g); x.g.items.forEach(function (c) { var sh = shares(x.g, c), pd = payers(x.g, c); var them = (sh[x.p.id] || pd[x.p.id]), mine = (sh[me] || pd[me]); if (them && mine) shared.push({ g: x.g, x: c, k: c.date, at: c.at || 0 }); }); });
     shared.sort(function (a, b) { return a.k < b.k ? 1 : a.k > b.k ? -1 : b.at - a.at; });
     if (shared.length) h += '<div class="bl-sec"><div class="bl-sh"><h2>Shared costs</h2><span>' + shared.length + '</span></div><div class="bl-box bl-rows">' + shared.slice(0, 10).map(function (r) { return expRow(r, { place: true, day: true }); }).join('') + '</div>' + (shared.length > 10 ? '<p class="bl-note">The latest 10. Open a group for the rest.</p>' : '') + '</div>';
     $('#p-head').innerHTML = h; $('#p-body').innerHTML = '';
-    wireBack('#p-head'); wireRows('#p-head');
+    wireBack('#p-head'); wireRows('#p-head'); if (solo) wireStops(solo, '#p-head');
+    $$('#p-head [data-pedit]').forEach(function (b) { b.onclick = openRen; });
+    $('#p-add').hidden = !rows.length && !shared.length;
     $$('#p-head [data-g]').forEach(function (b) { b.onclick = function () { openGroup(b.getAttribute('data-g')); }; });
     if (solo) $$('#p-head [data-sw]').forEach(function (w) { UI.swipeRow(w, function () { var p = w.getAttribute('data-sw').split('|'); if (p[0] === 'x') delCost(solo, p[1]); else delPay(solo, p[1]); }); });
     if ($('#p-up')) $('#p-up').onclick = function () { openUp({ f: f.k }); };

@@ -46,7 +46,7 @@ If only a part of what you want is on this page, we leave that part out where we
 
 ## Report an app
 
-Open the app’s menu, tap Report this app and say what is wrong. It sends us the app, your reason and any words you add, never what you saved in it. We look within 24 hours.
+Open the app’s menu, tap Report and say what is wrong. It sends us the app, your reason and any words you add, never what you saved in it. We look within 24 hours.
 
 ## What we do
 

@@ -10,6 +10,7 @@ What it cannot show, because nothing here is an iPhone: what a phone does with w
 the clock, the grey bar, the screen staying on), and how much room it says it keeps at its edges.
 
 Nothing leaves this machine: every request that is not for the test's own server is answered here or refused."""
+import allapps  # the whole list of our own apps, pressed open
 import asking
 import datetime, functools, http.server, json, os, pathlib, re, subprocess, sys, threading, time, traceback
 from playwright.sync_api import sync_playwright
@@ -129,6 +130,7 @@ class Phone:
         self.ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=True, color_scheme='dark' if dark else 'light', service_workers='block', **({'is_mobile': True, 'device_scale_factor': 2} if engine == 'chromium' else {}))
         if phone:
             self.ctx.add_init_script(PHONE)
+        allapps.whole(self.ctx)
         self.sent, self.strangers, self.held = [], [], []
         self.server = server
         self.ctx.route('**/*', self.answer)
@@ -865,12 +867,7 @@ def t_keys(b, e, s):
         seen('.mk-text, .scr-foot .k-slab', 'the box or "Start building"')
         w.keyboard(0)
         w.go('ready')
-        w.page.locator('.rd-find input').focus()
-        w.page.fill('.rd-find input', 'drink more water')
-        w.keyboard(K)
-        w.wait(500)
-        seen('.rd-find input, .scr-foot .k-slab, .rd-list > .rd-row:nth-child(2)', 'the search, its first answer or its button')
-        w.keyboard(0)
+        ok(not w.page.locator('.rd input').count(), f'{name}: the list of our own apps has a box to type in')  # no search in the App Store version (30 December 2026)
         # In an app: a sheet at its foot stands on the keyboard, the box in it in view, and its tab bar out of the way.
         w.plant([('todo1', 'To do', model('todo'))])
         f = w.enter('todo1')
@@ -1051,7 +1048,7 @@ def t_alerts(b, e, s):
         f.evaluate('(q) => document.querySelector(q).click()', sel)  # the first is in our own menu here
         w.wait(700)
     says = f.inner_text('#home')
-    ok(not re.search(r'week \d|size of|to go|trimester', says, re.I) and 'we are so sorry' in says and '0303 003 6464' in says and 'For my midwife' in says, f'after it: {says[:200]}')
+    ok(not re.search(r'week \d|size of|to go|trimester', says, re.I) and 'we are so sorry' in says and ('0303 003 6464' in says or '800 821 6819' in says) and re.search('For my (doctor or )?midwife', says), f'after it: {says[:200]}')
     ok(not f.locator('.ui-tabbar').first.is_visible() and w.read('d:preg1')['pregnancy:v1']['ask'], 'the weeks can still be opened, or what they saved is gone')
     ok(w.read('reminders') == {}, 'no longer pregnant, and the daily reminder is still set')
     return w
@@ -1495,38 +1492,52 @@ def main():
     with sync_playwright() as pw:
         for e in ENGINES:
             browser = getattr(pw, e).launch()
-            for s in SIZES:
+            for n, s in enumerate(SIZES):
+                if n:  # a browser of its own for each size
+                    browser.close(); browser = getattr(pw, e).launch()
                 for k, t in TESTS.items():
                     if ONLY and k not in ONLY:
                         continue
                     t0, w, why = time.time(), None, ''
                     ran += 1
-                    try:
-                        w = t(browser, e, s)
-                        errs = w.page.evaluate('window.__errs || []') if w else []
-                        if errs:
-                            why = 'errors on the page: ' + ' | '.join(errs[:3])
-                        elif w and w.strangers:
-                            why = 'something asked for an address outside: ' + w.strangers[0]
-                    except Exception as x:
-                        said_, _, log = str(x).partition('Call log:')
-                        why = (said_.strip()[:600] or repr(x)) + (' | ' + ' '.join(log.split())[:300] if log else '')
-                        # Which line, and whether the browser itself is still there: a page that closes by itself (twice in the cloud, 29 December 2026) says neither.
-                        lines = [f.lineno for f in traceback.extract_tb(x.__traceback__) if f.filename.endswith('native.py')]
-                        why += f' | at lines {lines}, browser {"there" if browser.is_connected() else "gone"}, pages {[pg.is_closed() for c in browser.contexts for pg in c.pages]}'
-                    for r in w.held if w else ():  # let go before the page closes
+                    # In the cloud the page's own process dies now and then in WebKit after many pages in one browser, on another test each time that was
+                    # looked at (30 December 2026). So that is said, and the test is run once more in a fresh browser. Dead twice is a fault: an iPhone ends heavy pages too.
+                    for go in (1, 2):
+                        w, why = None, ''
                         try:
-                            r.abort()
+                            w = t(browser, e, s)
+                            errs = w.page.evaluate('window.__errs || []') if w else []
+                            if errs:
+                                why = 'errors on the page: ' + ' | '.join(errs[:3])
+                            elif w and w.strangers:
+                                why = 'something asked for an address outside: ' + w.strangers[0]
+                        except Exception as x:
+                            said_, _, log = str(x).partition('Call log:')
+                            why = (said_.strip()[:600] or repr(x)) + (' | ' + ' '.join(log.split())[:300] if log else '')
+                            # Which line, and whether the browser itself is still there: a page that closes by itself (twice in the cloud, 29 December 2026) says neither.
+                            lines = [f.lineno for f in traceback.extract_tb(x.__traceback__) if f.filename.endswith('native.py')]
+                            why += f' | at lines {lines}, browser {"there" if browser.is_connected() else "gone"}, pages {[pg.is_closed() for c in browser.contexts for pg in c.pages]}'
+                        for r in w.held if w else ():  # let go before the page closes
+                            try:
+                                r.abort()
+                            except Exception:
+                                pass
+                        if why:  # what stood there instead: an app opened straight from another stayed empty now and then, in WebKit only (29 December 2026)
+                            for c in browser.contexts:
+                                for pg in c.pages:
+                                    try:
+                                        why += ' | page ' + pg.evaluate("""() => JSON.stringify({at: location.hash, vt: document.documentElement.dataset.vt || '', hid: document.hidden, errs: (window.__errs || []).slice(0, 3),
+                                            up: [...document.querySelectorAll('.scr, .ap-hosted, .ap-wrap, .ap-last, .ap-frame, .k-empty')].map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.className, Math.round(r.width) + 'x' + Math.round(r.height), s.visibility, s.display, e.classList.contains('k-empty') ? e.textContent.slice(0, 80) : ''].join(' ') }).slice(0, 12)})""")[:1500]
+                                    except Exception as x:
+                                        why += ' | page says nothing: ' + str(x)[:80]
+                        if go == 2 or 'page says nothing' not in why or 'closed' not in why:
+                            break
+                        print(f'died {e:8} {s[0]}x{s[1]:<5} {k:9} {why[:400]}', flush=True)
+                        try:
+                            browser.close()
                         except Exception:
                             pass
-                    if why:  # what stood there instead: an app opened straight from another stayed empty now and then, in WebKit only (29 December 2026)
-                        for c in browser.contexts:
-                            for pg in c.pages:
-                                try:
-                                    why += ' | page ' + pg.evaluate("""() => JSON.stringify({at: location.hash, vt: document.documentElement.dataset.vt || '', hid: document.hidden, errs: (window.__errs || []).slice(0, 3),
-                                        up: [...document.querySelectorAll('.scr, .ap-hosted, .ap-wrap, .ap-last, .ap-frame, .k-empty')].map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [e.className, Math.round(r.width) + 'x' + Math.round(r.height), s.visibility, s.display, e.classList.contains('k-empty') ? e.textContent.slice(0, 80) : ''].join(' ') }).slice(0, 12)})""")[:1500]
-                                except Exception as x:
-                                    why += ' | page says nothing: ' + str(x)[:80]
+                        browser = getattr(pw, e).launch()
                     bad += bool(why)
                     print(f"{'FAIL' if why else 'ok  '} {e:8} {s[0]}x{s[1]:<5} {k:9} {time.time() - t0:5.1f}s  {why}", flush=True)
                     for c in browser.contexts:

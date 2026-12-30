@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- NAME: Flashcards
-IDEA: Your sets, each with Flashcards, spaced Review, Learn, Test and Match.
-SHORT: Flip, learn, test and match
+IDEA: Your sets, each with Flashcards, spaced Review, Learn and Test.
+SHORT: Flip, learn and test yourself
 PALETTE: #f3f5fd, #1f3fae, #ffffff, #141d46, #f2c14e
 MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 <html lang="en" data-seed="#1f3fae" data-mood="light" data-corners="round" data-density="regular" data-setlook="cards" data-kit="1"
@@ -29,7 +29,7 @@ MODEL: Quizlet, Brainscape, Anki, Noji, AlgoApp -->
 },
 {
 "id": "match",
-"label": "Match game",
+"label": "Match the pairs",
 "say": "Pair terms with their meanings against the clock",
 "icon": "timer",
 "hide": "[data-mode=match]"
@@ -264,7 +264,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-pills { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .fc-pills span { height: 28px; padding: 0 12px; border-radius: 14px; display: inline-flex; align-items: center; font: 700 13px/1 var(--ui-font); }
 .fc-timer { font: 800 34px/40px var(--ui-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; flex: none; margin-top: 8px; }
-.fc-matchhint { text-align: center; font: 500 13px/18px var(--ui-font); color: var(--ink3); margin: 2px 0 14px; flex: none; transition: opacity 240ms linear; }
+/*lines>*/.fc-matchhint { text-align: center; font: 500 13px/18px var(--ui-font); color: var(--ink3); margin: 2px 0 14px; flex: none; transition: opacity 240ms linear; }
 .fc-intro { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 var(--side) calc(24px + var(--safe-bottom)); }
 /* the game's picture and words fill the middle; Start sits at the foot, where the thumb is */
 .fc-intro-c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
@@ -275,7 +275,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-intro h2 { font: 800 28px/33px var(--ui-display); letter-spacing: -0.025em; margin: 10px 0 0; }
 .fc-intro p { font: 400 17px/23px var(--ui-font); color: var(--ink2); margin: 8px 0 0; max-width: 300px; }
 #match .ui-tile { box-shadow: var(--shadow); border-radius: 16px; font-weight: 500; }
-#match .ui-tiles { max-width: 640px; width: 100%; margin: 0 auto; }
+#match .ui-tiles { max-width: 640px; width: 100%; margin: 0 auto; }/*<lines*/
 
 /* making and changing a set */
 .fc-editmeta { padding: 8px var(--side) 0; display: grid; gap: 18px; }
@@ -457,6 +457,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-mode:first-child svg.duo { --accent: #fff; --sky: rgba(255, 255, 255, .45); display: none; }
 .fc-mode:not(:first-child) .ui-chev { display: none; }
 .fc-mode:first-child .ui-chev { color: inherit; }
+.fc-mode:last-child:nth-child(even) { grid-column: 1 / -1; } /* no hole beside the last one */
 /* going through the cards: they hang from the string too, and it says in words how it is going */
 .fc-edge { justify-content: center; gap: 22px; padding-top: 16px; }
 .fc-edge b, .fc-edge b.learn, .fc-edge b.know { display: inline-flex; align-items: baseline; gap: 5px; height: auto; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; font: 700 17px/22px var(--ui-font); }
@@ -490,6 +491,24 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 .fc-rvcard { position: relative; } #flash .ui-stage { padding-top: 22px; padding-bottom: 30px; } .fc-rate button, .fc-rate .again, .fc-rate .hard, .fc-rate .good { background: rgba(255, 255, 255, .16); color: #fff; } .fc-rate .good, .fc-rate .easy { background: var(--sun); color: #1c2450; } .fc-rate .easy { background: #fff; }
 
 :root[data-dark] { --blue: color-mix(in srgb, var(--accent) 34%, #0c1115); }
+/* 30 December 2026: words on the pale green and pink of a marked answer are dark, as in the leading app; the foot of Learn is blue like the rest */
+.fc-study .fc-opt.right, .fc-study .fc-opt.wrong, .fc-study .fc-box.good, .fc-study .fc-box.bad { color: #141d46; }
+.fc-study .fc-box.good small { color: #1b6b41; } .fc-study .fc-box.bad small { color: #a3352b; }
+.fc-study .fc-opt.right .n, .fc-study .fc-opt.wrong .n { color: #141d46; }
+/*lines>*/#match .ui-tile.miss { color: #141d46; } #match .ui-tile.on { background: var(--sun); color: #1c2450; }/*<lines*/
+.fc-study > .ui-bar.clear { background: var(--blue); }
+html.kb .fc-fab { visibility: hidden; }
+#draft-row { margin: 0 var(--side) 10px; }
+.fc-rvcard .a { animation-delay: 170ms; } /* once the word has slid out of its place */
+/* the card on the first page turns over where it lies */
+.fc-stk { perspective: 1400px; } .fc-stk > span { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.fc-stk.turns > span, .fc-stk.turns:active > span { transition: transform 520ms var(--ease-sheet); transform: none; } .fc-stk.turns > span.back, .fc-stk.turns.is-over > span.front { transform: rotateY(180deg); } .fc-stk.turns.is-over > span.back { transform: rotateY(360deg); }
+.fc-stk .back b { font-weight: 500; } .fc-stk b.xlong { font-size: 20px; line-height: 27px; letter-spacing: 0; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+/* the pile stays where it is as the top card leaves, with the next word already on it */
+.fc-pile { position: relative; width: 100%; height: 100%; max-width: 560px; max-height: 480px; } .fc-pile > .fc-cardwrap { position: absolute; inset: 0; max-height: none; }
+.fc-nextup { visibility: hidden; } .fc-pile:has(> .fc-cardwrap[style*="translateX"]) .fc-nextup { visibility: visible; } .fc-pile .fc-nextup { box-shadow: none; }
+.fc-rvbody { position: relative; } .fc-gone { position: absolute; z-index: 2; margin: 0; pointer-events: none; transition: transform 380ms var(--ease-sheet); }
+@media (prefers-reduced-motion: reduce) { .fc-stk.turns > span, .fc-stk.turns:active > span { transition: none; } .fc-rvcard .a { animation-delay: 0s; } }
 .fc-streakhead #sk-week { margin: 0 0 18px; }
 </style>
 </head>
@@ -518,6 +537,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
         <div class="fc-stats" id="stats"></div>
         <div class="fc-sec" id="sets-sec">
           <div class="fc-sechead"><h2>Your sets</h2><button class="fc-link" type="button" id="home-import">Import</button></div>
+          <button class="fc-librow" type="button" id="draft-row" hidden></button>
           <div class="fc-sets" id="sets"></div>
           <div class="fc-empty" id="home-empty" hidden></div>
           <button class="fc-librow" type="button" id="lib-row"><span class="ic" id="lib-ic"></span><span style="min-width:0"><b>Ready-made sets</b><span class="s">French, capitals, the Tudors and more</span></span><span id="lib-chev"></span></button>
@@ -566,12 +586,14 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     <div id="fl-play" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <div class="fc-edge"><b class="learn" id="fl-learn" aria-label="Still learning">0</b><b class="know" id="fl-know" aria-label="Know">0</b></div>
       <div class="ui-stage">
-        <div class="ui-face-wrap fc-cardwrap" id="fl-wrap"><i class="fc-under" aria-hidden="true"></i><i class="fc-under two" aria-hidden="true"></i>
+        <div class="fc-pile"><i class="fc-under" id="fl-u1" aria-hidden="true"></i><i class="fc-under two" id="fl-u2" aria-hidden="true"></i>
+          <div class="fc-cardwrap" aria-hidden="true"><div class="ui-face fc-nextup" id="fl-next"><span class="side"></span><img class="fc-img" alt="" hidden><div class="say"></div></div></div>
+        <div class="ui-face-wrap fc-cardwrap" id="fl-wrap">
           <div class="ui-face-card" id="fl-card">
             <div class="ui-face front"><span class="side" id="fl-sf"></span><img class="fc-img" id="fl-imgf" alt="" hidden><div class="say" id="fl-front"></div><div class="tint know"><span>Know</span></div><div class="tint learn"><span>Still learning</span></div></div>
             <div class="ui-face back"><span class="side" id="fl-sb"></span><img class="fc-img" id="fl-imgb" alt="" hidden><div class="say" id="fl-back"></div><div class="tint know"><span>Know</span></div><div class="tint learn"><span>Still learning</span></div></div>
           </div>
-        </div>
+        </div></div>
       </div>
       <p class="fc-hint" id="fl-hint">Tap the card to flip it. Swipe right if you know it, left if not.</p>
       <div class="fc-cardbar">
@@ -609,7 +631,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     <div class="ui-scroll" id="ts-body"></div>
   </section>
 
-  <!-- Match -->
+  <!--lines>--><!-- Match: not in the iPhone app, which holds no game (withoutLines, vite.config.ts) -->
   <section class="ui-screen fc-study" id="match" hidden>
     <header class="ui-nav show-title">
       <div class="ui-nav-l"><button class="ui-navbtn" type="button" data-close aria-label="Close"></button></div>
@@ -621,7 +643,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     <p class="fc-matchhint" id="mt-hint" hidden>Tap a term, then the definition that goes with it.</p>
     <div class="ui-tiles" id="mt-grid" hidden></div>
     <div class="fc-done" id="mt-done" hidden></div>
-  </section>
+  </section><!--<lines-->
 
   <!-- Make or change a set -->
   <section class="ui-screen" id="edit" hidden>
@@ -633,8 +655,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     <div class="ui-scroll" id="ed-scroll">
       <div class="fc-in">
         <div class="fc-editmeta">
-          <div class="fc-field big"><input enterkeyhint="done" id="ed-name" type="text" maxlength="80" autocomplete="off" placeholder="Subject, chapter, unit"><label for="ed-name">Title</label></div>
-          <div class="fc-field"><input enterkeyhint="done" id="ed-desc" type="text" maxlength="160" autocomplete="off" placeholder="Add a description"><label for="ed-desc">Description</label></div>
+          <div class="fc-field big"><input enterkeyhint="next" id="ed-name" type="text" maxlength="80" autocomplete="off" placeholder="Subject, chapter, unit"><label for="ed-name">Title</label></div>
+          <div class="fc-field"><input enterkeyhint="next" id="ed-desc" type="text" maxlength="160" autocomplete="off" placeholder="Add a description"><label for="ed-desc">Description</label></div>
           <div class="fc-langs">
             <div class="fc-field"><select id="ed-tl"></select><label for="ed-tl">Term language</label></div>
             <div class="fc-field"><select id="ed-dl"></select><label for="ed-dl">Definition language</label></div>
@@ -889,13 +911,15 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   var LANGS = [['', 'Not set'], ['en-GB', 'English'], ['es-ES', 'Spanish'], ['fr-FR', 'French'], ['de-DE', 'German'], ['it-IT', 'Italian'], ['pt-PT', 'Portuguese'], ['nl-NL', 'Dutch'], ['zh-CN', 'Chinese'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean'], ['ar-SA', 'Arabic'], ['ru-RU', 'Russian'], ['hi-IN', 'Hindi'], ['la', 'Latin']];
   var COVERS = ['#1f3fae', '#c2553a', '#2f7a55', '#8a4fa8', '#a06c10', '#2b7f8c'];
   // the next card, on top of the ones that wait under it; a tap on it does what the button does
-  function hang(list) { var w = list[0] ? list[0][0] : ''; return '<button class="fc-stk" type="button" id="hero-stk"><i></i><i></i><span><small>' + (list[0] && list[0][1] ? esc(list[0][1]) : 'Next up') + '</small><b class="' + (w.length > 11 ? 'long' : '') + '">' + esc(w) + '</b><small>Tap to see the answer</small></span></button>'; }
+  function hang(list, turns) {
+    var c = list[0], w = c ? c[0] : '', d = c && turns ? c[2] : '', side = function (cls, small, word, size, foot) { return '<span class="' + cls + '"><small>' + small + '</small><b class="' + size + '">' + esc(word) + '</b><small>' + foot + '</small></span>'; };
+    return '<button class="fc-stk' + (d ? ' turns' : '') + '" type="button" id="hero-stk"><i></i><i></i>' + (d ? side('back', esc(w), d, d.length > 80 ? 'xlong' : d.length > 11 ? 'long' : '', 'Tap to turn it back') : '') + side('front', c && c[1] ? esc(c[1]) : 'Next up', w, w.length > 11 ? 'long' : '', 'Tap to see the answer') + '</button>';
+  }
   // the card to lay on top: those due first, then any, the short ones, with the set it is from
   function waiting() {
-    var end = endToday(), all = [];
-    S.sets.forEach(function (st, n) { var cap = UI.on('review'); st.cards.forEach(function (c, i) { var p = S.srs[c.id], due = cap && p && p.q && p.due <= end; if (c.t && c.t.length <= 22) all.push({ c: [c.t, st.title], k: (due ? 0 : 100) + i + n * .1 + (c.t.length > 14 ? 50 : 0) }); }); });
-    all.sort(function (a, b) { return a.k - b.k; });
-    return all.slice(0, 1).map(function (x) { return x.c; });
+    var end = endToday(), cap = UI.on('review'), top = null, best = Infinity;
+    S.sets.forEach(function (st, n) { st.cards.forEach(function (c, i) { if (!c.t || c.t.length > 22) return; var p = S.srs[c.id], due = cap && p && p.q && p.due <= end, k = (due ? 0 : 100) + i + n * .1 + (c.t.length > 14 ? 50 : 0); if (k < best) { best = k; top = [c.t, st.title, c.d]; } }); });
+    return top ? [top] : [];
   }
   var FIRST = [['le chat', 'For example']];
 
@@ -911,9 +935,9 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     cheer: function () {
       return '<svg class="art" viewBox="0 0 220 160" aria-hidden="true">' + UI.obj3('party', 220, 160, .75) + '</svg>';
     },
-    clock: function () {
+    /*lines>*/clock: function () {
       return '<svg viewBox="0 0 150 150" aria-hidden="true">' + UI.obj3('stopwatch', 150, 150, .85) + '</svg>';
-    },
+    },/*<lines*/
     lib: function (k, c) {
       var w = 'fill="#fff"';
       if (k === 'lang') return '<svg viewBox="0 0 256 256" fill="' + c + '" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"/></svg>';
@@ -928,14 +952,14 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       flash: '<svg class="duo" viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M192,88V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8H184A8,8,0,0,1,192,88Z" opacity="0.2"/><path d="M184,72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V88A16,16,0,0,0,184,72Zm0,128H40V88H184V200ZM232,56V176a8,8,0,0,1-16,0V56H64a8,8,0,0,1,0-16H216A16,16,0,0,1,232,56Z"/></svg>',
       learn: '<svg class="duo" viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z" opacity="0.2"/><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/></svg>',
       test: '<svg class="duo" viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M224,56V216l-32-16-32,16-32-16L96,216,64,200,32,216V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" opacity="0.2"/><path d="M216,40H40A16,16,0,0,0,24,56V216a8,8,0,0,0,11.58,7.16L64,208.94l28.42,14.22a8,8,0,0,0,7.16,0L128,208.94l28.42,14.22a8,8,0,0,0,7.16,0L192,208.94l28.42,14.22A8,8,0,0,0,232,216V56A16,16,0,0,0,216,40Zm0,163.06-20.42-10.22a8,8,0,0,0-7.16,0L160,207.06l-28.42-14.22a8,8,0,0,0-7.16,0L96,207.06,67.58,192.84a8,8,0,0,0-7.16,0L40,203.06V56H216ZM60.42,167.16a8,8,0,0,0,10.74-3.58L76.94,152h38.12l5.78,11.58a8,8,0,1,0,14.32-7.16l-32-64a8,8,0,0,0-14.32,0l-32,64A8,8,0,0,0,60.42,167.16ZM96,113.89,107.06,136H84.94ZM136,128a8,8,0,0,1,8-8h16V104a8,8,0,0,1,16,0v16h16a8,8,0,0,1,0,16H176v16a8,8,0,0,1-16,0V136H144A8,8,0,0,1,136,128Z"/></svg>',
-      match: '<svg class="duo" viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M204,168a28,28,0,0,0,12-2.69V208a8,8,0,0,1-8,8H64a8,8,0,0,1-8-8V165.31a28,28,0,1,1,0-50.62V72a8,8,0,0,1,8-8h46.69a28,28,0,1,1,50.61,0H208a8,8,0,0,1,8,8v42.69A28,28,0,1,0,204,168Z" opacity="0.2"/><path d="M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.15,36.15,0,0,0-11.36-26.25,36,36,0,0,0-60.55,23.63,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,36.56,36.56,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z"/></svg>'
+/*lines>*/      match: '<svg class="duo" viewBox="0 0 256 256" style="fill:var(--accent)" aria-hidden="true"><path d="M204,168a28,28,0,0,0,12-2.69V208a8,8,0,0,1-8,8H64a8,8,0,0,1-8-8V165.31a28,28,0,1,1,0-50.62V72a8,8,0,0,1,8-8h46.69a28,28,0,1,1,50.61,0H208a8,8,0,0,1,8,8v42.69A28,28,0,1,0,204,168Z" opacity="0.2"/><path d="M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.15,36.15,0,0,0-11.36-26.25,36,36,0,0,0-60.55,23.63,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,36.56,36.56,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z"/></svg>'/*<lines*/
     },
     badge: {
       first: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('gold-medal', 64, 64, 1) + '</svg>',
       streak3: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('calendar', 64, 64, 1) + '</svg>',
       streak7: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('calendar', 64, 64, 1) + '</svg>',
       perfect: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('shield', 64, 64, 1) + '</svg>',
-      speedy: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('bolt', 64, 64, 1) + '</svg>',
+/*lines>*/      speedy: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('bolt', 64, 64, 1) + '</svg>',/*<lines*/
       learned: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('graduation', 64, 64, 1) + '</svg>',
       hundred: '<svg viewBox="0 0 64 64" aria-hidden="true">' + UI.obj3('hundred', 64, 64, 1) + '</svg>'
     }
@@ -944,11 +968,11 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     ['first', 'First set', 'Make or bring in your first set.'],
     ['streak3', '3-day streak', 'Study three days in a row.'],
     ['perfect', 'Perfect test', 'Score 100% on a practice test.'],
-    ['speedy', 'Quick match', 'Finish Match in under 30 seconds.'],
+    /*lines>*/['speedy', 'Quick match', 'Finish Match in under 30 seconds.'],/*<lines*/
     ['learned', 'Learned a set', 'Know every card in a set, in Learn or Review.'],
     ['streak7', '7-day streak', 'Study seven days in a row.'],
     ['hundred', '100 cards known', 'Know 100 cards across your sets.']
-  ];
+  ]/*lines>*/.filter(function (a) { return a[0] !== 'speedy' || UI.on('match'); })/*<lines*/;
   function donut(parts, size, w, inner) {
     w = size * .2; // a hole three fifths across, as in shadcn's chart (MIT)
     var r = (size - w) / 2, c = 2 * Math.PI * r, total = parts.reduce(function (n, p) { return n + p.v; }, 0) || 1, at = 0;
@@ -968,7 +992,23 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   S.srs = S.srs || {}; S.log = S.log || {};
   if (!S.newOn || S.newOn.d !== ymd()) S.newOn = { d: ymd(), n: {}, x: {} };
   (function () { var keep = ymd(new Date(Date.now() - DAY * 400)); Object.keys(S.log).forEach(function (k) { if (k < keep) delete S.log[k]; }); })();
-  var save = function () { UI.store.set(KEY, S); };
+  // A save writes everything, a tenth of a second with 20,000 cards: after an answer the next card is drawn first, and it is written straight after.
+  var soon = 0, save = function () { soon = 0; UI.store.set(KEY, S); };
+  function saveSoon() { if (soon) return; soon = 1; var go = function () { if (soon) save(); }; if (document.hidden) return go(); requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 150); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (soon) save(); if (E) keepDraft(); } });
+  // A long list is drawn forty rows at a time as it is scrolled: 200 sets, or 500 cards in one, made every tap wait.
+  var ROWS = {};
+  function rows(box, list, html, key) {
+    var n = Math.min(list.length, Math.max(40, ROWS[key] || 0)); box.innerHTML = list.slice(0, n).map(html).join('');
+    if (box._more) box._more.disconnect(); if (n >= list.length) return;
+    box._more = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return;
+      var m = Math.min(list.length, n + 40); box._more.disconnect(); box.insertAdjacentHTML('beforeend', list.slice(n, m).map(html).join('')); n = ROWS[key] = m;
+      if (n < list.length) box._more.observe(box.lastElementChild);
+    }, { root: box.closest('.ui-scroll'), rootMargin: '0px 0px 1200px 0px' });
+    box._more.observe(box.lastElementChild);
+  }
+  var onRow = function (box, attr, fn) { box.addEventListener('click', function (e) { var b = e.target.closest('[' + attr + ']'); if (b) fn(b.getAttribute(attr), b); }); };
   if (fresh) {
     try { (host && Array.isArray(host.imported) ? host.imported : []).forEach(function (list) { var cards = rowsToCards(list.rows || []); if (cards.length) S.sets.push({ id: uid(), title: String(list.name || 'My set').slice(0, 80), cards: cards, made: Date.now() }); }); } catch (e) { /* nothing brought */ }
     if (!S.sets.length && root.getAttribute('data-demo') === '1') demo();
@@ -989,7 +1029,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     S.sets.push(a, b, c);
     a.cards.forEach(function (x, i) { S.prog[x.id] = i < 9 ? { k: 1, m: 2 } : i < 13 ? { k: 0, m: 1 } : {}; });
     b.cards.forEach(function (x, i) { S.prog[x.id] = i < 2 ? { k: 1, m: 2 } : i < 4 ? { k: 0, m: 1 } : {}; });
-    a.best = 31400; a.test = 85; a.lastMode = 'learn'; S.last = a.id;
+    /*lines>*/a.best = 31400;/*<lines*/ a.test = 85; a.lastMode = 'learn'; S.last = a.id;
     for (var i = 1; i <= 4; i++) S.days[ymd(new Date(Date.now() - DAY * i))] = 1;
     S.days[ymd(new Date(Date.now() - DAY * 7))] = 1; S.days[ymd(new Date(Date.now() - DAY * 8))] = 1;
     S.ach.first = Date.now() - DAY * 9; S.ach.streak3 = Date.now() - DAY * 2;
@@ -1004,10 +1044,16 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     a.exam = ymd(new Date(Date.now() + DAY * 24));
   }
 
+  // sets half made or half changed, kept as they are typed: { new: {...}, <set id>: {...} }
+  var DKEY = 'cards:draft', DRAFT = null; try { DRAFT = await UI.store.get(DKEY); } catch (e) { DRAFT = null; }
+  if (!DRAFT || typeof DRAFT !== 'object' || Array.isArray(DRAFT)) DRAFT = {};
+  Object.keys(DRAFT).forEach(function (k) { if (!DRAFT[k] || !Array.isArray(DRAFT[k].cards) || (k !== 'new' && !S.sets.some(function (x) { return x.id === k; }))) delete DRAFT[k]; });
+
   /* ---------- the sums ---------- */
   var setById = function (id) { return S.sets.find(function (s) { return s.id === id; }); };
   var prog = function (c) { return S.prog[c.id] || (S.prog[c.id] = {}); };
-  var stateOf = function (c) { var p = S.prog[c.id] || {}; return p.m === 2 || (p.k === 1 && p.m !== 1) ? 'known' : (p.k === 0 || p.m === 1) ? 'learning' : 'new'; };
+  // k is the latest answer wherever it was given (a swipe, Learn or Review); m is how far Learn has got with the card
+  var stateOf = function (c) { var p = S.prog[c.id] || {}; return p.m === 2 || p.k === 1 ? 'known' : (p.k === 0 || p.m === 1) ? 'learning' : 'new'; };
   var stats = function (set) { var o = { known: 0, learning: 0, new: 0, total: set.cards.length }; set.cards.forEach(function (c) { o[stateOf(c)]++; }); return o; };
   var studied = function () { S.days[ymd()] = 1; };
   // days in a row you studied; the kit gives one missed day a week a freeze (22 December 2026). A run that this makes longer
@@ -1016,7 +1062,24 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   (function () { var b = run().best; if (b >= 3 && !S.ach.streak3) S.ach.streak3 = Date.now(); if (b >= 7 && !S.ach.streak7) S.ach.streak7 = Date.now(); })();
   var sizeOf = function (s) { s = String(s || ''); return s.length > 140 ? 'xlong' : s.length > 40 ? 'long' : ''; };
   var norm = function (s) { return String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); };
-  var answersOf = function (s) { return String(s).split(/[,;/]| or /).map(norm).filter(Boolean); };
+  // An answer as it is marked: signs and numbers count ("mass × volume" passed for mass ÷ volume), however they are typed.
+  var ansKey = function (s) {
+    s = String(s || '').toLowerCase(); var bare = s.replace(/\(([^)]*)\)/g, function (_, x) { return /[×÷+*=−]| [-x] /.test(x) ? ' ' + x + ' ' : ' '; }); // what stands in brackets need not be typed, unless it is a sum
+    return (/[\p{L}\p{N}]/u.test(bare) ? bare : s)
+      .replace(/½|\b0[.,]5\b/g, '1/2').replace(/²|\^2\b/g, ' squared ').replace(/³|\^3\b/g, ' cubed ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/(\d)[.,](?=\d)/g, '$1\u0001')
+      .replace(/\bdivided by\b|[÷/]/g, ' ÷ ').replace(/\b(multiplied by|times)\b|[*×]| x (?=\S)|(\d)x(?=\d)/g, function (m, a, d) { return (d || '') + ' × '; }).replace(/−|\bminus\b| [-–] |(^|[\s×÷+=(,])[-–](?=\d)|(\d)[-–](?=\d)/g, function (m, a, b) { return (a || b || '') + ' − '; }).replace(/\bplus\b/g, '+').replace(/([+=<>≤≥])/g, ' $1 ')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}×÷+−=<>≤≥\u0001]+/gu, ' ').trim();
+  };
+  var answersOf = function (s) { return String(s).split(/,(?!\d)|;|\/(?!\d)| or /).map(ansKey).filter(Boolean); };
+  var exact = function (k) { return (k.match(/[×÷+−=<>≤≥]|\d+(?:\u0001\d+)*/g) || []).join(' '); };
+  // one or two letters apart, and the other thing altogether
+  var OPPOSITE = [['hyper', 'hypo'], ['abduct', 'adduct'], ['afferent', 'efferent'], ['inter', 'intra'], ['ilium', 'ileum'], ['increase', 'decrease']];
+  // May a small slip be forgiven? Never in a number, a sign, or a word in capitals (DNA, Henry VIII).
+  var slipOk = function (typed, key, right) {
+    if (exact(typed) !== exact(key)) return false;
+    if (/\p{Ll}/u.test(right)) { var said = typed.split(' '); if (right.split(/[^\p{L}\p{N}]+/u).some(function (w) { if (!/^\p{Lu}+$/u.test(w)) return false; w = ansKey(w); return w && w !== 'a' && key.split(' ').indexOf(w) >= 0 && said.indexOf(w) < 0; })) return false; }
+    return !OPPOSITE.some(function (o) { var n = function (s, w) { return s.split(w).length; }; return n(typed, o[0]) !== n(key, o[0]) && n(typed, o[1]) !== n(key, o[1]); });
+  };
   // edits between two answers, a swap of two letters next to each other counting as one
   var dist = function (a, b) {
     if (Math.abs(a.length - b.length) > 2) return 9;
@@ -1029,30 +1092,38 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     }
     return d[a.length][b.length];
   };
+  // As a phone types it: an iPhone's keys have no ² or ×, and a time may have a dot. Only the right answer's ² becomes a 2, and never after a digit (10³ is not 103).
+  var asTyped = function (s, right) {
+    s = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/½/g, '1/2').replace(/\b([01]?\d|2[0-3])[.:]([0-5]\d)\b(?![.:]\d)/g, '$1:$2');
+    if (right) s = s.replace(/(^|[^\d])²/g, '$12').replace(/(^|[^\d])³/g, '$13');
+    return s.replace(/[−–]/g, '-').replace(/÷/g, '/').replace(/[×*]/g, ' x ').replace(/ +x +/g, 'x').replace(/\s*([-+=/])\s*/g, '$1').replace(/\s+/g, ' ').replace(/[ .]+$/, '').trim();
+  };
   // 'right', 'close' (counted, with a note) or false
   var marks = function (typed, right) {
-    var a = norm(typed); if (!a) return false;
-    var all = [norm(right)].concat(answersOf(right));
+    var a = ansKey(typed); if (!a) return false;
+    var all = [ansKey(right), ansKey(String(right).replace(/\/(?!\d)/g, ' ').replace(/ [-–] |(\d)[-–](?=\d)/g, '$1 '))].concat(answersOf(right));
     if (all.indexOf(a) >= 0) return 'right';
-    if (S.opt.smart && all.some(function (x) { return x.length >= 5 && dist(a, x) <= (x.length >= 10 ? 2 : 1); })) return 'close';
-    return false;
+    if (/[²³×]|\d:\d\d/.test(right) && [String(right)].concat(String(right).split(/,(?!\d)|;| or /)).some(function (x) { return x.trim() && asTyped(typed) === asTyped(x, true); })) return 'right';
+    if (!S.opt.smart || !all.some(function (x) { return x.length >= 5 && dist(a, x) <= (x.length >= 10 ? 2 : 1) && slipOk(a, x, right); })) return false;
+    // spelt just as another card of the set: that card's answer, not a slip
+    return cur && cur.cards.some(function (c) { return (c.d !== right && ansKey(c.d) === a) || (c.t !== right && ansKey(c.t) === a); }) ? false : 'close';
   };
   var hintOf = function (s) { return String(s).split(' ').map(function (w) { return w.length ? w[0] + w.slice(1).replace(/[\p{L}\p{N}]/gu, '_') : w; }).join(' '); };
-  var fmtTime = function (ms) { var s = ms / 1000, m = Math.floor(s / 60); return m + ':' + ('0' + (s - m * 60).toFixed(1)).slice(-4); };
+/*lines>*/  var fmtTime = function (ms) { var s = ms / 1000, m = Math.floor(s / 60); return m + ':' + ('0' + (s - m * 60).toFixed(1)).slice(-4); };/*<lines*/
   var nice = function (t) { return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
   var cur = null;
   var front = function (c) { return S.opt.front === 'def' ? c.d : c.t; }, back = function (c) { return S.opt.front === 'def' ? c.t : c.d; };
   var frontLang = function () { return cur ? (S.opt.front === 'def' ? cur.dl : cur.tl) : ''; }, backLang = function () { return cur ? (S.opt.front === 'def' ? cur.tl : cur.dl) : ''; };
   var pool = function () { var c = cur.cards; if (S.opt.starred) { var st = c.filter(function (x) { return x.star; }); if (st.length) c = st; } return S.opt.shuffle ? shuffle(c) : c.slice(); };
   function awards() {
-    var known = S.sets.reduce(function (n, s) { return n + stats(s).known; }, 0), now = Date.now(), got1 = [], best = run().best;
-    var got = { first: S.sets.length > 0, streak3: best >= 3, streak7: best >= 7, perfect: S.sets.some(function (s) { return s.test === 100; }), speedy: S.sets.some(function (s) { return s.best && s.best < 30000; }), learned: S.sets.some(function (s) { return s.cards.length && s.cards.every(function (c) { return (S.prog[c.id] || {}).m === 2; }); }), hundred: known >= 100 };
+    var known = S.ach.hundred ? 0 : S.sets.reduce(function (n, s) { return n + stats(s).known; }, 0), now = Date.now(), got1 = [], best = run().best;
+    var got = { first: S.sets.length > 0, streak3: best >= 3, streak7: best >= 7, perfect: S.sets.some(function (s) { return s.test === 100; }),/*lines>*/ speedy: S.sets.some(function (s) { return s.best && s.best < 30000; }),/*<lines*/ learned: !S.ach.learned && S.sets.some(function (s) { return s.cards.length && s.cards.every(function (c) { return (S.prog[c.id] || {}).m === 2; }); }), hundred: known >= 100 };
     AWARDS.forEach(function (a) { if (got[a[0]] && !S.ach[a[0]]) { S.ach[a[0]] = now; got1.push(a[1]); } });
     if (got1.length) { save(); UI.toast('You earned a badge: ' + got1[0]); }
   }
 
   /* ---------- spaced review, kept simple ---------- */
-  // a card is new until rated; then learning (1 and 10 minutes), then on review days apart, each good answer
+  // a card is new until rated; then learning (Again 1 minute, Hard 6, Good 10), then on review days apart, each good answer
   // spacing it further by its ease; a miss sends it back to relearning. An exam date caps how far a card is put off.
   var MIN = 60e3, STEPS = [1, 10], RELEARN = 10;
   var dayStart = function (t) { var d = new Date(t == null ? Date.now() : t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -1075,7 +1146,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function dueAll() { var o = { nw: 0, lrn: 0, rev: 0 }; S.sets.forEach(function (st) { var d = dueOf(st); o.nw += d.nw; o.lrn += d.lrn; o.rev += d.rev; }); return o; }
   function forecast(sets, days) {
     var out = [], t0 = dayStart(), i; for (i = 0; i < days; i++) out.push(0);
-    sets.forEach(function (st) { st.cards.forEach(function (c) { var x = S.srs[c.id]; if (!x || x.q === 0) return; var k = Math.max(0, Math.floor((x.due - t0) / DAY)); if (k < days) out[k]++; }); });
+    sets.forEach(function (st) { st.cards.forEach(function (c) { var x = S.srs[c.id]; if (!x || x.q === 0) return; var k = Math.max(0, Math.round((dayStart(x.due) - t0) / DAY)); if (k < days) out[k]++; }); });
     return out;
   }
   function examCap(set) { var d = examDays(set); return d != null && d >= 2 ? d - 1 : 0; }
@@ -1083,10 +1154,10 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var now = Date.now(), base = x ? Object.assign({}, x) : { q: 0, ease: 2.5, ivl: 0, reps: 0, lapses: 0, step: 0 }, out;
     var mk = function (o) { var r = Object.assign({}, base, o); r.reps = (base.reps || 0) + 1; return r; };
     if (base.q === 0 || base.q === 1) {
-      var st = base.q === 0 ? -1 : (base.step || 0), up = st + 1;
+      var st = base.q === 0 ? 0 : (base.step || 0), up = st + 1;
       out = [
         mk({ q: 1, step: 0, due: now + STEPS[0] * MIN }),
-        mk({ q: 1, step: Math.max(0, st), due: now + (st <= 0 ? (STEPS[0] + STEPS[1]) / 2 : STEPS[st]) * MIN }),
+        mk({ q: 1, step: st, due: now + (st ? STEPS[st] : 6) * MIN }),
         up >= STEPS.length ? mk({ q: 2, step: 0, ivl: 1, due: dayAt(1) }) : mk({ q: 1, step: up, due: now + STEPS[up] * MIN }),
         mk({ q: 2, step: 0, ivl: 4, due: dayAt(4) })
       ];
@@ -1126,6 +1197,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     d.t += secs != null ? Math.round(secs) : Math.round(Math.min(60, Math.max(0, (now - (lastAct || now)) / 1000)));
     lastAct = now;
   }
+  // an answer taken back comes out of the day it was counted in
+  function unlog(day, right, wrong) { var d = S.log[day]; if (!d) return; d.n = Math.max(0, d.n - 1); d.r = Math.max(0, d.r - right); d.w = Math.max(0, d.w - wrong); }
   var missOne = function (c) { var pr = prog(c); pr.x = (pr.x || 0) + 1; };
   var fmtMins = function (secs) { var m = Math.round((secs || 0) / 60); return m < 60 ? m + ' min' : (Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '')).trim(); };
 
@@ -1135,9 +1208,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $$('[data-add]').forEach(function (b) { b.innerHTML = icon('add'); b.onclick = function () { openEdit(null); }; });
   $('#search-ic').innerHTML = icon('search', 'sm'); $('#search-clr').innerHTML = icon('close', 'sm');
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back')); b.onclick = function () { UI.pop(); renderHome(); }; });
-  $$('[data-close]').forEach(function (b) { b.innerHTML = icon('close'); b.onclick = function () { stopPlay(); stopMatch(); UI.pop(); renderSet(); }; });
+  $$('[data-close]').forEach(function (b) { b.innerHTML = icon('close'); b.onclick = function () {
+    var half = UI.top() === 'test' && T && !T.done && T.qs.some(function (q) { return !blank(q); }) ? T : null;
+    stopPlay();/*lines>*/ stopMatch();/*<lines*/ UI.pop(); renderSet();
+    if (half) UI.toast('Test closed', { label: 'Open again', undo: function () { if (T === half && cur && cur.id === half.of && UI.top() === 'set') UI.push('test'); } });
+  }; });
   $$('[data-opts]').forEach(function (b) { b.innerHTML = icon('settings'); b.onclick = function () { openOpts(b.getAttribute('data-opts')); }; });
-  $('#set-share').innerHTML = icon('share'); $('#set-more').innerHTML = icon('more');
+  $('#set-share').innerHTML = icon('copy'); $('#set-more').innerHTML = icon('more');
   $('#fl-undo').innerHTML = icon('undo'); $('#fl-say').innerHTML = icon('speaker'); $('#fl-play-btn').innerHTML = icon('play');
   $('#ts-again').innerHTML = icon('undo'); $('#ed-add').innerHTML = icon('add');
   $('#op-round-dn').innerHTML = '<svg class="ui-i sm" viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; $('#op-round-up').innerHTML = icon('add', 'sm');
@@ -1156,13 +1233,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var hero = $('#hero'), due = has && UI.on('review') ? dueAll() : { nw: 0, lrn: 0, rev: 0 }, dn = due.lrn + due.rev;
     if (has && dn) {
       var mins = Math.max(1, Math.round((dn + due.nw) * 8 / 60));
-      hero.innerHTML = hang(waiting()) + '<div class="fc-hero-txt"><p class="fc-kicker">Due today</p><h2 class="fc-herotitle">' + plural(dn, 'card') + ' to review</h2><p class="fc-herometa">' + (due.nw ? 'Plus ' + plural(due.nw, 'new card') + ', ' : '') + 'about ' + mins + ' min</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-review">Review now</button></div>';
+      hero.innerHTML = hang(waiting(), true) + '<div class="fc-hero-txt"><p class="fc-kicker">Due today</p><h2 class="fc-herotitle">' + plural(dn, 'card') + ' to review</h2><p class="fc-herometa">' + (due.nw ? 'Plus ' + plural(due.nw, 'new card') + ', ' : '') + 'about ' + mins + ' min</p></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-review">Review now</button></div>';
       $('#hero-review').onclick = function () { startReview(null); };
     } else if (has && last) {
       var s = stats(last), pct = s.total ? Math.round(s.known / s.total * 100) : 0;
-      var lm = last.lastMode && UI.on(last.lastMode) ? last.lastMode : UI.on('learn') ? 'learn' : 'flash';
-      var mode = !last.studied ? (lm === 'flash' ? 'Start studying' : 'Start learning') : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test', match: 'Play Match' }[lm] || 'Keep studying';
-      hero.innerHTML = hang(waiting()) + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
+      var lm = ['flash', 'review', 'learn', 'test'/*lines>*/, 'match'/*<lines*/].indexOf(last.lastMode) >= 0 && UI.on(last.lastMode) ? last.lastMode : UI.on('learn') ? 'learn' : 'flash';
+      var mode = !last.studied ? (lm === 'flash' ? 'Start studying' : 'Start learning') : { flash: 'Keep studying', learn: 'Keep learning', test: 'Take a test'/*lines>*/, match: 'Play Match'/*<lines*/ }[lm] || 'Keep studying';
+      hero.innerHTML = hang(waiting(), true) + '<div class="fc-hero-txt"><p class="fc-kicker">' + (last.studied ? 'Jump back in' : 'Ready when you are') + '</p><h2 class="fc-herotitle">' + esc(last.title) + '</h2><p class="fc-herometa">' + s.known + ' of ' + plural(s.total, 'card') + ' known</p><div class="fc-herobar"><i style="width:0"></i></div></div><div class="fc-herobtns"><button class="fc-ybtn" type="button" id="hero-go">' + mode + '</button></div>';
       var hb = $('#hero .fc-herobar i'); UI.fill('hero ' + last.id, hb, pct, function (x) { hb.style.width = x + '%'; });
       $('#hero-go').onclick = function () { cur = last; startMode(lm); };
     } else {
@@ -1170,7 +1247,8 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       $('#hero-new').onclick = function () { openEdit(null); };
       $('#hero-imp').onclick = function () { importInto(null); };
     }
-    $('#hero-stk').onclick = function () { hero.querySelector('.fc-ybtn').click(); };
+    var stk = $('#hero-stk'), over = false; if (stk.classList.contains('turns')) { var sides = function () { stk.querySelector('.back').setAttribute('aria-hidden', !over); stk.querySelector('.front').setAttribute('aria-hidden', over); }; sides(); }
+    stk.onclick = function () { if (!stk.classList.contains('turns')) return hero.querySelector('.fc-ybtn').click(); over = !over; stk.classList.toggle('is-over', over); sides(); };
     if (!has) $('#hero-stk').lastChild.lastChild.textContent = 'the cat';
     var cards = S.sets.reduce(function (n, x) { return n + x.cards.length; }, 0);
     $('#stats').innerHTML = '<div class="fc-stat"><b>' + S.sets.length + '</b><span>' + (S.sets.length === 1 ? 'Set' : 'Sets') + '</span></div><div class="fc-stat"><b>' + cards + '</b><span>Cards</span></div>' + (r.total ? '<div class="fc-stat streak" id="stat-streak" role="button" tabindex="0"><b>' + (r.n || r.best) + '</b><span>' + (!r.n ? 'Best run' : r.n === 1 ? 'Day in a row' : 'Days in a row') + '</span></div><button class="fc-run" type="button" id="stat-week"><span class="wide" id="run-dots"></span></button>' : '');
@@ -1182,15 +1260,16 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       var en = $('#empty-notes'); if (en) en.onclick = function () { openNotes(null); };
       $('#empty-lib').onclick = openLibrary;
     }
-    $('#sets').innerHTML = S.sets.slice().sort(function (a, b) { return (b.studied || b.made || 0) - (a.studied || a.made || 0); }).map(function (set) {
+    rows($('#sets'), S.sets.slice().sort(function (a, b) { return (b.studied || b.made || 0) - (a.studied || a.made || 0); }), function (set) {
       var t = stats(set), col = COVERS[S.sets.indexOf(set) % COVERS.length];
       return '<button class="fc-setcard" type="button" data-set="' + set.id + '"><span class="fc-cover" style="--c:' + col + '">' + icon('copy') + '</span><span style="flex:1;min-width:0"><span class="t">' + esc(set.title) + '</span><span class="m">' + esc(plural(t.total, 'card') + (t.known ? ', ' + t.known + ' known' : '')) + (function () { if (!UI.on('review')) return ''; var d = dueOf(set), n = d.lrn + d.rev; return n ? '<span class="fc-duepill">' + n + ' due</span>' : ''; })() + '</span></span><i class="fc-known" style="--n:' + (t.total ? Math.round(t.known / t.total * 100) : 0) + '%;--c:' + col + '"></i></button>';
-    }).join('');
-    $$('#sets [data-set]').forEach(function (b) { b.onclick = function () { openSet(b.getAttribute('data-set')); }; });
+    }, 'sets');
+    paintDraft();
     $('#badges').innerHTML = AWARDS.map(function (a) { var on = S.ach[a[0]]; return '<div class="fc-badge' + (on ? '' : ' locked') + '">' + ART.badge[a[0]] + '<b>' + a[1] + '</b><span>' + (on ? 'Earned ' + nice(on) : 'Locked') + '</span></div>'; }).join('');
     $('#lib-row').hidden = !has;
     renderWeek();
   }
+  onRow($('#sets'), 'data-set', function (id) { openSet(id); });
   $('#home-import').onclick = function () { importInto(null); };
   $('#lib-row').onclick = function () { openLibrary(); };
   $('#week-card').onclick = function () { openProgress(); };
@@ -1198,7 +1277,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   function renderWeek() {
     var sec = $('#week-sec'); sec.hidden = !S.sets.length || !Object.keys(S.log).length; if (sec.hidden) return;
     var items = [], n = 0, t = 0;
-    for (var i = 6; i >= 0; i--) { var d = new Date(Date.now() - DAY * i), v = S.log[ymd(d)] || {}; n += v.n || 0; t += v.t || 0; items.push({ label: i ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today', v: v.n || 0 }); }
+    for (var i = 6; i >= 0; i--) { var d = new Date(dayAt(-i)), v = S.log[ymd(d)] || {}; n += v.n || 0; t += v.t || 0; items.push({ label: i ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today', v: v.n || 0 }); }
     $('#week-head').innerHTML = '<b>' + n + '</b>' + (n === 1 ? 'card' : 'cards') + ' studied<em>' + fmtMins(t) + '</em>';
     UI.bars($('#week-bars'), { items: items, goal: S.opt.goal, goalLabel: 'Goal ' + S.opt.goal, height: 84 });
   }
@@ -1218,14 +1297,14 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   $('#sk-done').onclick = function () { UI.close('streak'); };
 
   /* ---------- search ---------- */
-  var sIn = $('#search');
+  var sIn = $('#search'), WORDS = new WeakMap(); // each card's words as they are searched, worked out once
   sIn.oninput = function () {
     var q = norm(sIn.value), on = !!q;
     $('#search-clr').hidden = !sIn.value; $('#home-main').hidden = on; $('#results').hidden = !on;
     if (!on) return;
-    var hit = function (s) { return norm(s).indexOf(q) >= 0; };
-    var sets = S.sets.filter(function (s) { return hit(s.title); });
-    var cards = []; S.sets.forEach(function (s) { s.cards.forEach(function (c) { if (hit(c.t) || hit(c.d)) cards.push([s, c]); }); });
+    var sets = S.sets.filter(function (s) { return norm(s.title).indexOf(q) >= 0; }).slice(0, 60);
+    var cards = [], plain = function (c) { var k = c.t + '\n' + c.d, w = WORDS.get(c); if (!w || w.k !== k) WORDS.set(c, w = { k: k, v: norm(c.t) + '\n' + norm(c.d) }); return w.v; };
+    S.sets.some(function (s) { return s.cards.some(function (c) { if (plain(c).indexOf(q) >= 0) cards.push([s, c]); return cards.length >= 60; }); });
     $('#results').innerHTML = (sets.length ? '<div class="fc-sec" style="margin-top:22px"><div class="fc-sechead"><h2>Sets</h2></div><div class="fc-sets">' + sets.map(function (s) { return '<button class="fc-rcard" type="button" data-set="' + s.id + '"><b>' + esc(s.title) + '</b><span>' + plural(s.cards.length, 'card') + '</span></button>'; }).join('') + '</div></div>' : '') +
       (cards.length ? '<div class="fc-sec" style="margin-top:22px"><div class="fc-sechead"><h2>Cards</h2></div><div class="fc-sets">' + cards.slice(0, 60).map(function (p) { return '<button class="fc-rcard" type="button" data-set="' + p[0].id + '"><b>' + esc(p[1].t) + '</b><span>' + esc(p[1].d) + '</span><em>' + esc(p[0].title) + '</em></button>'; }).join('') + '</div></div>' : '') +
       (!sets.length && !cards.length ? '<div class="fc-empty"><h3>No results for “' + esc(sIn.value.trim()) + '”</h3><p>Check the spelling or try a new search.</p></div>' : '');
@@ -1235,13 +1314,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
 
   /* ---------- a set ---------- */
   var sortBy = 'orig';
-  function openSet(id) { cur = setById(id); if (!cur) return; sortBy = 'orig'; renderSet(); UI.push('set'); }
+  function openSet(id) { cur = setById(id); if (!cur) return; sortBy = 'orig'; delete ROWS.terms; renderSet(); UI.push('set'); }
   function renderSet() {
     if (!cur || !setById(cur.id)) return renderHome();
     renderHome();
     var s = stats(cur), stars = cur.cards.filter(function (c) { return c.star; }).length;
     $('#set-title').textContent = cur.title; $('#set-nav').textContent = cur.title;
-    $('#set-meta').innerHTML = '<span>Made by you</span><span>' + plural(s.total, 'term') + '</span>';
+    $('#set-meta').innerHTML = '<span>' + (cur.lib ? 'Ready-made set' : 'Made by you') + '</span><span>' + plural(s.total, 'term') + '</span>';
     $('#peek').innerHTML = cur.cards.slice(0, 40).map(function (c) {
       var im = c.img ? '<img class="fc-img" src="' + esc(c.img) + '" alt="">' : '';
       return '<button class="fc-pk" type="button" aria-label="Flip"><div class="ui-face-card"><div class="ui-face front"><span class="side">Term</span>' + im + '<div class="say ' + sizeOf(c.t) + '">' + esc(c.t) + '</div></div><div class="ui-face back"><span class="side">Definition</span><div class="say ' + sizeOf(c.d) + '">' + esc(c.d) + '</div></div></div></button>';
@@ -1253,7 +1332,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     pk.onscroll = function () { var w = pk.firstChild ? pk.firstChild.offsetWidth + 12 : 1, i = Math.round(pk.scrollLeft / w), n = Math.min(cur.cards.length, 40), dot = n <= 5 ? i : Math.min(4, Math.round(i / Math.max(1, n - 1) * 4)); $$('#dots i').forEach(function (d, k) { d.classList.toggle('on', k === dot); }); };
     var testCap = cur.test != null ? 'Last score ' + cur.test + '%' : 'Take a practice test';
     var dd = dueOf(cur), ddn = dd.lrn + dd.rev, rvCap = ddn ? plural(ddn, 'card') + ' to review today' + (dd.nw ? ', ' + dd.nw + ' new' : '') : dd.nw ? plural(dd.nw, 'new card') + ' to start today' : nextDueText(cur);
-    $('#modes').innerHTML = [['flash', 'Flashcards', 'Review terms and definitions'], ['review', 'Review', rvCap], ['learn', 'Learn', 'Short rounds until you know them'], ['test', 'Test', testCap], ['match', 'Match', cur.best ? 'Your best time is ' + fmtTime(cur.best) : 'Match terms against the clock']].map(function (m) {
+    $('#modes').innerHTML = [['flash', 'Flashcards', 'Review terms and definitions'], ['review', 'Review', rvCap], ['learn', 'Learn', 'Short rounds until you know them'], ['test', 'Test', testCap]/*lines>*/, ['match', 'Match', cur.best ? 'Your best time is ' + fmtTime(cur.best) : 'Match terms against the clock']/*<lines*/].map(function (m) {
       return '<button class="fc-mode" type="button" data-mode="' + m[0] + '">' + ART.mode[m[0]] + '<span style="min-width:0"><b>' + m[1] + '</b><span>' + esc(m[2]) + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
     }).join('');
     $$('#modes [data-mode]').forEach(function (b) { b.onclick = function () { startMode(b.getAttribute('data-mode')); }; });
@@ -1262,17 +1341,18 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#prog').innerHTML = row('Know', s.known, 'var(--good)') + row('Still learning', s.learning, 'var(--warn)') + row('Not studied', s.new, 'var(--fill2)');
     $('#terms-head').textContent = 'Terms in this set (' + s.total + ')';
     $('#sorts').innerHTML = [['orig', 'Original order'], ['az', 'A to Z'], ['star', stars ? 'Starred (' + stars + ')' : 'Starred'], ['learning', 'Still learning']].map(function (o) { return '<button class="ui-chip' + (sortBy === o[0] ? ' on' : '') + '" type="button" data-sort="' + o[0] + '">' + o[1] + '</button>'; }).join('');
-    $$('#sorts [data-sort]').forEach(function (b) { b.onclick = function () { sortBy = b.getAttribute('data-sort'); renderSet(); }; });
+    $$('#sorts [data-sort]').forEach(function (b) { b.onclick = function () { sortBy = b.getAttribute('data-sort'); delete ROWS.terms; renderSet(); }; });
     var list = cur.cards.slice();
     if (sortBy === 'az') list.sort(function (a, b) { return a.t.localeCompare(b.t); });
     if (sortBy === 'star') list = list.filter(function (c) { return c.star; });
     if (sortBy === 'learning') list = list.filter(function (c) { return stateOf(c) === 'learning'; });
-    $('#terms').innerHTML = list.length ? list.map(function (c) {
+    if (!list.length) { if ($('#terms')._more) $('#terms')._more.disconnect(); $('#terms').innerHTML = '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : sortBy === 'learning' ? 'Cards you are still learning show here.' : 'Add a card and it shows here.') + '</p></div>'; }
+    else rows($('#terms'), list, function (c) {
       return '<div class="fc-term"><div style="min-width:0"><div class="t">' + esc(c.t) + '</div><div class="d">' + esc(c.d) + '</div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div><div class="acts"><button class="fc-ibtn' + (c.star ? ' on' : '') + '" type="button" data-star="' + c.id + '" aria-label="Star">' + icon(c.star ? 'starfill' : 'star') + '</button>' + (UI.canSay() ? '<button class="fc-ibtn" type="button" data-say="' + c.id + '" aria-label="Read aloud">' + icon('speaker') + '</button>' : '') + '</div></div>';
-    }).join('') : '<div class="fc-empty" style="padding-top:6px"><p>' + (sortBy === 'star' ? 'Star a card here or while you study, and it shows up in this list.' : 'Add a card and it shows here.') + '</p></div>';
-    $$('#terms [data-star]').forEach(function (b) { b.onclick = function () { var c = cur.cards.find(function (x) { return x.id === b.getAttribute('data-star'); }); c.star = !c.star; save(); b.classList.toggle('on', c.star); b.innerHTML = icon(c.star ? 'starfill' : 'star'); }; });
-    $$('#terms [data-say]').forEach(function (b) { b.onclick = function () { var c = cur.cards.find(function (x) { return x.id === b.getAttribute('data-say'); }); UI.say(c.t, cur.tl); }; });
+    }, 'terms');
   }
+  onRow($('#terms'), 'data-star', function (id, b) { var c = cur.cards.find(function (x) { return x.id === id; }); c.star = !c.star; b.classList.toggle('on', c.star); b.innerHTML = icon(c.star ? 'starfill' : 'star'); saveSoon(); });
+  onRow($('#terms'), 'data-say', function (id) { var c = cur.cards.find(function (x) { return x.id === id; }); UI.say(c.t, cur.tl); });
   $('#set-edit').onclick = function () { openEdit(cur); };
   $('#set-share').onclick = function () { openCopy(cur); };
   $('#set-more').onclick = function () {
@@ -1281,18 +1361,23 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#mo-list').innerHTML = rows.map(function (r) { return '<button class="ui-row" type="button" data-mo="' + r[0] + '"><span class="ui-row-icon" style="color:' + (r[3] || 'var(--accent)') + '">' + icon(r[1]) + '</span><span class="ui-row-main"><span class="ui-row-title"' + (r[3] ? ' style="color:' + r[3] + '"' : '') + '>' + r[2] + '</span></span></button>'; }).join('');
     $$('#mo-list [data-mo]').forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-mo'); UI.close('more'); setTimeout(function () {
       if (k === 'edit') openEdit(cur); if (k === 'copy') openCopy(cur); if (k === 'notes') openNotes(cur); if (k === 'exam') openExam();
-      if (k === 'reset') { var before = cur.cards.map(function (c) { return [c.id, S.prog[c.id], S.srs[c.id]]; }); cur.cards.forEach(function (c) { delete S.prog[c.id]; delete S.srs[c.id]; }); save(); renderSet(); UI.toast('Progress cleared', { undo: function () { before.forEach(function (p) { if (p[1]) S.prog[p[0]] = p[1]; if (p[2]) S.srs[p[0]] = p[2]; }); save(); renderSet(); } }); }
+      if (k === 'reset') clearProgress(renderSet);
       if (k === 'del') { var set = cur, i = S.sets.indexOf(set); S.sets.splice(i, 1); if (S.last === set.id) S.last = ''; save(); UI.pop(); renderHome(); UI.toast(set.title + ' deleted', { undo: function () { S.sets.splice(i, 0, set); save(); renderHome(); } }); }
     }, 260); }; });
     UI.sheet('more');
   };
+  function clearProgress(then) {
+    var set = cur, nt = newToday(), n = nt.n[set.id], x = nt.x[set.id], before = set.cards.map(function (c) { return [c.id, S.prog[c.id], S.srs[c.id]]; });
+    set.cards.forEach(function (c) { delete S.prog[c.id]; delete S.srs[c.id]; }); delete nt.n[set.id]; delete nt.x[set.id]; save(); then();
+    UI.toast('Progress cleared', { undo: function () { before.forEach(function (p) { if (p[1]) S.prog[p[0]] = p[1]; if (p[2]) S.srs[p[0]] = p[2]; }); if (n) nt.n[set.id] = n; if (x) nt.x[set.id] = x; save(); then(true); } });
+  }
   $('#mo-done').onclick = function () { UI.close('more'); };
   function startMode(m) {
     if (!cur || !cur.cards.length) { UI.toast('Add at least one card to this set'); return; }
     if (UI.on && !UI.on(m === 'flash' ? 'flash' : m)) m = 'flash';
     if (UI.stack().indexOf('set') < 0) { renderSet(); UI.push('set', { quiet: true }); }
-    cur.lastMode = m; S.last = cur.id; save();
-    if (m === 'flash') startFlash(); else if (m === 'review') startReview([cur]); else if (m === 'learn') startLearn(); else if (m === 'test') openTestSetup(); else openMatch();
+    cur.lastMode = m; S.last = cur.id; saveSoon();
+    if (m === 'flash') startFlash(); else if (m === 'review') startReview([cur]); else if (m === 'learn') startLearn(); else if (m === 'test') openTestSetup();/*lines>*/ else openMatch();/*<lines*/
   }
 
   /* ---------- copy a set out ---------- */
@@ -1311,10 +1396,10 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     onSwipe: function (dir) { if (!F) return; stopPlay(); sortCard(dir); }
   });
   function sortCard(dir) {
-    var c = F.cards[F.i]; F.hist.push({ c: c, dir: dir, p: Object.assign({}, prog(c)) });
-    if (dir !== 'skip') { prog(c).k = dir === 'know' ? 1 : 0; F[dir]++; bump(dir); if (dir === 'learn') missOne(c); }
+    var c = F.cards[F.i]; F.hist.push({ c: c, dir: dir, day: ymd(), p: Object.assign({}, prog(c)) });
+    if (dir !== 'skip') { var pr = prog(c); pr.k = dir === 'know' ? 1 : 0; F[dir]++; bump(dir); if (dir === 'learn') { if (pr.m === 2) pr.m = 1; missOne(c); } }
     logStudy(1, dir === 'know' ? 1 : 0, dir === 'learn' ? 1 : 0);
-    F.i++; studied(); cur.studied = Date.now(); save(); showFlash();
+    F.i++; studied(); cur.studied = Date.now(); showFlash(); saveSoon();
   }
   function bump(dir) { var el = $(dir === 'know' ? '#fl-know' : '#fl-learn'); el.classList.add('bump'); setTimeout(function () { el.classList.remove('bump'); }, 260); }
   function startFlash(ids) {
@@ -1331,7 +1416,11 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var u = $('#fl-undo'); u.disabled = !F.hist.length; u.style.opacity = F.hist.length ? 1 : .35;
     if (done) { stopPlay(); return flashDone(); }
     var c = F.cards[F.i];
-    deck.reset();
+    // The stamp of the card that has gone faded out over the new word
+    $$('#fl-wrap .tint').forEach(function (t) { t.style.transition = 'none'; t.style.opacity = 0; void t.offsetWidth; t.style.transition = ''; });
+    deck.reset(); $('#fl-u1').hidden = n - F.i < 3; $('#fl-u2').hidden = n - F.i < 2;
+    var nx = F.cards[F.i + 1], ne = $('#fl-next'); ne.hidden = !nx;
+    if (nx) { var im = ne.querySelector('img'), sy = ne.querySelector('.say'); ne.querySelector('.side').textContent = S.opt.front === 'def' ? 'Definition' : 'Term'; sy.textContent = front(nx); sy.className = 'say ' + sizeOf(front(nx)); im.hidden = !nx.img || S.opt.front === 'def'; if (nx.img) im.src = nx.img; }
     $('#fl-sf').textContent = S.opt.front === 'def' ? 'Definition' : 'Term'; $('#fl-sb').textContent = S.opt.front === 'def' ? 'Term' : 'Definition';
     var f = $('#fl-front'), b = $('#fl-back');
     f.textContent = front(c); f.className = 'say ' + sizeOf(front(c)); b.textContent = back(c); b.className = 'say ' + sizeOf(back(c));
@@ -1351,7 +1440,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#fd-learn').onclick = function () { cur.lastMode = 'learn'; save(); UI.pop(); setTimeout(startLearn, 40); };
     $('#fd-again').onclick = function () { startFlash(); };
   }
-  $('#fl-undo').onclick = function () { if (!F || !F.hist.length) return; stopPlay(); var h = F.hist.pop(); S.prog[h.c.id] = h.p; if (h.dir !== 'skip') F[h.dir]--; F.i--; save(); showFlash(); };
+  $('#fl-undo').onclick = function () { if (!F || !F.hist.length) return; stopPlay(); var h = F.hist.pop(); S.prog[h.c.id] = h.p; if (h.dir !== 'skip') F[h.dir]--; F.i--; unlog(h.day, h.dir === 'know' ? 1 : 0, h.dir === 'learn' ? 1 : 0); showFlash(); saveSoon(); };
   $('#fl-say').onclick = function () { if (!F || F.i >= F.cards.length) return; var c = F.cards[F.i]; if (deck.flipped()) UI.say(back(c), backLang()); else UI.say(front(c), frontLang()); };
   $('#fl-star').onclick = function () { if (!F || F.i >= F.cards.length) return; var c = F.cards[F.i]; c.star = !c.star; save(); var st = $('#fl-star'); st.classList.toggle('on', c.star); st.innerHTML = icon(c.star ? 'starfill' : 'star'); };
   // play: each card shows, turns over, then the next one comes, until a tap stops it
@@ -1423,11 +1512,12 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   }
   function answered(c, right, kind, typed, close) {
     var p = prog(c);
-    if (right) { p.m = kind === 'wr' ? 2 : Math.max(p.m || 0, 1); L.queue.shift(); L.done++; }
-    else { p.m = Math.min(p.m || 0, kind === 'wr' ? 1 : 0); L.missed[c.id] = 1; var it = L.queue.shift(); L.queue.splice(Math.min(2, L.queue.length), 0, it); }
+    // with typing switched off a second right pick is what learns it, or Learn went round for ever
+    if (right) { p.m = kind === 'wr' || (!S.opt.written && p.m >= 1) ? 2 : Math.max(p.m || 0, 1); if (p.m === 2) p.k = 1; L.queue.shift(); L.done++; }
+    else { p.m = Math.min(p.m || 0, kind === 'wr' ? 1 : 0); p.k = 0; L.missed[c.id] = 1; var it = L.queue.shift(); L.queue.splice(Math.min(2, L.queue.length), 0, it); }
     if (!right) missOne(c);
     logStudy(1, right ? 1 : 0, right ? 0 : 1);
-    studied(); cur.studied = Date.now(); save(); learnBar();
+    studied(); cur.studied = Date.now(); saveSoon(); learnBar();
     var label = $('#ln-label');
     label.className = 'fc-anslabel ' + (right ? 'good' : 'bad');
     label.textContent = right ? (close ? 'Close enough. Watch the spelling' : 'Correct') : 'Not quite, you’re still learning';
@@ -1436,7 +1526,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       var box = (!right && said ? '<div class="fc-box bad"><small>Your answer</small><div>' + esc(said) + '</div></div>' : '') + '<div class="fc-box good"><small>' + (right ? 'Answer' : 'Correct answer') + '</small><div>' + esc(back(c)) + '</div></div>' + (!right && said ? '<button class="fc-dk" type="button" id="ln-over">Override: I was right</button>' : '');
       $('#ln-in').insertAdjacentHTML('afterend', box); $('#ln-in').hidden = true;
       $('#ln-row').hidden = true; $('#ln-dk').hidden = true; $('#ln-hint').hidden = true;
-      var ov = $('#ln-over'); if (ov) ov.onclick = function () { var i = L.queue.indexOf(c); if (i >= 0) L.queue.splice(i, 1); p.m = 2; delete L.missed[c.id]; L.done++; save(); askLearn(); };
+      var ov = $('#ln-over'), day = ymd(); if (ov) ov.onclick = function () { var i = L.queue.indexOf(c); if (i >= 0) L.queue.splice(i, 1); p.m = 2; p.k = 1; p.x = Math.max(0, (p.x || 0) - 1); var d = S.log[day]; if (d && d.w) { d.w--; d.r++; } delete L.missed[c.id]; L.done++; save(); askLearn(); };
     }
     if (!right && host && typeof host.ai === 'function') { var ansEl = $('#ln-body .fc-ans'); if (ansEl) { ansEl.insertAdjacentHTML('beforeend', '<button class="fc-dk" type="button" id="ln-why">' + icon('chat', 'sm') + 'Explain this</button>'); $('#ln-why').onclick = function () { openWhy(c); }; } }
     if (right && kind === 'mc') { var tok = L.tok; setTimeout(function () { if (L && L.tok === tok && UI.top() === 'learn') askLearn(); }, 900); }
@@ -1448,13 +1538,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#ln-body').classList.remove('typed');
     $('#ln-body').innerHTML = '<div class="fc-done ui-rise" style="flex:none">' + ART.cheer() + '<h2>Round ' + L.round + ' done</h2><p>You’re making progress: ' + mastered + ' of ' + all.length + ' learned so far.</p>' +
       '<div class="fc-legend"><span><i class="fc-dot" style="background:var(--good)"></i>Learned <b>' + mastered + '</b></span><span><i class="fc-dot" style="background:var(--accent)"></i>Seen <b>' + fam + '</b></span><span><i class="fc-dot" style="background:var(--fill2)"></i>To go <b>' + (all.length - mastered - fam) + '</b></span></div>' +
-      '<div class="fc-roundlist">' + L.items.map(function (c) { var m = prog(c).m || 0; return '<div><span>' + esc(front(c)) + '</span><span style="color:' + (m === 2 ? 'var(--good)' : L.missed[c.id] ? 'var(--warn)' : 'var(--accent)') + '">' + (m === 2 ? 'Learned' : L.missed[c.id] ? 'Coming back' : 'Typing next') + '</span></div>'; }).join('') + '</div></div>';
+      '<div class="fc-roundlist">' + L.items.map(function (c) { var m = prog(c).m || 0; return '<div><span>' + esc(front(c)) + '</span><span style="color:' + (m === 2 ? 'var(--good)' : L.missed[c.id] ? 'var(--warn)' : 'var(--accent)') + '">' + (m === 2 ? 'Learned' : L.missed[c.id] ? 'Coming back' : S.opt.written ? 'Typing next' : 'Once more') + '</span></div>'; }).join('') + '</div></div>';
     $('#ln-next').textContent = 'Continue to round ' + (L.round + 1); $('#ln-cta').hidden = false;
     $('#ln-next').onclick = function () { nextRound(); };
   }
   function learnFinished() {
     $('#ln-title').textContent = 'Learn'; learnBar(); $('#ln-cta').hidden = true; $('#ln-body').classList.remove('typed');
-    $('#ln-body').innerHTML = '<div class="fc-done ui-rise">' + ART.cheer() + '<h2>You’ve learned all ' + plural(L.all.length, 'card') + '!</h2><p>Test yourself to see what has stuck, or go through Learn again from the start.</p><div class="acts"><button class="ui-btn block" type="button" id="lf-test">Take a practice test</button><button class="ui-btn block gray" type="button" id="lf-again">Learn it all again</button></div></div>';
+    $('#ln-body').innerHTML = '<div class="fc-done ui-rise">' + ART.cheer() + '<h2>You’ve learned all ' + plural(L.all.length, 'card') + '</h2><p>Test yourself to see what has stuck, or go through Learn again from the start.</p><div class="acts"><button class="ui-btn block" type="button" id="lf-test">Take a practice test</button><button class="ui-btn block gray" type="button" id="lf-again">Learn it all again</button></div></div>';
     $('#lf-test').onclick = function () { UI.pop(); setTimeout(openTestSetup, 40); };
     $('#lf-again').onclick = function () { L.all.forEach(function (c) { prog(c).m = 0; }); save(); L.round = 0; nextRound(); };
     awards();
@@ -1484,10 +1574,17 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       return q;
     });
     if (!retake) qs.sort(function (a, b) { return ['tf', 'mc', 'wr'].indexOf(a.k) - ['tf', 'mc', 'wr'].indexOf(b.k); });
-    T = { t0: Date.now(), done: false, qs: qs };
+    T = { t0: Date.now(), done: false, qs: qs, again: !!retake, of: cur.id };
     renderTest(); if (UI.top() !== 'test') UI.push('test');
   }
-  function testLine() { var n = T.qs.filter(function (q) { return q.pick != null && String(q.pick).trim() !== ''; }).length; $('#ts-line').style.width = (T.done ? 100 : n / T.qs.length * 100) + '%'; }
+  var blank = function (q) { return q.pick == null || !String(q.pick).trim(); };
+  function handIn() {
+    var left = T.qs.filter(blank).length;
+    if (!left || T.told) return gradeTest();
+    T.told = true; testLine(); UI.toast(plural(left, 'question') + ' not answered yet');
+    var el = $('#ts-body [data-q="' + T.qs.findIndex(blank) + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function testLine() { var n = T.qs.filter(function (q) { return !blank(q); }).length, sb = $('#ts-submit'), left = T.qs.length - n; if (sb && !T.done) sb.textContent = T.told && left ? 'Submit with ' + left + ' blank' : 'Submit test'; $('#ts-line').style.width = (T.done ? 100 : n / T.qs.length * 100) + '%'; }
   function renderTest() {
     var sec = { tf: 'True or false', mc: 'Pick the answer', wr: 'Type the answer' }, last = '';
     $('#ts-body').innerHTML = '<div class="fc-in"><div class="ui-head" style="padding-top:14px"><h1 class="ui-title1">' + esc(cur.title) + '</h1><p class="ui-subhead">' + plural(T.qs.length, 'question') + '</p></div><div id="ts-score"></div>' + T.qs.map(function (q, i) {
@@ -1502,23 +1599,23 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       el.querySelectorAll('.fc-opt').forEach(function (b) { b.onclick = function () { if (T.done) return; q.pick = b.getAttribute('data-v'); el.querySelectorAll('.fc-opt').forEach(function (x) { x.classList.toggle('picked', x === b); }); testLine(); }; });
       var inp = el.querySelector('[data-in]'); if (inp) inp.oninput = function () { q.pick = inp.value; testLine(); };
     });
-    $('#ts-submit').onclick = gradeTest; testLine();
+    $('#ts-submit').onclick = handIn; testLine();
   }
   function gradeTest() {
     if (T.done) return; T.done = true; var right = 0;
     T.qs.forEach(function (q, i) {
-      var ok = q.k === 'tf' ? (q.pick != null && (q.pick === '1') === q.truth) : q.k === 'mc' ? (q.pick != null && q.opts[+q.pick] === q.right) : !!marks(q.pick, q.right);
+      var near = '', ok = q.k === 'tf' ? (q.pick != null && (q.pick === '1') === q.truth) : q.k === 'mc' ? (q.pick != null && q.opts[+q.pick] === q.right) : !!(near = marks(q.pick, q.right));
       if (ok) right++; q.ok = ok;
       var el = $('#ts-body [data-q="' + i + '"]'); el.classList.add(ok ? 'is-right' : 'is-wrong');
       el.querySelectorAll('.fc-opt').forEach(function (x) { var v = x.getAttribute('data-v'); var isRight = q.k === 'tf' ? (v === '1') === q.truth : q.k === 'mc' && q.opts[+v] === q.right; if (isRight) x.classList.add('right'); else if (x.classList.contains('picked')) x.classList.add('wrong'); x.classList.remove('picked'); });
       var v = el.querySelector('.verdict'); v.hidden = false;
-      v.innerHTML = ok ? '<span style="color:var(--good);font-weight:600">Right</span>' : '<span style="color:var(--bad);font-weight:600">Not quite.</span> The answer is <b>' + esc(q.k === 'tf' ? (q.truth ? 'True' : 'False: it’s ' + q.right) : q.right) + '</b>';
+      v.innerHTML = ok ? '<span style="color:var(--good);font-weight:600">' + (near === 'close' ? 'Right, but check the spelling:</span> <b>' + esc(q.right) + '</b>' : 'Right</span>') : '<span style="color:var(--bad);font-weight:600">Not quite.</span> The answer is <b>' + esc(q.k === 'tf' ? (q.truth ? 'True' : 'False. It’s “' + q.right + '”') : q.right) + '</b>';
       el.querySelectorAll('button, input').forEach(function (x) { x.disabled = true; });
     });
     var pct = Math.round(right / T.qs.length * 100), secs = Math.round((Date.now() - T.t0) / 1000), missed = T.qs.length - right;
     T.qs.forEach(function (q) { if (!q.ok) missOne(q.c); });
     logStudy(T.qs.length, right, missed, Math.min(secs, T.qs.length * 60));
-    cur.test = pct; studied(); cur.studied = Date.now(); save(); testLine();
+    if (!T.again) cur.test = pct; /* only the ones missed: not a score for the set */ studied(); cur.studied = Date.now(); save(); testLine();
     $('#ts-score').innerHTML = '<div class="fc-result ui-rise">' + donut([{ v: right, c: 'var(--good)' }, { v: missed, c: 'var(--bad)' }], 92, 11, '<b style="font:800 20px/1 var(--ui-display)">' + pct + '%</b>') + '<div style="min-width:0"><h2>' + (pct === 100 ? 'Perfect score' : pct >= 80 ? 'You’re doing great' : pct >= 50 ? 'Good effort, keep going' : 'Keep practising, you’ll get there') + '</h2><p>Finished in ' + Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s</p><div class="fc-pills"><span style="background:var(--good-soft);color:var(--good)">Correct ' + right + '</span><span style="background:var(--bad-soft);color:var(--bad)">Incorrect ' + missed + '</span></div></div></div>' +
       '<div class="ui-pad" style="display:flex;gap:10px;margin-top:12px">' + (missed ? '<button class="ui-btn md" type="button" id="ts-retake" style="flex:1">Retake the ' + missed + ' missed</button>' : '') + '<button class="ui-btn md gray" type="button" id="ts-new" style="flex:1">New test</button></div>';
     $('#ts-body').scrollTo({ top: 0, behavior: 'smooth' });
@@ -1527,7 +1624,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     awards();
   }
 
-  /* ---------- Match ---------- */
+  /*lines>*//* ---------- Match ---------- */
   var M = null, mTimer = 0;
   function openMatch() {
     stopMatch();
@@ -1541,7 +1638,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     cards.forEach(function (c) { tiles.push({ id: c.id, s: c.t }, { id: c.id, s: c.d }); });
     M = { tiles: shuffle(tiles), sel: null, left: cards.length, t0: Date.now(), pen: 0 };
     $('#mt-intro').hidden = true; $('#mt-done').hidden = true; $('#mt-grid').hidden = false; $('#mt-time').hidden = false; $('#mt-hint').hidden = false;
-    $('#mt-grid').innerHTML = M.tiles.map(function (t, i) { return '<button class="ui-tile' + (t.s.length > 34 ? ' long' : '') + '" type="button" data-i="' + i + '"><span>' + esc(t.s) + '</span></button>'; }).join('');
+    $('#mt-grid').innerHTML = M.tiles.map(function (t, i) { return '<button class="ui-tile' + (t.s.length > 34 || /\S{12}/.test(t.s) ? ' long' : '') + '" type="button" data-i="' + i + '"><span>' + esc(t.s) + '</span></button>'; }).join('');
     $$('#mt-grid .ui-tile').forEach(function (b) { b.onclick = function () { tapTile(b); }; });
     tick();
   }
@@ -1557,7 +1654,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   }
   function matchDone() {
     var ms = Date.now() - M.t0 + M.pen; stopMatch();
-    var best = !cur.best || ms < cur.best; if (best) cur.best = ms; logStudy(M.tiles.length / 2, M.tiles.length / 2, 0, ms / 1000); studied(); cur.studied = Date.now(); save();
+    var best = !cur.best || ms < cur.best; if (best) cur.best = ms; logStudy(M.tiles.length / 2, M.tiles.length / 2, 0, Math.min(ms / 1000, M.tiles.length * 30)); studied(); cur.studied = Date.now(); save();
     $('#mt-time').textContent = fmtTime(ms);
     setTimeout(function () {
       $('#mt-grid').hidden = true; $('#mt-hint').hidden = true; $('#mt-time').hidden = true; $('#mt-done').hidden = false;
@@ -1566,6 +1663,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
       awards();
     }, 280);
   }
+  /*<lines*/
 
   /* ---------- options, inside each way of studying ---------- */
   var optsFor = 'flash', optsWas = '', optsReset = false;
@@ -1600,43 +1698,87 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
   }
   $('#op-done').onclick = function () { UI.close('opts'); };
   $('#op-reset').onclick = function () {
-    var before = cur.cards.map(function (c) { return [c.id, S.prog[c.id], S.srs[c.id]]; });
-    cur.cards.forEach(function (c) { delete S.prog[c.id]; delete S.srs[c.id]; }); save(); optsReset = true; UI.close('opts');
-    UI.toast('Progress cleared', { undo: function () { before.forEach(function (p) { if (p[1]) S.prog[p[0]] = p[1]; if (p[2]) S.srs[p[0]] = p[2]; }); save(); optsReset = true; applyOpts(); } });
+    optsReset = true; clearProgress(function (undone) { if (undone) { optsReset = true; applyOpts(); } }); UI.close('opts');
   };
 
   /* ---------- making and changing a set ---------- */
-  var E = null;
+  var E = null, draftT = 0;
   $('#ed-tl').innerHTML = $('#ed-dl').innerHTML = LANGS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join('');
-  function openEdit(set) {
-    E = { set: set, cards: set ? set.cards.map(function (c) { return Object.assign({}, c); }) : [{ id: uid(), t: '', d: '' }, { id: uid(), t: '', d: '' }, { id: uid(), t: '', d: '' }] };
+  var newCard = function () { return { id: uid(), t: '', d: '' }; };
+  var edNow = function () { return { title: $('#ed-name').value, desc: $('#ed-desc').value, tl: $('#ed-tl').value, dl: $('#ed-dl').value, cards: E.cards }; };
+  var edSig = function () { var n = edNow(); return JSON.stringify([n.title, n.desc, n.tl, n.dl, n.cards.filter(function (c) { return c.t || c.d || c.img; }).map(function (c) { return [c.id, c.t, c.d, c.img || '']; })]); };
+  var edKey = function () { return E.set ? E.set.id : 'new'; };
+  // What is typed is kept a moment later, so that going home or a call in the middle of twenty cards loses none of them
+  function keepDraft() {
+    clearTimeout(draftT); draftT = 0; if (!E) return;
+    if (edSig() === E.was) { if (!DRAFT[edKey()]) return; delete DRAFT[edKey()]; } else DRAFT[edKey()] = Object.assign(edNow(), { at: Date.now() });
+    UI.store.set(DKEY, DRAFT);
+  }
+  function draftSoon() { clearTimeout(draftT); draftT = setTimeout(keepDraft, 400); }
+  function dropDraft() { clearTimeout(draftT); draftT = 0; if (DRAFT[edKey()]) { delete DRAFT[edKey()]; UI.store.set(DKEY, DRAFT); } }
+  function paintDraft() {
+    var b = $('#draft-row'), k = Object.keys(DRAFT).filter(function (x) { return x === 'new' || setById(x); }).sort(function (x, y) { return DRAFT[y].at - DRAFT[x].at; })[0]; b.hidden = !k || !!E; if (b.hidden) return;
+    var d = DRAFT[k], n = d.cards.filter(function (c) { return c.t.trim() || c.d.trim(); }).length;
+    b.innerHTML = '<span class="ic">' + icon('edit') + '</span><span style="min-width:0"><b>' + (k === 'new' ? 'Finish your new set' : 'Finish changing your set') + '</b><span class="s">' + (d.title.trim() ? esc(d.title.trim()) + ', ' : '') + plural(n, 'card') + ' so far</span></span>' + icon('forward', 'ui-chev');
+    b.onclick = function () { var set = k === 'new' ? null : setById(k); if (set) cur = set; openEdit(set); };
+  }
+  function openEdit(set, from) {
+    from = from || DRAFT[set ? set.id : 'new'];
+    E = { set: set, cards: set ? set.cards.map(function (c) { return Object.assign({}, c); }) : [newCard(), newCard(), newCard()] };
     $('#ed-title').textContent = set ? 'Edit set' : 'Create a set';
-    $('#ed-name').value = set ? set.title : ''; $('#ed-desc').value = set ? set.desc || '' : '';
-    $('#ed-tl').value = set ? set.tl || '' : ''; $('#ed-dl').value = set ? set.dl || '' : '';
+    var put = function (o) { $('#ed-name').value = o.title || ''; $('#ed-desc').value = o.desc || ''; $('#ed-tl').value = o.tl || ''; $('#ed-dl').value = o.dl || ''; };
+    put(set || {}); E.was = edSig();
+    if (from) { put(from); E.cards = from.cards.map(function (c) { return Object.assign({}, c); }); }
     $('#ed-acts').innerHTML = '<button class="ui-chip" type="button" id="ed-imp">' + icon('import', 'sm') + 'Import</button>' + (host && host.ai ? '<button class="ui-chip" type="button" id="ed-notes">' + icon('pen', 'sm') + 'From my notes</button>' : '');
     $('#ed-imp').onclick = function () { importInto('edit'); };
     var en = $('#ed-notes'); if (en) en.onclick = function () { openNotes('edit'); };
     renderEditCards(); UI.push('edit');
-    if (!set) setTimeout(function () { try { $('#ed-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
+    if (!set && !from) setTimeout(function () { try { $('#ed-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 450);
   }
-  function renderEditCards() {
-    $('#ed-cards').innerHTML = E.cards.map(function (c, i) {
-      return '<div class="fc-ecard" data-c="' + c.id + '"><div class="top"><span>' + (i + 1) + '</span><div>' + (host && (host.photo || host.web) ? '<button class="fc-ibtn" type="button" data-img="' + c.id + '" aria-label="' + (c.img ? 'Change the picture' : 'Add a picture') + '">' + icon('camera') + '</button>' : '') + '<button class="fc-ibtn" type="button" data-del="' + c.id + '" aria-label="Delete card">' + icon('delete') + '</button></div></div>' +
-        '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
-        '<div class="fc-field"><input enterkeyhint="done" type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
-    }).join('');
-    $$('#ed-cards input').forEach(function (inp) { inp.oninput = function () { if (!E) return; var c = E.cards.find(function (x) { return x.id === inp.closest('[data-c]').getAttribute('data-c'); }); c[inp.getAttribute('data-f')] = inp.value; }; });
-    $$('#ed-cards [data-del]').forEach(function (b) { b.onclick = function () { if (!E) return; var i = E.cards.findIndex(function (x) { return x.id === b.getAttribute('data-del'); }); var gone = E.cards.splice(i, 1)[0]; renderEditCards(); UI.toast('Card deleted', { undo: function () { E.cards.splice(i, 0, gone); renderEditCards(); } }); }; });
-    $$('#ed-cards [data-img]').forEach(function (b) { b.onclick = function () { if (!E) return; openPic(E.cards.find(function (x) { return x.id === b.getAttribute('data-img'); })); }; });
+  function editCard(c, i) {
+    return '<div class="fc-ecard" data-c="' + c.id + '"><div class="top"><span>' + (i + 1) + '</span><div>' + (host && (host.photo || host.web) ? '<button class="fc-ibtn" type="button" data-img="' + c.id + '" aria-label="' + (c.img ? 'Change the picture' : 'Add a picture') + '">' + icon('camera') + '</button>' : '') + '<button class="fc-ibtn" type="button" data-del="' + c.id + '" aria-label="Delete card">' + icon('delete') + '</button></div></div>' +
+      '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="t" value="' + esc(c.t) + '" placeholder="Enter term" autocomplete="off" lang="' + esc($('#ed-tl').value || 'en') + '"><label>Term</label></div>' +
+      '<div class="fc-field"><input enterkeyhint="next" type="text" data-f="d" value="' + esc(c.d) + '" placeholder="Enter definition" autocomplete="off" lang="' + esc($('#ed-dl').value || 'en') + '"><label>Definition</label></div>' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '</div>';
   }
-  $('#ed-add').onclick = function () { if (!E) return; E.cards.push({ id: uid(), t: '', d: '' }); renderEditCards(); var all = $$('#ed-cards [data-f="t"]'); var last = all[all.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { last.focus({ preventScroll: true }); }, 260); } };
-  $('#ed-cancel').onclick = function () { UI.pop(); };
+  function renderEditCards() { if (!E) return; $('#ed-cards').innerHTML = E.cards.map(editCard).join(''); draftSoon(); }
+  $('#edit').addEventListener('input', function (e) {
+    if (!E) return; var f = e.target.getAttribute('data-f'), box = e.target.closest('[data-c]');
+    if (f && box) { var c = E.cards.find(function (x) { return x.id === box.getAttribute('data-c'); }); if (c) c[f] = e.target.value; }
+    draftSoon();
+  });
+  onRow($('#ed-cards'), 'data-img', function (id) { if (E) openPic(E.cards.find(function (x) { return x.id === id; })); });
+  onRow($('#ed-cards'), 'data-del', function (id) {
+    if (!E) return; var mine = E, i = E.cards.findIndex(function (x) { return x.id === id; }), gone = E.cards.splice(i, 1)[0]; renderEditCards();
+    UI.toast('Card deleted', { undo: function () {
+      if (E === mine) { E.cards.splice(i, 0, gone); renderEditCards(); return; }
+      var set = mine.saved && setById(mine.saved.id); if (!set || !gone.t.trim() || !gone.d.trim()) return; // Done was tapped meanwhile: back into the set itself
+      set.cards.splice(Math.min(i, set.cards.length), 0, gone); save(); renderSet();
+    } });
+  });
+  // On to the next box, with the keyboard still up and the box in the middle of what is left of the screen
+  function goTo(el) { if (!el) return; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  function addCard() { E.cards.push(newCard()); $('#ed-cards').insertAdjacentHTML('beforeend', editCard(E.cards[E.cards.length - 1], E.cards.length - 1)); draftSoon(); return $('#ed-cards').lastElementChild.querySelector('[data-f="t"]'); }
+  $('#edit').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.isComposing || !E || e.target.tagName !== 'INPUT') return; e.preventDefault();
+    var all = $$('#edit input'), n = all[all.indexOf(e.target) + 1]; if (n) return goTo(n);
+    var box = e.target.closest('[data-c]'), blank = box && !$$('input').some(function (x) { return box.contains(x) && x.value.trim(); }); if (blank) return e.target.blur(); // nothing in the last one: they are done
+    goTo(addCard());
+  });
+  $('#ed-add').onclick = function () { if (E) goTo(addCard()); };
+  $('#ed-cancel').onclick = function () {
+    var was = E && edSig() !== E.was ? edNow() : null, set = E && E.set; if (E) dropDraft(); E = null; UI.pop(); renderHome();
+    if (was) UI.toast(set ? 'Changes not saved' : 'Set not saved', { label: 'Open again', ms: 5000, undo: function () { if (!E) openEdit(set && setById(set.id) || null, was); } });
+  };
   $('#ed-done').onclick = function () {
+    if (!E) return;
+    var half = E.cards.find(function (c) { return !c.t.trim() !== !c.d.trim(); });
+    if (half) { UI.need('#ed-cards [data-c="' + half.id + '"] [data-f="' + (half.t.trim() ? 'd' : 't') + '"]', half.t.trim() ? 'Add a definition, or delete this card' : 'Add a term, or delete this card'); return; }
     var cards = E.cards.filter(function (c) { return c.t.trim() && c.d.trim(); }).map(function (c) { return { id: c.id, t: c.t.trim(), d: c.d.trim(), star: !!c.star, img: c.img || undefined, cr: c.img && c.cr ? c.cr : undefined }; });
     if (!cards.length) { UI.toast('Enter a term and a definition for at least one card'); return; }
     var meta = { title: $('#ed-name').value.trim() || 'Untitled set', desc: $('#ed-desc').value.trim(), tl: $('#ed-tl').value, dl: $('#ed-dl').value };
-    if (E.set) { Object.assign(E.set, meta, { cards: cards }); cur = E.set; save(); E = null; UI.pop(); renderSet(); return; }
-    var set = Object.assign({ id: uid(), cards: cards, made: Date.now() }, meta); S.sets.push(set); S.last = set.id; save(); E = null; cur = set;
+    dropDraft();
+    if (E.set) { Object.assign(E.set, meta, { cards: cards }); cur = E.saved = E.set; save(); E = null; UI.pop(); renderSet(); return; }
+    var set = Object.assign({ id: uid(), cards: cards, made: Date.now() }, meta); S.sets.push(set); S.last = set.id; save(); E.saved = set; E = null; cur = set;
     UI.pop(); setTimeout(function () { renderSet(); UI.push('set'); }, 60);
   };
 
@@ -1739,10 +1881,20 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (R.lrn.length && S.srs[R.lrn[0].c.id].due <= now + 20 * MIN) return R.lrn.shift();
     return null;
   }
-  function nextReview() {
+  var still = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  // The answered card goes off to its side, with the next one already lying under it
+  function sendOff(dir) {
+    var card = $('#rv-card'); if (still()) return false;
+    $$('.fc-gone').forEach(function (g) { g.remove(); });
+    var g = card.cloneNode(true); [g].concat([].slice.call(g.querySelectorAll('[id]'))).forEach(function (e) { e.removeAttribute('id'); }); g.setAttribute('aria-hidden', 'true'); g.removeAttribute('role'); g.removeAttribute('tabindex');
+    g.classList.remove('ui-rise'); g.classList.add('fc-gone'); var a = g.querySelector('.a'); if (a) a.style.animation = 'none';
+    g.style.cssText = 'left:' + card.offsetLeft + 'px;top:' + card.offsetTop + 'px;width:' + card.offsetWidth + 'px;height:' + card.offsetHeight + 'px'; card.parentNode.appendChild(g); g.scrollTop = card.scrollTop; void g.offsetWidth;
+    g.style.transform = 'translateX(' + dir * 130 + '%) rotate(' + dir * 14 + 'deg)'; setTimeout(function () { g.remove(); }, 420); return true;
+  }
+  function nextReview(left) {
     R.item = takeNext(); R.shown = false;
     if (!R.item) return reviewDone();
-    $('#rv-play').hidden = false; $('#rv-done').hidden = true; paintCard();
+    $('#rv-play').hidden = false; $('#rv-done').hidden = true; paintCard(left);
   }
   var kindOf = function (it) { var x = S.srs[it.c.id]; return !x || x.q === 0 ? 'n' : x.q === 2 ? 'r' : 'l'; };
   var rvFront = function (c) { return S.opt.front === 'def' ? c.d : c.t; }, rvBack = function (c) { return S.opt.front === 'def' ? c.t : c.d; };
@@ -1751,7 +1903,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     var k = R.item ? kindOf(R.item) : '', n = R.nw.length + (k === 'n' ? 1 : 0), l = R.lrn.length + (k === 'l' ? 1 : 0), r = R.rev.length + (k === 'r' ? 1 : 0);
     $('#rv-counts').innerHTML = '<span class="n' + (k === 'n' ? ' now' : '') + '"><b>' + n + '</b>new</span><span class="l' + (k === 'l' ? ' now' : '') + '"><b>' + l + '</b>learning</span><span class="r' + (k === 'r' ? ' now' : '') + '"><b>' + r + '</b>to review</span>';
   }
-  function paintCard() {
+  function paintCard(left) {
     var it = R.item, c = it.c, f = rvFront(c), b = rvBack(c), termFirst = S.opt.front !== 'def', card = $('#rv-card');
     paintCounts();
     card.classList.remove('is-shown'); card.setAttribute('aria-label', 'Show the answer');
@@ -1762,14 +1914,18 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#rv-ans').hidden = true; $('#rv-show').hidden = false; $('#rv-rate').hidden = true;
     var st = $('#rv-star'); st.classList.toggle('on', !!c.star); st.innerHTML = icon(c.star ? 'starfill' : 'star');
     var u = $('#rv-undo'); u.disabled = !R.hist.length; u.style.opacity = R.hist.length ? 1 : .35;
-    card.classList.remove('ui-rise'); void card.offsetWidth; card.classList.add('ui-rise'); card.scrollTop = 0;
+    card.scrollTop = 0; if (!left) { card.classList.remove('ui-rise'); void card.offsetWidth; card.classList.add('ui-rise'); }
     if (S.opt.say) UI.say(f, rvLang(it, false));
   }
   function revealCard() {
     if (!R || !R.item || R.shown) return; R.shown = true;
     var it = R.item, o = outcomes(S.srs[it.c.id] || null, it.set), card = $('#rv-card');
+    var parts = still() ? [] : ['#rv-sf', '#rv-imgf', '#rv-front'].map($).filter(function (e) { return !e.hidden; }), was = parts.map(function (e) { return e.getBoundingClientRect().top; }); card.classList.remove('ui-rise');
     $('#rv-ans').hidden = false; card.classList.add('is-shown'); card.setAttribute('aria-label', 'The answer');
     $('#rv-show').hidden = true; $('#rv-rate').hidden = false;
+    // the word slides up to its place as the answer comes in under it
+    parts.forEach(function (e, i) { e.style.transition = 'none'; e.style.transform = 'translateY(' + (was[i] - e.getBoundingClientRect().top) + 'px)'; }); if (parts.length) void card.offsetWidth;
+    parts.forEach(function (e) { e.style.transition = 'transform var(--m-snappy)'; e.style.transform = ''; });
     $$('#rv-rate [data-b]').forEach(function (b) { b.querySelector('span').textContent = ivlText(o[+b.getAttribute('data-b') - 1]); });
     if (S.opt.say) UI.say(rvBack(it.c), rvLang(it, true));
   }
@@ -1784,12 +1940,13 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (wasNew) { var nt = newToday(); nt.n[it.set.id] = (nt.n[it.set.id] || 0) + 1; }
     if (n === 1) { pr.k = 0; pr.m = Math.min(pr.m || 0, 1); pr.x = (pr.x || 0) + 1; R.again++; }
     else if (res.q === 2) { pr.k = 1; pr.m = 2; }
+    else if (pr.k == null && !pr.m) pr.k = 0; // started, and on its way
     var back = res.q !== 2; if (back) R.lrn.push(it);
-    R.hist.push({ it: it, s: before, p: pb, wasNew: wasNew, back: back, n: n, gap: gap });
+    R.hist.push({ it: it, day: ymd(), s: before, p: pb, wasNew: wasNew, back: back, n: n, gap: gap });
     R.done++; R.secs += gap;
     logStudy(1, n > 1 ? 1 : 0, n === 1 ? 1 : 0);
-    studied(); it.set.studied = Date.now(); save();
-    nextReview();
+    studied(); it.set.studied = Date.now();
+    nextReview(sendOff(n === 1 ? -1 : 1)); saveSoon();
   }
   $('#rv-undo').onclick = function () {
     if (!R || !R.hist.length) return;
@@ -1800,7 +1957,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (h.back) { var i = R.lrn.indexOf(h.it); if (i >= 0) R.lrn.splice(i, 1); }
     if (R.item) { var k = kindOf(R.item); (k === 'n' ? R.nw : k === 'r' ? R.rev : R.lrn).unshift(R.item); }
     R.done--; if (h.n === 1) R.again--; R.secs = Math.max(0, R.secs - h.gap);
-    var d = S.log[ymd()]; if (d) { d.n = Math.max(0, d.n - 1); if (h.n === 1) d.w = Math.max(0, d.w - 1); else d.r = Math.max(0, d.r - 1); }
+    unlog(h.day, h.n === 1 ? 0 : 1, h.n === 1 ? 1 : 0);
     save(); R.item = h.it; R.shown = false; $('#rv-play').hidden = false; $('#rv-done').hidden = true; paintCard();
   };
   $('#rv-say').onclick = function () { if (!R || !R.item) return; var it = R.item, b = this; if (R.shown) UI.say(rvBack(it.c), rvLang(it, true)); else UI.say(rvFront(it.c), rvLang(it, false)); b.classList.add('speaking'); clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('speaking'); }, 1800); };
@@ -1823,7 +1980,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     el.innerHTML = ART.cheer() + '<h2>' + title + '</h2><p>' + line + ' ' + nextLine + '</p>' +
       '<div class="fc-next"><h3>Coming up</h3><p>Cards due each day this week</p><div id="rv-fc"></div></div>' +
       '<div class="acts">' + (later ? '<button class="ui-btn block" type="button" id="rd-wait">Keep going</button>' : '') + (moreNew ? '<button class="ui-btn block' + (later ? ' tinted' : '') + '" type="button" id="rd-more">Learn ' + Math.min(10, moreNew) + ' more new ' + (Math.min(10, moreNew) === 1 ? 'card' : 'cards') + '</button>' : '') + '<button class="ui-btn block gray" type="button" id="rd-close">' + (R.all ? 'Back to your sets' : 'Back to the set') + '</button></div>';
-    UI.bars($('#rv-fc'), { items: fc.map(function (v, k) { var d = new Date(Date.now() + DAY * k); return { label: k ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today', v: v }; }), height: 90 });
+    UI.bars($('#rv-fc'), { items: fc.map(function (v, k) { var d = new Date(dayAt(k)); return { label: k ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today', v: v }; }), height: 90 });
     var w = $('#rd-wait'); if (w) w.onclick = function () { R.lrn.sort(byDue); R.item = R.lrn.shift() || null; if (!R.item) return reviewDone(); R.shown = false; el.hidden = true; $('#rv-play').hidden = false; paintCard(); };
     var m = $('#rd-more'); if (m) m.onclick = function () { var add = 10, nt = newToday(); R.sets.forEach(function (st) { if (!add) return; var rest = st.cards.filter(isNewCard).length; if (!rest) return; var k = Math.min(add, rest); nt.x[st.id] = (nt.x[st.id] || 0) + k; add -= k; }); save(); buildReview(R.all ? null : R.sets); nextReview(); };
     $('#rd-close').onclick = function () { UI.pop(); renderSet(); };
@@ -1838,17 +1995,17 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     else if (d < 0) box.innerHTML = row('Your exam was on ' + dayName(cur.exam), 'Set a new date, or remove it');
     else {
       var st = stats(cur), left = cur.cards.filter(isNewCard).length, seen = st.total - left, lim = newLimit(cur), when = left ? Math.ceil(left / Math.max(1, lim)) : 0;
-      var plan = !left ? 'You’ve seen every card. Review keeps them fresh and brings each one back before the day.' : newNeed(cur) > S.opt.newDay ? 'To see every card in time, Review shows you <b>' + plural(lim, 'new card') + ' a day</b>.' : 'At <b>' + plural(lim, 'new card') + ' a day</b>, you’ll have seen every card ' + (when <= 1 ? 'today' : 'by ' + dayName(ymd(new Date(Date.now() + DAY * (when - 1))))) + '.';
+      var plan = !left ? 'You’ve seen every card. Review keeps them fresh and brings each one back before the day.' : newNeed(cur) > S.opt.newDay ? 'To see every card in time, Review shows you <b>' + plural(lim, 'new card') + ' a day</b>.' : 'At <b>' + plural(lim, 'new card') + ' a day</b>, you’ll have seen every card ' + (when <= 1 ? 'today' : 'by ' + dayName(ymd(new Date(dayAt(when - 1))))) + '.';
       box.innerHTML = '<div class="fc-examcard"><div class="fc-examtop"><div class="big">' + (d === 0 ? 'Today' : d) + '</div><div class="lbl">' + (d === 0 ? 'is your exam' : d === 1 ? 'day to your exam' : 'days to your exam') + '<small>' + dayName(cur.exam) + '</small></div><span class="ui-ring" id="exam-ring"><div><b style="font:800 11px/1 var(--ui-font)">' + (st.total ? Math.round(seen / st.total * 100) : 0) + '%</b></div></span></div><p class="fc-examplan">' + plan + '</p><button class="fc-link" type="button" id="exam-open">Change the date</button></div>';
       UI.ring($('#exam-ring'), st.total ? seen / st.total : 0, 46, 5, 'var(--warn)');
     }
     $('#exam-open').onclick = openExam;
   }
   var EX = null;
-  function openExam() { EX = { d: cur.exam || '' }; $('#ex-date').min = ymd(new Date(Date.now() + DAY)); $('#ex-date').value = EX.d; $('#ex-del').hidden = !cur.exam; paintExam(); UI.sheet('exam'); }
+  function openExam() { EX = { d: cur.exam || '' }; $('#ex-date').min = ymd(new Date(dayAt(1))); $('#ex-date').value = EX.d; $('#ex-del').hidden = !cur.exam; paintExam(); UI.sheet('exam'); }
   function paintExam() {
     var q = [[7, 'In a week'], [14, 'In 2 weeks'], [30, 'In a month'], [61, 'In 2 months']];
-    $('#ex-quick').innerHTML = q.map(function (x) { var k = ymd(new Date(Date.now() + DAY * x[0])), on = EX.d === k; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-ex="' + k + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('');
+    $('#ex-quick').innerHTML = q.map(function (x) { var k = ymd(new Date(dayAt(x[0]))), on = EX.d === k; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-ex="' + k + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('');
     $$('#ex-quick [data-ex]').forEach(function (b) { b.onclick = function () { EX.d = b.getAttribute('data-ex'); $('#ex-date').value = EX.d; paintExam(); }; });
     var d = EX.d ? daysTo(EX.d) : null, left = cur.cards.filter(isNewCard).length, need = d && d >= 1 ? Math.ceil(left / Math.max(1, d - 1)) : 0, per = Math.max(S.opt.newDay, need);
     $('#ex-plan').textContent = d == null ? '' : d < 1 ? 'Pick a day after today.' : dayName(EX.d) + ', ' + plural(d, 'day') + ' away. ' + (!left ? 'You’ve seen every card, so Review keeps them fresh until then.' : 'Review will show you ' + plural(per, 'new card') + ' a day' + (need > S.opt.newDay ? ' to see all ' + left + ' in time.' : '.'));
@@ -1932,14 +2089,14 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     UI.ring($('#pr-ring'), Math.min(1, today.n / g), 76, 8, today.n >= g ? 'var(--good)' : 'var(--accent)');
     $('#pr-goal').onclick = openGoal;
     $$('#pr-range button').forEach(function (b) { var on = +b.getAttribute('data-v') === PR.days; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = function () { PR.days = +b.getAttribute('data-v'); renderProgress(); }; });
-    var sum = function (from, n) { var o = { n: 0, t: 0, r: 0, w: 0, d: 0 }; for (var i = from; i < from + n; i++) { var v = S.log[ymd(new Date(Date.now() - DAY * i))]; if (v && v.n) { o.n += v.n; o.t += v.t || 0; o.r += v.r || 0; o.w += v.w || 0; o.d++; } } return o; };
+    var sum = function (from, n) { var o = { n: 0, t: 0, r: 0, w: 0, d: 0 }; for (var i = from; i < from + n; i++) { var v = S.log[ymd(new Date(dayAt(-i)))]; if (v && v.n) { o.n += v.n; o.t += v.t || 0; o.r += v.r || 0; o.w += v.w || 0; o.d++; } } return o; };
     var a = sum(0, PR.days), b = sum(PR.days, PR.days), acc = a.r + a.w ? Math.round(a.r / (a.r + a.w) * 100) : null, per = PR.days === 7 ? 'last week' : 'the month before';
     var chg = function (x, y) { if (!y) return '<em' + (x ? ' class="up">More than ' + per : '>Nothing yet') + '</em>'; var pc = Math.round((x - y) / y * 100); return '<em class="' + (pc > 0 ? 'up' : pc < 0 ? 'down' : '') + '">' + (pc > 0 ? 'Up ' + pc + '% on ' + per : pc < 0 ? 'Down ' + (-pc) + '% on ' + per : 'Same as ' + per) + '</em>'; };
     var fig = function (v, l, e) { return '<div class="fc-fig"><b>' + v + '</b><span>' + l + '</span>' + (e || '') + '</div>'; };
     $('#pr-figs').innerHTML = fig(a.n, 'Cards studied', chg(a.n, b.n)) + fig(fmtMins(a.t), 'Time studying', chg(a.t, b.t)) + fig(a.d + '<small style="font:600 15px/1 var(--ui-font);color:var(--ink3)"> of ' + PR.days + '</small>', 'Days you studied', '') + fig(r.n || r.best, !r.n && r.best ? 'Best run, in days' : r.n === 1 ? 'Day in a row' : 'Days in a row', '');
     var items = [], tItems = [];
     for (var i = PR.days - 1; i >= 0; i--) {
-      var d = new Date(Date.now() - DAY * i), v = S.log[ymd(d)] || {}, lab = PR.days === 7 ? (i ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today') : String(d.getDate());
+      var d = new Date(dayAt(-i)), v = S.log[ymd(d)] || {}, lab = PR.days === 7 ? (i ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today') : String(d.getDate());
       items.push({ label: lab, v: v.n || 0, parts: v.n ? [{ v: Math.max(0, v.n - (v.r || 0) - (v.w || 0)), color: 'var(--accent)' }, { v: v.w || 0, color: 'var(--warn)' }, { v: v.r || 0, color: 'var(--good)' }] : null });
       tItems.push({ label: lab, v: Math.round((v.t || 0) / 60) });
     }
@@ -1951,7 +2108,7 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     if (!fsec.hidden) {
       var fc = forecast(S.sets, 14), week = fc.slice(1, 8).reduce(function (x, y) { return x + y; }, 0);
       $('#pr-forecast').innerHTML = '<p>' + (fc[0] ? plural(fc[0], 'card') + ' due today, and ' : '') + plural(week, 'card') + ' in the next 7 days.</p><div id="pr-fc-b"></div>';
-      UI.bars($('#pr-fc-b'), { items: fc.map(function (x, k) { return { label: String(new Date(Date.now() + DAY * k).getDate()), v: x }; }), height: 110 });
+      UI.bars($('#pr-fc-b'), { items: fc.map(function (x, k) { return { label: String(new Date(dayAt(k)).getDate()), v: x }; }), height: 110 });
     }
     var tot = { known: 0, learning: 0, new: 0 }; S.sets.forEach(function (x) { var y = stats(x); tot.known += y.known; tot.learning += y.learning; tot.new += y.new; });
     var all = tot.known + tot.learning + tot.new;
@@ -1962,9 +2119,9 @@ mark { background: #ffe68a; color: inherit; border-radius: 3px; padding: 0 1px; 
     $('#pr-hard').innerHTML = hard.map(function (h) { return '<button class="fc-hardrow" type="button" data-hset="' + h.s.id + '"><span class="m"><b>' + esc(h.c.t) + '</b><span>' + esc(h.c.d) + '</span></span><span class="x">' + plural(h.m, 'miss', 'misses') + '</span></button>'; }).join('');
     $$('#pr-hard [data-hset]').forEach(function (bt) { bt.onclick = function () { openSet(bt.getAttribute('data-hset')); }; });
     $('#pr-sets-sec').hidden = !S.sets.length;
-    $('#pr-sets').innerHTML = S.sets.map(function (x) { var y = stats(x); return '<button class="fc-psetrow" type="button" data-pset="' + x.id + '"><b>' + esc(x.title) + '</b><em>' + (y.total ? Math.round(y.known / y.total * 100) : 0) + '% known</em><span class="bar"><i style="width:' + (y.total ? y.known / y.total * 100 : 0) + '%;background:var(--good)"></i><i style="width:' + (y.total ? y.learning / y.total * 100 : 0) + '%;background:var(--warn)"></i></span></button>'; }).join('');
-    $$('#pr-sets [data-pset]').forEach(function (bt) { bt.onclick = function () { openSet(bt.getAttribute('data-pset')); }; });
+    rows($('#pr-sets'), S.sets, function (x) { var y = stats(x); return '<button class="fc-psetrow" type="button" data-pset="' + x.id + '"><b>' + esc(x.title) + '</b><em>' + (y.total ? Math.round(y.known / y.total * 100) : 0) + '% known</em><span class="bar"><i style="width:' + (y.total ? y.known / y.total * 100 : 0) + '%;background:var(--good)"></i><i style="width:' + (y.total ? y.learning / y.total * 100 : 0) + '%;background:var(--warn)"></i></span></button>'; }, 'progress');
   }
+  onRow($('#pr-sets'), 'data-pset', function (id) { openSet(id); });
   function openGoal() { paintGoal(); UI.sheet('goal'); }
   function paintGoal() {
     var opts = [10, 20, 30, 50, 100], own = opts.indexOf(S.opt.goal) < 0;

@@ -9,14 +9,18 @@
 // How it stays smooth on an iPhone (docs/notes/moves.md): nothing here is drawn by a script while it moves. Every move of a change is worked out beforehand
 // and handed over in one go, place, size and see-through only, in plain steps, which the phone's graphics chip runs by itself even while the page is busy.
 // The next app is made ready while the words are being typed, when nothing else moves.
+import { local } from './american';
 import { calm } from './glide';
 import { moves } from './router';
 import { RISE, type RiseCut, type Step } from './rise-cuts';
+import { callsHere } from './units';
 
 /** One of the things behind the phone: its picture, its middle and its size in the points of the phone (248 wide), and how it leans. */
 type Thing = [pic: string, x: number, y: number, size: number, lean: number];
-export type RiseApp = RiseCut & { key: string; words: string; tags: string[]; tint: string; dark: string; things: Thing[] };
-const app = (key: string, words: string, tint: string, dark: string, tags: string, ...things: Thing[]): RiseApp => ({ key, words, tint, dark, tags: tags.split(' '), things, ...RISE[key] });
+export type RiseApp = RiseCut & { key: string; words: string; tags: string[]; tint: string; dark: string; things: Thing[]; pics: string };
+/** An app that shows money, a date or a British word has a picture of its own for an American phone (AMERICA in tools/rise/apps.py). */
+const picsOf = (key: string): string => (callsHere() && RISE[key + '-us'] ? key + '-us' : key);
+const app = (key: string, words: string, tint: string, dark: string, tags: string, ...things: Thing[]): RiseApp => ({ key, words: local(words), tint, dark, tags: tags.split(' '), things, pics: picsOf(key), ...RISE[picsOf(key)] });
 
 /** In this order. The first is there when the screen opens, and the first few are the plainest use there is: a list, money, a week, learning. None is about the body and none is a game or a puzzle (Apple, 29 December 2026); the knitting is one our own AI wrote, as it came. */
 export const RISE_APPS: readonly RiseApp[] = [
@@ -49,7 +53,7 @@ const FLOOD = 720; // across, of the circle that fills it
 const HIT = { x: SCR.w / 2, y: SCR.h * 0.42 }; // where our full stop lands
 
 const base = import.meta.env.BASE_URL;
-const pic = (a: RiseApp, s = '') => `${base}rise/${a.key}${s}.webp`;
+const pic = (a: RiseApp, s = '') => `${base}rise/${a.pics}${s}.webp`;
 const thing = (t: Thing) => `${base}rise/t-${t[0]}.webp`;
 
 /** Motion's spring, written out picture by picture: how far it has come, from 0 to 1 and, with bounce, a little past it. */
@@ -184,14 +188,15 @@ export class Rise {
   }
   /** The one whose words stand in the box. */
   saying = 0;
-  start(): void {
+  start(slid = false): void {
     if (this.on) return;
 
     this.on = true;
     if (!moves()) return;
     this.e.scr.classList.toggle('ri-moves', !calm());
     if (calm()) return this.slow();
-    if (!this.seen) {
+    if (!this.seen && !slid) {
+      // (Not on a screen that slid in: they came with it, and would go and come again.)
       this.now.things.forEach((t, k) => this.out(this.now, t, k, 60)); // they look out from behind the phone as the screen opens
     }
     this.say((this.at + 1) % RISE_APPS.length, !this.seen);

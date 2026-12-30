@@ -1,11 +1,11 @@
 // Home: everything the person has made, as blobs to tap. First time, an invitation to make one.
 import { PROMISE, STEPS, promiseOn } from '../lib/promise';
 import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { APP_NAME, LIB, MAKER, NATIVE, PLAN_WAY, PREVIEW, STORE } from '../config';
+import { APP_NAME, LIB, LIST32, MAKER, NATIVE, PLAN_WAY, PREVIEW, STORE } from '../config';
 import { cutsFor } from '../lib/cuts';
 import { modelIdOf } from '../lib/tour';
 import { needsCare, useAi, useAiWhy } from '../lib/ai';
-import { PAYS, counted, firstSeen, getPlan, payOn, readyNeedsPlan } from '../lib/plan';
+import { PAYS, counted, firstSeen, getPlan, payOn, readyNeedsPlan, readyOpen } from '../lib/plan';
 import { appBrought, appSetup, conceptOf, holdWish, shortOf, inkOn, peekDoc, shownAccent, takeWish } from '../lib/make';
 import { ended, myTurn, started, starting, stuckKey } from '../lib/guard';
 import { type AppsOff, OFF_KEY, appIsOff, modelIsOff } from '../lib/off';
@@ -28,7 +28,7 @@ import { DictField, TextSheet } from '../ui/kit';
 import { createPortal, flushSync } from 'react-dom';
 import { appHtml, renameApp } from '../lib/make';
 import { drawn, isPlan, keptAs, setPlan, useAppPage, useKept } from '../lib/plans';
-import { MODEL_CARD, retitle } from '../lib/models';
+import { type ModelId, cardOf, retitle } from '../lib/models';
 import { aiKitOf, kitOf } from '../lib/kit';
 import { read } from '../lib/store';
 import { useCalmFrame } from './Journey';
@@ -38,7 +38,8 @@ import { LockMark, PlanLine } from './Locked';
 import { RemoveSheet } from '../pieces/RemoveSheet';
 import { ReportSheet } from '../pieces/Report';
 import { shelfOn } from '../lib/match';
-import { Ready, makeReady, useShelf } from './Ready';
+import { opensAnyway } from './HaveIt';
+import { Ready, makeReady, seeAll, useHowMany, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
 import { go, isMoving, moves, useSettled } from '../lib/router';
 import { PEEK_TOP, askStill, keepStills, markOf, sigOf, stillHead, useStill } from '../lib/still';
@@ -63,7 +64,8 @@ const LOOKS: { id: LibLook; name: string }[] = [
   { id: '', name: 'Phones' },
   { id: '1', name: 'Pictures' },
   { id: '2', name: 'Latest' },
-  { id: '3', name: 'Full page' },
+  // One large picture, a name and an "Open" button is a page of a shop: not in the App Store version (30 December 2026).
+  ...(STORE ? [] : [{ id: '3' as const, name: 'Full page' }]),
   { id: '4', name: 'List' },
 ];
 const LOOKS_FROM = 3; // apps: with fewer there is nothing to lay out in another way, and no button
@@ -204,7 +206,7 @@ function LookSheet({ tools }: { tools: Tool[] }) {
 function LookRow({ tools, on }: { tools: Tool[]; on: LibLook }) {
   const colours = tools.slice(-6).reverse().map((t) => colourOf(t.id));
   return (
-    <div className="h-looks" role="radiogroup" aria-label="Library look">
+    <div className="h-looks" role="radiogroup" aria-label="Library look" style={{ gridTemplateColumns: `repeat(${LOOKS.length}, minmax(0, 1fr))` }}>
       {LOOKS.map((l) => (
         <button
           key={l.id}
@@ -247,7 +249,7 @@ export function LibTop({ n, children }: { n: number; children?: React.ReactNode 
   return (
     <div className="h-top">
       {children}
-      <button type="button" className="h-brand h-brandbtn" aria-label="Make a new app" onClick={() => (sfx('tap'), go('start'))}>
+      <button type="button" className="h-brand h-brandbtn" aria-label={STORE ? 'Make a new tool' : 'Make a new app'} onClick={() => (sfx('tap'), go('start'))}>
         Everything<i aria-hidden="true" />
       </button>
       <span className="h-tops">
@@ -1164,14 +1166,14 @@ function ideaFit(across: number, free: number): { rows: number; iw: number; ih: 
   const rows = Math.max(1, Math.min(3, Math.floor((free + 16) / (iw * 0.94 + IDEA_NAME + 16))));
   return { rows, iw, ih: Math.floor(Math.min(iw * 1.5, (free - (rows - 1) * 16) / rows - IDEA_NAME)) };
 }
-function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number, have: number) {
+function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number, have: number, foot = 0) {
   const [fit, setFit] = useState<{ h: number; small: boolean; rows: number; iw: number; ih: number }>({ h: 0, small: false, rows: 0, iw: 0, ih: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => {
-      const room = el.clientHeight;
-      if (!room) return;
+      const room = el.clientHeight - foot;
+      if (room <= 0) return;
       const full = window.innerHeight < 700 ? BAN_SMALL : BAN_FULL;
       const gap = parseFloat(getComputedStyle(el).rowGap || '0') || 0;
       // On an iPad they stand two or three beside each other (the end of styles.css), so it is the rows that have to fit.
@@ -1186,7 +1188,7 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number, have:
       const left = room - need(h) - (n ? gap : 0);
       // The room left holds ideas for the next app (Julian's pick C of 23 December, made simpler: one picture and one name on each), in up to
       // three rows that swipe together, so a tall page is filled rather than left blank (0.43's rule).
-      const { rows, iw, ih } = n > 0 && have > 0 ? ideaFit(el.clientWidth, left - IDEA_HEAD) : { rows: 0, iw: 0, ih: 0 };
+      const { rows, iw, ih } = STORE ? { rows: Math.max(0, Math.min(ROWS, have, Math.floor((left - IDEA_HEAD) / ROW))), iw: 0, ih: 0 } : n > 0 && have > 0 ? ideaFit(el.clientWidth, left - IDEA_HEAD) : { rows: 0, iw: 0, ih: 0 };
       setFit((f) => (f.h === h && f.small === h < 168 && f.rows === rows && f.ih === ih && f.iw === iw ? f : { h, small: h < 168, rows, iw, ih }));
     };
     measure();
@@ -1197,7 +1199,7 @@ function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number, have:
       ro?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [ref, n, have]);
+  }, [ref, n, have, foot]);
   return fit;
 }
 
@@ -1223,6 +1225,40 @@ function useStillTools(): Tool[] {
   return was.current;
 }
 
+/** The App Store version's ideas (30 December 2026): a few names with a small grey picture each, as in iPhone Settings, and the way to all of ours. Never
+ *  the large coloured pictures, which read to Apple as the front of a shop. How many: as many as there is room for, six at most, so a tall phone is not left half empty. */
+const ROWS = 6;
+const ROW = 48; // points, each
+const ALL = 48 + 12 + 2; // the last row, the gap over it, and 2 so that the page never scrolls by a hair
+const ICON: Partial<Record<ModelId, string>> = { flashcards: 'cards', habits: 'check', calories: 'food', periods: 'drop', workouts: 'dumbbell', journal: 'book', sleep: 'moon', budget: 'wallet', weight: 'scale', planner: 'clock', todo: 'check', meals: 'food', quit: 'leaf', focus: 'timer', books: 'book', baby: 'heart', fasting: 'timer', water: 'cup', running: 'trend', countdown: 'calendar', pregnancy: 'heart', meditate: 'leaf', subs: 'repeat', revision: 'pencil', shopping: 'list', intervals: 'timer', chores: 'star', split: 'people', brief: 'sun', golf: 'flag', skincare: 'drop', savings: 'coin' };
+const FORM: Partial<Record<Card['form'], string>> = { tracker: 'chart', timer: 'timer', cards: 'cards', list: 'list', planner: 'calendar', journal: 'book', log: 'note', guide: 'book' };
+export function PlainIdeas({ picks: every, rows, n }: { picks: Card[]; rows: number; n: number }) {
+  const picks = useMemo(() => every.slice(0, rows), [every, rows]);
+  const list = useRef<HTMLDivElement>(null);
+  const open = useIdeas(picks, rows, list);
+  const all = useHowMany();
+  if (!picks.length && !LIST32) return null;
+  return (
+    <div className="h-next is-plain" style={{ ['--n' as string]: n } as React.CSSProperties}>
+      {picks.length > 0 && <div className="h-next-head">Ideas for you</div>}
+      <div className="h-next-card">
+        <div className="h-next-list" ref={list}>
+          {picks.map((e, place) => (
+            <button key={e.key} type="button" className="h-next-item" data-form={e.form} data-key={e.key} aria-label={'Make: ' + e.words} onClick={() => open(e, place)}>
+              <LineIcon name={(e.model && ICON[e.model]) || FORM[e.form] || 'note'} size={22} />
+              <span className="h-next-words">{ideaName(e)}</span>
+            </button>
+          ))}
+        </div>
+        {LIST32 && (
+          <button type="button" className="h-next-all" onClick={seeAll}>
+            See all {all} tools
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 function NextIdeas({ picks, rows, w, h, tools }: { picks: Card[]; rows: number; w: number; h: number; tools: Tool[] }) {
   const list = useRef<HTMLDivElement>(null);
   // Two screens of them at least: on an iPad three rows of four did not fill one, so there was nothing to roll and no more ever came.
@@ -1266,6 +1302,7 @@ export function AnotherRow({ picks, tools }: { picks: Card[]; tools: Tool[] }) {
     ro?.observe(el);
     return () => ro?.disconnect();
   }, []);
+  if (STORE) return picks.length ? <div className="lb-next"><PlainIdeas picks={picks} rows={3} n={tools.length} /></div> : null;
   return (
     <div className="lb-next" ref={box}>
       {w > 0 && <NextIdeas picks={picks} rows={1} w={w} h={Math.round(w * 1.2)} tools={tools} />}
@@ -1327,7 +1364,7 @@ export const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 /** What an idea is called on its card: one name, three words at most. */
 const NAMES: Record<string, string> = { van: 'Pack the van', bike: 'Bike parts', swim: 'Swim log', knit: 'Row counter', choir: 'Song words', 'kit-skincare': 'Skincare', 'kit-golf': 'Golf', 'kit-savings': 'Savings', 'kit-periods': 'Periods' };
-const ideaName = (e: Card): string => NAMES[e.key] || (e.model ? MODEL_CARD[e.model].name : cap(e.words));
+const ideaName = (e: Card): string => NAMES[e.key] || (e.model ? cardOf(e.model).name : cap(e.words));
 
 // ?feel=back (order H, 22 December 2026): after three days or more away, "4 days later", and their own apps wake one at a time. It is
 // fetched only with the switch, at the start, and is not in the iPhone app (lib/feel.ts).
@@ -1348,7 +1385,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   useCalmFrame();
   const bans = useRef<HTMLDivElement>(null);
   const cards = useCards(tools, ai);
-  const fit = useBanFit(bans, all.length, cards.length);
+  const fit = useBanFit(bans, all.length, cards.length, STORE && cards.length ? ALL : 0);
   // Arriving by a screen change, the page itself slides or rises into place: the cards do not rise in one by one as
   // well (two animations at once looked messy coming back from an app; Julian, 16 December).
   const [byMove] = useState(isMoving);
@@ -1384,7 +1421,8 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
               {STORE && <CardOptions tool={t} />}
             </Fragment>
           ))}
-          {fit.rows > 0 && <NextIdeas picks={cards} rows={fit.rows} w={fit.iw} h={fit.ih} tools={all} />}
+          {STORE && cards.length > 0 && <PlainIdeas picks={cards} rows={fit.rows} n={all.length} />}
+          {!STORE && fit.rows > 0 && <NextIdeas picks={cards} rows={fit.rows} w={fit.iw} h={fit.ih} tools={all} />}
         </div>
       </div>
       <HoldMenu />
@@ -1439,7 +1477,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const [wish, setWish] = useState(() => (STORE ? takeWish() : ''));
   const making = useMaking();
   const [install, setInstall] = useState(false);
-  const installFirst = !NATIVE && !PREVIEW && isIOS() && !isStandalone();
+  const [installFirst] = useState(() => !NATIVE && !PREVIEW && isIOS() && !isStandalone()); // said once: a line that comes later pushes the phone smaller
   const [typing, setTyping] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const show = useRise(root, wish, typing);
@@ -1447,7 +1485,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
   const begin = (text: string) => {
     if (!text.trim()) return;
     if (needsCare(text)) return start(text); // to the numbers to call (Make.tsx), whether or not an app can be made just now
-    if (!making.can) return void making.again().then((ok) => ok && start(latest.current)); // asked once more; if not, the words stay
+    if (!making.can && !opensAnyway(text)) return void making.again().then((ok) => ok && start(latest.current)); // asked once more; if not, the words stay
     start(text);
   };
   const latest = useRef(wish);
@@ -1458,6 +1496,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
     go('make', { k: uid() });
   };
   const chips = suggest(wish);
+  const many = useHowMany();
   const promise = promiseOn();
   return (
     <div className={cx('scr h-start h-v2 h-ri', (typing || !!wish.trim()) && 'is-asking')} ref={root}>
@@ -1480,6 +1519,12 @@ export function Start({ preview = false }: { preview?: boolean }) {
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
         <AskBox wish={wish} setWish={setWish} hint={RISE_APPS[show.at].words} onGo={() => begin(wish)} onTyping={setTyping} onEmptySend={() => setWish(RISE_APPS[show.said()].words)} />
         <MakingLine making={making} typed={wish} />
+        {/* The way to our own, whatever they said to the question about Claude (30 December 2026). Away while they write. */}
+        {LIST32 && readyOpen() && !typing && !wish.trim() && (
+          <button type="button" className="h-all" onClick={seeAll}>
+            See all {many} tools for your day
+          </button>
+        )}
         {promise && !wish.trim() && (
           <ol className="h-steps" aria-label="How it works">
             {STEPS.map((t, i) => (

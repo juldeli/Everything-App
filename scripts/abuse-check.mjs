@@ -686,9 +686,9 @@ async function rules() {
     for (const html of ours) got.push((await cost({ kind: 'change', html }))[0]);
     same(`the apps the AI wrote that we have (${ours.map((x) => x.length.toLocaleString('en-GB')).join(', ')} letters) can all be written again`, got, ours.map(() => ''));
     await run(morning({}, { most: true, cap: 100 }));
-    const without = [await cost({ kind: 'change', html: pageOf(51000) }), await cost({ kind: 'change', html: pageOf(240000) })].map((x) => x[1]);
+    const without = [await cost({ kind: 'change', html: pageOf(51000) }), await cost({ kind: 'change', html: pageOf(260000) })].map((x) => x[1]);
     numbers.push(`without the limit: ${cents(without[0])}, and ${cents(without[1])} for the longest page there is`);
-    ok('without it the same change costs up to 63 cents, and one of the longest page we take 82', Math.abs(without[0] - 0.63) < 0.02 && Math.abs(without[1] - 0.82) < 0.02, without);
+    ok('without it the same change costs up to 63 cents, and one of the longest page we take 85', Math.abs(without[0] - 0.63) < 0.02 && Math.abs(without[1] - 0.85) < 0.02, without);
   });
 
   await part('gap: how many steps in a minute', async () => {
@@ -1438,7 +1438,7 @@ const ALL_USED = (cap) => (n = 400) => { // a program that is told "budget" 400 
 };
 
 const wordOf = (i) => 'w' + String(i).replace(/\d/g, (d) => 'abcdefghij'[d]);
-const LONGEST = pageOf(239000); // the longest page we take is 240,000 letters
+const LONGEST = pageOf(259000); // the longest page we take is 260,000 letters
 const WORDS = `<!doctype html><html><head><title>x</title></head><body><p>${'word '.repeat(12000)}</p></body></html>`; // as many as are read
 const QUESTION = { kind: 'ai', job: 'cards', n: 60, quiz: true, ask: 'osmosis '.repeat(700) }; // the dearest there is
 const RICH = { cap: 200, link: 2000 };

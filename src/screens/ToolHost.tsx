@@ -13,7 +13,7 @@ import { filmed } from '../lib/film';
 import { fontById } from '../lib/fonts';
 import { drawn, isPlan, keptAs, planRemind, useKept } from '../lib/plans';
 import { sortOf } from '../lib/kinds';
-import { match } from '../lib/match';
+import { matchSent } from '../lib/match';
 import { featuresOf, offOf, withOff } from '../lib/features';
 import { read, remove, useStore, write } from '../lib/store';
 import { kindTold } from '../lib/brings';
@@ -892,7 +892,7 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   // May the phone offer a daily reminder? Its kind says (lib/brings.ts). A described app holds no word of its kind, so its wish does.
   const daily = useMemo(() => {
     if (!NATIVE || !isPlan(stored)) return NATIVE && mayRemind(html);
-    const near = match(wish);
+    const near = matchSent(wish);
     return planRemind(near.sure ? near.ids[0] : '', sortOf({ kind: '', sort: '' }, wish));
   }, [stored, html, wish]);
   // Alerts at a thing's own time (lib/alerts.ts): on for the kinds that have them, and one tap to turn them off.

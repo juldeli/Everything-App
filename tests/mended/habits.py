@@ -1,0 +1,191 @@
+import datetime as _dt
+
+
+def _d(n, base='2026-12-15'):
+    return (_dt.date.fromisoformat(base) - _dt.timedelta(days=n)).isoformat()
+
+
+def _t(s):
+    return int(_dt.datetime.fromisoformat(s).replace(tzinfo=_dt.timezone.utc).timestamp() * 1000)  # London in winter
+
+
+def _h(i, **k):
+    return {**dict(id=i, name=i, icon='book', color='#8a63f2', kind='build', type='check', freq='daily', days=[1, 2, 3, 4, 5], n=3, part='any', start=_d(29), made=_t('2026-11-16T09:00'), order=0), **k}
+
+
+def _s(habits, done=None, **k):
+    return {'habits:v2': {**dict(habits=habits, done={**{h['id']: {} for h in habits}, **(done or {})}, slips={}, urges={}, ach={}, notes={}, showDone=True, weekStart=1), **k}}
+
+
+READ = dict(type='count', goal=20, unit='pages', step=5)
+
+
+def _habit(a, name):
+    a.tap(css='#home [data-tab=over]'); a.tap(css='#o-cards [data-open]'); a.yes(name in a.text(), f'the page of {name} did not open')
+
+
+def _on_page(a):
+    return a.js("document.querySelector('#d-body').innerText.replace(/\\s+/g, ' ')")
+
+
+def a_higher_goal_leaves_the_days_before_it_done(a):
+    "Raising a goal from 20 to 25 pages turned 14 days in a row into none."
+    a.open(_s([_h('Read', **READ)], {'Read': {_d(i): 22 for i in range(1, 15)}})); _habit(a, 'Read')
+    a.yes('14 days in a row' in _on_page(a), 'it does not begin at 14 in a row')
+    a.tap('Edit'); a.tap(css='#e-goal-p'); a.tap(css='#e-save', wait=1200)
+    a.yes('14 days in a row' in _on_page(a) and '14 Done' in _on_page(a), f'the days before the new goal are gone: {_on_page(a)[:160]}')
+    a.reopen(); a.yes('0 of 25 pages' in a.text(), 'today does not go by the new goal'); a.yes('14 days in a row' in a.text(), 'the run is gone once it is opened again')
+    _habit(a, 'Read'); a.tap('Edit'); a.tap(css='#e-goal-m'); a.tap(css='#e-save', wait=1200); a.yes(a.saved['habits:v2']['habits'][0]['hist'] == [], 'a goal put back the same day is still kept as a change')
+
+
+def a_count_turned_into_a_tick_adds_no_old_days(a):
+    "Turning 8 glasses into a tick made days with 3 glasses count as done."
+    a.open(_s([_h('Water', type='count', goal=8, unit='glasses', step=1)], {'Water': {_d(1): 8, **{_d(i): 3 for i in range(2, 10)}}})); _habit(a, 'Water')
+    a.tap('Edit'); a.tap(css='#e-type [data-v=check]'); a.tap(css='#e-save', wait=1200)
+    a.yes('1 Done' in _on_page(a), f'days that fell short are now done: {_on_page(a)[:200]}')
+
+
+def a_timer_left_running_carries_on(a):
+    "Leaving with E. while the timer ran threw the minutes away."
+    a.open(_s([_h('Meditate', type='time', goal=10)])); a.tap(css='.hb-act'); a.tap('Start'); a.now += _dt.timedelta(minutes=6); a._go()
+    a.yes(a.count('#timer.is-open') == 1, 'the timer is not there')
+    left = a.js("document.querySelector('#t-left').textContent"); a.yes(left[:2] in ('3:', '4:'), f'4 minutes should be left, and it says {left}')
+    a.tap('Pause'); a.yes(6 <= a.saved['habits:v2']['done']['Meditate'][_d(0)] < 6.3, 'the minutes done were not kept')
+
+
+def a_timer_that_ended_while_away_is_counted(a):
+    "A timer that ended after the app was left counted for nothing."
+    a.open(_s([_h('Meditate', type='time', goal=10)])); a.tap(css='.hb-act'); a.tap('Start'); a.now += _dt.timedelta(minutes=40); a._go()
+    a.yes('10 of 10 min' in a.text(), f'the ten minutes are not there: {a.text()[:200]!r}')
+    a.tap('Undo'); a.yes('0 of 10 min' in a.text(), 'Undo does not take them off')
+
+
+def eight_hours_free_is_not_a_day(a):
+    "Quit at 11 at night, and at half past seven it said 1 day and 8 hours free."
+    a.open(_s([_h('Vaping', kind='quit', since=_t('2026-12-14T23:00'), exact=True, cost=6.5)]), at='2026-12-15T07:30'); a.tap(css='#quits [data-q]')
+    got = a.js("document.querySelector('#quit').innerText.replace(/\\s+/g, ' ')")
+    a.yes('0 days free' in got and 'and 8 hours, 30 minutes' in got, f'eight and a half hours read: {got[:160]}'); a.yes('1 day free today' in got, 'the first day comes at 11 tonight')
+    a.hours(24); got = a.js("document.querySelector('#quit').innerText.replace(/\\s+/g, ' ')"); a.yes('1 day free' in got and 'and 8 hours' in got, f'a day later it reads {got[:120]}')
+
+
+def a_day_picked_from_the_calendar_has_no_hours(a):
+    "A start known only by its day was given hours and minutes nobody typed."
+    a.open(_s([_h('Vaping', kind='quit', since=_t('2026-12-12T12:00'), exact=False)])); a.tap(css='#quits [data-q]')
+    a.yes('3 days free' in a.js("document.querySelector('#quit').innerText.replace(/\\s+/g, ' ')"), 'it is not three days'); a.yes(a.count('#q-clock') == 0, 'it says hours')
+
+
+def a_new_name_leaves_the_start_alone(a):
+    "Changing only a quit's name moved its start to noon and changed the money saved."
+    was = _t('2026-12-10T21:20'); a.open(_s([_h('Vaping', kind='quit', since=was, exact=True, cost=6.5)])); a.tap(css='#quits [data-q]'); a.tap('Edit'); a.type('s', css='#e-name'); a.tap(css='#e-save', wait=1000)
+    h = a.saved['habits:v2']['habits'][0]; a.yes(h['name'] != 'Vaping', 'the name did not change'); a.yes(h['since'] == was and h['exact'] is True, 'the start moved')
+
+
+GYM = dict(freq='weekly', n=3, start='2026-10-05', made=_t('2026-10-05T09:00'))
+
+
+def _gym():
+    d, out = _dt.date(2026, 10, 5), {}
+    while d <= _dt.date(2026, 12, 14):
+        if d.weekday() in (0, 2, 4): out[d.isoformat()] = True
+        d += _dt.timedelta(days=1)
+    return out
+
+
+def three_times_every_week_is_a_hundred(a):
+    "Somebody who went to the gym three times every week was told 87%."
+    a.open(_s([_h('Gym', **GYM)], {'Gym': _gym()})); a.tap(css='#home [data-tab=over]')
+    a.yes('100%' in a.text(), f'a perfect ten weeks: {a.text()[:160]!r}'); a.tap(css='#o-cards [data-open]')
+    a.yes('100% Last 30 days' in _on_page(a) and '100% All time' in _on_page(a), f'its page says {_on_page(a)[:260]}')
+
+
+def a_missed_week_is_not_a_hundred(a):
+    "The other side of the same sum: one visit missed in the four whole weeks of the last thirty days."
+    d = _gym(); del d['2026-12-04']; a.open(_s([_h('Gym', **GYM)], {'Gym': d})); a.tap(css='#home [data-tab=over]'); got = a.js("document.querySelector('#o-cards .hb-pct').textContent"); a.yes(got == '92%', f'11 of 12 visits read {got}')
+
+
+def a_gym_only_person_has_progress(a):
+    "With only a habit of so many times a week, Progress said 'shows here tomorrow' for ever."
+    a.open(_s([_h('Gym', **GYM)], {'Gym': _gym()}))
+    a.yes(a.count('#week .ui-wday .b') == 3, 'the days they went have no ring on Today')
+    a.tap(css='#home [data-tab=stats]'); a.yes('tomorrow' not in a.text() and '1 of 3 done' in a.text(), f'this week is not there: {a.text()[:200]!r}')
+    a.tap('Month'); a.yes('4\nWeeks met' in a.text() and '100%' in a.text(), f'the month: {a.text()[:260]!r}'); a.yes(a.count('#p-bars .ui-bars-col > i:not(.nil)') >= 4, 'its chart is empty')
+
+
+def quitting_alone_has_a_full_first_screen(a):
+    "Somebody who only wants to quit was met by two messages that nothing was here."
+    a.open(); a.tap(css='#first-quit'); a.type('Sugar', css='#e-name'); a.tap(css='#e-save', wait=1000)
+    a.yes('Nothing' not in a.text(), 'Today still says nothing is here'); a.yes(a.js("document.querySelector('.hb-quit').getBoundingClientRect().top") < 260, 'their count is not at the top')
+    a.tap(css='#home [data-tab=stats]'); a.yes('Nothing to show' not in a.text() and 'Days free' in a.text() and 'A month free' in a.text(), f'Progress: {a.text()[:200]!r}')
+
+
+def amounts_can_be_typed(a):
+    "A goal of 6,000 took 51 taps, and 6,482 steps could not be put in at all."
+    a.open(); a.tap(css='#first-build'); a.type('Walk to work', css='#e-name'); a.tap(css='#e-type [data-v=count]'); a.type('6000', css='#e-goal'); a.tap(css='#e-save', wait=1000)
+    a.yes(a.saved['habits:v2']['habits'][0]['goal'] == 6000, 'the goal typed is not the goal')
+    a.tap(css='[data-log]'); a.type('6,482', css='#l-v'); a.tap(css='#l-ok', wait=1000); a.yes('6,482 of 6,000' in a.text(), f'the steps typed are not there: {a.text()[:200]!r}')
+
+
+def words_for_a_goal_are_not_saved(a):
+    "Words in the box for a goal must not pass for one."
+    a.open(); a.tap(css='#first-build'); a.type('Walk', css='#e-name'); a.tap(css='#e-type [data-v=count]'); a.type('lots', css='#e-goal'); a.tap(css='#e-save', wait=1000)
+    a.yes(a.count('#edit.is-open') == 1 and not a.saved['habits:v2']['habits'], 'a goal of "lots" was saved')
+
+
+def a_perfect_week_takes_a_week(a):
+    "One tick on the first day earned the Perfect week award."
+    a.open(_s([_h('Floss', start=_d(0))])); a.tap(css='.hb-act', wait=1200); a.yes('perfect' in a.saved['habits:v2']['ach'] and 'week' not in a.saved['habits:v2']['ach'], 'a perfect week after one day')
+    a.open(_s([_h('Floss', start=_d(6))], {'Floss': {_d(i): True for i in range(1, 7)}})); a.tap(css='.hb-act', wait=1200); a.yes('week' in a.saved['habits:v2']['ach'], 'seven whole days do not earn it')
+
+
+def undo_shows_on_the_habits_own_page(a):
+    "Undo took the tick off and the habit's page still said Done today."
+    a.open(_s([_h('Floss')], {'Floss': {_d(1): True}})); _habit(a, 'Floss'); a.tap('Tick off today'); a.yes('Done today' in _on_page(a), 'it was not ticked'); a.tap('Undo'); a.yes('Tick off today' in _on_page(a), 'the page still says done')
+
+
+def unskip_gives_the_amount_back(a):
+    "Five glasses, Skip, Unskip: none were left."
+    a.open(_s([_h('Water', type='count', goal=8, unit='glasses', step=1)], {'Water': {_d(0): 5}}))
+    a.tap(css='[data-log]'); a.tap('Skip this day'); a.tap('Unskip this day'); a.tap(css='#l-ok', wait=1000); a.yes('5 of 8 glasses' in a.text(), 'the five glasses are gone')
+    a.tap(css='[data-log]'); a.tap('Skip this day'); a.tap(css='#l-ok', wait=1000); a.tap(css='.hb-act', wait=1000); a.yes('5 of 8 glasses' in a.text(), 'taken off on Today, the skip took the glasses with it')
+
+
+def a_run_from_before_the_app_can_be_filled_in(a):
+    "Days before a habit was added could not be tapped, so everybody began at nought."
+    a.open(_s([_h('Floss', start=_d(0))])); a.tap(css='#home [data-tab=over]'); a.tap('Last 7 days')
+    for i in (1, 2, 3): a.tap(css=f'[data-wk="Floss|{_d(i)}"]')
+    a.tap(css='#over [data-tab=home]'); a.yes('3 days in a row' in a.text(), f'three days filled in: {a.text()[:200]!r}')
+    a.tap(css='#home [data-tab=over]'); a.tap('20 weeks'); a.yes('100%' in a.text(), 'days nobody filled in are held against them')
+
+
+def the_ready_made_list_stays_for_the_next_one(a):
+    "One tap to add worked once, and then the list was gone."
+    a.open(); a.tap(css='[data-pop="3"]', wait=1000); a.yes('One tap to add' in a.text(), 'the list is gone'); a.yes(a.count('#more [data-pop="3"]') == 0, 'the one just added is still offered')
+    a.tap(css='#more [data-pop="1"]', wait=1000); a.tap(css='#more [data-pop="5"]', wait=1000); a.yes('One tap to add' not in a.text(), 'it stays after three')
+
+
+def a_name_in_the_form_is_set_up_as_in_the_list(a):
+    "Gym picked by name in the form came as every day, not three times a week."
+    a.open(); a.tap(css='#add'); a.tap(css='#e-sugg [data-sg="4"]'); a.tap(css='#e-save', wait=1000); h = a.saved['habits:v2']['habits'][0]; a.yes(h['name'] == 'Gym' and h['freq'] == 'weekly' and h['n'] == 3, f'Gym came as {h["freq"]}')
+
+
+def the_medals_on_today_say_what_they_are_for(a):
+    "Seven medals in a row had no words, so nobody could tell a day from three months."
+    a.open(_s([_h('Vaping', kind='quit', since=_t('2026-12-10T21:20'))])); a.yes('1d' in a.js("document.querySelector('.hb-medals').innerText") and '1w' in a.js("document.querySelector('.hb-medals').innerText"), 'the medals have no words')
+
+
+def the_calendar_starts_on_the_day_they_chose(a):
+    "Week starts on Sunday was picked, and the calendar in the habit still began on Monday."
+    s = _s([_h('Floss')]); s['habits:v2']['weekStart'] = 0; a.open(s); _habit(a, 'Floss'); a.yes(a.js("document.querySelector('#d-cal .ui-cal-grid i').textContent") == 'S', 'it begins on Monday')
+
+
+def a_new_word_for_the_unit_keeps_the_total(a):
+    "Changing the word glasses to cups took the total from 80 to nothing."
+    def put(css, v): a.page.locator(css).fill(v); a.wait(100)
+    ten = [_h('Water', type='count', goal=8, unit='glasses', step=1)], {'Water': {_d(i): 8 for i in range(1, 11)}}
+    a.open(_s(*ten)); _habit(a, 'Water'); a.yes('80 glasses' in _on_page(a), 'it does not begin at 80')
+    a.tap('Edit'); put('#e-unit', 'cups'); a.tap(css='#e-save', wait=1200); a.yes('80 cups' in _on_page(a), f'the total is gone: {_on_page(a)[:200]}')
+    a.tap('Edit'); a.tap(css='#e-goal-p'); a.tap(css='#e-save', wait=1200); a.tap('Edit'); put('#e-unit', 'mugs'); a.tap(css='#e-save', wait=1200)
+    a.yes('80 mugs' in _on_page(a) and '10 days in a row' in _on_page(a), f'after a new goal and another word: {_on_page(a)[:200]}')
+    # the other side: 8 glasses made into 2,000 ml is another measure, and glasses are not added to millilitres
+    a.open(_s(*ten)); _habit(a, 'Water'); a.tap('Edit'); put('#e-unit', 'ml'); put('#e-goal', '2000'); a.tap(css='#e-save', wait=1200)
+    a.yes('Best run 0 ml' in _on_page(a) and '10 days in a row' in _on_page(a), f'glasses are counted as ml: {_on_page(a)[:200]}')

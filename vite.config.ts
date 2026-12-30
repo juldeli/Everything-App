@@ -110,7 +110,7 @@ const withoutLines = (text: string): string =>
   text
     .replace(/[ \t]*\/\*lines>\*\/[\s\S]*?\/\*<lines\*\/\n?|[ \t]*<!--lines>-->[\s\S]*?<!--<lines-->\n?/g, '')
     .replace(/^\{"id":"(?:who|rcpch)-growth".*\n/gm, '')
-    .replace(/^\{\n"id": "fert",[\s\S]*?\n\},\n/m, '')
+    .replace(/^\{\n"id": "(?:fert|match)",[\s\S]*?\n\},\n/m, '')
     .replace(/^\{"id":"sport","label":"Your team".*\n/m, '')
     .replace(/,\n\{"id":"check","label":"Answers to questions".*(?=\n\])/, '')
     .replace(/(this day in history|Your places, your list), your team,/g, '$1,')
@@ -122,7 +122,7 @@ const nameless = (): Plugin => ({
   load(id) {
     const [file, how] = id.split('?');
     if (how !== 'raw' || !/\/(?:kit\/models\/[\w-]+\.html|kit\/(?:v1|plan)\/[\w-]+\.(?:css|js)|src\/lib\/tour-run\.js)$/.test(file)) return;
-    return { code: `export default ${JSON.stringify((/\/kit\/models\/(?:baby|periods|sleep|quit|skincare|brief)\.html$/.test(file) ? withoutLines : (t: string) => t)(withoutNames(file, readFileSync(file, 'utf8'))))}`, moduleType: 'js' };
+    return { code: `export default ${JSON.stringify((/\/kit\/models\/(?:baby|periods|sleep|quit|skincare|brief|flashcards)\.html$/.test(file) ? withoutLines : (t: string) => t)(withoutNames(file, readFileSync(file, 'utf8'))))}`, moduleType: 'js' };
   },
   transform(code, id) {
     const file = id.split('?')[0];

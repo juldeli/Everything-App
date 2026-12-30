@@ -30,7 +30,7 @@ flat = lambda t: re.sub(r'\s+', ' ', t).replace('\u2019', "'").strip()
 
 HEADING = 'Can we send this to Claude?'
 QUESTION = [
-    'What you type and tap goes to Claude, an AI made by Anthropic, a company in the United States. A change sends the app too, but not what you saved in it.',
+    'When we make or change an app for you, what you type and tap goes to Claude, an AI made by Anthropic, a company in the United States. A change sends the app too, but not what you saved in it.',
     'If an app reads a photo or answers a question, that is sent too. A look-up sends only what you search for.',
     'It goes through our own server. We add nothing that says who you are. What you save stays on this phone, unless you ask Claude about it.',
     "Anthropic deletes it within 30 days, unless it is flagged for breaking Anthropic's rules or the law needs it kept longer. It is not used to train Claude.",
@@ -269,10 +269,10 @@ def part_ask(browser):
         for i, (way, no) in enumerate(ways):
             if not question(p, f'{name}, {way}' if i else name): break
             no()
-            if not p.has('.rd-find input'):
+            if not p.has('.rd-said'):
                 fault(name, f'{way}: nowhere to go on from')
                 break
-            if p.page.input_value('.rd-find input') != 'a counter for my press-ups': fault(name, f'{way}: the wish was not kept')
+            if p.page.inner_text('.rd-said') != '“a counter for my press-ups”': fault(name, f'{way}: the wish was not kept')
             if p.of('make', 'ai', 'net', 'keep', 'report'): fault(name, f'{way}: something was sent: {p.of("make", "ai", "net", "keep", "report")[0][0]}')
             if p.store('ai-ok-3') is not None: fault(name, f'{way}: the no was kept, as {p.store("ai-ok-3")}')
             p.page.wait_for_timeout(250)
@@ -580,7 +580,7 @@ def states(browser, size, dark):
     p.page.evaluate("() => { const e = document.querySelector('.ck-words'); e.scrollTop = e.scrollHeight; }")
     yield p, 'question-end'
     p.page.click('.k-consent button:has-text("Not now")')
-    p.page.wait_for_selector('.rd-find input')
+    p.page.wait_for_selector('.rd-said')
     p.page.wait_for_timeout(900)
     yield p, 'not-now'
     p.done('laws')

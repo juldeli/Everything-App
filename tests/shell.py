@@ -129,8 +129,8 @@ def p_age(b):
 ROWS = "() => [...document.querySelectorAll('.rd-row')].map((r) => r.dataset.model)"
 
 
-def shelf(b, age, site=None):
-    w = new(b, site=site).plant(settings={'age': age}, hash='ready')
+def shelf(b, age, site=None, **k):
+    w = new(b, site=site, server=k.pop('server', None)).plant(settings={'age': age}, hash='ready', **k)
     w.page.wait_for_selector('.rd-row', timeout=9000)
     return w
 
@@ -169,7 +169,7 @@ def p_wide(b):
         side = lambda q: w.page.evaluate(BOX, q)
         bar = side('.h-lib2 .h-footrow')  # the bar and the suggestion button beside it, as one
         if bar[2] > 640 or abs(bar[0] * 2 + bar[2] - W) > 2: fault(where, f'"Make me a..." is at {bar}')
-        for hash, q in (('start', '.h-start .h-ask'), ('ready', '.rd-find'), ('ready', '.rd-row'), ('you', '.y2 .y2-group')):
+        for hash, q in (('start', '.h-start .h-ask'), ('ready', '.rd-row'), ('you', '.y2 .y2-group')):
             w.go(hash)
             r = side(q)
             if not r or r[2] > 640 or abs(r[0] * 2 + r[2] - W) > 2: fault(where, f'{q} is at {r}: a column of 640 at most, in the middle')
@@ -282,15 +282,21 @@ def p_four(b):
     names = ('Period', 'Pregnan', 'Sleep', 'Quit')
     site = n.SITE.replace('index.html', 'four/index.html')
     for age, want in (('adult', 28), ('teen', 25), ('u13', 24)):
-        w = shelf(b, age, site)
+        w = shelf(b, age, site, server=n.Writer(), more=[['ai-ok-3', False]])  # nobody has said yes to Claude yet
         got = w.page.evaluate(ROWS)
         is_(f'four: {age}', (len(got), [x for x in got if x in HEALTH]), (want, []))
-        text = w.page.evaluate("() => document.querySelector('.rd').innerText.replace('Feeds, sleeps and nappies', '')")
+        text = w.page.evaluate("() => document.querySelector('.rd').innerText.replace(/Feeds, sleeps and (nappies|diapers)/, '')")
         for x in names:
             if x.lower() in text.lower(): fault(f'four: {age}', f'the list says "{x}": {text[max(0, text.lower().index(x.lower()) - 30):][:70]!r}')
         for words in ('period tracker', 'sleep tracker', 'pregnancy', 'stop smoking'):
-            w.page.fill('.rd-find input', words)
-            w.wait(1000)
+            # The words come with somebody from the first screen: the list has no box of its own (30 December 2026).
+            if age != 'adult': break
+            w.go('start')
+            w.page.fill('.h-start .h-box', words)
+            w.page.locator('.h-start .h-send').first.click()
+            w.page.click('.k-consent button:has-text("Not now")')
+            w.page.wait_for_selector('.rd-row')
+            w.wait(700)
             near = [x for x in w.page.evaluate(ROWS) if x in HEALTH]
             if near or w.page.locator('text=Best match').count() and words in ('period tracker', 'pregnancy'): fault(f'four: {age}, "{words}"', f'finds {near or w.page.evaluate(ROWS)[:1]}')
         close(w, f'four: {age}')

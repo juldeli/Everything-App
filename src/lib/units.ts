@@ -32,6 +32,18 @@ export function callsHere(): '911' | '' {
   return (code ? /^(USD|CAD)$/.test(code) : ['US', 'CA'].includes(placeOf())) ? '911' : '';
 }
 
+/** A phone from the United States itself: Canada shares 911 and 988 with it, and none of its other help lines (30 December 2026). */
+export function statesHere(): boolean {
+  const code = String((globalThis as unknown as { phoneMoney?: unknown }).phoneMoney || '');
+  return code ? code === 'USD' : placeOf() === 'US';
+}
+
+/** A phone that is set to somewhere outside the UK. One that does not say where it is counts as here. */
+export function abroad(): boolean {
+  const code = String((globalThis as unknown as { phoneMoney?: unknown }).phoneMoney || '');
+  return code ? code !== 'GBP' : !['', 'GB'].includes(placeOf());
+}
+
 export function unitsHere(): Units {
   const picked = read<unknown>(PICKED, null);
   if (isUnits(picked)) return picked;

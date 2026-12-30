@@ -1,14 +1,14 @@
 {
   "name": "everything-app",
   "private": true,
-  "version": "0.105.0",
+  "version": "0.106.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:preview": "tsc --noEmit && VITE_PREVIEW=1 SINGLE=1 vite build --outDir dist-preview",
     "serve": "vite preview --port 4173 --strictPort",
-    "check": "node scripts/licences.mjs check && node kit/plan/prompt.mjs check && node kit/plan/scene/make.mjs --check && node scripts/check-catalog.mjs && node scripts/another-check.mjs && node tests/closed.mjs && node tests/onlyours.mjs && node scripts/widest-check.mjs && node scripts/plan-mark.mjs self && node scripts/percent-check.mjs && node scripts/quiet-check.mjs && node scripts/message-words.mjs kit/v1/kit.js $(ls kit/models/*.html | grep -v -e '-v1.html' -e '-draw.html') && node scripts/styled-check.mjs && node scripts/screen-words.mjs $(ls kit/models/*.html | grep -v -e '-v1.html' -e '-draw.html') && node scripts/ours-check.mjs && node scripts/skills-check.mjs && node scripts/smooth-check.mjs self && node scripts/moves-list.mjs check && node scripts/kit-looks.mjs && node scripts/type-scale.mjs && node tests/remake.mjs && node tests/remake.mjs --native",
+    "check": "node scripts/licences.mjs check && node kit/plan/prompt.mjs check && node kit/plan/scene/make.mjs --check && node scripts/check-catalog.mjs && node scripts/another-check.mjs && node scripts/no-games.mjs && node scripts/american-check.mjs && node tests/closed.mjs && node tests/onlyours.mjs && node scripts/widest-check.mjs && node scripts/plan-mark.mjs self && node scripts/percent-check.mjs && node scripts/quiet-check.mjs && node scripts/message-words.mjs kit/v1/kit.js $(ls kit/models/*.html | grep -v -e '-v1.html' -e '-draw.html') && node scripts/styled-check.mjs && node scripts/screen-words.mjs $(ls kit/models/*.html | grep -v -e '-v1.html' -e '-draw.html') && node scripts/ours-check.mjs && node scripts/skills-check.mjs && node scripts/smooth-check.mjs self && node scripts/moves-list.mjs check && node scripts/kit-looks.mjs && node scripts/type-scale.mjs && node tests/remake.mjs && node tests/remake.mjs --native",
     "check:server": "node scripts/server-check.mjs",
     "old:keep": "KEEP=1 WALKS=150 PLANS=700 node scripts/check-catalog.mjs",
     "test": "bash tests/all.sh",

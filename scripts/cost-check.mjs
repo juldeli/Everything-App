@@ -552,7 +552,7 @@ await part('put back: the phone finds each edit in the whole page, and makes the
       if (!got.ok) {
         // A cut in the middle of a name takes that name away: refusing it is right.
         const split = /[\w$]$/.test(find) && /^[\w$]/.test(p.html.slice(from + find.length));
-        ok(`${p.name}: ${got.why}`, got.why === 'twice' || (got.why === 'gone' && split), find.slice(0, 80));
+        ok(`${p.name}: ${got.why}`, got.why === 'twice' || ((got.why === 'gone' || got.why === 'nowhere') && split), find.slice(0, 80));
         continue;
       }
       done += 1;
@@ -628,8 +628,8 @@ const byParts = (p, words, picked, today, design = '') => {
 };
 
 await part('changes: what a person would say each of the twenty touches is in what is sent', async () => {
-  // The server reads 240,000 letters of a page, and a change adds to it: a page of ours that is nearly there loses its end (the workout app, 25 December 2026).
-  for (const p of ours) ok(`${p.name}: there is room for changes in what the server reads`, p.html.length < 230000, p.html.length);
+  // The server reads 260,000 letters of a page, and a change adds to it: a page of ours that is nearly there loses its end (the workout app, 25 December 2026).
+  for (const p of ours) ok(`${p.name}: there is room for changes in what the server reads`, p.html.length < 250000, p.html.length);
   let alone = 0;
   let needs = 0;
   let less = 0;

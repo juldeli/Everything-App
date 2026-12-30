@@ -4,7 +4,7 @@
 // real users yet. Change the order here and nowhere else; the place of each card is sent with idea_seen and idea_tap,
 // so after launch the order can follow real taps.
 import type { Example } from './examples';
-import { NATIVE } from '../config';
+import { NATIVE, STORE } from '../config';
 
 export const TOP_TEN: Example[] = [
   { key: 'kit-calories', words: 'calorie tracker', glow: '#7dde97', tags: ['calorie', 'calories', 'food', 'macros', 'protein', 'diet'], form: 'tracker', area: 'food' },
@@ -15,6 +15,9 @@ export const TOP_TEN: Example[] = [
   { key: 'kit-todo', words: 'to-do list', glow: '#f0a08a', tags: ['todo', 'to-do', 'tasks', 'task'], form: 'list', area: 'day' },
   { key: 'kit-meals', words: 'meal planner with a shopping list', glow: '#b7d289', tags: ['meal', 'meals', 'recipes', 'recipe', 'dinner', 'dinners'], form: 'planner', area: 'food' },
   { key: 'kit-periods', words: 'period tracker', glow: '#ec9fb0', tags: ['period', 'periods', 'cycle'], form: 'tracker', area: 'body' },
-  { key: 'van', words: 'puzzle about packing a van', glow: '#c9ab7c', tags: ['game', 'puzzle', 'packing', 'van'], form: 'game', area: 'day' },
+  // The one game steps aside for the shopping list in the App Store version (Julian, 30 December 2026).
+  STORE
+    ? { key: 'kit-shopping', words: 'shopping list', glow: '#a9cf8f', tags: ['shopping', 'groceries', 'grocery', 'supermarket'], form: 'list', area: 'home' }
+    : { key: 'van', words: 'puzzle about packing a van', glow: '#c9ab7c', tags: ['game', 'puzzle', 'packing', 'van'], form: 'game', area: 'day' },
   { key: 'kit-water', words: 'water tracker', glow: '#89cad2', tags: ['water', 'hydration'], form: 'tracker', area: 'body' },
 ];

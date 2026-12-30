@@ -195,8 +195,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .ui-opt[disabled] { opacity: .45; }
 .cl-recent { display: flex; gap: 8px; overflow-x: auto; padding: 2px var(--side) 6px; scrollbar-width: none; }
 .cl-recent::-webkit-scrollbar { display: none; }
-.cl-rchip { flex: none; display: flex; align-items: center; gap: 8px; max-width: 220px; height: 44px; padding: 0 8px 0 14px; border-radius: 999px; background: var(--bg); font: 600 15px/19px var(--ui-font); transition: transform var(--t-tick) var(--ease); }
-:root[data-dark] .cl-rchip { background: var(--fill); }
+.cl-rchip { flex: none; display: flex; align-items: center; gap: 8px; max-width: 220px; height: 44px; padding: 0 8px 0 14px; border-radius: 999px; background: var(--fill); font: 600 15px/19px var(--ui-font); transition: transform var(--t-tick) var(--ease); }
 .cl-rchip:active { transform: scale(.95); transition-duration: 60ms; }
 .cl-rchip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cl-rchip small { color: var(--ink2); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -231,8 +230,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-sure { display: flex; align-items: center; gap: 8px; margin: 12px var(--side) 0; padding: 10px 12px; border-radius: 12px; background: var(--bg); font: 500 13px/18px var(--ui-font); color: var(--ink2); }
 :root[data-dark] .cl-sure { background: var(--fill); }
 .cl-sure svg.ui-i { width: 18px; height: 18px; flex: none; }
-.cl-parts { margin: 14px var(--side) 0; border-radius: 16px; overflow: hidden; background: var(--bg); }
-:root[data-dark] .cl-parts { background: var(--fill); }
+.cl-parts { margin: 14px var(--side) 0; border-radius: 16px; overflow: hidden; background: var(--fill); }
 .cl-part { display: grid; grid-template-columns: minmax(0, 1fr) 66px 70px 30px; gap: 8px; align-items: center; padding: 10px 8px 10px 14px; }
 .cl-part + .cl-part { border-top: .5px solid var(--line); }
 .cl-part input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font: 400 17px/23px var(--ui-font); color: var(--ink); padding: 4px 0; }
@@ -283,8 +281,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-amt .ui-seg { width: auto; }
 .cl-quick { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px var(--side) 0; }
 .cl-macin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px var(--side) 0; }
-.cl-macin label { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--bg); font: 600 13px/17px var(--ui-font); color: var(--ink2); }
-:root[data-dark] .cl-macin label { background: var(--fill); }
+.cl-macin label { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--fill); font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .cl-macin label i { font-style: normal; display: inline-flex; align-items: center; gap: 6px; }
 .cl-macin label i::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
 .cl-macin input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: 700 20px/26px var(--ui-font); color: var(--ink); font-variant-numeric: tabular-nums; padding: 0; }
@@ -339,8 +336,7 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-steps { padding: 6px var(--side) 0; }
 .cl-steps h3 { margin: 6px 0 4px; font: 700 22px/28px var(--ui-display); letter-spacing: -0.02em; }
 .cl-steps > p { margin: 0 0 16px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
-.cl-choice { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; border-radius: 16px; background: var(--bg); text-align: left; margin-bottom: 10px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow var(--t-tick) linear, transform var(--t-tick) var(--ease); }
-:root[data-dark] .cl-choice { background: var(--fill); }
+.cl-choice { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; border-radius: 16px; background: var(--fill); text-align: left; margin-bottom: 10px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow var(--t-tick) linear, transform var(--t-tick) var(--ease); }
 .cl-choice:active { transform: scale(.98); transition-duration: 60ms; }
 .cl-choice.on { box-shadow: inset 0 0 0 2px var(--accent); }
 .cl-choice .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); flex: none; }
@@ -368,6 +364,14 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-sheetbar { padding: 14px var(--side) calc(10px + var(--safe-bottom)); display: flex; gap: 10px; }
 .cl-sheetbar .ui-btn { flex: 1; }
 #say .cl-sheetbar { position: sticky; bottom: 0; background: var(--bg); } /* on a short phone the button was cut by the bottom of the screen (22 December 2026) */
+
+.cl-bad { margin: 0; padding: 12px var(--side) 0; font: 500 15px/20px var(--ui-font); color: var(--bad); }
+.ui-sheet .ui-list:has(input, textarea) { background: var(--fill); }
+.ui-sheet .ui-list:has(input, textarea) ::placeholder, .cl-part ::placeholder, .cl-parthead { color: var(--ink2); }
+.cl-flist .cl-thumb.is-pic { background: none; } .cl-flist .cl-thumb.is-pic img { width: 38px; height: 38px; object-fit: contain; }
+
+@media (max-height: 420px) { html.kb #say .ui-sheet-body { display: flex; flex-direction: column; padding-bottom: 0; } html.kb #say .ui-sheet-body > :not(.ui-pad:first-child, .cl-sheetbar) { display: none; } html.kb #say .ui-pad:first-child { flex: 1; min-height: 0; } html.kb #say .ui-list, html.kb #say .ui-row { height: 100%; min-height: 0 !important; } html.kb #say textarea { height: 100%; } html.kb #say .cl-sheetbar { padding: 8px var(--side); }
+  html.kb #g-bar { display: none; } html.kb #g-foot { padding: 6px var(--side); } html.kb #goal .cl-bad { padding-top: 4px; } }
 
 /* settings */
 .cl-set .ui-row-value { font-variant-numeric: tabular-nums; }
@@ -420,6 +424,7 @@ html[data-kit] .cl-top .cl-gear, html[data-kit] .cl-top .cl-streak { color: var(
 .cl-madd { width: 44px; height: 44px; background: var(--accent-soft); color: var(--accent); box-shadow: none; } .cl-items { padding: 0 0 8px 56px; } .cl-items .ui-swipe { border-radius: 0; } .cl-items .ui-swipe-row { background: var(--bg); } .cl-item { padding: 7px 0; min-height: 44px; } .cl-item::before, .cl-item + .cl-item { border: 0; } .cl-items .cl-thumb:not(:has(> img:only-child)), .cl-items .cl-thumb.is-pic { display: none; } .cl-items > * + *::before { content: none; }
 .cl-imain b { font: 500 17px/22px var(--ui-font); } .cl-imain span { font: 400 15px/20px var(--ui-font); flex-wrap: wrap; } .cl-ikcal { font: 500 17px/22px var(--ui-font); } .cl-ikcal small { font: 400 13px/17px var(--ui-font); }
 .cl-again { margin: 0 0 8px 56px; padding: 0; min-height: 44px; font: 600 17px/22px var(--ui-font); color: var(--accent); border: 0; width: calc(100% - 56px); } .cl-again span { font-weight: 400; color: var(--ink2); }
+.cl-note.cl-again { margin: 0; width: 100%; padding: 18px var(--side); font: 400 15px/20px var(--ui-font); color: var(--ink2); justify-content: center; text-align: center; } /* their own no is no fault: grey, never the colour of a warning (30 December 2026) */
 .cl-water.cl-card, .cl-start.cl-card { background: var(--fill); box-shadow: none; }
 .cl-ob-art { position: relative; width: 226px; height: 226px; margin-bottom: 14px; } .cl-ob-art .cl-disc { cursor: default; } @media (max-height: 700px) { .cl-ob-art { zoom: .7; } } @media (max-height: 600px) { .cl-ob-art { zoom: .5; } }
 .cl-ob { gap: 12px; }
@@ -676,7 +681,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
 <!-- create a food -->
 <div class="ui-sheet full" id="make" hidden role="dialog" aria-label="Create a food">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="make">Cancel</button><h2>New food</h2><button class="ui-navbtn strong" type="button" id="m-save" disabled>Save</button></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="make">Cancel</button><h2 id="make-title">New food</h2><button class="ui-navbtn strong" type="button" id="m-save" disabled>Save</button></div>
   <div class="ui-sheet-body">
     <div class="ui-section" style="margin-top:6px"><div class="ui-list"><label class="ui-row"><input enterkeyhint="done" id="m-name" maxlength="60" placeholder="Name, like Mum's lasagne" autocomplete="off"></label><label class="ui-row"><input enterkeyhint="done" id="m-serv" maxlength="30" placeholder="A serving, like 1 slice or 1 bowl" autocomplete="off"></label></div></div>
     <div class="ui-section" style="margin-top:20px"><div class="ui-section-head"><h3 class="ui-headline">In one serving</h3></div>
@@ -691,6 +696,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   <div class="ui-sheet-head"><button class="ui-navbtn" type="button" id="g-back">Cancel</button><h2 id="g-title">Your goal</h2><span></span></div>
   <div class="cl-stepbar" id="g-bar"></div>
   <div class="ui-sheet-body" id="g-body"></div>
+  <p class="cl-bad" id="g-bad" role="alert" hidden></p>
   <div class="cl-sheetbar" id="g-foot"></div>
 </div>
 
@@ -736,6 +742,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   var host = window.host || null;
   // Nothing came back: was it a "Not now" of theirs? The phone says so (AppFrame.tsx, 22 December 2026), so nobody is told to check a good signal.
   async function saidNo() { try { return !!host && (await host.get('host:no')) === true; } catch (e) { return false; } }
+  var US = !!host && host.sos === '911', GOV = US ? 'the UK government\'s' : 'the government\'s', HEALTH = US ? 'Health services suggest' : 'The NHS suggests'; // a phone from the United States
   var can = function (fn) { return !!(host && typeof host[fn] === 'function'); };
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
   var parse = function (k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
@@ -770,6 +777,15 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     glassOff: '<svg viewBox="0 0 256 256" style="fill:var(--ink3)" aria-hidden="true"><path d="M206,26.69A8,8,0,0,0,200,24H56a8,8,0,0,0-7.94,9l23.15,193A16,16,0,0,0,87.1,240h81.8a16,16,0,0,0,15.89-14.09L207.94,33A8,8,0,0,0,206,26.69ZM191,40,188.1,64H67.9L65,40ZM168.9,224H87.1L69.82,80H186.18Z"/></svg>'
   };
   // a food with no photo gets a cup or a fork, never a picture of how it was logged (a flat white had a speech bubble)
+  // in Foods, a picture for what the name says, most telling word first, and a plate for the rest
+  var FOODPIC = [['spaghetti|pasta|lasagn[ea]|carbonara|bolognese|penne|macaroni|ravioli', 'pasta'], ['noodles?|ramen|pho|pad thai|stir[ -]fry', 'noodles'], ['sushi', 'sushi'], ['paella|risotto', 'paella'], ['curry|korma|tikka|masala', 'curry'], ['stew|chilli|casserole|tagine|goulash|soup|dal', 'stew'],
+    ['burrito|wrap', 'burrito'], ['tacos?|fajitas?|quesadillas?', 'taco'], ['(?:ham|beef|cheese)?burgers?', 'burger'], ['pizza', 'pizza'], ['hot dogs?', 'hot-dog'], ['sandwich(?:es)?|toastie|panini|blt', 'sandwich'], ['bagels?', 'bagel'], ['croissants?|pastry|pain au chocolat', 'croissant'], ['pancakes?|crepes?', 'pancakes'], ['waffles?', 'waffle'],
+    ['porridge|oats?|oatmeal|granola|cereal|muesli|weetabix|corn ?flakes', 'cereal'], ['smoothie', 'smoothie'], ['ice cream|gelato|sorbet', 'ice-cream'], ['chocolate|brownies?', 'chocolate'], ['cookies?|biscuits?|digestives?', 'cookie'], ['dough?nuts?', 'doughnut'], ['cupcakes?|muffins?', 'cupcake'], ['cake', 'cake'], ['pies?|crumble', 'pie'],
+    ['coffee|flat white|latte|cappuccino|espresso|americano|mocha', 'coffee'], ['tea|chai|matcha', 'tea'], ['beer|lager|ale|cider', 'beer'], ['wine|prosecco', 'wine'], ['salad', 'salad'], ['eggs?|omelette', 'egg'], ['beans', 'beans'], ['toast|bread|sourdough|rolls?', 'bread'], ['chicken|turkey', 'chicken'], ['steak|beef|lamb|pork', 'steak'], ['bacon', 'bacon'], ['ham', 'ham'],
+    ['salmon|cod|tuna|fish|haddock|mackerel', 'fish'], ['prawns?|shrimps?', 'shrimp'], ['rice|biryani', 'rice'], ['chips|fries', 'fries'], ['potato(?:es)?|mash', 'potato'], ['broccoli', 'broccoli'], ['carrots?', 'carrot'], ['tomato(?:es)?', 'tomato'], ['avocado|guacamole', 'avocado'], ['mushrooms?', 'mushroom'], ['sweetcorn|corn', 'corn'], ['cucumber', 'cucumber'],
+    ['cheese|cheddar', 'cheese'], ['milk', 'milk'], ['bananas?', 'banana'], ['strawberr(?:y|ies)', 'strawberry'], ['blueberr(?:y|ies)|berries', 'blueberries'], ['grapes', 'grapes'], ['oranges?|satsuma|clementine', 'orange'], ['pears?', 'pear'], ['peach(?:es)?|nectarine', 'peach'], ['mango', 'mango'], ['pineapple', 'pineapple'], ['watermelon', 'watermelon'], ['melon', 'melon'], ['kiwis?', 'kiwi'], ['cherries', 'cherries'], ['apples?', 'apple'],
+    ['peanuts?|nuts|almonds?|cashews?|walnuts?', 'peanuts'], ['popcorn', 'popcorn'], ['honey', 'honey'], ['butter', 'butter'], ['sweets|candy', 'candy']].map(function (p) { return [new RegExp('(?:^|[^a-z])(?:' + p[0] + ')(?![a-z])', 'i'), p[1]]; });
+  var foodPic = function (name) { var hit = FOODPIC.filter(function (p) { return p[0].test(name || ''); })[0]; return '<img src="' + UI.asset(hit ? hit[1] : 'meal') + '" alt="">'; };
   var foodIcon = function (x) { return x.src === 'quick' && !x.fid ? 'bolt' : /coffee|flat white|latte|cappuccino|espresso|americano|mocha|\btea\b|chai|hot chocolate/i.test(x.name || '') ? 'cup' : /juice|smoothie|squash|cola|lemonade|\bwater\b|milkshake/i.test(x.name || '') ? 'glass' : 'fork'; };
 
   /* ---------- what is kept ---------- */
@@ -781,9 +797,10 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   S.foods = S.foods && typeof S.foods === 'object' ? S.foods : {};
   S.weights = S.weights && typeof S.weights === 'object' ? S.weights : {};
   S.units = Object.assign({ e: 'kcal', w: UI.units.local('kg', 'lb', 'st'), h: UI.units.local('cm', 'ft', 'ft'), g: UI.units.local('g', 'oz', 'g') }, S.units || {});
-  S.water = Object.assign({ goal: 2000, glass: 250 }, S.water || {});
+  S.water = Object.assign(S.units.g === 'oz' ? { goal: 1896, glass: 237 } : { goal: 2000, glass: 250 }, S.water || {});
   S.opt = Object.assign({ burn: true, show: 'left' }, S.opt || {});
   if (!S.goal || !(num(S.goal.kcal) > 0)) S.goal = null;
+  S.goals = Array.isArray(S.goals) ? S.goals : []; // each goal and the day it began, so that a new one leaves the days before it alone
   var save = function () { UI.store.set(KEY, S); };
 
   // Foods they brought in while the app was being made (window.host.imported): a name and its calories, kept as their own foods.
@@ -837,11 +854,11 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       var k = add(t, -i), d = { items: [], water: 0, burn: [] };
       var b = F[Math.floor(rnd() * 4)], l = F[4 + Math.floor(rnd() * 4)], dn = F[8 + Math.floor(rnd() * 4)];
       d.items.push(mk(b, k, 8)); if (rnd() < 0.6 && b[1] !== 'Flat white') d.items.push(mk(F[1], k, 8.2));
-      if (i === 0) { S.days[k] = d; d.items.push(mk(F[4], k, 12.8)); d.water = 1250; d.burn.push({ id: uid(), name: 'Walking', min: 35, k: 140 }); break; }
+      if (i === 0) { S.days[k] = d; d.items.push(mk(F[4], k, 12.8)); d.water = 5 * S.water.glass; d.burn.push({ id: uid(), name: 'Walking', min: 35, k: 140 }); break; }
       d.items.push(mk(l, k, 13)); d.items.push(mk(dn, k, 19));
       if (rnd() < 0.8) d.items.push(mk(F[12 + Math.floor(rnd() * 4)], k, 16));
       if (rnd() < 0.3) d.items.push(mk(F[13], k, 21));
-      d.water = Math.round((1000 + rnd() * 1400) / 250) * 250;
+      d.water = Math.round((1000 + rnd() * 1400) / 250) * S.water.glass;
       if (rnd() < 0.4) d.burn.push({ id: uid(), name: rnd() < 0.5 ? 'Running' : 'Gym', min: 40, k: 260 + Math.round(rnd() * 120) });
       S.days[k] = d;
     }
@@ -867,10 +884,13 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if (S.units.w === 'st') { var lb = kg * LB, st = Math.floor(lb / 14), rest = Math.round(lb - st * 14); if (rest === 14) { st++; rest = 0; } return st + ' st ' + rest + ' lb'; }
     return r1(kg) + ' kg';
   };
-  var wD = function (kg) { var s = kg > 0 ? '+' : kg < 0 ? '−' : ''; var a = Math.abs(kg); return s + (S.units.w === 'kg' ? r1(a) + ' kg' : r1(a * LB) + ' lb'); };
-  var wAxis = function (kg) { return S.units.w === 'kg' ? String(r1(kg)) : String(Math.round(kg * LB)); };
+  // from one weight to another, taken between the two as they are shown, so that the three add up
+  var wIn = function (kg) { return S.units.w === 'st' ? Math.round(kg * LB) : S.units.w === 'lb' ? r1(kg * LB) : r1(kg); };
+  var wGap = function (from, to) { return r1(wIn(to) - wIn(from)); };
+  var wD = function (n) { var a = Math.abs(n); return (n > 0 ? '+' : n < 0 ? '−' : '') + (S.units.w === 'kg' ? a + ' kg' : S.units.w === 'st' && a >= 14 ? Math.floor(a / 14) + ' st' + (a % 14 ? ' ' + a % 14 + ' lb' : '') : a + ' lb'); };
+  var wAxis = function (kg) { return S.units.w === 'kg' ? String(r1(kg)) : S.units.w === 'st' ? wS(kg).replace(/ 0 lb$/, '').replace(/ lb$/, '') : String(Math.round(kg * LB)); };
   var hS = function (cm) { if (!cm) return '–'; if (S.units.h === 'ft') { var inch = Math.round(cm / 2.54), ft = Math.floor(inch / 12); return ft + ' ft ' + (inch - ft * 12) + ' in'; } return Math.round(cm) + ' cm'; };
-  var lS = function (ml) { return ml >= 1000 ? (Math.round(ml / 10) / 100).toString().replace(/\.?0+$/, '') + ' L' : Math.round(ml) + ' ml'; };
+  var lS = function (ml) { return S.units.g === 'oz' ? Math.round(ml / 29.574) + ' fl oz' : ml >= 1000 ? (Math.round(ml / 10) / 100).toString().replace(/\.?0+$/, '') + ' L' : Math.round(ml) + ' ml'; };
 
   /* ---------- the sums ---------- */
   var dayData = function (k) { return S.days[k] || null; };
@@ -883,7 +903,14 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     t.water = num(d.water);
     return t;
   }
-  var budget = function (t) { return S.goal ? num(S.goal.kcal) + (S.opt.burn ? t.burn : 0) : 0; };
+  function goalOn(k) { var g = S.goal; if (g && k < today()) S.goals.forEach(function (x) { if (x.from <= k) g = x.goal; }); return g; }
+  function setGoal(g) {
+    var t = today(), last = S.goals[S.goals.length - 1];
+    if (S.goal && !last) S.goals.push(last = { from: '', goal: S.goal });
+    if (last && last.from === t) last.goal = g; else S.goals.push({ from: last ? t : '', goal: g });
+    S.goal = g;
+  }
+  var budget = function (t, k) { var g = goalOn(k); return g ? num(g.kcal) + (S.opt.burn ? t.burn : 0) : 0; };
   var logged = function (k) { var d = dayData(k); return !!(d && d.items && d.items.length); };
   // days in a row with something eaten logged; the kit gives one missed day a week a freeze (22 December 2026)
   function run() { return UI.streak(Object.keys(S.days).filter(logged)); }
@@ -891,44 +918,59 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   var kgNow = function () { var w = latestWeight(); return w ? w.kg : S.prof && S.prof.kg ? S.prof.kg : null; };
 
   /* ---------- the food library: everything logged once is one tap the next time ---------- */
+  var fmtN = function (n) { n = Math.round(num(n) * 100) / 100; return String(n); };
   var foodList = function () { return Object.keys(S.foods).map(function (k) { return S.foods[k]; }); };
+  // "2 × 1 serving" with what is in all of it: what is in one
+  function oneOf(amt, v) {
+    var n = 1, m; amt = String(amt || ''); while ((m = /^(\d+(?:\.\d+)?) (?:× (.+)|portions)$/.exec(amt)) && +m[1] > 0) { n *= +m[1]; amt = m[2] || '1 portion'; }
+    var d = function (x) { return n === 1 ? num(x) : r1(num(x) / n); };
+    return { label: amt || '1 serving', k: d(v.k), p: d(v.p), c: d(v.c), f: d(v.f), n: n };
+  }
+  var times = function (n, amt) { var o = oneOf(amt, {}); n = Math.round(n * o.n * 100) / 100; return n === 1 ? (amt ? o.label : '') : fmtN(n) + ' × ' + o.label; };
+  var servOf = function (amt, v) { var o = oneOf(amt, v); delete o.n; return o; };
+  // foods from before 30 December 2026: what was eaten last had been saved as the serving
+  foodList().forEach(function (f) { if (f.serv && !f.mine && !f.own && /^[\d.]+ × /.test(f.serv.label || '')) f.serv = servOf(f.serv.label, f.serv); });
+  // A food picked from the list never changes what is saved. The same name typed or read afresh does, unless they changed that food themselves.
   function remember(it) {
     if (!it || !it.name) return;
-    var key = it.name.toLowerCase().trim(), f = foodList().filter(function (x) { return x.name.toLowerCase().trim() === key && !x.mine; })[0];
-    if (it.fid && S.foods[it.fid]) f = S.foods[it.fid];
+    var key = it.name.toLowerCase().trim(), picked = it.fid && S.foods[it.fid], f = picked || foodList().filter(function (x) { return x.name.toLowerCase().trim() === key && !x.mine; })[0];
     if (!f) { f = { id: uid(), name: it.name, uses: 0 }; S.foods[f.id] = f; }
     if (it.per100 && !f.per100) { f.per100 = it.per100; f.brand = it.brand || f.brand; f.sg = it.sg || f.sg; f.sl = it.sl || f.sl; }
-    if (!f.per100 && !f.mine) f.serv = { label: it.amt || '1 serving', k: num(it.k), p: num(it.p), c: num(it.c), f: num(it.f) };
+    if (!f.per100 && !f.mine && !f.own && !(picked && f.serv)) { f.serv = servOf(it.amt, it); f.from = it.id; }
     if (it.thumb && !f.thumb) f.thumb = it.thumb;
     f.uses = (f.uses || 0) + 1; f.last = Date.now();
     return f;
   }
   var recent = function () { return foodList().filter(function (f) { return f.last; }).sort(function (a, b) { return b.last - a.last; }); };
+  // an amount of a food in their unit; the words on a packet stay, unless they are only its grams
+  var gS = function (g) { return gN(g) + ' ' + gU(); };
+  var sgS = function (sg, sl) { return sl && !(gU() === 'oz' && /^[\d.,]+ ?g$/i.test(String(sl).trim())) ? sl : gS(sg); };
   function foodLine(f) {
     if (f.serv) return (f.brand ? f.brand + ' · ' : '') + f.serv.label + ' · ' + eS(f.serv.k) + ' ' + eU();
-    if (f.per100) return (f.brand ? f.brand + ' · ' : '') + (f.sg ? (f.sl || f.sg + ' g') + ' · ' + eS(f.per100.k * f.sg / 100) + ' ' + eU() : '100 g · ' + eS(f.per100.k) + ' ' + eU());
+    if (f.per100) return (f.brand ? f.brand + ' · ' : '') + sgS(f.sg || 100, f.sg && f.sl) + ' · ' + eS(f.per100.k * (f.sg || 100) / 100) + ' ' + eU();
     return '';
   }
   function oneServing(f) {
     if (f.serv) return { k: num(f.serv.k), p: num(f.serv.p), c: num(f.serv.c), f: num(f.serv.f), amt: f.serv.label };
-    if (f.per100) { var g = f.sg || 100, m = g / 100; return { k: f.per100.k * m, p: num(f.per100.p) * m, c: num(f.per100.c) * m, f: num(f.per100.f) * m, amt: f.sg ? (f.sl || g + ' g') : '100 g' }; }
+    if (f.per100) { var g = f.sg || 100, m = g / 100; return { k: f.per100.k * m, p: num(f.per100.p) * m, c: num(f.per100.c) * m, f: num(f.per100.f) * m, amt: sgS(g, f.sg && f.sl) }; }
     return { k: 0, p: 0, c: 0, f: 0, amt: '1 serving' };
   }
 
   /* ---------- logging ---------- */
   var V = { day: today(), shown: null, range: 30, ftab: 'recent', fq: '' };
   function logItems(list, meal, k, how) {
-    k = k || V.day; var was = run(), d = dayMake(k), base = k === today() ? Date.now() : parse(k).getTime() + 12 * 36e5, ids = [];
+    k = k || V.day; var was = run(), d = dayMake(k), base = k === today() ? Date.now() : parse(k).getTime() + 12 * 36e5, ids = [], foods = JSON.parse(JSON.stringify(S.foods)), hit = [];
     list.forEach(function (x, n) {
       var it = { id: uid(), meal: meal, name: String(x.name || 'Food').slice(0, 80), k: Math.round(num(x.k)), p: r1(num(x.p)), c: r1(num(x.c)), f: r1(num(x.f)), amt: x.amt != null ? x.amt : '1 serving', src: x.src || how || 'food', at: base + n };
       ['thumb', 'parts', 'fid', 'brand', 'g'].forEach(function (key) { if (x[key] != null) it[key] = x[key]; });
       d.items.push(it); ids.push(it.id);
-      var f = x.noLib ? null : remember(Object.assign({}, it, { per100: x.per100, sg: x.sg, sl: x.sl, fid: x.fid }));
+      var f = x.noLib || (!x.fid && it.name === 'Quick add') ? null : remember(Object.assign({}, it, { per100: x.per100, sg: x.sg, sl: x.sl, fid: x.fid }));
+      if (f) hit.push(f.id);
       if (f && !it.fid) it.fid = f.id;
     });
     save();
     var names = list.length === 1 ? list[0].name : list.length + ' foods';
-    var undo = function () { var dd = dayMake(k); dd.items = dd.items.filter(function (x) { return ids.indexOf(x.id) < 0; }); save(); renderAll(); };
+    var undo = function () { var dd = dayMake(k); dd.items = dd.items.filter(function (x) { return ids.indexOf(x.id) < 0; }); hit.forEach(function (id) { if (foods[id]) S.foods[id] = foods[id]; else delete S.foods[id]; }); save(); renderAll(); };
     if (k !== V.day) V.day = k;
     holding = UI.top() === 'home'; renderAll(); holding = false; bump(ids); if (UI.top() === 'home') serve(meal, function () { renderPlate(sums(V.day)); }); UI.milestone(was, run(), { icon: 'flame' }); // the small sheet at 3, 7, 30 and 100 days, once each
     UI.toast(names + ' added to ' + mealOf(meal).name.toLowerCase(), { undo: undo });
@@ -981,7 +1023,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.min ? x.min + ' min' : 'Exercise') + '</span></span><span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></div></div></div>';
   }
   function renderPlate(t) {
-    var g = S.goal, b = budget(t), left = b - t.k, over = left < 0, eat = !g || S.opt.show === 'eaten', big = eat ? t.k : Math.abs(left), lab = eWord().toLowerCase() + (eat ? ' eaten' : over ? ' over' : ' left');
+    var g = goalOn(V.day), b = budget(t, V.day), left = b - t.k, over = left < 0, eat = !g || S.opt.show === 'eaten', big = eat ? t.k : Math.abs(left), lab = eWord().toLowerCase() + (eat ? ' eaten' : over ? ' over' : ' left');
     if (!$('#hero-btn')) scene();
     $('#goalset').hidden = !!g;
     var hn = $('#hero-n'), from = heroShown == null ? eN(big) : heroShown;
@@ -1019,8 +1061,8 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     V.end = end;
     UI.week($('#week'), {
       sel: k, end: end, run: r,
-      frac: function (d) { var s = sums(d); if (!s.n) return null; return S.goal ? s.k / Math.max(1, budget(s)) : 1; },
-      color: function (d) { var s = sums(d); return S.goal && s.k > budget(s) ? 'var(--warn)' : 'var(--accent)'; },
+      frac: function (d) { var s = sums(d); if (!s.n) return null; return S.goal ? s.k / Math.max(1, budget(s, d)) : 1; },
+      color: function (d) { var s = sums(d); return S.goal && s.k > budget(s, d) ? 'var(--warn)' : 'var(--accent)'; },
       onTap: function (d) { V.day = d; renderHome(); },
       onWeek: function (dir) { var e = add(V.end, 7 * dir); if (e > today()) e = today(); if (e === V.end) return; var n = add(V.day, 7 * dir); if (n > e) n = e; V.end = e; V.day = n; renderHome(); }
     });
@@ -1061,10 +1103,13 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     $$('#meals [data-bswipe]').forEach(function (w) { UI.swipeRow(w, function () { delBurn(w.getAttribute('data-bswipe')); }); });
     $$('#meals [data-again]').forEach(function (bt) { bt.onclick = function () { copyMeal(bt.getAttribute('data-again')); }; });
   }
-  function water(dir) {
+  function water(dir, away) {
     var k = V.day, d = dayMake(k), before = d.water;
     d.water = Math.max(0, num(d.water) + dir * S.water.glass); save(); renderHome();
-    if (dir > 0 && before < S.water.goal && d.water >= S.water.goal) UI.toast('You reached your water goal');
+    var met = dir > 0 && before < S.water.goal && d.water >= S.water.goal;
+    // from + Food the glasses are out of sight, further down the page
+    if (away) UI.toast(met ? 'Water added, and you reached your goal' : 'Glass of water added', { undo: function () { var dd = dayMake(k); dd.water = Math.max(0, num(dd.water) - S.water.glass); save(); renderHome(); } });
+    else if (met) UI.toast('You reached your water goal');
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* fine */ }
   }
   function delItem(id) {
@@ -1104,11 +1149,11 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if (!ws.length) {
       P.innerHTML = '<div class="cl-phead"><h3>Weight</h3></div><div class="cl-pempty">' + ART.scale + '<div><p>Weigh yourself now and then to see where it\'s heading.</p><button class="ui-btn md" type="button" data-weigh style="margin-top:12px">Log weight</button></div></div>';
     } else {
-      var first = inR.length ? num(S.weights[inR[0]]) : now.kg, delta = now.kg - first, aim = S.prof && S.prof.aim;
+      var first = inR.length ? num(S.weights[inR[0]]) : now.kg, delta = wGap(first, now.kg), aim = S.prof && S.prof.aim;
       var good = (aim === 'lose' && delta < 0) || (aim === 'gain' && delta > 0), startKg = num(S.weights[ws[0]]);
-      var togo = target != null ? Math.abs(now.kg - target) : null, reached = target != null && ((aim === 'lose' && now.kg <= target) || (aim === 'gain' && now.kg >= target));
+      var togo = target != null ? wGap(target, now.kg) : 0, reached = target != null && ((aim === 'lose' && togo <= 0) || (aim === 'gain' && togo >= 0));
       P.innerHTML = '<div class="cl-phead"><h3>Weight</h3><button class="ui-btn md tinted" type="button" data-weigh>Log weight</button></div>' +
-        '<div class="cl-wnow"><b>' + wS(now.kg) + '</b>' + (inR.length > 1 && Math.abs(delta) >= 0.05 ? '<span class="cl-delta' + (good ? ' good' : '') + '">' + wD(delta) + ' since ' + sinceDay(inR[0]) + '</span>' : '') + '</div>' +
+        '<div class="cl-wnow"><b>' + wS(now.kg) + '</b>' + (inR.length > 1 && delta ? '<span class="cl-delta' + (good ? ' good' : '') + '">' + wD(delta) + ' since ' + sinceDay(inR[0]) + '</span>' : '') + '</div>' +
         '<div id="w-line"></div><div class="cl-wfigs"><div><b>' + wS(startKg) + '</b><span>Start</span></div><div><b>' + (target != null ? wS(target) : '–') + '</b><span>Goal</span></div><div><b>' + (target == null ? '–' : reached ? 'Reached' : wD(togo).replace(/^[+−]/, '')) + '</b><span>To go</span></div></div>';
       var pts = (inR.length ? inR : [now.k]).map(function (k) { return { t: parse(k).getTime(), v: num(S.weights[k]) }; });
       UI.line($('#w-line'), { points: pts, goal: target, goalLabel: target != null ? 'Goal ' + wS(target) : null, fmt: wAxis, per: S.units.w === 'kg' ? 1 : LB, height: 170, from: parse(from).getTime(), to: parse(t).getTime() });
@@ -1122,7 +1167,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       items = days.map(function (k) { var s = sums(k); return { label: R === 7 ? 'MTWTFSS'[(parse(k).getDay() + 6) % 7] : String(parse(k).getDate()), v: eN(s.k), parts: macroParts(s) }; });
     } else {
       var weeks = [], wk = null;
-      days.forEach(function (k) { var mon = add(k, -((parse(k).getDay() + 6) % 7)); if (!wk || wk.mon !== mon) { wk = { mon: mon, ks: [] }; weeks.push(wk); } wk.ks.push(k); });
+      days.forEach(function (k) { var mon = add(k, -((parse(k).getDay() + 7 - UI.first) % 7)); if (!wk || wk.mon !== mon) { wk = { mon: mon, ks: [] }; weeks.push(wk); } wk.ks.push(k); });
       items = weeks.map(function (w) {
         var ks = w.ks.filter(logged), n = ks.length || 1, s = { k: 0, p: 0, c: 0, f: 0 };
         ks.forEach(function (k) { var x = sums(k); s.k += x.k / n; s.p += x.p / n; s.c += x.c / n; s.f += x.f / n; });
@@ -1155,10 +1200,10 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     var cm = S.prof && num(S.prof.cm), kg = kgNow(), B = $('#p-bmi');
     if (cm && kg && !(S.prof.age && S.prof.age < 18)) {
       // one plain number, how it is worked out and who it does not fit: no bands, no names for them (22 December 2026)
-      var bmi = kg / Math.pow(cm / 100, 2), m = (cm / 100).toFixed(2);
+      var bmi = kg / Math.pow(cm / 100, 2), m = (cm / 100).toFixed(2), ins = Math.round(cm / 0.0254) / 100;
       B.hidden = false;
       B.innerHTML = '<div class="cl-phead"><h3>BMI</h3><span>An estimate</span></div><div class="cl-bmi"><b>' + bmi.toFixed(1) + '</b></div>' +
-        '<p class="ui-footnote" style="margin:10px 0 0">Your weight in kilos divided by your height in metres, twice: ' + r1(kg).toFixed(1) + ' ÷ ' + m + ' ÷ ' + m + '. It doesn’t fit everybody: it can’t tell muscle from fat, and the NHS goes by lower figures for people of some backgrounds. Not medical advice: ask your GP what is right for you.</p><button class="cl-srcb" type="button" data-srcs>See the sources</button>';
+        '<p class="ui-footnote" style="margin:10px 0 0">' + (S.units.w === 'lb' ? 'Your weight in pounds divided by your height in inches, twice, then times 703: ' + r1(kg * LB).toFixed(1) + ' ÷ ' + ins + ' ÷ ' + ins + ' × 703' : 'Your weight in kilos divided by your height in metres, twice: ' + r1(kg).toFixed(1) + ' ÷ ' + m + ' ÷ ' + m) + '. It doesn’t fit everybody: it can’t tell muscle from fat, and ' + (US ? 'some health services go' : 'the NHS goes') + ' by lower figures for people of some backgrounds. Not medical advice: ask your ' + UI.sos('GP') + ' what is right for you.</p><button class="cl-srcb" type="button" data-srcs>See the sources</button>';
       B.querySelector('[data-srcs]').onclick = openSources;
     } else { B.hidden = true; B.innerHTML = ''; }
     $$('#prog [data-weigh]').forEach(function (b) { b.onclick = function () { openWeigh(); }; });
@@ -1180,7 +1225,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     } else {
       body.innerHTML = '<div class="cl-flist cl-card">' + list.slice(0, 200).map(function (f) {
         return '<div class="ui-swipe" data-fswipe="' + f.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><div class="cl-frow" data-food="' + f.id + '">' +
-          '<span class="cl-thumb">' + (f.thumb ? '<img src="' + esc(f.thumb) + '" alt="">' : icon(f.mine ? 'pen' : 'fork')) + '</span><span class="cl-fmain"><b role="link" tabindex="0">' + esc(f.name) + '</b><span>' + esc(foodLine(f)) + '</span></span>' +
+          '<span class="cl-thumb' + (f.thumb ? '' : ' is-pic') + '">' + (f.thumb ? '<img src="' + esc(f.thumb) + '" alt="">' : foodPic(f.name)) + '</span><span class="cl-fmain"><b role="link" tabindex="0">' + esc(f.name) + '</b><span>' + esc(foodLine(f)) + '</span></span>' +
           '<button class="cl-fstar' + (f.fav ? ' on' : '') + '" type="button" data-star="' + f.id + '" aria-label="' + (f.fav ? 'Take out of saved' : 'Save') + '">' + icon(f.fav ? 'starfill' : 'star') + '</button>' +
           '<button class="cl-fplus" type="button" data-plus="' + f.id + '" aria-label="Log ' + esc(f.name) + '">' + icon('add') + '</button></div></div></div>';
       }).join('') + '</div>';
@@ -1207,13 +1252,13 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     $('#s-count').innerHTML = '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Add exercise to what\'s left</span></span><button class="ui-switch" type="button" role="switch" id="s-burn" aria-label="Add exercise to what\'s left" aria-checked="' + (S.opt.burn ? 'true' : 'false') + '"></button></div>';
     $('#s-data').innerHTML = setRow('Copy my log', '', 'out') + setRow('Sources', '', 'src') + '<button class="ui-row" type="button" id="s-wipe" data-confirm="Every day you logged, your foods, weigh-ins and goal. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-act]').forEach(function (b) { b.onclick = function () { var a = b.getAttribute('data-act'); if (a === 'out') openOut(); else if (a === 'src') openSources(); else openGoal(a); }; });
-    $('#s-w-dn').onclick = function () { S.water.goal = Math.max(500, S.water.goal - 250); save(); renderSet(); renderHome(); };
-    $('#s-w-up').onclick = function () { S.water.goal = Math.min(5000, S.water.goal + 250); save(); renderSet(); renderHome(); };
+    $('#s-w-dn').onclick = function () { S.water.goal = Math.max(500, S.water.goal - S.water.glass); save(); renderSet(); renderHome(); };
+    $('#s-w-up').onclick = function () { S.water.goal = Math.min(5000, S.water.goal + S.water.glass); save(); renderSet(); renderHome(); };
     $$('#set [data-unit] button').forEach(function (b) { b.onclick = function () { S.units[b.parentNode.getAttribute('data-unit')] = b.getAttribute('data-v'); heroShown = null; save(); renderSet(); renderAll(); }; });
     $('#s-burn').onclick = function () { S.opt.burn = !S.opt.burn; UI.sw($('#s-burn'), S.opt.burn); save(); renderAll(); };
     $('#s-wipe').onclick = function () {
       var keep = JSON.parse(JSON.stringify(S));
-      S.days = {}; S.foods = {}; S.weights = {}; S.goal = null; S.prof = null; heroShown = null; V.day = today(); save(); renderSet(); renderAll();
+      S.days = {}; S.foods = {}; S.weights = {}; S.goal = null; S.goals = []; S.prof = null; heroShown = null; V.day = today(); save(); renderSet(); renderAll();
       UI.toast('Everything deleted', { undo: function () { S = keep; save(); renderSet(); renderAll(); }, ms: 6000 });
     };
   }
@@ -1244,7 +1289,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     $('#log-more').innerHTML = (can('photo') && can('food') ? [['lib', 'camera', 'A photo you already took']] : []).concat([['quick', 'bolt', 'Quick add ' + eWord().toLowerCase()], ['burn', 'walk', 'Exercise'], ['water', 'drop', 'A glass of water'], ['weigh', 'scale', 'Your weight']]).map(function (r) { return '<button class="ui-row has-icon" type="button" data-more="' + r[0] + '"><span class="ui-row-icon">' + icon(r[1]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + r[2] + '</span></span>' + icon('forward', 'ui-chev') + '</button>'; }).join('');
     $$('#log-opts [data-opt]').forEach(function (b) { b.onclick = function () { var o = b.getAttribute('data-opt'); UI.close('log'); if (o === 'snap') return void snap(LOGMEAL); setTimeout(function () { if (o === 'say') openSay(); else if (o === 'code') openCode(); else openFind(''); }, 260); }; });
     $$('#log-recent [data-rf]').forEach(function (b) { b.onclick = function () { var f = S.foods[b.getAttribute('data-rf')]; if (!f) return; UI.close('log'); logItems([fromLib(f)], LOGMEAL); }; });
-    $$('#log-more [data-more]').forEach(function (b) { b.onclick = function () { var o = b.getAttribute('data-more'); UI.close('log'); if (o === 'lib') return void snap(LOGMEAL, 'photos'); setTimeout(function () { if (o === 'quick') openQuick(); else if (o === 'burn') openBurn(); else if (o === 'weigh') openWeigh(); else water(1); }, 260); }; });
+    $$('#log-more [data-more]').forEach(function (b) { b.onclick = function () { var o = b.getAttribute('data-more'); UI.close('log'); if (o === 'lib') return void snap(LOGMEAL, 'photos'); setTimeout(function () { if (o === 'quick') openQuick(); else if (o === 'burn') openBurn(); else if (o === 'weigh') openWeigh(); else water(1, true); }, 260); }; });
     UI.sheet('log');
   }
 
@@ -1373,7 +1418,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   }
 
   /* ---------- in their own words ---------- */
-  var EG = ['Two eggs on toast and a flat white', 'Chicken caesar wrap and a can of cola', 'Spaghetti bolognese, a big bowl', 'Jacket potato with beans and cheese', 'Porridge with a banana and honey'];
+  var EG = ['Two eggs on toast and a flat white', 'Chicken caesar wrap and a can of cola', 'Spaghetti bolognese, a big bowl', US ? 'Baked potato with beans and cheese' : 'Jacket potato with beans and cheese', US ? 'Oatmeal with a banana and honey' : 'Porridge with a banana and honey'];
   function openSay(text) {
     var inp = $('#say-in'); inp.value = text || ''; $('#say-go').disabled = !inp.value.trim();
     $('#say-eg').innerHTML = EG.map(function (e) { return '<button class="ui-chip" type="button">' + esc(e) + '</button>'; }).join('');
@@ -1410,7 +1455,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if (open) $('#code-msg').textContent = 'Looking it up…';
     var r = null; try { r = await host.web('barcode', { code: code }); } catch (e) { r = null; }
     if (!r || !r.item || !r.item.per100 || r.item.per100.kcal == null) {
-      var msg = !r && await saidNo() ? 'Nothing was looked up. Tap Look it up to try again.' : r ? 'That one isn\'t in the food database. Search for it by name, or quick add it.' : 'Couldn\'t look it up just now. Check your signal and try again.';
+      var msg = !r && await saidNo() ? 'You said no, so nothing was looked up. Tap Look it up to try again.' : r ? 'That one isn\'t in the food database. Search for it by name, or quick add it.' : 'Couldn\'t look it up just now. Check your signal and try again.';
       if (open) $('#code-msg').textContent = msg; else openCode(code, msg);
       return;
     }
@@ -1431,12 +1476,12 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if (q.length >= 2 && can('web')) {
       if (FIND.q === q && FIND.busy) h += '<div class="cl-sublabel">In the shops</div><div class="cl-note"><span class="cl-spin" style="display:inline-block;width:22px;height:22px;border-width:2.5px"></span></div>';
       else if (FIND.q === q && FIND.items) h += '<div class="cl-sublabel">In the shops</div>' + (FIND.items.length ? FIND.items.map(function (x, i) {
-        var line = [x.brand, x.serving && num(x.serving.grams) > 0 ? (x.serving.label || x.serving.grams + ' g') + ' · ' + eS(x.per100.kcal * x.serving.grams / 100) + ' ' + eU() : '100 g · ' + eS(x.per100.kcal) + ' ' + eU()].filter(Boolean).join(' · ');
+        var line = [x.brand, x.serving && num(x.serving.grams) > 0 ? sgS(num(x.serving.grams), x.serving.label) + ' · ' + eS(x.per100.kcal * x.serving.grams / 100) + ' ' + eU() : gS(100) + ' · ' + eS(x.per100.kcal) + ' ' + eU()].filter(Boolean).join(' · ');
         return '<button class="cl-frow" type="button" data-off="' + i + '"><span class="cl-fmain"><b>' + esc(cap(x.name)) + '</b><span>' + esc(line) + '</span></span>' + icon('forward', 'ui-chev') + '</button>';
       }).join('') + '<p class="cl-credit">Food data: Open Food Facts</p>' : '<p class="cl-note">Nothing in the shops by that name. Try fewer words, or <button class="ui-navbtn" type="button" id="find-quick" style="display:inline;height:auto;min-width:0;padding:0">quick add it</button>.</p>');
       else if (FIND.q === q && FIND.err) h += FIND.no ? '<button class="cl-note cl-again" type="button" id="find-again">' + esc(FIND.err) + '</button>' : '<p class="cl-note">' + esc(FIND.err) + '</p>';
     }
-    if (!q && !mine.length) h += '<p class="cl-note">Search for anything from the shops by name, like “oat milk” or “salt and vinegar crisps”.</p>';
+    if (!q && !mine.length) h += '<p class="cl-note">Search for anything from the shops by name, like “oat milk” or ' + (US ? '“salt and vinegar chips”' : '“salt and vinegar crisps”') + '.</p>';
     if (q.length >= 2 && !can('web') && !mine.length) h += '<p class="cl-note">Nothing in your foods by that name. Searching the shops works inside Everything.</p>';
     $('#find-body').innerHTML = h;
     $$('#find-body [data-lib]').forEach(function (b) { b.onclick = function (e) { var f = S.foods[b.getAttribute('data-lib')]; if (!f) return; if (e.target.closest('[data-lplus]')) { UI.close('find'); logItems([fromLib(f)], LOGMEAL); return; } openAmt(libFood(f), LOGMEAL); }; });
@@ -1451,7 +1496,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     var r = null; try { r = await host.web('food', { q: q, n: 25 }); } catch (e) { r = null; }
     var no = !r && await saidNo();
     if (seq !== findSeq) return;
-    FIND = { q: q, busy: false, items: r && Array.isArray(r.items) ? r.items.filter(function (x) { return x && x.name && x.per100 && x.per100.kcal != null; }).slice(0, 25) : null, no: no, err: r ? '' : no ? 'Nothing was looked up. Tap to try again.' : 'Couldn\'t search just now. Check your signal and try again.' };
+    FIND = { q: q, busy: false, items: r && Array.isArray(r.items) ? r.items.filter(function (x) { return x && x.name && x.per100 && x.per100.kcal != null; }).slice(0, 25) : null, no: no, err: r ? '' : no ? 'You said no, so nothing was looked up. Tap to try again.' : 'Couldn\'t search just now. Check your signal and try again.' };
     if (!FIND.items && !FIND.err) FIND.items = [];
     renderFind();
   }
@@ -1460,16 +1505,15 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
 
   /* ---------- how much ---------- */
   var AMT = null;
-  var fmtN = function (n) { n = Math.round(num(n) * 100) / 100; return String(n); };
   function openAmt(food, meal, fromFoods) {
     var unit = food.serv || food.sg ? 'serv' : 'g';
-    AMT = { f: food, meal: meal || LOGMEAL || mealNow(), unit: unit, n: unit === 'g' ? 100 : 1, day: fromFoods ? today() : V.day };
+    AMT = { f: food, meal: meal || LOGMEAL || mealNow(), unit: unit, n: unit === 'g' ? 100 : 1, edit: !!fromFoods && !!food.serv && !food.per100, day: fromFoods ? today() : V.day };
     renderAmt(); UI.sheet('amt');
   }
   function amtValues() {
     var f = AMT.f, n = num(AMT.n), base;
     if (AMT.unit === 'g' && f.per100) { var m = n / 100; return { k: f.per100.k * m, p: f.per100.p * m, c: f.per100.c * m, f: f.per100.f * m, amt: gN(n) + ' ' + gU() }; }
-    base = f.serv ? { k: num(f.serv.k), p: num(f.serv.p), c: num(f.serv.c), f: num(f.serv.f), label: f.serv.label } : { k: f.per100.k * f.sg / 100, p: f.per100.p * f.sg / 100, c: f.per100.c * f.sg / 100, f: f.per100.f * f.sg / 100, label: f.sl || f.sg + ' g' };
+    base = f.serv ? { k: num(f.serv.k), p: num(f.serv.p), c: num(f.serv.c), f: num(f.serv.f), label: f.serv.label } : { k: f.per100.k * f.sg / 100, p: f.per100.p * f.sg / 100, c: f.per100.c * f.sg / 100, f: f.per100.f * f.sg / 100, label: sgS(f.sg, f.sl) };
     return { k: base.k * n, p: base.p * n, c: base.c * n, f: base.f * n, amt: (n === 1 ? '' : fmtN(n) + ' × ') + base.label };
   }
   function amtShow() {
@@ -1490,8 +1534,10 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     h += '<div class="cl-quick">' + quick.map(function (q) { return '<button class="ui-chip' + (isQ(q) ? ' on' : '') + '" type="button" data-q="' + q + '">' + (AMT.unit === 'g' ? q + ' ' + gU() : q === 0.5 ? '½' : q === 1.5 ? '1½' : q) + '</button>'; }).join('') + '</div>';
     h += '<div class="cl-esttop" style="justify-content:center;padding-top:18px"><div class="ui-bignum" style="font-size:34px" id="amt-k"></div></div><div class="cl-macros" style="justify-content:center" id="amt-m"></div>';
     h += '<div class="cl-mealpick"><div class="ui-chips" id="amt-meal" style="justify-content:center">' + mealChips(AMT.meal) + '</div></div>';
-    if (f.per100) h += '<p class="cl-credit" style="text-align:center;padding-bottom:4px">In 100 g: ' + eS(f.per100.k) + ' ' + eU() + ', protein ' + r1(f.per100.p) + ' g, carbs ' + r1(f.per100.c) + ' g, fat ' + r1(f.per100.f) + ' g' + (f.sl && AMT.unit === 'serv' && !f.serv ? '. A serving is ' + esc(f.sl) : '') + (f.src === 'code' || f.src === 'search' ? '<br>Food data: Open Food Facts' : '') + '</p>';
+    if (f.per100) h += '<p class="cl-credit" style="text-align:center;padding-bottom:4px">In ' + gS(100) + ': ' + eS(f.per100.k) + ' ' + eU() + ', protein ' + r1(f.per100.p) + ' g, carbs ' + r1(f.per100.c) + ' g, fat ' + r1(f.per100.f) + ' g' + (f.sl && AMT.unit === 'serv' && !f.serv ? '. A serving is ' + esc(sgS(f.sg, f.sl)) : '') + (f.src === 'code' || f.src === 'search' ? '<br>Food data: Open Food Facts' : '') + '</p>';
+    if (AMT.edit) h += '<div style="text-align:center;padding-top:10px"><button class="ui-btn plain" type="button" id="amt-edit">Change this food</button></div>';
     $('#amt-body').innerHTML = h; amtShow();
+    if (AMT.edit) $('#amt-edit').onclick = function () { UI.close('amt'); setTimeout(function () { openMake(f.fid); }, 260); };
     var set = function (n, typed) { AMT.n = n; if (!typed) $('#amt-n').value = amtBox(); $$('#amt-body [data-q]').forEach(function (c) { c.classList.toggle('on', isQ(c.getAttribute('data-q'))); }); amtShow(); };
     $('#amt-n').oninput = function () { set(amtIn(this.value), true); };
     $$('#amt-body [data-q]').forEach(function (c) { c.onclick = function () { set(amtIn(c.getAttribute('data-q'))); }; });
@@ -1578,7 +1624,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   function openItem(id) {
     var d = dayData(V.day), x = d && (d.items || []).filter(function (i) { return i.id === id; })[0];
     if (!x) return;
-    IT = { id: id, day: V.day, x: x, name: x.name, meal: x.meal, mult: 1, base: { k: num(x.k), p: num(x.p), c: num(x.c), f: num(x.f) } };
+    IT = { id: id, day: V.day, x: x, name: x.name, meal: x.meal, mult: 1, base: { k: num(x.k), p: num(x.p), c: num(x.c), f: num(x.f) }, was: { k: num(x.k), p: num(x.p), c: num(x.c), f: num(x.f) } };
     renderItem(); UI.sheet('item');
   }
   function itemVals() { return { k: IT.base.k * IT.mult, p: IT.base.p * IT.mult, c: IT.base.c * IT.mult, f: IT.base.f * IT.mult }; }
@@ -1594,14 +1640,14 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       '<button type="button" id="i-fav" class="' + (fav ? 'on' : '') + '">' + icon(fav ? 'starfill' : 'star') + '<span>' + (fav ? 'Saved' : 'Save food') + '</span></button>' +
       '<button type="button" id="i-del" class="bad">' + icon('delete') + '<span>Delete</span></button></div>';
     $('#item-body').innerHTML = h;
-    var showVals = function () { var vv = itemVals(); $('#i-k').value = Math.round(eN(vv.k)); $('#i-p').value = r1(vv.p); $('#i-c').value = r1(vv.c); $('#i-f').value = r1(vv.f); $('#i-mult').textContent = fmtN(IT.mult) + '×'; $('#i-amt').textContent = (IT.mult === 1 ? '' : fmtN(IT.mult) + ' × ') + (x.amt || 'what you logged'); };
+    var showVals = function () { var vv = itemVals(); $('#i-k').value = Math.round(eN(vv.k)); $('#i-p').value = r1(vv.p); $('#i-c').value = r1(vv.c); $('#i-f').value = r1(vv.f); $('#i-mult').textContent = fmtN(IT.mult) + '×'; $('#i-amt').textContent = IT.mult === 1 ? x.amt || 'What you logged' : times(IT.mult, x.amt); };
     showVals();
     $('#i-name').oninput = function () { IT.name = this.value; };
     $('#i-dn').onclick = function () { IT.mult = Math.max(0.25, Math.round((IT.mult - 0.25) * 100) / 100); showVals(); };
     $('#i-up').onclick = function () { IT.mult = Math.min(20, Math.round((IT.mult + 0.25) * 100) / 100); showVals(); };
     [['i-k', 'k'], ['i-p', 'p'], ['i-c', 'c'], ['i-f', 'f']].forEach(function (pr) { $('#' + pr[0]).oninput = function () { var val = pr[1] === 'k' ? eIn(this.value) : num(this.value); IT.base[pr[1]] = val / IT.mult; }; });
     bindMeal('#i-meal', function (m) { IT.meal = m; });
-    $('#i-again').onclick = function () { var vv = itemVals(); UI.close('item'); logItems([{ name: IT.name || x.name, k: vv.k, p: vv.p, c: vv.c, f: vv.f, amt: x.amt, src: 'again', thumb: x.thumb, parts: x.parts, fid: x.fid }], mealNow(), today()); };
+    $('#i-again').onclick = function () { var vv = itemVals(); UI.close('item'); logItems([{ name: IT.name || x.name, k: vv.k, p: vv.p, c: vv.c, f: vv.f, amt: IT.mult === 1 ? x.amt : times(IT.mult, x.amt), src: 'again', thumb: x.thumb, parts: x.parts, fid: x.fid }], mealNow(), today()); };
     $('#i-fav').onclick = function () { var f = x.fid && S.foods[x.fid]; if (!f) { f = remember(x); x.fid = f.id; } f.fav = f.fav ? 0 : 1; save(); renderItem(); renderFoods(); };
     $('#i-del').onclick = function () { UI.close('item'); delItem(IT.id); };
   }
@@ -1610,15 +1656,28 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     var x = IT.x, v = itemVals();
     x.name = (IT.name || '').trim() || x.name; x.meal = IT.meal;
     x.k = Math.round(v.k); x.p = r1(v.p); x.c = r1(v.c); x.f = r1(v.f);
-    if (IT.mult !== 1) x.amt = fmtN(IT.mult) + ' × ' + (x.amt || 'portion');
+    // the food this row first put in Foods is put right with it
+    var f = x.fid && S.foods[x.fid]; if (f && !f.per100 && !f.mine && !f.own && (f.from ? f.from === x.id : f.uses === 1)) { f.name = x.name; if (['k', 'p', 'c', 'f'].some(function (m) { return IT.base[m] !== IT.was[m]; })) f.serv = servOf(x.amt, IT.base); }
+    if (IT.mult !== 1) x.amt = times(IT.mult, x.amt);
     save(); UI.close('item'); renderAll();
   };
 
   /* ---------- making a food ---------- */
-  function openMake() { ['m-name', 'm-serv', 'm-kcal', 'm-p', 'm-c', 'm-f'].forEach(function (id) { $('#' + id).value = ''; }); $('#m-save').disabled = true; UI.sheet('make'); setTimeout(function () { try { $('#m-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 360); }
+  var MK = null; // the food being changed, or none for a new one
+  function openMake(id) {
+    MK = typeof id === 'string' && S.foods[id] ? id : null; $('#make-title').textContent = MK ? 'Change food' : 'New food';
+    ['m-name', 'm-serv', 'm-kcal', 'm-p', 'm-c', 'm-f'].forEach(function (id) { $('#' + id).value = ''; }); if (MK) { var f = S.foods[MK], v = f.serv; $('#m-name').value = f.name; $('#m-serv').value = v.label; $('#m-kcal').value = Math.round(eN(num(v.k))); $('#m-p').value = r1(num(v.p)); $('#m-c').value = r1(num(v.c)); $('#m-f').value = r1(num(v.f)); }
+    makeCheck(); UI.sheet('make'); if (!MK) setTimeout(function () { try { $('#m-name').focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 360);
+  }
   var makeCheck = function () { $('#m-save').disabled = !($('#m-name').value.trim() && num($('#m-kcal').value) > 0); };
   ['m-name', 'm-kcal'].forEach(function (id) { $('#' + id).oninput = makeCheck; });
   $('#m-save').onclick = function () {
+    if (MK && S.foods[MK]) { // what is in the log already stays as it was logged
+      var id = MK, was = S.foods[id], k = $('#m-kcal').value; if (num(k) === Math.round(eN(num(was.serv.k)))) k = was.serv.k; else k = eIn(k);
+      S.foods[id] = Object.assign({}, was, { name: $('#m-name').value.trim().slice(0, 60), own: 1, serv: { label: $('#m-serv').value.trim() || '1 serving', k: k, p: num($('#m-p').value), c: num($('#m-c').value), f: num($('#m-f').value) } });
+      save(); UI.close('make'); renderFoods(); UI.toast(S.foods[id].name + ' changed', { undo: function () { S.foods[id] = was; save(); renderFoods(); } });
+      return;
+    }
     var f = { id: uid(), name: $('#m-name').value.trim().slice(0, 60), serv: { label: $('#m-serv').value.trim() || '1 serving', k: eIn($('#m-kcal').value), p: num($('#m-p').value), c: num($('#m-c').value), f: num($('#m-f').value) }, mine: 1, fav: 1, last: Date.now(), uses: 0 };
     S.foods[f.id] = f; save(); UI.close('make'); V.ftab = 'mine'; renderFoods();
     UI.toast(f.name + ' added to your foods');
@@ -1627,14 +1686,19 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   /* ---------- the daily goal, worked out ---------- */
   var G = null;
   var ACTS = [[1.2, 'Mostly sitting', 'A desk job and not much exercise'], [1.375, 'A bit active', 'On your feet, or light exercise 1 to 3 days a week'], [1.55, 'Active', 'Exercise 3 to 5 days a week'], [1.725, 'Very active', 'Hard exercise most days, or a physical job']];
-  var PACES = [[0.25, 'Gently'], [0.5, 'Steadily'], [0.75, 'Faster'], [1, 'The fastest here']];
+  // half a pound to two pounds for somebody who weighs in pounds, as in Weight (1 kg was 2.2 lb, over the 2 lb the page says). Kept in kilos either way.
+  // Gaining goes no faster than the 500 calories a day the page says: 0.4 kg is 440
+  var PACEWORDS = ['Gently', 'Steadily', 'Faster', 'The fastest here'];
+  var PACES = function (aim) { return aim === 'lose' ? (S.units.w === 'kg' ? [0.25, 0.5, 0.75, 1] : [0.5 / LB, 1 / LB, 1.5 / LB, 2 / LB]) : S.units.w === 'kg' ? [0.25, 0.4] : [0.5 / LB, 1 / LB]; };
+  var paceNear = function (aim) { return PACES(aim).reduce(function (a, v) { return Math.abs(v - G.pace) < Math.abs(a - G.pace) ? v : a; }); }; // a plan kept with a pace from before opens on the nearest one
+  var paceS = function (kg) { return S.units.w === 'kg' ? Math.round(kg * 100) / 100 + ' kg' : r1(kg * LB) + ' lb'; };
   // the least a goal goes to, worked out or typed (22 December 2026): 1,200 for women and 1,500 for men without a doctor's help
   // (Harvard Health); under 18, the government's daily figure for 11 to 18 year olds, so nobody still growing is set less
   function leastOf(sex, age) { return age && age < 18 ? (sex === 'm' ? 2500 : 2000) : sex === 'm' ? 1500 : 1200; }
   // protein, carbs and fat as 25, 45 and 30 in every 100 calories: inside the ranges the US Institute of Medicine gives adults
   // (10 to 35, 45 to 65, 20 to 35). The same for a goal typed by hand.
   function splitOf(k) { return { p: Math.round(k * 0.25 / 4), c: Math.round(k * 0.45 / 4), f: Math.round(k * 0.3 / 9) }; }
-  var gSteps = function () { return G.mode === 'mine' ? ['mine'] : G.aim === 'keep' ? ['aim', 'you', 'act', 'res'] : ['aim', 'pace', 'you', 'act', 'res']; };
+  var gSteps = function () { return G.mode === 'mine' ? ['mine'] : G.aim === 'keep' ? ['aim', 'you', 'act', 'res'] : ['aim', 'you', 'pace', 'act', 'res']; }; // who they are first: kilos or pounds is asked there, and the speeds said lb to somebody about to pick kg (30 December 2026)
   function choice(v, title, sub, ic, on, tag) { return '<button class="cl-choice' + (on ? ' on' : '') + '" type="button" data-c="' + v + '">' + (ic ? '<span class="ic">' + icon(ic) + '</span>' : '') + '<span><b>' + title + '</b><small>' + sub + '</small></span>' + (tag ? '<span class="ui-tag good tag">' + tag + '</span>' : '') + '</button>'; }
   var WUS = [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']];
   function wField(id, kg, label) {
@@ -1662,15 +1726,17 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
   }
   var leastSay = function (sex, k) { return eS(k) + ' ' + eU() + ', the least for ' + (sex === 'm' ? 'men' : 'women') + ' without a doctor\'s help'; };
   function whyText(R) {
-    var pace = S.units.w === 'kg' ? G.pace + ' kg' : String(Math.round(G.pace * 2.2 * 10) / 10) + ' lb', s;
-    if (R.teen) s = 'Under 18, your body is still growing, so this isn\'t a goal for losing weight. It\'s the government\'s daily figure for ' + (G.sex === 'm' ? 'boys' : 'girls') + ' aged 11 to 18. If you\'re worried about your weight, talk to your GP or school nurse.';
+    // at the least there is, what it comes to a week is worked out from what is really left out or added, by the sum said under it
+    var gap = Math.abs(R.delta), real = r1(gap * 7 / (S.units.w === 'kg' ? 7700 : 3500)), pace = paceS(G.pace), is = R.floored ? real + (S.units.w === 'kg' ? ' kg' : ' lb') : pace, s;
+    if (R.teen) s = 'Under 18, your body is still growing, so this isn\'t a goal for losing weight. It\'s ' + GOV + ' daily figure for ' + (G.sex === 'm' ? 'boys' : 'girls') + ' aged 11 to 18. If you\'re worried about your weight, talk to your GP or school nurse.';
     else if (R.thin) s = 'Your BMI is under 18.5 already, so this goal keeps your weight steady instead of losing it. Talk to your GP before you try to lose weight.';
     else if (R.aim === 'keep') s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day, so eating about that should keep your weight steady.';
+    else if (R.floored && R.aim === 'lose') s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Your goal is kept at ' + leastSay(G.sex, R.floor) + '. ' +
+      (R.delta < 0 && real > 0 ? 'That is about ' + eS(gap) + ' less a day, which should lose around ' + is + ' a week' + (real < parseFloat(pace) ? ', slower than the ' + pace + ' you picked' : '') + '.' : 'That is about what your body uses or more, so your weight may not go down. Talk to your GP if you want to lose weight.');
     else if (R.aim === 'lose') s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Eating about ' + eS(-R.delta) + ' less should lose around ' + pace + ' a week.';
-    else s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Eating about ' + eS(R.delta) + ' more should add around ' + pace + ' a week.';
-    if (R.floored && !R.teen) s += ' It\'s kept at ' + leastSay(G.sex, R.floor) + ', so it may go a little slower.';
+    else s = 'A body like yours uses about ' + eS(R.tdee) + ' ' + eU() + ' a day. Eating about ' + eS(R.delta) + ' more should add around ' + is + ' a week.' + (R.floored ? ' It goes no lower than ' + leastSay(G.sex, R.floor) + '.' : '');
     if (R.lowTarget && !R.teen) s += ' Your goal weight would be a BMI under 18.5, so it isn\'t shown on your chart.';
-    return s + ' You can change it any time in Settings.';
+    return UI.sos(s + ' You can change it any time in Settings.');
   }
   // which sum it is, once, under the number it leads to
   function sumText(R) {
@@ -1690,7 +1756,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if (st === 'aim') {
       body = '<div class="cl-steps"><h3>What are you aiming for?</h3><p>It sets how much to eat in a day.</p>' + [['lose', 'Lose weight', 'At a steady pace', 'scale'], ['keep', 'Keep my weight', 'Eat what your body uses', 'target'], ['gain', 'Gain weight', 'Build up, or add muscle', 'dumbbell']].map(function (a) { return choice(a[0], a[1], a[2], a[3], G.aim === a[0]); }).join('') + '</div>';
     } else if (st === 'pace') {
-      body = '<div class="cl-steps"><h3>How fast?</h3><p>' + (G.aim === 'lose' ? 'The NHS suggests ' + (S.units.w === 'kg' ? '0.5 to 1 kg' : '1 to 2 lb') + ' a week.' : 'The NHS suggests adults add around ' + eS(300) + ' to ' + eS(500) + ' ' + eU() + ' a day.') + '</p>' + PACES.slice(0, G.aim === 'lose' ? 4 : 2).map(function (p) { return choice(String(p[0]), p[1], (S.units.w === 'kg' ? p[0] + ' kg' : String(Math.round(p[0] * 2.2 * 10) / 10) + ' lb') + ' a week', null, G.pace === p[0], p[0] === 0.5 ? 'A good start' : ''); }).join('') + '</div>';
+      body = '<div class="cl-steps"><h3>How fast?</h3><p>' + (G.aim === 'lose' ? HEALTH + ' ' + (S.units.w === 'kg' ? '0.5 to 1 kg' : '1 to 2 lb') + ' a week.' : HEALTH + ' adults add around ' + eS(300) + ' to ' + eS(500) + ' ' + eU() + ' a day.') + '</p>' + PACES(G.aim).map(function (p, i) { return choice(String(p), PACEWORDS[i], paceS(p) + ' a week', null, paceNear(G.aim) === p, i === 1 ? 'A good start' : ''); }).join('') + '</div>';
     } else if (st === 'you') {
       body = '<div class="cl-steps"><h3>About you</h3><p>Only used to work out what your body uses in a day. It stays on your phone.</p>' +
         '<div class="ui-seg" id="g-sex" style="margin-bottom:12px"><button type="button" data-v="f"' + (G.sex === 'f' ? ' class="on"' : '') + '>Female</button><button type="button" data-v="m"' + (G.sex === 'm' ? ' class="on"' : '') + '>Male</button></div>' +
@@ -1705,10 +1771,11 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     } else {
       body = '<div class="cl-steps"><h3>Your daily goal</h3><p>Type the number you already go by.</p><div class="ui-bigfield" style="padding:4px 0 12px"><input enterkeyhint="done" id="g-k" inputmode="numeric" maxlength="5" value="' + (G.k ? Math.round(eN(G.k)) : '') + '" placeholder="2000"><span>' + eU() + '</span></div>' +
         '<div class="cl-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Protein g<input enterkeyhint="done" id="g-p" inputmode="numeric" maxlength="4" value="' + (G.p ? Math.round(G.p) : '') + '"></label><label>Carbs g<input enterkeyhint="done" id="g-c" inputmode="numeric" maxlength="4" value="' + (G.c ? Math.round(G.c) : '') + '"></label><label>Fat g<input enterkeyhint="done" id="g-f" inputmode="numeric" maxlength="4" value="' + (G.f ? Math.round(G.f) : '') + '"></label></div>' +
-        '<button class="ui-btn tinted" type="button" id="g-split" style="margin-top:12px;height:38px;font-size:15px">Split it for me</button><div id="g-ask" hidden style="margin-top:14px"><div class="ui-seg" id="g-sex"><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div></div><p class="ui-footnote" id="g-msg" style="margin-top:12px"></p></div>';
+        '<button class="ui-btn tinted" type="button" id="g-split" style="margin-top:12px;height:38px;font-size:15px">Split it for me</button><div id="g-ask" hidden style="margin-top:14px"><div class="ui-seg" id="g-sex"><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div></div></div>';
       next = 'Save';
     }
     // each step slides in from the side it was reached from (the kit's pane moves), never a swap with no movement
+    var bad = function (t, el) { $('#g-bad').textContent = t; $('#g-bad').hidden = !t; el = t && el && $(el); if (!el) return; UI.need(el); el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }; bad(''); // just over the buttons, so it is in view with the keyboard up
     var dir = G.last == null || G.last === G.i ? '' : G.i > G.last ? ' from-r' : ' from-l'; G.last = G.i;
     $('#g-body').innerHTML = '<div class="ui-pane' + dir + '">' + body + '</div>'; $('#g-body').scrollTop = 0;
     $('#g-foot').innerHTML = (G.i ? '<button class="ui-btn gray" type="button" id="g-prev">Back</button>' : '') + (st === 'aim' || st === 'pace' || st === 'act' ? '' : '<button class="ui-btn" type="button" id="g-next">' + next + '</button>');
@@ -1727,18 +1794,23 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     });
     $$('#g-sex [data-v]').forEach(function (b) { b.onclick = function () { G.sex = b.getAttribute('data-v'); $$('#g-sex [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
     if ($('#g-prev')) $('#g-prev').onclick = function () { G.i = Math.max(0, G.i - 1); renderGoal(); };
-    if ($('#g-split')) $('#g-split').onclick = function () { var k = eIn($('#g-k').value); if (!(k > 0)) { $('#g-msg').textContent = 'Type your daily number first.'; return; } var sp = splitOf(k); $('#g-p').value = sp.p; $('#g-c').value = sp.c; $('#g-f').value = sp.f; };
+    var own = false, k0 = num(G.k);
+    if ($('#g-split')) $('#g-split').onclick = function () { var k = eIn($('#g-k').value); if (!(k > 0)) return bad('Type your daily number first.', '#g-k'); bad(''); var sp = splitOf(k); $('#g-p').value = sp.p; $('#g-c').value = sp.c; $('#g-f').value = sp.f; own = false; k0 = k; G.p = sp.p; G.c = sp.c; G.f = sp.f; };
+    // only the calories changed: protein, carbs and fat move with them, until one of them is typed in
+    if ($('#g-k')) { ['p', 'c', 'f'].forEach(function (m) { $('#g-' + m).oninput = function () { own = true; }; });
+      $('#g-k').oninput = function () { bad(''); var k = eIn(this.value); if (own || !k0) return; ['p', 'c', 'f'].forEach(function (m) { if (num(G[m])) $('#g-' + m).value = Math.round(num(G[m]) * (k ? k / k0 : 1)); }); }; }
     $$('#g-body [data-srcs]').forEach(function (b) { b.onclick = openSources; });
     if ($('#g-next')) $('#g-next').onclick = function () {
       if (st === 'you') {
         G.age = num($('#g-age').value); G.cm = hRead(); G.kg = wRead('g-kg'); G.target = G.aim !== 'keep' ? wRead('g-tg') : null;
         var msg = !G.sex ? 'Pick female or male.' : !(G.age >= 13 && G.age <= 100) ? (G.age && G.age < 13 ? 'This is for people aged 13 and over.' : 'Add your age.') : !(G.cm >= 120 && G.cm <= 230) ? 'Add your height.' : !(G.kg >= 30 && G.kg <= 300) ? 'Add your weight.' : G.target && !(G.target >= 30 && G.target <= 300) ? 'That goal weight doesn\'t look right.' : '';
-        if (msg) { $('#g-msg').textContent = msg; $('#g-msg').style.color = 'var(--bad)'; return; }
+        if (!msg && G.age >= 18 && G.target && (G.aim === 'lose' ? G.target >= G.kg : G.target <= G.kg)) msg = 'To ' + G.aim + ' weight, your goal weight has to be ' + (G.aim === 'lose' ? 'less' : 'more') + ' than you weigh now.';
+        if (msg) return bad(msg, !G.sex ? '#g-sex' : !(G.age >= 13 && G.age <= 100) ? '#g-age' : !(G.cm >= 120 && G.cm <= 230) ? S.units.h === 'ft' ? '#g-ft' : '#g-cm' : !(G.kg >= 30 && G.kg <= 300) ? '#g-kg-a' : '#g-tg-a');
         G.i++; renderGoal(); return;
       }
       if (st === 'res') {
         var R = G.res, t = today();
-        S.goal = { kcal: R.kcal, p: R.p, c: R.c, f: R.f, how: 'worked' };
+        setGoal({ kcal: R.kcal, p: R.p, c: R.c, f: R.f, how: 'worked' });
         S.prof = { sex: G.sex, age: G.age, cm: Math.round(G.cm), kg: r1(G.kg), act: G.act, aim: R.aim, pace: G.pace, target: R.lowTarget || R.aim === 'keep' ? null : G.target ? r1(G.target) : null };
         if (!Object.keys(S.weights).length || !S.weights[t]) S.weights[t] = r1(G.kg);
         heroShown = null; save(); UI.close('goal'); renderAll(); if (UI.top() === 'set') renderSet();
@@ -1747,14 +1819,14 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
       }
       if (st === 'mine') {
         // the same floor as a goal that is worked out. Between the two floors it has to know which one is theirs, so it asks.
-        var k = eIn($('#g-k').value), m = $('#g-msg'), age = num(G.age), least = leastOf(G.sex, age), bad = function (t) { m.textContent = t; m.style.color = 'var(--bad)'; };
-        if (!(k > 0)) return bad('Type your daily number.');
+        var k = eIn($('#g-k').value), age = num(G.age), least = leastOf(G.sex, age);
+        if (!(k > 0)) return bad('Type your daily number.', '#g-k');
         if (!G.sex && k >= 1200 && k < 1500) { $('#g-ask').hidden = false; return bad('The least here is ' + eS(1200) + ' ' + eU() + ' for women and ' + eS(1500) + ' for men without a doctor\'s help. Pick one, then save.'); }
-        if (k < least) return bad(age && age < 18 ? 'Under 18, it can\'t go below ' + eS(least) + ' ' + eU() + ', the government\'s daily figure for your age. If you\'re worried about your weight, talk to your GP or school nurse.' : 'That\'s below ' + leastSay(G.sex, least) + '.');
-        if (k > 6000) { m.textContent = 'That looks too high for one day. Check the number.'; m.style.color = 'var(--bad)'; return; }
+        if (k < least) return bad(age && age < 18 ? UI.sos('Under 18, it can\'t go below ' + eS(least) + ' ' + eU() + ', ' + GOV + ' daily figure for your age. If you\'re worried about your weight, talk to your GP or school nurse.') : 'That\'s below ' + leastSay(G.sex, least) + '.');
+        if (k > 6000) return bad('That looks too high for one day. Check the number.');
         var p = num($('#g-p').value), c = num($('#g-c').value), f = num($('#g-f').value);
         if (!p && !c && !f) { var sp = splitOf(k); p = sp.p; c = sp.c; f = sp.f; }
-        S.goal = { kcal: Math.round(k), p: p, c: c, f: f, how: 'mine' };
+        setGoal({ kcal: Math.round(k), p: p, c: c, f: f, how: 'mine' });
         heroShown = null; save(); UI.close('goal'); renderAll(); if (UI.top() === 'set') renderSet();
         UI.toast('Goal saved');
       }
@@ -1764,7 +1836,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
 
   /* ---------- going to another day ---------- */
   function openDays() {
-    UI.calendar($('#days-cal'), { month: parse(V.day), mark: function (k) { var s = sums(k); if (!s.n) return ''; if (!S.goal) return 'part'; var b = budget(s); return s.k >= b * 0.9 && s.k <= b * 1.05 ? 'on' : 'part'; }, onTap: function (k) { V.day = k; UI.close('days'); renderHome(); } });
+    UI.calendar($('#days-cal'), { month: parse(V.day), mark: function (k) { var s = sums(k); if (!s.n) return ''; if (!S.goal) return 'part'; var b = budget(s, k); return s.k >= b * 0.9 && s.k <= b * 1.05 ? 'on' : 'part'; }, onTap: function (k) { V.day = k; UI.close('days'); renderHome(); } });
     UI.sheet('days');
   }
 
@@ -1782,6 +1854,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
 
   /* ---------- wiring ---------- */
   function renderAll() { renderHome(); if (UI.top() === 'prog') renderProg(); renderFoods(); }
+  if (US) { $('#m-name').placeholder = 'Name, like Mom\'s lasagna'; $('#find-q').placeholder = 'Oatmeal, a chicken wrap, chips'; }
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-i]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-i'), 'sm'); });
   $('#fab').innerHTML = icon('add') + '<span>Food</span>';

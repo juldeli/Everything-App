@@ -4,19 +4,24 @@
 // they typed ever leaves their phone. No pop-up ever asks for it (he, the same day: "we dont wanna be irritating").
 import { useState } from 'react';
 import { STORE } from '../config';
+import { needsCare } from '../lib/ai';
 import { send } from '../lib/post';
 import { getSettings, track } from '../lib/track';
 import type { Tool } from '../recipe/types';
 import { LineIcon } from '../ui/icons';
-import { TextSheet, toast } from '../ui/kit';
+import { Sheet, Slab, TextSheet, toast } from '../ui/kit';
+import { HelpAbroad } from './No';
 import { packPlane } from './Plane';
 
 export function IdeaButton({ tool, className }: { tool?: Tool; className: string }) {
   const [open, setOpen] = useState(false);
+  const [hard, setHard] = useState(''); // words about hurting themselves: nothing goes before they have seen who to talk to (30 December 2026)
   const young = getSettings().age === 'u13';
   if (!STORE || young) return null;
-  const go = (words: string) => {
+  const go = (words: string, sure = false) => {
     setOpen(false);
+    setHard('');
+    if (!sure && needsCare(words)) return setHard(words);
     track('idea_sent', { of: tool ? 'app' : 'library' });
     void send({ of: 'idea', note: words, about: tool?.id || '' }).then((ok) => ok || toast('No connection. It goes by itself later.'));
   };
@@ -28,7 +33,7 @@ export function IdeaButton({ tool, className }: { tool?: Tool; className: string
       <TextSheet
         open={open}
         onClose={() => setOpen(false)}
-        onSave={go}
+        onSave={(t) => go(t)}
         title="What would make it better?"
         placeholder="Say it in your own words"
         maxLength={400}
@@ -37,6 +42,17 @@ export function IdeaButton({ tool, className }: { tool?: Tool; className: string
         cta="Send"
         note={`We get your words, ${tool ? 'which app you were in, its version' : 'the version you have'} and a random number for this phone. Never what you saved.`}
       />
+      <Sheet open={!!hard} onClose={() => setHard('')} title="You can talk to someone">
+        <div className="sh-body">
+          <HelpAbroad className="sh-care" />
+          <Slab tone="acc" size="lg" onClick={() => setHard('')}>
+            Close
+          </Slab>
+          <Slab tone="card" size="lg" onClick={() => go(hard, true)}>
+            Send my words to Everything
+          </Slab>
+        </div>
+      </Sheet>
     </>
   );
 }

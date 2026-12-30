@@ -1,4 +1,4 @@
-// Two sheets of the TestFlight build, and of no other (TESTER in config.ts): "What should we call you?", once, and a message from Julian
+// Two sheets of Julian's own TestFlight build, and of no other (TRIES in config.ts; the one for people outside had them until 30 December 2026): "What should we call you?", once, and a message from Julian
 // (23 December 2026, claude/TestFlight caps order 23 Dec.md). Both wait for the library, so neither comes over an app or in the middle of making one.
 import { useEffect, useState } from 'react';
 import { askAgain, type Hello } from '../lib/ai';

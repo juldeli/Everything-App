@@ -114,7 +114,7 @@ MODEL: Daylio, DailyBean, Five Minute Journal, Day One -->
 .jn-day:has(button) { align-items: center; }
 .jn-day h3 { margin: 0; font: 700 17px/22px var(--ui-font); }
 .jn-day span { font: 500 13px/18px var(--ui-font); color: var(--ink3); }
-.jn-list { display: grid; gap: 10px; padding: 0 var(--side); }
+.jn-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 var(--side); }
 .jn-entry { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; padding: 14px 14px 14px 12px; text-align: left; width: 100%; }
 .jn-entry .f { width: 46px; height: 46px; }
 .jn-noface { display: grid; place-items: center; border-radius: 50%; background: var(--fill); color: var(--ink2); }
@@ -451,6 +451,17 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 .jn-tags span { font-size: 15px; }
 .jn-feels span { font-weight: 400; font-size: 15px; }
 .jn-photos, .jn-wphotos { border-radius: 14px; max-width: 220px; }
+/* a mood's colour has its word beside it, and its face stands on it in the month (30 December 2026) */
+.jn-cal { overflow: hidden; }
+.jn-cd .f { box-sizing: border-box; padding: 4px; border-radius: 50%; background: color-mix(in srgb, var(--mc) 62%, transparent); }
+.jn-msum small, .jn-key span { display: inline-flex; align-items: center; gap: 5px; font: 400 13px/17px var(--ui-font); color: var(--ink2); text-transform: capitalize; }
+.jn-msum small i, .jn-key i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.jn-key { display: flex; justify-content: space-between; margin-top: 14px; padding: 0 4px; }
+#fd-res .jn-fcount + .jn-month, #fd-res .jn-h + .jn-month { margin-top: 8px; }
+/* what was left half written */
+.jn-left { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
+.jn-left button { flex: none; min-height: 44px; font: 600 15px/20px var(--ui-font); color: var(--accent); }
+#nw-2 .jn-left { margin: 0 var(--side) 4px; }
 </style>
 </head>
 <body>
@@ -515,7 +526,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
         <div class="jn-card jn-chart" id="st-chart"></div>
         <div class="jn-h"><h2>Mood count</h2></div>
         <div class="jn-card jn-chart" id="st-count"></div>
-        <div class="jn-h"><h2>What lifts your mood</h2><span>Compared with your average</span></div>
+        <div class="jn-h"><h2>What lifts your mood</h2><span>Higher or lower with it</span></div>
         <div class="jn-card jn-lifts" id="st-lifts"></div>
         <div class="jn-h"><h2>How you felt</h2></div>
         <div class="jn-feelcloud" id="st-feels"></div>
@@ -559,7 +570,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 </div>
 
 <section class="ui-screen" id="find" hidden>
-  <header class="ui-nav"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Search</div><div class="ui-nav-r"></div></header>
+  <header class="ui-nav show-title"><div class="ui-nav-l"><button class="ui-navbtn back" type="button" data-back></button></div><div class="ui-nav-title">Search</div><div class="ui-nav-r"></div></header>
   <div class="ui-scroll">
     <div class="jn-in">
       <div class="jn-search"><span data-ti="search"></span><input type="search" id="fd-q" placeholder="Words, activities, feelings" autocomplete="off" enterkeyhint="search" aria-label="Search your journal"></div>
@@ -625,9 +636,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   </div>
 </div>
 
-<div class="ui-sheet" id="sh-name" hidden role="dialog" aria-label="New activity">
+<div class="ui-sheet" id="sh-name" hidden role="dialog" aria-labelledby="nm-t">
   <div class="ui-sheet-grab"></div>
-  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-name">Cancel</button><h2>New activity</h2><button class="ui-navbtn" type="button" id="nm-save" style="font-weight:600">Add</button></div>
+  <div class="ui-sheet-head"><button class="ui-navbtn" type="button" data-close="sh-name">Cancel</button><h2 id="nm-t">New activity</h2><button class="ui-navbtn" type="button" id="nm-save" style="font-weight:600">Add</button></div>
   <div class="ui-sheet-body"><div style="padding:6px var(--side) 0"><input class="ui-input" id="nm-in" maxlength="24" placeholder="Like guitar, or seeing Gran" autocomplete="off" enterkeyhint="done"></div></div>
 </div>
 
@@ -648,8 +659,12 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var today = function () { return ymd(new Date()); };
   var dayOf = function (t) { return ymd(new Date(t)); };
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
-  var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  var clock = function (t) { return UI.clock(new Date(t)); };
   var nice = function (t, o) { return new Date(t).toLocaleDateString('en-GB', o || { weekday: 'long', day: 'numeric', month: 'long' }); };
+  // a date from another year says its year
+  var dated = function (t, o) { return nice(t, new Date(t).getFullYear() === new Date().getFullYear() ? o : Object.assign({ year: 'numeric' }, o)); };
+  var FIRST = UI.first === 0 ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
+  var US = !!host && host.sos === '911';
   var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
 
   /* ---------- moods: 5 great, 4 good, 3 okay, 2 low, 1 rough ---------- */
@@ -667,7 +682,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     ['social', 'Social', [['family', 'Family', 'people'], ['friends', 'Friends', 'chat'], ['date', 'Date', 'heart'], ['party', 'Party', 'glass']]],
     ['health', 'Health', [['exercise', 'Exercise', 'dumbbell'], ['walk', 'Walk', 'walk'], ['ate_well', 'Ate well', 'leaf'], ['water', 'Water', 'drop']]],
     ['sleep', 'Sleep', [['slept_well', 'Slept well', 'moon'], ['slept_badly', 'Slept badly', 'bed'], ['nap', 'Nap', 'clock']]],
-    ['hobbies', 'Hobbies', [['reading', 'Reading', 'book'], ['gaming', 'Gaming', 'game'], ['tv', 'Films and TV', 'tv'], ['music', 'Music', 'music'], ['creative', 'Creative', 'pen']]],
+    ['hobbies', 'Hobbies', [['reading', 'Reading', 'book'], ['gaming', 'Gaming', 'game'], ['tv', US ? 'Movies and TV' : 'Films and TV', 'tv'], ['music', 'Music', 'music'], ['creative', 'Creative', 'pen']]],
     ['work', 'Work and study', [['work', 'Work', 'briefcase'], ['study', 'Study', 'learn'], ['done', 'Got things done', 'check'], ['chores', 'Chores', 'home']]],
     ['out', 'Out and about', [['travel', 'Travel', 'luggage'], ['shopping', 'Shopping', 'cart'], ['nature', 'Nature', 'tree'], ['coffee', 'Coffee', 'cup']]],
     ['weather', 'Weather', [['sunny', 'Sunny', 'sun'], ['cloudy', 'Cloudy', 'cloud'], ['rainy', 'Rainy', 'umbrella'], ['cold', 'Cold', 'snow']]]
@@ -691,6 +706,29 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var covered = false;
   function tellCover() { var on = !!S.lock && UI.on('lock'); if (on === covered || !window.host || typeof window.host.cover !== 'function') return; covered = on; window.host.cover(on); }
   var save = function () { UI.store.set(KEY, S); tellCover(); };
+  // A page half written is kept as it is typed, by the entry's id, and is there again when that page is opened (30 December 2026: Cancel, a swipe or leaving lost it)
+  var DR = null, drT = 0;
+  try { DR = await UI.store.get('journal:draft'); } catch (e) { DR = null; }
+  if (!DR || typeof DR !== 'object' || Array.isArray(DR)) DR = {};
+  var saveDR = function () { if (!drT) drT = setTimeout(function () { drT = 0; UI.store.set('journal:draft', DR); }, 200); };
+  var drop = function (id) { if (DR[id]) { delete DR[id]; saveDR(); } };
+  function keep(o) {
+    var has = o._edit || (o.photos || []).length || [o.title, o.text, o.note, flatGuided(o)].some(function (x) { return x && x.trim(); });
+    if (has) { DR[o.id] = o; saveDR(); } else drop(o.id);
+  }
+  // the newest new page that was left, of the ones asked for
+  function leftOf(fits) { return Object.keys(DR).map(function (k) { return DR[k]; }).filter(function (d) { return d && d.at && !d._edit && fits(d); }).sort(function (a, b) { return b.at - a.at; })[0] || null; }
+  var again = function (d) { d = clone(d); d._left = true; return d; };
+  var leftHtml = function (o) { return o._left ? '<div class="jn-left"><span>' + (o._edit ? 'You hadn\'t saved these changes' : 'You hadn\'t finished this') + '</span><button type="button" data-afresh>' + (o._edit ? 'Undo changes' : 'Start again') + '</button></div>' : ''; };
+  function wireLeft(box, o, open) { var b = box.querySelector('[data-afresh]'); if (b) b.onclick = function () { drop(o.id); open(); UI.toast(o._edit ? 'Changes undone' : 'Started again', { undo: function () { keep(o); openAny(o); } }); }; }
+  // one left on another day never takes the place of today's: it is offered above it
+  var olderHtml = function (d) { return d ? '<div class="jn-left"><span>Not finished: ' + esc(dated(d.at, { weekday: 'long', day: 'numeric', month: 'long' })) + '</span><button type="button" data-older>Open it</button></div>' : ''; };
+  function wireOlder(box, d) { var b = box.querySelector('[data-older]'); if (b) b.onclick = function () { openAny(d); }; }
+  function cancelled(o, sheet) {
+    var had = o && DR[o.id]; if (had && o._edit) drop(o.id);
+    UI.close(sheet); if (had) UI.toast(o._edit ? 'Changes not saved' : 'Kept for later', { label: 'Open again', undo: function () { keep(o); UI.sheet(sheet, { keepScroll: true, onClose: marks }); } });
+  }
+  var marks = function () { renderPrompt(); renderGuide(); };
   var actOf = function (id) { return ACT[id] || S.mine.filter(function (a) { return a.id === id; })[0] || { id: id, name: String(id).replace(/_/g, ' '), ic: 'star', g: 'mine' }; };
   var sorted = function () { return S.entries.slice().sort(function (a, b) { return b.at - a.at; }); };
   var moodEntries = function () { return S.entries.filter(function (e) { return e.mood >= 1 && e.mood <= 5; }); };
@@ -718,7 +756,11 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   var LINES = ['Small steps still move you forward.', 'You don\'t have to feel ready to start.', 'Notice one good thing, then another.', 'Rest is part of the work.', 'Be as kind to yourself as you are to your friends.', 'A slow day is still a day lived.', 'What you do every day matters more than what you do once.', 'You can begin again at any moment.', 'Hard days end. So do good ones: enjoy them.', 'Say thank you for something today.', 'Done is better than perfect.', 'Look after the next hour, not the whole week.', 'Your feelings are information, not instructions.', 'Some days you just get through. That counts.'];
   var lineOf = function (k) { var n = 0; for (var i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) >>> 0; return LINES[n % LINES.length]; };
   var guidedOn = function (k, part) { return S.entries.some(function (e) { return e.kind === 'guided' && e.part === part && dayOf(e.at) === k; }); };
-  var weekStart = function (k) { var d = parse(k || today()); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
+  // Evening pages before four in the morning are about the evening that has just been
+  var eveOf = function () { var d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); return ymd(d); };
+  var weekStart = function (k) { var d = parse(k || today()); d.setDate(d.getDate() - (d.getDay() + 7 - FIRST) % 7); return ymd(d); };
+  // the last day of the week before, while its review can still be written: the first days of a new week
+  var lateWeek = function () { var n = new Date().getDay(); if (n > 2 || (n === 0 && FIRST === 1)) return ''; var d = parse(weekStart()); d.setDate(d.getDate() - 1); var k = ymd(d), w = weekStart(k); return S.entries.some(function (e) { var x = dayOf(e.at); return x >= w && x <= k; }) && !S.entries.some(function (e) { var x = dayOf(e.at); return e.kind === 'guided' && e.part === 'wk' && x >= w && x <= k; }) ? k : ''; };
   var weekDone = function () { var w = weekStart(); return S.entries.filter(function (e) { return e.kind === 'guided' && e.part === 'wk' && dayOf(e.at) >= w; })[0] || null; };
   // a question a day to write about (our own words)
   var PROMPTS = ['What made you smile today?', 'What are you looking forward to?', 'Who made your week better, and how?', 'What would you tell yourself a year ago?', 'What is something small you\'re grateful for right now?', 'What gave you energy today, and what drained it?', 'Describe a place where you feel calm.', 'What is a worry you could put down for now?', 'What did you learn about yourself this week?', 'What are three things you did well today?',
@@ -731,9 +773,18 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   function wordsOf(e) { if (e.kind === 'write') return wordCount(e.title) + wordCount(e.text); if (e.kind === 'guided') { var a = e.a || {}, n = 0; Object.keys(a).forEach(function (k) { (a[k] || []).forEach(function (x) { n += wordCount(x); }); }); return n; } return wordCount(e.note); }
   var photosOf = function (e) { return Array.isArray(e.photos) ? e.photos.filter(Boolean) : e.photo ? [e.photo] : []; };
   function photoGrid(list, cls) { if (!list.length) return ''; var l = list.slice(0, 4); return '<div class="' + cls + ' n' + l.length + '">' + l.map(function (p) { return '<img src="' + esc(p) + '" alt="" loading="lazy">'; }).join('') + '</div>'; }
-  var whenOf = function (t) { var k = dayOf(t), d = Math.round((parse(today()) - parse(k)) / DAY); return (d === 0 ? 'Today' : d === 1 ? 'Yesterday' : nice(t, { weekday: 'short', day: 'numeric', month: 'short' })) + ', ' + clock(t); };
-  var firstLine = function (t) { var l = String(t || '').trim().split('\n')[0]; return l.length > 60 ? l.slice(0, 57).trim() + '\u2026' : l; };
-  var restOf = function (t) { t = String(t || '').trim(); var l = t.split('\n')[0], i = t.indexOf('\n'); if (l.length > 60) return t; return i > 0 ? t.slice(i + 1).trim() : ''; };
+  var whenOf = function (t) { var k = dayOf(t), d = Math.round((parse(today()) - parse(k)) / DAY); return (d === 0 ? 'Today' : d === 1 ? 'Yesterday' : dated(t, { weekday: 'short', day: 'numeric', month: 'short' })) + ', ' + clock(t); };
+  // the day and time of a page, and two boxes to change them
+  var whenHtml = function (p, t) { return '<button type="button" class="jn-when" id="' + p + '-when">' + icon('calendar') + '<span>' + esc(whenOf(t)) + '</span></button>'; };
+  function wireWhen(p, o) {
+    $('#' + p + '-when').onclick = function () {
+      var box = $('#' + p + '-whenbox'); if (box.innerHTML) { box.innerHTML = ''; return; }
+      var d = new Date(o.at);
+      box.innerHTML = '<div class="jn-whenbox"><input type="date" id="' + p + '-d" max="' + today() + '" value="' + dayOf(o.at) + '" aria-label="Day"><input type="time" id="' + p + '-tm" value="' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '" aria-label="Time"></div>';
+      var set = function () { var dv = $('#' + p + '-d').value, tv = $('#' + p + '-tm').value; if (!dv) return; var x = dv.split('-'), q = (tv || '12:00').split(':'); var t = new Date(+x[0], +x[1] - 1, +x[2], +q[0] || 0, +q[1] || 0).getTime(); if (t > Date.now() + 60e3) t = Date.now(); o.at = t; keep(o); $('#' + p + '-when span').textContent = whenOf(o.at); };
+      $('#' + p + '-d').onchange = set; $('#' + p + '-tm').onchange = set;
+    };
+  }
   function flatGuided(e) { var a = e.a || {}, out = []; Object.keys(a).forEach(function (k) { (a[k] || []).forEach(function (x) { if (x) out.push(x); }); }); return out.join(', '); }
   var LOCK = '<svg class="ui-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg>';
 
@@ -746,39 +797,51 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#ask').innerHTML = '<h2>' + (todays.length ? 'How are you now?' : 'How are you?') + '</h2>' + faceRow(0, 'data-quick', false, true) + (r.total ? '<button type="button" class="jn-run" id="streak"><span id="run-dots"></span>' + (r.n ? '<span class="n">' + plural(r.n, 'day') + '</span>' : '') + '</button>' : '');
     if (r.total) { UI.dots($('#run-dots'), r); $('#streak').onclick = function () { renderStats(); UI.show('st'); }; }
     $$('#ask [data-quick]').forEach(function (b) { b.onclick = function () { openEntry(null, +b.getAttribute('data-quick')); }; });
-    if (S.opt.guide) {
-      var amDone = guidedOn(t, 'am'), pmDone = guidedOn(t, 'pm'), wd = weekDone(), wday = new Date().getDay(), showWk = !!wd || wday === 0 || wday === 6;
-      $('#guide').hidden = false;
-      $('#guide').innerHTML = '<button type="button" class="jn-gcard am" data-guide="am">' + ART.sun + '<small>Start your day</small><b>Morning pages</b><span class="st">' + (amDone ? icon('done') + 'Done' : '3 prompts') + '</span></button>' +
-        '<button type="button" class="jn-gcard pm" data-guide="pm">' + ART.moon + '<small>End your day</small><b>Evening pages</b><span class="st">' + (pmDone ? icon('done') + 'Done' : '3 prompts') + '</span></button>' +
-        (showWk ? '<button type="button" class="jn-gcard wk" data-guide="wk">' + ART.week + '<small>Look back on your week</small><b>Weekly review</b><span class="st">' + (wd ? icon('done') + 'Done' : '4 prompts') + '</span></button>' : '');
-      $$('#guide [data-guide]').forEach(function (b) { b.onclick = function () { var part = b.getAttribute('data-guide'), e = part === 'wk' ? weekDone() : S.entries.filter(function (x) { return x.kind === 'guided' && x.part === part && dayOf(x.at) === t; })[0]; openGuide(part, e || null); }; });
-    } else { $('#guide').hidden = true; $('#guide').innerHTML = ''; }
+    renderGuide();
     renderPrompt(); renderOTD();
     var L = sorted();
     if (!L.length) { $('#entries').innerHTML = '<div class="jn-empty">' + ART.book + '<h3>Your first entry</h3><p>Tap how you feel above. It takes five seconds, and over time you\'ll see what makes your good days good.</p></div>'; return; }
-    var h = '', last = '', lastM = '';
-    L.slice(0, shownN).forEach(function (e) {
-      var k = dayOf(e.at);
-      if (k !== last) {
-        if (last) h += '</div></div>';
-        last = k;
-        var d = Math.round((parse(t) - parse(k)) / DAY), lbl = d === 0 ? 'Today' : d === 1 ? 'Yesterday' : nice(e.at, { weekday: 'long', day: 'numeric', month: 'long' });
-        var mo = k.slice(0, 7); if (mo !== lastM) { h += '<h2 class="jn-month">' + esc(nice(e.at, { month: 'long' })) + '</h2>'; lastM = mo; }
-        h += '<div class="jn-dayrow"><div class="jn-dcol" aria-label="' + esc(lbl) + '"><b>' + new Date(e.at).getDate() + '</b><small>' + esc(d === 0 ? 'Today' : nice(e.at, { weekday: 'short' })) + '</small></div><div class="jn-list">';
-      }
-      h += entryCard(e);
-    });
-    h += '</div></div>';
+    var h = dayRows(L.slice(0, shownN));
     if (L.length > shownN) h += '<button class="ui-btn gray jn-moreb" type="button" id="more-en">Show older entries</button>';
     $('#entries').innerHTML = h;
     wireCards($('#entries'));
     var mb = $('#more-en'); if (mb) mb.onclick = function () { shownN += 40; renderEntries(); };
   }
+  // entries under their day's number and their month, here and in Search
+  function dayRows(list) {
+    var h = '', last = '', lastM = '', t = today();
+    list.forEach(function (e) {
+      var k = dayOf(e.at);
+      if (k !== last) {
+        if (last) h += '</div></div>';
+        last = k;
+        var d = Math.round((parse(t) - parse(k)) / DAY), lbl = d === 0 ? 'Today' : d === 1 ? 'Yesterday' : dated(e.at, { weekday: 'long', day: 'numeric', month: 'long' });
+        var mo = k.slice(0, 7); if (mo !== lastM) { h += '<h2 class="jn-month">' + esc(dated(e.at, { month: 'long' })) + '</h2>'; lastM = mo; }
+        h += '<div class="jn-dayrow"><div class="jn-dcol" aria-label="' + esc(lbl) + '"><b>' + new Date(e.at).getDate() + '</b><small>' + esc(d === 0 ? 'Today' : nice(e.at, { weekday: 'short' })) + '</small></div><div class="jn-list">';
+      }
+      h += entryCard(e);
+    });
+    return h ? h + '</div></div>' : '';
+  }
+  // what was just saved comes into view and rises into its place
+  function landed(id) {
+    var b = document.querySelector('#' + UI.top() + ' [data-emore="' + id + '"]'), c = b && b.closest('.jn-card'); if (!c) return;
+    c.classList.add('ui-rise'); var r = c.getBoundingClientRect();
+    if (r.top < 90 || r.bottom > innerHeight - 150) c.scrollIntoView({ block: r.height > innerHeight / 2 ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function renderGuide() {
+    var box = $('#guide'); box.hidden = !S.opt.guide; if (!S.opt.guide) { box.innerHTML = ''; return; }
+    var t = today(), eve = eveOf(), wd = weekDone(), late = wd ? '' : lateWeek(), wday = new Date().getDay(), showWk = !!wd || !!late || wday === 6 || (wday === 0 && FIRST === 1);
+    var st = function (done, part, n) { return '<span class="st">' + (done ? icon('done') + 'Done' : guideLeft(part) ? 'Not finished' : n + ' prompts') + '</span></button>'; };
+    box.innerHTML = '<button type="button" class="jn-gcard am" data-guide="am">' + ART.sun + '<small>Start your day</small><b>Morning pages</b>' + st(guidedOn(t, 'am'), 'am', 3) +
+      '<button type="button" class="jn-gcard pm" data-guide="pm">' + ART.moon + '<small>End your day</small><b>Evening pages</b>' + st(guidedOn(eve, 'pm'), 'pm', 3) +
+      (showWk ? '<button type="button" class="jn-gcard wk" data-guide="wk">' + ART.week + '<small>Look back on ' + (late ? 'last' : 'your') + ' week</small><b>Weekly review</b>' + st(wd, 'wk', 4) : '');
+    $$('#guide [data-guide]').forEach(function (b) { b.onclick = function () { var part = b.getAttribute('data-guide'), k = part === 'pm' ? eve : t, e = part === 'wk' ? weekDone() : S.entries.filter(function (x) { return x.kind === 'guided' && x.part === part && dayOf(x.at) === k; })[0]; openGuide(part, e || null); }; });
+  }
   function renderPrompt() {
     var el = $('#prompt'); if (!S.opt.prompt) { el.innerHTML = ''; return; }
-    var q = promptOf(today(), PQ);
-    el.innerHTML = '<div class="jn-prompt"><p>' + esc(q) + '</p><div class="bt"><button class="ui-btn" type="button" id="pr-write">' + icon('pen', 'sm') + ' Write about it</button><button class="ui-btn plain" type="button" id="pr-other">' + icon('shuffle', 'sm') + ' Another</button><button class="ui-btn plain" type="button" id="pr-free">Write freely</button></div></div>';
+    var old = PQ ? null : leftOf(function (d) { return d.kind === 'write' && d.prompt; }), q = old ? old.prompt : promptOf(today(), PQ);
+    el.innerHTML = '<div class="jn-prompt"><p>' + esc(q) + '</p><div class="bt"><button class="ui-btn" type="button" id="pr-write">' + icon('pen', 'sm') + (old ? ' Carry on writing' : ' Write about it') + '</button><button class="ui-btn plain" type="button" id="pr-other">' + icon('shuffle', 'sm') + ' Another</button><button class="ui-btn plain" type="button" id="pr-free">' + (leftOf(function (d) { return d.kind === 'write' && !d.prompt; }) ? 'Carry on writing' : 'Write freely') + '</button></div></div>';
     $('#pr-write').onclick = function () { openWrite(null, q); };
     $('#pr-other').onclick = function () { PQ++; renderPrompt(); };
     $('#pr-free').onclick = function () { openWrite(null, ''); };
@@ -792,7 +855,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     tries.forEach(function (x) { if (hit || !x[0]) return; var l = (D[x[0]] || []).slice().sort(function (a, b) { return (wordsOf(b) - wordsOf(a)) || (b.at - a.at); }); if (l.length) hit = { e: l[0], lbl: x[1] }; });
     if (!hit) { el.innerHTML = ''; return; }
     var e = hit.e, txt = e.kind === 'write' ? (e.title ? e.title + '. ' : '') + (e.text || '') : e.kind === 'guided' ? flatGuided(e) : e.note || '';
-    var sub = nice(e.at, { day: 'numeric', month: 'long' }) + ((e.acts || []).length ? ' \u00b7 ' + e.acts.slice(0, 3).map(function (id) { return actOf(id).name.toLowerCase(); }).join(', ') : '');
+    var sub = dated(e.at, { day: 'numeric', month: 'long' }) + ((e.acts || []).length ? ' \u00b7 ' + e.acts.slice(0, 3).map(function (id) { return actOf(id).name.toLowerCase(); }).join(', ') : '');
     var head = e.mood ? '<span class="f">' + face(e.mood) + '</span><span><b style="color:' + mtxt(e.mood) + '">' + MOODS[e.mood] + '</b><small>' + esc(sub) + '</small></span>'
       : '<span class="pn">' + icon(e.kind === 'guided' ? (e.part === 'pm' ? 'moon' : e.part === 'wk' ? 'calendar' : 'sun') : 'pen') + '</span><span><b>' + esc(e.kind === 'guided' ? (GUIDE[e.part] || GUIDE.am).t : e.title || 'An entry') + '</b><small>' + esc(sub) + '</small></span>';
     el.innerHTML = '<button type="button" class="jn-card jn-otd" id="otd-open"><span class="lbl">' + icon('history') + esc(hit.lbl) + '</span><span class="row">' + head + '</span>' + (txt ? '<p>' + esc(txt) + '</p>' : '') + '</button>';
@@ -800,8 +863,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   }
   function openAny(e) { if (e.kind === 'guided') openGuide(e.part, e); else if (e.kind === 'write') openWrite(e); else openEntry(e); }
   function writeCard(e) {
-    var n = wordsOf(e), body = e.title ? e.text : restOf(e.text);
-    return '<div class="jn-card jn-wentry" data-wedit="' + e.id + '"><div class="hd"><span class="ic">' + icon('pen') + '</span><b role="link" tabindex="0">' + esc(e.title || firstLine(e.text) || 'Photos') + '</b><time>' + clock(e.at) + '</time></div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button>' +
+    var n = wordsOf(e), body = e.text, open = 'role="link" tabindex="0"';
+    return '<div class="jn-card jn-wentry" data-wedit="' + e.id + '"><div class="hd"><span class="ic">' + icon('pen') + '</span>' + (e.title || !body ? '<b ' + open + '>' + esc(e.title || 'Photos') + '</b><time>' : '<time ' + open + ' aria-label="Open what you wrote, ' + clock(e.at) + '">') + clock(e.at) + '</time></div><button type="button" class="more" data-emore="' + e.id + '" aria-label="More">' + icon('more') + '</button>' +
       (e.prompt ? '<small class="pr">' + esc(e.prompt) + '</small>' : '') + (body ? '<p class="jn-wtext">' + esc(body) + '</p>' : '') + photoGrid(photosOf(e), 'jn-wphotos') +
       '<div class="ft">' + (e.mood ? '<span class="fm">' + face(e.mood) + '</span><span style="color:' + mtxt(e.mood) + ';font-weight:600">' + MOODS[e.mood] + '</span><span>\u00b7</span>' : '') + '<span style="text-transform:none">' + plural(n, 'word') + '</span></div></div>';
   }
@@ -826,9 +889,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   }
   function entryMenu(id) {
     var e = S.entries.filter(function (x) { return x.id === id; })[0]; if (!e) return;
-    menu(e.kind === 'guided' ? (GUIDE[e.part] || GUIDE.am).t : nice(e.at, { weekday: 'long', day: 'numeric', month: 'long' }), [
+    menu(e.kind === 'guided' ? (GUIDE[e.part] || GUIDE.am).t : dated(e.at, { weekday: 'long', day: 'numeric', month: 'long' }), [
       { i: 'edit', t: 'Edit entry', on: function () { openAny(e); }, later: true },
-      { i: 'delete', t: 'Delete entry', danger: true, on: function () { var at = S.entries.indexOf(e); S.entries.splice(at, 1); save(); renderAll(); UI.toast('Entry deleted', { undo: function () { S.entries.splice(at, 0, e); save(); renderAll(); } }); } }
+      { i: 'delete', t: 'Delete entry', danger: true, on: function () { var at = S.entries.indexOf(e); drop(e.id); S.entries.splice(at, 1); save(); renderAll(); UI.toast('Entry deleted', { undo: function () { S.entries.splice(at, 0, e); save(); renderAll(); } }); } }
     ]);
   }
 
@@ -849,39 +912,34 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
 
   /* ---------- writing an entry: the mood first, then what you did ---------- */
   var NW = null;
-  function openEntry(e, mood) {
-    NW = e ? clone(e) : { id: uid(), at: Date.now(), mood: mood || 0, acts: [], feels: [], note: '', photos: [] };
+  // at: the evening of another day, from the Calendar
+  function openEntry(e, mood, at) {
+    var left = e ? DR[e.id] : leftOf(function (d) { return !d.kind && dayOf(d.at) === dayOf(at || Date.now()); });
+    if (left) { NW = again(left); if (mood) NW.mood = mood; } else NW = e ? clone(e) : { id: uid(), at: at || Date.now(), mood: mood || 0, acts: [], feels: [], note: '', photos: [] };
     NW.photos = photosOf(NW); delete NW.photo;
-    NW._edit = !!e; NW._open = {};
-    $('#nw-t').textContent = e ? 'Edit entry' : 'New entry';
+    NW._edit = left ? !!left._edit : !!e;
+    $('#nw-t').textContent = NW._edit ? 'Edit entry' : 'New entry';
     renderMood(); renderActs();
     var steps = $('#nw-steps'); steps.style.transition = 'none'; steps.classList.toggle('two', !!NW.mood);
     $$('#nw-steps .jn-step').forEach(function (s) { s.style.transition = 'none'; });
     void steps.offsetWidth; $$('#nw-steps .jn-step').forEach(function (s) { s.style.transition = ''; s.scrollTop = 0; });
     stepBtns();
-    UI.sheet('sh-new');
+    UI.sheet('sh-new', { onClose: marks });
   }
   function stepBtns() { var two = $('#nw-steps').classList.contains('two'); $('#nw-back').textContent = two && !NW._edit ? 'Back' : 'Cancel'; $('#nw-save').hidden = !two; }
-  function whenText() { var k = dayOf(NW.at), d = Math.round((parse(today()) - parse(k)) / DAY); return (d === 0 ? 'Today' : d === 1 ? 'Yesterday' : nice(NW.at, { weekday: 'short', day: 'numeric', month: 'short' })) + ', ' + clock(NW.at); }
   function renderMood() {
-    $('#nw-1').innerHTML = '<div class="jn-moodstep"><h2>How are you?</h2><button type="button" class="jn-when" id="nw-when">' + icon('calendar') + '<span>' + esc(whenText()) + '</span></button><div id="nw-whenbox"></div>' + faceRow(NW.mood, 'data-mood', true) + '</div>';
+    $('#nw-1').innerHTML = '<div class="jn-moodstep"><h2>How are you?</h2>' + whenHtml('nw', NW.at) + '<div id="nw-whenbox"></div>' + faceRow(NW.mood, 'data-mood', true) + '</div>';
     $$('#nw-1 [data-mood]').forEach(function (b) { b.onclick = function () { NW.mood = +b.getAttribute('data-mood'); $$('#nw-1 [data-mood]').forEach(function (c) { c.classList.toggle('on', c === b); }); renderActs(); setTimeout(function () { $('#nw-steps').classList.add('two'); stepBtns(); }, 160); }; });
-    $('#nw-when').onclick = function () {
-      var box = $('#nw-whenbox'); if (box.innerHTML) { box.innerHTML = ''; return; }
-      var d = new Date(NW.at);
-      box.innerHTML = '<div class="jn-whenbox"><input type="date" id="nw-d" max="' + today() + '" value="' + dayOf(NW.at) + '" aria-label="Day"><input type="time" id="nw-tm" value="' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '" aria-label="Time"></div>';
-      var set = function () { var dv = $('#nw-d').value, tv = $('#nw-tm').value; if (!dv) return; var p = dv.split('-'), q = (tv || '12:00').split(':'); var t = new Date(+p[0], +p[1] - 1, +p[2], +q[0] || 0, +q[1] || 0).getTime(); if (t > Date.now() + 60e3) t = Date.now(); NW.at = t; $('#nw-when span').textContent = whenText(); };
-      $('#nw-d').onchange = set; $('#nw-tm').onchange = set;
-    };
+    wireWhen('nw', NW);
   }
   function renderActs() {
     if (!NW) return;
-    var hide = S.hidden, h = '<div class="jn-acthead">' + (NW.mood ? '<span class="f">' + face(NW.mood) + '</span><span><b style="color:' + mtxt(NW.mood) + '">' + MOODS[NW.mood] + '</b><small>' + esc(whenText()) + '</small></span><button type="button" class="ui-btn gray sm" id="nw-mood">Change</button>' : '') + '</div>';
+    var hide = S.hidden.filter(function (id) { return NW.acts.indexOf(id) < 0; }), old = NW._edit || dayOf(NW.at) !== today() ? null : leftOf(function (d) { return !d.kind && dayOf(d.at) !== today(); }), h = olderHtml(old) + leftHtml(NW) + '<div class="jn-acthead">' + (NW.mood ? '<span class="f">' + face(NW.mood) + '</span><span><b style="color:' + mtxt(NW.mood) + '">' + MOODS[NW.mood] + '</b><small>' + esc(whenOf(NW.at)) + '</small></span><button type="button" class="ui-btn gray sm" id="nw-mood">Change</button>' : '') + '</div>';
     h += '<div class="jn-card jn-group"><h4>Feelings<span>' + (NW.feels.length ? NW.feels.length + ' chosen' : 'Tap all that fit') + '</span></h4><div class="ui-chips">' + FEELS.map(function (f) { return '<button type="button" class="ui-chip' + (NW.feels.indexOf(f[0]) >= 0 ? ' on' : '') + '" data-feel="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
     var groups = GROUPS.map(function (g) { return [g[0], g[1], g[2].map(function (a) { return a[0]; })]; });
-    if (S.mine.length) groups.unshift(['mine', 'Yours', S.mine.map(function (a) { return a.id; })]);
+    var mine = S.mine.filter(function (a) { return !a.gone || NW.acts.indexOf(a.id) >= 0; }); if (mine.length) groups.unshift(['mine', 'Yours', mine.map(function (a) { return a.id; })]);
     groups.forEach(function (g) {
-      var ids = g[2].filter(function (id) { return hide.indexOf(id) < 0; }); if (!ids.length && g[0] !== 'mine') return;
+      var ids = g[2].filter(function (id) { return hide.indexOf(id) < 0; }); if (!ids.length) return;
       h += '<div class="jn-card jn-group"><h4>' + esc(g[1]) + '</h4><div class="jn-acts">' + ids.map(function (id) { var a = actOf(id); return '<button type="button" class="jn-act' + (NW.acts.indexOf(id) >= 0 ? ' on' : '') + '" data-act="' + esc(id) + '" aria-pressed="' + (NW.acts.indexOf(id) >= 0) + '"><span class="ic">' + icon(a.ic) + '</span><b>' + esc(a.name) + '</b></button>'; }).join('') + '</div></div>';
     });
     h += '<div style="padding:8px var(--side) 0"><button type="button" class="ui-btn tinted sm" id="nw-addact">' + icon('add', 'sm') + ' Add an activity</button></div>';
@@ -890,17 +948,18 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     h += '<div class="jn-savebar"><button class="ui-btn" type="button" id="nw-save2">Save</button></div>';
     $('#nw-2').innerHTML = h;
     var mb = $('#nw-mood'); if (mb) mb.onclick = function () { $('#nw-steps').classList.remove('two'); stepBtns(); };
-    $$('#nw-2 [data-feel]').forEach(function (b) { b.onclick = function () { var f = b.getAttribute('data-feel'), k = NW.feels.indexOf(f); if (k >= 0) NW.feels.splice(k, 1); else NW.feels.push(f); b.classList.toggle('on', k < 0); b.closest('.jn-group').querySelector('h4 span').textContent = NW.feels.length ? NW.feels.length + ' chosen' : 'Tap all that fit'; }; });
-    $$('#nw-2 [data-act]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-act'), k = NW.acts.indexOf(id); if (k >= 0) NW.acts.splice(k, 1); else NW.acts.push(id); b.classList.toggle('on', k < 0); b.setAttribute('aria-pressed', String(k < 0)); }; });
-    $('#nw-note').oninput = function () { NW.note = this.value; };
-    $('#nw-addact').onclick = function () { newActivity(function (id) { NW.acts.push(id); renderActs(); }); };
-    var ph = $('#nw-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { NW.photos.push(p.thumb); renderActs(); } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } };
-    $$('#nw-2 [data-nwx]').forEach(function (b) { b.onclick = function () { NW.photos.splice(+b.getAttribute('data-nwx'), 1); renderActs(); }; });
+    $$('#nw-2 [data-feel]').forEach(function (b) { b.onclick = function () { var f = b.getAttribute('data-feel'), k = NW.feels.indexOf(f); if (k >= 0) NW.feels.splice(k, 1); else NW.feels.push(f); b.classList.toggle('on', k < 0); b.closest('.jn-group').querySelector('h4 span').textContent = NW.feels.length ? NW.feels.length + ' chosen' : 'Tap all that fit'; if (DR[NW.id]) keep(NW); }; });
+    $$('#nw-2 [data-act]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-act'), k = NW.acts.indexOf(id); if (k >= 0) NW.acts.splice(k, 1); else NW.acts.push(id); b.classList.toggle('on', k < 0); b.setAttribute('aria-pressed', String(k < 0)); if (DR[NW.id]) keep(NW); }; });
+    $('#nw-note').oninput = function () { NW.note = this.value; keep(NW); };
+    var was = NW; wireLeft($('#nw-2'), NW, function () { openEntry(was._edit ? S.entries.filter(function (x) { return x.id === was.id; })[0] : null, was._edit ? 0 : was.mood, dayOf(was.at) === today() ? 0 : was.at); }); wireOlder($('#nw-2'), old);
+    $('#nw-addact').onclick = function () { newActivity(function (id) { if (NW.acts.indexOf(id) < 0) NW.acts.push(id); renderActs(); }); };
+    var ph = $('#nw-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { NW.photos.push(p.thumb); keep(NW); renderActs(); } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } };
+    $$('#nw-2 [data-nwx]').forEach(function (b) { b.onclick = function () { NW.photos.splice(+b.getAttribute('data-nwx'), 1); keep(NW); renderActs(); }; });
     $('#nw-save2').onclick = saveEntry;
   }
   $('#nw-back').onclick = function () {
     if ($('#nw-steps').classList.contains('two') && !NW._edit) { $('#nw-steps').classList.remove('two'); stepBtns(); return; }
-    UI.close('sh-new');
+    cancelled(NW, 'sh-new');
   };
   $('#nw-save').onclick = saveEntry;
   function saveEntry() {
@@ -909,19 +968,27 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var at = -1; S.entries.forEach(function (x, i) { if (x.id === e.id) at = i; });
     var first = !S.entries.length, was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
-    save(); UI.close('sh-new'); renderAll();
+    drop(e.id); save(); UI.close('sh-new'); renderAll(); if (at < 0) landed(e.id);
     var r = run();
     UI.toast(at >= 0 ? 'Entry updated' : r.n > 1 ? 'Entry saved. ' + r.n + ' days in a row' : 'Entry saved');
     if (at < 0) UI.milestone(was, r);
   }
-  var NA = null;
-  function newActivity(done) { NA = done; $('#nm-in').value = ''; UI.sheet('sh-name'); setTimeout(function () { $('#nm-in').focus(); }, 380); }
+  var NA = null, NM = null;
+  // mine: one of their own, to give another name
+  function newActivity(done, mine) {
+    NA = done; NM = mine || null; $('#nm-t').textContent = mine ? 'Rename' : 'New activity'; $('#nm-save').textContent = mine ? 'Save' : 'Add'; $('#nm-in').value = mine ? mine.name : '';
+    if (US) $('#nm-in').placeholder = 'Like guitar, or seeing Grandma';
+    UI.sheet('sh-name'); setTimeout(function () { $('#nm-in').focus(); }, 380);
+  }
   $('#nm-save').onclick = function () {
     var name = ($('#nm-in').value || '').trim().slice(0, 24); if (!name) { UI.need('#nm-in'); return; }
-    var hit = S.mine.concat(Object.keys(ACT).map(function (k) { return ACT[k]; })).filter(function (a) { return a.name.toLowerCase() === name.toLowerCase(); })[0];
-    var id = hit ? hit.id : 'my_' + uid();
-    if (!hit) { S.mine.push({ id: id, name: name, ic: 'star', g: 'mine' }); save(); }
-    UI.close('sh-name'); if (NA) setTimeout(function () { NA(id); }, 200);
+    var hit = S.mine.concat(Object.keys(ACT).map(function (k) { return ACT[k]; })).filter(function (a) { return a !== NM && a.name.toLowerCase() === name.toLowerCase(); }).sort(function (a, b) { return !!a.gone - !!b.gone; })[0];
+    if (NM && hit && !hit.gone) { UI.need('#nm-in', 'You already have one called ' + hit.name); return; }
+    var id = NM ? NM.id : hit ? hit.id : 'my_' + uid();
+    if (NM) NM.name = name;
+    else if (!hit) S.mine.push({ id: id, name: name, ic: 'star', g: 'mine' });
+    else { delete hit.gone; S.hidden = S.hidden.filter(function (x) { return x !== id; }); } // one they had hidden comes back
+    save(); UI.close('sh-name'); if (NA) setTimeout(function () { NA(id); }, 200);
   };
   $('#nm-in').onkeydown = function (ev) { if (ev.key === 'Enter') $('#nm-save').click(); };
 
@@ -929,14 +996,15 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   /* ---------- longer writing: a title, the words, photos ---------- */
   var WR = null;
   function openWrite(e, prompt) {
-    WR = e ? clone(e) : { id: uid(), at: Date.now(), kind: 'write', title: '', text: '', photos: [], mood: 0, prompt: prompt || '' };
-    WR._edit = !!e; WR.photos = photosOf(WR);
-    $('#wr-t').textContent = e ? 'Edit entry' : 'New entry';
-    paintWrite(); UI.sheet('sh-write');
+    var left = e ? DR[e.id] : leftOf(function (d) { return d.kind === 'write' && (d.prompt || '') === (prompt || ''); });
+    WR = left ? again(left) : e ? clone(e) : { id: uid(), at: Date.now(), kind: 'write', title: '', text: '', photos: [], mood: 0, prompt: prompt || '' };
+    WR._edit = left ? !!left._edit : !!e; WR.photos = photosOf(WR);
+    $('#wr-t').textContent = WR._edit ? 'Edit entry' : 'New entry';
+    paintWrite(); UI.sheet('sh-write', { onClose: marks });
   }
   function paintWrite() {
-    var h = '<div class="jn-wmeta"><button type="button" class="jn-when" id="wr-when">' + icon('calendar') + '<span>' + esc(whenOf(WR.at)) + '</span></button></div><div id="wr-whenbox"></div>';
-    if (WR.prompt) h += '<div class="jn-wprompt"><small>Today\'s question</small><p>' + esc(WR.prompt) + '</p>' + (WR._edit ? '' : '<button type="button" class="ui-btn gray sm" id="wr-other">' + icon('shuffle', 'sm') + ' Another question</button>') + '</div>';
+    var h = leftHtml(WR) + '<div class="jn-wmeta">' + whenHtml('wr', WR.at) + '</div><div id="wr-whenbox"></div>';
+    if (WR.prompt) h += '<div class="jn-wprompt"><small>' + (dayOf(WR.at) === today() ? 'Today\'s question' : 'The question') + '</small><p>' + esc(WR.prompt) + '</p>' + (WR._edit || WR._left ? '' : '<button type="button" class="ui-btn gray sm" id="wr-other">' + icon('shuffle', 'sm') + ' Another question</button>') + '</div>';
     h += '<input class="jn-wtitle" id="wr-title" type="text" maxlength="120" placeholder="Title" value="' + esc(WR.title || '') + '" autocomplete="off" enterkeyhint="next">';
     h += '<textarea class="jn-wtextarea" id="wr-text" maxlength="20000" placeholder="' + (WR.prompt ? 'Start writing' : 'What\'s on your mind?') + '">' + esc(WR.text || '') + '</textarea><div class="jn-wcount" id="wr-count">' + plural(wordCount(WR.text), 'word') + '</div>';
     if (can('photo')) h += '<div class="jn-wphotobar">' + WR.photos.map(function (p, i) { return '<span class="th"><img src="' + esc(p) + '" alt="Photo ' + (i + 1) + '"><button type="button" data-wrx="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></span>'; }).join('') + (WR.photos.length < 4 ? '<button type="button" class="add" id="wr-photo">' + icon('camera') + '<span>Photo</span></button>' : '') + '</div>';
@@ -944,30 +1012,26 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#wr-body').innerHTML = h;
     var ta = $('#wr-text'), grow = function () { ta.style.height = 'auto'; ta.style.height = Math.max(180, ta.scrollHeight) + 'px'; };
     grow();
-    ta.oninput = function () { WR.text = ta.value; $('#wr-count').textContent = plural(wordCount(WR.text), 'word'); grow(); };
-    $('#wr-title').oninput = function () { WR.title = this.value; };
+    ta.oninput = function () { WR.text = ta.value; $('#wr-count').textContent = plural(wordCount(WR.text), 'word'); grow(); keep(WR); };
+    $('#wr-title').oninput = function () { WR.title = this.value; keep(WR); };
     $('#wr-title').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ta.focus(); } };
-    var ot = $('#wr-other'); if (ot) ot.onclick = function () { PQ++; WR.prompt = promptOf(today(), PQ); paintWrite(); };
-    var ph = $('#wr-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { WR.photos.push(p.thumb); paintWrite(); } } catch (x) { UI.toast('Couldn’t open that photo. Try another one'); } };
-    $$('#wr-body [data-wrx]').forEach(function (b) { b.onclick = function () { WR.photos.splice(+b.getAttribute('data-wrx'), 1); paintWrite(); }; });
-    $$('#wr-body [data-wmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-wmood'); WR.mood = WR.mood === m ? 0 : m; $$('#wr-body [data-wmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-wmood') === WR.mood); }); }; });
-    $('#wr-when').onclick = function () {
-      var box = $('#wr-whenbox'); if (box.innerHTML) { box.innerHTML = ''; return; }
-      var d = new Date(WR.at);
-      box.innerHTML = '<div class="jn-whenbox"><input type="date" id="wr-d" max="' + today() + '" value="' + dayOf(WR.at) + '" aria-label="Day"><input type="time" id="wr-tm" value="' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '" aria-label="Time"></div>';
-      var set = function () { var dv = $('#wr-d').value, tv = $('#wr-tm').value; if (!dv) return; var p = dv.split('-'), q = (tv || '12:00').split(':'); var t = new Date(+p[0], +p[1] - 1, +p[2], +q[0] || 0, +q[1] || 0).getTime(); if (t > Date.now() + 60e3) t = Date.now(); WR.at = t; $('#wr-when span').textContent = whenOf(WR.at); };
-      $('#wr-d').onchange = set; $('#wr-tm').onchange = set;
-    };
+    var ot = $('#wr-other'); if (ot) ot.onclick = function () { PQ++; WR.prompt = promptOf(today(), PQ); keep(WR); paintWrite(); };
+    var ph = $('#wr-photo'); if (ph) ph.onclick = async function () { try { var p = await host.photo(); if (p && p.thumb) { WR.photos.push(p.thumb); keep(WR); paintWrite(); } } catch (x) { UI.toast('Couldn’t open that photo. Try another one'); } };
+    $$('#wr-body [data-wrx]').forEach(function (b) { b.onclick = function () { WR.photos.splice(+b.getAttribute('data-wrx'), 1); keep(WR); paintWrite(); }; });
+    $$('#wr-body [data-wmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-wmood'); WR.mood = WR.mood === m ? 0 : m; if (DR[WR.id]) keep(WR); $$('#wr-body [data-wmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-wmood') === WR.mood); }); }; });
+    wireWhen('wr', WR);
+    var was = WR; wireLeft($('#wr-body'), WR, function () { openWrite(was._edit ? S.entries.filter(function (x) { return x.id === was.id; })[0] : null, was.prompt); });
   }
   $('#wr-save').onclick = function () {
-    if (!WR) return;
+    if (!WR) return; drop(WR.id);
     var e = { id: WR.id, at: WR.at, kind: 'write', title: (WR.title || '').trim().slice(0, 120), text: (WR.text || '').trim(), photos: WR.photos.slice(0, 4), mood: WR.mood || 0, prompt: WR.prompt || '' };
     var at = -1; S.entries.forEach(function (x, i) { if (x.id === e.id) at = i; });
-    if (!e.title && !e.text && !e.photos.length) { if (at >= 0) { S.entries.splice(at, 1); save(); renderAll(); } UI.close('sh-write'); return; }
+    if (!e.title && !e.text && !e.photos.length && e.mood) e = { id: e.id, at: e.at, mood: e.mood, acts: [], feels: [], note: '', photos: [] }; // a mood and no words is a mood
+    if (!e.mood && !e.title && !e.text && !e.photos.length) { if (at >= 0) { S.entries.splice(at, 1); save(); renderAll(); } UI.close('sh-write'); return; }
     var was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
-    save(); UI.close('sh-write'); renderAll();
-    var r = run(); (at >= 0 ? UI.toast : UI.saved)(at >= 0 ? 'Entry updated' : 'Saved, ' + plural(wordsOf(e), 'word') + (r.n > 1 ? '. ' + r.n + ' days in a row.' : '.'));
+    save(); UI.close('sh-write'); renderAll(); if (at < 0) landed(e.id);
+    var r = run(); (at >= 0 ? UI.toast : UI.saved)(at >= 0 ? 'Entry updated' : 'Saved' + (wordsOf(e) ? ', ' + plural(wordsOf(e), 'word') : '') + (r.n > 1 ? '. ' + r.n + ' days in a row.' : '.'));
     if (at < 0) UI.milestone(was, r);
   };
 
@@ -988,13 +1052,13 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
       var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8);
       var recent = sorted().slice(0, 6);
       res.innerHTML = '<p class="jn-pnote">Search everything you\'ve written, what you did and how you felt.</p>' + (top.length ? '<div class="jn-fsugg">' + top.map(function (id) { var a = actOf(id); return '<button type="button" class="ui-chip" data-fs="' + esc(a.name) + '">' + icon(a.ic, 'sm') + esc(a.name) + '</button>'; }).join('') + '</div>' : '') +
-        (recent.length ? '<div class="jn-h"><h2>Latest entries</h2></div><div class="jn-list">' + recent.map(entryCard).join('') + '</div>' : '');
+        (recent.length ? '<div class="jn-h"><h2>Latest entries</h2></div>' + dayRows(recent) : '');
       $$('#fd-res [data-fs]').forEach(function (b) { b.onclick = function () { FD.q = b.getAttribute('data-fs'); $('#fd-q').value = FD.q; renderFind(); }; });
       wireCards(res);
       return;
     }
     var list = sorted().filter(function (e) { return (!FD.m || e.mood === FD.m) && (!q || haystack(e).indexOf(q) >= 0); });
-    res.innerHTML = list.length ? '<div class="jn-fcount">' + plural(list.length, 'entry', 'entries') + '</div><div class="jn-list">' + list.slice(0, 60).map(entryCard).join('') + '</div>' + (list.length > 60 ? '<p class="jn-pnote">The latest 60 of ' + list.length + '.</p>' : '') : '<p class="jn-pnote">Nothing found' + (q ? ' for \u201c' + esc(FD.q.trim()) + '\u201d' : '') + '.</p>';
+    res.innerHTML = list.length ? '<div class="jn-fcount">' + plural(list.length, 'entry', 'entries') + '</div>' + dayRows(list.slice(0, 60)) + (list.length > 60 ? '<p class="jn-pnote">The latest 60 of ' + list.length + '.</p>' : '') : '<p class="jn-pnote">Nothing found' + (q ? ' for \u201c' + esc(FD.q.trim()) + '\u201d' : '') + '.</p>';
     wireCards(res);
   }
   $('#fd-q').oninput = function () { FD.q = this.value; renderFind(); };
@@ -1003,7 +1067,9 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   /* ---------- goals: an activity, so many times a week ---------- */
   var weekKeys = function (back) { var w = parse(weekStart()); w.setDate(w.getDate() - 7 * (back || 0)); var out = []; for (var i = 0; i < 7; i++) { var d = new Date(w); d.setDate(w.getDate() + i); out.push(ymd(d)); } return out; };
   function timesIn(act, keys) { var D = byDay(); return keys.filter(function (k) { return (D[k] || []).some(function (e) { return (e.acts || []).indexOf(act) >= 0; }); }).length; }
-  function goalRun(g) { var n = 0, w = timesIn(g.act, weekKeys(0)) >= g.per ? 0 : 1; while (n < 104 && timesIn(g.act, weekKeys(w)) >= g.per) { n++; w++; } return n; }
+  // a week that is over is judged by the goal it had then (g.was: how many it was, for weeks before a day)
+  function perOf(g, k) { var o = (g.was || []).filter(function (x) { return k < x.to; })[0]; return o ? o.per : g.per; }
+  function goalRun(g) { var n = 0, met = function (w) { var ks = weekKeys(w); return timesIn(g.act, ks) >= perOf(g, ks[0]); }, w = met(0) ? 0 : 1; while (n < 104 && met(w)) { n++; w++; } return n; }
   function ring(n, per) { var C = 2 * Math.PI * 20, f = Math.min(1, n / per); return '<svg class="rg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" style="stroke:var(--fill)" stroke-width="5"/>' + (f ? '<circle cx="24" cy="24" r="20" fill="none" style="stroke:' + (f >= 1 ? 'var(--good)' : 'var(--accent)') + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 24 24)"/>' : '') + '</svg>'; }
   function renderGoals() {
     var el = $('#st-goals'), wk = weekKeys(0);
@@ -1018,7 +1084,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   function paintGoal() {
     var ids = [];
     GROUPS.forEach(function (gr) { if (gr[0] === 'weather') return; gr[2].forEach(function (x) { if (S.hidden.indexOf(x[0]) < 0) ids.push(x[0]); }); });
-    S.mine.forEach(function (x) { ids.push(x.id); });
+    S.mine.forEach(function (x) { if (!x.gone && S.hidden.indexOf(x.id) < 0) ids.push(x.id); });
     $('#gl-body').innerHTML = '<div class="jn-h" style="padding-top:6px"><h2>What do you want to do more?</h2></div><div class="jn-gpick" id="gl-pick">' + ids.map(function (id) { var a = actOf(id), on = GL.act === id; return '<button type="button" class="ui-chip' + (on ? ' on' : '') + '" data-gact="' + esc(id) + '" aria-pressed="' + on + '">' + icon(a.ic, 'sm') + esc(a.name) + '</button>'; }).join('') + '</div>' +
       '<div class="jn-h"><h2>How often?</h2></div><div class="jn-gper"><span>Times a week</span><div class="ui-stepper"><button type="button" id="gl-less" aria-label="Fewer">&minus;</button><b>' + GL.per + '</b><button type="button" id="gl-more" aria-label="More">+</button></div></div>' +
       (GL.g ? '<div class="ui-pad" style="margin-top:22px"><button type="button" class="ui-btn danger block" id="gl-del">Delete goal</button></div>' : '') + '<div style="height:24px"></div>';
@@ -1030,15 +1096,21 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   }
   $('#gl-save').onclick = function () {
     if (!GL.act) { UI.need('#gl-pick', 'Pick something to do more of.'); return; }
-    if (GL.g) { GL.g.act = GL.act; GL.g.per = GL.per; }
+    if (GL.g) { if (GL.g.act !== GL.act) GL.g.was = []; else if (GL.g.per !== GL.per) GL.g.was = (GL.g.was || []).concat({ per: GL.g.per, to: weekStart() }); GL.g.act = GL.act; GL.g.per = GL.per; }
     else { if (S.goals.length >= 6) { UI.toast('Can’t add more than 6 goals. Delete one first'); return; } S.goals.push({ id: uid(), act: GL.act, per: GL.per, at: Date.now() }); }
     save(); UI.close('sh-goal'); renderStats();
   };
 
   /* ---------- what one activity does to your mood ---------- */
+  // with it against without it, one sum for the list and the page
+  var r1 = function (v) { return Math.round(v * 10) / 10; };
+  function lift(id) {
+    var on = [], off = [], avg = function (l) { return l.length ? r1(l.reduce(function (x, y) { return x + y; }, 0) / l.length) : 0; };
+    moodEntries().forEach(function (e) { ((e.acts || []).indexOf(id) >= 0 ? on : off).push(e.mood); });
+    return { n: on.length, on: avg(on), off: avg(off), d: r1(avg(on) - avg(off)), ok: on.length >= 3 && off.length >= 3 };
+  }
   function openAct(id) {
-    var a = actOf(id), all = moodEntries(), withA = all.filter(function (e) { return (e.acts || []).indexOf(id) >= 0; }), without = all.filter(function (e) { return (e.acts || []).indexOf(id) < 0; });
-    var avg = function (l) { return l.length ? l.reduce(function (x, e) { return x + e.mood; }, 0) / l.length : 0; }, aw = avg(withA), ao = avg(without);
+    var a = actOf(id), li = lift(id), all = moodEntries(), withA = all.filter(function (e) { return (e.acts || []).indexOf(id) >= 0; }), aw = li.on, ao = li.off;
     var m = new Date(SV.m.getFullYear(), SV.m.getMonth(), 1), m2 = new Date(m.getFullYear(), m.getMonth() + 1, 1), m0 = new Date(m.getFullYear(), m.getMonth() - 1, 1);
     var daysIn = function (from, to) { var d = {}; S.entries.forEach(function (e) { if (e.at >= from.getTime() && e.at < to.getTime() && (e.acts || []).indexOf(id) >= 0) d[dayOf(e.at)] = 1; }); return Object.keys(d).length; };
     var nNow = daysIn(m, m2), nBefore = daysIn(m0, m), D = byDay(), nextM = [];
@@ -1046,15 +1118,15 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var nextAvg = nextM.length ? nextM.reduce(function (x, y) { return x + y; }, 0) / nextM.length : 0;
     var co = {}; withA.forEach(function (e) { (e.acts || []).forEach(function (x) { if (x !== id) co[x] = (co[x] || 0) + 1; }); });
     var coTop = Object.keys(co).sort(function (x, y) { return co[y] - co[x]; }).slice(0, 4), strip = '', on30 = 0;
-    for (var i = 29; i >= 0; i--) { var k = ymd(new Date(Date.now() - i * DAY)), hit = (D[k] || []).some(function (e) { return (e.acts || []).indexOf(id) >= 0; }); if (hit) on30++; strip += '<i' + (hit ? ' class="on"' : '') + '></i>'; }
-    var r1 = function (v) { return Math.round(v * 10) / 10; }, low = a.name.toLowerCase();
+    for (var i = 29; i >= 0; i--) { var k = ymd(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - i)), hit = (D[k] || []).some(function (e) { return (e.acts || []).indexOf(id) >= 0; }); if (hit) on30++; strip += '<i' + (hit ? ' class="on"' : '') + '></i>'; }
+    var low = a.name.toLowerCase();
     $('#ac-t').textContent = a.name;
     var h = '<div class="jn-acth"><span class="ic">' + icon(a.ic) + '</span><span><b>' + esc(a.name) + '</b><small>' + plural(nNow, 'day') + ' in ' + m.toLocaleDateString('en-GB', { month: 'long' }) + ', ' + nBefore + ' in ' + m0.toLocaleDateString('en-GB', { month: 'long' }) + '</small></span></div>';
-    if (withA.length >= 3 && without.length >= 3) {
-      var dl = aw - ao, rw = Math.max(1, Math.min(5, Math.round(aw))), ro = Math.max(1, Math.min(5, Math.round(ao)));
+    if (li.ok) {
+      var dl = li.d, rw = Math.max(1, Math.min(5, Math.round(aw))), ro = Math.max(1, Math.min(5, Math.round(ao)));
       h += '<div class="jn-h"><h2>Your mood</h2></div><div class="jn-card jn-inf"><div><span class="f">' + face(rw) + '</span><b>' + r1(aw) + '</b><small>With ' + esc(low) + '</small></div><em>vs</em><div><span class="f">' + face(ro) + '</span><b>' + r1(ao) + '</b><small>Without</small></div></div>' +
-        '<p class="jn-infp">' + (Math.abs(dl) < .15 ? 'Your mood is about the same either way.' : 'Your mood is ' + r1(Math.abs(dl)) + (dl > 0 ? ' higher' : ' lower') + ' on days with ' + esc(low) + '.') + (nextM.length >= 3 ? ' The day after, it averages ' + r1(nextAvg) + ' out of 5.' : '') + '</p>';
-    } else h += '<p class="jn-infp" style="color:var(--ink2)">After a few more days with and without ' + esc(low) + ', you\'ll see what it does to your mood.</p>';
+        '<p class="jn-infp">' + (Math.abs(dl) < .15 ? 'Your mood is about the same either way.' : 'Your mood is ' + r1(Math.abs(dl)) + (dl > 0 ? ' higher' : ' lower') + ' with ' + esc(low) + ' than without.') + (nextM.length >= 3 ? ' The day after, it averages ' + r1(nextAvg) + ' out of 5.' : '') + '</p>';
+    } else h += '<p class="jn-infp" style="color:var(--ink2)">After a few more entries with and without ' + esc(low) + ', you\'ll see what it does to your mood.</p>';
     h += '<div class="jn-h"><h2>Last 30 days</h2><span>' + plural(on30, 'day') + '</span></div><div class="jn-strip">' + strip + '</div>';
     if (coTop.length) h += '<div class="jn-h"><h2>Often with</h2></div><div class="jn-with">' + coTop.map(function (x) { return '<span>' + icon(actOf(x).ic) + esc(actOf(x).name) + '<em>' + co[x] + '</em></span>'; }).join('') + '</div>';
     if (!S.goals.some(function (g) { return g.act === id; }) && S.goals.length < 6) h += '<div class="ui-pad" style="margin-top:22px"><button type="button" class="ui-btn block" id="ac-goal">' + icon('target', 'sm') + ' Make it a goal</button></div>';
@@ -1095,18 +1167,25 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var fg = $('#lk-forgot'); if (fg) fg.onclick = function () {
       box.innerHTML = '<div class="wipe"><h2>Forgot your PIN?</h2><p>The only way back in is to delete everything in this journal and start again. This can\'t be undone.</p><button type="button" class="ui-btn danger block" id="lk-wipe">Delete everything</button><button type="button" class="ui-btn gray block" id="lk-back">Back</button></div>';
       $('#lk-back').onclick = function () { paintLock('Enter your PIN'); };
-      $('#lk-wipe').onclick = function () { S.entries = []; S.mine = []; S.hidden = []; S.goals = []; S.lock = ''; save(); hideLock(); renderAll(); };
+      $('#lk-wipe').onclick = function () { S.entries = []; S.mine = []; S.hidden = []; S.goals = []; S.lock = ''; DR = {}; saveDR(); save(); hideLock(); renderAll(); };
     };
   }
 
   /* ---------- morning and evening pages ---------- */
   var GD = null;
+  function guideAt(part) {
+    var late = part === 'wk' ? lateWeek() : part === 'pm' && eveOf() !== today() ? eveOf() : ''; if (!late) return Date.now();
+    var ld = parse(late); ld.setHours(23, 59, 0, 0); return ld.getTime(); // about a day that is over: filed at the end of it
+  }
+  // half written pages about the same day as the ones asked for now, or the same week for the review
+  var spanOf = function (part, t) { return part === 'wk' ? weekStart(dayOf(t)) : dayOf(t); };
+  function guideLeft(part, other) { var k = spanOf(part, guideAt(part)); return leftOf(function (d) { return d.part === part && (spanOf(part, d.at) === k) === !other; }); }
   function openGuide(part, e) {
-    var G = GUIDE[part];
-    GD = e ? clone(e) : { id: uid(), at: Date.now(), kind: 'guided', part: part, a: {}, mood: 0 };
-    GD._edit = !!e;
+    var G = GUIDE[part], at = guideAt(part), left = e ? DR[e.id] : guideLeft(part);
+    GD = left ? again(left) : e ? clone(e) : { id: uid(), at: at, kind: 'guided', part: part, a: {}, mood: 0 };
+    GD._edit = left ? !!left._edit : !!e;
     $('#gd-t').textContent = G.t;
-    var h = '<div class="jn-quote"><small>' + (part === 'am' ? 'For today' : part === 'wk' ? 'For the week ahead' : 'Before you sleep') + '</small>' + esc(lineOf(dayOf(GD.at) + part)) + '</div>';
+    var old = spanOf(part, GD.at) === spanOf(part, at) ? guideLeft(part, true) : null, h = olderHtml(old) + leftHtml(GD) + '<div class="jn-wmeta">' + whenHtml('gd', GD.at) + '</div><div id="gd-whenbox"></div><div class="jn-quote" style="margin-top:14px"><small>' + (part === 'am' ? 'For today' : part === 'wk' ? 'For the week ahead' : 'Before you sleep') + '</small>' + esc(lineOf(dayOf(GD.at) + part)) + '</div>';
     G.q.forEach(function (q) {
       var vals = GD.a[q[0]] || [];
       h += '<div class="jn-gq"><h3>' + esc(q[1]) + '</h3>' + Array.apply(null, Array(q[2])).map(function (_, i) { return '<div class="ln"><span>' + (q[2] > 1 ? i + 1 : '·') + '</span><input type="text" maxlength="200" data-q="' + q[0] + '" data-i="' + i + '" value="' + esc(vals[i] || '') + '" placeholder="' + esc(i === 0 ? q[3] : '') + '" enterkeyhint="next" autocomplete="off"></div>'; }).join('') + '</div>';
@@ -1115,22 +1194,23 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     h += '<div style="height:24px"></div>';
     $('#gd-body').innerHTML = h;
     $$('#gd-body input[data-q]').forEach(function (inp) {
-      inp.oninput = function () { var k = inp.getAttribute('data-q'), i = +inp.getAttribute('data-i'); (GD.a[k] = GD.a[k] || [])[i] = inp.value; };
+      inp.oninput = function () { var k = inp.getAttribute('data-q'), i = +inp.getAttribute('data-i'); (GD.a[k] = GD.a[k] || [])[i] = inp.value; keep(GD); };
       inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var all = $$('#gd-body input[data-q]'), n = all.indexOf(inp); if (all[n + 1]) all[n + 1].focus(); else inp.blur(); } };
     });
-    $$('#gd-body [data-gmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-gmood'); GD.mood = GD.mood === m ? 0 : m; $$('#gd-body [data-gmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-gmood') === GD.mood); }); }; });
-    UI.sheet('sh-guide');
+    $$('#gd-body [data-gmood]').forEach(function (b) { b.onclick = function () { var m = +b.getAttribute('data-gmood'); GD.mood = GD.mood === m ? 0 : m; if (DR[GD.id]) keep(GD); $$('#gd-body [data-gmood]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-gmood') === GD.mood); }); }; });
+    wireWhen('gd', GD); wireOlder($('#gd-body'), old); var was = GD; wireLeft($('#gd-body'), GD, function () { openGuide(part, was._edit ? S.entries.filter(function (x) { return x.id === was.id; })[0] : null); });
+    UI.sheet('sh-guide', { onClose: marks });
   }
   $('#gd-save').onclick = function () {
-    if (!GD) return;
+    if (!GD) return; drop(GD.id);
     var a = {}, any = false;
     Object.keys(GD.a).forEach(function (k) { var v = (GD.a[k] || []).map(function (x) { return (x || '').trim(); }); if (v.some(Boolean)) { a[k] = v; any = true; } });
     var at = -1; S.entries.forEach(function (x, i) { if (x.id === GD.id) at = i; });
     if (!any && !GD.mood) { if (at >= 0) { S.entries.splice(at, 1); save(); renderAll(); } UI.close('sh-guide'); return; }
     var e = { id: GD.id, at: GD.at, kind: 'guided', part: GD.part, a: a, mood: GD.mood || 0 }, was = run();
     if (at >= 0) S.entries[at] = e; else S.entries.push(e);
-    save(); UI.close('sh-guide'); renderAll();
-    {}
+    save(); UI.close('sh-guide'); renderAll(); if (at < 0) landed(e.id);
+    (at >= 0 ? UI.toast : UI.saved)(at >= 0 ? 'Entry updated' : 'Saved');
     if (at < 0) UI.milestone(was, run());
   };
 
@@ -1139,15 +1219,15 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   function renderCal() {
     var m = new Date(CV.m.getFullYear(), CV.m.getMonth(), 1), D = byDay(), t = today();
     $('#cal-m').textContent = m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    var lead = (m.getDay() + 6) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
+    var lead = (m.getDay() + 7 - FIRST) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     var counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     for (var d = 1; d <= n; d++) {
       var k = ymd(new Date(m.getFullYear(), m.getMonth(), d)), list = D[k] || [], dm = dayMood(list), r = Math.round(dm), fut = k > t;
       if (r) counts[r]++;
-      cells += '<button type="button" class="jn-cd' + (k === t ? ' today' : '') + (k === CV.sel ? ' sel' : '') + (fut ? ' fut' : '') + '" data-cd="' + k + '"' + (fut ? ' disabled' : '') + ' aria-label="' + esc(nice(parse(k).getTime())) + (r ? ', ' + MOODS[r] : '') + '">' + (r ? '<span class="f">' + face(r) + '</span>' : '<span class="e"' + (list.length ? ' style="background:var(--accent-soft)"' : '') + '></span>') + '<b>' + d + '</b></button>';
+      cells += '<button type="button" class="jn-cd' + (k === t ? ' today' : '') + (k === CV.sel ? ' sel' : '') + (fut ? ' fut' : '') + '" data-cd="' + k + '"' + (fut ? ' disabled' : '') + ' aria-label="' + esc(nice(parse(k).getTime())) + (r ? ', ' + MOODS[r] : '') + '">' + (r ? '<span class="f" style="--mc:' + mcol(r) + '">' + face(r) + '</span>' : '<span class="e"' + (list.length ? ' style="background:var(--accent-soft)"' : '') + '></span>') + '<b>' + d + '</b></button>';
     }
-    $('#cal-grid').innerHTML = '<div class="wk">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div><div class="gr">' + cells + '</div>';
+    $('#cal-grid').innerHTML = '<div class="wk">' + (FIRST ? 'MTWTFSS' : 'SMTWTFS').split('').map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div><div class="gr">' + cells + '</div>';
     $('#cal-next').disabled = m.getFullYear() === new Date().getFullYear() && m.getMonth() === new Date().getMonth();
     $('#cal-next').style.opacity = $('#cal-next').disabled ? '.3' : '';
     $('#cal-sum').innerHTML = [5, 4, 3, 2, 1].map(function (k) { return '<div><span class="f">' + face(k) + '</span>' + counts[k] + '</div>'; }).join('');
@@ -1156,10 +1236,23 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var st = parse(CV.sel), lbl = nice(st.getTime(), { weekday: 'long', day: 'numeric', month: 'long' });
     $('#cal-day').innerHTML = '<div class="jn-day"><h3>' + esc(lbl) + '</h3>' + (CV.sel <= t ? '<button class="ui-btn tinted sm" type="button" id="cal-add">' + icon('add', 'sm') + ' Add</button>' : '') + '</div>' + (sel.length ? '<div class="jn-list">' + sel.map(entryCard).join('') + '</div>' : '<p class="jn-pnote">Nothing written this day.</p>');
     wireCards($('#cal-day'));
-    var ad = $('#cal-add'); if (ad) ad.onclick = function () { openEntry(null, 0); if (CV.sel !== t) { var p = parse(CV.sel); p.setHours(20, 0, 0, 0); NW.at = p.getTime(); renderMood(); renderActs(); } };
+    var ad = $('#cal-add'); if (ad) ad.onclick = function () { var p = parse(CV.sel); p.setHours(20, 0, 0, 0); openEntry(null, 0, CV.sel === t ? 0 : p.getTime()); };
   }
-  $('#cal-prev').onclick = function () { CV.m = new Date(CV.m.getFullYear(), CV.m.getMonth() - 1, 1); renderCal(); };
-  $('#cal-next').onclick = function () { CV.m = new Date(CV.m.getFullYear(), CV.m.getMonth() + 1, 1); renderCal(); };
+  // another month slides in from its side, on today or its newest day with an entry
+  function calGo(by) {
+    if (by > 0 && $('#cal-next').disabled) return;
+    CV.m = new Date(CV.m.getFullYear(), CV.m.getMonth() + by, 1);
+    var mk = ymd(CV.m).slice(0, 7); CV.sel = today().slice(0, 7) === mk ? today() : Object.keys(byDay()).filter(function (k) { return k.slice(0, 7) === mk; }).sort().pop() || mk + '-01';
+    renderCal(); slid($('#cal-grid .gr'), by);
+  }
+  function slid(el, by) { if (el) { el.classList.remove('from-r', 'from-l'); void el.offsetWidth; el.classList.add('ui-pane', by > 0 ? 'from-r' : 'from-l'); } }
+  $('#cal-prev').onclick = function () { calGo(-1); };
+  $('#cal-next').onclick = function () { calGo(1); };
+  (function (g) {
+    var x0 = null, y0 = 0;
+    g.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    g.addEventListener('touchend', function (e) { if (x0 == null) return; var c = e.changedTouches[0], dx = c.clientX - x0, dy = c.clientY - y0; x0 = null; if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) calGo(dx < 0 ? 1 : -1); }, { passive: true });
+  })($('#cal-grid'));
 
   /* ---------- Stats ---------- */
   var SV = { m: new Date() };
@@ -1182,8 +1275,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     for (var d = 1; d <= n; d++) { var k = ymd(new Date(m.getFullYear(), m.getMonth(), d)), v = dayMood((D[k] || []).filter(function (e) { return e.mood; })); if (v) pts.push([d, v]); }
     var W = 330, H = 170, L = 34, T = 10, B = 24, xs = function (d) { return L + (d - 1) / Math.max(1, n - 1) * (W - L - 8); }, ys = function (v) { return T + (5 - v) / 4 * (H - T - B); };
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mood each day this month">';
-    [5, 4, 3, 2, 1].forEach(function (v) { svg += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + ys(v) + '" y2="' + ys(v) + '" style="stroke:var(--line)"/>' + face(v).replace('<svg class="jn-face"', '<svg x="' + (L - 30) + '" y="' + (ys(v) - 11) + '" width="22" height="22"'); });
-    [1, 8, 15, 22, n].forEach(function (d) { svg += '<text x="' + xs(d) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + d + '</text>'; });
+    [5, 4, 3, 2, 1].forEach(function (v) { svg += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + ys(v) + '" y2="' + ys(v) + '" style="stroke:var(--line)"/>' + '<image href="' + UI.asset('face-' + v) + '" x="' + (L - 30) + '" y="' + (ys(v) - 11) + '" width="22" height="22"/>'; });
+    [1, 8, 15, 22, 29].filter(function (d) { return d <= n; }).forEach(function (d) { svg += '<text x="' + xs(d) + '" y="' + (H - 6) + '" text-anchor="middle" style="fill:var(--ink3);font:500 10px var(--ui-font)">' + d + '</text>'; });
     if (pts.length > 1) { var path = pts.map(function (p, i) { return (i ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1); }).join(' '); svg += '<path d="' + path + ' L' + xs(pts[pts.length - 1][0]).toFixed(1) + ' ' + (H - B) + ' L' + xs(pts[0][0]).toFixed(1) + ' ' + (H - B) + ' Z" style="fill:var(--accent)" opacity=".07"/><path d="' + path + '" fill="none" style="stroke:var(--ink3)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'; }
     pts.forEach(function (p) { svg += '<circle cx="' + xs(p[0]).toFixed(1) + '" cy="' + ys(p[1]).toFixed(1) + '" r="4" style="fill:' + mcol(Math.round(p[1])) + ';stroke:var(--surface)" stroke-width="2"/>'; });
     $('#st-chart').innerHTML = pts.length ? svg + '</svg>' : '<p class="jn-pnote" style="margin:4px 2px">Your mood each day shows here as you write.</p>';
@@ -1193,13 +1286,12 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     var pt = function (a, r) { return (cx + r * Math.cos(a)).toFixed(2) + ' ' + (cy - r * Math.sin(a)).toFixed(2); };
     if (tot) [5, 4, 3, 2, 1].forEach(function (k) { if (!c[k]) return; var a1 = a0 - Math.PI * c[k] / tot, gap = tot > c[k] ? 0.025 : 0; arcs += '<path d="M' + pt(a0 - gap, R) + ' A' + R + ' ' + R + ' 0 0 1 ' + pt(a1 + gap, R) + '" fill="none" style="stroke:' + mcol(k) + '" stroke-width="20" stroke-linecap="butt"/>'; a0 = a1; });
     else arcs = '<path d="M' + pt(Math.PI, R) + ' A' + R + ' ' + R + ' 0 0 1 ' + pt(0, R) + '" fill="none" style="stroke:var(--fill)" stroke-width="20"/>';
-    $('#st-count').innerHTML = '<div class="jn-donut"><svg viewBox="0 0 220 120" aria-hidden="true">' + arcs + '</svg><div><b>' + tot + '</b><small>' + (tot === 1 ? 'entry' : 'entries') + '</small></div></div><div class="jn-msum" style="margin:12px 0 0">' + [5, 4, 3, 2, 1].map(function (k) { return '<div><span class="f">' + face(k) + '</span>' + c[k] + '</div>'; }).join('') + '</div>';
-    // what lifts your mood: average mood with each activity, against the overall average (all time, at least three times)
-    var all = moodEntries(), overall = all.length ? all.reduce(function (a, e) { return a + e.mood; }, 0) / all.length : 0, per = {};
-    all.forEach(function (e) { (e.acts || []).forEach(function (id) { (per[id] = per[id] || []).push(e.mood); }); });
-    var rows = Object.keys(per).filter(function (id) { return per[id].length >= 3; }).map(function (id) { var a = per[id].reduce(function (x, y) { return x + y; }, 0) / per[id].length; return { id: id, avg: a, d: a - overall, n: per[id].length }; });
+    $('#st-count').innerHTML = '<div class="jn-donut"><svg viewBox="0 0 220 120" aria-hidden="true">' + arcs + '</svg><div><b>' + tot + '</b><small>' + (tot === 1 ? 'entry' : 'entries') + '</small></div></div><div class="jn-msum" style="margin:12px 0 0">' + [5, 4, 3, 2, 1].map(function (k) { return '<div><span class="f">' + face(k) + '</span>' + c[k] + '<small><i style="background:' + mcol(k) + '"></i>' + MOODS[k] + '</small></div>'; }).join('') + '</div>';
+    // what lifts your mood: with each activity against without it (all time, at least three of each)
+    var per = {}; moodEntries().forEach(function (e) { (e.acts || []).forEach(function (id) { per[id] = 1; }); });
+    var rows = Object.keys(per).map(function (id) { var l = lift(id); return { id: id, avg: l.on, d: l.d, n: l.n, ok: l.ok }; }).filter(function (r) { return r.ok; });
     var ups = rows.filter(function (r) { return r.d > 0.15; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 4), dns = rows.filter(function (r) { return r.d < -0.15; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2);
-    var line = function (r) { var a = actOf(r.id); return '<button type="button" class="jn-lift" data-aopen="' + esc(r.id) + '"><span class="ic">' + icon(a.ic) + '</span><span><b>' + esc(a.name) + '</b><small>' + plural(r.n, 'time') + ' · mostly ' + MOODS[Math.round(r.avg)] + '</small></span><em class="' + (r.d > 0 ? 'up' : 'dn') + '">' + (r.d > 0 ? '+' : '−') + Math.abs(Math.round(r.d * 10) / 10) + '</em></button>'; };
+    var line = function (r) { var a = actOf(r.id); return '<button type="button" class="jn-lift" data-aopen="' + esc(r.id) + '"><span class="ic">' + icon(a.ic) + '</span><span><b>' + esc(a.name) + '</b><small>' + plural(r.n, 'time') + ' · mostly ' + MOODS[Math.round(r.avg)] + '</small></span><em class="' + (r.d > 0 ? 'up' : 'dn') + '">' + (r.d > 0 ? '+' : '−') + Math.abs(r.d) + '</em></button>'; };
     $('#st-lifts').innerHTML = ups.length || dns.length ? ups.map(line).join('') + dns.map(line).join('') : '<p class="jn-pnote" style="margin:8px 14px">Tap what you did when you write. After a few weeks this shows what goes with your good days.</p>';
     $$('#st-lifts [data-aopen]').forEach(function (b) { b.onclick = function () { openAct(b.getAttribute('data-aopen')); }; });
     // feelings, this month
@@ -1218,10 +1310,11 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
       }
     }
     $('#st-year').textContent = String(y);
-    $('#st-pixels').innerHTML = px + '</div>';
+    $('#st-pixels').innerHTML = px + '</div><div class="jn-key">' + [5, 4, 3, 2, 1].map(function (k) { return '<span><i style="background:' + mcol(k) + '"></i>' + MOODS[k] + '</span>'; }).join('') + '</div>';
   }
-  $('#st-prev').onclick = function () { SV.m = new Date(SV.m.getFullYear(), SV.m.getMonth() - 1, 1); renderStats(); };
-  $('#st-next').onclick = function () { SV.m = new Date(SV.m.getFullYear(), SV.m.getMonth() + 1, 1); renderStats(); };
+  function stGo(by) { SV.m = new Date(SV.m.getFullYear(), SV.m.getMonth() + by, 1); renderStats(); slid($('#st-figs'), by); slid($('#st-chart').firstChild, by); }
+  $('#st-prev').onclick = function () { stGo(-1); };
+  $('#st-next').onclick = function () { stGo(1); };
 
   /* ---------- More ---------- */
   function renderSet() {
@@ -1236,8 +1329,8 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
     $('#s-lockon').onclick = function () { if (S.lock) { var was = S.lock; S.lock = ''; save(); renderSet(); UI.toast('PIN off', { undo: function () { S.lock = was; save(); renderSet(); } }); } else openPin(); };
     var lc = $('#s-lockchg'); if (lc) lc.onclick = openPin;
     var groups = GROUPS.map(function (g) { return g[2].map(function (a) { return a[0]; }); }).reduce(function (a, b) { return a.concat(b); }, []);
-    $('#s-acts').innerHTML = '<div class="ui-row" style="display:block;padding-top:12px;padding-bottom:14px"><span class="ui-row-sub" style="margin:0 0 10px">Tap to hide one you never use.</span><div class="ui-chips">' + groups.concat(S.mine.map(function (a) { return a.id; })).map(function (id) { var a = actOf(id); return '<button type="button" class="ui-chip' + (S.hidden.indexOf(id) < 0 ? ' on' : '') + '" data-hide="' + esc(id) + '">' + esc(a.name) + '</button>'; }).join('') + '</div></div><button class="ui-row" type="button" id="s-addact"><span class="ui-row-icon">' + icon('add') + '</span><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">Add an activity</span></span></button>';
-    $$('#s-acts [data-hide]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-hide'), k = S.hidden.indexOf(id); if (k >= 0) S.hidden.splice(k, 1); else S.hidden.push(id); b.classList.toggle('on', k >= 0); save(); }; });
+    $('#s-acts').innerHTML = '<div class="ui-row" data-tiled="1" style="display:block;padding-top:12px;padding-bottom:14px"><span class="ui-row-sub" style="margin:0 0 10px">Tap to hide one you never use. Tap one of your own to change it.</span><div class="ui-chips">' + groups.concat(S.mine.filter(function (a) { return !a.gone; }).map(function (a) { return a.id; })).map(function (id) { var a = actOf(id); return '<button type="button" class="ui-chip' + (S.hidden.indexOf(id) < 0 ? ' on' : '') + '" data-hide="' + esc(id) + '">' + esc(a.name) + '</button>'; }).join('') + '</div></div><button class="ui-row" type="button" id="s-addact"><span class="ui-row-icon">' + icon('add') + '</span><span class="ui-row-main"><span class="ui-row-title" style="color:var(--accent)">Add an activity</span></span></button>';
+    $$('#s-acts [data-hide]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-hide'), k = S.hidden.indexOf(id); if (!ACT[id]) { mineMenu(actOf(id)); return; } if (k >= 0) S.hidden.splice(k, 1); else S.hidden.push(id); b.classList.toggle('on', k >= 0); save(); }; });
     $('#s-addact').onclick = function () { newActivity(function () { renderSet(); }); };
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-copy"><span class="ui-row-main"><span class="ui-row-title">Copy all your entries</span><span class="ui-row-sub">As plain text, newest first</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row danger" type="button" id="s-wipe"><span class="ui-row-main"><span class="ui-row-title">Delete everything</span></span></button>';
     $('#s-copy').onclick = function () {
@@ -1249,7 +1342,16 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
       }).join('\n\n');
       UI.sheet('sh-text');
     };
-    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every entry and page you\'ve written. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var keep = clone(S); S.entries = []; S.mine = []; S.hidden = []; S.goals = []; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { Object.keys(keep).forEach(function (k) { S[k] = keep[k]; }); save(); renderAll(); }, ms: 6000 }); } }); };
+    $('#s-wipe').onclick = function () { ask({ t: 'Delete everything?', p: 'Every entry and page you\'ve written. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () { var old = clone(S), oldDR = DR; DR = {}; saveDR(); S.entries = []; S.mine = []; S.hidden = []; S.goals = []; save(); renderAll(); UI.toast('Everything deleted', { undo: function () { Object.keys(old).forEach(function (k) { S[k] = old[k]; }); DR = oldDR; saveDR(); save(); renderAll(); }, ms: 6000 }); } }); };
+  }
+  // one of their own: rename, hide or delete. Old entries keep it, so its name stays known (gone)
+  function mineMenu(a) {
+    var off = S.hidden.indexOf(a.id) >= 0;
+    menu(a.name, [
+      { i: 'edit', t: 'Rename', later: true, on: function () { newActivity(renderSet, a); } },
+      { i: off ? 'add' : 'close', t: off ? 'Show it again' : 'Hide', on: function () { if (off) S.hidden.splice(S.hidden.indexOf(a.id), 1); else S.hidden.push(a.id); save(); renderSet(); } },
+      { i: 'delete', t: 'Delete', danger: true, on: function () { var goals = S.goals; a.gone = true; S.goals = goals.filter(function (g) { return g.act !== a.id; }); save(); renderSet(); UI.toast('Deleted. Old entries keep it', { undo: function () { delete a.gone; S.goals = goals; save(); renderSet(); } }); } }
+    ]);
   }
   $('#tx-copy').onclick = async function () { var t = $('#tx-text'), ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { t.focus(); t.select(); ok = document.execCommand('copy'); } catch (x) { ok = false; } } UI.toast(ok ? 'Copied' : 'Couldn’t copy. Select the text instead'); };
 
@@ -1323,7 +1425,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   $$('[data-back]').forEach(function (b) { b.insertAdjacentHTML('afterbegin', icon('back') + '<span>Back</span>'); b.onclick = function () { UI.pop(); renderEntries(); }; });
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
   $$('[data-plus]').forEach(function (s) { s.innerHTML = icon('add'); });
-  $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
+  $$('[data-close]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-close'); if (id === 'sh-write') cancelled(WR, id); else if (id === 'sh-guide') cancelled(GD, id); else UI.close(id); }; });
   $('#open-set').innerHTML = icon('settings'); $('#open-find').innerHTML = icon('search');
   $('#open-set').onclick = function () { renderSet(); UI.show('set'); };
   $('#cal-prev').innerHTML = icon('back'); $('#cal-next').innerHTML = icon('forward'); $('#st-prev').innerHTML = icon('back'); $('#st-next').innerHTML = icon('forward');
@@ -1338,7 +1440,7 @@ button.jn-lift { width: 100%; text-align: left; color: var(--ink); }
   });
   var lastDay = today();
   var hidAt = 0;
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt > 60e3) showLock(); hidAt = 0; if (today() !== lastDay) { lastDay = today(); CV.sel = today(); renderAll(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt > 60e3) showLock(); hidAt = 0; if (today() !== lastDay) { lastDay = today(); CV.sel = today(); CV.m = new Date(); renderAll(); } });
   renderEntries(); UI.show('en'); showLock(); tellCover();
 })();
 </script>

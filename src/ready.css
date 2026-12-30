@@ -7,7 +7,7 @@
 .rd-head { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 260ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms linear; }
 .rd-head > div { min-height: 0; overflow: hidden; }
 .rd.is-finding .rd-head { grid-template-rows: 0fr; opacity: 0; }
-.app .rd .rd-head .h-make { margin: 0; padding: 8px 0 0; font-size: 34px; line-height: 1.1; }
+.app .rd .rd-head .h-make { margin: 0; padding: 8px 0 0; font-size: min(32px, 8.5vw); line-height: 1.1; }
 .rd-head .h-lede { padding: 4px 0 0; text-wrap: pretty; }
 
 .rd-find { position: relative; flex: none; margin: 14px 0 0; color: var(--ink2); }
@@ -45,6 +45,17 @@ html[data-dark='1'] .rd .rd-mark.h-mk { box-shadow: inset 0 0 0 0.5px rgba(255, 
 .rd-say b { font-weight: 600; color: var(--ink); }
 .rd-care { margin: 0; padding: 18px 0 0; font-size: 19px; line-height: 1.55; color: var(--ink); text-wrap: pretty; }
 .rd-care a { font-weight: 600; color: var(--ink); white-space: nowrap; padding: 8px 0; }
+
+/* The App Store version (30 December 2026): one plain card of names, as in iPhone Settings. */
+.rd-list.is-plain { padding-top: 18px; }
+.rd-card { border-radius: 16px; overflow: hidden; background: var(--card); }
+.rd-card + .rd-card { margin-top: 16px; }
+.rd-said { margin: 0; padding: 0; font-size: 15px; line-height: 20px; color: var(--ink2); overflow-wrap: anywhere; }
+.rd-said + .rd-h.rd-h, .rd-said + .rd-say { padding-top: 6px; }
+.rd-plain { padding: 11px 16px; }
+.rd-plain + .rd-plain::before { left: 16px; right: 0; }
+.rd-all { min-height: 52px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.is-plain > div:first-child:not(:empty) { padding-bottom: 8px; }
 
 @media (max-height: 700px) {
   .app .rd .rd-head .h-make { padding-top: 2px; font-size: 28px; }

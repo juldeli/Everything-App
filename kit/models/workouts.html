@@ -140,6 +140,8 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-timerbtn.on { background: var(--accent-soft); color: var(--accent); }
 .wo-lscroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(110px + var(--safe-bottom)); scrollbar-width: none; }
 .wo-lscroll::-webkit-scrollbar { display: none; }
+.gliding .wo-sw { background: none; }
+.gliding .ui-swipe-act { visibility: hidden; } /* the red under a row showed as a hairline while it moved */
 .wo-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 6px var(--side) 2px; }
 .wo-stats small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); }
 .wo-stats b { display: block; font: 700 20px/26px var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -203,8 +205,9 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-addset:active { background: var(--fill2); }
 
 /* rest timer, along the bottom of a workout */
-.wo-rest { position: absolute; left: 12px; right: 12px; bottom: calc(12px + var(--safe-bottom)); z-index: 4; display: flex; align-items: center; gap: 8px; height: 62px; padding: 0 9px 0 16px; overflow: hidden; border-radius: 18px; background: var(--ink); color: var(--bg); box-shadow: 0 10px 30px rgba(0, 0, 0, .22); transform: translateY(160%); transition: transform var(--t-screen) var(--ease-sheet); }
-.wo-rest.is-open { transform: none; }
+.wo-rest { position: absolute; left: 12px; right: 12px; bottom: calc(12px + var(--safe-bottom)); z-index: 4; display: flex; align-items: center; gap: 8px; height: 62px; padding: 0 9px 0 16px; overflow: hidden; border-radius: 18px; background: var(--ink); color: var(--bg); box-shadow: 0 10px 30px rgba(0, 0, 0, .22); transform: translateY(calc(100% + 24px + var(--safe-bottom))); visibility: hidden; transition: transform var(--t-screen) var(--ease-sheet), visibility 0s var(--t-screen); }
+.wo-rest.is-open { transform: none; visibility: visible; transition-delay: 0s; }
+html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over the sets being typed; the small timer at the top goes on */
 .wo-rest .main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; color: inherit; height: 100%; }
 .wo-rest .main svg.rg { width: 34px; height: 34px; flex: none; transform: rotate(-90deg); }
 .wo-rest .main small { display: block; font: 500 13px/16px var(--ui-font); opacity: .66; }
@@ -254,6 +257,12 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
 .wo-empty p { margin: 6px auto 18px; max-width: 290px; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
 
 /* a past workout */
+.wo-when { margin-top: 10px; }
+#sv-say { margin-top: 6px; }
+#sv-upd-wrap { margin-top: 12px; }
+.wo-when .ui-row-title { flex: 1; }
+.wo-when .ui-row input { flex: none; width: 150px; min-height: 28px; text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; }
+.wo-when .ui-row input::-webkit-date-and-time-value { text-align: right; }
 .wo-wdh { padding: 4px var(--side) 0; }
 .wo-wdh h1 { margin: 0; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
 .wo-wdh p { margin: 4px 0 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); }
@@ -790,7 +799,9 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       <input enterkeyhint="done" class="ui-input" id="sv-name" maxlength="40" placeholder="Workout name" autocomplete="off" style="height:52px;font:600 20px/26px var(--ui-font)">
     </div>
     <div class="wo-figs" id="sv-figs"></div>
-    <div class="wo-sbody"><label class="lb" for="sv-note">Note</label><textarea class="ui-input" id="sv-note" rows="3" placeholder="How did it go?" style="min-height:96px"></textarea></div>
+    <div class="ui-section wo-when"><div class="ui-list"><label class="ui-row"><span class="ui-row-title">Day</span><input type="date" id="sv-d"></label><label class="ui-row"><span class="ui-row-title">Started at</span><input type="time" id="sv-tm"></label><label class="ui-row"><span class="ui-row-title">Minutes</span><input inputmode="numeric" enterkeyhint="done" autocomplete="off" id="sv-len"></label></div></div>
+    <p class="wo-pnote" id="sv-say" hidden></p>
+    <div class="wo-sbody"><label class="lb" for="sv-note">Note</label><textarea class="ui-input" id="sv-note" rows="2" placeholder="How did it go?" style="min-height:72px"></textarea></div>
     <div class="ui-section" id="sv-upd-wrap" hidden><div class="ui-list"><div class="ui-row"><div class="ui-row-main"><span class="ui-row-title" id="sv-upd-t"></span><span class="ui-row-sub">Next time it starts with today's exercises and sets.</span></div><button class="ui-switch" type="button" role="switch" id="sv-upd" aria-checked="false" aria-label="Update the routine"></button></div></div></div>
     <div class="wo-sactions"><button class="ui-btn block" type="button" id="sv-go">Save workout</button></div>
   </div>
@@ -891,8 +902,8 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
 
   /* ---------- the exercises: name, equipment, how a set is counted (w weight and reps, r reps, t time, d distance and time), muscles ---------- */
-  var LIBTXT = 'bench_bb|Bench Press (Barbell)|bb|w|chest|shoulders,triceps\nbench_db|Bench Press (Dumbbell)|db|w|chest|shoulders,triceps\nincline_bb|Incline Bench Press (Barbell)|bb|w|chest|shoulders,triceps\nincline_db|Incline Bench Press (Dumbbell)|db|w|chest|shoulders,triceps\ndecline_bb|Decline Bench Press (Barbell)|bb|w|chest|triceps\nchest_press|Chest Press (Machine)|m|w|chest|shoulders,triceps\nfly_db|Chest Fly (Dumbbell)|db|w|chest|shoulders\nfly_m|Chest Fly (Machine)|m|w|chest|shoulders\ncrossover|Cable Crossover|c|w|chest|shoulders\npushup|Push-up|bw|r|chest|shoulders,triceps,abs\ndip_chest|Chest Dip|bw|r|chest|triceps,shoulders\n' +
-    'deadlift|Deadlift (Barbell)|bb|w|lower_back,glutes,hamstrings|lats,traps,forearms,quads\nrow_bb|Bent Over Row (Barbell)|bb|w|upper_back,lats|biceps,lower_back,shoulders\nrow_db|Dumbbell Row|db|w|lats,upper_back|biceps,shoulders\nrow_cable|Seated Cable Row|c|w|upper_back,lats|biceps\ntbar|T-Bar Row|bb|w|upper_back,lats|biceps,lower_back\npullup|Pull-up|bw|r|lats|biceps,upper_back,forearms\nchinup|Chin-up|bw|r|lats,biceps|upper_back\npulldown|Lat Pulldown (Cable)|c|w|lats|biceps,upper_back\npullover|Pullover (Dumbbell)|db|w|lats|chest,triceps\nface_pull|Face Pull (Cable)|c|w|shoulders,upper_back|traps\nshrug_db|Shrug (Dumbbell)|db|w|traps|forearms\nshrug_bb|Shrug (Barbell)|bb|w|traps|forearms\nback_ext|Back Extension|bw|r|lower_back|glutes,hamstrings\nrack_pull|Rack Pull (Barbell)|bb|w|lower_back,traps|glutes,hamstrings,forearms\n' +
+  var LIBTXT = 'bench_bb|Bench Press (Barbell)|bb|w|chest|shoulders,triceps\nbench_db|Bench Press (Dumbbell)|db|w|chest|shoulders,triceps\nincline_bb|Incline Bench Press (Barbell)|bb|w|chest|shoulders,triceps\nincline_db|Incline Bench Press (Dumbbell)|db|w|chest|shoulders,triceps\ndecline_bb|Decline Bench Press (Barbell)|bb|w|chest|triceps\nchest_press|Chest Press (Machine)|m|w|chest|shoulders,triceps\nfly_db|Chest Fly (Dumbbell)|db|w|chest|shoulders\nfly_m|Chest Fly (Machine)|m|w|chest|shoulders\ncrossover|Cable Crossover|c|w|chest|shoulders\npushup|Push-up|bw|r|chest|shoulders,triceps,abs\ndip_chest|Chest Dip|bw|r|chest|triceps,shoulders\ndip_w|Weighted Dip|bw|w|chest,triceps|shoulders\n' +
+    'deadlift|Deadlift (Barbell)|bb|w|lower_back,glutes,hamstrings|lats,traps,forearms,quads\nrow_bb|Bent Over Row (Barbell)|bb|w|upper_back,lats|biceps,lower_back,shoulders\nrow_db|Dumbbell Row|db|w|lats,upper_back|biceps,shoulders\nrow_cable|Seated Cable Row|c|w|upper_back,lats|biceps\ntbar|T-Bar Row|bb|w|upper_back,lats|biceps,lower_back\npullup|Pull-up|bw|r|lats|biceps,upper_back,forearms\npullup_w|Weighted Pull-up|bw|w|lats|biceps,upper_back,forearms\nchinup|Chin-up|bw|r|lats,biceps|upper_back\nchinup_w|Weighted Chin-up|bw|w|lats,biceps|upper_back\npulldown|Lat Pulldown (Cable)|c|w|lats|biceps,upper_back\npullover|Pullover (Dumbbell)|db|w|lats|chest,triceps\nface_pull|Face Pull (Cable)|c|w|shoulders,upper_back|traps\nshrug_db|Shrug (Dumbbell)|db|w|traps|forearms\nshrug_bb|Shrug (Barbell)|bb|w|traps|forearms\nback_ext|Back Extension|bw|r|lower_back|glutes,hamstrings\nrack_pull|Rack Pull (Barbell)|bb|w|lower_back,traps|glutes,hamstrings,forearms\n' +
     'ohp|Overhead Press (Barbell)|bb|w|shoulders|triceps,traps,abs\nohp_db|Shoulder Press (Dumbbell)|db|w|shoulders|triceps\narnold|Arnold Press (Dumbbell)|db|w|shoulders|triceps\nohp_m|Shoulder Press (Machine)|m|w|shoulders|triceps\nlateral|Lateral Raise (Dumbbell)|db|w|shoulders|traps\nlateral_c|Lateral Raise (Cable)|c|w|shoulders|\nfront_raise|Front Raise (Dumbbell)|db|w|shoulders|chest\nrev_fly|Reverse Fly (Dumbbell)|db|w|shoulders,upper_back|traps\nrev_fly_m|Reverse Fly (Machine)|m|w|shoulders,upper_back|traps\nupright|Upright Row (Barbell)|bb|w|shoulders,traps|biceps\n' +
     'curl_bb|Bicep Curl (Barbell)|bb|w|biceps|forearms\ncurl_db|Bicep Curl (Dumbbell)|db|w|biceps|forearms\nhammer|Hammer Curl (Dumbbell)|db|w|biceps,forearms|\npreacher|Preacher Curl (Machine)|m|w|biceps|\ncurl_c|Bicep Curl (Cable)|c|w|biceps|forearms\nconc_curl|Concentration Curl (Dumbbell)|db|w|biceps|\nez_curl|EZ Bar Curl|bb|w|biceps|forearms\npushdown|Triceps Pushdown (Cable)|c|w|triceps|\nrope_pd|Rope Pushdown (Cable)|c|w|triceps|\nskull|Skull Crusher (Barbell)|bb|w|triceps|\noh_ext|Overhead Triceps Extension (Dumbbell)|db|w|triceps|\noh_ext_c|Overhead Triceps Extension (Cable)|c|w|triceps|\ndip|Triceps Dip|bw|r|triceps|chest,shoulders\ncgbp|Close Grip Bench Press (Barbell)|bb|w|triceps,chest|shoulders\nkickback|Triceps Kickback (Dumbbell)|db|w|triceps|\n' +
     'squat|Squat (Barbell)|bb|w|quads,glutes|hamstrings,lower_back,abs\nfront_squat|Front Squat (Barbell)|bb|w|quads|glutes,abs,upper_back\ngoblet|Goblet Squat (Dumbbell)|db|w|quads,glutes|abs\nair_squat|Bodyweight Squat|bw|r|quads,glutes|hamstrings\nleg_press|Leg Press (Machine)|m|w|quads,glutes|hamstrings\nhack|Hack Squat (Machine)|m|w|quads|glutes\nlunge|Lunge (Dumbbell)|db|w|quads,glutes|hamstrings,calves\nwalk_lunge|Walking Lunge|bw|r|quads,glutes|hamstrings\nbss|Bulgarian Split Squat (Dumbbell)|db|w|quads,glutes|hamstrings\nstep_up|Step-up (Dumbbell)|db|w|quads,glutes|calves\nrdl|Romanian Deadlift (Barbell)|bb|w|hamstrings,glutes|lower_back,forearms\nrdl_db|Romanian Deadlift (Dumbbell)|db|w|hamstrings,glutes|lower_back\nleg_ext|Leg Extension (Machine)|m|w|quads|\nleg_curl|Lying Leg Curl (Machine)|m|w|hamstrings|calves\nseat_curl|Seated Leg Curl (Machine)|m|w|hamstrings|\nhip_thrust|Hip Thrust (Barbell)|bb|w|glutes|hamstrings,quads\nbridge|Glute Bridge|bw|r|glutes|hamstrings\nkickback_c|Glute Kickback (Cable)|c|w|glutes|hamstrings\nabduction|Hip Abduction (Machine)|m|w|glutes|\nadduction|Hip Adduction (Machine)|m|w|quads|\ncalf|Standing Calf Raise (Machine)|m|w|calves|\ncalf_seat|Seated Calf Raise (Machine)|m|w|calves|\nswing|Kettlebell Swing|kb|w|glutes,hamstrings|lower_back,shoulders,forearms\nclean|Power Clean (Barbell)|bb|w|hamstrings,glutes,traps|quads,shoulders,lower_back\nthruster|Thruster (Barbell)|bb|w|quads,shoulders|glutes,triceps\n' +
@@ -919,6 +930,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   S.meas = Array.isArray(S.meas) ? S.meas.filter(function (m) { return m && m.d; }) : [];
   S.won = S.won && typeof S.won === 'object' ? S.won : {};
   S.active = S.active && typeof S.active === 'object' && Array.isArray(S.active.ex) ? S.active : null;
+  S.draft = S.draft && typeof S.draft === 'object' && Array.isArray(S.draft.ex) ? S.draft : null; // a routine half made
   var save = function () { UI.store.set(KEY, S); };
   var exOf = function (id) { return LIB[id] || S.custom[id] || { id: id, name: 'Exercise', eq: 'o', k: 'w', p: [], s: [] }; };
   var allEx = function () { return Object.keys(LIB).map(function (k) { return LIB[k]; }).concat(Object.keys(S.custom).map(function (k) { return S.custom[k]; })); };
@@ -955,7 +967,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   var label = function (s, wi) { return s.t === 'w' ? 'W' : s.t === 'd' ? 'D' : s.t === 'f' ? 'F' : String(wi); };
   var restLabel = function (sec) { return !sec ? 'Off' : tfmt(sec); };
   var nice = function (t, o) { return new Date(t).toLocaleDateString('en-GB', o || { weekday: 'long', day: 'numeric', month: 'long' }); };
-  var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  var clock = function (t) { return UI.clock(new Date(t)); };
   var timeName = function (t) { var h = new Date(t).getHours(); return h < 5 ? 'Night workout' : h < 12 ? 'Morning workout' : h < 17 ? 'Afternoon workout' : h < 22 ? 'Evening workout' : 'Night workout'; };
   var ago = function (t) {
     var d = Math.round((parse(today()) - parse(ymd(new Date(t)))) / DAY);
@@ -1181,17 +1193,21 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
 
   /* ---------- a routine: make it, change it ---------- */
-  var RT = null;
+  var RT = null, rtWas = '';
   function editRoutine(r) {
-    RT = r ? clone(r) : { id: uid(), name: '', ex: [] };
+    var d = S.draft && (r ? S.draft.id === r.id : S.draft._new) ? S.draft : null;
+    RT = r ? clone(r) : { id: d ? d.id : uid(), name: '', ex: [] };
     RT._new = !r;
+    rtWas = JSON.stringify(RT); if (d) RT = d;
     $('#rt-title').textContent = r ? 'Edit routine' : 'New routine';
     $('#rt-name').value = RT.name;
     renderRT();
     UI.push('rt');
   }
+  // what is half done is kept as they go, for when they go home in the middle of it
+  function keepRT() { var on = JSON.stringify(RT) !== rtWas; if (!on && !S.draft) return; S.draft = on ? RT : null; save(); }
   function renderRT() {
-    var h = '';
+    var h = ''; keepRT();
     RT.ex.forEach(function (it, i) {
       var x = exOf(it.e), k = x.k;
       h += '<div class="wo-xb"><div class="wo-xh"><span class="wo-xic">' + eqIcon(x) + '</span><span class="wo-xname" style="color:var(--ink)">' + esc(x.name) + '</span><button type="button" class="wo-xmore" data-rtx="' + i + '" aria-label="More for ' + esc(x.name) + '">' + icon('more') + '</button></div>' +
@@ -1211,7 +1227,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     if (!RT.ex.length) h = '<div class="wo-lempty">' + ART.start + '<h3>Add exercises</h3><p>Choose them once. Each time you start, the sets are ready to tick.</p></div>';
     $('#rt-ex').innerHTML = h;
     $$('#rt-ex [data-rsw]').forEach(function (w) { var p = w.getAttribute('data-rsw').split(':'); UI.swipeRow(w, function () { RT.ex[+p[0]].sets.splice(+p[1], 1); renderRT(); }); });
-    $$('#rt-ex [data-f]').forEach(function (inp) { inp.oninput = function () { var p = inp.getAttribute('data-s').split(':'), s = RT.ex[+p[0]].sets[+p[1]], f = inp.getAttribute('data-f'); s[f] = readField(f, inp.value); }; });
+    $$('#rt-ex [data-f]').forEach(function (inp) { inp.oninput = function () { var p = inp.getAttribute('data-s').split(':'), s = RT.ex[+p[0]].sets[+p[1]], f = inp.getAttribute('data-f'); s[f] = readField(f, inp.value); if (f === 'kg') RT.ex[+p[0]].at = Date.now(); keepRT(); }; });
     $$('#rt-ex [data-rtadd]').forEach(function (b) { b.onclick = function () { var it = RT.ex[+b.getAttribute('data-rtadd')], last = it.sets[it.sets.length - 1]; it.sets.push(last ? clone(Object.assign({}, last, { t: last.t === 'w' ? 'n' : last.t })) : { t: 'n' }); renderRT(); }; });
     $$('#rt-ex [data-rtype]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-rtype').split(':'); typeMenu(RT.ex[+p[0]].sets[+p[1]], function () { renderRT(); }, function () { RT.ex[+p[0]].sets.splice(+p[1], 1); renderRT(); }); }; });
     $$('#rt-ex [data-rtrest]').forEach(function (b) { b.onclick = function () { var it = RT.ex[+b.getAttribute('data-rtrest')]; restMenu(it.rest, function (v) { it.rest = v; renderRT(); }); }; });
@@ -1235,15 +1251,30 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     if (!inRoutine) items.push({ i: 'edit', t: 'Add a note', on: function () { var t = document.querySelector('[data-xnote="' + i + '"]'); if (t) t.focus(); }, later: true });
     if (!inRoutine && x.k === 'w' && UI.on('lift')) items.push({ i: 'flame', t: 'Add warm-up sets', sub: 'Lighter sets that build to your first', on: function () { warmups(it); after(); } });
     if (x.eq === 'bb' && UI.on('lift')) items.push({ i: 'barbell', t: 'Plate calculator', on: function () { var s = it.sets.filter(function (z) { return z.t !== 'w'; })[0]; plates(s && s.kg); }, later: true });
-    items.push({ i: 'repeat', t: 'Replace exercise', on: function () { pickExercises({ single: true, title: 'Replace exercise', done: function (ids) { it.e = ids[0]; it.sets.forEach(function (s) { delete s.pr; if (!inRoutine) s.done = false; }); after(); if (!inRoutine) save(); } }); }, later: true });
+    items.push({ i: 'repeat', t: 'Replace exercise', on: function () { pickExercises({ single: true, title: 'Replace exercise', done: function (ids) { swapEx(list, i, ids[0], after, inRoutine); } }); }, later: true });
     if (i > 0) items.push({ i: 'back', t: 'Move up', on: function () { list.splice(i - 1, 0, list.splice(i, 1)[0]); after(); if (!inRoutine) save(); } });
     if (i < list.length - 1) items.push({ i: 'down', t: 'Move down', on: function () { list.splice(i + 1, 0, list.splice(i, 1)[0]); after(); if (!inRoutine) save(); } });
     items.push({ i: 'delete', t: 'Remove exercise', danger: true, on: function () { var gone = list.splice(i, 1)[0]; after(); if (!inRoutine) save(); UI.toast(x.name + ' removed', { undo: function () { list.splice(i, 0, gone); after(); if (!inRoutine) save(); } }); } });
     menu(x.name, items);
   }
+  // another exercise in its place: the weights were the old one's. A set already ticked was done, so it keeps its numbers
+  function swapEx(list, i, e, after, inRoutine) {
+    var was = list[i], it = clone(was), same = exOf(e).k === exOf(was.e).k, k = exOf(e).k, edit = !inRoutine && S.active.edit;
+    if (e === was.e) return;
+    it.e = e; delete it.at;
+    it.sets.forEach(function (s) {
+      var keep = same && s.done; delete s.pr;
+      if (!keep) { s.kg = s.sec = s.km = null; if (!inRoutine) s.reps = null; }
+      if (!inRoutine) { s.tk = s.ts = s.tm = null; s.done = !!(keep && edit); }
+      if (k === 't' || k === 'd') { s.reps = null; s.tr = null; }
+      if (inRoutine && k === 't') s.sec = 45; else if (inRoutine && k !== 'd' && s.reps == null) s.reps = 10;
+    });
+    list[i] = it; after(); if (!inRoutine) save();
+    UI.toast(exOf(was.e).name + ' replaced', { undo: function () { var at = list.indexOf(it); if (at < 0) return; list[at] = was; after(); if (!inRoutine) save(); } });
+  }
   // build to the first working set: about 40%, 60% and 80% of it, on plates you can load
   function warmups(it) {
-    var first = it.sets.filter(function (s) { return s.t !== 'w'; })[0], top = first && (first.kg || (first._ph && first._ph.kg));
+    var first = it.sets.filter(function (s) { return s.t !== 'w'; })[0], top = first && (first.kg || first.tk);
     if (!top) { var p = lastWith(it.e, S.active && S.active.id); if (p) { var w = p.it.sets.filter(function (s) { return s.t !== 'w' && s.kg > 0; })[0]; top = w && w.kg; } }
     if (!top) { UI.toast('Enter the weight of your first set, then add warm-ups'); return; }
     var bar = S.set.unit === 'lb' ? S.set.bar / LB : S.set.bar, step = S.set.unit === 'lb' ? 5 / LB : 2.5;
@@ -1253,11 +1284,16 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     it.sets.splice.apply(it.sets, [0, 0].concat(ws));
     UI.toast(plural(ws.length, 'warm-up set') + ' added');
   }
-  $('#rt-cancel').onclick = function () { UI.pop(); };
+  $('#rt-name').oninput = function () { RT.name = this.value; keepRT(); };
+  $('#rt-cancel').onclick = function () {
+    var go = function () { S.draft = null; save(); UI.pop(); };
+    if (JSON.stringify(RT) === rtWas) { go(); return; }
+    ask({ t: 'Leave without saving?', p: RT._new ? 'This routine will be lost.' : 'Your changes to this routine will be lost.', ok: 'Leave without saving', danger: true, no: 'Keep editing', onOk: go });
+  };
   $('#rt-save').onclick = function () {
     RT.name = ($('#rt-name').value || '').trim() || 'My routine';
     if (!RT.ex.length) { UI.toast('Add at least one exercise'); return; }
-    var isNew = RT._new; delete RT._new;
+    var isNew = RT._new; delete RT._new; S.draft = null;
     var at = S.routines.map(function (r) { return r.id; }).indexOf(RT.id);
     if (at >= 0) S.routines[at] = RT; else S.routines.push(RT);
     save(); renderHome(); UI.pop(); UI.toast(isNew ? RT.name + ' saved' : 'Routine updated');
@@ -1266,6 +1302,17 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   $('#rt-add').onclick = function () { pickExercises({ title: 'Add exercises', done: function (ids) { ids.forEach(function (e) { var x = exOf(e); RT.ex.push({ e: e, rest: x.k === 'w' && x.eq === 'bb' ? 120 : S.set.rest, sets: [0, 1, 2].map(function () { return x.k === 't' ? { t: 'n', sec: 45 } : { t: 'n', reps: x.k === 'd' ? null : 10 }; }) }); }); renderRT(); } }); };
 
   /* ---------- the workout in progress ---------- */
+  // the weight a routine asks for: what was lifted the last time it was done, unless its weight was changed since
+  function routineKg(r, it, j) {
+    var s = it.sets[j], n = it.sets.slice(0, j).filter(function (q) { return (q.t === 'w') === (s.t === 'w'); }).length, kg = s.kg;
+    if (kg == null) return null;
+    sorted().some(function (w) {
+      if (w.rid !== r.id || w.start < (it.at || 0)) return false;
+      var x = w.ex.filter(function (q) { return q.e === it.e; })[0]; if (!x) return false;
+      var q = x.sets.filter(function (z) { return (z.t === 'w') === (s.t === 'w'); })[n]; if (q && q.kg != null) kg = q.kg; return true;
+    });
+    return kg;
+  }
   function startWorkout(o) {
     o = o || {};
     if (S.active && !S.active.edit) {
@@ -1275,7 +1322,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var A = { id: uid(), name: '', start: Date.now(), rid: null, note: '', ex: [], rest: null };
     if (o.routine) {
       A.name = o.routine.name; A.rid = o.plan ? null : o.routine.id;
-      A.ex = o.routine.ex.map(function (it) { return { e: it.e, rest: it.rest == null ? S.set.rest : it.rest, note: '', sets: it.sets.map(function (s) { return { t: s.t || 'n', tk: s.kg != null ? s.kg : null, tr: s.reps != null ? s.reps : null, ts: s.sec != null ? s.sec : null, tm: s.km != null ? s.km : null, kg: null, reps: null, sec: null, km: null, done: false }; }) }; });
+      A.ex = o.routine.ex.map(function (it) { return { e: it.e, rest: it.rest == null ? S.set.rest : it.rest, note: '', sets: it.sets.map(function (s, j) { return { t: s.t || 'n', tk: routineKg(o.routine, it, j), tr: s.reps != null ? s.reps : null, ts: s.sec != null ? s.sec : null, tm: s.km != null ? s.km : null, kg: null, reps: null, sec: null, km: null, done: false }; }) }; });
     } else if (o.again) {
       A.name = o.again.name;
       A.rid = o.again.rid && S.routines.some(function (r) { return r.id === o.again.rid; }) ? o.again.rid : null;
@@ -1322,6 +1369,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $('#lv-finish').textContent = A.edit ? 'Save' : 'Finish';
     $('#lv-discard').textContent = A.edit ? 'Cancel changes' : 'Discard workout';
     $('#lv-timer').hidden = !!A.edit;
+    $('#lv-min').innerHTML = icon(A.edit ? 'close' : 'down'); $('#lv-min').setAttribute('aria-label', A.edit ? 'Cancel' : 'Hide workout');
     var h = '';
     A.ex.forEach(function (it, i) { h += exBlock(it, i); });
     if (!A.ex.length) h = '<div class="wo-lempty">' + ART.start + '<h3>Add your first exercise</h3><p>Pick from over 90, or make your own. Every set you tick is saved straight away.</p></div>';
@@ -1344,7 +1392,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var lb = row.querySelector('.wo-sl').textContent, name = { kg: wu(), reps: 'reps', sec: 'time', km: du() }, say = { kg: 'weight', reps: 'reps', sec: 'time', km: 'distance' };
     box.innerHTML = '<div class="wo-big">' + Array.prototype.map.call(row.querySelectorAll('.wo-num'), function (inp) {
       var f = inp.getAttribute('data-f'), v = inp.value || inp.getAttribute('data-ph') || '';
-      return '<div><b>' + (v ? esc(v) : '–') + '<em>' + name[f] + '</em></b><span><button type="button" data-step="' + f + ':-1" aria-label="Less ' + say[f] + '">' + icon('minus') + '</button><button type="button" data-step="' + f + ':1" aria-label="More ' + say[f] + '">' + icon('add') + '</button></span></div>';
+      return '<div><b role="button" data-type="' + f + '" aria-label="Type the ' + say[f] + '">' + (v ? esc(v) : '–') + '<em>' + name[f] + '</em></b><span><button type="button" data-step="' + f + ':-1" aria-label="Less ' + say[f] + '">' + icon('minus') + '</button><button type="button" data-step="' + f + ':1" aria-label="More ' + say[f] + '">' + icon('add') + '</button></span></div>';
     }).join('') + '</div><button type="button" class="ui-btn block" data-done="' + c.i + ':' + c.j + '">' + (/^\d+$/.test(lb) ? 'Set ' + lb + ' done' : 'Set done') + '</button>';
   }
   function stepNow(f, d) {
@@ -1355,6 +1403,19 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     inp.value = f === 'sec' ? tfmt(v) : v; s[f] = readField(f, inp.value);
     save(); renderNow();
   }
+  // the grey numbers a set starts from: the routine's own, or last time's, or the set just ticked above it
+  function phOf(it, j) {
+    var s = it.sets[j], n = 0, near = null;
+    it.sets.slice(0, j).forEach(function (q) { if ((q.t === 'w') !== (s.t === 'w')) return; n++; if (q.done) near = q; });
+    var p = prevOf(it.e, s, n, S.active.id, prevCache), of = function (t, f, show) { var v = s[t] != null ? s[t] : p && p[f] != null ? p[f] : near ? near[f] : null; return v == null ? '' : show ? show(v) : v; };
+    return { p: p, kg: of('tk', 'kg', wshow), reps: of('tr', 'reps'), sec: of('ts', 'sec', tfmt), km: of('tm', 'km', dshow) };
+  }
+  function greys(i) {
+    S.active.ex[i].sets.forEach(function (s, j) {
+      var ph = phOf(S.active.ex[i], j);
+      $$('[data-row="' + i + ':' + j + '"] .wo-num').forEach(function (inp) { var v = String(ph[inp.getAttribute('data-f')]); inp.placeholder = v; if (v) inp.setAttribute('data-ph', v); else inp.removeAttribute('data-ph'); });
+    });
+  }
   function exBlock(it, i) {
     var x = exOf(it.e), k = x.k, A = S.active;
     var head = '<span>Set</span><span>Last time</span>' + (k === 'w' ? '<span>' + wu() + '</span><span>Reps</span>' : k === 'r' ? '<span>Reps</span>' : k === 't' ? '<span>Time</span>' : '<span>' + du() + '</span><span>Time</span>') + '<span>' + icon('done') + '</span>';
@@ -1364,10 +1425,10 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       (A.edit ? '' : '<button type="button" class="wo-xrest" data-xrest="' + i + '">' + icon('timer') + 'Rest timer: ' + restLabel(it.rest) + '</button>') +
       (on ? '<div class="wo-now" id="lv-now"></div>' : '') +
       '<div class="wo-sets"><div class="wo-sh k-' + k + '">' + head + '</div>';
-    var wi = 0, wiw = 0;
+    var wi = 0;
     it.sets.forEach(function (s, j) {
-      var idx = s.t === 'w' ? wiw++ : wi++, lb = label(s, wi), p = prevOf(it.e, s, idx, A.id, prevCache);
-      var ph = { kg: p && p.kg != null ? wshow(p.kg) : s.tk != null ? wshow(s.tk) : '', reps: p && p.reps != null ? p.reps : s.tr != null ? s.tr : '', sec: p && p.sec != null ? tfmt(p.sec) : s.ts != null ? tfmt(s.ts) : '', km: p && p.km != null ? dshow(p.km) : s.tm != null ? dshow(s.tm) : '' };
+      if (s.t !== 'w') wi++;
+      var lb = label(s, wi), ph = phOf(it, j), p = ph.p;
       var val = function (f) { return f === 'kg' ? wshow(s.kg) : f === 'km' ? dshow(s.km) : f === 'sec' ? (s.sec != null ? tfmt(s.sec) : '') : (s[f] == null ? '' : s[f]); };
       var ins = (k === 'w' ? ['kg', 'reps'] : k === 'r' ? ['reps'] : k === 't' ? ['sec'] : ['km', 'sec']).map(function (f) { return numIn(f, i, j, val(f), 'lv', ph[f]); }).join('');
       h += '<div class="ui-swipe wo-sw" data-sw="' + i + ':' + j + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row wo-sr k-' + k + (s.done ? ' done' : '') + '" data-row="' + i + ':' + j + '">' +
@@ -1388,13 +1449,16 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       if (!t.hasAttribute('data-f')) return;
       var p = at(t.getAttribute('data-s')), s = A.ex[p.i].sets[p.j], f = t.getAttribute('data-f');
       if (f !== 'sec') s[f] = readField(f, t.value);
+      if (s.done) greys(p.i);
       renderNow(); liveStats(); save();
     };
     box.onchange = function (e) {
       var t = e.target; if (!t.hasAttribute || !t.hasAttribute('data-time')) return;
-      var p = at(t.getAttribute('data-s')), s = A.ex[p.i].sets[p.j]; s.sec = tparse(t.value); t.value = s.sec != null ? tfmt(s.sec) : ''; renderNow(); save();
+      var p = at(t.getAttribute('data-s')), s = A.ex[p.i].sets[p.j]; s.sec = tparse(t.value); t.value = s.sec != null ? tfmt(s.sec) : ''; if (s.done) greys(p.i); renderNow(); save();
     };
     box.onclick = function (e) {
+      var big = e.target.closest('[data-type]'), cur = big && box.contains(big) && $('#lv-ex .wo-sr.cur [data-f="' + big.getAttribute('data-type') + '"]');
+      if (cur) { cur.focus(); return; }
       var b = e.target.closest('button'); if (!b || !box.contains(b)) return;
       var v;
       if ((v = b.getAttribute('data-step'))) { v = v.split(':'); stepNow(v[0], +v[1]); var nb = $('#lv-now [data-step="' + v.join(':') + '"]'); if (nb) nb.focus({ preventScroll: true }); return; }
@@ -1412,7 +1476,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function tick(p) {
     var A = S.active, it = A.ex[p.i], s = it.sets[p.j], x = exOf(it.e), row = $('[data-row="' + p.i + ':' + p.j + '"]');
     unlockSound();
-    if (s.done) { s.done = false; delete s.pr; save(); renderRow(p); moveOn(); liveStats(); return; }
+    if (s.done) { s.done = false; delete s.pr; delete s.at; save(); renderRow(p); greys(p.i); moveOn(); liveStats(); return; }
     if (row) row.querySelectorAll('.wo-num').forEach(function (inp) {
       var f = inp.getAttribute('data-f');
       if (f === 'sec') { var typed = tparse(inp.value); if (typed != null) s.sec = typed; }
@@ -1420,7 +1484,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     });
     var miss = needs[x.k].filter(function (f) { return f === 'kg' ? s.kg == null : !(s[f] > 0); });
     if (miss.length) { var inp = row && row.querySelector('[data-f="' + miss[0] + '"]'); if (inp) { inp.focus(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); setTimeout(function () { inp.classList.remove('shake'); }, 520); } return; }
-    s.done = true;
+    s.done = true; s.at = Date.now();
     // a record? only once there's history to beat
     delete s.pr;
     if (s.t !== 'w' && !A.edit) {
@@ -1432,16 +1496,28 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
         if (pr.length) { s.pr = pr; UI.toast('You set a personal record: ' + PRNAME[pr[0]].toLowerCase() + ' ' + prValue(x, pr[0], s)); }
       }
     }
-    save(); renderRow(p, true); moveOn(); liveStats();
+    save(); renderRow(p, true); greys(p.i); moveOn(); liveStats();
     if (!A.edit && it.rest > 0 && UI.on('rest')) startRest(it.rest);
   }
   function moveOn() {
     var c = current(), was = $('#lv-ex .wo-xb.now'), from = was ? was.getAttribute('data-x') : '';
     if (from === (c ? String(c.i) : '')) { renderNow(); return; }
+    // every part glides from where it was to where it now belongs, and the next numbers fade in: it was drawn afresh and then scrolled, a jump
+    var sc = $('#lv-scroll'), at0 = {}, parts = function (fn) { $$('#lv-stats, #lv-ex .wo-xb > *, #live .wo-lacts').forEach(function (el) { var x = el.closest('.wo-xb'); fn(el, (x ? x.getAttribute('data-x') : '') + el.classList[0], el.getBoundingClientRect().top); }); };
+    parts(function (el, k, y) { at0[k] = y; });
     renderLive();
-    var b = $('#lv-ex .wo-xb.now'), sc = $('#lv-scroll');
-    if (b) sc.scrollTo({ top: Math.max(0, sc.scrollTop + b.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    var b = $('#lv-ex .wo-xb.now'), most = sc.clientHeight, todo = [];
+    if (b) sc.scrollTop = topOf(b);
+    if (!sc.animate) return;
+    if (calm()) { sc.animate([{ opacity: .4 }, { opacity: 1 }], 160); return; }
+    parts(function (el, k, y) { todo.push([el, k in at0 ? Math.max(-most, Math.min(most, at0[k] - y)) : null]); });
+    var head = todo.filter(function (q) { return b && q[0] === b.querySelector('.wo-xh'); })[0], up = 'translateY(' + ((head && head[1]) || 0) + 'px)';
+    todo.forEach(function (q) { if (q[1]) q[0].animate([{ transform: 'translateY(' + q[1] + 'px)' }, { transform: 'none' }], GLIDE); else if (q[1] == null) q[0].animate([{ transform: up, opacity: 0 }, { opacity: 0, offset: .35 }, { transform: 'none', opacity: 1 }], GLIDE); }); // new parts travel with their own heading
+    sc.classList.add('gliding'); setTimeout(function () { sc.classList.remove('gliding'); }, GLIDE.duration + 60);
   }
+  var GLIDE = { duration: 424, easing: 'cubic-bezier(.267, .149, .238, 1)' }; // the kit's --m-snappy
+  var calm = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  function topOf(b) { var sc = $('#lv-scroll'); return Math.max(0, sc.scrollTop + b.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10); }
   function renderRow(p, pop) {
     var A = S.active, it = A.ex[p.i], s = it.sets[p.j], row = $('[data-row="' + p.i + ':' + p.j + '"]'); if (!row) return;
     row.classList.toggle('done', !!s.done);
@@ -1503,10 +1579,21 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }, 500);
 
   /* ---------- minimise, add, finish, discard ---------- */
-  $('#lv-min').onclick = function () { hideLive(); };
+  // has a past workout that is open for changes been changed?
+  function edited() {
+    var A = S.active, w = S.log.filter(function (o) { return o.id === A.id; })[0];
+    var flat = function (o) { return JSON.stringify(o.ex.map(function (it) { return [it.e, (it.note || '').trim(), it.rest, it.sets.filter(function (s) { return s.done !== false; }).map(function (s) { return [s.t || 'n', s.kg, s.reps, s.sec, s.km]; })]; })); };
+    return !w || flat(w) !== flat(A);
+  }
+  $('#lv-min').onclick = function () {
+    if (!S.active || !S.active.edit) { hideLive(); return; }
+    var go = function () { S.active = null; save(); hideLive(); };
+    if (!edited()) { go(); return; }
+    ask({ t: 'Leave without saving?', p: 'Your changes to this workout will be lost.', ok: 'Leave without saving', danger: true, no: 'Keep editing', onOk: go });
+  };
   $$('[data-mini]').forEach(function (b) { b.onclick = openLive; });
   $('#lv-add').onclick = function () { addToLive(); };
-  function addToLive() { pickExercises({ title: 'Add exercises', done: function (ids) { ids.forEach(function (e) { var x = exOf(e), l = lastWith(e, S.active.id), n = l ? Math.max(1, workSets(l.it).length) : 3; S.active.ex.push({ e: e, rest: l && l.it.rest != null ? l.it.rest : (x.k === 'w' && x.eq === 'bb' ? 120 : S.set.rest), note: '', sets: Array.apply(null, Array(n)).map(function () { return { t: 'n', kg: null, reps: null, sec: null, km: null, done: false }; }) }); }); save(); renderLive(); setTimeout(function () { var s = $('#lv-scroll'); s.scrollTo({ top: s.scrollHeight, behavior: 'smooth' }); }, 60); } }); }
+  function addToLive() { pickExercises({ title: 'Add exercises', done: function (ids) { var from = S.active.ex.length; ids.forEach(function (e) { var x = exOf(e), l = lastWith(e, S.active.id), n = l ? Math.max(1, workSets(l.it).length) : 3; S.active.ex.push({ e: e, rest: l && l.it.rest != null ? l.it.rest : (x.k === 'w' && x.eq === 'bb' ? 120 : S.set.rest), note: '', sets: Array.apply(null, Array(n)).map(function () { return { t: 'n', kg: null, reps: null, sec: null, km: null, done: false }; }) }); }); save(); renderLive(); setTimeout(function () { var b = $('#lv-ex [data-x="' + from + '"]'); if (b) $('#lv-scroll').scrollTo({ top: from ? topOf(b) : 0, behavior: calm() ? 'auto' : 'smooth' }); }, 60); } }); }
   $('#lv-discard').onclick = function () {
     var A = S.active; if (!A) return;
     if (A.edit) { S.active = null; save(); hideLive(); return; }
@@ -1526,17 +1613,44 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     if (a.length !== r.ex.length) return true;
     return a.some(function (it, i) { return it.e !== r.ex[i].e || it.sets.filter(function (s) { return s.done; }).length !== r.ex[i].sets.length; });
   }
+  // when a workout ended: now, or at its last tick if that was over an hour ago (left running overnight it was saved as 24 hours)
+  function lastTick(A) { var t = 0; A.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.done && s.at > t) t = s.at; }); }); return t; }
+  function endOf(A) { if (A.edit) return A.end; var t = lastTick(A); return t && Date.now() - t > 36e5 ? Math.max(t, A.start + 6e4) : Date.now(); }
+  function stale() {
+    var A = S.active, now = Date.now(); if (!A || A.edit || $('.ui-sheet.is-open')) return;
+    var t = lastTick(A), any = A.ex.some(function (it) { return it.sets.some(function (s) { return s.done; }); });
+    if (now - (t || A.start) < 3 * 36e5) return;
+    if (!any) { A.start = now; save(); return; } // opened, and nothing done yet
+    var none = !t; if (none) t = A.start; // begun before ticks had a time
+    var d = ago(t), day = d === 'Today' || d === 'Yesterday' ? d.toLowerCase() : 'on ' + nice(t);
+    ask({ t: 'Is this workout over?', p: (none ? 'You started it ' : 'Your last set was ') + day + ' at ' + clock(t) + '.', ok: 'Yes, save it', no: 'No, carry on', onOk: function () { if (!liveOpen) openLive(); openSave(); },
+      onNo: function () { var gap = Date.now() - t; A.start += gap; A.ex.forEach(function (it) { it.sets.forEach(function (s) { if (s.at) s.at += gap; }); }); save(); if (liveOpen) liveStats(); } }); // the hours away are not training
+  }
+  var SV = null;
+  function svWrite() { var d = new Date(SV.start); $('#sv-d').value = ymd(d); $('#sv-tm').value = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function svFigs() {
+    var o = SV.o; $('#sv-figs').style.setProperty('--n', o.prs ? 4 : 3);
+    $('#sv-figs').innerHTML = fig('Duration', SV.ms ? dur(SV.ms) : '–') + fig('Volume', comma(S.set.unit === 'lb' ? o.vol * LB : o.vol), wu()) + fig('Sets', o.sets) + (o.prs ? fig('Records', o.prs, '', 'gold') : '');
+  }
+  $('#sv-d').oninput = $('#sv-tm').oninput = function () { var t = $('#sv-tm').value.split(':'), d = $('#sv-d').value ? parse($('#sv-d').value) : null; SV.on = true; if (d && t.length > 1) d.setHours(+t[0], +t[1]); SV.start = d && t.length > 1 ? d.getTime() : NaN; };
+  $('#sv-len').oninput = function () {
+    var n = num(this.value); SV.on = true; SV.ms = n > 0 && n <= 1440 ? Math.round(n) * 6e4 : 0;
+    if (!S.active.edit && SV.start <= Date.now() && SV.start + SV.ms > Date.now()) { SV.start = Date.now() - SV.ms; svWrite(); } // longer than it has been open: it began before that
+    svFigs();
+  };
   function openSave() {
-    var A = S.active;
+    var A = S.active, end = endOf(A);
+    SV = { start: A.start, ms: Math.max(6e4, end - A.start), on: false };
+    svWrite(); $('#sv-d').max = today(); $('#sv-len').value = Math.max(1, Math.round(SV.ms / 6e4));
+    $('#sv-say').hidden = A.edit || Date.now() - end < 6e4; $('#sv-say').textContent = 'It ends at your last set, ' + clock(end) + '.';
+    if (!A.edit && !lastTick(A) && Date.now() - A.start > 3 * 36e5) { SV.ms = 0; SV.on = true; $('#sv-len').value = ''; } // nobody knows when it ended, so they are asked
     $('#sv-t').textContent = A.edit ? 'Save changes' : 'Save workout';
     $('#sv-go').textContent = A.edit ? 'Save changes' : 'Save workout';
     $('#sv-name').value = A.name || timeName(A.start);
     $('#sv-note').value = A.note || '';
     var vol = 0, sets = 0, prs = 0;
     A.ex.forEach(function (it) { var x = exOf(it.e); it.sets.forEach(function (s) { if (!s.done) return; sets++; if (s.pr && s.pr.length) prs++; if (x.k === 'w' && s.t !== 'w' && s.kg > 0 && s.reps > 0) vol += s.kg * s.reps; }); });
-    var el = A.edit ? A.end - A.start : Date.now() - A.start;
-    $('#sv-figs').style.setProperty('--n', prs ? 4 : 3);
-    $('#sv-figs').innerHTML = fig('Duration', dur(el)) + fig('Volume', comma(S.set.unit === 'lb' ? vol * LB : vol), wu()) + fig('Sets', sets) + (prs ? fig('Records', prs, '', 'gold') : '');
+    SV.o = { vol: vol, sets: sets, prs: prs }; svFigs();
     var r = A.rid && S.routines.filter(function (x) { return x.id === A.rid; })[0], ch = !A.edit && changedFrom(r, A);
     $('#sv-upd-wrap').hidden = !ch;
     if (ch) { $('#sv-upd-t').textContent = 'Update "' + r.name + '"'; UI.sw($('#sv-upd'), false); }
@@ -1547,8 +1661,13 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   function fig(l, v, unit, cls) { return '<div class="wo-fig' + (cls ? ' ' + cls : '') + '"><small>' + esc(l) + '</small><b>' + esc(String(v)) + (unit ? '<em>' + esc(unit) + '</em>' : '') + '</b></div>'; }
   $('#sv-go').onclick = function () {
     var A = S.active; if (!A) return;
+    if (SV.on) {
+      if (!SV.ms) { UI.need('#sv-len', 'Put in how many minutes it took.'); return; }
+      if (!(SV.start > 0)) { UI.need($('#sv-d').value ? '#sv-tm' : '#sv-d', 'Put in the day and the time it started.'); return; }
+      if (SV.start + SV.ms > Date.now() + 6e4) { UI.need('#sv-tm', 'That is later than now. Check the day and the time.'); return; }
+    }
     var name = ($('#sv-name').value || '').trim().slice(0, 40) || timeName(A.start), note = ($('#sv-note').value || '').trim().slice(0, 1000);
-    var w = { id: A.id, name: name, start: A.start, end: A.edit ? A.end : Date.now(), note: note, rid: A.rid || null, ex: [] };
+    var w = { id: A.id, name: name, start: SV.start, end: SV.start + SV.ms, note: note, rid: A.rid || null, ex: [] };
     A.ex.forEach(function (it) {
       var sets = it.sets.filter(function (s) { return s.done; }).map(function (s) { var o = { t: s.t || 'n' }; ['kg', 'reps', 'sec', 'km'].forEach(function (f) { if (s[f] != null) o[f] = s[f]; }); return o; });
       if (sets.length) w.ex.push({ e: it.e, note: (it.note || '').trim(), rest: it.rest, sets: sets });
@@ -1556,10 +1675,11 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var upd = !$('#sv-upd-wrap').hidden && $('#sv-upd').getAttribute('aria-checked') === 'true';
     if (upd) { var r = S.routines.filter(function (x) { return x.id === A.rid; })[0]; if (r) r.ex = w.ex.map(function (it) { return { e: it.e, rest: it.rest, sets: it.sets.map(function (s) { return { t: s.t, kg: s.kg, reps: s.reps, sec: s.sec, km: s.km }; }) }; }); }
     var was = S.log.map(function (x) { return x.id; }).indexOf(w.id);
+    var from = was >= 0 ? Math.min(w.start, S.log[was].start) : w.start;
     if (was >= 0) S.log[was] = w; else S.log.push(w);
     S.log.sort(function (a, b) { return a.start - b.start; });
     // records, in order, from this workout on
-    S.log.forEach(function (o) { if (o.start >= w.start) markPRs(o); });
+    S.log.forEach(function (o) { if (o.start >= from) markPRs(o); });
     S.log.sort(function (a, b) { return b.start - a.start; });
     var edit = A.edit;
     S.active = null; save();
@@ -1611,7 +1731,8 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       if (g !== 'all' && groupOf(x) !== g) return false;
       if (!words.length) return true;
       var hay = (x.name + ' ' + (EQ[x.eq] || EQ.o)[0] + ' ' + x.p.concat(x.s).map(function (m) { return MUSCLES[m] || m; }).join(' ')).toLowerCase();
-      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+      var flat = hay.replace(/[\s-]/g, ''); // pullup, pull ups and pull-up are one word to them
+      return words.every(function (w) { w = w.replace(/-/g, ''); return !w || flat.indexOf(w) >= 0 || (w.length > 2 && flat.indexOf(w.replace(/s$/, '')) >= 0); });
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   }
   function recentIds(n) { var out = []; sorted().forEach(function (w) { w.ex.forEach(function (it) { if (out.indexOf(it.e) < 0) out.push(it.e); }); }); return out.slice(0, n); }
@@ -1884,15 +2005,15 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $('#p-figs').hidden = !all.length; // no row of zeros before the first workout
     $('#p-figs').innerHTML = fig('Workouts', all.length) + fig('This month', thisMonth) + fig('Weeks at goal', goalWeeks());
     // twelve weeks
-    var items = [], wk0 = monday(now), tot = 0, cnt = 0;
+    var items = [], wk0 = monday(now), tot = 0, cnt = 0, wkA = all.length ? monday(Math.min.apply(null, all.map(function (w) { return w.start; }))) : 0;
     for (var i = 11; i >= 0; i--) {
       var wk = monday(wk0 - i * 7 * DAY + 3600e3), list = weekOf(wk), v = 0;
       list.forEach(function (w) { v += PV.m === 'n' ? 1 : PV.m === 'time' ? (w.end - w.start) / 60000 : PV.m === 'vol' ? (S.set.unit === 'lb' ? volOf(w) * LB : volOf(w)) : doneSets(w); });
-      if (i > 0 || list.length) { tot += v; cnt++; }
+      if (wk >= wkA && (i > 0 || list.length)) { tot += v; cnt++; } // the weeks before their first workout are not weeks off
       items.push({ label: new Date(wk).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), v: Math.round(v), cls: i === 0 ? 'now' : '' });
     }
     var avg = cnt ? tot / cnt : 0;
-    $('#p-avg').textContent = all.length ? 'Average ' + (PV.m === 'n' ? trim(avg, 1) : PV.m === 'time' ? dur(avg * 60000) : PV.m === 'vol' ? comma(avg) + ' ' + wu() : Math.round(avg) + ' sets') : '';
+    $('#p-avg').textContent = all.length && wkA < wk0 ? 'Average ' + (PV.m === 'n' ? trim(avg, 1) : PV.m === 'time' ? dur(avg * 60000) : PV.m === 'vol' ? comma(avg) + ' ' + wu() : Math.round(avg) + ' sets') : '';
     UI.bars($('#p-bars'), { items: items, every: 3, goal: PV.m === 'n' ? S.set.goal : null, goalLabel: PV.m === 'n' ? 'Goal' : '', fmt: function (v) { return PV.m === 'time' ? dur(v * 60000) : PV.m === 'vol' ? (v >= 1000 ? trim(v / 1000, 1) + 'k' : String(v)) : String(v); }, height: 150 });
     // muscles: a main muscle counts a set, a helping one half
     var since = now - PV.days * DAY, sets = {};
@@ -1997,12 +2118,12 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $('#s-csv').onclick = function () {
       var rows = [['Date', 'Workout', 'Exercise', 'Set', 'Type', 'Weight (' + wu() + ')', 'Reps', 'Time (s)', 'Distance (' + du() + ')', 'Note'].join(',')];
       var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-      sorted().slice().reverse().forEach(function (w) { w.ex.forEach(function (it) { var x = exOf(it.e); it.sets.forEach(function (s, j) { rows.push([new Date(w.start).toISOString().slice(0, 16).replace('T', ' '), q(w.name), q(x.name), j + 1, ({ w: 'Warm-up', n: 'Normal', f: 'Failure', d: 'Drop' })[s.t || 'n'], s.kg != null ? wshow(s.kg) : '', s.reps != null ? s.reps : '', s.sec != null ? s.sec : '', s.km != null ? dshow(s.km) : '', q(it.note)].join(',')); }); }); });
+      sorted().slice().reverse().forEach(function (w) { w.ex.forEach(function (it) { var x = exOf(it.e); it.sets.forEach(function (s, j) { rows.push([new Date(w.start - new Date(w.start).getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' '), q(w.name), q(x.name), j + 1, ({ w: 'Warm-up', n: 'Normal', f: 'Failure', d: 'Drop' })[s.t || 'n'], s.kg != null ? wshow(s.kg) : '', s.reps != null ? s.reps : '', s.sec != null ? s.sec : '', s.km != null ? dshow(s.km) : '', q(it.note)].join(',')); }); }); });
       $('#csv-text').value = rows.join('\n'); UI.sheet('sh-csv');
     };
     $('#s-wipe').onclick = function () {
       ask({ t: 'Delete everything?', p: 'Every workout, routine, exercise you made, weigh-in and measurement. You can undo it straight after.', ok: 'Delete everything', danger: true, onOk: function () {
-        var keep = clone(S); S.log = []; S.routines = []; S.custom = {}; S.body = []; S.meas = []; S.won = {}; S.active = null; save(); timesCache = null; renderAll();
+        var keep = clone(S); S.log = []; S.routines = []; S.custom = {}; S.body = []; S.meas = []; S.won = {}; S.active = null; S.draft = null; save(); timesCache = null; renderAll();
         UI.toast('Everything deleted', { undo: function () { Object.keys(keep).forEach(function (k) { S[k] = keep[k]; }); save(); timesCache = null; renderAll(); }, ms: 6000 });
       } });
     };
@@ -2121,9 +2242,13 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     var ok = order.filter(function (m) { return rec[m] >= 1; });
     return ok.length >= 3 ? ok : order.slice().sort(function (a, b) { return rec[b] - rec[a]; }).slice(0, 5);
   }
+  // what most people start with for each muscle, for somebody whose log cannot say (it offered burpees for the chest)
+  var FIRST = { chest: ['bench_bb', 'bench_db', 'chest_press', 'pushup'], lats: ['pulldown', 'row_db', 'pullup'], upper_back: ['row_cable', 'row_bb', 'row_db'], quads: ['squat', 'leg_press', 'goblet', 'air_squat'], shoulders: ['ohp_db', 'ohp', 'ohp_m', 'lateral'],
+    hamstrings: ['rdl', 'leg_curl', 'rdl_db', 'swing'], glutes: ['hip_thrust', 'bridge', 'swing'], biceps: ['curl_db', 'curl_bb', 'curl_c', 'chinup'], triceps: ['pushdown', 'oh_ext', 'skull', 'dip'], abs: ['crunch', 'cable_crunch', 'leg_raise'], calves: ['calf'] };
   function bdCands(m, used) {
-    return allEx().filter(function (x) { return x.p.indexOf(m) >= 0 && (x.k === 'w' || x.k === 'r') && S.set.eq.indexOf(x.eq) >= 0 && used.indexOf(x.id) < 0; })
-      .sort(function (a, b) { return (timesDone(b.id) - timesDone(a.id)) || ((b.p.length + b.s.length) - (a.p.length + a.s.length)) || (a.name < b.name ? -1 : 1); });
+    var place = function (x) { var k = (FIRST[m] || []).indexOf(x.id); return k < 0 ? 99 : k; };
+    return allEx().filter(function (x) { return x.p.indexOf(m) >= 0 && (x.k === 'w' || x.k === 'r') && S.set.eq.indexOf(x.eq) >= 0 && used.indexOf(x.id) < 0 && !(x.eq === 'bw' && x.k === 'w' && !timesDone(x.id)); })
+      .sort(function (a, b) { return (timesDone(b.id) - timesDone(a.id)) || (place(a) - place(b)) || ((b.p.length + b.s.length) - (a.p.length + a.s.length)) || (a.name < b.name ? -1 : 1); });
   }
   function bdBuild() {
     var n = { 30: 4, 45: 5, 60: 6, 75: 7 }[BD.mins] || 5, ms = bdTargets(), used = [], out = [];
@@ -2151,7 +2276,7 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       '<div class="wo-h"><h2>What you have</h2></div><div class="ui-chips wo-bdchips" id="bd-q">' + EQS.map(function (q) { var on = S.set.eq.indexOf(q[0]) >= 0; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-bq="' + q[0] + '" aria-pressed="' + on + '">' + q[1] + '</button>'; }).join('') + '</div>';
     if (BD.list.length) {
       h += '<div class="wo-h"><h2>' + plural(BD.list.length, 'exercise') + '</h2><span>About ' + BD.mins + ' min</span></div><div class="wo-card wo-bdlist">' + BD.list.map(function (it, i) { var x = exOf(it.e); return '<div class="wo-bdrow"><span class="ic">' + eqIcon(x) + '</span><span class="m"><b>' + esc(x.name) + '</b><small>' + esc(planLine(it)) + '</small></span><button class="wo-iconbtn" type="button" data-bswap="' + i + '" aria-label="Swap ' + esc(x.name) + ' for another">' + icon('swap') + '</button></div>'; }).join('') + '</div>' +
-        '<p class="wo-pnote">Weights and reps are where you left off. Change anything as you go.</p><div class="wo-sactions"><button class="ui-btn block" type="button" id="bd-start">Start this workout</button><button class="ui-btn gray block" type="button" id="bd-save">Save as a routine</button></div>';
+        '<p class="wo-pnote">' + (BD.list.some(function (it) { return sessionsOf(it.e)[0]; }) ? 'Weights and reps are where you left off.' : 'Put in your own weights as you go.') + ' Change anything you like.</p><div class="wo-sactions"><button class="ui-btn block" type="button" id="bd-start">Start this workout</button><button class="ui-btn gray block" type="button" id="bd-save">Save as a routine</button></div>';
     } else h += '<div class="wo-empty" style="padding-top:24px"><h3>Nothing to build with</h3><p>Pick the kit you have, like dumbbells or body weight, and it builds a workout from it.</p></div>';
     h += '<div style="height:16px"></div>';
     $('#bd-body').innerHTML = h;
@@ -2214,13 +2339,13 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     $('#rm-kg').value = RM.kg ? wshow(RM.kg) : ''; $('#rm-kg').placeholder = '0 ' + wu(); paint1rm(); UI.sheet('sh-1rm');
   }
   function paint1rm() {
-    $('#rm-r').textContent = RM.reps; $('#rm-dn').disabled = RM.reps <= 1; $('#rm-up').disabled = RM.reps >= 20;
+    $('#rm-r').textContent = RM.reps; $('#rm-dn').disabled = RM.reps <= 1; $('#rm-up').disabled = RM.reps >= 12;
     var est = RM.kg > 0 ? e1rm(RM.kg, RM.reps) : 0;
-    $('#rm-out').innerHTML = est ? '<div class="wo-rmbig"><small>Your one-rep max is about</small><b>' + wshow(est) + '<em>' + wu() + '</em></b></div><div class="wo-card wo-rmtable">' + PCTS.map(function (q) { return '<div><span>' + q[0] + '%</span><b>' + wshow(est * q[0] / 100) + ' ' + wu() + '</b><em>about ' + plural(q[1], 'rep') + '</em></div>'; }).join('') + '</div><p class="wo-pnote">An estimate by the Epley formula: the weight, times 1 plus the reps divided by 30. Sums like this are closest for 10 reps or fewer.</p>' : '<p class="wo-pnote" style="margin-top:20px">Put in a weight you lifted and how many reps you did, and it works out the most you could lift once.</p>';
+    $('#rm-out').innerHTML = est ? '<div class="wo-rmbig"><small>Your one-rep max is about</small><b>' + wshow(est) + '<em>' + wu() + '</em></b></div><div class="wo-card wo-rmtable">' + PCTS.map(function (q) { return '<div><span>' + q[0] + '%</span><b>' + wshow(est * q[0] / 100) + ' ' + wu() + '</b><em>about ' + plural(q[1], 'rep') + '</em></div>'; }).join('') + '</div><p class="wo-pnote">An estimate by the Epley formula: the weight, times 1 plus the reps divided by 30. Sums like this are closest for 10 reps or fewer, so it stops at 12.</p>' : '<p class="wo-pnote" style="margin-top:20px">Put in a weight you lifted and how many reps you did, and it works out the most you could lift once.</p>';
   }
   $('#rm-kg').oninput = function () { RM.kg = wfrom(this.value); paint1rm(); };
   $('#rm-dn').onclick = function () { RM.reps = Math.max(1, RM.reps - 1); paint1rm(); };
-  $('#rm-up').onclick = function () { RM.reps = Math.min(20, RM.reps + 1); paint1rm(); };
+  $('#rm-up').onclick = function () { RM.reps = Math.min(12, RM.reps + 1); paint1rm(); };
   $('#rm-dn').innerHTML = icon('minus'); $('#rm-up').innerHTML = icon('add');
   $('#p-1rm').innerHTML = '<span class="ic">' + icon('scale') + '</span><span style="min-width:0"><b>One-rep max calculator</b><small>From any weight and reps</small></span>' + icon('forward', 'ui-chev');
   $('#p-1rm').onclick = open1rm;
@@ -2252,10 +2377,13 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
   }
   var MM = null;
   function openMeasLog(day) {
-    var had = day ? S.meas.filter(function (q) { return q.d === day; })[0] : null;
-    MM = { d: day || today(), v: {} };
-    if (had) MEAS.forEach(function (m) { if (had[m[0]] != null) MM.v[m[0]] = mshow(m[0], had[m[0]]); });
-    paintMeasLog(); UI.sheet('sh-meas');
+    MM = { d: '', v: {}, on: {} }; measDay(day || today()); UI.sheet('sh-meas');
+  }
+  // a day's own numbers, with what was just typed on top (on: the boxes they touched)
+  function measDay(d) {
+    var had = S.meas.filter(function (q) { return q.d === d; })[0] || {}; MM.d = d;
+    MEAS.forEach(function (m) { var k = m[0]; if (!MM.on[k]) MM.v[k] = had[k] != null ? mshow(k, had[k]) : ''; });
+    paintMeasLog();
   }
   function paintMeasLog() {
     var lastV = {}; MEAS.forEach(function (m) { var L = measPts(m[0]); if (L.length) lastV[m[0]] = L[L.length - 1][m[0]]; });
@@ -2268,15 +2396,16 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
       var was = {}; MEAS.forEach(function (m) { if (MM.v[m[0]]) was[m[0]] = mfrom(m[0], MM.v[m[0]]); });
       S.set.len = v; save(); Object.keys(was).forEach(function (k) { MM.v[k] = was[k] == null ? '' : mshow(k, was[k]); }); paintMeasLog(); renderMeas();
     });
-    $$('#mm-body [data-mm]').forEach(function (i) { i.oninput = function () { MM.v[i.getAttribute('data-mm')] = i.value; }; });
-    $$('#mm-days [data-mmd]').forEach(function (b) { b.onclick = function () { MM.d = b.getAttribute('data-mmd'); paintMeasLog(); }; });
-    $('#mm-date').onchange = function () { if (this.value && this.value <= today()) { MM.d = this.value; paintMeasLog(); } };
+    $$('#mm-body [data-mm]').forEach(function (i) { i.oninput = function () { var k = i.getAttribute('data-mm'); MM.v[k] = i.value; MM.on[k] = 1; }; });
+    $$('#mm-days [data-mmd]').forEach(function (b) { b.onclick = function () { measDay(b.getAttribute('data-mmd')); }; });
+    $('#mm-date').onchange = function () { if (this.value && this.value <= today()) measDay(this.value); };
   }
   $('#mm-save').onclick = function () {
-    var rec = { d: MM.d }, any = false;
+    var had = S.meas.filter(function (q) { return q.d === MM.d; })[0], rec = Object.assign({ d: MM.d }, had), any = false;
     for (var i = 0; i < MEAS.length; i++) {
       var k = MEAS[i][0], v = MM.v[k];
-      if (v == null || String(v).trim() === '') continue;
+      if (!MM.on[k]) { if (rec[k] != null) any = true; continue; } // what the day already had stays
+      if (v == null || String(v).trim() === '') { delete rec[k]; continue; }
       var n = mfrom(k, v);
       if (n == null || n <= 0 || (k === 'fat' ? n >= 70 : n > 300)) { UI.need('[data-mm="' + k + '"]', 'Check the ' + MEAS[i][1].toLowerCase() + '.'); return; }
       rec[k] = Math.round(n * 10) / 10; any = true;
@@ -2355,11 +2484,15 @@ MODEL: Hevy, Strong, Fitbod, Liftoff -->
     };
   });
   var lastDay = today();
-  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); renderAll(); } if (S.active && S.active.rest) restUI(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) return; stale(); if (today() !== lastDay) { lastDay = today(); renderAll(); } if (S.active && S.active.rest) restUI(); });
   UI.bell(function () { var r = S.active && !S.active.edit && S.active.rest; return r ? { at: r.end, say: 'Rest is over. Start your next set.' } : null; });
   renderHome(); renderHist(); renderExs(); UI.show('wk');
   minis();
-  if (S.active && !S.active.edit && root.getAttribute('data-demo') !== '1') openLive();
+  if (S.active && S.active.edit && !edited()) { S.active = null; save(); }
+  if (root.getAttribute('data-demo') !== '1') {
+    if (S.active) { openLive(); setTimeout(stale, 500); }
+    else if (S.draft) { var dr = S.routines.filter(function (r) { return r.id === S.draft.id; })[0]; if (dr || S.draft._new) editRoutine(dr || null); else { S.draft = null; save(); } }
+  }
 })();
 </script>
 <!--IDEAS: Add supersets that alternate two exercises | Show a weekly sets target for each muscle | Add an RPE to each set-->

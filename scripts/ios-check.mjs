@@ -62,6 +62,7 @@ const NEVER = {
 // A switch that goes through LINK can still leave the screen it opens in the app, shut (src/config.ts says why), and this
 // check cannot see that by itself: when a new switch has words or a key of its own, add them here.
 const TEST_WORDS = ['Only you have these', 'New designs', 'Test only, nothing is charged', 'End the test plan', 'Test plan ended', 'Stay for half price', 'A test app', 'functions/v1/app-spike', 'Private preview'];
+const TESTER_WORDS = ['What should we call you?', 'A message for you', 'tester-name', 'tester-seen'];
 // The screen recorder is a file of its own on the web link (src/lib/track.ts). Nothing records the screen in this app.
 const NO_FILE = /posthog-recorder/;
 // The first game (?look=pack, ?bored=1), which is only on the web link. What games run on is in it since 0.91.0: every game somebody asks for has it.
@@ -285,6 +286,8 @@ async function theApp(design, outside = false) {
       lookAt(f, { code }, out);
       for (const m of code.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)\s*=\s*"(?![a-z][a-z0-9+.-]*:|\/\/|#)([^"?#]+)/gi)) if (!existsSync(join(out, m[1]))) problems.push(`${f} asks for ${m[1]}, which is not in the iPhone app`);
     }
+    // The two sheets for Julian's own testers ask a name and carry a message from him: no build that anybody else opens holds a word of them (30 December 2026).
+    for (const f of all.filter((x) => /\.(?:js|html)$/.test(x))) for (const w of TESTER_WORDS) if (readFileSync(join(out, f), 'utf8').includes(w)) problems.push(`${f} holds "${w}", which is only for Julian's own testers${outside ? ' (the TestFlight build for people outside)' : ''}`);
     const main = Buffer.from(chunks.find((c) => c.isEntry)?.code || '');
     const mb = all.reduce((n, f) => n + readFileSync(join(out, f)).length, 0) / 1e6;
     return { files: all.length, chunks: chunks.length, weighs: `${mb.toFixed(2)} MB, its main script ${Math.round(main.length / 1000).toLocaleString('en-GB')} KB (${Math.round(gzipSync(main).length / 1000)} KB packed)` };
@@ -306,6 +309,7 @@ const GONE = {
   quit: { what: 'the chat about an urge', gone: /talk it through|canTalk|openCoach|s-talk|k-chat|host\.ai\b|\bClaude\b|Anthropic/i, web: /Talk it through/ },
   skincare: { what: 'the question box', gone: /answers to questions|ask about skin care|question you type|try asking|canAsk|t-ask|sh-ask|job: 'coach'/i, web: /Ask about skin care/ },
   brief: { what: '"Your team"', gone: /ESPN|\byour team\b|follow a team|Premier League|Bundesliga|sh-team|st-team|fetchSport|renderSport|mb-team|host\.web\('(?:sports|table)'/i, web: /scores from ESPN/ },
+  flashcards: { what: 'the matching game', gone: /ready to play|startMatch|openMatch|mt-grid|quick match|best time/i, web: /Ready to play\?/ },
 };
 /** The same, looked for in every file of code in the finished app, whichever of ours it came from. */
 const LEFT_OUT = ['sleep coach', 'Sleep coach', 'When an urge hits, or after a slip', 'Answers to questions', 'a question about skin care', 'Follow a team', 'ESPN'];

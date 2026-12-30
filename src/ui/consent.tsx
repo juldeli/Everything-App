@@ -2,7 +2,7 @@
 import '../sheets.css';
 import '../you.css';
 import '../privacy2.css';
-import { NATIVE, PRIVACY_URL, STORE, TESTER } from '../config';
+import { NATIVE, PRIVACY_URL, STORE, TRIES } from '../config';
 import { MENUS } from '../lib/menus';
 import { LineIcon } from './icons';
 import { aiAgreed, answerAi, answerLook, useAskingAi, useAskingLook } from '../lib/consent';
@@ -75,7 +75,7 @@ function StoreAsk({ asking }: { asking: boolean }) {
         <div className="k-consent ck">
           <div className="ck-words" tabIndex={0} role="group" aria-label="What is sent">
             <Line icon="pencil" tint="#ff7a45" head="What you type">
-            <p>What you type and tap goes to Claude, an AI made by Anthropic, a company in the United States. A change sends the app too, but not what you saved in it.</p>
+            <p>When we make or change an app for you, what you type and tap goes to Claude, an AI made by Anthropic, a company in the United States. A change sends the app too, but not what you saved in it.</p>
             </Line>
             <Line icon="camera" tint="#2f9e66" head="Photos and questions">
             <p>If an app reads a photo or answers a question, that is sent too. A look-up sends only what you search for.</p>
@@ -122,7 +122,8 @@ function StoreAsk({ asking }: { asking: boolean }) {
       </Sheet>
       <NeedsOk />
       <ShareAsk />
-      {TESTER && <TesterSheets />}
+      {/* Only Julian's own build (30 December 2026): Apple's reviewer opens the one for people outside, and nobody had told Apple of these two. */}
+      {TRIES && <TesterSheets />}
     </>
   );
 }

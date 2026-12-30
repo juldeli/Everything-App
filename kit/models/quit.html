@@ -424,6 +424,19 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 
 #sosb .ui-navbtn { color: #fff; } #sosb .ui-sheet-grab::before, #sosb .ui-sheet-grab::after { background-color: rgba(255, 255, 255, .5); }
 #figs .qt-fig { display: flex; flex-direction: column; justify-content: flex-start; flex: 0 1 auto; } #figs { justify-content: space-between; } /* each as wide as its words, so that they stay on one line on the smallest phone, with the same room between them */
+#figs .qt-fig:not(.add) { flex-shrink: 0; max-width: 42%; } /* a figure never gets less room than it is wide */
+/* the urge screen is painted in the app's own colour, so each thing on it is white or a clear white: nothing keeps the colour of the page behind (30 December 2026) */
+#sosb .qt-leftl, #sosb .qt-whyline small, #sosb .qt-help, #sosb .qt-after > p, #sosb .ui-footnote, #sosb .qt-scalel span { color: rgba(255, 255, 255, .84); }
+#sosb .qt-left, #sosb .qt-whyline p, #sosb .qt-help a, #sosb .qt-after h1, #sosb .ui-headline, #sosb .qt-scalel b, #sosb #s-slip { color: #fff; }
+#sosb #s-ok, #sosb #s-fin { background: #fff; color: var(--accent); } /*lines>*/#sosb #s-talk { background: rgba(255, 255, 255, .16); color: #fff; }/*<lines*/
+#sosb .qt-idea .ui-btn { margin-left: -12px; } #sosb svg.badge { fill: #fff !important; }
+#sosb .ui-chip, #sosb .qt-scale button { background: rgba(255, 255, 255, .16); color: #fff; } #sosb .ui-chip.on, #sosb .qt-scale button.on { background: #fff; color: var(--accent); }
+/* a pledge: an empty ring that fills and draws its tick when it is made */
+.qt-ring { width: 24px; height: 24px; overflow: visible; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.qt-ring .f { fill: var(--accent); stroke: none; transform: scale(.3); transform-origin: 12px 12px; opacity: 0; transition: transform var(--m-snappy), opacity var(--t-row) linear; }
+.qt-ring .k { stroke: var(--surface); stroke-width: 2.2; stroke-dasharray: 13; stroke-dashoffset: 13; opacity: 0; transition: stroke-dashoffset var(--m-snappy) 120ms, opacity 1ms linear 120ms; }
+.qt-act.done .qt-ring .f { transform: none; opacity: 1; } .qt-act.done .qt-ring .k { stroke-dashoffset: 0; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .qt-ring .f, .qt-ring .k { transition: opacity 120ms linear; } }
 .qt-srcb { font-size: 15px; } .qt-big span { font-size: 28px; }
 .qt-proj b, .qt-idea p { font-size: 17px; }
 </style>
@@ -445,7 +458,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
           <button class="qt-sos" type="button" id="sos">I'm having an urge</button>
           <div class="qt-weekw"><div class="ui-week" id="week"></div></div>
           <div class="qt-today"><h2>Today</h2><div class="qt-acts">
-            <button class="qt-act" type="button" id="pledge"><span class="ic" data-ti="done"></span><span><b>Pledge</b><small id="pledge-s">For today</small></span></button>
+            <button class="qt-act" type="button" id="pledge"><span class="ic"><svg class="qt-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle class="f" cx="12" cy="12" r="11"/><path class="k" d="M7.5 12.4l3 3 6-6.4"/></svg></span><span><b>Pledge</b><small id="pledge-s">For today</small></span></button>
             <button class="qt-act" type="button" id="check"><span class="ic" data-ti="moon"></span><span><b>Check in</b><small id="check-s">How did today go?</small></span></button>
             <button class="qt-step" type="button" id="step"></button>
           </div></div>
@@ -545,7 +558,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
           <button class="ui-row" type="button" id="set-copy"><span class="ui-row-main"><span class="ui-row-title">Copy my history</span></span></button>
           <button class="ui-row" type="button" id="set-wipe" data-confirm="Your counters, slips, urges, pledges, steps and reasons. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>
         </div></div>
-        <p class="qt-note" style="margin-top:22px">What you save stays on this phone.<!--lines>--> When you talk it through, only what you type there is sent.<!--<lines--> Struggling? Samaritans are free, day or night, on <span style="white-space:nowrap"><a href="tel:116123">116 123</a>.</span> Under 19? Childline is on <a href="tel:08001111">0800 1111</a>.</p>
+        <p class="qt-note" style="margin-top:22px">What you save stays on this phone.<!--lines>--> When you talk it through, only what you type there is sent.<!--<lines--> Struggling? <span data-at="uk">Samaritans are free, day or night, on <span style="white-space:nowrap"><a href="tel:116123">116 123</a>.</span> Under 19? Childline is on <a href="tel:08001111">0800 1111</a>.</span><span data-at="us" hidden>Call or text the 988 Lifeline, free, day or night, on <span style="white-space:nowrap"><a href="tel:988">988</a>.</span></span></p>
         <div style="height:28px"></div>
       </div>
     </div>
@@ -608,7 +621,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         <!--lines>--><button class="ui-btn gray block" type="button" id="s-talk">Talk it through</button><!--<lines-->
         <button class="ui-btn plain block" type="button" id="s-slip">I gave in</button>
       </div>
-      <p class="qt-help">Feeling unsafe or overwhelmed? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</p>
+      <p class="qt-help"><span data-at="uk">Feeling unsafe or overwhelmed? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</span><span data-at="us" hidden>Feeling unsafe or overwhelmed? Call or text the 988 Lifeline, free, day or night: <a href="tel:988">988</a>.</span></p>
     </div>
     <div id="s-done" hidden>
       <div class="qt-after">
@@ -719,7 +732,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   <div class="ui-sheet-body" id="k-body">
     <div class="qt-chat" id="k-chat"></div>
     <div class="qt-prompts" id="k-prompts"></div>
-    <p class="qt-aisay">Only what you type here is sent to Claude, nothing you have saved. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. Not medical advice. Feeling unsafe? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</p>
+    <p class="qt-aisay">Only what you type here is sent to Claude, nothing you have saved. Anthropic deletes what we send within 30 days. Written by AI, so it can be wrong. Not medical advice. <span data-at="uk">Feeling unsafe? Samaritans are free, day or night: <a href="tel:116123">116 123</a>.</span><span data-at="us" hidden>Feeling unsafe? Call or text the 988 Lifeline, free, day or night: <a href="tel:988">988</a>.</span></p>
     <div class="qt-compose"><textarea enterkeyhint="send" id="k-in" rows="1" maxlength="500" placeholder="Say what's going on"></textarea><button type="button" id="k-send" aria-label="Send"></button></div>
   </div>
 </div><!--<lines-->
@@ -739,9 +752,14 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       <a class="ui-row" data-for="weed" href="tel:03001236600"><span class="ui-row-main"><span class="ui-row-title">FRANK</span><span class="ui-row-sub">Honest information about drugs, any time</span></span><span class="ui-row-value qt-tel">0300 123 6600</span></a>
       <a class="ui-row" data-for="gamble" href="tel:08088020133"><span class="ui-row-main"><span class="ui-row-title">National Gambling Helpline</span><span class="ui-row-sub">Free, any time of day or night</span></span><span class="ui-row-value qt-tel">0808 8020 133</span></a>
       <a class="ui-row" href="tel:116123"><span class="ui-row-main"><span class="ui-row-title">Samaritans</span><span class="ui-row-sub">Free, any time, about anything</span></span><span class="ui-row-value qt-tel">116 123</span></a>
+      <!-- For a phone from the United States. Read on 30 December 2026: the Quitline on cdc.gov, the gambling one on ncpgambling.org, 988 on 988lifeline.org; SAMHSA's on usa.gov and niaaa.nih.gov, as its own page would not open for us. -->
+      <a class="ui-row" data-at="states" data-for="smoke vape" href="tel:18007848669" hidden><span class="ui-row-main"><span class="ui-row-title">Quitline</span><span class="ui-row-sub">Free advice in every state</span></span><span class="ui-row-value qt-tel">1-800-784-8669</span></a>
+      <a class="ui-row" data-at="states" data-for="drink weed" href="tel:18006624357" hidden><span class="ui-row-main"><span class="ui-row-title">SAMHSA Helpline</span><span class="ui-row-sub">Free help with alcohol and drugs</span></span><span class="ui-row-value qt-tel">1-800-662-4357</span></a>
+      <a class="ui-row" data-at="states" data-for="gamble" href="tel:18006973738" hidden><span class="ui-row-main"><span class="ui-row-title">Gambling Helpline</span><span class="ui-row-sub">Call or text, any time</span></span><span class="ui-row-value qt-tel">1-800-697-3738</span></a>
+      <a class="ui-row" data-at="us" href="tel:988" hidden><span class="ui-row-main"><span class="ui-row-title">988 Lifeline</span><span class="ui-row-sub">Free, call or text, any time, about anything</span></span><span class="ui-row-value qt-tel">988</span></a>
       <a class="ui-row" href="tel:08001111"><span class="ui-row-main"><span class="ui-row-title">Childline</span><span class="ui-row-sub">Free, if you're under 19</span></span><span class="ui-row-value qt-tel">0800 1111</span></a>
     </div></div>
-    <p class="qt-note" style="margin-top:16px">In danger right now? Call <span style="white-space:nowrap"><a href="tel:999">999</a>.</span> Outside the UK, call your local emergency number.</p>
+    <p class="qt-note" style="margin-top:16px">In danger right now? Call <span data-at="uk"><span style="white-space:nowrap"><a href="tel:999">999</a>.</span> Outside the UK, call your local emergency number.</span><span data-at="us" style="white-space:nowrap" hidden><a href="tel:911">911</a>.</span></p>
     <div style="height:20px"></div>
   </div>
 </div>
@@ -801,7 +819,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   var day0 = function (t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   var nice = function (t, o) { return new Date(t).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
   var niceY = function (t) { return nice(t, { day: 'numeric', month: 'short', year: 'numeric' }); };
-  var clock = function (t) { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  var clock = UI.clock;
   var localInput = function (t) { var d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
   var ago = function (t) {
     var ms = Date.now() - t;
@@ -880,7 +898,10 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       [2 * WEEK, '2 weeks', 'Withdrawal can last around this long.']
     ] }
   };
-  var SAFE_DRINK = 'If you depend on alcohol, or drink heavily every day, stopping suddenly can be dangerous. Before you stop, talk to your GP or call Drinkline free on <a href="tel:03001231110">0300 123 1110</a>.';
+  var US = !!host && host.sos === '911', STATES = US && host.us === true; // 988 and 911 work in Canada too, the other American lines only in the United States
+  var ourLine = function (e) { var v = e.getAttribute('data-at'); return v === 'states' ? STATES : (v === 'us') === US; };
+  $$('[data-at]').forEach(function (e) { e.hidden = !ourLine(e); });
+  var SAFE_DRINK = US ? 'If you depend on alcohol, or drink heavily every day, stopping suddenly can be dangerous. Before you stop, talk to your doctor' + (STATES ? ' or call the SAMHSA Helpline free on <a href="tel:18006624357">1-800-662-4357</a>.' : '.') : 'If you depend on alcohol, or drink heavily every day, stopping suddenly can be dangerous. Before you stop, talk to your GP or call Drinkline free on <a href="tel:03001231110">0300 123 1110</a>.';
   // Thirty small steps, one a day from the day they started. Our own words.
   var STEPS = [
     ['Tell one person you trust that you\'re stopping.', 'Saying it out loud makes it real, and gives you someone to text when it gets hard.'],
@@ -974,9 +995,12 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   var uses = function (it) { return (S.uses[it.id] = S.uses[it.id] || []); };
   var cut = function (it) { return it.mode === 'cut'; };
   function sinceOf(it) { var t = it.since || it.start; slips(it).forEach(function (s) { if (s.t > t && s.t <= Date.now()) t = s.t; }); return t; }
+  // Stopping after cutting down: each one they logged until the last is still one they had, so its day is no free day (30 December 2026)
+  var drank = function (it) { return cut(it) ? [] : uses(it).filter(function (u) { return u.t <= (it.since || it.start); }); };
+  var lastHad = function (it) { return slips(it).concat(uses(it)).reduce(function (a, x) { return x.t <= Date.now() ? Math.max(a, x.t) : a; }, Math.max(it.since || it.start, it.born === 'cut' ? it.made : 0)); };
   function runs(it) { // every stretch free, from the start, broken by slips
-    var ts = slips(it).map(function (s) { return s.t; }).filter(function (t) { return t > it.start && t <= Date.now(); }).sort(function (a, b) { return a - b; });
-    var out = [], from = it.start; ts.forEach(function (t) { if (t > from) out.push({ from: from, to: t }); from = Math.max(from, t); });
+    var had = drank(it).map(function (u) { return u.t; }), ts = slips(it).map(function (s) { return s.t; }).concat(had).filter(function (t) { return t > it.start && t <= Date.now(); }).sort(function (a, b) { return a - b; });
+    var out = [], from = it.start; ts.forEach(function (t) { if (t > from && (t - from >= DAY || had.indexOf(t) < 0)) out.push({ from: from, to: t }); from = Math.max(from, t); });
     var since = Math.max(from, sinceOf(it));
     if (since > from) out.push({ from: from, to: since });
     out.push({ from: since, to: Date.now(), now: true });
@@ -984,9 +1008,16 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   }
   var best = function (it) { return Math.max.apply(null, runs(it).map(function (r) { return r.ms; })); };
   var slipDays = function (it) { var o = {}; slips(it).forEach(function (s) { if (s.t >= day0(it.start)) o[ymd(new Date(s.t))] = 1; }); return o; };
+  var notFree = function (it) { var o = slipDays(it); drank(it).forEach(function (u) { if (u.t >= day0(it.start)) o[ymd(new Date(u.t))] = 1; }); return o; };
   var dayGap = function (a, b) { return Math.round((day0(a) - day0(b)) / DAY); };
-  var totalFree = function (it) { var days = dayGap(Date.now(), it.start) + 1; return Math.max(0, days - Object.keys(slipDays(it)).length); };
-  var freeTime = function (it) { return Math.max(0, Date.now() - it.start - Object.keys(slipDays(it)).length * DAY); };
+  // whole days that have gone by, over every run, so it is what the list of runs adds up to (30 December 2026: it said "1 days" after three seconds)
+  var totalFree = function (it) { return runs(it).reduce(function (n, r) { return n + Math.max(0, Math.floor(r.ms / DAY)); }, 0); };
+  var dayFig = function (it) { // before the first whole day it is day 1, never a nought
+    var n = cut(it) ? cutRun(it) : totalFree(it), ds = n === 1 ? 'day' : 'days';
+    return ['calendar', '#5b4bdb', !n && !cut(it) ? 'Day 1' : n.toLocaleString('en-GB'), cut(it) ? ds + ' within your limit' : n ? ds + ' free in total' : 'under way', 'prog'];
+  };
+  var nextFig = ['trophy', '#d99a00', '1 day', 'your first milestone', 'prog'];
+  var freeTime = function (it) { return Math.max(0, Date.now() - it.start - Object.keys(notFree(it)).length * DAY); };
   var split = function (ms) { ms = Math.max(0, ms); return { d: Math.floor(ms / DAY), h: Math.floor(ms % DAY / HR), m: Math.floor(ms % HR / 6e4), s: Math.floor(ms % 6e4 / 1e3) }; };
   var nextMs = function (days) { for (var i = 0; i < MS.length; i++) if (MS[i][0] > days) return MS[i]; return null; };
   var perDay = function (it, v) { return (+v || 0) / (it.per === 'week' ? 7 : 1); };
@@ -995,32 +1026,42 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   var unitWord = function (it) { return String(it.unit || '').trim() || (PRESETS.filter(function (p) { return p.k === it.kind; })[0] || {}).u || 'times'; };
   // Cutting down: what they had on a day or in a week, against their limit.
   var usedOn = function (it, k) { return uses(it).reduce(function (a, u) { return a + (ymd(new Date(u.t)) === k ? u.n || 1 : 0); }, 0); };
-  var monday = function (t) { var d = new Date(day0(t)); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+  var monday = function (t) { var d = new Date(day0(t)); d.setDate(d.getDate() - (d.getDay() + 7 - UI.first) % 7); return d.getTime(); }; // the first day of their week: a Sunday in America, as in the calendar
   var usedWeek = function (it, t) { var a = monday(t), b = monday(a + 8 * DAY); return uses(it).reduce(function (s, u) { return s + (u.t >= a && u.t < b ? u.n || 1 : 0); }, 0); };
   var usedNow = function (it) { return it.limitPer === 'week' ? usedWeek(it, Date.now()) : usedOn(it, ymd()); };
   var addDays = function (t, n) { var d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+  // Cutting down since a day before they had the app: nothing is known of a day back then until one is logged on it, so it is never counted as a day with none.
+  var knownDay = function (it, t) { return t >= day0(it.start) && (!it.made || t >= day0(it.made) || usedOn(it, ymd(new Date(t))) > 0); };
+  var knownFrom = function (it) { return Math.max(day0(it.start), day0(it.made || it.start)); };
+  function overOn(it, k) { // a day over the limit; on a weekly one, a day they had one with the week's limit already gone by then
+    var n = usedOn(it, k), lim = it.limit || 1; if (it.limitPer !== 'week' || !n) return n > lim;
+    var a = monday(parse(k)), b = addDays(parse(k), 1); return uses(it).reduce(function (s, u) { return s + (u.t >= a && u.t < b ? u.n || 1 : 0); }, 0) > lim;
+  }
   function cutRun(it) { // days in a row within the limit, today counting while it still is
     var first = day0(it.start), t = day0(Date.now()), n = 0;
     if (it.limitPer === 'week') {
+      first = knownFrom(it);
       var w = monday(t);
       if (usedWeek(it, w) > it.limit) return 0;
-      n = dayGap(t, w) + 1;
+      n = dayGap(t, Math.max(w, first)) + 1;
       for (w = addDays(w, -7); addDays(w, 6) >= first; w = addDays(w, -7)) { if (usedWeek(it, w) > it.limit) break; n += w < first ? dayGap(addDays(w, 7), first) : 7; }
       return n;
     }
-    for (; t >= first; t = addDays(t, -1)) { if (usedOn(it, ymd(new Date(t))) > it.limit) break; n++; }
+    for (; t >= first; t = addDays(t, -1)) { if (!knownDay(it, t) || usedOn(it, ymd(new Date(t))) > it.limit) break; n++; }
     return n;
   }
   var runDays = function (it) { return cut(it) ? cutRun(it) : Math.floor((Date.now() - sinceOf(it)) / DAY); };
   function passed(it) { var d = runDays(it), p = 0; MS.forEach(function (x) { if (x[0] <= d) p = x[0]; }); return p; }
   function kept(it) { // money, time and units kept, from the day they started
     if (cut(it)) {
-      var base = amtDay(it), price = base > 0 ? costDay(it) / base : 0, out = { money: 0, units: 0, mins: 0 }, first = day0(it.start), today = day0(Date.now());
+      var base = amtDay(it), price = base > 0 ? costDay(it) / base : 0, out = { money: 0, units: 0, mins: 0, days: 0 }, first = day0(it.start), today = day0(Date.now());
       if (!(base > 0)) return out;
       for (var t = first; t <= today; t = addDays(t, 1)) {
-        var share = t === today ? (Date.now() - today) / DAY : 1, saved = Math.max(0, base * share - usedOn(it, ymd(new Date(t))));
-        out.units += saved; out.money += saved * price; out.mins += (it.mins || 0) * saved / base;
+        if (!knownDay(it, t)) continue;
+        out.days += t === today ? (Date.now() - today) / DAY : 1; out.units -= usedOn(it, ymd(new Date(t)));
       }
+      out.units = Math.max(0, out.units + base * out.days); // over the whole time: a heavy day takes from the light ones
+      out.money = out.units * price; out.mins = (it.mins || 0) * out.units / base;
       return out;
     }
     var days = freeTime(it) / DAY;
@@ -1132,26 +1173,29 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $('#h-clock').textContent = v.rest;
   }
   function renderWeek(it) {
-    var start0 = day0(it.start), sd = slipDays(it), today = ymd(), per = it.limitPer === 'week' ? 7 : 1;
-    var lim = function () { return Math.max(1, it.limit || 1) / per; };
+    var start0 = day0(it.start), sd = notFree(it), today = ymd(), lim = Math.max(1, it.limit || 1);
     UI.week($('#week'), {
       end: weekEnd || today,
       frac: function (k) {
         var t = parse(k).getTime(); if (t < start0) return null;
-        if (cut(it)) return Math.min(1, usedOn(it, k) / lim()) || null;
+        if (cut(it)) return Math.min(1, usedOn(it, k) / lim) || null;
         if (sd[k]) return 1;
         if (k === today) return clamp((Date.now() - Math.max(t, sinceOf(it))) / DAY, .08, 1);
         return 1;
       },
-      color: function (k) { return cut(it) ? (usedOn(it, k) > lim() ? 'var(--bad)' : 'var(--accent)') : sd[k] ? 'var(--bad)' : 'var(--accent)'; },
+      color: function (k) { return cut(it) ? (overOn(it, k) ? 'var(--bad)' : 'var(--accent)') : sd[k] ? 'var(--bad)' : 'var(--accent)'; },
       onTap: function (k) { openDay(k); },
       onWeek: function (dir) { var e = parse(weekEnd || today); e.setDate(e.getDate() + dir * 7); var k = ymd(e); weekEnd = k >= today ? '' : k; renderWeek(it); }
     });
   }
+  // A check-in is about one thing they are quitting (by: its id). One from before that is everybody's, and says only what is true of this one.
+  function checkOf(it, k) { var c = S.checks[k]; return !c ? null : c.by ? c.by[it.id] || null : c; }
+  function keepCheck(it, k, c) { var by = Object.assign({}, S.checks[k] && S.checks[k].by); by[it.id] = c; S.checks[k] = { how: c.how, mood: c.mood, note: c.note, by: by }; }
+  function howSaid(it, k, c) { return c.how === 'slip' && (cut(it) || !slipDays(it)[k]) ? 'Checked in' : howWord(it, c.how); }
   function renderActs(it) {
-    var k = ymd(), p = S.pledges[k], c = S.checks[k];
+    var k = ymd(), p = S.pledges[k], c = checkOf(it, k);
     $('#pledge').classList.toggle('done', !!p); $('#pledge-s').textContent = p ? 'Pledged at ' + clock(p) : 'Just for today';
-    $('#check').classList.toggle('done', !!c); $('#check-s').textContent = c ? howWord(it, c.how) : 'How did today go?';
+    $('#check').classList.toggle('done', !!c); $('#check-s').textContent = c ? howSaid(it, k, c) : 'How did today go?';
   }
   var howOpts = function (it) { return cut(it) ? [['under', 'Within my limit', 'var(--good)'], ['urge', 'Urges, but I kept to it', 'var(--warn)'], ['over', 'I went over', 'var(--bad)']] : [['free', 'A free day', 'var(--good)'], ['urge', 'Urges, but I stayed free', 'var(--warn)'], ['slip', 'I slipped', 'var(--bad)']]; };
   var howWord = function (it, how) { var o = howOpts(it).concat([['free', 'A free day'], ['under', 'Within my limit'], ['slip', 'A slip'], ['over', 'Went over']]).filter(function (x) { return x[0] === how; })[0]; return o ? o[1] : 'Checked in'; };
@@ -1169,15 +1213,16 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   function renderWon(it) {
     if (!UI.on('won')) return;
     var k = kept(it), figs = [], rode = urges(it).filter(function (u) { return u.out !== 'slip' && u.t > (cut(it) ? it.start : sinceOf(it)); }).length;
-    if (it.cost > 0 && (!cut(it) || it.amount > 0)) figs.push(['wallet', '#1f9d6b', money(k.money), 'kept so far']);
+    var early = !cut(it) && Date.now() - sinceOf(it) < DAY && k.units < 1 && k.money < 1, cd = costDay(it), ad = amtDay(it); // the first hours: what a day is worth, never a nought
+    if (it.cost > 0 && (!cut(it) || it.amount > 0)) figs.push(early && cd >= 1 ? ['wallet', '#1f9d6b', money(cd, cd % 1 === 0), 'a day to keep', 'day'] : ['wallet', '#1f9d6b', money(k.money), 'kept so far']);
     if (it.mins > 0 && (!cut(it) || it.amount > 0)) figs.push(['clock', '#0fa3b5', hoursText(k.mins), 'of your time back']);
-    if (it.amount > 0) figs.push([it.icon || 'target', it.color || '#5b4bdb', Math.round(k.units).toLocaleString('en-GB'), unitWord(it) + ' not had']);
+    if (it.amount > 0) figs.push(early && ad >= 1 ? [it.icon || 'target', it.color || '#5b4bdb', Math.round(ad).toLocaleString('en-GB'), 'fewer ' + unitWord(it) + ' a day'] : [it.icon || 'target', it.color || '#5b4bdb', Math.round(k.units).toLocaleString('en-GB'), unitWord(it) + ' not had']);
     figs.push(rode ? ['heart', '#e5508a', rode.toLocaleString('en-GB'), rode === 1 ? 'urge ridden out' : 'urges ridden out', 'urges'] : 0); // never a nought: what will add up there
-    if (figs.length % 2) figs.push(cut(it) ? ['calendar', '#5b4bdb', cutRun(it).toLocaleString('en-GB'), 'days within your limit', 'prog'] : ['calendar', '#5b4bdb', totalFree(it).toLocaleString('en-GB'), 'days free in total', 'prog']);
+    if (figs.length % 2) figs.push(dayFig(it));
     if (!(it.cost > 0) && figs.length < 4) figs.push(null);
     var SHORT = { wallet: 'kept', clock: 'won back', heart: rode === 1 ? 'urge beaten' : 'urges beaten' }; // three on the front, all of them under Wins
-    figs = figs.filter(function (f) { return !f || SHORT[f[0]]; }).concat(figs.filter(function (f) { return f && !SHORT[f[0]]; })).slice(0, 3).map(function (f) { return f && SHORT[f[0]] ? f.map(function (v, i) { return i === 3 ? SHORT[f[0]] : v; }) : f; });
-    $('#figs').innerHTML = figs.map(function (f) { return f ? figHTML(f) : f === 0 ? '<button class="qt-fig add tap" type="button" data-go="urges" style="--fc:#e5508a"><span class="fi">' + icon('heart') + '</span><b>Urges you ride out</b><span>Each one adds up here</span></button>' : '<button class="qt-fig add tap" type="button" id="won-add" style="--fc:var(--accent)"><span class="fi">' + icon('wallet') + '</span><b>Add what it cost you</b><span>To see what you keep</span></button>'; }).join('');
+    figs = figs.filter(function (f) { return !f || SHORT[f[0]]; }).concat(figs.filter(function (f) { return f && !SHORT[f[0]]; })).slice(0, 3).map(function (f) { if (f && f[4] === 'day') return f.slice(0, 4); return f && SHORT[f[0]] ? f.map(function (v, i) { return i === 3 ? SHORT[f[0]] : v; }) : f; });
+    $('#figs').innerHTML = figs.map(function (f) { return f ? figHTML(f) : f === 0 ? '<button class="qt-fig add tap" type="button" data-go="urges" style="--fc:#e5508a"><span class="fi">' + icon('heart') + '</span><b>Beat an urge</b><span>It adds up here</span></button>' : '<button class="qt-fig add tap" type="button" id="won-add" style="--fc:var(--accent)"><span class="fi">' + icon('wallet') + '</span><b>Add what it cost you</b><span>To see what you keep</span></button>'; }).join('');
     $$('#figs [data-go]').forEach(wireGo);
     if ($('#won-add')) $('#won-add').onclick = function () { openEdit(it); };
   }
@@ -1249,10 +1294,10 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   function renderWins() {
     var it = item(); if (!it) return;
     renderPick('#pick-w');
-    $('#w-sub').textContent = (cut(it) ? 'Cutting down since ' : 'Counting since ') + niceY(it.start);
+    $('#w-sub').textContent = (cut(it) ? 'Cutting down since ' : 'Counting since ') + niceY(it.start) + (cut(it) && knownFrom(it) > day0(it.start) ? ', counted from ' + nice(it.made, { day: 'numeric', month: 'short' }) : '');
     var k = kept(it), cd = costDay(it), g = S.goals[it.id], m = $('#w-money'), hasMoney = UI.on('won') && cd > 0 && (!cut(it) || it.amount > 0);
     if (UI.on('won')) {
-      var days = Math.max(1, (Date.now() - it.start) / DAY), rate = cut(it) ? k.money / days : cd, html = '';
+      var days = Math.max(1, k.days || 0), rate = cut(it) ? k.money / days : cd, html = '';
       if (hasMoney) {
         html += '<div class="qt-money"><p class="lab">Money kept</p><div class="num">' + money(k.money) + '</div><p class="sub">' + (cut(it) ? 'About ' + money(rate) + ' a day lately' : money(cd) + ' a day you don\'t spend') + '</p>' +
           '<div class="qt-proj"><div><b>' + money(rate * 30.44, true) + '</b><span>a month</span></div><div><b>' + money(rate * YEAR / DAY, true) + '</b><span>a year</span></div><div><b>' + money(rate * 5 * YEAR / DAY, true) + '</b><span>in 5 years</span></div></div></div>';
@@ -1265,8 +1310,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       var figs = [];
       if (it.mins > 0 && (!cut(it) || it.amount > 0)) figs.push(['clock', '#0fa3b5', hoursText(k.mins), 'of your time back', 'wins']);
       if (it.amount > 0) figs.push([it.icon || 'target', it.color || '#5b4bdb', Math.round(k.units).toLocaleString('en-GB'), unitWord(it) + ' not had', 'wins']);
-      figs.push(cut(it) ? ['calendar', '#5b4bdb', cutRun(it).toLocaleString('en-GB'), 'days within your limit', 'prog'] : ['calendar', '#5b4bdb', totalFree(it).toLocaleString('en-GB'), 'days free in total', 'prog']);
-      if (figs.length % 2) figs.push(['flame', '#ef7d2f', Math.round(best(it) / DAY).toLocaleString('en-GB'), 'days, your best run', 'prog']);
+      figs.push(dayFig(it));
+      if (figs.length % 2) { var bd = cut(it) ? 0 : Math.floor(best(it) / DAY); figs.push(bd ? ['flame', '#ef7d2f', bd.toLocaleString('en-GB'), (bd === 1 ? 'day' : 'days') + ', your best run', 'prog'] : nextFig); }
       if (cut(it) && figs.length % 2) figs.pop();
       html += '<div class="qt-sec" style="margin-top:28px"><div class="qt-figs">' + figs.map(function (f) { return figHTML(f, 'wins'); }).join('') + '</div></div>';
       if (!hasMoney) html += '<div class="qt-empty">' + empty('money') + '<h3>' + (cut(it) ? 'See what cutting down saves' : 'See what you keep') + '</h3><p>' + (cut(it) ? 'Add how much you used to have and what it cost, and it works out what you keep.' : 'Add what it cost you each day, and it counts the money you keep.') + '</p><button class="ui-btn tinted" type="button" id="w-add">Add what it cost you</button></div>';
@@ -1283,7 +1328,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     }
     $('#w-none').hidden = !!(UI.on('won') || H);
   }
-  function partOfDay(t) { var h = new Date(t).getHours(); return h >= 5 && h < 12 ? 0 : h < 17 ? 1 : h < 22 ? 2 : 3; }
+  function partOfDay(t) { var h = new Date(t).getHours(); return h < 5 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 22 ? 2 : 3; }
   var PARTS = ['Morning', 'Afternoon', 'Evening', 'Night'];
   function countList(arrs) { var c = {}; arrs.forEach(function (a) { (a || []).forEach(function (x) { c[x] = (c[x] || 0) + 1; }); }); return Object.keys(c).map(function (k) { return [k, c[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
   function barRows(list, good) { var top = list.length ? list[0][1] : 1; return '<div class="qt-trig' + (good ? ' good' : '') + '">' + list.slice(0, 6).map(function (x) { return '<div><span>' + esc(x[0]) + '</span><i><em style="width:' + (x[1] / top * 100).toFixed(1) + '%"></em></i><b>' + x[1] + '</b></div>'; }).join('') + '</div>'; }
@@ -1324,10 +1369,23 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
       row.onkeydown = function (e) { if (e.key === 'Enter') openUlog(u); };
     });
   }
+  // "I gave in" saves an urge and the slip (or the drink) that came of it, both with the same tie. What was saved before there were ties is found by its time.
+  function tiedTo(it, u) {
+    if (u.out !== 'slip') return null;
+    var all = slips(it).concat(uses(it)), near = function (x) { return Math.abs(x.t - u.t); };
+    if (u.tie) return all.filter(function (x) { return x.tie === u.tie; })[0] || null;
+    return all.filter(function (x) { return !x.tie && near(x) < 5 * MIN; }).sort(function (a, b) { return near(a) - near(b); })[0] || null;
+  }
+  // Takes entries off every list they are on, and gives back what puts them there again
+  function takeOff(it, xs) {
+    var gone = []; [urges(it), slips(it), uses(it)].forEach(function (a) { xs.forEach(function (x) { var i = x ? a.indexOf(x) : -1; if (i >= 0) { a.splice(i, 1); gone.push([a, x]); } }); });
+    S.seen[it.id] = passed(it); save();
+    return function () { gone.forEach(function (g) { g[0].push(g[1]); }); S.seen[it.id] = passed(it); save(); };
+  }
+  var urgeOf = function (it, x) { return x.tie ? urges(it).filter(function (u) { return u.tie === x.tie; })[0] || null : null; };
   function delUrge(it, u) {
-    var a = urges(it), i = a.indexOf(u); if (i < 0) return;
-    a.splice(i, 1); save(); renderUrges();
-    UI.toast('Urge deleted', { undo: function () { a.splice(i, 0, u); save(); renderUrges(); } });
+    var x = tiedTo(it, u), back = takeOff(it, [u, x]); render(UI.top());
+    UI.toast(!x ? 'Urge deleted' : cut(it) ? 'Urge deleted, with the one you had' : 'Urge deleted, with the slip', { undo: function () { back(); render(UI.top()); } });
   }
   function reachedAt(it, days) { // when a milestone was first reached, in any run
     var at = null; runs(it).forEach(function (r) { if (r.ms >= days * DAY) { var t = r.from + days * DAY; if (at == null || t < at) at = t; } }); return at;
@@ -1335,7 +1393,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   function cutBest(it) { // the longest run of days within the limit
     if (it.limitPer === 'week') return cutRun(it);
     var b = 0, n = 0, today = day0(Date.now());
-    for (var t = day0(it.start); t <= today; t = addDays(t, 1)) { if (usedOn(it, ymd(new Date(t))) > (it.limit || 1)) n = 0; else { n++; if (n > b) b = n; } }
+    for (var t = day0(it.start); t <= today; t = addDays(t, 1)) { if (!knownDay(it, t) || usedOn(it, ymd(new Date(t))) > (it.limit || 1)) n = 0; else { n++; if (n > b) b = n; } }
     return b;
   }
   var calMonth = null;
@@ -1344,9 +1402,11 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     renderPick('#pick-p');
     var body = $('#p-body'), html = '', days = runDays(it);
     $('#p-sub').textContent = cut(it) ? 'Within your limit, day by day' : 'Every free day counts, slips and all';
-    var figs = cut(it) ? [['flame', '#ef7d2f', days.toLocaleString('en-GB'), 'days in a row within your limit'], ['trophy', '#d99a00', cutBest(it).toLocaleString('en-GB'), 'days, your best run'], ['calendar', '#5b4bdb', avgUsed(it, 7), 'a day on average this week'], ['bolt', '#e5508a', urges(it).filter(function (u) { return u.out !== 'slip'; }).length.toLocaleString('en-GB'), 'urges ridden out']]
-      : [['flame', '#ef7d2f', days.toLocaleString('en-GB'), days === 1 ? 'day this run' : 'days this run'], ['trophy', '#d99a00', Math.floor(best(it) / DAY).toLocaleString('en-GB'), 'days, your best run'], ['calendar', '#5b4bdb', totalFree(it).toLocaleString('en-GB'), 'days free in total'],
+    var bestN = Math.floor(best(it) / DAY), figs = cut(it) ? [['flame', '#ef7d2f', days.toLocaleString('en-GB'), days === 1 ? 'day within your limit' : 'days in a row within your limit'], ['trophy', '#d99a00', cutBest(it).toLocaleString('en-GB'), (cutBest(it) === 1 ? 'day' : 'days') + ', your best run'], ['calendar', '#5b4bdb', avgUsed(it, 7), 'a day on average this week'], ['bolt', '#e5508a', urges(it).filter(function (u) { return u.out !== 'slip'; }).length.toLocaleString('en-GB'), 'urges ridden out']]
+      : [['flame', '#ef7d2f', days ? days.toLocaleString('en-GB') : 'Day 1', days ? (days === 1 ? 'day this run' : 'days this run') : 'of this run'], ['trophy', '#d99a00', bestN.toLocaleString('en-GB'), (bestN === 1 ? 'day' : 'days') + ', your best run'], dayFig(it),
         UI.on('pledge') ? ['done', '#1f9d6b', Object.keys(S.pledges).filter(function (k) { return parse(k).getTime() >= day0(it.start); }).length.toLocaleString('en-GB'), 'pledges made'] : ['bolt', '#e5508a', urges(it).filter(function (u) { return u.out !== 'slip'; }).length.toLocaleString('en-GB'), 'urges ridden out']];
+    if (!cut(it) && !bestN) figs = [dayFig(it), figs[3][2] === '0' ? nextFig : figs[3]]; // the first day of all: what is under way and what comes next, not three noughts
+    if (figs[figs.length - 1][2] === '1') { var lf = figs[figs.length - 1]; lf[3] = lf[3].replace('pledges', 'pledge').replace('urges', 'urge'); }
     html += '<div class="qt-sec" style="margin-top:24px"><div class="qt-figs">' + figs.map(function (f) { return '<div class="qt-fig" style="--fc:' + f[1] + '"><span class="fi">' + icon(f[0]) + '</span><b>' + f[2] + '</b><span>' + esc(f[3]) + '</span></div>'; }).join('') + '</div></div>';
     var nx = nextMs(days), bestDays = cut(it) ? cutBest(it) : Math.floor(best(it) / DAY);
     html += '<div class="qt-sec"><div class="qt-sh"><h2>Milestones</h2><span>' + MS.filter(function (x) { return x[0] <= bestDays; }).length + ' of ' + MS.length + '</span></div><div class="qt-ms">' + MS.map(function (x) {
@@ -1366,15 +1426,15 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     for (var i = 13; i >= 0; i--) { var dd = new Date(Date.now() - i * DAY), k = ymd(dd), c = S.checks[k]; mood.push({ label: dd.toLocaleDateString('en-GB', { weekday: 'narrow' }), v: c && c.mood || 0 }); }
     if (UI.on('pledge') && mood.some(function (x) { return x.v; })) html += '<div class="qt-sec"><div class="qt-sh"><h2>How you\'ve felt</h2><span>Last 14 days</span></div><div class="qt-panel"><div id="p-mood"></div></div></div>';
     body.innerHTML = html;
-    var sd = slipDays(it), start0 = day0(it.start), lim = Math.max(1, it.limit || 1) / (it.limitPer === 'week' ? 7 : 1);
-    UI.calendar($('#p-cal'), { month: calMonth || new Date(), mark: function (k) { var t = parse(k).getTime(); if (t < start0 || t > Date.now()) return ''; if (cut(it)) return usedOn(it, k) > lim ? 'over' : 'free'; return sd[k] ? 'slip' : 'free'; }, onTap: function (k) { openDay(k); } });
+    var sd = notFree(it), start0 = day0(it.start);
+    UI.calendar($('#p-cal'), { month: calMonth || new Date(), mark: function (k) { var t = parse(k).getTime(); if (t < start0 || t > Date.now()) return ''; if (cut(it)) return overOn(it, k) ? 'over' : knownDay(it, t) ? 'free' : ''; return sd[k] ? 'slip' : 'free'; }, onTap: function (k) { openDay(k); } });
     if ($('#p-use')) {
       if (it.limitPer === 'week') { var wk = []; for (var w = 7; w >= 0; w--) { var mt = monday(Date.now()) - w * WEEK; wk.push({ label: nice(mt, { day: 'numeric', month: 'short' }), v: usedWeek(it, mt), cls: usedWeek(it, mt) > it.limit ? 'over' : '' }); } UI.bars($('#p-use'), { items: wk, goal: it.limit, goalLabel: 'Limit', height: 130, every: 2 }); }
       else { var ds = []; for (var j = 13; j >= 0; j--) { var dj = new Date(Date.now() - j * DAY); ds.push({ label: dj.toLocaleDateString('en-GB', { weekday: 'narrow' }), v: usedOn(it, ymd(dj)) }); } UI.bars($('#p-use'), { items: ds, goal: it.limit, goalLabel: 'Limit', height: 130 }); }
     }
     if ($('#p-mood')) UI.bars($('#p-mood'), { items: mood, height: 110, fmt: function (v) { return v ? MOODS[v - 1][0] : ''; } });
   }
-  function avgUsed(it, n) { var s = 0; for (var i = 0; i < n; i++) s += usedOn(it, ymd(new Date(Date.now() - i * DAY))); return (Math.round(s / n * 10) / 10).toLocaleString('en-GB'); }
+  function avgUsed(it, n) { var s = 0, d = 0; for (var i = 0; i < n; i++) { var t = addDays(day0(Date.now()), -i); if (knownDay(it, t)) { d++; s += usedOn(it, ymd(new Date(t))); } } return (Math.round(s / Math.max(1, d) * 10) / 10).toLocaleString('en-GB'); }
 
   /* ---------- settings ---------- */
   function renderSet() {
@@ -1448,7 +1508,9 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   $('#e-lim-m').innerHTML = icon('minus'); $('#e-lim-p').innerHTML = icon('add');
   $('#e-lim-m').onclick = function () { E.limit = Math.max(1, E.limit - 1); paintEdit(); };
   $('#e-lim-p').onclick = function () { E.limit = Math.min(99, E.limit + 1); paintEdit(); };
-  $$('#e-mode button').forEach(function (b) { b.onclick = function () { E.mode = b.getAttribute('data-v'); paintEdit(); }; });
+  $$('#e-mode button').forEach(function (b) { b.onclick = function () { E.mode = b.getAttribute('data-v');
+    if (E.it && cut(E.it) && $('#e-date').value === E.dateWas) { $('#e-date').value = localInput(E.mode === 'cut' ? E.it.start : lastHad(E.it)); E.dateWas = $('#e-date').value; } // stopping counts from the last one they had, not from when they began cutting down
+    paintEdit(); }; });
   $$('#e-limper button').forEach(function (b) { b.onclick = function () { E.limitPer = b.getAttribute('data-v'); paintEdit(); }; });
   $$('#e-per button').forEach(function (b) { b.onclick = function () { E.per = b.getAttribute('data-v'); paintEdit(); }; });
   $$('#e-when [data-v]').forEach(function (b) { b.onclick = function () { E.when = b.getAttribute('data-v'); paintEdit(); }; });
@@ -1456,23 +1518,39 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   $('#e-name').oninput = function () { if (E.preset < 0 || PRESETS[E.preset].n !== $('#e-name').value.trim()) { E.preset = -1; var k = kindOf($('#e-name').value); E.kind = k; var q = PRESETS.filter(function (x) { return x.k === k; })[0]; if (q && !E.it) { E.icon = q.i; if ($('#e-unit')._auto) $('#e-unit').value = q.u; } paintEditLite(); } };
   function paintEditLite() { paintSafe(); $('#e-ic').innerHTML = icon(E.icon); $$('#e-pre [data-p]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-p') === E.preset); }); }
   $('#e-cancel').onclick = function () { UI.close('edit'); };
-  $('#e-save').onclick = function () {
+  $('#e-save').onclick = function () { saveEdit(false); };
+  function saveEdit(sure) {
     var name = $('#e-name').value.trim(); if (!name) { UI.need('#e-name', E.mode === 'cut' ? 'Say what you\'re cutting down on first.' : 'Say what you\'re quitting first.'); return; }
     var now = Date.now(), at = null;
     if (E.when === 'now') at = now; else if (E.when === 'y') at = now - DAY;
-    else if (E.when === 'pick' || (!E.when && E.it && $('#e-date').value !== E.dateWas)) { at = new Date($('#e-date').value).getTime(); if (!(at > 0)) { UI.need('#e-date', 'Pick the day first.'); return; } }
+    else if (E.it ? $('#e-date').value !== E.dateWas : E.when === 'pick') { at = new Date($('#e-date').value).getTime(); if (!(at > 0)) { UI.need('#e-date', 'Pick the day first.'); return; } }
+    var stops = !!E.it && cut(E.it) && E.mode !== 'cut'; if (stops && at == null) at = lastHad(E.it);
     if (at > now + 6e4) { UI.need('#e-date', 'That\'s still to come. Pick a time that has passed.'); return; }
+    // A last time before a slip says that the slip was not one: it goes too, once they say so (it used to win, and the date did nothing)
+    var off = E.it && at != null && E.mode !== 'cut' ? slips(E.it).filter(function (s) { return s.t > at + 6e4 && s.t <= now; }) : [];
+    if (off.length && !sure) {
+      UI.confirm({ title: off.length === 1 ? 'Remove the slip on ' + nice(off[0].t, { day: 'numeric', month: 'long' }) + '?' : 'Remove ' + off.length + ' slips?', text: 'You said the last time was ' + nice(at, { day: 'numeric', month: 'long' }) + '. ' + (off.length === 1 ? 'This slip is after that.' : 'These slips are after that.'), ok: 'Remove and save' }, function () { saveEdit(true); });
+      return;
+    }
+    var was = E.it ? { start: E.it.start, since: E.it.since, mode: E.it.mode } : null, back = null;
     var num = function (sel, max) { var v = UI.num($(sel).value); return v > 0 ? Math.min(v, max) : 0; };
-    var it = E.it || { id: uid(), stepFrom: now };
+    var it = E.it || { id: uid(), stepFrom: now, made: now, born: E.mode };
     it.name = name.slice(0, 32); it.icon = E.icon; it.color = E.color; it.kind = E.kind || kindOf(name); it.mode = E.mode;
     it.amount = num('#e-amt', 9999); it.unit = $('#e-unit').value.trim().slice(0, 16); it.per = E.per; it.cost = num('#e-cost', 99999); it.mins = num('#e-mins', 1440);
     it.limit = E.limit; it.limitPer = E.limitPer;
     if (!E.it) { it.start = at; it.since = at; S.items.push(it); }
-    else if (at != null) { if (it.mode === 'cut') it.start = at; else { it.since = at; if (at < it.start) it.start = at; } }
+    else if (at != null) {
+      if (off.length) back = takeOff(it, off.concat(off.map(function (s) { return urgeOf(it, s); })));
+      if (it.mode === 'cut') it.start = at; else {
+        if (stops && it.born === 'cut') it.start = Math.max(it.start, uses(it).reduce(function (a, u) { return Math.min(a, u.t); }, it.made)); // days before the app that nothing is known of are not free days
+        it.since = at; if (at < it.start || (!stops && E.when !== 'now' && !slips(it).length && !uses(it).length && (was.since || was.start) === was.start)) it.start = at;
+      } // one run, and it starts here. "Just now" ends a run, so the one before is kept, also when the hour is put right afterwards
+    }
     S.cur = it.id; S.seen[it.id] = passed(it); save();
     UI.close('edit'); weekEnd = '';
     if (UI.top() === 'set') renderSet();
     renderHome();
+    if (was && at != null && it.mode !== 'cut') UI.toast('Counting from ' + nice(at) + ', ' + clock(at), { undo: function () { it.start = was.start; it.since = was.since; it.mode = was.mode; if (back) back(); S.seen[it.id] = passed(it); save(); if (UI.top() === 'set') renderSet(); renderHome(); } });
     { if (!E.it) UI.toast(it.mode === 'cut' ? 'Counting what you have' : 'Counting from ' + (at > now - 9e4 ? 'now' : nice(at) + ', ' + clock(at))); }
   };
   $('#e-del').onclick = function () {
@@ -1483,10 +1561,11 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   };
 
   /* ---------- cutting down: one more ---------- */
-  function logUse(it, t) {
-    var u = { t: t, n: 1 }; uses(it).push(u); save(); renderHome();
+  function logUse(it, t, urge) {
+    var u = { t: t, n: 1 }; if (urge) u.tie = urge.tie; uses(it).push(u); save(); renderHome();
     var used = usedNow(it), lim = it.limit || 1;
-    UI.toast(used > lim ? 'Saved. ' + (used - lim) + ' over your limit' : 'Saved. ' + used + ' of ' + lim + (it.limitPer === 'week' ? ' this week' : ' today'), { undo: function () { var a = uses(it), i = a.indexOf(u); if (i >= 0) a.splice(i, 1); save(); renderHome(); } });
+    if (ymd(new Date(t)) !== ymd()) { u.late = 1; save(); } // put in afterwards: its hour is not known, so none is shown
+    UI.toast(u.late ? 'Saved on ' + nice(t) : used > lim ? 'Saved. ' + (used - lim) + ' over your limit' : 'Saved. ' + used + ' of ' + lim + (it.limitPer === 'week' ? ' this week' : ' today'), { undo: function () { takeOff(it, [u, urge]); render(UI.top()); } });
   }
 
   /* ---------- an urge, right now ---------- */
@@ -1505,11 +1584,12 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     clearInterval(sos.tick); clearInterval(sos.breath);
     sos.tick = setInterval(function () { if (!$('#sosb').classList.contains('is-open')) { stopSos(); return; } paintLeft(); }, 1000);
     var inb = false, breathe = function () { inb = !inb; $('#s-circle').classList.toggle('in', inb); $('#s-word').textContent = inb ? 'Breathe in' : 'Breathe out'; };
-    breathe(); sos.breath = setInterval(breathe, 4000);
+    $('#s-circle').classList.remove('in'); $('#s-word').textContent = 'Breathe in';
     UI.sheet('sosb', { onClose: stopSos });
+    clearTimeout(sos.wait); sos.wait = setTimeout(function () { breathe(); sos.breath = setInterval(breathe, 4000); }, 500); // the first breath once the sheet stands still, or nobody sees the circle open
   }
   function paintLeft() { var l = Math.max(0, sos.end - Date.now()), m = Math.floor(l / 6e4), s = Math.floor(l % 6e4 / 1e3); $('#s-left').textContent = m + ':' + pad(s); }
-  function stopSos() { clearInterval(sos.tick); clearInterval(sos.breath); }
+  function stopSos() { clearTimeout(sos.wait); clearInterval(sos.tick); clearInterval(sos.breath); }
   $('#s-next').onclick = function () { sos.idea = (sos.idea + 1 + Math.floor(Math.random() * (IDEAS.length - 1))) % IDEAS.length; $('#s-idea').textContent = IDEAS[sos.idea]; };
   $('#s-close').onclick = function () { UI.close('sosb'); };
   $('#s-ok').onclick = function () {
@@ -1530,8 +1610,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   /*<lines*/
   $('#s-slip').onclick = function () {
     var it = item(); stopSos(); UI.close('sosb');
-    urges(it).push({ t: Date.now(), lvl: 0, trig: [], helped: [], out: 'slip' }); save();
-    if (cut(it)) logUse(it, Date.now()); else setTimeout(function () { openSlip('now'); }, 280);
+    if (cut(it)) { var u = { t: Date.now(), lvl: 0, trig: [], helped: [], out: 'slip', tie: uid() }; urges(it).push(u); logUse(it, u.t, u); }
+    else setTimeout(function () { openSlip('now', { urge: true }); }, 280); // the time they gave in is saved with the slip, never without it
   };
   function paintScale(box, word, v, onPick) {
     var el = $(box);
@@ -1575,24 +1655,29 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     if (t > now + 6e4) { UI.need('#u-date', 'That\'s still to come. Pick a time that has passed.'); return; }
     if (!U.lvl) { UI.need('#u-lvl', 'Tap how strong it was, from 1 to 10.'); return; }
     var note = $('#u-note').value.trim().slice(0, 400), fresh = !U.u;
-    var u = U.u || {}; u.t = t; u.lvl = U.lvl; u.trig = U.trig.slice(); u.helped = U.out === 'slip' ? [] : U.helped.slice(); u.out = U.out; u.note = note;
-    if (fresh) {
-      urges(it).push(u);
-      if (U.out === 'slip') { if (cut(it)) uses(it).push({ t: t, n: 1 }); else slips(it).push({ t: t, trig: U.trig.slice(), note: note }); }
+    var u = U.u || {}, x = fresh ? null : tiedTo(it, u), had = u.out === 'slip', same = x && x.trig && (x.note || '') === (u.note || '') && String(x.trig) === String(u.trig || []), more = '';
+    if (x && U.out !== 'slip') { takeOff(it, [x]); more = cut(it) ? ', and the one you had is off' : ', and the slip is off'; }
+    else if (x) { x.t = t; if (same) { x.trig = U.trig.slice(); x.note = note; } }
+    u.t = t; u.lvl = U.lvl; u.trig = U.trig.slice(); u.helped = U.out === 'slip' ? [] : U.helped.slice(); u.out = U.out; u.note = note;
+    if (fresh) urges(it).push(u);
+    if (U.out === 'slip' && !had) {
+      u.tie = uid(); more = cut(it) ? ', with the one you had' : ', with the slip';
+      if (cut(it)) uses(it).push({ t: t, n: 1, tie: u.tie }); else slips(it).push({ t: t, trig: U.trig.slice(), note: note, tie: u.tie });
     }
+    if (U.out === 'slip' || had) { S.seen[it.id] = passed(it); weekEnd = ''; }
     save(); UI.close('ulog'); renderHome(); if (UI.top() === 'urges') renderUrges();
-    UI.toast(fresh ? (U.out === 'slip' ? (cut(it) ? 'Urge saved, with the one you had' : 'Urge saved, with the slip') : 'Urge saved') : 'Urge updated');
+    UI.toast((fresh ? 'Urge saved' : 'Urge updated') + more);
   };
   $('#u-del').onclick = function () { var it = item(), u = U.u; UI.close('ulog'); if (u) delUrge(it, u); renderHome(); };
 
   /* ---------- a slip ---------- */
   var L = null;
-  function openSlip(when) {
+  function openSlip(when, o) { // o: urge, there is an urge to save with it; check, the check-in that led here
     var it = item(); if (!it) return;
-    L = { when: when || 'now', trig: [] };
+    var me = L = { when: when || 'now', trig: [], urge: !!(o && o.urge), check: o && o.check || null, done: false };
     $('#l-kind').textContent = 'A slip doesn\'t undo the ' + plural(Math.max(0, Math.floor((Date.now() - sinceOf(it)) / DAY)), 'day') + ' you\'ve done. They still count, and you start again from here.';
     $('#l-note').value = ''; $('#l-date').value = localInput(Date.now() - HR);
-    paintSlip(); UI.sheet('slip');
+    paintSlip(); UI.sheet('slip', { onClose: function () { if (me.check && !me.done) UI.sheet('chk'); } }); // no slip after all: back to the check-in, as they left it
   }
   function paintSlip() {
     $$('#l-when [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === L.when); });
@@ -1606,9 +1691,11 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     if (!(t > 0)) { UI.need('#l-date', 'Pick when it happened.'); return; }
     if (t > now + 6e4) { UI.need('#l-date', 'That\'s still to come. Pick a time that has passed.'); return; }
     if (t < it.start) { UI.need('#l-date', 'That\'s before you started counting.'); return; }
-    var before = Math.floor((t - sinceOf(it)) / DAY), s = { t: t, trig: L.trig.slice(), note: $('#l-note').value.trim().slice(0, 400) };
+    var before = Math.floor((t - sinceOf(it)) / DAY), s = { t: t, trig: L.trig.slice(), note: $('#l-note').value.trim().slice(0, 400) }, k = ymd(), was = S.checks[k], u = null;
+    if (L.urge) { s.tie = uid(); u = { t: t, lvl: 0, trig: L.trig.slice(), helped: [], out: 'slip', tie: s.tie }; urges(it).push(u); }
+    var chk = L.check; if (chk) keepCheck(it, k, chk); L.done = true;
     slips(it).push(s); S.seen[it.id] = passed(it); save(); UI.close('slip'); weekEnd = ''; render(UI.top());
-    UI.toast(before >= 1 && t >= sinceOf(it) ? 'You reached ' + plural(before, 'day') + '. Day 1 starts now' : 'Slip saved', { undo: function () { var a = slips(it), i = a.indexOf(s); if (i >= 0) a.splice(i, 1); S.seen[it.id] = passed(it); save(); render(UI.top()); } });
+    UI.toast(before >= 1 && t >= sinceOf(it) ? 'You reached ' + plural(before, 'day') + '. Day 1 starts now' : 'Slip saved', { undo: function () { if (chk) { if (was) S.checks[k] = was; else delete S.checks[k]; } takeOff(it, [s, u]); render(UI.top()); } });
   };
 
   /* ---------- pledge and check in ---------- */
@@ -1621,7 +1708,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   var C = null;
   function openCheck() {
     var it = item(); if (!it) return;
-    var k = ymd(), c = S.checks[k] || {};
+    var k = ymd(), c = checkOf(it, k) || {};
     C = { how: c.how || '', mood: c.mood || 0 };
     $('#c-q').textContent = cut(it) ? 'How did today go with ' + lower(it.name) + '?' : 'How did today go?';
     $('#c-how').innerHTML = howOpts(it).map(function (o) { return '<button type="button" data-v="' + o[0] + '"><i style="background:' + o[2] + '"></i>' + o[1] + '</button>'; }).join('');
@@ -1640,9 +1727,10 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   $('#c-cancel').onclick = function () { UI.close('chk'); };
   $('#c-save').onclick = function () {
     if (!C.how) { UI.need('#c-how', 'Pick how the day went first.'); return; }
-    var it = item(), k = ymd(); S.checks[k] = { how: C.how, mood: C.mood, note: $('#c-note').value.trim().slice(0, 600) }; save();
-    UI.close('chk'); renderActs(it); if (UI.top() === 'prog') renderProg();
-    if (C.how === 'slip') { setTimeout(function () { openSlip('earlier'); }, 300); return; }
+    var it = item(), k = ymd(), c = { how: C.how, mood: C.mood, note: $('#c-note').value.trim().slice(0, 600) };
+    UI.close('chk');
+    if (C.how === 'slip' && !slipDays(it)[k]) { setTimeout(function () { openSlip('earlier', { check: c }); }, 300); return; } // both are saved together
+    keepCheck(it, k, c); save(); renderActs(it); if (UI.top() === 'prog') renderProg();
     UI.toast('Check-in saved');
   };
   $('#sos').onclick = startSos;
@@ -1758,7 +1846,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 
   /* ---------- helplines ---------- */
   // which of the page's helplines are for what they are quitting: the ones for that, then the two for everybody
-  function helpFor(it) { return $$('#h-list a').filter(function (a) { var k = a.getAttribute('data-for'); return !k || (!!it && k.split(' ').indexOf(it.kind) >= 0); }); }
+  function helpFor(it) { return $$('#h-list a').filter(function (a) { var k = a.getAttribute('data-for'); if (!ourLine(a)) return false; return !k || (!!it && k.split(' ').indexOf(it.kind) >= 0); }); }
   function openHelp() {
     var on = helpFor(item()); $$('#h-list a').forEach(function (a) { a.hidden = on.indexOf(a) < 0; });
     UI.sheet('help-s');
@@ -1797,24 +1885,28 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   /* ---------- a day ---------- */
   function openDay(k) {
     var it = item(); if (!it) return;
-    var t0 = parse(k).getTime(), t1 = t0 + DAY, rows = [], inDay = function (t) { return t >= t0 && t < t1; };
+    var t0 = parse(k).getTime(), t1 = addDays(t0, 1), rows = [], inDay = function (t) { return t >= t0 && t < t1; };
     $('#day-s h2').textContent = '';
     $('#d-t').textContent = parse(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var act = $('#d-act');
     if (t1 <= day0(it.start)) { $('#d-s').textContent = 'Before you started counting.'; $('#d-list').innerHTML = ''; act.innerHTML = ''; UI.sheet('day-s'); return; }
     if (S.pledges[k] && UI.on('pledge')) rows.push(['done', 'Pledged', clock(S.pledges[k])]);
-    var c = S.checks[k]; if (c && UI.on('pledge')) rows.push(['moon', 'Checked in', howWord(it, c.how) + (c.mood ? ', feeling ' + MOODS[c.mood - 1][0].toLowerCase() : '')]);
+    var c = checkOf(it, k), said = c && howSaid(it, k, c), feel = c && c.mood ? 'eeling ' + MOODS[c.mood - 1][0].toLowerCase() : '';
+    if (c && UI.on('pledge')) rows.push(['moon', 'Checked in', said === 'Checked in' ? (feel ? 'F' + feel : 'Nothing noted') : said + (feel ? ', f' + feel : '')]);
     var us = urges(it).filter(function (u) { return inDay(u.t); });
     if (us.length) rows.push(['bolt', plural(us.length, 'urge'), us.filter(function (u) { return u.out !== 'slip'; }).length === us.length ? (us.length === 1 ? 'Ridden out' : 'All ridden out') : us.filter(function (u) { return u.out !== 'slip'; }).length + ' ridden out']);
     if (cut(it)) {
       var n = usedOn(it, k), lim = it.limitPer === 'week' ? null : it.limit;
       $('#d-s').textContent = n ? plural(n, unitWord(it).replace(/s$/, ''), unitWord(it)) + (lim ? (n > lim ? ', over your limit of ' + lim : ', within your limit of ' + lim) : '') : 'None had';
+      uses(it).filter(function (u) { return inDay(u.t); }).sort(function (a, b) { return a.t - b.t; }).forEach(function (u) { rows.push([it.icon || 'target', plural(u.n || 1, unitWord(it).replace(/s$/, ''), unitWord(it)), u.late ? 'Added later' : clock(u.t), u]); });
+      if (!n && !knownDay(it, t0)) $('#d-s').textContent = 'Nothing logged, so it isn\'t counted.';
       act.innerHTML = '<button class="ui-btn gray block" type="button" id="d-one">Log one on this day</button>';
       $('#d-one').onclick = function () { UI.close('day-s'); var at = k === ymd() ? Date.now() : t0 + 20 * HR; logUse(it, at); if (UI.top() === 'prog') renderProg(); };
     } else {
       var sl = slips(it).filter(function (s) { return inDay(s.t); });
+      var had = drank(it).filter(function (u) { return inDay(u.t); }), hadN = had.reduce(function (a, u) { return a + (u.n || 1); }, 0); if (hadN) rows.push([it.icon || 'target', plural(hadN, unitWord(it).replace(/s$/, ''), unitWord(it)), 'Before you stopped']);
       sl.forEach(function (s) { rows.push(['close', 'A slip at ' + clock(s.t), (s.trig || []).join(', ') || 'Nothing noted']); });
-      $('#d-s').textContent = sl.length ? 'A slip, and you kept going.' : t0 > Date.now() ? 'Still to come.' : k === ymd() ? 'Free so far today.' : 'A free day.';
+      $('#d-s').textContent = sl.length ? 'A slip, and you kept going.' : hadN ? 'You were cutting down.' : t0 > Date.now() ? 'Still to come.' : k === ymd() ? 'Free so far today.' : 'A free day.';
       act.innerHTML = sl.length ? '<button class="ui-btn danger block" type="button" id="d-unslip">Remove the slip</button>' : '<button class="ui-btn gray block" type="button" id="d-slip">Add a slip on this day</button>';
       if ($('#d-slip')) $('#d-slip').onclick = function () {
         UI.close('day-s');
@@ -1822,11 +1914,15 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
         setTimeout(function () { openSlip('pick'); $('#l-date').value = localInput(at); paintSlip(); }, 280);
       };
       if ($('#d-unslip')) $('#d-unslip').onclick = function () {
-        var a = slips(it), gone = sl.slice(); gone.forEach(function (s) { a.splice(a.indexOf(s), 1); }); S.seen[it.id] = passed(it); save(); UI.close('day-s'); render(UI.top());
-        UI.toast('Slip deleted', { undo: function () { gone.forEach(function (s) { a.push(s); }); S.seen[it.id] = passed(it); save(); render(UI.top()); } });
+        var back = takeOff(it, sl.concat(sl.map(function (s) { return urgeOf(it, s); }))); UI.close('day-s'); render(UI.top());
+        UI.toast('Slip deleted', { undo: function () { back(); render(UI.top()); } });
       };
     }
-    $('#d-list').innerHTML = rows.length ? rows.map(function (r) { return '<div class="ui-row"><span class="ui-row-icon">' + icon(r[0]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(r[1]) + '</span><span class="ui-row-sub">' + esc(r[2]) + '</span></span></div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Nothing logged</span><span class="ui-row-sub">' + (k === ymd() ? 'The day is still going.' : 'A quiet day.') + '</span></span></div>';
+    $('#d-list').innerHTML = rows.length ? rows.map(function (r) { return '<div class="ui-row"><span class="ui-row-icon">' + icon(r[0]) + '</span><span class="ui-row-main"><span class="ui-row-title">' + esc(r[1]) + '</span><span class="ui-row-sub">' + esc(r[2]) + '</span></span>' + (r[3] ? '<button class="ui-navbtn" type="button" data-unuse="' + uses(it).indexOf(r[3]) + '" aria-label="Remove ' + esc(r[1] + ', ' + r[2]) + '">Remove</button>' : '') + '</div>'; }).join('') : '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Nothing logged</span><span class="ui-row-sub">' + (k === ymd() ? 'The day is still going.' : 'A quiet day.') + '</span></span></div>';
+    $$('#d-list [data-unuse]').forEach(function (b) { var u = uses(it)[+b.getAttribute('data-unuse')]; b.onclick = function () {
+      var back = takeOff(it, [u, urgeOf(it, u)]); UI.close('day-s'); render(UI.top());
+      UI.toast('Entry removed', { undo: function () { back(); render(UI.top()); } });
+    }; });
     UI.sheet('day-s');
   }
   $('#d-close').onclick = function () { UI.close('day-s'); };

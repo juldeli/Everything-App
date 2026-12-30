@@ -9,6 +9,8 @@ import { getSettings, hideWords, plainError, track } from '../lib/track';
 import { write } from '../lib/store';
 import { cx, dayKey } from '../lib/util';
 import { MAKER } from '../config';
+import { helpWay } from '../lib/help';
+import { HelpAbroad } from '../pieces/No';
 import { type Branch, type Ctx, type Def, type Opt, type Step, TOP, answerText, defById, lookSteps, makeTool, many, one, resolve, toolName, typed } from '../recipe/catalog';
 import { AI_DEF, planDef, rawOf, rawOfCfg } from '../recipe/plan';
 import { HUES, type Hue, type Plan, type Tool } from '../recipe/types';
@@ -820,9 +822,13 @@ export function CareWords() {
   return (
     <>
       <p>This app cannot help with that one.</p>
-      <p>
-        If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>. Outside the UK, call your local emergency number.
-      </p>
+      {helpWay() !== 'uk' ? (
+        <HelpAbroad />
+      ) : (
+        <p>
+          If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on <a href="tel:116123">116 123</a>, any time, day or night. If you are under 19, Childline is free on <a href="tel:08001111">0800 1111</a>. Outside the UK, call your local emergency number.
+        </p>
+      )}
     </>
   );
 }

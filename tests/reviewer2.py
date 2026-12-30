@@ -248,6 +248,7 @@ class Phone(N.Phone):
         self.page.evaluate("location.hash = '#/ready'")
         self.page.wait_for_selector('.rd-row')
         self.wait(600)
+        if not self.page.locator(f'.rd-row[data-model="{model}"]').count(): self.tap(None, '.rd-all', wait=400)
         self.tap(None, f'.rd-row[data-model="{model}"]', wait=300)
         f = self.app()
         if tips: self.tips(f)
@@ -400,7 +401,6 @@ def w5_nosignal(k):
     k.must(w.page.input_value('.h-start .h-box') == 'a log for my sourdough starter', 'the words they typed went')
     w.tap('See apps that still open')
     k.stop('ready-now')
-    w.tap('Clear')
     w.tap(None, '.rd-row[data-model="water"]', wait=300)
     f = w.app()
     w.tips(f)
@@ -546,7 +546,7 @@ def w5_full(k):
         print('    it says: ' + w.text('.k-empty')[:300], flush=True)
         w.tap('See apps that still open')
         k.stop('ready-now')
-        w.page.evaluate("location.hash = '#/start'")  # what "Describe my own app" does there
+        w.page.evaluate("location.hash = '#/start'")  # what "Describe my own tool" does there
         w.wait(1200)
     k.stop('first-screen-again')
     k.must(w.has('No more new apps can be made today.'), 'the line by the box does not say that the day is full')
@@ -623,8 +623,9 @@ def w5_killed(k):
     if w.has('.k-consent'): w.tap('Not now')
     w.wait(900)
     k.stop('not-now')
-    box = w.page.locator('.h-start .h-box, .mk-text, .rd-find input')  # "Not now" leads to the list of apps, their words in its box
-    k.must(box.count() and box.first.input_value() == WISH, 'after "Not now" the words they had typed are gone')
+    box = w.page.locator('.h-start .h-box, .mk-text')  # "Not now" leads to the list of apps, their words over what was found
+    said = w.page.locator('.rd-said')
+    k.must(box.count() and box.first.input_value() == WISH or said.count() and said.inner_text() == f'“{WISH}”', 'after "Not now" the words they had typed are gone')
 
 
 def w5_reopened(k):
@@ -985,7 +986,7 @@ def w7_iphone(k):
         w.page.evaluate('(h) => { location.hash = "#/" + h; }', at)
         w.wait(900)
         t = w.text('body')
-        k.must(not re.search(r'[£$€]\s?\d|(?<!Meal )\bplans?\b|purchase|subscri|\bPro\b|unlock|upgrade', t, re.I), f'plans are off, and #/{at} says: {t[:160]}')
+        k.must(not re.search(r'[£$€]\s?\d|(?<!Meal )(?<!Study )\bplans?\b|purchase|subscri|\bPro\b|unlock|upgrade', t, re.I), f'plans are off, and #/{at} says: {t[:160]}')
     k.stop('you')
 
 
@@ -1166,10 +1167,8 @@ def around(k, w):
     w.page.evaluate("location.hash = '#/ready'")
     w.wait(900)
     yield 'ready-now'
-    w.page.fill('.rd-find input', 'guitar chords')
-    w.wait(900)
-    yield 'nothing-fits'
-    w.tap('Clear')
+    w.tap(None, '.rd-all', wait=600)
+    yield 'ready-all'
     f = w.ready('running', tips=False)
     yield 'a-tip'
     w.tips(f)

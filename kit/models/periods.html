@@ -93,6 +93,8 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-legend { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 14px var(--side) 0; }
 .pd-legend span { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .pd-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.pd-legend i.k-per { width: 20px; height: 13px; border-radius: 7px; background: color-mix(in srgb, var(--per) 24%, var(--surface)); }
+.pd-legend i.k-pred { width: 14px; height: 14px; border: 1.6px dashed var(--per); }
 
 /* the first open */
 .pd-setup { padding: 22px 20px 20px; }
@@ -238,10 +240,12 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
 .pd-cy { display: flex; gap: 3px; align-items: flex-end; height: 104px; padding: 0 var(--side); touch-action: pan-y; }
 .pd-cy > span { flex: 1; min-width: 0; height: 100%; padding: 0; display: flex; align-items: flex-end; }
 .pd-cy i { width: 100%; height: var(--h); border-radius: 5px; background: var(--c); transition: background var(--t-tick) linear; }
-.pd-cy .on i { background: var(--ink); }
+.pd-cy .exp i { background: var(--per-soft); box-shadow: inset 0 0 0 1.6px var(--per); }
+.pd-cy .on i { background: var(--ink); box-shadow: none; }
 .pd-cyl { display: flex; justify-content: space-between; gap: 12px; padding: 9px var(--side) 0; font: 400 15px/20px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .pd-cyl b { color: var(--ink); font-weight: 650; }
 .pd-go { width: calc(100% - 2 * var(--side)); margin: 18px var(--side) 0; min-height: 56px; }
+.pd-go + .pd-go { margin-top: 10px; }
 .pd-quick { grid-template-columns: 1fr 1fr; gap: 10px; }
 .pd-qb { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 66px; padding: 8px 14px; border-radius: 20px; background: var(--surface); font: 600 17px/22px var(--ui-font); text-align: left; }
 .pd-qb > svg { width: 25px; height: 25px; flex: none; color: var(--accent); }
@@ -418,6 +422,10 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
   var mean = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; };
 
+  // For an American phone: doctor for GP, and their own words for the rest (30 December 2026)
+  var US = !!host && host.sos === '911', WORDS = [['Oestrogen', 'Estrogen'], ['paracetamol', 'acetaminophen'], ['tummy', 'stomach'], ['tea towel', 'dish towel'], ['Diarrhoea', 'Diarrhea'], ['heat pack', 'heating pad'], ['heat pad', 'heating pad']];
+  var say = function (t) { t = UI.sos(t); if (US) WORDS.forEach(function (w) { t = t.split(w[0]).join(w[1]); }); return t; };
+
   /* ---------- signs (Phosphor, MIT; faces are the kit's) ---------- */
   var ph = function (d, c) { return '<svg viewBox="0 0 256 256" fill="' + c + '" aria-hidden="true">' + d + '</svg>'; };
   var O = '#e9733a', OL = '#ffd9bf', T = '#1ea995', TL = '#c9f0e9';
@@ -473,6 +481,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   var PILL = [['pilltaken', 'Took it', pill('taken')], ['pilllate', 'Took it late', pill('late')], ['pillmiss', 'Missed it', pill('miss')]];
   // what can be tracked, in the order the day's sheet shows it (they choose)
   var TRACK = [['sym', 'Symptoms', 'Cramps, headaches and more'], ['mood', 'Mood', 'How you feel'], ['dis', 'Discharge', 'What it\'s like'], ['energy', 'Energy', 'Low, okay or full of it'], ['sleep', 'Sleep', 'How you slept'], ['skin', 'Skin', 'Clear, oily or dry'], ['crave', 'Cravings', 'Sweet, salty, carbs'], ['gut', 'Digestion', 'Nausea, constipation and more'], ['tests', 'Tests', 'Ovulation and pregnancy tests'], ['pill', 'The pill', 'Took it, late, or missed']];
+  if (US) [[SYMP, 'acne', 'Acne'], [SYMP, 'nausea', 'Nausea'], [GUT, 'gdiarr', 'Diarrhea'], [GUT, 'ggas', 'Gas']].forEach(function (u) { u[0].forEach(function (x) { if (x[0] === u[1]) x[1] = u[2]; }); });
   var ALL = {}; FLOW.concat(SYMP, MOOD, DIS, ENERGY, SLEEP, SKIN, CRAVE, GUT, TESTS, PILL).forEach(function (x) { ALL[x[0]] = x; });
   var ART = {
     cal: '<svg viewBox="0 0 128 96" aria-hidden="true"><g class="ui-bob">' + UI.obj3('calendar', 128, 96, .95) + '</g></svg>',
@@ -505,6 +514,11 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   if (!guess) S.set.fert = false;
   if (!UI.on('temp')) S.set.bbt = false;
   S.setup = !!S.setup;
+  // A reading is kept in the unit that is chosen, to three places so that there and back gives the same number. No body is at 60 degrees Celsius or
+  // under 60 Fahrenheit, so one kept under the wrong sign (before 30 December 2026 only the sign changed) is known by its size and put right.
+  function heat() { Object.keys(S.logs).forEach(function (k) { var l = S.logs[k], v = l && num(l.temp); if (v && v > 60 !== (S.set.temp === 'f')) l.temp = Math.round((v > 60 ? (v - 32) / 1.8 : v * 1.8 + 32) * 1000) / 1000; }); }
+  var deg = function (v) { return Math.round(num(v) * 100) / 100; };
+  heat();
   var save = function () { UI.store.set(KEY, S); };
 
   // Periods they brought in while the app was being made (window.host.imported): each row with a date is a start, and a
@@ -550,17 +564,21 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     });
     S.periods = out;
   }
-  function avgLenOf(list) { var d = list.filter(function (p) { return p.e; }).map(function (p) { return diff(p.s, p.e) + 1; }).filter(function (n) { return n >= 2 && n <= 14; }).slice(-6); return d.length ? Math.round(mean(d)) : S.set.len; }
+  // One period: every stretch of days that begins within ten days of its first day. A day without bleeding in the middle doesn't start a new one, and
+  // what is kept stays the days themselves.
+  function groupsOf(list) { var out = []; list.forEach(function (p) { var g = out[out.length - 1]; if (g && diff(g.s, p.s) < 10) g.e = p.e; else out.push({ s: p.s, e: p.e }); }); return out; }
+  var groups = function () { return groupsOf(S.periods); };
+  function avgLenOf(list) { var d = groupsOf(list).filter(function (p) { return p.e; }).map(function (p) { return diff(p.s, p.e) + 1; }).filter(function (n) { return n >= 2 && n <= 14; }).slice(-6); return d.length ? Math.round(mean(d)) : S.set.len; }
   var avgLen = function () { return avgLenOf(S.periods); };
-  function cycles() { var P = S.periods, out = []; for (var i = 1; i < P.length; i++) out.push({ s: P[i - 1].s, e: P[i - 1].e, next: P[i].s, len: diff(P[i - 1].s, P[i].s) }); return out; }
+  function cycles() { var P = groups(), out = []; for (var i = 1; i < P.length; i++) out.push({ s: P[i - 1].s, e: P[i - 1].e, next: P[i].s, len: diff(P[i - 1].s, P[i].s) }); return out; }
   var goodCycles = function () { return cycles().filter(function (c) { return c.len >= 18 && c.len <= 50; }); };
   var avgCycle = function () { var c = goodCycles().slice(-6).map(function (x) { return x.len; }); return c.length ? Math.round(mean(c)) : S.set.cycle; };
   var ownData = function () { return goodCycles().length >= 2; };
   var irregular = function () { var c = goodCycles().slice(-6).map(function (x) { return x.len; }); return c.length >= 3 && Math.max.apply(null, c) - Math.min.apply(null, c) > 7; };
-  var last = function () { return S.periods[S.periods.length - 1] || null; };
-  var endOf = function (p) { return p.e || add(p.s, avgLen() - 1); };
+  var last = function () { return groups().pop() || null; };
+  var endOf = function (p) { if (p.e) return p.e; var g = groups().filter(function (x) { return x.s <= p.s; }).pop() || p, e = add(g.s, avgLen() - 1); return e < p.s ? p.s : e; };
   // An ongoing period that has run its usual length is taken as having ended then.
-  function settle() { var t = today(), ch = false; S.periods.forEach(function (p) { if (!p.e && add(p.s, avgLen() - 1) < t) { p.e = add(p.s, avgLen() - 1); ch = true; } }); if (ch) save(); }
+  function settle() { var t = today(), ch = false; S.periods.forEach(function (p) { if (!p.e && endOf(p) < t) { p.e = endOf(p); ch = true; } }); if (ch) save(); }
   settle();
 
   // Every day's mark: a period day, a predicted one, or one of the days around the egg (estimated).
@@ -578,7 +596,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     /*lines>*/
     if (S.set.fert) {
       var fert = function (ov) { for (var j = -5; j <= 1; j++) { var kk = add(ov, j); if (!M[kk]) M[kk] = j === 0 ? 'ovu' : 'fert'; } };
-      for (i = 1; i < S.periods.length; i++) fert(add(S.periods[i].s, -L));
+      var G = groups(); for (i = 1; i < G.length; i++) fert(add(G[i].s, -L));
       for (m = late ? 1 : 0; m < 4; m++) fert(add(next, m * cyc - L));
     }
     /*<lines*/
@@ -589,7 +607,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var t = today(), R = marks(), lp = last(), len = R.len;
     if (!lp) return { kind: 'none' };
     var p = S.periods.filter(function (x) { return x.s <= t && t <= endOf(x); }).pop();
-    if (p) return { kind: 'period', n: diff(p.s, t) + 1, p: p, end: endOf(p) };
+    if (p) return { kind: 'period', n: diff(lp.s, t) + 1, p: p, end: endOf(p) };
     var cd = diff(lp.s, t) + 1, ovu = add(R.next, -S.set.luteal), toNext = diff(t, R.next), toOvu = diff(t, ovu);
     if (R.late > 0) return { kind: 'late', n: R.late, cd: cd };
     if (toNext === 0) return { kind: 'due', cd: cd };
@@ -603,8 +621,9 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var R = marks(), m = R.M[k];
     if (m === 'per') return 'per';
     if (m === 'ovu' || m === 'fert') return 'ovu';
-    var lp = S.periods.filter(function (p) { return p.s <= k; }).pop(); if (!lp) return '';
-    var nx = S.periods.filter(function (p) { return p.s > k; })[0], next = nx ? nx.s : R.next || add(lp.s, R.cyc);
+    var G = groups(), lp = G.filter(function (p) { return p.s <= k; }).pop(); if (!lp) return '';
+    if (k <= endOf(lp)) return 'per'; // a day off in the middle, or one still to come of a period that is going
+    var nx = G.filter(function (p) { return p.s > k; })[0], next = nx ? nx.s : R.next || add(lp.s, R.cyc);
     return k < add(next, -S.set.luteal) ? 'fol' : 'lut';
   }
   var logOf = function (k) { return S.logs[k] || null; };
@@ -614,30 +633,39 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   /* ---------- changing period days ---------- */
   function startPeriod(k) {
     k = k || today();
-    var lp = last();
-    if (lp && lp.s <= k && k <= endOf(lp)) return;
-    S.periods.push({ s: k, e: null }); tidy(); S.setup = true;
+    var lp = last(), on = lp && diff(lp.s, k) < 10;
+    if (isPer(k)) return;
+    // within ten days it is the same period going on: the day itself is marked, and it runs on only while its usual days last
+    S.periods.push({ s: k, e: on ? k : null }); tidy(); if (on) runOn(k); S.setup = true;
     var l = S.logs[k] || (S.logs[k] = {}); if (!l.flow) l.flow = 'med';
     save(); refresh();
   }
+  // A period marked up to today, inside its usual days, is still going
+  function runOn(k) { var t = today(); if (k === t) S.periods.forEach(function (p) { if (p.e === t) { p.e = null; if (endOf(p) <= t) p.e = t; } }); }
   function endPeriod(k) { var p = S.periods.filter(function (x) { return x.s <= k && k <= endOf(x); }).pop(); if (!p) return; p.e = k; save(); refresh(); }
-  function isPer(k) { return S.periods.some(function (p) { return p.s <= k && k <= (p.e || (k <= today() ? add(p.s, avgLen() - 1) : p.s)); }); }
+  function isPer(k) { return S.periods.some(function (p) { return p.s <= k && k <= (p.e || (k <= today() ? endOf(p) : p.s)); }); }
   function togglePer(k) {
-    var t = today(), len = avgLen(), open = S.periods.some(function (p) { return !p.e && add(p.s, len - 1) >= t; });
-    S.periods.forEach(function (p) { if (!p.e) p.e = add(p.s, len - 1) < t ? add(p.s, len - 1) : t; });
+    var t = today(), len = avgLen(), open = S.periods.some(function (p) { return !p.e && endOf(p) >= t; });
+    var ran = S.periods.filter(function (p) { return !p.e; })[0];
+    S.periods.forEach(function (p) { if (!p.e) p.e = endOf(p) < t ? endOf(p) : t; });
     var at = -1; S.periods.forEach(function (p, i) { if (p.s <= k && k <= p.e) at = i; });
     if (at >= 0) {
-      var p = S.periods[at];
-      if (p.s === p.e) S.periods.splice(at, 1);
+      var p = S.periods[at], filled = p === ran && k === p.s && !CAL.edit, n;
+      // the days after its first one were filled in by the app: they go with it, unless bleeding was logged on one of them
+      if (filled) for (n = add(k, 1); n <= p.e; n = add(n, 1)) if (S.logs[n] && S.logs[n].flow && S.logs[n].flow !== 'spot') filled = false;
+      if (p.s === p.e || filled) S.periods.splice(at, 1);
       else if (k === p.s) p.s = add(k, 1);
       else if (k === p.e) p.e = add(k, -1);
       else { S.periods.splice(at + 1, 0, { s: add(k, 1), e: p.e }); p.e = add(k, -1); }
       if (S.logs[k] && S.logs[k].flow && S.logs[k].flow !== 'spot') delete S.logs[k].flow;
+      clean(k);
     } else {
-      S.periods.push({ s: k, e: k });
+      // A first day of a few days ago is a period that is still going, as with the big button. In Edit period every day is tapped, so only that one.
+      var lp = last(), goes = !CAL.edit && (!lp || diff(lp.s, k) >= 10) && add(k, len - 1) >= t;
+      S.periods.push({ s: k, e: goes ? null : k });
       var l = S.logs[k] || (S.logs[k] = {}); if (!l.flow) l.flow = 'med';
     }
-    tidy();
+    tidy(); if (at < 0) runOn(k);
     // A period still going stays open: it isn't ended just because a day was changed.
     if (open) S.periods.forEach(function (p) { if (p.e === t) p.e = null; });
     S.setup = true; save(); refresh();
@@ -655,44 +683,63 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   function chips(bits) { return bits.map(function (b) { var x = ALL[b]; return '<span class="pd-tagchip">' + x[2] + x[1] + '</span>'; }).join(''); }
   // The cycle, a bar for each day: tall on the first day of the period, low in the middle, rising again before the next.
   var PC = { per: '#cf2f4b', fol: '#f0a8a2', /*lines>*/ovu: '#e9875f', /*<lines*/lut: '#f3c9c3' };
+  var longAgo = function () { var lp = last(); return !!lp && diff(lp.s, today()) >= 60; }; // too many days for a bar each
+  // a day of the bars: bleeding, one still to come of the period that is going, a day off in it, or its part of the cycle
+  function barOf(k) { var m = marks().M[k], lp = last(); return m === 'per' ? 'per' : k <= endOf(lp) ? (m === 'pred' ? 'exp' : 'off') : phaseOf(k) || 'lut'; }
   function cycBars() {
-    var lp = last(); if (!lp) return '';
-    var R = marks(), t = today(), s0 = lp.s, day = diff(s0, t) + 1, N = Math.min(60, Math.max(R.cyc, day, 21)), len = Math.max(1, R.len), h = '';
+    var lp = last(); if (!lp || longAgo()) return '';
+    var R = marks(), t = today(), s0 = lp.s, day = diff(s0, t) + 1, N = Math.max(R.cyc, day, 21), len = Math.max(1, R.len), h = '';
     for (var d = 1; d <= N; d++) {
-      var k = add(s0, d - 1), m = R.M[k], p = m === 'per' ? 'per' : phaseOf(k) || 'lut', v = p === 'per' ? 100 - d * (45 / len) : p === 'fol' ? 38 + d : p === 'lut' ? 34 + 20 * d / N : 70 - Math.abs(R.cyc - 14 - d) * 5;
-      h += '<span' + (d === day ? ' class="on"' : '') + ' style="--c:' + (PC[p] || PC.lut) + ';--h:' + Math.max(24, Math.min(100, v)).toFixed(0) + '%"><i></i></span>';
+      var k = add(s0, d - 1), p = barOf(k), v = p === 'per' || p === 'exp' ? 100 - d * (45 / len) : p === 'fol' || p === 'off' ? 38 + d : p === 'lut' ? 34 + 20 * d / N : 70 - Math.abs(R.cyc - 14 - d) * 5;
+      h += '<span' + ' class="' + (p === 'exp' ? 'exp' : '') + (d === day ? ' on' : '') + '" style="--c:' + (PC[p === 'off' ? 'fol' : p] || PC.lut) + ';--h:' + Math.max(24, Math.min(100, v)).toFixed(0) + '%"><i></i></span>';
     }
     return '<div class="pd-cy" id="cy" role="slider" tabindex="0" aria-label="Day of your cycle" aria-valuemin="1" aria-valuemax="' + N + '">' + h + '</div><div class="pd-cyl"><span id="cy-d"></span><span id="cy-p"></span></div>';
   }
   function wireBars() {
     var box = $('#cy'); if (!box) return;
     var lp = last(), n = box.children.length, day = diff(lp.s, today()) + 1;
-    var show = function (d) { at0 = d; $$('#cy > span').forEach(function (b, i) { b.classList.toggle('on', i + 1 === d); }); var k = add(lp.s, d - 1), p = marks().M[k] === 'per' ? 'per' : phaseOf(k) || 'lut'; $('#cy-d').innerHTML = 'Day <b>' + d + '</b> of ' + n + (d === day ? ', today' : ', ' + nice(k, { day: 'numeric', month: 'short' })); $('#cy-p').textContent = PH[p][0]; box.setAttribute('aria-valuenow', d); box.setAttribute('aria-valuetext', 'Day ' + d + ', ' + PH[p][0]); }, at0 = day;
-    var at = function (e) { var r = box.getBoundingClientRect(); show(Math.max(1, Math.min(n, Math.ceil((e.clientX - r.left) / r.width * n)))); };
+    var show = function (d) { at0 = d; $$('#cy > span').forEach(function (b, i) { b.classList.toggle('on', i + 1 === d); }); var k = add(lp.s, d - 1), p = barOf(k), w = p === 'exp' ? 'Period expected' : p === 'off' ? 'No bleeding' : PH[p][0]; $('#cy-d').innerHTML = 'Day <b>' + d + '</b> of ' + n + (d === day ? ', today' : ', ' + nice(k, { day: 'numeric', month: 'short' })); $('#cy-p').textContent = w; box.setAttribute('aria-valuenow', d); box.setAttribute('aria-valuetext', 'Day ' + d + ', ' + w); }, at0 = day;
+    var at = function (e) { var a = box.firstChild.getBoundingClientRect().left, b = box.lastChild.getBoundingClientRect().right; show(Math.max(1, Math.min(n, Math.ceil((e.clientX - a) / (b - a) * n)))); };
     box.onpointerdown = at; box.onpointermove = function (e) { if (e.pointerType !== 'mouse' || e.buttons) at(e); };
     box.onkeydown = function (e) { var by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (by) { e.preventDefault(); show(Math.max(1, Math.min(n, at0 + by))); } };
     show(Math.min(n, day));
+  }
+  // The bars grow or shrink from where they stood, and new words rise in, when something changes the cycle
+  function barsNow() { var s = $('.pd-say'); return s ? { say: [].map.call(s.children, function (x) { return x.textContent; }), b: $$('#cy i').map(function (i) { return [i.offsetHeight, getComputedStyle(i).backgroundColor]; }) } : null; }
+  function moveBars(o) {
+    var I = $$('#cy i'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    [].forEach.call($('.pd-say').children, function (x, n) { if (x.textContent !== o.say[n]) x.classList.add('ui-rise'); });
+    if (still || I.length !== o.b.length) return;
+    I.forEach(function (i, n) { i.style.transition = 'none'; i.style.transformOrigin = 'bottom'; i.style.transform = 'scaleY(' + o.b[n][0] / i.offsetHeight + ')'; if (!i.parentNode.classList.contains('on')) i.style.background = o.b[n][1]; });
+    void I[0].offsetWidth;
+    I.forEach(function (i) { i.style.transition = 'transform var(--m-snappy), background var(--m-snappy)'; i.style.transform = i.style.background = ''; });
+    setTimeout(function () { I.forEach(function (i) { i.style.transition = ''; }); }, 460);
   }
   function heroHTML(st) {
     var k = 'var(--per)', small, big, p, btn, act;
     if (st.kind === 'none') { small = 'Your next period'; big = 'Not yet'; p = 'Log your period when it starts, and it works out the rest.'; btn = 'Period started'; act = 'start'; }
     else if (st.kind === 'period') { small = 'Period'; big = 'Day ' + st.n; p = st.p.e ? 'Logged until ' + nice(st.p.e, { weekday: 'long' }) : 'Usually ends around ' + nice(st.end, { weekday: 'long' }); btn = st.p.e ? 'Edit period' : 'My period ended'; act = st.p.e ? 'edit' : 'end'; }
-    else if (st.kind === 'late') { small = 'Period late by'; big = st.n === 1 ? '1 day' : st.n + ' days'; p = 'Cycles can vary. Log it when it starts.'; btn = 'Period started'; act = 'start'; }
+    else if (st.kind === 'late') { small = 'Period late by'; big = st.n === 1 ? '1 day' : st.n + ' days'; p = longAgo() ? 'Day ' + st.cd + '. Has your period come since?' : 'Cycles can vary. Log it when it starts.'; btn = 'Period started'; act = 'start'; }
     else if (st.kind === 'due') { small = 'Period due'; big = 'Today'; p = 'Cycle day ' + st.cd; btn = 'Period started'; act = 'start'; }
     /*lines>*/
     else if (st.kind === 'ovu') { k = 'var(--ovu)'; small = 'Ovulation'; big = 'Today'; p = 'An estimate. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
     else if (st.kind === 'fert') { k = 'var(--fert)'; small = st.toOvu > 0 ? 'Ovulation in' : 'Fertile window'; big = st.toOvu > 0 ? plural(st.toOvu, 'day') : 'Last day'; p = 'Fertile window. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
     /*<lines*/
-    else { small = 'Period in'; big = plural(st.toNext, 'day'); p = /*lines>*/S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : /*<lines*/'Around ' + nice(marks().next, { weekday: 'long', day: 'numeric', month: 'long' }); btn = 'Period started'; act = 'start'; }
-    return '<div class="pd-say"><small>' + small + '</small><strong>' + big + '</strong><p>' + p + '</p></div>' + cycBars() + '<button class="ui-btn block pd-go" type="button" data-act="' + act + '">' + btn + '</button>';
+    else { small = 'Period in'; big = plural(st.toNext, 'day'); p = /*lines>*/S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : /*<lines*/'Around ' + nice(marks().next, { weekday: 'long', day: 'numeric', month: 'long' }); btn = st.cd > 10 ? 'Period started' : isPer(add(today(), -1)) ? 'Still on my period' : 'Bleeding again'; act = 'start'; }
+    return '<div class="pd-say"><small>' + small + '</small><strong>' + big + '</strong><p>' + p + '</p></div>' + cycBars() + '<button class="ui-btn block pd-go" type="button" data-act="' + act + '">' + btn + '</button>' + (longAgo() && st.kind === 'late' ? '<button class="ui-btn gray block pd-go" type="button" data-act="edit">Mark an earlier day</button>' : '');
   }
   function legendHTML() {
-    return '<span><i style="background:#e5446d"></i>Period</span><span><i style="background:#f3a3b8"></i>Expected</span>' /*lines>*/+ (S.set.fert ? '<span><i style="background:#4fc8b7"></i>Fertile</span><span><i style="background:#7c5cf0"></i>Ovulation</span>' : '')/*<lines*/;
+    return '<span><i class="k-per"></i>Period</span><span><i class="k-pred"></i>Expected</span>' /*lines>*/+ (S.set.fert ? '<span><i style="background:var(--fert-soft)"></i>Fertile</span><span><i style="background:var(--ovu)"></i>Ovulation</span>' : '')/*<lines*/;
   }
+  var tapped = 0;
   function heroAct(act) {
-    var t = today();
-    if (act === 'start') { startPeriod(t); renderAll(); UI.toast('Period started today', { undo: function () { S.periods = S.periods.filter(function (p) { return p.s !== t; }); if (S.logs[t]) delete S.logs[t].flow; save(); refresh(); renderAll(); } }); }
-    else if (act === 'end') { var st = status(), before = st.p ? st.p.e : null, p = st.p; endPeriod(t); renderAll(); UI.toast('Period ended today', { undo: function () { if (p) p.e = before; save(); refresh(); renderAll(); } }); }
+    // the button turns into another one under the finger: a second quick tap isn't meant for that one
+    if (Math.abs(Date.now() - tapped) < 600) return;
+    tapped = Date.now(); var t = today();
+    // Undo puts back a copy of the days and of today as they were
+    var was = JSON.stringify([S.periods, S.logs[t] || null]), back = { undo: function () { var w = JSON.parse(was); S.periods = w[0]; if (w[1]) S.logs[t] = w[1]; else delete S.logs[t]; save(); refresh(); renderAll(); } };
+    if (act === 'start') { startPeriod(t); renderAll(); UI.toast(last().s === t ? 'Period started today' : 'Today is a period day', back); }
+    else if (act === 'end') { endPeriod(t); renderAll(); UI.toast('Period ended today', back); }
     else if (act === 'edit') { CAL.edit = true; CAL.month = parse(t); renderCal(); UI.show('cal'); }
     else openLog(t);
   }
@@ -729,8 +776,9 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     if (!S.setup) { renderSetup(); $('#home-more').hidden = true; $('#legend').innerHTML = ''; return; }
     $('#home-more').hidden = false;
     var st = status();
+    var were = UI.top() === 'home' ? barsNow() : null;
     $('#hero').innerHTML = heroHTML(st);
-    $('#legend').innerHTML = ''; wireBars();
+    $('#legend').innerHTML = ''; wireBars(); if (were) moveBars(were);
     $$('#hero [data-act]').forEach(function (b) { b.onclick = function () { heroAct(b.getAttribute('data-act')); }; });
 
     // how are you today
@@ -740,7 +788,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     $('#quick').innerHTML = Q.map(function (q) { return '<button class="pd-qb' + (q[4] ? ' on' : '') + '" type="button" data-q="' + q[0] + '">' + QI[q[0]] + '<span>' + q[1] + (q[4] ? '<em>' + esc(q[4]) + '</em>' : '') + '</span></button>'; }).join('');
     $$('#quick [data-q]').forEach(function (b) { b.onclick = function () { openLog(t, b.getAttribute('data-q')); }; });
     var bits = logBits(t);
-    $('#logged').innerHTML = chips(bits) + (l.temp ? '<span class="pd-tagchip" style="padding-left:11px">' + l.temp + '°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span>' : '') + (l.note ? '<span class="pd-tagchip" style="padding-left:11px">Note</span>' : '');
+    $('#logged').innerHTML = chips(bits) + (l.temp ? '<span class="pd-tagchip" style="padding-left:11px">' + deg(l.temp) + '°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span>' : '') + (l.note ? '<span class="pd-tagchip" style="padding-left:11px">Note</span>' : '');
     $('#today-n').textContent = bits.length ? plural(bits.length, 'thing') + ' logged' : '';
     renderCards(t, l);
 
@@ -759,7 +807,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     $('#cycle').innerHTML = '<div class="pd-figs"><div class="pd-fig"><small>Cycle length</small><b>' + cyc + '<em>days</em></b>' + tag + '</div><div class="pd-fig"><small>Period length</small><b>' + len + '<em>days</em></b>' + (own ? '<span class="ui-tag">Average</span>' : '') + '</div></div>' + (rows ? '<div class="pd-rows">' + rows + '</div>' : '');
     var ph = lp ? phaseOf(t) : '';
     $('#phase').hidden = !ph;
-    if (ph) { var P = PH[ph]; $('#phase').innerHTML = '<div class="pd-phase"><span class="pic" style="background:' + P[3] + '">' + ART.phase[P[2]] + '</span><div><b>' + P[0] + '</b><p>' + P[1] + '</p></div></div>'; }
+    if (ph) { var P = PH[ph]; $('#phase').innerHTML = '<div class="pd-phase"><span class="pic" style="background:' + P[3] + '">' + ART.phase[P[2]] + '</span><div><b>' + P[0] + '</b><p>' + say(P[1]) + '</p></div></div>'; }
   }
   // Ways to feel better, each from the NHS's page on it (Sources), in our own words.
   var EASE = {
@@ -774,8 +822,8 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var el = $('#cards'); if (!el) return;
     var cards = [], ph = last() ? phaseOf(t) : '';
     var sym = (l.sym || []).filter(function (s) { return EASE[s]; })[0];
-    if (sym) cards.push('<button class="pd-ic" type="button" data-cd="ease" data-s="' + sym + '" style="--k:#e9733a"><small>Feel better</small><b>' + EASE[sym][0] + '</b><span>' + EASE[sym][1] + '</span></button>');
-    else if (ph && !UI.on('phase')) cards.push('<button class="pd-ic" type="button" data-cd="phase" style="--k:#e5446d"><small>Your body today</small><b>' + PH[ph][0] + '</b><span>' + PH[ph][1] + '</span></button>');
+    if (sym) cards.push('<button class="pd-ic" type="button" data-cd="ease" data-s="' + sym + '" style="--k:#e9733a"><small>Feel better</small><b>' + EASE[sym][0] + '</b><span>' + say(EASE[sym][1]) + '</span></button>');
+    else if (ph && !UI.on('phase')) cards.push('<button class="pd-ic" type="button" data-cd="phase" style="--k:#e5446d"><small>Your body today</small><b>' + PH[ph][0] + '</b><span>' + say(PH[ph][1]) + '</span></button>');
     var tracked = TRACK.filter(function (x) { return S.set.track[x[0]]; }).length;
     cards.push('<button class="pd-ic" type="button" data-cd="track" style="--k:#3b7bf0"><small>Track more</small><b>' + tracked + ' of ' + TRACK.length + ' things</b><span>Choose what you log each day: sleep, skin, tests, the pill and more.</span></button>');
     el.innerHTML = cards.join('');
@@ -798,14 +846,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     UI.calendar($('#calgrid'), CAL.o);
     $('#cal-legend').innerHTML = legendHTML();
     var k = CAL.sel, m = R.M[k], bits = logBits(k), past = k <= t, sub = '';
-    var pp = S.periods.filter(function (p) { return p.s <= k && k <= endOf(p); }).pop();
+    var pp = groups().filter(function (p) { return p.s <= k && k <= endOf(p); }).pop();
     if (m === 'per' && pp) sub = 'Period day ' + (diff(pp.s, k) + 1);
     else if (m === 'pred') sub = 'Period expected';
     /*lines>*/
     else if (m === 'ovu') sub = 'Ovulation, an estimate';
     else if (m === 'fert') sub = 'Fertile window, an estimate';
     /*<lines*/
-    else { var lp = S.periods.filter(function (p) { return p.s <= k; }).pop(); if (lp) sub = 'Cycle day ' + (diff(lp.s, k) + 1); }
+    else { var lp = groups().filter(function (p) { return p.s <= k; }).pop(); if (lp) sub = 'Cycle day ' + (diff(lp.s, k) + 1); }
     var l = logOf(k) || {};
     $('#day').innerHTML = '<h3>' + (k === t ? 'Today' : nice(k, { weekday: 'long', day: 'numeric', month: 'long' })) + '</h3><p>' + (sub || (past ? 'Nothing logged' : '')) + '</p>' +
       (bits.length || l.note ? '<div class="pd-logged" style="padding:12px 0 0">' + chips(bits) + (l.note ? '<span class="pd-tagchip" style="padding-left:11px">' + esc(l.note.slice(0, 40)) + (l.note.length > 40 ? '…' : '') + '</span>' : '') + '</div>' : '') +
@@ -833,9 +881,9 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     /*<lines*/
         return b + '<i class="p" style="left:0;width:' + (plen / scale * 100).toFixed(1) + '%"></i></div>';
       };
-      var cur = '<div class="pd-cyc"><div class="top">Now<span>Day ' + (diff(lp.s, t) + 1) + ' of about ' + R.cyc + '</span></div>' + bar(lp.s, diff(lp.s, endOf(lp)) + 1, R.cyc, R.late ? null : R.next, true) + '</div>';
+      var cur = '<div class="pd-cyc"><div class="top">Now<span>Day ' + (diff(lp.s, t) + 1) + (longAgo() ? '' : ' of about ' + R.cyc) + '</span></div>' + bar(lp.s, diff(lp.s, endOf(lp) < t ? endOf(lp) : t) + 1, R.cyc, R.late ? null : R.next, true) + '</div>';
       H.innerHTML = cur + list.map(function (c) { return '<div class="pd-cyc"><div class="top">' + nice(c.s, { day: 'numeric', month: 'short' }) + ' to ' + nice(add(c.next, -1), { day: 'numeric', month: 'short' }) + '<span>' + c.len + ' days</span></div>' + bar(c.s, c.e ? diff(c.s, c.e) + 1 : R.len, c.len, c.next) + '</div>'; }).join('');
-      $('#ins-legend').innerHTML = '<span><i style="background:#e5446d"></i>Period</span>' /*lines>*/+ (S.set.fert ? '<span><i style="background:#8fdccf"></i>Fertile, estimated</span><span><i style="background:#7c5cf0"></i>Ovulation</span>' : '')/*<lines*/;
+      $('#ins-legend').innerHTML = '<span><i style="background:var(--per)"></i>Period</span>' /*lines>*/+ (S.set.fert ? '<span><i style="background:color-mix(in srgb,var(--fert) 45%,var(--fill))"></i>Fertile, estimated</span><span><i style="background:var(--ovu)"></i>Ovulation</span>' : '')/*<lines*/;
     }
     // what they log most, and when
     var tally = {}, when = {};
@@ -866,18 +914,19 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     el.innerHTML = html + gpCard();
   }
   function gpCard() {
-    return '<div class="pd-sechead"><h2>When to see a GP</h2></div><div class="pd-card"><p class="pd-gp">The NHS says to see a GP if your periods become more painful, heavier or irregular, last longer than 7 days, if you bleed between periods or after sex, or if you miss three, one after another. If the pain is severe and painkillers haven\'t helped, call NHS 111.</p></div>';
+    return say('<div class="pd-sechead"><h2>When to see a GP</h2></div><div class="pd-card"><p class="pd-gp">The NHS says to see a GP if your periods become more painful, heavier or irregular, last longer than 7 days, if you bleed between periods or after sex, or if you miss three, one after another. If the pain is severe and painkillers haven\'t helped, call NHS 111.</p></div>');
   }
   function reportText() {
     var R = marks(), cs = goodCycles(), lines = [], name = document.title || 'Period Tracker';
     lines.push('Period summary (' + name + '), ' + nice(today(), { day: 'numeric', month: 'long', year: 'numeric' }));
     lines.push('');
-    lines.push('Average cycle: ' + R.cyc + ' days' + (cs.length ? ' (from ' + plural(cs.length, 'cycle') + ', ' + Math.min.apply(null, cs.map(function (c) { return c.len; })) + ' to ' + Math.max.apply(null, cs.map(function (c) { return c.len; })) + ' days)' : ''));
-    lines.push('Average period: ' + R.len + ' days');
+    var ls = cs.map(function (c) { return c.len; }), lo = Math.min.apply(null, ls), hi = Math.max.apply(null, ls), G = groups();
+    lines.push(cs.length ? 'Average cycle: ' + R.cyc + ' days (from ' + plural(cs.length, 'cycle') + (lo < hi ? ', ' + lo + ' to ' + hi + ' days' : '') + ')' : 'Usual cycle, as set in the app: ' + R.cyc + ' days');
+    lines.push((G.some(function (p) { return p.e && p.s !== p.e; }) ? 'Average period: ' : 'Usual period, as set in the app: ') + R.len + ' days');
     var lp = last(); if (lp) lines.push('Last period started: ' + nice(lp.s, { weekday: 'long', day: 'numeric', month: 'long' }));
     lines.push('');
     lines.push('Recent periods:');
-    S.periods.slice(-8).reverse().forEach(function (p) { var e = endOf(p); lines.push('- ' + nice(p.s, { day: 'numeric', month: 'short', year: 'numeric' }) + ' to ' + nice(e, { day: 'numeric', month: 'short' }) + ' (' + plural(diff(p.s, e) + 1, 'day') + ')'); });
+    G.slice(-8).reverse().forEach(function (p) { var e = endOf(p), from = '- ' + nice(p.s, { day: 'numeric', month: 'short', year: 'numeric' }); if (!p.e) return lines.push(from + ', still going (day ' + (diff(p.s, today()) + 1) + ')'); lines.push(from + ' to ' + nice(e, { day: 'numeric', month: 'short' }) + ' (' + plural(diff(p.s, e) + 1, 'day') + ')'); });
     var since = add(today(), -90), tally = {};
     Object.keys(S.logs).filter(function (k) { return k >= since; }).forEach(function (k) { var l = S.logs[k]; (l.sym || []).forEach(function (s) { tally[s] = (tally[s] || 0) + 1; }); if (l.flow === 'heavy') tally.heavy = (tally.heavy || 0) + 1; });
     var keys = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; });
@@ -889,7 +938,9 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   var LD = null, noteT = 0;
   function openLog(k, focus) {
     LD = k; renderLog(); UI.sheet('log', { onClose: function () { LD = null; renderAll(); } });
-    if (focus) setTimeout(function () { var el = $('#lg-' + focus), body = $('#log-body'); if (el && body) body.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' }); }, 380);
+    // set before it has risen, so it comes up already on what was tapped
+    var el = focus && focus !== 'flow' && $('#lg-' + focus), body = $('#log-body');
+    if (el) body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top;
   }
   function grid(id, list, on, col, soft) {
     return '<div class="pd-opts">' + list.map(function (x) { return '<button class="pd-opt' + (on(x[0]) ? ' on' : '') + '" type="button" data-g="' + id + '" data-v="' + x[0] + '" style="--k:' + col + ';--k-soft:' + soft + '" aria-pressed="' + (on(x[0]) ? 'true' : 'false') + '"><span class="t">' + x[2] + '</span>' + x[1] + '</button>'; }).join('') + '</div>';
@@ -911,7 +962,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
       (on('gut') ? '<div class="pd-lgroup" id="lg-gut"><b>Digestion</b>' + grid('gut', GUT, function (v) { return has(l.gut, v); }, '#e9733a', 'color-mix(in srgb,#e9733a 13%,var(--surface2))') + '</div>' : '') +
       (on('tests') ? '<div class="pd-lgroup" id="lg-tests"><b>Tests</b>' + grid('tests', TESTS, function (v) { return has(l.tests, v); }, '#1ea995', 'var(--fert-soft)') + '</div>' : '') +
       (on('pill') ? '<div class="pd-lgroup" id="lg-pill"><b>The pill</b>' + grid('pill', PILL, function (v) { return l.pill === v; }, PU, 'color-mix(in srgb,' + PU + ' 13%,var(--surface2))') + '</div>' : '') +
-      (S.set.bbt ? '<div class="pd-lgroup"><b>Temperature<small>Taken first thing</small></b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row pd-temp"><input enterkeyhint="done" id="lg-temp" inputmode="decimal" placeholder="' + (S.set.temp === 'f' ? '97.7' : '36.5') + '" value="' + (l.temp || '') + '"><span>°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span></label></div></div>' : '') +
+      (S.set.bbt ? '<div class="pd-lgroup"><b>Temperature<small>Taken first thing</small></b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row pd-temp"><input enterkeyhint="done" id="lg-temp" inputmode="decimal" placeholder="' + (S.set.temp === 'f' ? '97.7' : '36.5') + '" value="' + (l.temp ? deg(l.temp) : '') + '"><span>°' + (S.set.temp === 'f' ? 'F' : 'C') + '</span></label></div></div>' : '') +
       '<div class="pd-lgroup"><b>Notes</b><div class="ui-list" style="margin:0;border-radius:14px"><label class="ui-row" style="align-items:flex-start;min-height:88px"><textarea id="lg-note" rows="3" maxlength="400" placeholder="Anything else about today"></textarea></label></div></div><div class="ui-pad" style="margin-top:6px"><button class="ui-btn gray block" type="button" id="lg-choose">Choose what you track</button></div><div style="height:28px"></div>';
     body.scrollTop = top;
     $('#lg-note').value = l.note || '';
@@ -920,7 +971,11 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
       b.onclick = function () {
         var g = b.getAttribute('data-g'), v = b.getAttribute('data-v'), L = S.logs[k] || (S.logs[k] = {});
         if (g === 'flow') {
-          if (L.flow === v) delete L.flow; else { L.flow = v; if (v !== 'spot' && !isPer(k)) togglePer(k); }
+          // Taking off the flow that made this a period day takes the period day off too, and so does changing it to spotting
+          var had = L.flow && L.flow !== 'spot', one = S.periods.some(function (p) { return p.s === k && (p.e || today()) === k; });
+          if (L.flow === v) delete L.flow; else L.flow = v;
+          var has1 = L.flow && L.flow !== 'spot';
+          if (has1 && !isPer(k)) { togglePer(k); L.made = 1; } else if (had && !has1 && isPer(k) && (L.made || one)) togglePer(k);
         } else if (['dis', 'energy', 'sleep', 'pill'].indexOf(g) >= 0) { if (L[g] === v) delete L[g]; else L[g] = v; }
         else if (g === 'tests') { var ta = L.tests || (L.tests = []), ti = ta.indexOf(v), pair = v.slice(0, 2); if (ti >= 0) ta.splice(ti, 1); else { L.tests = ta.filter(function (x) { return x.slice(0, 2) !== pair; }); L.tests.push(v); } }
         else { var a = L[g] || (L[g] = []), i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); }
@@ -928,10 +983,12 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
         if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* fine */ }
       };
     });
-    $('#lg-note').oninput = function () { var v = this.value; clearTimeout(noteT); noteT = setTimeout(function () { var L = S.logs[k] || (S.logs[k] = {}); if (v.trim()) L.note = v.trim(); else delete L.note; clean(k); save(); }, 400); };
-    if ($('#lg-temp')) $('#lg-temp').oninput = function () { var v = num(this.value), L = S.logs[k] || (S.logs[k] = {}); if (v >= 30 && v <= 110) L.temp = Math.round(v * 100) / 100; else delete L.temp; clean(k); save(); };
+    $('#lg-note').oninput = function () { var v = this.value, L = S.logs[k] || (S.logs[k] = {}); if (v.trim()) L.note = v.trim(); else delete L.note; clean(k); clearTimeout(noteT); noteT = setTimeout(save, 400); };
+    var F = S.set.temp === 'f', okT = function (v) { return F ? v >= 86 && v <= 113 : v >= 30 && v <= 45; };
+    if ($('#lg-temp')) $('#lg-temp').onchange = function () { if (this.value.trim() && !okT(num(this.value))) UI.need(this, 'That isn\'t a temperature in °' + (F ? 'F' : 'C')); };
+    if ($('#lg-temp')) $('#lg-temp').oninput = function () { var v = num(this.value), L = S.logs[k] || (S.logs[k] = {}); if (okT(v)) L.temp = Math.round(v * 100) / 100; else delete L.temp; clean(k); save(); };
   }
-  function clean(k) { var l = S.logs[k]; if (!l) return; ['sym', 'mood', 'skin', 'crave', 'gut', 'tests'].forEach(function (g) { if (l[g] && !l[g].length) delete l[g]; }); if (!Object.keys(l).length) delete S.logs[k]; }
+  function clean(k) { var l = S.logs[k]; if (!l) return; if (!l.flow || l.flow === 'spot') delete l.made; ['sym', 'mood', 'skin', 'crave', 'gut', 'tests'].forEach(function (g) { if (l[g] && !l[g].length) delete l[g]; }); if (!Object.keys(l).length) delete S.logs[k]; }
 
   /* ---------- settings ---------- */
   function renderSet() {
@@ -944,7 +1001,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe" data-confirm="Every period and every day you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
     $$('#set [data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'), lo = { cycle: 21, len: 2, luteal: 10 }[id], hi = { cycle: 45, len: 10, luteal: 16 }[id]; S.set[id] = Math.max(lo, Math.min(hi, S.set[id] + d)); save(); refresh(); renderSet(); renderAll(); }; });
     $$('#set [data-sw]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-sw'); S.set[id] = !S.set[id]; save(); refresh(); renderSet(); renderAll(); }; });
-    $$('#s-temp [data-v]').forEach(function (b) { b.onclick = function () { S.set.temp = b.getAttribute('data-v'); save(); renderSet(); }; });
+    $$('#s-temp [data-v]').forEach(function (b) { b.onclick = function () { S.set.temp = b.getAttribute('data-v'); heat(); save(); renderSet(); }; });
     $('#s-report').onclick = openReport; $('#s-src').onclick = openSources;
     $('#s-wipe').onclick = function () {
       var keep = JSON.parse(JSON.stringify(S));
@@ -960,7 +1017,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var H = window.host, go = !!(H && typeof H.open === 'function'), list = JSON.parse($('#ui-sources').textContent);
     $('#src-say').textContent = "The health facts here come from these pages, in our own shorter words. The rest is worked out from the dates you put in. Checked in December 2026.";
     $('#src-list').innerHTML = list.map(function (s) {
-      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(s.by + '. ' + s.for) + '</span></span>';
+      var row = '<span class="ui-row-main"><span class="ui-row-title">' + esc(s.title) + '</span><span class="ui-row-sub">' + esc(say(s.by + '. ' + s.for)) + '</span></span>';
       return go ? '<button class="ui-row" type="button" data-src="' + esc(s.id) + '">' + row + icon('forward', 'ui-chev') + '</button>' : '<div class="ui-row">' + row + '</div>';
     }).join('');
     $$('#src-list [data-src]').forEach(function (b) { b.onclick = function () { H.open(b.getAttribute('data-src')); }; });
@@ -970,7 +1027,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   /* ---------- wiring ---------- */
   function renderAll() { renderHome(); if (UI.top() === 'cal') renderCal(); if (UI.top() === 'ins') renderIns(); }
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
-  $('#open-set').innerHTML = icon('settings');
+  $('#open-set').innerHTML = icon('settings'); $('.pd-foot').textContent = say($('.pd-foot').textContent);
   $('#open-report .ui-row-icon').innerHTML = icon('copy');
   $('#open-set').onclick = function () { renderSet(); UI.push('set'); };
   $('#open-report').onclick = openReport;

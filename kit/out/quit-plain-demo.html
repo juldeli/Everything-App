@@ -91,13 +91,12 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
 :root[data-density="airy"] { --side: 20px; --gap-in: 12px; --gap-out: 44px; --row-pad: 15px; }
 :root[data-density="compact"] { --side: 16px; --gap-in: 8px; --gap-out: 28px; --row-pad: 9px; }
 /* The kit's small movements are published ones since 25 December 2026, never curves of our own: what arrives has Apple's .smooth spring and what answers
-   a tap its .bouncy one (0.5 s, bounce 0 and 0.3; written out by motion 15.0.3, MIT), "that didn't work" is headShake (Animate.css 3.7.2, MIT),
+   a tap its .bouncy one (0.5 s, bounce 0 and 0.3; motion 15.0.3, MIT), "that didn't work" is headShake (Animate.css 3.7.2, MIT),
    working is Tailwind's animate-spin and loading is react-loading-skeleton's (both MIT). design/motion-sources.md. */
-:root { --m-smooth: 420ms cubic-bezier(.2, .8, .2, 1); --m-bouncy: 420ms cubic-bezier(.34, 1.4, .64, 1); }
-@supports (animation-timing-function: linear(0, 1)) { :root {
-  --m-smooth: 900ms linear(0, .0426, .1386, .255, .3732, .4831, .5803, .6633, .7326, .7894, .8352, .8718, .9008, .9236, .9413, .9551, .9658, .974, .9803, .9851, .9887, .9915, .9936, .9952, .9964, .9973, .998, .9985, .9989, 1);
-  --m-bouncy: 850ms linear(0, .0465, .158, .3009, .4514, .5935, .7182, .821, .9013, .9605, 1.0011, 1.0267, 1.0405, 1.0457, 1.045, 1.0407, 1.0345, 1.0276, 1.0209, 1.0148, 1.0097, 1.0057, 1.0027, 1.0005, .9991, .9983, 1, 1);
-} }
+/* Each is one plain curve that lies within two hundredths of the spring all the way (scripts/smooth-check.mjs holds them against motion's own), not the
+   spring written out point by point: an iPhone runs a plain curve on its graphics chip, up to 120 times a second and while the page is busy, and a
+   written-out one from the page's own script thread, 60 at the most (webkit.org/blog/18684; KeyframeEffect.cpp, canBeAccelerated). */
+:root { --m-smooth: 680ms cubic-bezier(.241, .23, .157, .998); --m-bouncy: 614ms cubic-bezier(.284, .272, .185, 1.292); --m-snappy: 424ms cubic-bezier(.267, .149, .238, 1); }
 @media (prefers-reduced-motion: reduce) { :root { --t-tick: 1ms; --t-row: 120ms; --t-screen: 160ms; } }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -326,7 +325,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-ring { position: relative; display: inline-grid; place-items: center; flex: none; }
 .ui-ring > svg { transform: rotate(-90deg); display: block; }
 .ui-ring .track { stroke: var(--fill); fill: none; }
-.ui-ring .bar { stroke: var(--accent); fill: none; stroke-linecap: round; transition: stroke-dashoffset 700ms var(--ease); }
+.ui-ring .bar { stroke: var(--accent); fill: none; stroke-linecap: round; transition: stroke-dashoffset 560ms var(--ease); }
 .ui-ring > div { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
 .ui-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .ui-legend { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -342,6 +341,7 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
   display: flex; flex-direction: column; background: var(--surface2); border-radius: 32px 32px 0 0;
   transform: translateY(105%); transition: transform var(--t-screen) var(--ease-sheet); box-shadow: 0 -6px 30px rgba(0, 0, 0, .12);
 }
+.ui-sheet:not(.is-open), .ui-backdrop:not(.is-open) { transition-duration: calc(var(--t-screen) * .7); } /* what leaves is quicker than what comes */
 .ui-sheet[hidden] { display: none; }
 .ui-sheet.is-open { transform: translateY(0); }
 .ui-sheet:focus, .ui-sheet:focus-visible { outline: none; }
@@ -456,6 +456,19 @@ textarea.ui-input { height: auto; min-height: 120px; padding: 12px 14px; resize:
 .ui-dots .today i { box-shadow: inset 0 0 0 2px var(--dots, var(--accent)); }
 .ui-dots .next i::before, .ui-dots .before i::before, .ui-dots .off i::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--ink3) 45%, transparent); }
 .ui-dots .new i { animation: ui-pop var(--m-bouncy); }
+/* A part that opens under its button and grows (29 December 2026; Budget's groups have done it since 25 December). The button says aria-expanded, and the part right
+   after it is .ui-grow with one plain box inside. A .ui-fold button does it by itself, and its last icon, an arrow, turns with it. */
+.ui-grow { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 350ms cubic-bezier(.3, .9, .3, 1); }
+.ui-grow > * { min-width: 0; min-height: 0; overflow: hidden; }
+[aria-expanded="false"] + .ui-grow { grid-template-rows: 0fr; }
+[aria-expanded="false"] + .ui-grow > * { visibility: hidden; transition: visibility 0s 350ms; }
+.ui-fold > svg:last-child:not(:first-child) { transition: transform 350ms cubic-bezier(.3, .9, .3, 1); }
+.ui-fold[aria-expanded="true"] > svg:last-child:not(:first-child) { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ui-grow, .ui-fold > svg:last-child:not(:first-child) { transition: none; }
+  .ui-grow > * { transition: opacity 160ms; } [aria-expanded="false"] + .ui-grow > * { opacity: 0; transition: none; }
+}
+html.ui-still .ui-grow, html.ui-still .ui-grow > * { transition: none; }
 html.ui-still .ui-dots .new i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ui-dots .new i { animation: none; } }
 .ui-mile .ui-pad { text-align: center; }
@@ -496,7 +509,7 @@ html.ui-still .ui-dots .new i { animation: none; }
 /* ---------- bars by day (UI.bars) and a line over time (UI.line) ---------- */
 .ui-bars-plot { position: relative; display: flex; align-items: flex-end; gap: var(--bar-gap, 10px); border-bottom: 1px solid var(--line); }
 .ui-bars-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 620ms var(--ease); }
+.ui-bars-col > i { display: flex; flex-direction: column-reverse; width: 100%; height: 0; max-width: 40px; margin: 0 auto; min-height: 0; border-radius: 8px 8px 0 0; background: var(--accent); overflow: hidden; transition: height 560ms var(--ease); }
 .ui-bars-col > i.nil, .ui-bars-col > i:has(> em) { background: none; } /* the bar's own colour never shows round the edge of its parts */
 .ui-bars.is-in .ui-bars-col > i { height: var(--h); }
 .ui-bars-col > i > em { display: block; width: 100%; min-height: 0; }
@@ -580,14 +593,15 @@ html.ui-still .ui-dots .new i { animation: none; }
 .ui-shake { animation: ui-shake 1s ease-in-out; }
 @keyframes ui-shake { 0% { transform: translateX(0); } 6.5% { transform: translateX(-6px) rotateY(-9deg); } 18.5% { transform: translateX(5px) rotateY(7deg); } 31.5% { transform: translateX(-3px) rotateY(-5deg); } 43.5% { transform: translateX(2px) rotateY(3deg); } 50% { transform: translateX(0); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.ui-rise { animation: ui-rise var(--m-smooth) both; }
+.ui-rise { animation: ui-rise var(--m-snappy) both; }
 @media (prefers-reduced-motion: reduce) { .ui-rise, .ui-tile.miss { animation: none; } }
 /* Switching tabs fades the new screen in, and a pane chosen with a segmented control slides in from the side it was
    chosen on (UI.show, UI.panes): nothing snaps (Julian, 16 December: "no animations, just nothing"). */
 @keyframes ui-fade { from { opacity: 0; } }
 @keyframes ui-pane-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes ui-pane-l { from { opacity: 0; transform: translateX(-28px); } }
-.ui-screen.ui-enter { animation: ui-fade var(--m-smooth) both; }
+.ui-screen.ui-enter { animation: ui-fade 240ms cubic-bezier(.2, .7, .3, 1) both; z-index: 1; }
+.ui-screen[hidden].ui-leaving { display: flex !important; pointer-events: none; } /* stays underneath while the next tab arrives */
 .ui-pane.from-r { animation: ui-pane-r var(--m-smooth) both; }
 .ui-pane.from-l { animation: ui-pane-l var(--m-smooth) both; }
 html.ui-still .ui-screen.ui-enter, html.ui-still .ui-pane.from-r, html.ui-still .ui-pane.from-l { animation: none; }
@@ -665,17 +679,17 @@ html[data-setlook=cards] .ui-settings .ui-row-icon.ui-tile.is-bad { background: 
 :root[data-dark] .ui-seg-thumb { background: var(--fill2); }
 .ui-seg.has-thumb button.on { background: transparent; box-shadow: none; }
 .ui-seg button:active { transform: scale(.96); transition: transform 60ms; }
-.ui-chip.on { animation: ui-pop var(--m-bouncy); }
-html.ui-still .ui-chip.on { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
+.ui-chip.on.is-new { animation: ui-pop var(--m-bouncy); }
+html.ui-still .ui-chip.on.is-new { animation: none; } /* checks measure a chosen chip at rest (21 Dec: the walk caught it mid-pop; must sit outside the kit layer, like the pop) */
 @keyframes ui-pop { from { transform: scale(.9); } }
-.ui-rolled-up { animation: ui-roll-up var(--m-smooth); }
-.ui-rolled-down { animation: ui-roll-down var(--m-smooth); }
+.ui-rolled-up { animation: ui-roll-up var(--m-snappy); }
+.ui-rolled-down { animation: ui-roll-down var(--m-snappy); }
 @keyframes ui-roll-up { from { transform: translateY(35%); opacity: .15; filter: blur(2px); } }
 @keyframes ui-roll-down { from { transform: translateY(-35%); opacity: .15; filter: blur(2px); } }
 .ui-switch { transition: background-color 220ms ease; }
 .ui-row-value, .ui-figure b { transition: color 200ms ease; }
 button:not(:disabled):active svg.ui-i { transition: transform 80ms; }
-@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on, .ui-rolled-up, .ui-rolled-down { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-seg-thumb { transition: none; } .ui-chip.on.is-new, .ui-rolled-up, .ui-rolled-down { animation: none; } }
 
 /* Inside Everything, the home bar floats at the top right (0.43): the nav bar leaves it room and its title sits on the
    left; nothing tall enough to reach under it. kit.js moves anything else out of its way. */
@@ -774,8 +788,8 @@ html .ui-screen .ui-fab.in-bar { box-shadow: 0 2px 6px rgba(0, 0, 0, .16); }
 .ui-over > h2:first-child, .ui-over > .ui-over-head:first-child { margin-top: 0; }
 .ui-over > .ui-over-head > h2 { margin: 0; font: inherit; letter-spacing: inherit; }
 .ui-over > .ui-over-head > span { font: 500 15px/20px var(--ui-font); letter-spacing: 0; color: var(--ink2); }
-.ui-tile { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; --t: var(--accent); background: linear-gradient(150deg, color-mix(in oklab, var(--t) 84%, #fff), var(--t)); box-shadow: 0 1px 2px rgba(22, 22, 34, .16); }
-.ui-tile:not([class*=" "]) { color: var(--accent-ink); background: var(--accent); }
+.ui-tile:where(:not(.ui-tiles > *)) { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; --t: var(--accent); background: linear-gradient(150deg, color-mix(in oklab, var(--t) 84%, #fff), var(--t)); box-shadow: 0 1px 2px rgba(22, 22, 34, .16); }
+.ui-tile:not([class*=" "]):where(:not(.ui-tiles > *)) { color: var(--accent-ink); background: var(--accent); }
 .ui-tile svg.ui-i { width: 20px; height: 20px; }
 .ui-tile.blue { --t: #2560cf; } .ui-tile.violet { --t: #6a45cf; } .ui-tile.teal { --t: #0b7480; } .ui-tile.orange { --t: #b5520a; } .ui-tile.green { --t: #1a7a42; } .ui-tile.red { --t: #c22f33; } .ui-tile.pink { --t: #c02a72; }
 .ui-figs { display: flex; padding: 16px 0; }
@@ -1083,9 +1097,67 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
   };
 
+  /* ---------------- a number as people write it ---------------- */
+  // 12.50, 12,50, 1,250, 1.250,00, 1 250,50, £9.99: the number, or null. Say true for something measured (3,250 kg), where three digits after a comma are
+  // decimals too. Why, and the same lines for our own pages: src/lib/num.ts.
+  function num(v, measured) {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    var s = String(v == null ? '' : v).replace(/[\u2212\u2013]/g, '-'), m = /(?:\d|[.,](?=\d))(?:[\d.,]|['\u2019\s](?=\d{3}(?!\d)))*/.exec(s); if (!m) return null;
+    var t = m[0].replace(/['\u2019\s]/g, '').replace(/[.,]+$/, ''), c = t.split(',').length - 1, p = t.split('.').length - 1;
+    if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null;
+    else if (c > 1 || (c && !measured && /^[1-9]\d{0,2},\d{3}$/.test(t))) t = t.replace(/,/g, '');
+    else if (c) t = t.replace(',', '.');
+    else if (p > 1 && !/^\d{1,3}(\.\d{3})+$/.test(t)) return null;
+    else if (p > 1) t = t.replace(/\./g, '');
+    var n = parseFloat(t); return isFinite(n) ? (/[-(][^\d\w]*$/.test(s.slice(0, m.index)) ? -n : n) : null;
+  }
+
+  /* ---------------- a new day ---------------- */
+  // fn(day) once the date has changed: as somebody comes back to an app left open overnight, or within a minute of midnight while they look at it.
+  // Habits ticked yesterday all morning (29 December 2026). It waits while a box is being typed in.
+  var dayWas = ymd(new Date()), dayFns = [];
+  function dayLook() {
+    if (doc.hidden || !dayFns.length) return; var t = ymd(new Date()), was = dayWas, a = doc.activeElement; if (t === was || (a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) return;
+    dayWas = t; dayFns.forEach(function (f) { f(t, was); });
+  }
+  doc.addEventListener('visibilitychange', dayLook); setInterval(dayLook, 20000);
+  function onDay(fn) { dayFns.push(fn); }
+
+  /* ---------------- a timer that ends while the phone is locked ---------------- */
+  // A page stands still on a locked phone, so its chime came when the phone was picked up again (29 December 2026). fn() says when the running timer
+  // ends and what to say then, or null with none running or a paused one: { at, say, here }. Everything leaves that with the phone, for our own
+  // apps (lib/alerts.ts). here: the timer stops when the app is left. Looked at each second, so a pause, a skip or a stop needs no word of its own.
+  function bell(fn) {
+    if (!window.host || !host.get) return; var was = null;
+    var look = function () {
+      var n = null; try { n = fn() || null; } catch (e) { /* none */ } if (n && !(n.at > Date.now() + 1500)) n = null;
+      if (!n && !was) return; if (n && was && Math.abs(n.at - was.at) < 1500 && n.say === was.say) return;
+      was = n; host.set('bell', n && { at: Math.round(n.at), say: String(n.say || ''), here: !!n.here });
+    };
+    host.get('bell').then(function (v) { was = v || null; look(); setInterval(look, 1000); doc.addEventListener('visibilitychange', look); }, function () { /* no phone */ });
+  }
+
+  /* ---------------- a planned day or hour ---------------- */
+  // A birthday on 14 January stood at the 13th in New York, and a 14:00 appointment at 9:00 (29 December 2026): what was saved was a moment, and
+  // a moment has another day and hour somewhere else. So the day and hour as they were picked are kept beside it, and the moment is worked out again
+  // from them wherever the phone is. list: things with a moment under `key`. Call it as the app starts, as it is come back to and before each save; true when
+  // something changed. For what is planned only: what has happened is a moment, and stays one.
+  function wall(list, key) {
+    var hit = false; key = key || 't';
+    (list || []).forEach(function (o) {
+      var t = o && o[key], w = o && o[key + 'w'], two = function (n) { return ('0' + n).slice(-2); }; if (typeof t !== 'number' || !isFinite(t)) return;
+      if (Array.isArray(w) && w[1] === t) { var n = new Date(w[0]).getTime(); if (isFinite(n) && n !== t) { o[key] = n; w[1] = n; hit = true; } return; }
+      var d = new Date(t); if (!(d.getFullYear() > 999)) return;
+      o[key + 'w'] = [ymd(d) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()) + '.' + ('00' + d.getMilliseconds()).slice(-3), t]; hit = true;
+    });
+    return hit;
+  }
+
   /* ---------------- pounds and feet, or kilos and centimetres ---------------- */
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
+  var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
@@ -1099,8 +1171,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
   function sos(t) {
     if (!window.host || host.sos !== '911') return t;
-    return String(t).replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
-      .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '');
+    return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
+      .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
+  }
+  // An hour as their phone writes it: 14:30, or 2:30 pm in the United States. v: a time in ms, a Date, 'HH:MM' or minutes past midnight
+  function clock(v) {
+    var h, m; if (typeof v === 'string' && /^\d{1,2}:\d{2}/.test(v)) { h = +v.split(':')[0]; m = +v.split(':')[1].slice(0, 2); }
+    else if (typeof v === 'number' && v >= 0 && v < 2880) { h = Math.floor(v / 60) % 24; m = Math.round(v % 60); }
+    else { var d = v instanceof Date ? v : new Date(v); h = d.getHours(); m = d.getMinutes(); }
+    var mm = ('0' + m).slice(-2); return AMERICA ? (h % 12 || 12) + ':' + mm + (h % 24 < 12 ? ' am' : ' pm') : ('0' + h).slice(-2) + ':' + mm;
   }
   var units = {
     // which way: 'metric', 'us' or 'uk'. local('kg', 'lb', 'st'): the one for this person; the third may be left out
@@ -1154,10 +1233,17 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function show(id) {
     var was = stack[stack.length - 1];
-    stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.classList.remove('is-under', 'is-in'); } });
+    stack.forEach(function (s) { var e = $(s); if (e) { e.hidden = true; e.inert = false; e.style.zIndex = ''; e.classList.remove('is-under', 'is-in'); } });
+    var old = was && was !== id && stack.length === 1 ? $(was) : null;
     stack = [id]; var el = $(id); el.hidden = false; el.inert = false; watchNav(el); told();
     // another tab: the new screen fades in rather than snapping (first open and the same tab again stay still)
-    if (was && was !== id && el) { el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 1000); } // as long as --m-smooth lasts
+    if (was && was !== id && el) {
+      // The one they leave stays underneath until the new one is there: with it gone at once the page was empty for a moment (30 December 2026). It counts as hidden all the while.
+      [].forEach.call(doc.querySelectorAll('.ui-leaving'), function (x) { x.classList.remove('ui-leaving'); });
+      if (old && old !== el) { old.classList.add('ui-leaving'); clearTimeout(old._leave); old._leave = setTimeout(function () { old.classList.remove('ui-leaving'); }, 300); }
+      el.classList.remove('ui-enter'); void el.offsetWidth; el.classList.add('ui-enter'); clearTimeout(el._enter); el._enter = setTimeout(function () { el.classList.remove('ui-enter'); }, 400);
+    }
+    if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     return el;
   }
   // How deep in the app they are, for the phone's own swipe from the edge: it goes home only from the first screen.
@@ -1168,7 +1254,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     wrap = $(wrap); if (!wrap) return null;
     // Given the picker itself (26 December 2026, a pub log: its second button was put away as if it were a pane): light that choice, move its panes.
     if (wrap.classList.contains('ui-seg') && wrap.getAttribute('data-panes')) {
-      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      Array.prototype.forEach.call(wrap.querySelectorAll(':scope > button'), function (x, j) { x.classList.toggle('on', j === i); x.setAttribute(x.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-selected', j === i ? 'true' : 'false'); });
       wrap = $(wrap.getAttribute('data-panes')); if (!wrap) return null;
     }
     var list = Array.prototype.filter.call(wrap.children, function (c) { return c.nodeType === 1; });
@@ -1202,7 +1288,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!seg.isConnected || b.parentElement !== seg || b.disabled) return; // the app has drawn it afresh by itself
     if (!box && was.on === b) return;
     var bs = Array.prototype.slice.call(seg.querySelectorAll(':scope > button')), i = bs.indexOf(b);
-    var light = function () { bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); };
+    var light = function () { bs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute(x.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-selected', j === i ? 'true' : 'false'); }); };
     var old = function () { return seg.isConnected && seg.querySelector(':scope > button.on') === was.on; };
     if (box) { light(); panes(box, i); } else if (old() && !hears(b) && !hears(seg)) light();
     try { seg.dispatchEvent(new CustomEvent('change', { detail: { get index() { asked = true; return i; } } })); } catch (x) { /* old browser */ }
@@ -1213,6 +1299,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     seed();
     var prev = $(stack[stack.length - 1]), el = $(id);
     if (!el || el === prev) return el;
+    // Already open further down: go back to it. Put on top of itself, it was marked as lying underneath and the app stood still (the golf card, 30 December 2026).
+    var at = stack.indexOf(id);
+    if (at >= 0) {
+      stack.slice(at + 1, -1).forEach(function (x) { var m = $(x); if (m) { m.hidden = true; m.inert = false; m.style.zIndex = ''; m.classList.remove('is-under', 'is-in'); } });
+      stack = stack.slice(0, at + 1).concat(stack[stack.length - 1]); pop(); return el;
+    }
+    // Screens lie in the order they are written in the page, so one written before the one it opens from came up underneath it (30 December 2026)
+    var over = prev ? +prev.style.zIndex || 0 : 0; el.style.zIndex = over || (prev && prev.compareDocumentPosition(el) & 2) ? String(over + 1) : '';
     var quiet = opts && opts.quiet;
     if (quiet) { el.style.transition = 'none'; if (prev) prev.style.transition = 'none'; }
     el.hidden = false; el.classList.add('is-in'); el.style.transform = ''; watchNav(el);
@@ -1220,7 +1314,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     void el.offsetWidth;
     el.classList.remove('is-in');
     if (prev) { prev.classList.add('is-under'); prev.inert = true; }
-    el.inert = false; stack.push(id); told();
+    el.inert = false; stack.push(id); told(); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     if (quiet) { void el.offsetWidth; el.style.transition = ''; if (prev) prev.style.transition = ''; }
     return el;
   }
@@ -1229,9 +1323,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (stack.length < 2) return;
     var id = stack.pop(), el = $(id), prev = $(stack[stack.length - 1]);
     el.style.transform = ''; prev.style.transform = ''; prev.inert = false; told();
-    el.classList.add('is-in'); prev.classList.remove('is-under');
+    el.classList.add('is-in'); prev.classList.remove('is-under'); if (toastEl && toastEl.classList.contains('is-open')) placeToast();
     // hide it once it has slid away, unless it was opened again meanwhile
-    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.classList.remove('is-in'); } });
+    after(el, msOf('--t-screen'), function () { if (stack.indexOf(id) < 0) { el.hidden = true; el.style.zIndex = ''; el.classList.remove('is-in'); } });
   }
   function top() { seed(); return stack[stack.length - 1]; }
   function watchNav(el) {
@@ -1292,7 +1386,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function backdrop() {
     var b = doc.querySelector('.ui-backdrop');
-    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { closeSheet(); }); }
+    if (!b) { b = doc.createElement('div'); b.className = 'ui-backdrop'; b.hidden = true; doc.body.appendChild(b); b.addEventListener('click', function () { slipped(openSheets[openSheets.length - 1]); closeSheet(); }); }
     return b;
   }
   function openSheet(id, opts) {
@@ -1303,13 +1397,21 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // a sheet opened over another sits on top of it, whatever their order in the page
     openSheets = openSheets.filter(function (x) { return x !== el; });
     el.style.zIndex = String(41 + openSheets.length * 2); b.style.zIndex = String(40 + openSheets.length * 2);
-    el._onclose = opts && opts.onClose;
+    el._onclose = opts && opts.onClose; el._typed = false;
     void el.offsetWidth; b.classList.add('is-open'); el.classList.add('is-open');
     openSheets.push(el); dragSheet(el); into(el); bigFit();
     var body = el.querySelector('.ui-sheet-body'); if (body && !(opts && opts.keepScroll)) body.scrollTop = 0;
     // a toast about what happened before the sheet would sit over its buttons: let it go; one just shown moves above the sheet
     if (toastEl && toastEl.classList.contains('is-open')) { if (Date.now() - toastAt > 400) hideToast(); else placeToast(); }
     return el;
+  }
+  // Swiped away, or the page beside it tapped, with words typed in it: one tap brings the sheet back as it was (30 December 2026: a page of a journal
+  // and a long recipe were lost that way). A Cancel button is meant, so it says nothing.
+  doc.addEventListener('input', function (e) { var sh = e.isTrusted && e.target.closest ? e.target.closest('.ui-sheet') : null; if (sh && e.target.type !== 'range' && e.target.type !== 'search') sh._typed = true; }, true);
+  function slipped(el) {
+    if (!el || !el._typed) return; var kept = [].some.call(el.querySelectorAll('input:not([type=range]):not([type=checkbox]):not([type=radio]), textarea, [contenteditable]'), function (x) { return ((x.value === undefined ? x.textContent : x.value) || '').trim().length > 2; });
+    if (!kept) return; var was = el._onclose;
+    setTimeout(function () { if (!el.isConnected || el.classList.contains('is-open')) return; toast('Closed', { label: 'Open again', undo: function () { openSheet(el, { onClose: was, keepScroll: true }); el._typed = true; } }); }, 60);
   }
   function closeSheet(id) {
     var el = id ? $(id) : openSheets[openSheets.length - 1]; if (!el || !el.classList.contains('is-open')) return;
@@ -1324,16 +1426,36 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   function dragSheet(el) {
     if (el._drag) return; el._drag = true;
-    var y0 = 0, dy = 0, t0 = 0, on = false;
-    var start = function (e) { if (e.target.closest('button, input, textarea')) return; on = true; y0 = e.clientY; dy = 0; t0 = Date.now(); el.classList.add('is-drag'); try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } };
-    var move = function (e) { if (!on) return; dy = Math.max(0, e.clientY - y0); el.style.transform = 'translateY(' + dy + 'px)'; };
-    var end = function () { if (!on) return; on = false; el.classList.remove('is-drag'); var v = dy / Math.max(1, Date.now() - t0); if (dy > el.offsetHeight * 0.3 || v > 0.7) closeSheet(el); else el.style.transform = ''; };
+    // It goes on at the speed the finger lets go with, and where that would carry it (a scroll view's own rate, 0.998) says whether it closes: "Designing
+    // Fluid Interfaces", WWDC 2018, 803. The dark behind it lightens as it is pulled, as an iPhone's does.
+    var y0 = 0, dy = 0, had = 0, last = [], on = false;
+    var start = function (e) {
+      if (e.target.closest('button, input, textarea') || !el.classList.contains('is-open')) return;
+      var m = getComputedStyle(el).transform; had = m && m !== 'none' ? Math.max(0, new DOMMatrixReadOnly(m).m42) : 0; // caught on its way: from where it is
+      on = true; y0 = e.clientY; dy = had; last = [[e.clientY, e.timeStamp]]; el.style.transition = ''; el.classList.add('is-drag'); el.style.transform = 'translateY(' + had + 'px)';
+      try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+    };
+    var move = function (e) {
+      if (!on) return;
+      last = last.filter(function (k) { return e.timeStamp - k[1] < 90; }); last.push([e.clientY, e.timeStamp]);
+      dy = Math.max(0, had + e.clientY - y0); el.style.transform = 'translateY(' + dy + 'px)';
+      if (openSheets.length === 1) { var b = backdrop(); b.style.transition = 'none'; b.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight)); }
+    };
+    var end = function (e) {
+      if (!on) return; on = false; el.classList.remove('is-drag'); var b = backdrop(); b.style.transition = b.style.opacity = '';
+      var a = last[0], z = last[last.length - 1], v = z[1] > a[1] && e.timeStamp - z[1] < 90 ? (z[0] - a[0]) / (z[1] - a[1]) : 0, h = el.offsetHeight, out = dy + v * 499 > h / 2;
+      // The start of the curve is as steep as the finger was fast: (speed x time) / way to go.
+      var ms = out ? 300 : 420, way = out ? h * 1.05 - dy : -dy, k = way ? Math.max(1, Math.min(6, v * ms / way)) : 1, x1 = Math.min(0.3, 0.9 / k);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.style.transition = 'transform ' + ms + 'ms cubic-bezier(' + x1.toFixed(3) + ', ' + (x1 * k).toFixed(3) + ', ' + (out ? '.3, 1' : '.1, 1') + ')';
+      if (out) { slipped(el); closeSheet(el); } else el.style.transform = '';
+      setTimeout(function () { if (!on) el.style.transition = ''; }, ms + 60);
+    };
     el.querySelectorAll('.ui-sheet-grab, .ui-sheet-head').forEach(function (h) {
       h.addEventListener('pointerdown', start); h.addEventListener('pointermove', move);
       h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end); h.addEventListener('lostpointercapture', end);
     });
   }
-  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') { slipped(openSheets[openSheets.length - 1]); closeSheet(); } });
 
   /* ---------------- the screen stays on while something runs by itself ---------------- */
   // A focus session, a guided run, a meditation: UI.awake(true) while it runs, UI.awake(false) after. In Everything the
@@ -1377,12 +1499,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (!toastEl) return;
     seed();
     var on = toastEl.classList.contains('is-open'), sh = openSheets[openSheets.length - 1], onTop = $(stack[stack.length - 1]);
-    if (!on) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
+    var gone = !on && +getComputedStyle(toastEl).opacity < 0.01; // one that is still on its way out turns round where it is
+    if (gone) toastEl.style.transition = 'none'; // a hidden toast is moved at once, so it never glides into place as it appears
     toastEl.classList.toggle('up', !!(onTop && onTop.classList.contains('has-tabbar') && !onTop.classList.contains('no-tabs')) && !sh);
     toastEl.classList.toggle('over-float', !!(onTop && onTop.querySelector('.ui-tabbar.float')));
     var top = sh ? window.innerHeight - sh.offsetHeight : 0;
     toastEl.style.bottom = sh && top > 110 ? (window.innerHeight - top + 10) + 'px' : '';
-    if (!on) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
+    if (gone) { void toastEl.offsetWidth; toastEl.style.transition = ''; }
     var fab = on && !sh && onTop ? onTop.querySelector('.ui-fab:not(.in-bar)') : null, lift = fab ? toastEl.offsetHeight + 10 : 0;
     doc.querySelectorAll('.ui-fab').forEach(function (f) { f.style.translate = f === fab && lift ? '0 -' + lift + 'px' : ''; });
   }
@@ -1414,10 +1537,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   }
+  // The app has no room left and nothing was kept: whatever it was about to say ("Added") is not true, and the page round it says so instead (28 December 2026).
+  var fullAt = 0;
+  addEventListener('host-full', function () { fullAt = Date.now(); if (toastEl && fullAt - toastAt < 1500) hideToast(); });
   function toast(text, opts) {
     opts = opts || {};
+    if (Date.now() - fullAt < 1200) return;
     if (!toastEl) { toastEl = doc.createElement('div'); toastEl.className = 'ui-toast'; toastEl.setAttribute('role', 'status'); doc.body.appendChild(toastEl); swipeToast(toastEl); }
-    toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">Undo</button>' : '');
+    toastEl.innerHTML = '<span></span>' + (opts.undo ? '<button type="button">' + esc(opts.label || 'Undo') + '</button>' : '');
     toastEl.firstChild.textContent = text;
     var btn = toastEl.querySelector('button');
     if (btn) btn.addEventListener('click', function () { hideToast(); opts.undo(); });
@@ -1516,7 +1643,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var mo = toDate(o.month), m = new Date(mo.getFullYear(), mo.getMonth(), 1), now = new Date(), today = ymd(now);
     if (o.sel != null) o.sel = dayKey(o.sel);
     var atNow = !o.future && m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    var lead = (m.getDay() + 6) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
+    var first = o.first === 0 || o.first === 1 ? o.first : AMERICA ? 0 : 1; // the day a week starts on: 0 Sunday, 1 Monday
+    var lead = (m.getDay() + 7 - first) % 7, n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), cells = '';
     for (var i = 0; i < lead; i++) cells += '<span></span>';
     for (var d = 1; d <= n; d++) {
       var key = ymd(new Date(m.getFullYear(), m.getMonth(), d)), st = o.mark ? o.mark(key) : '', fut = key > today, off = !o.onTap || (fut && !o.tapFuture);
@@ -1524,20 +1652,38 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
     el.innerHTML = '<div class="ui-cal-head"><button type="button" class="ui-iconbtn bare" data-cal="-1" aria-label="Previous month">' + icon('back') + '</button><b>' +
       m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button type="button" class="ui-iconbtn bare" data-cal="1" aria-label="Next month"' + (atNow ? ' disabled style="opacity:.3"' : '') + '>' + icon('forward') + '</button></div>' +
-      '<div class="ui-cal-grid">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div>';
+      '<div class="ui-cal-grid">' + (first ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map(function (w) { return '<i>' + w + '</i>'; }).join('') + cells + '</div>';
     el.querySelectorAll('[data-cal]').forEach(function (b) { b.onclick = function () { o.month = new Date(m.getFullYear(), m.getMonth() + Number(b.getAttribute('data-cal')), 1); calendar(el, o); }; });
     el.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (o.onTap) o.onTap(b.getAttribute('data-d')); }; });
   }
 
   /* ---------------- rings and rolling numbers ---------------- */
+  // What was last seen in each ring and chart. Drawn again with nothing changed it stands where it stood; with something changed it goes on from there. They
+  // were filled from nothing again at every tap and each time a tab was opened (29 December 2026).
+  var DRAWN = {};
+  function drawnKey(kind, el) {
+    if (el.id) return kind + '#' + el.id;
+    var sc = el.closest('.ui-screen, .ui-sheet') || doc.body, same = sc.getElementsByClassName(el.classList[0] || 'ui-ring');
+    return kind + ' ' + sc.id + ' ' + el.className + ' ' + [].indexOf.call(same, el) + '/' + same.length;
+  }
+  function seenAs(key, el, val) { if (el.isConnected && el.getClientRects().length) DRAWN[key] = val; } // one drawn on a screen nobody sees has not been seen
+  // fill(name, el, to, put): the same for a bar of an app's own. put(x) puts it at x; it starts from where it was last seen under that name.
+  function fill(name, el, to, put) {
+    if (!el) return;
+    var key = 'fill ' + name; if (DRAWN[key] !== undefined) put(DRAWN[key]);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { put(to); seenAs(key, el, to); }); });
+  }
   function ring(el, frac, size, width, color) {
     size = size || 120; width = width || 10; var r = (size - width) / 2, c = 2 * Math.PI * r;
+    frac = Math.max(0, Math.min(1, frac)) || 0;
+    var key = drawnKey('ring', el), from = DRAWN[key] || 0;
     var inner = el.querySelector(':scope > div');
     var label = inner ? inner.outerHTML : '';
     el.style.width = el.style.height = size + 'px';
-    el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
+    el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle class="track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '"/><circle class="bar" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + width + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - from) + '"' + (color ? ' style="stroke:' + color + '"' : '') + '/></svg>' + label;
     var bar = el.querySelector('.bar');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(1, frac))); }); });
+    if (from) bar.style.transitionDuration = '420ms'; // on from where it was is a short way
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (from !== frac) bar.style.strokeDashoffset = c * (1 - frac); seenAs(key, el, frac); }); });
   }
   function count(el, to, ms, fmt) {
     var show = fmt || function (v) { return Math.round(v); };
@@ -1681,8 +1827,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       html += '<span class="ui-bars-col' + (x.cls ? ' ' + x.cls : '') + '" title="' + esc(x.label + ': ' + fmt(x.v || 0)) + '"><i style="--h:' + h.toFixed(2) + '%"' + (x.v ? '' : ' class="nil"') + '>' + inner + '</i></span>';
     });
     html += '</div><div class="ui-bars-x" style="--bar-gap:' + gap + '">' + items.map(function (x, i) { return '<span>' + (shown(i) ? esc(x.label) : '') + '</span>'; }).join('') + '</div>';
-    el.classList.add('ui-bars'); el.innerHTML = html;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('is-in'); }); });
+    el.classList.add('ui-bars');
+    var key = drawnKey('bars', el), was = DRAWN[key], now = items.map(function (x) { return ((x.v || 0) / top * 100).toFixed(2) + '%'; }), same = was && was.length === now.length;
+    el.classList.toggle('is-in', !!same); el.innerHTML = html;
+    var is = [].slice.call(el.querySelectorAll('.ui-bars-col > i'));
+    if (same) is.forEach(function (x, i) { x.style.setProperty('--h', was[i]); x.style.transitionDuration = '420ms'; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (same) is.forEach(function (x, i) { x.style.setProperty('--h', now[i]); }); el.classList.add('is-in'); seenAs(key, el, now); }); });
   }
 
   // its numbers are shadcn's and Framework7's (both MIT): a line of 2, light lines across only, the figures on the far side, no dots on a long one
@@ -1729,7 +1879,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       '<circle class="end" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4.5"/>' +
       '<text class="x" x="6" y="' + (H - 6) + '">' + day(t0) + '</text><text class="x" text-anchor="end" x="' + (W - padR) + '" y="' + (H - 6) + '">' + day(t1) + '</text></svg>';
     var ln = el.querySelector('.ln');
-    if (ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var key = drawnKey('line', el), same = DRAWN[key] === d;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { seenAs(key, el, d); }); });
+    if (!same && ln && ln.getTotalLength && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       var L = ln.getTotalLength(); ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L;
       requestAnimationFrame(function () { requestAnimationFrame(function () { ln.style.transition = 'stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)'; ln.style.strokeDashoffset = 0; }); });
     }
@@ -1747,9 +1899,15 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // A field that still needs filling: it shakes, takes the focus, and says what is missing. Never a silent Save.
   function need(el, text) {
     if (typeof el === 'string') el = doc.querySelector(el);
-    if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    if (el) { el.classList.remove('ui-shake'); void el.offsetWidth; el.classList.add('ui-shake'); try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ }
+      var r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 60) try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* old browser */ } } // it shook out of sight (30 December 2026)
     if (text) toast(text);
   }
+  // A tap in a box that holds a number picks out what is there, so typing takes its place: 290.00 became 290.0012 (30 December 2026). The next tap puts the cursor.
+  var numIn = null;
+  doc.addEventListener('focusin', function (e) { var t = e.target; numIn = t && t.tagName === 'INPUT' && t.value && (/^(decimal|numeric)$/.test(t.inputMode) || t.type === 'number') && !t.hasAttribute('data-keep') ? t : null; if (numIn) setTimeout(function () { pickAll(t); }, 0); });
+  doc.addEventListener('click', function (e) { if (numIn && e.target === numIn) pickAll(numIn); numIn = null; });
+  function pickAll(t) { if (doc.activeElement !== t) return; try { t.setSelectionRange(0, t.value.length); } catch (x) { try { t.select(); } catch (y) { /* fine */ } } }
   // A page either fits or scrolls by a real amount (Julian, 15 December: a page that gives by a few points when dragged
   // feels broken). A scroll area whose content would only move a little because of its bottom padding loses that much
   // padding, down to what the tab bar needs, so it fits instead.
@@ -1776,8 +1934,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   function snugPage(sc) {
     var at = sc.scrollTop; // measured without the padding given below, a page scrolled to its end moves up: it goes back where it was
     sc.style.paddingBottom = '';
-    var gaps = sc.querySelectorAll('[data-snug]');
-    for (var g = 0; g < gaps.length; g++) { gaps[g].style.height = gaps[g].getAttribute('data-snug'); gaps[g].removeAttribute('data-snug'); }
+    var gaps = sc.querySelectorAll('[data-kit-snug]');
+    for (var g = 0; g < gaps.length; g++) { gaps[g].style.height = gaps[g].getAttribute('data-kit-snug'); gaps[g].removeAttribute('data-kit-snug'); }
     var extra = sc.scrollHeight - sc.clientHeight; if (extra <= 0 || extra >= 60) return;
     var pad = parseFloat(getComputedStyle(sc).paddingBottom) || 0;
     var scr = sc.closest('.ui-screen, .ui-sheet') || doc, least = 12, sr = sc.getBoundingClientRect(), sb = sr.bottom;
@@ -1802,7 +1960,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (extra > 0) {
       var sp = sc.querySelectorAll('div[style*="height"]'), last = null;
       for (var j2 = sp.length - 1; j2 >= 0 && !last; j2--) if (!sp[j2].children.length && !sp[j2].textContent.trim() && !sp[j2].nextElementSibling) last = sp[j2];
-      if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; extra = 0; } }
+      if (last) { var hh = last.offsetHeight, keep = Math.max(0, least - Math.min(to, pad)); if (hh - keep >= extra) { last.setAttribute('data-kit-snug', last.style.height); last.style.height = Math.max(keep, hh - extra) + 'px'; extra = 0; } }
       // It cannot be made to fit: then it scrolls by a real amount, never by a few points that only feel loose (22 December 2026: the
       // to-do app on an iPhone SE, once its + stood in the tab bar and the page no longer kept room for it).
       if (extra > 1) { sc.style.paddingBottom = Math.min(to, pad) + 60 - extra + 'px'; if (sc.scrollTop < at) sc.scrollTop = at; }
@@ -1824,20 +1982,20 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     [/goal|target|aim|pace/, 'target', '#34c759'],
     [/week start|starts on|monday|sunday|calendar/, 'calendar', '#ff3b30'],
     [/temperature|°c|°f/, 'sun', '#ff9500'],
-    [/wake|bed|sleep|night/, 'moon', '#5856d6'],
+    [/\bwake|\bbed|sleep|night/, 'moon', '#5856d6'],
     [/calorie|energy/, 'flame', '#ff9500'],
-    [/protein|carb|fat|macro/, 'chart', '#af52de'],
+    [/protein|carb|\bfat|macro/, 'chart', '#af52de'],
     [/kg|lb|stone|unit|ml\b|fl oz|kj|kcal|km|mile|height|weight|bar weight|plates/, 'scale', '#5856d6'],
-    [/break|focus|round|session/, 'timer', '#ff9500'],
-    [/time|hour|rest|minute|timer|length|how long|cycle|period/, 'clock', '#ff9500'],
+    [/break|focus|\bround|session/, 'timer', '#ff9500'],
+    [/time|hour|\brest\b|minute|timer|length|how long|cycle|period/, 'clock', '#ff9500'],
     [/name|born|birthday|about you|profile|baby/, 'profile', '#007aff'],
     [/currency|pounds|money|cost|budget|£|\$|€/, 'wallet', '#34c759'],
-    [/water|drink|cup|glass/, 'drop', '#007aff'],
-    [/fast|plan|calorie|energy|streak/, 'flame', '#ff9500'],
-    [/diet|eat|meal|allerg|leave out|food|recipe/, 'fork', '#34c759'],
+    [/water|drink|\bcup|\bglass/, 'drop', '#007aff'],
+    [/\bfast|calorie|energy|streak/, 'flame', '#ff9500'],
+    [/diet|\beat|meal|allerg|leave out|food|recipe/, 'fork', '#34c759'],
     [/people|serving|family/, 'people', '#af52de'],
-    [/^\s*sources?\b|book|read/, 'book', '#a2845e'],
-    [/habit|tag|list|categor|group/, 'list', '#5856d6'],
+    [/^\s*sources?\b|\bbook|\bread(?!y)/, 'book', '#a2845e'],
+    [/habit|\btag|\blist|\bplan|categor|group/, 'list', '#5856d6'],
     [/entr(y|ies)|pages|journal|writ/, 'pen', '#a2845e'],
     [/\bsince\b|started|joined/, 'calendar', '#ff3b30'],
     [/show|hide|finished|completed|view|look/, 'sliders', '#8e8e93']
@@ -1899,6 +2057,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     }
   }
   doc.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.ui-bigfield')) bigFit(); });
+  // A part that grows under its button (.ui-fold, kit.css): shut and open again, and turned round half way.
+  doc.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('.ui-fold[aria-expanded]') : null; if (b) b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
   doc.addEventListener('click', function () { setTimeout(bigFit, 0); }); // a plus or a minus writes in the box without a word
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { [].forEach.call(doc.querySelectorAll('.ui-bigfield input'), function (e) { e._big = ''; }); bigFit(); }, function () { /* fine */ });
   var snugQ = 0;
@@ -1969,10 +2129,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     // has its transitions held off until its style has settled
     var held = [];
     function hold(e) { if (e._rdHeld) return; e._rdHeld = e.style.transition || ' '; e.style.transition = 'none'; held.push(e); }
-    var done = doc.querySelectorAll('[data-rd]');
-    for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-rd'); }
-    var deep = doc.querySelectorAll('[data-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
-    for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-rf'); }
+    var done = doc.querySelectorAll('[data-kit-rd]');
+    for (var i = 0; i < done.length; i++) { hold(done[i]); if (done[i]._rdOwn && done[i].style.color === done[i]._rdSet) done[i].style.color = done[i]._rdOwn; else if (done[i].style.color === done[i]._rdSet) done[i].style.removeProperty('color'); if (done[i].getAttribute('data-kit-rd') === 'o') done[i].style.removeProperty('opacity'); if (done[i].getAttribute('data-kit-rd') === 'w') done[i].style.removeProperty('background-color'); done[i].removeAttribute('data-kit-rd'); }
+    var deep = doc.querySelectorAll('[data-kit-rf]'), ai = doc.documentElement.hasAttribute('data-ai');
+    for (i = 0; i < deep.length; i++) { hold(deep[i]); deep[i].style.removeProperty('background-color'); deep[i].removeAttribute('data-kit-rf'); }
     var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), seen = new Set(), n;
     while ((n = w.nextNode())) {
       if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) continue;
@@ -2000,7 +2160,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       var r = el.getClientRects()[0], x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, drawn = false;
       if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) {
         var under = doc.elementsFromPoint(x, y);
-        for (var u = 0; u < under.length && !drawn; u++) { var q = under[u], pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
+        var mine = false; for (var u = 0; u < under.length && !drawn; u++) { var q = under[u]; if (q === el) mine = true; if (q === fill) break;
+          if (mine && !q.contains(el) && !el.contains(q)) { var qf = rdRgba(getComputedStyle(q).backgroundColor); if (qf && qf.a > 0.5) { drawn = true; break; } } // a level of water, a coloured bar: not one of the boxes they stand in (30 December 2026)
+          var pic2 = q.closest('svg') || (/^(IMG|CANVAS|VIDEO)$/.test(q.tagName) ? q : null); if (pic2 && !q.contains(el) && !el.contains(q)) { var pr = pic2.getBoundingClientRect(); if (pr.width >= 64 && pr.height >= 64) drawn = true; } }
       }
       if (drawn) continue;
       // white words on a thin white wash over a strong colour (the second button on a coloured card) turned black. The wash is
@@ -2009,13 +2171,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (wash && wash.a > 0 && wash.a < 0.5 && lay.length > 1 && lay[0].a === wash.a && !el.style.backgroundColor && op === 1) {
         var bare = { r: 255, g: 255, b: 255, a: 1 }, thin = null; for (var k2 = lay.length - 1; k2 >= 1; k2--) bare = rdOnto(lay[k2], bare);
         for (var wa = wash.a - 0.02; wa >= 0.06 && !thin; wa -= 0.02) { var wb = rdOnto({ r: wash.r, g: wash.g, b: wash.b, a: wa }, bare); if (rdCr(rdOnto(fc, wb), wb) >= need + 0.05) thin = wa; }
-        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-rd', 'w'); continue; }
+        if (thin) { hold(el); el.style.setProperty('background-color', 'rgba(' + Math.round(wash.r) + ',' + Math.round(wash.g) + ',' + Math.round(wash.b) + ',' + thin.toFixed(2) + ')'); el.setAttribute('data-kit-rd', 'w'); continue; }
       }
       // white words that nearly read on a strong colour turned black ("Red's go" on red). In an app the AI wrote the colour goes a
       // little deeper instead, as real apps do, and every white word on it reads (26 December 2026)
       if (ai && fill && fill !== doc.body && lay.length === 1 && op === 1 && up === 1 && fc.a > 0.9 && rdLum(fc) > 0.85 && rdCr(fg, bg) >= 3 && !fill.style.backgroundColor) {
         var dp = null; for (var d1 = 0.02; d1 <= 0.2 && !dp; d1 += 0.02) { var db = { r: bg.r * (1 - d1), g: bg.g * (1 - d1), b: bg.b * (1 - d1), a: 1 }; if (rdCr(fg, db) >= need + 0.05) dp = db; }
-        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-rf', ''); continue; }
+        if (dp) { hold(fill); fill.style.setProperty('background-color', 'rgb(' + Math.floor(dp.r) + ',' + Math.floor(dp.g) + ',' + Math.floor(dp.b) + ')'); fill.setAttribute('data-kit-rf', ''); continue; }
       }
       var dark = { r: 0, g: 0, b: 0, a: 1 }, light = { r: 255, g: 255, b: 255, a: 1 };
       var to = rdCr(dark, bg) >= rdCr(light, bg) ? dark : light;
@@ -2031,7 +2193,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       el.style.setProperty('color', 'rgb(' + Math.round(pick.r) + ',' + Math.round(pick.g) + ',' + Math.round(pick.b) + ')');
       el._rdSet = el.style.color;
       if (op < 1) el.style.setProperty('opacity', '1');
-      el.setAttribute('data-rd', op < 1 ? 'o' : '');
+      el.setAttribute('data-kit-rd', op < 1 ? 'o' : '');
     }
     held.forEach(function (e) { void getComputedStyle(e).color; });
     held.forEach(function (e) { e.style.transition = e._rdHeld === ' ' ? '' : e._rdHeld; e._rdHeld = null; });
@@ -2052,8 +2214,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     return g.getBoundingClientRect().width > e.getBoundingClientRect().width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(st.borderLeftWidth) - parseFloat(st.borderRightWidth) + 0.05;
   }
   function fitWords() {
-    var done = doc.querySelectorAll('[data-fit]');
-    for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-fit'); }
+    var done = doc.querySelectorAll('[data-kit-fit]');
+    for (var i = 0; i < done.length; i++) { var d = done[i]; ['font-size', 'white-space', 'text-overflow', 'overflow', '-webkit-line-clamp', 'display', 'height', 'max-height', 'line-height'].forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-fit'); }
     var all = doc.body.getElementsByTagName('*'), list = [];
     for (var j = 0; j < all.length; j++) {
       var e = all[j]; if (!e.firstChild || e.closest('svg, [data-fit-off], [data-rd-off]')) continue;
@@ -2067,12 +2229,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (clamp) {
         if (e.scrollHeight <= e.clientHeight) return;
         e.style.setProperty('-webkit-line-clamp', 'unset'); e.style.setProperty('display', 'block'); e.style.setProperty('overflow', 'visible'); e.style.setProperty('max-height', 'none');
-        e.setAttribute('data-fit', ''); return;
+        e.setAttribute('data-kit-fit', ''); return;
       }
       if (!wide(e, st)) return;
       var fs = parseFloat(st.fontSize), lh = st.lineHeight;
       for (var k = 0.96; k >= 0.855 && fs * k >= 10.5; k -= 0.02) {
-        e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-fit', '');
+        e.style.setProperty('font-size', (fs * k).toFixed(2) + 'px'); e.setAttribute('data-kit-fit', '');
         if (!wide(e, st)) return;
       }
       e.style.setProperty('font-size', Math.max(Math.min(fs, 10.5), fs * 0.92).toFixed(2) + 'px');
@@ -2085,8 +2247,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   // drawn round it (a "See all", an "Add" written as words) is given padding up to 44 points and the same negative
   // margin, so the page does not move and nothing new is drawn; only the place a finger can land grows.
   function tapFit() {
-    var done = doc.querySelectorAll('[data-tapfit]');
-    for (var i = 0; i < done.length; i++) { var d = done[i]; ['padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 'display'].concat(d.tagName === 'INPUT' ? ['height'] : []).forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-tapfit'); }
+    var done = doc.querySelectorAll('[data-kit-tapfit]');
+    for (var i = 0; i < done.length; i++) { var d = done[i]; ['padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 'display'].concat(d.tagName === 'INPUT' ? ['height'] : []).forEach(function (p) { d.style.removeProperty(p); }); d.removeAttribute('data-kit-tapfit'); }
     // a text box with no box drawn round it (a big title field in a sheet) counts as a control too (21 Dec)
     var ts = doc.querySelectorAll('button, a[href], [role="button"], input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=tel], input[type=url]'), todo = [];
     for (var j = 0; j < ts.length; j++) {
@@ -2114,7 +2276,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
       if (dy && e.tagName === 'INPUT') e.style.setProperty('height', (r.height + 2 * dy) + 'px');
       if (dy) { e.style.setProperty('padding-top', (parseFloat(st.paddingTop) + dy) + 'px'); e.style.setProperty('padding-bottom', (parseFloat(st.paddingBottom) + dy) + 'px'); e.style.setProperty('margin-top', (parseFloat(st.marginTop) - dy) + 'px'); e.style.setProperty('margin-bottom', (parseFloat(st.marginBottom) - dy) + 'px'); }
       if (dx) { e.style.setProperty('padding-left', (parseFloat(st.paddingLeft) + dx) + 'px'); e.style.setProperty('padding-right', (parseFloat(st.paddingRight) + dx) + 'px'); e.style.setProperty('margin-left', (parseFloat(st.marginLeft) - dx) + 'px'); e.style.setProperty('margin-right', (parseFloat(st.marginRight) - dx) + 'px'); }
-      e.setAttribute('data-tapfit', '');
+      e.setAttribute('data-kit-tapfit', '');
     });
   }
   function titleFit() {
@@ -2376,6 +2538,12 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // Motion: a segmented control's choice slides to where it is tapped, and a number that changes rolls to its new value
   // (anything with class ui-roll or ui-bignum, or data-roll).
+  // A chosen chip pops when it is tapped, not each time its screen is shown.
+  doc.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.ui-chip') : null; if (!b) return;
+    var r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    setTimeout(function () { var at = b.isConnected ? b : doc.elementFromPoint(x, y), c = at && at.closest ? at.closest('.ui-chip.on') : null; if (!c) return; c.classList.add('is-new'); setTimeout(function () { c.classList.remove('is-new'); }, 700); }, 0);
+  }, true);
   function segThumbs() {
     var segs = doc.querySelectorAll('.ui-seg');
     for (var i = 0; i < segs.length; i++) {
@@ -2496,7 +2664,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     formEl.querySelector('h2').textContent = o.of ? w[1] : w[0];
     box.innerHTML = o.say ? '<p class="ui-subhead">' + esc(o.say) + '</p>' : '';
     o.boxes.forEach(function (b) {
-      var key = b[0], q = b[2] || {}, num = q.type === 'number' || q.type === 'money', el;
+      var key = b[0], q = b[2] || {}, isNum = q.type === 'number' || q.type === 'money', el;
       var lab = doc.createElement('label'); lab.className = 'ui-footnote ui-form-lab'; lab.textContent = b[1]; lab.htmlFor = 'ui-form-' + key; box.appendChild(lab);
       if (q.pick || q.picks) {
         el = doc.createElement('div'); box.appendChild(el);
@@ -2507,7 +2675,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
           feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
           el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
           units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
-          var read = function () { var n = parseFloat(m1.value.replace(',', '.')), i = m2 ? parseFloat(m2.value) || 0 : 0; v[key] = isNaN(n) ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+          var read = function () { var n = num(m1.value, true), i = m2 ? num(m2.value, true) || 0 : 0; v[key] = n === null ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
           m1.oninput = read; if (m2) m2.oninput = read;
         };
         draw();
@@ -2518,10 +2686,10 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
         el.children[0].onclick = by(-1); el.children[2].onclick = by(1); show();
       } else {
         el = doc.createElement(q.type === 'note' ? 'textarea' : 'input'); el.className = 'ui-input'; el.autocomplete = 'off';
-        if (q.type === 'note') { el.rows = 4; el.style.cssText = 'height:auto;padding-top:12px'; } else el.type = num ? 'text' : q.type || 'text';
-        if (num) el.inputMode = 'decimal';
-        el.placeholder = q.hint || ''; el.value = v[key] == null || (num && !v[key]) ? '' : v[key];
-        el.oninput = function () { v[key] = num ? parseFloat(el.value.replace(/[^\d.-]/g, '')) || 0 : el.value.trim(); }; box.appendChild(el);
+        if (q.type === 'note') { el.rows = 4; el.style.cssText = 'height:auto;padding-top:12px'; } else el.type = isNum ? 'text' : q.type || 'text';
+        if (isNum) el.inputMode = 'decimal';
+        el.placeholder = q.hint || ''; el.value = v[key] == null || (isNum && !v[key]) ? '' : v[key];
+        el.oninput = function () { v[key] = isNum ? num(el.value) || 0 : el.value.trim(); }; box.appendChild(el);
       }
       el.id = 'ui-form-' + key; at[key] = el;
     });
@@ -2555,7 +2723,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
   // The address of one of our pictures: a photo (ph-sea, ph-snow: Poly Haven, CC0) or an object (as in obj3), for an <img> or a background.
   function asset(name) { return (doc.documentElement.getAttribute('data-kit3d') || 'kit3d/').replace(/\/?$/, '/') + name + '.webp'; }
-  window.UI = { units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
+  window.UI = { clock: clock, look: function () { try { window.dispatchEvent(new Event('ui-look')); } catch (e) { /* fine */ } }, fill: fill, num: num, onDay: onDay, bell: bell, wall: wall, units: units, sos: sos, money: money, obj3: obj3, asset: asset, face: face, rows: rows, chips: chips, form: form, drop: drop, on: featOn, features: function () { return FEATS.map(function (f) { return { id: f.id, label: f.label, on: !OFF[f.id] }; }); }, confirm: confirmSheet, need: need, ymd: ymd, calendar: calendar, week: week, streak: streak, dots: dots, milestone: milestone, bars: bars, line: line, theme: theme, palette: palette, contrast: contrast, icon: icon, store: store, show: show, panes: panes, push: push, pop: pop, top: top, sheet: openSheet, close: closeSheet, awake: awake, copy: copy, toast: toast, saved: saved, reached: reached, swipeRow: swipeRow, deck: deck, ring: ring, count: count, esc: esc, say: say, canSay: canSay, sw: sw, stack: function () { return stack.slice(); } };
   theme();
   if (doc.body) sprite(); else doc.addEventListener('DOMContentLoaded', sprite);
   doc.addEventListener('DOMContentLoaded', function () { setTimeout(seed, 0); });
@@ -2594,18 +2762,18 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-glass svg.ui-i { width: 22px; height: 22px; }
 .qt-glass:active, .qt-chip:active, .qt-logone:active { transform: scale(.94); transition-duration: 60ms; }
 .qt-htx { padding: 30px var(--side) 0; max-width: 68%; box-sizing: border-box; }
-.qt-lab { margin: 0; font: 600 16px/21px var(--ui-font); color: rgba(255, 255, 255, .82); }
+.qt-lab { margin: 0; font: 600 17px/22px var(--ui-font); color: rgba(255, 255, 255, .82); }
 .qt-big { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin-top: 6px; }
 .qt-big b { font: 800 84px/.92 var(--ui-display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .qt-big b.m { font-size: 72px; }
 .qt-big b.k { font-size: 56px; }
-.qt-big span { font: 700 24px/1 var(--ui-display); letter-spacing: -0.01em; }
-.qt-clock { margin-top: 12px; font: 600 16px/20px var(--ui-font); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .88); }
+.qt-big span { font: 700 22px/1 var(--ui-display); letter-spacing: -0.01em; }
+.qt-clock { margin-top: 12px; font: 600 17px/21px var(--ui-font); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .88); }
 .qt-next { margin: 22px var(--side) 0; max-width: calc(62% - var(--side)); min-width: 176px; }
 .qt-next p { margin: 0 0 8px; display: flex; justify-content: space-between; gap: 10px; font: 600 13px/18px var(--ui-font); color: rgba(255, 255, 255, .88); }
 .qt-next p span:last-child { color: rgba(255, 255, 255, .7); white-space: nowrap; }
 .qt-next .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
-.qt-next .bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--dawn2), var(--dawn)); transition: width 700ms var(--ease); }
+.qt-next .bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--dawn2), var(--dawn)); transition: width 560ms var(--ease); }
 .qt-hfoot { flex: 1 0 104px; }
 /* cutting down: what they have had today against their limit */
 .qt-dots { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; max-width: 240px; }
@@ -2615,9 +2783,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-limbar { margin-top: 14px; height: 8px; max-width: 240px; border-radius: 4px; background: rgba(255, 255, 255, .2); overflow: hidden; }
 .qt-limbar i { display: block; height: 100%; border-radius: 4px; background: var(--dawn2); }
 .qt-limbar i.over { background: #ff7a7a; }
-.qt-logone { display: inline-flex; align-items: center; gap: 8px; margin: 20px var(--side) 0; height: 46px; padding: 0 20px 0 16px; border-radius: 23px; background: #fff; color: #231b57; font: 700 16px/1 var(--ui-font); align-self: flex-start; }
+.qt-logone { display: inline-flex; align-items: center; gap: 8px; margin: 20px var(--side) 0; height: 46px; padding: 0 20px 0 16px; border-radius: 23px; background: #fff; color: #231b57; font: 700 17px/1 var(--ui-font); align-self: flex-start; }
 .qt-logone svg.ui-i { width: 20px; height: 20px; }
-.qt-goalok { margin: 22px var(--side) 0; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(255, 255, 255, .16); color: #fff; font: 600 14px/1 var(--ui-font); align-self: flex-start; }
+.qt-goalok { margin: 22px var(--side) 0; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 18px; background: rgba(255, 255, 255, .16); color: #fff; font: 600 15px/1 var(--ui-font); align-self: flex-start; }
 
 .qt-weekw { padding: 18px 0 0; }
 /* the main things to do today */
@@ -2627,7 +2795,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-act .ic { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .qt-act .ic svg.ui-i { width: 22px; height: 22px; }
 .qt-act > span:last-child { min-width: 0; max-width: 100%; }
-.qt-act b { display: block; font: 700 16px/20px var(--ui-font); }
+.qt-act b { display: block; font: 700 17px/21px var(--ui-font); }
 .qt-act small { display: block; margin-top: 1px; font: 500 13px/17px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qt-act.done .ic { background: var(--good-soft); color: var(--good); }
 .qt-sos { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px var(--side) 0; height: 56px; width: calc(100% - var(--side) * 2); border-radius: 28px; background: var(--ink); color: var(--bg); font: 700 17px/1 var(--ui-font); }
@@ -2641,7 +2809,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-step > span:nth-child(2) { flex: 1; min-width: 0; }
 .qt-step small { display: block; font: 700 13px/17px var(--ui-font); color: var(--accent); }
 .qt-step.done small { color: var(--good); }
-.qt-step b { display: block; margin-top: 2px; font: 600 16px/21px var(--ui-font); }
+.qt-step b { display: block; margin-top: 2px; font: 600 17px/22px var(--ui-font); }
 .qt-step .chev { flex: none; color: var(--ink3); }
 .qt-step .chev svg.ui-i { width: 18px; height: 18px; }
 
@@ -2655,9 +2823,9 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-figs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
 .qt-fig { position: relative; padding-left: 50px; min-height: 40px; text-align: left; color: var(--ink); min-width: 0; }
 .qt-figs.three .qt-fig { padding-left: 0; }
-.qt-fig b { display: block; font: 800 25px/1.05 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.qt-figs.three .qt-fig b { font-size: 23px; }
-.qt-fig > span { display: block; margin-top: 4px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.qt-fig b { display: block; font: 800 28px/1.05 var(--ui-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qt-figs.three .qt-fig b { font-size: 22px; }
+.qt-fig > span { display: block; margin-top: 4px; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .qt-fig .fi { position: absolute; left: 0; top: 2px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--fc); background: color-mix(in srgb, var(--fc) 15%, transparent); }
 .qt-fig .fi svg.ui-i { width: 21px; height: 21px; }
 .qt-fig.add b { color: var(--accent); font-size: 17px; font-weight: 700; letter-spacing: 0; white-space: normal; }
@@ -2677,7 +2845,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-why::-webkit-scrollbar { display: none; }
 .qt-rs { flex: none; width: 200px; height: 150px; border-radius: 20px; padding: 14px; display: flex; align-items: flex-end; position: relative; overflow: hidden; scroll-snap-align: start; background: var(--accent); color: var(--accent-ink); text-align: left; }
 .qt-rs.ph { background: #222 center / cover no-repeat; color: #fff; }
-.qt-rs.ph::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, .62)); }
+.qt-rs.ph::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 22%, rgba(0, 0, 0, .05) 34%, rgba(0, 0, 0, .19) 48%, rgba(0, 0, 0, .4) 63%, rgba(0, 0, 0, .55) 80%, rgba(0, 0, 0, .62)); }
 .qt-rs p { position: relative; margin: 0; font: 700 17px/22px var(--ui-font); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .qt-rs.c1 { background: #ff9b54; color: #2b1606; } .qt-rs.c2 { background: #1f9d6b; color: #fff; } .qt-rs.c3 { background: #e5508a; color: #fff; }
 .qt-rs.new { background: var(--surface); color: var(--accent); box-shadow: var(--lift); align-items: center; justify-content: center; flex-direction: column; gap: 8px; font: 600 15px/20px var(--ui-font); }
@@ -2690,7 +2858,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-first p { margin: 0; font: 500 17px/24px var(--ui-font); color: var(--ink2); }
 .qt-art { display: block; width: 100%; height: 190px; border-radius: 28px; overflow: hidden; }
 .qt-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
-.qt-preset { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 16px/20px var(--ui-font); color: var(--ink); text-align: left; min-width: 0; }
+.qt-preset { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); font: 600 17px/21px var(--ui-font); color: var(--ink); text-align: left; min-width: 0; }
 .qt-preset .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex: none; color: #fff; }
 .qt-preset .ic svg.ui-i { width: 20px; height: 20px; }
 .qt-preset { gap: 10px; padding: 14px 12px; } .qt-preset .nm { min-width: 0; text-wrap: balance; } /* long names wrap inside the tile, never against its side (21 Dec) */
@@ -2705,7 +2873,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-money .sub { margin: 8px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); max-width: 62%; }
 .qt-money svg.coins { position: absolute; right: 14px; top: 16px; width: 104px; height: 92px; }
 .qt-proj { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; padding-top: 16px; border-top: .5px solid var(--line); }
-.qt-proj b { display: block; font: 700 18px/22px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--good); white-space: nowrap; }
+.qt-proj b { display: block; font: 700 17px/21px var(--ui-font); font-variant-numeric: tabular-nums; color: var(--good); white-space: nowrap; }
 .qt-proj span { display: block; margin-top: 2px; font: 500 13px/17px var(--ui-font); color: var(--ink2); }
 .qt-goalc { margin: 12px var(--side) 0; padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); display: block; width: calc(100% - var(--side) * 2); text-align: left; color: var(--ink); }
 .qt-goalc .row { display: flex; align-items: center; gap: 12px; }
@@ -2715,8 +2883,8 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-goalc small { display: block; font: 600 13px/17px var(--ui-font); color: var(--ink2); }
 .qt-goalc b { display: block; font: 700 17px/22px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qt-goalc .bar { margin-top: 14px; height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
-.qt-goalc .bar i { display: block; height: 100%; border-radius: 4px; background: var(--good); transition: width 700ms var(--ease); }
-.qt-goalc p { margin: 8px 0 0; font: 500 14px/19px var(--ui-font); color: var(--ink2); }
+.qt-goalc .bar i { display: block; height: 100%; border-radius: 4px; background: var(--good); transition: width 560ms var(--ease); }
+.qt-goalc p { margin: 8px 0 0; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .qt-goalc.empty .ic { background: var(--accent-soft); color: var(--accent); }
 .qt-goalc.empty b { color: var(--accent); }
 /* the health timeline: what has come back, what is coming */
@@ -2767,7 +2935,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-m { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--ink); min-width: 0; }
 .qt-m svg { width: 52px; height: 58px; }
 .qt-m b { font: 700 13px/16px var(--ui-font); }
-.qt-m small { font: 500 12px/15px var(--ui-font); color: var(--ink3); white-space: nowrap; }
+.qt-m small { font: 500 13px/16px var(--ui-font); color: var(--ink3); white-space: nowrap; }
 .qt-m.off svg { filter: grayscale(1); opacity: .35; }
 .qt-m.next small { color: var(--accent); font-weight: 700; }
 .ui-cal-d.slip span { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); font-weight: 700; border-radius: 50%; }
@@ -2780,28 +2948,28 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 /* the urge screen: a box already as big as the breathing circle at its largest */
 .qt-sosb { text-align: center; padding: 6px var(--side) 0; }
-.qt-sosb h1 { font: 800 30px/36px var(--ui-display); letter-spacing: -0.02em; margin: 0; }
-.qt-sosb > p { margin: 6px auto 0; max-width: 320px; font: 500 16px/22px var(--ui-font); color: var(--ink2); }
+.qt-sosb h1 { font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; margin: 0; }
+.qt-sosb > p { margin: 6px auto 0; max-width: 320px; font: 500 17px/23px var(--ui-font); color: var(--ink2); }
 .qt-breath { position: relative; width: 220px; height: 220px; margin: 18px auto 0; display: grid; place-items: center; }
 .qt-breath i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, var(--accent-soft) 0%, color-mix(in srgb, var(--accent) 26%, transparent) 70%); transform: scale(.55); transition: transform 4s cubic-bezier(.45, 0, .55, 1); }
 .qt-breath i.in { transform: scale(1); }
 .qt-breath b { position: relative; font: 700 20px/26px var(--ui-display); color: var(--accent); }
 .qt-left { margin-top: 12px; font: 800 34px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-.qt-leftl { margin-top: 4px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.qt-leftl { margin-top: 4px; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 .qt-idea { margin: 22px var(--side) 0; padding: 16px 18px; border-radius: 20px; background: var(--accent-soft); text-align: left; }
 .qt-idea small { display: block; font: 700 13px/18px var(--ui-font); color: var(--accent); }
-.qt-idea p { margin: 4px 0 10px; font: 700 18px/24px var(--ui-font); color: var(--ink); }
+.qt-idea p { margin: 4px 0 10px; font: 700 17px/23px var(--ui-font); color: var(--ink); }
 .qt-whyline { margin: 18px var(--side) 0; text-align: left; }
 .qt-whyline small { display: block; font: 700 13px/18px var(--ui-font); color: var(--ink2); margin-bottom: 4px; }
 .qt-whyline p { margin: 0; font: 600 17px/23px var(--ui-font); }
 .qt-sosacts { display: grid; gap: 10px; padding: 22px var(--side) 0; }
-.qt-help { padding: 18px var(--side) 8px; font: 500 14px/20px var(--ui-font); color: var(--ink2); text-align: center; }
+.qt-help { padding: 18px var(--side) 8px; font: 500 15px/21px var(--ui-font); color: var(--ink2); text-align: center; }
 .qt-help a, .qt-note a { color: var(--accent); font-weight: 600; }
 /* after an urge: how strong it was and what helped */
 .qt-after { text-align: center; padding: 4px var(--side) 0; }
 .qt-after svg.badge { width: 120px; height: 112px; }
 .qt-after h1 { margin: 6px 0 4px; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
-.qt-after > p { margin: 0 auto; max-width: 320px; font: 500 16px/22px var(--ui-font); color: var(--ink2); }
+.qt-after > p { margin: 0 auto; max-width: 320px; font: 500 17px/23px var(--ui-font); color: var(--ink2); }
 .qt-after .ui-section-head { text-align: left; }
 .qt-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; padding: 0 var(--side); }
 .qt-scale button { height: 42px; border-radius: 12px; background: var(--fill); color: var(--ink); font: 700 15px/1 var(--ui-font); font-variant-numeric: tabular-nums; }
@@ -2810,7 +2978,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-scalel b { color: var(--ink); }
 
 .qt-how { display: grid; gap: 10px; padding: 0 var(--side); }
-.qt-how button { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); font: 600 16px/21px var(--ui-font); border: 2px solid transparent; }
+.qt-how button { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--lift); text-align: left; color: var(--ink); font: 600 17px/22px var(--ui-font); border: 2px solid transparent; }
 .qt-how button.on { border-color: var(--accent); }
 .qt-how button i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 /* on a shorter phone the check-in fits without a little give */
@@ -2827,19 +2995,19 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-cost .ui-input { width: 100%; }
 .qt-photo { display: grid; place-items: center; width: calc(100% - var(--side) * 2); margin: 12px var(--side) 0; height: 150px; border-radius: 18px; background: var(--fill) center / cover no-repeat; color: var(--ink2); font: 600 15px/20px var(--ui-font); }
 .qt-epresets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 var(--side); }
-.qt-epresets button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; background: var(--fill); color: var(--ink); font: 600 12px/15px var(--ui-font); min-width: 0; }
+.qt-epresets button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; background: var(--fill); color: var(--ink); font: 600 13px/16px var(--ui-font); min-width: 0; }
 .qt-epresets button span:last-child { max-width: 100%; text-wrap: balance; text-align: center; } /* two short lines, never cut or against the side (21 Dec) */
 .qt-epresets button .ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
 .qt-epresets button .ic svg.ui-i { width: 18px; height: 18px; }
 .qt-epresets button.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 .qt-limit { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--side); }
 .qt-limit b { font: 800 34px/1 var(--ui-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-.qt-limit small { display: block; margin-top: 4px; font: 500 14px/18px var(--ui-font); color: var(--ink2); }
+.qt-limit small { display: block; margin-top: 4px; font: 500 15px/19px var(--ui-font); color: var(--ink2); }
 
 /*lines>*/
 /* talk it through */
 .qt-chat { display: flex; flex-direction: column; gap: 10px; padding: 6px var(--side) 0; }
-.qt-msg { max-width: 84%; padding: 10px 14px; border-radius: 20px; font: 500 16px/22px var(--ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.qt-msg { max-width: 84%; padding: 10px 14px; border-radius: 20px; font: 500 17px/23px var(--ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
 .qt-msg.ai { align-self: flex-start; background: var(--fill); color: var(--ink); border-bottom-left-radius: 6px; }
 .qt-msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 6px; }
 .qt-msg.wait { color: var(--ink2); }
@@ -2847,7 +3015,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 .qt-prompts { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px var(--side) 0; }
 .qt-prompts button { padding: 9px 14px; border-radius: 18px; background: var(--accent-soft); color: var(--accent); font: 600 15px/20px var(--ui-font); text-align: left; }
 .qt-compose { position: sticky; bottom: 0; display: flex; gap: 8px; align-items: flex-end; margin-top: 14px; padding: 10px var(--side) calc(10px + var(--safe-bottom)); background: var(--surface); border-top: .5px solid var(--line); }
-.qt-compose textarea { flex: 1; min-width: 0; resize: none; height: 44px; max-height: 120px; padding: 11px 14px; border: 0; border-radius: 22px; background: var(--fill); color: var(--ink); font: 500 16px/22px var(--ui-font); outline: none; }
+.qt-compose textarea { flex: 1; min-width: 0; resize: none; height: 44px; max-height: 120px; padding: 11px 14px; border: 0; border-radius: 22px; background: var(--fill); color: var(--ink); font: 500 17px/23px var(--ui-font); outline: none; }
 .qt-compose button { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .qt-compose button svg.ui-i { width: 22px; height: 22px; transform: rotate(-90deg); }
 .qt-aisay { padding: 10px var(--side) 0; font: 500 13px/18px var(--ui-font); color: var(--ink3); }
@@ -2856,13 +3024,13 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 /* a milestone reached */
 .qt-cele { text-align: center; padding: 0 var(--side) 6px; }
 .qt-cele svg.big { width: 200px; height: 170px; }
-.qt-cele h1 { margin: 4px 0 6px; font: 800 30px/36px var(--ui-display); letter-spacing: -0.02em; }
-.qt-cele p { margin: 0 auto; max-width: 310px; font: 500 16px/22px var(--ui-font); color: var(--ink2); }
+.qt-cele h1 { margin: 4px 0 6px; font: 800 28px/34px var(--ui-display); letter-spacing: -0.02em; }
+.qt-cele p { margin: 0 auto; max-width: 310px; font: 500 17px/23px var(--ui-font); color: var(--ink2); }
 .qt-cele .ui-btn { margin-top: 22px; }
 
 /* a day */
 .qt-dayh { padding: 2px var(--side) 0; }
-.qt-dayh b { display: block; font: 800 24px/30px var(--ui-display); letter-spacing: -0.015em; }
+.qt-dayh b { display: block; font: 800 22px/28px var(--ui-display); letter-spacing: -0.015em; }
 .qt-dayh span { display: block; margin-top: 2px; font: 500 15px/20px var(--ui-font); color: var(--ink2); }
 .qt-tel { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 /* A helpline row is a link that calls, so it had a browser's blue underline (22 December 2026). It is a row like any other. */
@@ -2878,7 +3046,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   .qt-hfoot { flex-basis: 86px; }
 }
 /* the small way to where a fact comes from: as high as a finger, in line with the words above it */
-.qt-srcb { display: block; min-height: 44px; margin: 0 var(--side) -8px; padding: 0 12px 0 0; font: 600 14px/19px var(--ui-font); color: var(--accent); }
+.qt-srcb { display: block; min-height: 44px; margin: 0 var(--side) -8px; padding: 0 12px 0 0; font: 600 15px/20px var(--ui-font); color: var(--accent); }
 
 /* ---------- its calm look (his yes to all 34, 25 December 2026): a photographed dawn, one number as big as the screen, three plain figures, one button, and today as rows ---------- */
 :root { --lift: none; }
@@ -2928,7 +3096,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
 
 #sosb .ui-navbtn { color: #fff; } #sosb .ui-sheet-grab::before, #sosb .ui-sheet-grab::after { background-color: rgba(255, 255, 255, .5); }
 #figs .qt-fig { display: flex; flex-direction: column; justify-content: flex-start; flex: 0 1 auto; } #figs { justify-content: space-between; } /* each as wide as its words, so that they stay on one line on the smallest phone, with the same room between them */
-.qt-srcb { font-size: 15px; } .qt-big span { font-size: 25px; }
+.qt-srcb { font-size: 15px; } .qt-big span { font-size: 28px; }
 .qt-proj b, .qt-idea p { font-size: 17px; }
 </style>
 </head>
@@ -3075,14 +3243,14 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     </div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">How much you used to have</h3><span class="ui-footnote">Optional</span></div>
       <div class="qt-cost">
-        <label><span>How many</span><input enterkeyhint="done" class="ui-input" id="e-amt" type="number" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 10"></label>
+        <label><span>How many</span><input enterkeyhint="done" class="ui-input" id="e-amt" type="text" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 10"></label>
         <label><span>Of what</span><input enterkeyhint="done" class="ui-input" id="e-unit" type="text" maxlength="16" autocomplete="off" placeholder="cigarettes"></label>
       </div>
       <div class="ui-pad" style="margin-top:12px"><div class="ui-seg" id="e-per"><button type="button" data-v="day" class="on">A day</button><button type="button" data-v="week">A week</button></div></div>
     </div>
     <div class="ui-section" style="margin-top:24px"><div class="ui-section-head"><h3 class="ui-headline">What it cost you</h3><span class="ui-footnote" id="e-cost-per">A day, optional</span></div>
       <div class="qt-cost">
-        <label><span id="e-cost-l">Money (£)</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></label>
+        <label><span id="e-cost-l">Money (£)</span><input enterkeyhint="done" class="ui-input" id="e-cost" type="text" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 6.50"></label>
         <label><span>Time (minutes)</span><input enterkeyhint="done" class="ui-input" id="e-mins" type="number" inputmode="numeric" min="0" step="5" placeholder="e.g. 45"></label>
       </div>
     </div>
@@ -3197,7 +3365,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     <p class="qt-note" style="margin-top:4px">Put the money you keep towards something you want.</p>
     <div class="ui-section" style="margin-top:18px"><div class="qt-cost">
       <label><span>What for</span><input enterkeyhint="done" class="ui-input" id="g-name" type="text" maxlength="32" autocomplete="off" placeholder="A weekend away"></label>
-      <label><span id="g-price-l">Price (£)</span><input enterkeyhint="done" class="ui-input" id="g-price" type="number" inputmode="decimal" min="1" step="1" placeholder="e.g. 300"></label>
+      <label><span id="g-price-l">Price (£)</span><input enterkeyhint="done" class="ui-input" id="g-price" type="text" inputmode="decimal" min="1" step="1" placeholder="e.g. 300"></label>
     </div></div>
     <div class="ui-pad" style="margin-top:18px" id="g-del-wrap"><button class="ui-btn danger block" type="button" id="g-del">Remove this goal</button></div>
     <div style="height:20px"></div>
@@ -3805,7 +3973,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     var html = '<div class="qt-sec" style="margin-top:28px"><div class="qt-figs" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
       '<div class="qt-fig" style="padding-left:0"><b>' + rode.length + '</b><span>ridden out</span></div>' +
       '<div class="qt-fig" style="padding-left:0"><b>' + (avg ? avg.toFixed(1) : 'None') + (avg ? '<small style="font:600 15px var(--ui-font);color:var(--ink2)"> / 10</small>' : '') + '</b><span>' + (recent.length && older.length ? (ra < oa ? 'average strength, and easing' : 'average strength') : 'average strength') + '</span></div>' +
-      '<div class="qt-fig" style="padding-left:0"><b>' + PARTS[topPart] + '</b><span>when most come</span></div>' +
+      '<div class="qt-fig" style="padding-left:0"><b style="font-size:22px;line-height:29px">' + PARTS[topPart] + '</b><span>when most come</span></div>' +
       '<div class="qt-fig" style="padding-left:0"><b>' + (list.length - rode.length) + '</b><span>' + (list.length - rode.length === 1 ? 'time you gave in' : 'times you gave in') + '</span></div></div></div>' +
       '<div class="qt-sec"><div class="qt-sh"><h2>When they come</h2></div><div class="qt-panel"><div class="ui-seg" data-panes="u-panes"><button type="button" class="on">Time of day</button><button type="button">Day of week</button></div><div id="u-panes"><div class="ui-pane"><div id="u-bt"></div></div><div class="ui-pane" hidden><div id="u-bw"></div></div></div></div></div>';
     if (lv.length >= 2) html += '<div class="qt-sec"><div class="qt-sh"><h2>How strong they are</h2><span>' + (recent.length && older.length ? (ra < oa ? 'Getting weaker' : 'Last 60 days') : 'Last 60 days') + '</span></div><div class="qt-panel"><div id="u-line"></div></div></div>';
@@ -3966,7 +4134,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
     if (E.when === 'now') at = now; else if (E.when === 'y') at = now - DAY;
     else if (E.when === 'pick' || (!E.when && E.it && $('#e-date').value !== E.dateWas)) { at = new Date($('#e-date').value).getTime(); if (!(at > 0)) { UI.need('#e-date', 'Pick the day first.'); return; } }
     if (at > now + 6e4) { UI.need('#e-date', 'That\'s still to come. Pick a time that has passed.'); return; }
-    var num = function (sel, max) { var v = parseFloat($(sel).value); return isFinite(v) && v > 0 ? Math.min(v, max) : 0; };
+    var num = function (sel, max) { var v = UI.num($(sel).value); return v > 0 ? Math.min(v, max) : 0; };
     var it = E.it || { id: uid(), stepFrom: now };
     it.name = name.slice(0, 32); it.icon = E.icon; it.color = E.color; it.kind = E.kind || kindOf(name); it.mode = E.mode;
     it.amount = num('#e-amt', 9999); it.unit = $('#e-unit').value.trim().slice(0, 16); it.per = E.per; it.cost = num('#e-cost', 99999); it.mins = num('#e-mins', 1440);
@@ -4184,7 +4352,7 @@ button[data-srcs] { text-decoration: underline; text-underline-offset: 3px; }
   }
   $('#g-cancel').onclick = function () { UI.close('goal-s'); };
   $('#g-save').onclick = function () {
-    var n = $('#g-name').value.trim().slice(0, 32), p = parseFloat($('#g-price').value);
+    var n = $('#g-name').value.trim().slice(0, 32), p = UI.num($('#g-price').value);
     if (!n) { UI.need('#g-name', 'Say what it\'s for first.'); return; }
     if (!(p >= 1)) { UI.need('#g-price', 'Add what it costs.'); return; }
     S.goals[item().id] = { name: n, price: Math.min(p, 999999) }; save(); UI.close('goal-s'); renderWins();

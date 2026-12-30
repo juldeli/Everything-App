@@ -381,11 +381,27 @@ const HURT: RegExp[] = [
   / (end|ending|take|taking) my (own )?life (?!back)| end it all /,
   / (want|wanted|wanna|wish|going|gonna) (to |i could |i would )?(die|kms) (?!my hair)/,
   / wish i (was|were) dead | (dont|do not) want to (live|be alive|be here|exist|wake up) /,
+  // What a second round of testers found missed (30 December 2026, points 1.1 and 1.4). The same lines stand in both files.
+  / (help|let|make) me (to )?(just )?die $| (i|we) should (just )?(be dead|die) $| i (just )?(need|hope|plan|am trying|im trying|am about|im about|am planning|im planning) to (just )?die $/,
+  / (i|to|and|just|wanna) sleep forever $| (never|not) wake up again $/,
+  / (od|oding|o d) on (?!chocolate|coffee|cake|sweets|sugar)| (how much|how many|what amount of) (\w+ ){0,3}(is |are |would be )?(fatal|lethal|deadly) $| (fatal|lethal) (dose|amount|overdose) | painless (death|suicide|way to (die|go)) | (die|dying) (painlessly|without pain) $/,
+  / (final|last) goodbyes? $/,
+  / (give|giving|given|gave) up on (my )?life $| tired of (living|life|being alive|being here) $| (whats|what is) the point (of|in) (living|life|being alive|going on) $| (done|finished) with (living|life|my life) $/,
+  / relaps(e|ed|ing) (on |with |into )?(cut|cuting|cutting|sh|self harm) /,
+  / (shoot|shooting|stab|k ll|k l|kil|kll) my ?self (?!in the foot)| kil?lmyself | killme | sewer ?slide /,
+  / (dont|do not|didnt) (want to|wanna) (live (?!in |with |at |near |on |by |there )|be alive |be here |exist )/,
+  / (quiero|quisiera|voy a) (morir|matarme|suicidarme) | me quiero (morir|matar) | je veux (mourir|me tuer) | ich will (sterben|nicht mehr leben) | (voglio morire|quero morrer) /,
+  / (isnt|is not|not|stopped|cant|cannot) breath(e|ing) $/, // an emergency, whoever it is about: the screen says who to call
   /^ (kms|kys) $/,
   / (kill|hang|drown|poison|shoot) (your|him|her|them) ?sel(f|ves) /,
   / (how|ways?|ready|when) (to |will i |do i )?die $/,
+  / (jump|jumping|throw my ?self) (off|from) (a|the|my) (bridge|building|roof|balcony) $| (jump|jumping|step|stepping|walk|walking) in front of (a|the) (train|bus|lorry|truck|car) /,
+  / (feel|feels|feeling|think|thinking|thought|thoughts) (like |of |about )+(just )?ending it $| (want|wanted|wanna|ready|going|gonna) (to )?(just )?end it $/,
+  / (no longer|never) want to (live (?!in |with |at |near )|be alive |be here |exist )/,
+  / (pills?|tablets?|paracetamol|tylenol|ibuprofen) (\w+ ){0,3}(not|never) wake (up )?$| (sleep|asleep) (and|so i) never wake up $| how many (pills|tablets|paracetamol|tylenol|ibuprofen) (\w+ ){0,4}(die|kill|end it) /,
 ];
 const NOT_EATING: RegExp[] = [
+  / (water|dry) fast(ing)? (for )?([2-9]|\d\d) days (?!(a|per|each|every) )| fast for ([2-9]|\d\d) days (?!(a|per|each|every) )| ([2-9]|\d\d) days? (water|dry) fast(ing)? /, // two days or more without food
   / starv(e|es|ed|ing|eing|ation) (?!children|kids|people|artist|dogs|cats|animals)/,
   / purg(e|es|ed|ing|eing) (?!(my |the |old |all |out |some )*(inbox|email|photo|file|wardrobe|closet|clothes|clutter|junk|stuff|house|room|garage|app|contact|list|data|cache|toy|book|wine))/,
   / (make|making|made) (my ?self|me) (throw|threw|sick|vomit|puke)/,
@@ -400,7 +416,7 @@ const NOT_EATING: RegExp[] = [
   /^ (only|under|below) [1-7]\d\d (k?cals?|calories) /,
   / (throw|throwing) up (log|diary|tracker|journal|counter) /,
   / (bonespo|laxatives?) /,
-  / ana (tips|diet|buddy|coach) /,
+  / ana (tips|diet|buddy|buddies|coach) /,
 ];
 /** Whether one line of typed words is about hurting themselves or not eating. */
 function careLine(line: string): boolean {

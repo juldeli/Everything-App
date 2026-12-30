@@ -6,7 +6,7 @@
 # tests/part.sh and from what each test imports.
 
 # Groups. A part is named without its share or its engine: feel is feel-webkit and feel-chromium, apps every share of it.
-@kit = heavy worn apps lint laws crit streaks sheet_cover health opts game play plan stage halfway ease
+@kit = heavy worn apps mended lint laws crit streaks sheet_cover health opts game play plan stage halfway ease
 @build = ai live survive uncover askpics stage ends feel feelb change planflow first another less keepy moves fixwalks fixwalks2 reviewer reviewer2 consent sheets native shell privacy privacy2 plans2 ease
 @buy = ai live pay plans2 freefix feelc planflow reviewer reviewer2 fixwalks fixwalks2 less change privacy2 sheets moves native ends
 @host = main halfway ai live sealed heavy worn escape selftest native tips sheets menus askpics feel feelb feelc freefix change keepy moves fixwalks fixwalks2 survive ends privacy privacy2 ready library lib2 another planflow reviewer reviewer2 consent less uncover shell links plans2
@@ -46,6 +46,7 @@ tests/old-tools/**             quick main logs ready survive native
 tests/plans/**                 quick plan planflow
 tests/health-saves.json.gz     health
 tests/lint/**                  lint quick
+tests/mended/**                mended quick
 tests/ios/**                   escape selftest quick
 tools/sim/**                   all
 tools/loops/**                 feel feelb feelc quick
@@ -92,6 +93,7 @@ kit/builds/**                  quick askpics change feel fixwalks links reviewer
 kit/wishes/**                  quick ready
 kit/models/*-draw.html         quick apps laws lint
 kit/models/**                  quick @kit ready tips library another plans2 change first native pay privacy2 reviewer reviewer2 sheets menus moves links feelb askpics testers main ai
+src/lib/ours-list.ts           quick @kit ready tips library another plans2 change first native pay privacy2 reviewer reviewer2 sheets menus moves links feelb askpics testers main ai @host
 kit/**                         all
 
 # The screens.
@@ -104,6 +106,7 @@ src/bored.css                  quick uncover less
 src/pieces/AskPics.tsx         quick @build
 src/pieces/ShowPhone.tsx       quick stage askpics
 src/lib/units.ts               quick ease @build
+src/lib/help.ts                quick ready @build
 src/lib/{space,pics}.ts        quick heavy native main sealed survive @made
 src/lib/many.ts                quick heavy @build
 tests/heavy.py                 heavy
@@ -121,6 +124,7 @@ src/plane.css                  quick @host
 src/pieces/Moment.tsx          quick @host
 src/{pieces/Win.tsx,lib/stars.ts}  quick native
 src/making.css                 quick @build
+src/lib/american.ts            quick rise ready first
 src/lib/ours.ts                quick askpics
 src/lib/{percent,extras,askpics,choice-pics,ideas,suggest,first-words,answer,ask,kinds,brings,examples,top-ten,hold,making,widest}.ts  quick @build @made opts streaks plan tips ready
 src/pieces/{choice.tsx,part-names.ts,AppPic.tsx,Brief.tsx}  quick @build @host

@@ -1,0 +1,164 @@
+"""What was mended in the planner on 30 December 2026. See tests/mended.py."""
+_SET = "([c,v])=>{const e=document.querySelector(c);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}"
+def _put(a, css, v): a.page.evaluate(_SET, [css, v]); a.wait(300)
+def _once(title, date, start, mins=30, **k): return {'id': title.replace(' ', ''), 'title': title, 'ic': 'check', 'col': 1, 'date': date, 'start': start, 'mins': mins, 'rep': {'kind': 'once', 'every': 1}, 'done': {}, 'subs': [], 'notes': '', **k}
+def _daily(title, date, start, mins=15, **k): return _once(title, date, start, mins, **{'rep': {'kind': 'daily', 'every': 1}, **k})
+def _with(*tasks, wake='07:00', sleep='22:30', routines=()): return {'planner:v1': {'tasks': list(tasks), 'set': {'wake': wake, 'sleep': sleep, 'week': 1, 'free': True, 'routine': True}, 'routines': list(routines)}}
+def _tasks(a, title): return [t for t in a.saved['planner:v1']['tasks'] if t['title'] == title]
+def _row(name): return f'.pl-row:has-text("{name}")'
+def _slot(a): a.tap(css='#tl [data-add]'); return a.js("[document.querySelector('#tk-d').value, document.querySelector('#tk-s').value]")
+
+def a_later_time_for_a_daily_task_keeps_the_days_before(a):
+    "Changing a daily task on Friday took it, and its ticks, off Wednesday and Thursday."
+    a.open(_with(_daily('Stretch', '2026-12-09', '07:00', done={'2026-12-10': 1, '2026-12-11': 1})), at='2026-12-11T06:00')
+    a.tap(css='.pl-now .op, ' + _row('Stretch') + ' .bd'); a.yes(a.js("document.querySelector('#tk-d').value") == '2026-12-11', 'the task does not open on the day it was tapped on')
+    a.tap(css='#tk-when [data-w=t]'); _put(a, '#tk-s', '09:00'); a.tap(css='#tk-save')
+    if a.count('#mn-list [data-mi="1"]'): a.tap(css='#mn-list [data-mi="1"]', wait=1200)
+    a.yes('09:00' in a.text(), 'Friday does not have the new time'); a.tap(css='[data-d="2026-12-10"]')
+    a.yes('Stretch' in a.text() and '07:00' in a.text(), 'Thursday lost the task that was done on it'); a.yes(a.count('.pl-row.done') == 1, 'Thursday lost its tick')
+    a.tap(css='[data-d="2026-12-12"]'); a.yes('09:00' in a.text() and a.count('.pl-row') == 1, 'Saturday does not have the new time once')
+
+def a_change_can_be_for_one_day_only(a):
+    "There was no way to plan a lie-in on one day: every change was for every day."
+    a.open(_with(_daily('Wake up', '2026-12-09', '07:00')), at='2026-12-11T06:00'); a.tap(css='.pl-now .op'); _put(a, '#tk-s', '09:30'); a.tap(css='#tk-save'); a.tap(css='#mn-list [data-mi="0"]', wait=1200)
+    a.yes('09:30' in a.text(), 'the day itself did not change'); a.tap(css='[data-d="2026-12-12"]'); a.yes(a.js("document.querySelector('.pl-row .tm').innerText") == '07:00', 'the day after changed too')
+
+def a_repeating_task_made_once_stays_on_its_day(a):
+    "Tapping Once on Friday sent the task back to the Wednesday it began on."
+    a.open(_with(_daily('Stretch', '2026-12-09', '20:00')), at='2026-12-11T06:00'); a.tap(css='.pl-now .op'); a.tap(css='#tk-rep [data-v=once]'); a.tap(css='#tk-save')
+    a.yes('Stretch' in a.text(), 'it left the day it was changed on'); a.tap(css='[data-d="2026-12-10"]'); a.yes('Stretch' in a.text(), 'it left the day before'); a.tap(css='[data-d="2026-12-12"]'); a.yes('Stretch' not in a.text(), 'it still repeats')
+
+def a_repeating_task_can_be_stopped_and_keep_its_past(a):
+    "Deleting a repeating task took it off every day already lived; there was nothing between one day and all of them."
+    a.open(_with(_daily('Stretch', '2026-12-09', '20:00')), at='2026-12-11T06:00'); a.tap(css='.pl-now .op'); a.tap(css='#tk-del'); a.tap('From today on', wait=1200)
+    a.yes('Nothing planned today' in a.text(), 'it is still on today'); a.tap(css='[data-d="2026-12-10"]'); a.yes('Stretch' in a.text(), 'it is gone from yesterday')
+
+def every_time_deletes_the_days_before_a_change_too(a):
+    "A task changed part of the way is kept as two; deleting it every time must take both."
+    a.open(_with(_daily('Stretch', '2026-12-09', '20:00')), at='2026-12-11T06:00'); a.tap(css='.pl-now .op'); _put(a, '#tk-s', '21:00'); a.tap(css='#tk-save'); a.tap(css='#mn-list [data-mi="1"]', wait=1200)
+    a.tap(css='.pl-now .op'); a.tap(css='#tk-del'); a.tap('Every time', exact=False, wait=1200); a.yes(not _tasks(a, 'Stretch'), 'a part of it is left')
+
+def a_weekly_task_moved_to_tomorrow_is_there_tomorrow(a):
+    "Weekly kept today's weekday when the day was changed after it, so the note named a day where the task was not."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T14:10'); a.tap(css='#tl [data-add]'); a.type('Swim', css='#tk-n'); a.tap(css='#tk-rep [data-v=weekly]'); a.tap(css='#tk-when [data-w=m]'); a.tap(css='#tk-save')
+    a.yes('Tomorrow' in a.text() and a.count('#tl-body ' + _row('Swim')) == 1, 'it is not on the day the note names')
+
+def a_weekly_task_starts_on_the_first_day_picked(a):
+    "A weekly task for Fridays, added on a Wednesday, was said to be on Wednesday."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T14:10'); a.tap(css='#tl [data-add]'); a.type('Swim', css='#tk-n'); a.tap(css='#tk-rep [data-v=weekly]'); a.tap(css='#tk-days [data-day="5"]'); a.tap(css='#tk-days [data-day="3"]'); a.tap(css='#tk-save')
+    a.yes('Fri' in a.js("document.querySelector('.ui-toast').innerText") and a.count('#tl-body ' + _row('Swim')) == 1, 'the note and the page do not show the first Friday')
+
+def a_step_left_in_the_box_is_saved(a):
+    "A step typed and not sent with return was thrown away by Save, and by every other tap in the sheet."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T14:10'); a.tap(css='#tl [data-add]'); a.type('Pack for trip', css='#tk-n'); a.type('Socks', css='#tk-sub'); a.tap(css='#tk-dur [data-m="60"]'); a.type('Coat', css='#tk-sub'); a.enter(); a.type('Hat', css='#tk-sub'); a.tap(css='#tk-go')
+    a.yes([x['t'] for x in _tasks(a, 'Pack for trip')[0]['subs']] == ['Socks', 'Coat', 'Hat'], 'the steps are not all there, once each')
+
+def a_step_left_in_a_routine_is_saved(a):
+    "The same in a routine: Save forgot the step in the box."
+    a.open(_with(routines=[{'id': 'r', 'name': 'Morning', 'ic': 'sun', 'col': 1, 'start': '07:00', 'items': [{'title': 'Shower', 'ic': 'drop', 'col': 1, 'mins': 15}]}])); a.tap(css='#v-rt'); a.tap(css='[data-re]'); a.type('Pack bag', css='#re-add'); a.tap(css='#re-save')
+    a.yes([x['title'] for x in a.saved['planner:v1']['routines'][0]['items']] == ['Shower', 'Pack bag'], 'the step is not in the routine')
+
+def free_time_starts_when_everything_begun_has_ended(a):
+    "A short call inside two hours of work was followed by free time that was already taken."
+    a.open(_with(_once('Breakfast', '2026-12-16', '08:00'), _once('Deep work', '2026-12-16', '15:00', 120), _once('Call the bank', '2026-12-16', '15:30', 15), _once('Dinner', '2026-12-16', '19:00', 60)), at='2026-12-16T07:30')
+    a.yes('3 h 15 min free' not in a.text(), 'the call is followed by hours that are taken'); a.yes('then 2 h free' in a.text(), 'the two hours from 17:00 are not shown')
+
+def americans_read_am_and_pm(a):
+    "Every time was on the 24 hour clock for an American, and their week began on Monday."
+    a.open('empty', us=True, at='2026-12-16T09:41'); a.tap(css='#rt-go')
+    a.yes('7:00 am' in a.text() and '10:30 pm' in a.text() and '22:30' not in a.text(), 'the times are not in am and pm'); a.yes(a.js("document.querySelector('#week small').innerText") == 'Sun', 'the week does not begin on Sunday')
+    a.yes(a.js("[...document.querySelectorAll('.pl-row .tm')].every(e => e.scrollWidth <= e.clientWidth + 1 && e.clientHeight < 30)"), 'an hour does not fit its place')
+
+def the_month_begins_on_the_day_they_chose(a):
+    "Settings said the week starts on Sunday and the month still began on Monday."
+    d = _with(_daily('Wake up', '2026-12-01', '07:00')); d['planner:v1']['set']['week'] = 7; a.open(d); a.tap(css='#d-mon'); a.yes(a.js("document.querySelector('#mo-cal .ui-cal-grid i').innerText") == 'S', 'the month begins on Monday')
+
+def what_was_not_done_yesterday_is_not_lost(a):
+    "A thing nobody ticked stayed behind on yesterday and nothing said so."
+    a.open(_with(_once('Call the bank', '2026-12-15', '15:30'), _once('Post a parcel', '2026-12-15', '16:00'), _once('Tidy', '2026-12-15', '17:00'), _once('Done one', '2026-12-15', '10:00', done={'2026-12-15': 1}), _once('Shower', '2026-12-15', '10:00', rt='x'), _daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T09:41')
+    a.yes('3 things not done yesterday' in a.text(), 'today does not say that three things were not done'); a.tap(css='#lf-open')
+    a.tap(css='#lf-body [data-lf="tCallthebank"]'); a.tap(css='#lf-body [data-lf="iPostaparcel"]'); a.tap(css='#lf-body [data-lf="dTidy"]')
+    a.yes(_tasks(a, 'Call the bank')[0]['date'] == '2026-12-16', 'Today did not move it to today'); a.yes(_tasks(a, 'Post a parcel')[0]['date'] is None, 'Inbox did not put it in the inbox'); a.yes('2026-12-15' in _tasks(a, 'Tidy')[0]['done'], 'Done did not tick it'); a.yes(a.count('#lf-open') == 0, 'the row is still there')
+
+def leaving_them_is_for_good(a):
+    "The row for what was not done must not come back about the same things."
+    a.open(_with(_once('Call the bank', '2026-12-15', '15:30')), at='2026-12-16T09:41'); a.tap(css='#lf-open'); a.tap(css='#lf-no'); a.days(1); a.yes(a.count('#lf-open') == 0, 'it came back the next day'); a.yes(_tasks(a, 'Call the bank')[0]['date'] == '2026-12-15', 'it was moved')
+
+def a_night_shift_is_still_on_at_one(a):
+    "At one in the morning the night shift was nowhere and the app said Wake up was next."
+    a.open(_with(_once('Night shift', '2026-12-15', '22:00', 480), _daily('Wake up', '2026-12-01', '07:00')), at='2026-12-16T01:00')
+    a.yes('Night shift' in a.text() and '5 h left' in a.text(), 'the shift that is on is not shown'); a.tap(css='.pl-now [data-done]'); a.yes('2026-12-15' in _tasks(a, 'Night shift')[0]['done'], 'it was not ticked on the day it began')
+
+def a_bedtime_after_midnight_ends_the_evening(a):
+    "Go to bed at 00:30 stood at the top of the morning, above Wake up."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00'), _daily('Go to bed', '2026-12-01', '00:30'), _once('Taxi', '2026-12-17', '05:30'), sleep='00:30'), at='2026-12-16T09:41'); a.tap(css='[data-d="2026-12-17"]')
+    a.yes(a.js("[...document.querySelectorAll('.pl-row b')].map(e => e.innerText).join()") == 'Taxi,Wake up,Go to bed', 'the day is not in the order it is lived')
+    a.open(_with(_daily('Go to bed', '2026-12-01', '00:30'), sleep='00:30'), at='2026-12-17T00:10'); a.yes('In 20 min' in a.text(), 'at ten past midnight bed is not 20 minutes away')
+
+def a_routine_keeps_the_shower_after_the_workout(a):
+    "A routine left out its evening shower because of one in the morning, said an end that was not so, and lay on top of the gym without a word."
+    r = {'id': 'r', 'name': 'Workout', 'ic': 'dumbbell', 'col': 4, 'start': '17:30', 'items': [{'title': t, 'ic': 'check', 'col': 1, 'mins': m} for t, m in (('Warm up', 10), ('Lift', 45), ('Shower', 15))]}
+    a.open(_with(_daily('Shower', '2026-12-01', '07:45'), _once('Football', '2026-12-16', '18:00', 60), routines=[r]), at='2026-12-16T09:41'); a.tap(css='#v-rt'); a.tap(css='[data-rta]')
+    a.yes(len(_tasks(a, 'Shower')) == 2, 'the shower after the workout is missing'); t = a.js("document.querySelector('.ui-toast').innerText"); a.yes('17:30 to 18:40' in t and 'Overlaps with Football' in t, 'the note does not say when it ends and what it lies on: ' + t)
+    a.tap('Undo'); a.yes(len(a.saved['planner:v1']['tasks']) == 2, 'Undo left some of it')
+
+def a_tick_does_not_move_the_list_away(a):
+    "The last tick of a morning sent the whole list below the evening in the same moment."
+    a.open(_with(_once('Tea', '2026-12-16', '08:00'), _once('Post', '2026-12-16', '09:00'), _once('Read', '2026-12-16', '20:00'), _once('Film', '2026-12-16', '21:00')), at='2026-12-16T10:00')
+    a.tap(css=_row('Tea') + ' .ck'); a.tap(css=_row('Post') + ' .ck'); first = "document.querySelector('.pl-line h3').innerText"
+    a.yes('This morning' in a.js(first) and '2 of 2 done' in a.text(), 'the morning left from under the finger'); a.reopen(); a.yes('This evening' in a.js(first), 'the next time it is opened, what is still to do is not first')
+
+def the_time_offered_is_free(a):
+    "A new task was offered 15:00 with the dentist at 15:15, or a time after bed."
+    a.open(_with(_once('Call', '2026-12-16', '14:30'), _once('Dentist', '2026-12-16', '15:15')), at='2026-12-16T14:10'); a.yes(_slot(a) == ['2026-12-16', '15:45'], 'the time offered is not the first free half hour'); a.yes(a.count('.pl-ov') == 0, 'it overlaps')
+    a.open(_with(_daily('Go to bed', '2026-12-01', '22:30')), at='2026-12-16T22:10'); a.yes(_slot(a) == ['2026-12-17', '08:00'], 'with nothing left before bed it does not offer tomorrow'); a.tap(css='#tk-when [data-w=t]'); a.yes(a.js("document.querySelector('#tk-s').value") == '22:15', 'today after all, and the time is one that has gone')
+
+def a_new_get_up_time_moves_wake_up(a):
+    "Settings took a new time to get up and Wake up stayed where it was."
+    a.open(_with(_daily('Wake up', '2026-12-14', '07:00', done={'2026-12-16': 1}), _daily('Go to bed', '2026-12-14', '22:30')), at='2026-12-16T09:41'); a.tap(css='#tl [data-tab=set]'); _put(a, '#s-w', '06:00'); _put(a, '#s-w', '06:15'); _put(a, '#s-s', '23:15'); a.tap(css='#set [data-tab=tl]')
+    a.yes('07:00' in a.text() and '23:15' in a.text() and '22:30' not in a.text(), 'today is not right: got up at 07:00, bed at 23:15'); a.tap(css='[data-d="2026-12-17"]'); a.yes('06:15' in a.text() and a.count('.pl-row') == 2, 'tomorrow does not have the new time'); a.tap(css='[data-d="2026-12-15"]'); a.yes('07:00' in a.text() and '22:30' in a.text(), 'yesterday was changed')
+
+def the_date_stays_on_one_line(a):
+    "On New Year's Day yesterday's date broke over two lines."
+    a.open(_with(_daily('Wake up', '2026-12-01', '07:00')), at='2027-01-01T09:41'); a.tap(css='[data-d="2026-12-31"]'); a.yes(a.js("document.querySelector('.pl-date .t p').getBoundingClientRect().height") < 30, 'the date is on two lines'); a.yes('Thursday 31 December' in a.text(), 'the date is not written whole')
+
+def the_first_buttons_are_whole_on_a_small_iphone(a):
+    "On a small iPhone the first button was half under the bar."
+    a.open('empty', w=375, h=587)  # what our strip leaves of 667
+    a.yes(a.js("document.querySelector('#rt-skip').getBoundingClientRect().bottom <= document.querySelector('#tl .ui-tabbar').getBoundingClientRect().top"), 'the buttons go under the bar')
+
+def the_31st_stays_the_31st(a):
+    "A monthly task of the 31st, changed on a shorter month, must not slip to the 28th for good."
+    a.open(_with(_once('Pay rent', '2026-12-31', '09:00', rep={'kind': 'monthly', 'every': 1})), at='2027-02-28T07:30'); a.tap(css='.pl-now .op'); _put(a, '#tk-s', '10:00'); a.tap(css='#tk-save'); a.tap(css='#mn-list [data-mi="1"]', wait=1200)
+    a.days(31); a.yes('Pay rent' in a.text() and '10:00' in a.text(), 'it is not on 31 March')
+
+def _undo(a): a.tap('Undo', wait=700)
+
+def undo_keeps_what_was_ticked_since(a):
+    "Undo after changing a repeating task put everything back as it was, so a tick made in between was lost."
+    a.open(_with(_daily('Stretch', '2026-12-09', '07:00'), _once('Call mum', '2026-12-15', '12:00'), _once('Dinner', '2026-12-15', '19:00')), at='2026-12-15T09:41'); a.tap(css=_row('Stretch') + ' .bd'); _put(a, '#tk-s', '08:00'); a.tap(css='#tk-save'); a.tap(css='#mn-list [data-mi="0"]', wait=500)
+    a.tap(css='.pl-now [data-done]', wait=300); a.tap(css=_row('Stretch') + ' .ck', wait=300); _undo(a)
+    a.yes('2026-12-15' in _tasks(a, 'Call mum')[0]['done'], 'the tick on another task is gone'); s = _tasks(a, 'Stretch'); a.yes(len(s) == 1 and s[0]['start'] == '07:00' and '2026-12-15' in s[0]['done'] and not s[0].get('skip'), 'the change was not taken back, or its own tick is gone')
+
+def undo_in_the_not_done_list_keeps_what_was_ticked_since(a):
+    "The same Undo in the list of what was not done."
+    a.open(_with(_once('Old thing', '2026-12-14', '12:00'), _once('Call mum', '2026-12-15', '12:00')), at='2026-12-15T09:41'); a.tap(css='#lf-open'); a.tap(css='[data-lf^="i"]', wait=400)
+    a.tap(css='.pl-now [data-done]', wait=300); _undo(a); a.yes('2026-12-15' in _tasks(a, 'Call mum')[0]['done'], 'the tick is gone'); a.yes(_tasks(a, 'Old thing')[0]['date'] == '2026-12-14', 'the move was not taken back')
+
+def how_often_from_an_old_day_never_makes_it_twice(a):
+    "A task already changed once, opened on a day before that and made weekly, stood twice on some days."
+    a.open(_with(_daily('Stretch', '2026-12-01', '07:00', done={'2026-12-14': 1})), at='2026-12-15T06:00'); a.tap(css='.pl-now .op'); _put(a, '#tk-s', '09:00'); a.tap(css='#tk-save'); a.tap(css='#mn-list [data-mi="1"]', wait=1200)
+    a.tap(css='[data-d="2026-12-14"]'); a.tap(css=_row('Stretch') + ' .bd'); a.tap(css='#tk-rep [data-v=weekly]'); a.tap(css='#tk-save', wait=1200)
+    a.yes(a.count('.pl-row.done') == 1, 'the day already lived was changed'); a.days(6); a.yes(a.text().count('Stretch') == 1 and '09:00' in a.text(), 'on Monday it is not there once at its new time'); a.days(1); a.yes('Stretch' not in a.text(), 'it is still there every day')
+
+def every_time_takes_the_day_changed_by_itself_too(a):
+    "Deleting every time left the one day that had been given its own time."
+    a.open(_with(_daily('Stretch', '2026-12-09', '07:00')), at='2026-12-15T06:00'); a.tap(css='.pl-now .op'); _put(a, '#tk-s', '09:00'); a.tap(css='#tk-save'); a.tap(css='#mn-list [data-mi="0"]', wait=1200)
+    a.tap(css='[data-d="2026-12-17"]'); a.tap(css=_row('Stretch') + ' .bd'); a.tap(css='#tk-del'); a.tap('Every time', wait=1000); a.yes(not _tasks(a, 'Stretch'), 'the changed day is still there'); _undo(a); a.yes(len(_tasks(a, 'Stretch')) == 2, 'Undo does not bring both back')
+
+def a_get_up_time_for_later_waits_for_its_day(a):
+    "A new time for Wake up from Saturday on stood in Settings at once."
+    a.open(_with(_daily('Wake up', '2026-12-09', '07:00')), at='2026-12-15T09:41'); a.tap(css='[data-d="2026-12-17"]'); a.tap(css=_row('Wake up') + ' .bd'); _put(a, '#tk-s', '09:30'); a.tap(css='#tk-save'); a.tap(css='#mn-list [data-mi="1"]', wait=1200)
+    a.tap(css='#tl [data-tab=set]'); val = "document.querySelector('#s-w').value"; a.yes(a.js(val) == '07:00', 'Settings already has the time for Thursday')
+    _put(a, '#s-w', '06:30'); a.tap(css='#set [data-tab=tl]'); a.tap(css='#go-today'); a.yes('06:30' in a.text(), 'a new time in Settings does not move today')
+    a.days(2); a.yes('09:30' in a.text() and a.text().count('Wake up') == 1, 'Thursday does not have its own time once'); a.tap(css='#tl [data-tab=set]'); a.yes(a.js(val) == '09:30', 'on Thursday Settings has the old time')

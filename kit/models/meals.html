@@ -87,9 +87,11 @@ MODEL: ReciMe, Paprika, Mob, Samsung Food, MealPrepPro, Mealime -->
 .ml-meal .t { display: block; margin-top: 2px; font: 600 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-meal .m { display: block; margin-top: 2px; font: 400 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .ml-meal.done .t { color: var(--ink2); }
-.ml-meal .tick { width: 30px; height: 30px; margin-right: 4px; border-radius: 50%; border: 2px solid var(--fill2); display: grid; place-items: center; color: transparent; }
+.ml-meal .tick { position: relative; z-index: 1; width: 30px; height: 30px; margin-right: 4px; border-radius: 50%; border: 2px solid var(--fill2); display: grid; place-items: center; color: transparent; }
 .ml-meal.done .tick { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ml-meal .tick svg { width: 16px; height: 16px; }
+.ml-meal .tick { transition: background-color var(--m-snappy), border-color var(--m-snappy), color var(--m-snappy); }
+.ml-meal .tick::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; } /* 44 points to tap, over the picture */
 .ml-note { display: grid; place-items: center; width: 64px; height: 64px; border-radius: calc(var(--r-card) - 6px); background: var(--fill); color: var(--ink2); }
 .ml-ghost { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; margin-bottom: 8px; border-radius: var(--r-card); border: 1.5px dashed var(--fill2); color: var(--ink2); font: 500 15px/20px var(--ui-font); text-align: left; }
 .ml-ghost svg { width: 18px; height: 18px; color: var(--accent); }
@@ -467,6 +469,7 @@ html[data-depth] .ml-card { box-shadow: none; }
 
   /* ---------- the app's own recipe library: real, tested-style UK recipes (amounts per the servings given) ----------
      key|title|tags|minutes|serves|kcal,protein,carbs,fat per serving|ingredients;…|step~step~…|words for a photo
+     !x counts what a shop-bought paste, stock cube or mix usually has in it, not only what the recipe names (a curry paste: shrimp; a stock cube: wheat)
      tags: b l d s = breakfast lunch dinner snack; veg vegan pesc; quick protein budget family; !x = contains x */
   var LIB_RAW = [
     'porridge|Berry porridge|b,veg,quick,budget,!dairy,!gluten|10|1|380,13,60,9|50 g porridge oats;250 ml milk;80 g frozen mixed berries;1 tsp honey;1 tsp chia seeds|Put the oats and milk in a small pan with a pinch of salt.~Bring to a simmer and stir for 4 to 5 minutes until thick and creamy.~Warm the berries in the microwave for 1 minute while the porridge cooks.~Spoon the porridge into a bowl, top with the berries, chia seeds and a drizzle of honey.|porridge berries',
@@ -475,11 +478,11 @@ html[data-depth] .ml-card { box-shadow: none; }
     'shakshuka|Shakshuka|b,l,veg,!egg,!dairy|25|2|330,18,20,20|1 tbsp olive oil;1 onion;1 red pepper;2 garlic cloves;1 tsp ground cumin;1 tsp smoked paprika;400 g chopped tomatoes;4 eggs;30 g feta;1 tbsp parsley|Heat the oil in a frying pan and soften the sliced onion and pepper for 8 minutes.~Add the crushed garlic, cumin and paprika and cook for 1 minute.~Tip in the tomatoes and simmer for 8 minutes until thick. Season.~Make four dips in the sauce, crack an egg into each, cover and cook for 6 minutes until the whites are set.~Crumble over the feta and parsley and serve from the pan.|shakshuka',
     'avotoast|Avocado toast with poached eggs|b,veg,quick,!egg,!gluten|10|1|420,18,30,25|2 slices sourdough;1 avocado;2 eggs;1/2 lemon;1/4 tsp chilli flakes|Bring a pan of water to a gentle simmer.~Crack in the eggs and poach for 3 minutes.~Meanwhile toast the bread and mash the avocado with the lemon juice, salt and pepper.~Spread the avocado on the toast, top with the eggs and the chilli flakes.|avocado toast poached egg',
     'pancakes|Banana pancakes|b,veg,quick,family,!egg,!gluten,!dairy|15|2|360,14,54,10|2 bananas;2 eggs;80 g self-raising flour;100 ml milk;1 tsp baking powder;2 tsp maple syrup|Mash one banana and whisk it with the eggs, flour, milk and baking powder.~Heat a non-stick pan over a medium heat.~Add spoonfuls of batter and cook for 2 minutes a side until golden.~Serve stacked with the other banana sliced on top and the maple syrup.|banana pancakes',
-    'yogurt|Greek yogurt bowl|s,b,veg,quick,!dairy,!gluten|5|1|260,20,28,7|170 g Greek yogurt;80 g blueberries;20 g granola;1 tsp honey|Spoon the yogurt into a bowl.~Top with the blueberries and granola.~Drizzle with the honey.|greek yogurt granola blueberries',
+    'yogurt|Greek yogurt bowl|s,b,veg,quick,!dairy,!gluten,!nuts|5|1|260,20,28,7|170 g Greek yogurt;80 g blueberries;20 g granola;1 tsp honey|Spoon the yogurt into a bowl.~Top with the blueberries and granola.~Drizzle with the honey.|greek yogurt granola blueberries',
     'hummus|Hummus and veg sticks|s,vegan,quick,budget|5|2|180,7,15,10|200 g hummus;2 carrots;1 cucumber;1 red pepper|Cut the carrots, cucumber and pepper into sticks.~Spoon the hummus into a bowl and serve with the sticks.|hummus vegetable sticks',
     'apple|Apple with peanut butter|s,vegan,quick,budget,!nuts|2|1|220,6,28,10|1 apple;1 tbsp peanut butter|Core and slice the apple.~Serve with the peanut butter for dipping.|apple slices peanut butter',
     'caesar|Chicken Caesar wrap|l,quick,protein,!gluten,!dairy,!egg,!fish|15|2|480,36,38,20|250 g cooked chicken breast;2 tortilla wraps;1 little gem lettuce;20 g parmesan;2 tbsp Caesar dressing|Slice the chicken and shred the lettuce.~Toss the lettuce with the dressing and most of the parmesan.~Lay out the wraps, add the lettuce and chicken and grate over the rest of the parmesan.~Roll up tightly, folding in the ends, and cut in half.|chicken caesar wrap',
-    'lentil|Tomato and red lentil soup|l,vegan,budget|30|4|260,14,40,4|1 tbsp olive oil;1 onion;2 carrots;2 garlic cloves;1 tsp ground cumin;200 g red lentils;400 g chopped tomatoes;1 l vegetable stock|Soften the chopped onion and carrots in the oil for 6 minutes.~Add the garlic and cumin and cook for 1 minute.~Add the lentils, tomatoes and stock and simmer for 20 minutes until the lentils are soft.~Blend until smooth and season to taste.|red lentil soup',
+    'lentil|Tomato and red lentil soup|l,vegan,budget,!gluten|30|4|260,14,40,4|1 tbsp olive oil;1 onion;2 carrots;2 garlic cloves;1 tsp ground cumin;200 g red lentils;400 g chopped tomatoes;1 l vegetable stock|Soften the chopped onion and carrots in the oil for 6 minutes.~Add the garlic and cumin and cook for 1 minute.~Add the lentils, tomatoes and stock and simmer for 20 minutes until the lentils are soft.~Blend until smooth and season to taste.|red lentil soup',
     'tuna|Tuna sweetcorn pasta salad|l,pesc,quick,protein,budget,!gluten,!fish,!egg|20|2|520,32,62,14|150 g pasta;145 g tinned tuna;100 g sweetcorn;2 tbsp mayonnaise;1/2 cucumber;2 spring onions|Cook the pasta for 10 minutes, drain and cool under cold water.~Drain the tuna and dice the cucumber and spring onions.~Mix everything with the mayonnaise and season with pepper.|tuna pasta salad',
     'greek|Greek salad with chickpeas|l,veg,quick,!dairy|10|2|420,16,30,26|400 g chickpeas;1 cucumber;250 g cherry tomatoes;1/2 red onion;100 g feta;50 g black olives;2 tbsp olive oil;1 tsp dried oregano|Drain and rinse the chickpeas.~Chop the cucumber, halve the tomatoes and slice the onion thinly.~Toss everything with the olive oil, oregano and some pepper.~Crumble the feta over the top.|greek salad',
     'halloumi|Halloumi and roasted veg couscous|l,d,veg,!dairy,!gluten|30|2|590,26,55,28|225 g halloumi;150 g couscous;1 courgette;1 red pepper;1 red onion;2 tbsp olive oil;1 lemon;1 tbsp mint|Heat the oven to 200C, fan 180C.~Chop the courgette, pepper and onion, toss with half the oil and roast for 20 minutes.~Pour 200 ml boiling water over the couscous, cover and leave for 5 minutes, then fluff with a fork.~Slice the halloumi and fry in the rest of the oil for 2 minutes a side.~Mix the veg into the couscous with the lemon juice and mint, and top with the halloumi.|halloumi couscous',
@@ -487,12 +490,12 @@ html[data-depth] .ml-card { box-shadow: none; }
     'jacket|Jacket potato with beans and cheese|l,veg,budget,family,!dairy|70|2|520,22,80,13|2 baking potatoes;400 g baked beans;60 g cheddar;10 g butter|Heat the oven to 200C, fan 180C. Prick the potatoes and bake for 1 hour until crisp outside and soft inside.~Warm the beans in a pan for 5 minutes.~Split the potatoes, add the butter, spoon over the beans and grate over the cheese.|jacket potato beans cheese',
     'bolognese|Spaghetti bolognese|d,family,!gluten,!dairy|45|4|590,35,68,18|1 tbsp olive oil;1 onion;2 carrots;2 celery sticks;2 garlic cloves;500 g beef mince;400 g chopped tomatoes;2 tbsp tomato puree;300 ml beef stock;1 tsp dried oregano;320 g spaghetti;20 g parmesan|Soften the finely chopped onion, carrots and celery in the oil for 8 minutes.~Add the garlic and mince and brown for 5 minutes.~Stir in the tomatoes, puree, stock and oregano, then simmer for 25 minutes.~Cook the spaghetti for 10 minutes and drain.~Serve the sauce over the spaghetti with grated parmesan.|spaghetti bolognese',
     'tikka|Chicken tikka masala|d,family,protein,!dairy|40|4|540,38,52,18|600 g chicken breast;150 g natural yogurt;3 tbsp tikka paste;1 onion;2 garlic cloves;20 g ginger;400 g chopped tomatoes;150 ml light coconut milk;280 g basmati rice;1 tbsp coriander|Mix the diced chicken with the yogurt and 1 tbsp of the paste and leave for 10 minutes.~Soften the chopped onion in a large pan for 6 minutes, then add the garlic, ginger and the rest of the paste for 1 minute.~Add the chicken and cook for 5 minutes, then add the tomatoes and coconut milk and simmer for 15 minutes.~Cook the rice for 12 minutes.~Scatter the curry with coriander and serve with the rice.|chicken tikka masala',
-    'chilli|Chilli con carne|d,family,budget,protein|45|4|560,36,62,16|1 tbsp olive oil;1 onion;1 red pepper;2 garlic cloves;500 g beef mince;2 tsp chilli powder;1 tsp ground cumin;400 g chopped tomatoes;400 g kidney beans;250 ml beef stock;280 g long grain rice|Soften the chopped onion and pepper in the oil for 6 minutes.~Add the garlic, mince and spices and brown for 5 minutes.~Add the tomatoes, drained beans and stock and simmer for 25 minutes.~Cook the rice for 12 minutes and serve with the chilli.|chili con carne',
+    'chilli|Chilli con carne|d,family,budget,protein,!gluten|45|4|560,36,62,16|1 tbsp olive oil;1 onion;1 red pepper;2 garlic cloves;500 g beef mince;2 tsp chilli powder;1 tsp ground cumin;400 g chopped tomatoes;400 g kidney beans;250 ml beef stock;280 g long grain rice|Soften the chopped onion and pepper in the oil for 6 minutes.~Add the garlic, mince and spices and brown for 5 minutes.~Add the tomatoes, drained beans and stock and simmer for 25 minutes.~Cook the rice for 12 minutes and serve with the chilli.|chili con carne',
     'salmon|Salmon and new potato traybake|d,pesc,protein,!fish|35|2|560,36,40,26|2 salmon fillets;400 g new potatoes;200 g tenderstem broccoli;1 lemon;2 tbsp olive oil;1 garlic clove|Heat the oven to 200C, fan 180C.~Halve the potatoes, toss with half the oil and roast for 20 minutes.~Add the broccoli and salmon, drizzle with the rest of the oil and garlic, and squeeze over half the lemon.~Roast for 12 minutes until the salmon is just cooked. Serve with lemon wedges.|salmon traybake potatoes',
-    'thai|Thai green chicken curry|d,protein,!fish|30|4|520,32,55,18|500 g chicken thighs;2 tbsp green curry paste;400 ml coconut milk;200 g green beans;1 red pepper;1 tbsp fish sauce;1 lime;280 g jasmine rice|Fry the curry paste in a large pan for 1 minute.~Add the sliced chicken and cook for 5 minutes.~Pour in the coconut milk and simmer for 10 minutes.~Add the beans and sliced pepper and cook for 5 minutes more. Season with the fish sauce and lime juice.~Cook the rice for 12 minutes and serve with the curry.|thai green curry',
+    'thai|Thai green chicken curry|d,protein,!fish,!shellfish|30|4|520,32,55,18|500 g chicken thighs;2 tbsp green curry paste;400 ml coconut milk;200 g green beans;1 red pepper;1 tbsp fish sauce;1 lime;280 g jasmine rice|Fry the curry paste in a large pan for 1 minute.~Add the sliced chicken and cook for 5 minutes.~Pour in the coconut milk and simmer for 10 minutes.~Add the beans and sliced pepper and cook for 5 minutes more. Season with the fish sauce and lime juice.~Cook the rice for 12 minutes and serve with the curry.|thai green curry',
     'fajitas|Veggie fajitas|d,veg,quick,family,!gluten,!dairy|20|4|450,15,58,16|2 peppers;1 red onion;400 g black beans;2 tsp fajita seasoning;1 tbsp olive oil;8 tortilla wraps;1 avocado;100 g soured cream;1 lime|Slice the peppers and onion and fry in the oil for 8 minutes.~Add the drained beans and seasoning and cook for 3 minutes.~Mash the avocado with the lime juice.~Warm the wraps and fill with the beans, avocado and soured cream.|vegetable fajitas',
     'prawn|Prawn and noodle stir-fry|d,pesc,quick,protein,!shellfish,!gluten,!egg|15|2|470,30,60,10|200 g egg noodles;200 g king prawns;2 pak choi;1 red pepper;2 garlic cloves;20 g ginger;3 tbsp soy sauce;1 tbsp sesame oil;2 spring onions|Cook the noodles for 4 minutes and drain.~Heat the sesame oil in a wok and stir-fry the garlic and ginger for 30 seconds.~Add the pepper and pak choi for 2 minutes, then the prawns for 2 minutes until pink.~Toss in the noodles and soy sauce, scatter with spring onions and serve.|prawn noodle stir fry',
-    'risotto|Mushroom risotto|d,veg,!dairy|40|3|490,14,72,15|1 tbsp olive oil;1 onion;2 garlic cloves;250 g chestnut mushrooms;250 g arborio rice;1 l vegetable stock;30 g vegetarian hard cheese;15 g butter;1 tsp thyme|Soften the chopped onion in the oil for 5 minutes, then add the garlic and sliced mushrooms for 5 minutes.~Stir in the rice for 1 minute.~Add the hot stock a ladle at a time, stirring, for about 20 minutes until the rice is creamy and just tender.~Stir in the butter, cheese and thyme and rest for 2 minutes.|mushroom risotto',
+    'risotto|Mushroom risotto|d,veg,!dairy,!gluten|40|3|490,14,72,15|1 tbsp olive oil;1 onion;2 garlic cloves;250 g chestnut mushrooms;250 g arborio rice;1 l vegetable stock;30 g vegetarian hard cheese;15 g butter;1 tsp thyme|Soften the chopped onion in the oil for 5 minutes, then add the garlic and sliced mushrooms for 5 minutes.~Stir in the rice for 1 minute.~Add the hot stock a ladle at a time, stirring, for about 20 minutes until the rice is creamy and just tender.~Stir in the butter, cheese and thyme and rest for 2 minutes.|mushroom risotto',
     'sausage|Sausage and bean casserole|d,family,budget,!pork,!gluten|45|4|520,26,45,24|8 pork sausages;1 onion;2 garlic cloves;1 tsp smoked paprika;400 g chopped tomatoes;400 g butter beans;200 ml chicken stock;1 tbsp olive oil|Brown the sausages in the oil for 8 minutes and set aside.~Soften the sliced onion for 5 minutes, then add the garlic and paprika.~Add the tomatoes, drained beans, stock and sausages and simmer for 25 minutes.~Season and serve with crusty bread or mash.|sausage bean casserole',
     'chickpea|Chickpea and spinach curry|d,vegan,budget,quick|25|4|400,13,56,13|1 tbsp vegetable oil;1 onion;2 garlic cloves;20 g ginger;2 tbsp curry powder;400 g chopped tomatoes;400 ml light coconut milk;800 g chickpeas;200 g spinach;280 g basmati rice|Soften the chopped onion in the oil for 5 minutes, then add the garlic, ginger and curry powder for 1 minute.~Add the tomatoes, coconut milk and drained chickpeas and simmer for 15 minutes.~Stir in the spinach until it wilts.~Cook the rice for 12 minutes and serve with the curry.|chickpea spinach curry',
     'orzo|Lemon chicken orzo|d,protein,!gluten,!dairy|30|4|510,38,55,13|500 g chicken breast;300 g orzo;1 onion;2 garlic cloves;800 ml chicken stock;1 lemon;100 g spinach;30 g parmesan;1 tbsp olive oil|Brown the diced chicken in the oil for 5 minutes and set aside.~Soften the onion and garlic for 4 minutes, then stir in the orzo.~Add the stock and the chicken and simmer for 12 minutes, stirring now and then.~Stir in the spinach, lemon zest and juice and the parmesan.|lemon chicken orzo',
@@ -500,7 +503,13 @@ html[data-depth] .ml-card { box-shadow: none; }
     'tofu|Teriyaki tofu rice bowl|d,vegan,!gluten|25|2|520,22,70,16|280 g firm tofu;150 g sushi rice;3 tbsp soy sauce;1 tbsp maple syrup;1 tsp cornflour;1 carrot;150 g edamame beans;1 tsp sesame seeds;2 spring onions;1 tbsp vegetable oil|Cook the rice for 12 minutes.~Press the tofu dry, cut into cubes and fry in the oil for 8 minutes until golden.~Mix the soy sauce, maple syrup, cornflour and 3 tbsp water, pour over the tofu and bubble for 1 minute until glossy.~Cook the edamame for 3 minutes and grate the carrot.~Serve the tofu on the rice with the veg, sesame seeds and spring onions.|teriyaki tofu bowl',
     'pesto|Pesto pasta with peas|d,veg,quick,family,budget,!nuts,!dairy,!gluten|15|4|520,18,70,18|400 g pasta;4 tbsp vegetarian pesto;200 g frozen peas;30 g vegetarian hard cheese|Cook the pasta for 10 minutes, adding the peas for the last 2 minutes.~Drain, keeping a cup of the water.~Stir in the pesto and a splash of the water to loosen.~Serve with the cheese grated over.|pesto pasta peas',
     'burgers|Homemade beef burgers|d,family,!gluten,!dairy,!egg|25|4|620,38,40,32|500 g beef mince;1 small onion;4 brioche buns;1 little gem lettuce;2 tomatoes;4 cheese slices|Grate the onion into the mince, season well and shape into four burgers.~Fry or grill for 4 to 5 minutes a side until cooked through.~Add the cheese for the last minute and toast the buns.~Build the burgers with lettuce and sliced tomato.|beef burger',
-    'traybake|Chicken and veg traybake|d,family,protein|45|4|480,36,38,20|800 g chicken thighs;600 g new potatoes;2 red onions;2 peppers;3 tbsp olive oil;1 tsp smoked paprika;1 lemon|Heat the oven to 200C, fan 180C.~Halve the potatoes and cut the onions and peppers into chunks.~Toss everything with the oil, paprika and seasoning in a large tin.~Roast for 40 minutes, turning once, until the chicken is golden and cooked through. Squeeze over the lemon.|chicken tray bake'
+    'traybake|Chicken and veg traybake|d,family,protein|45|4|480,36,38,20|800 g chicken thighs;600 g new potatoes;2 red onions;2 peppers;3 tbsp olive oil;1 tsp smoked paprika;1 lemon|Heat the oven to 200C, fan 180C.~Halve the potatoes and cut the onions and peppers into chunks.~Toss everything with the oil, paprika and seasoning in a large tin.~Roast for 40 minutes, turning once, until the chicken is golden and cooked through. Squeeze over the lemon.|chicken tray bake',
+    'pbtoast|Peanut butter and banana toast|b,vegan,quick,budget,!nuts,!gluten|5|1|460,17,58,18|2 slices wholemeal bread;2 tbsp peanut butter;1 banana;1/4 tsp cinnamon|Toast the bread.~Spread each slice with the peanut butter.~Slice the banana over the top and dust with the cinnamon.|peanut butter banana toast',
+    'appleoats|Apple and cinnamon porridge|b,vegan,quick,budget,!gluten|10|1|410,9,73,8|50 g porridge oats;250 ml oat milk;1 apple;1/2 tsp cinnamon;1 tbsp raisins|Grate the apple, skin and all, and leave out the core.~Put the oats, oat milk, cinnamon and half the apple in a small pan.~Bring to a simmer and stir for 4 to 5 minutes until thick and creamy.~Top with the rest of the apple and the raisins.|apple cinnamon porridge',
+    'scramble|Tofu scramble on toast|b,vegan,quick,protein,!gluten|15|2|430,27,38,20|280 g firm tofu;1 tbsp olive oil;1/2 tsp ground turmeric;100 g cherry tomatoes;50 g spinach;4 slices wholemeal bread|Drain the tofu, pat it dry and crumble it into small pieces.~Heat the oil in a frying pan, add the tofu and turmeric and fry for 5 minutes.~Halve the tomatoes, add them with the spinach and cook for 2 minutes until the spinach wilts. Season well.~Toast the bread and pile the tofu on top.|tofu scramble toast',
+    'chickwrap|Chickpea and avocado wrap|l,vegan,quick,!gluten|10|2|460,15,54,20|400 g chickpeas;1 avocado;1/2 lemon;1/2 tsp smoked paprika;1 little gem lettuce;2 tortilla wraps|Drain and rinse the chickpeas.~Mash the avocado with the lemon juice and paprika, then stir in the chickpeas and crush them a little. Season.~Shred the lettuce and share it between the wraps.~Spoon over the chickpeas, fold in the ends and roll up tightly.|chickpea avocado wrap',
+    'peanutnoodle|Peanut noodle salad|l,vegan,quick,!nuts,!gluten|15|2|450,13,70,13|150 g rice noodles;3 tbsp peanut butter;2 tbsp soy sauce;1 lime;1 carrot;1/2 cucumber|Cook the noodles as the packet says, then drain and cool under cold water.~Mix the peanut butter, soy sauce, lime juice and 3 tbsp warm water until smooth.~Grate the carrot and cut the cucumber into thin sticks.~Toss everything together.|peanut noodle salad',
+    'butterbean|Butter bean and tomato stew|l,d,vegan,budget,!gluten|25|2|375,16,56,9|1 tbsp olive oil;1 onion;2 garlic cloves;1 tsp smoked paprika;400 g chopped tomatoes;400 g butter beans;100 g spinach;2 slices sourdough|Soften the sliced onion in the oil for 6 minutes.~Add the crushed garlic and paprika and cook for 1 minute.~Add the tomatoes and drained beans and simmer for 12 minutes.~Stir in the spinach until it wilts, and serve with the bread.|butter bean tomato stew'
   ];
   var LIB = LIB_RAW.map(function (row) {
     var p = row.split('|'), tags = p[2].split(','), n = p[5].split(',').map(Number);
@@ -508,16 +517,27 @@ html[data-depth] .ml-card { box-shadow: none; }
   });
 
   /* ---------- amounts ---------- */
-  var UNITS = ['kg', 'g', 'ml', 'l', 'tsp', 'tbsp'];
+  // the signs people type and paste, as plain fractions: ½, 1½, 1 ½
+  function plainFr(s) { return String(s || '').replace(/\u2044/g, '/').replace(/(\d)?\s*([½¼¾⅓⅔⅛])/g, function (a, d, f) { return (d ? d + ' ' : '') + { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8' }[f]; }); }
+  function unitOf(u) {
+    u = String(u || '').toLowerCase().replace(/\.$/, '');
+    return /^tea/.test(u) ? 'tsp' : /^table/.test(u) ? 'tbsp' : /^gram/.test(u) ? 'g' : /^litre|^liter/.test(u) ? 'l' : /^(lb|pound)/.test(u) ? 'lb' : /^(oz|ounce)/.test(u) ? 'oz' : /^c/.test(u) ? 'cup' : /^pint/.test(u) ? 'pint' : u;
+  }
   function parseIng(s) {
     s = String(s || '').trim().replace(/\s+/g, ' ');
-    var m = s.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*[.,]?\d+)\s*(kg|g|ml|l|tsp|tbsp|teaspoons?|tablespoons?|grams?|litres?)?\.?\s+(.+)$/i);
+    var m = plainFr(s).match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*[.,]?\d+)\s*(kg|g|ml|l|tsp|tbsp|teaspoons?|tablespoons?|grams?|lit(?:re|er)s?|lbs?|pounds?|oz|ounces?|cups?|c(?=\.)|pints?)?\.?\s+(.+)$/i);
     if (!m) return { q: null, u: '', n: s };
-    var q = m[1].replace(',', '.'), v;
-    if (/\s/.test(q)) { var w = q.split(/\s+/), fr = w[1].split('/'); v = +w[0] + fr[0] / fr[1]; } else if (q.indexOf('/') > 0) { var f = q.split('/'); v = f[0] / f[1]; } else v = +q;
-    var u = (m[2] || '').toLowerCase();
-    if (/^tea/.test(u)) u = 'tsp'; else if (/^table/.test(u)) u = 'tbsp'; else if (/^gram/.test(u)) u = 'g'; else if (/^litre/.test(u)) u = 'l';
-    return { q: isFinite(v) ? v : null, u: u, n: m[3] };
+    var q = m[1], v;
+    if (/\s/.test(q)) { var w = q.split(/\s+/), fr = w[1].split('/'); v = +w[0] + fr[0] / fr[1]; } else if (q.indexOf('/') > 0) { var f = q.split('/'); v = f[0] / f[1]; } else v = UI.num(q);
+    if (v == null || !isFinite(v)) return { q: null, u: '', n: s };
+    return { q: v, u: unitOf(m[2]), n: m[3].replace(/^[x×]\s+(?=\d)/i, '') };
+  }
+  // An amount for the edit box: it reads back as exactly the same thing (1250 g came back as 1.3 kg, 30 December 2026)
+  function exact(it) {
+    if (it.q == null) return it.n;
+    var q = it.q, w = Math.floor(q + 1e-6), d = +q.toFixed(3), t = '';
+    if (!/^(g|kg|ml|l)$/.test(it.u)) [2, 3, 4, 8].some(function (b) { var a = (q - w) * b, r = Math.round(a); if (r > 0 && Math.abs(a - r) < 1e-4) { t = (w ? w + ' ' : '') + r + '/' + b; return true; } return false; });
+    return (t || String(d)) + ' ' + (it.u ? it.u + (q > 1 && /^(cup|pint)$/.test(it.u) ? 's' : '') + ' ' : '') + it.n;
   }
   function nice(q) {
     if (q == null) return '';
@@ -533,51 +553,69 @@ html[data-depth] .ml-card { box-shadow: none; }
     if (it.q == null) return '';
     var q = it.q * (k || 1), u = it.u;
     if (u === 'g' && q >= 1000) { q = q / 1000; u = 'kg'; } else if (u === 'ml' && q >= 1000) { q = q / 1000; u = 'l'; }
-    var s = (u === 'kg' || u === 'l') ? String(Math.round(q * 10) / 10) : nice(q);
-    return u ? s + (u.length <= 2 ? '' : ' ') + u : s;
+    var s = (u === 'kg' || u === 'l') ? String(Math.round(q * 20) / 20) : nice(q);
+    return u ? s + (u.length <= 2 ? '' : ' ') + u + (u === 'pint' && q > 1 ? 's' : '') : s;
   }
 
   // the same amount in metric or US cups and ounces; '1 cup flour' and '8 oz cheese' from American recipes go metric
   var nice1 = function (q) { return String(Math.round(q * 10) / 10); };
-  function ingShow(it, k) {
-    var us = S.set.units === 'us', n = it.n, a = amount(it, k);
-    if (it.q == null) return [a, n];
-    var q = it.q * (k || 1), u = it.u, m;
-    if (us) {
-      if (u === 'g') { var oz = q / 28.35; return [oz >= 16 ? nice1(oz / 16) + ' lb' : nice(oz) + ' oz', n]; }
-      if (u === 'kg') return [nice1(q * 2.2046) + ' lb', n];
+  // One measure for adding up: grams or millilitres. Older recipes hold "cups flour" as the name, with no unit.
+  function base(it) {
+    var q = it.q, u = it.u || '', n = it.n, m, k;
+    if (q == null) return { q: null, u: u, n: n };
+    if (!u && (m = n.match(/^(cups?|c\.|oz|ounces?|lbs?|pounds?|pints?)\s+(.+)$/i))) { u = unitOf(m[1]); n = m[2]; }
+    k = { kg: [1000, 'g'], l: [1000, 'ml'], oz: [28.35, 'g'], lb: [453.6, 'g'], cup: [240, 'ml'] }[u];
+    return k ? { q: q * k[0], u: k[1], n: n } : { q: q, u: u, n: n };
+  }
+  // Every place that shows an amount goes through here: [amount, name]
+  function ingShow(it0, k) {
+    var it = base(it0), n = it.n; if (it.q == null) return ['', n];
+    var q = it.q * (k || 1), u = it.u;
+    if (S.set.units === 'us') {
+      if (u === 'g') { var oz = q / 28.35; return [oz >= 15.95 ? nice1(oz / 16) + ' lb' : nice(oz) + ' oz', n]; }
       if (u === 'ml') return [q < 15 ? nice(q / 5) + ' tsp' : q < 60 ? nice(q / 15) + ' tbsp' : nice(q / 240) + (q / 240 > 1.1 ? ' cups' : ' cup'), n];
-      if (u === 'l') return [nice(q * 1000 / 240) + ' cups', n];
-      return [a, n];
     }
-    if (!u && (m = n.match(/^(cups?|c\.)\s+(.+)$/i))) return [String(Math.round(q * 240 / 5) * 5) + 'ml', m[2]];
-    if (!u && (m = n.match(/^(oz|ounces?)\s+(.+)$/i))) return [String(Math.round(q * 28.35 / 5) * 5) + 'g', m[2]];
-    if (!u && (m = n.match(/^(lbs?|pounds?)\s+(.+)$/i))) { var g = q * 453.6; return [g >= 1000 ? nice1(g / 1000) + 'kg' : String(Math.round(g / 10) * 10) + 'g', m[2]]; }
-    return [a, n];
+    return [amount(it, k), n];
   }
-  var convertible = function (r) { return (r.ing || []).some(function (i) { return i.q != null && (/^(g|kg|ml|l)$/.test(i.u) || (!i.u && /^(cups?|c\.|oz|ounces?|lbs?|pounds?)\s/i.test(i.n))); }) || (r.steps || []).some(function (x) { return /\d\s?°\s?[CF]\b/.test(x); }); };
+  var convertible = function (r) { return (r.ing || []).some(function (i) { return i.q != null && /^(g|ml)$/.test(base(i).u); }) || (r.steps || []).some(function (x) { return /\d\s?°\s?[CF]\b|\b\d{3}[CF]\b/.test(x); }); };
+  // an oven goes by 25s in Fahrenheit (200C is 400F); the inside of a piece of meat does not
   function stepShow(x) {
-    if (S.set.units === 'us') return x.replace(/(\d{2,3})\s?°\s?C\b/g, function (a, c) { return Math.round((+c * 9 / 5 + 32) / 5) * 5 + '°F'; }).replace(/(\d{2,3})\s?°\s?C?\s?\(fan\)/gi, function (a) { return a; });
-    return x.replace(/(\d{3})\s?°\s?F\b/g, function (a, f) { return Math.round(((+f - 32) * 5 / 9) / 5) * 5 + '°C'; });
+    if (S.set.units === 'us') return x.replace(/\b(\d{2,3})(?:\s?°\s?)?C\b/g, function (a, c) { var f = +c * 9 / 5 + 32, by = +c >= 120 ? 25 : 5; return Math.round(f / by) * by + '°F'; }).replace(/\b(\d+)\s?(ml|g)\b/g, function (a, q, u) { return ingShow({ q: +q, u: u, n: '' })[0]; });
+    return x.replace(/\b(\d{3})(?:\s?°\s?)?F\b/g, function (a, f) { return Math.round(((+f - 32) * 5 / 9) / 5) * 5 + '°C'; });
   }
+  // What the shopping list shows: things bought one by one are whole (2½ onions is 3)
+  var shopQ = function (x) { return base(x).u ? ingShow(x)[0] : x.q == null ? '' : String(Math.max(1, Math.ceil(x.q - 0.05))); };
 
   /* ---------- aisles, the way a supermarket is laid out ---------- */
   var AISLES = [
-    { id: 'veg', t: 'Fruit and veg', c: '#2b8a3e', i: 'leaf', re: /onion|garlic|pepper(?!corn)|carrot|celery|potato|tomato(?!.*(puree|paste|tin|chopped))|cucumber|lettuce|spinach|courgette|broccoli|cabbage|mushroom|avocado|lemon|lime|banana|apple|berr|pak choi|ginger|spring onion|bean sprout|green bean|leek|kale|herb|coriander|parsley|mint|basil|chive|thyme|rosemary|dill|squash|aubergine|sweetcorn cob|pear|orange|grape|melon|mango|salad|rocket|edamame/i },
-    { id: 'meat', t: 'Meat and fish', c: '#c92a2a', i: 'fork', re: /chicken|beef|mince|pork|sausage|bacon|lamb|turkey|ham|salmon|cod|tuna(?!.*tin)|prawn|fish fillet|haddock|steak|chorizo/i },
-    { id: 'dairy', t: 'Dairy and eggs', c: '#1c7ed6', i: 'cup', re: /milk(?!.*coconut)|cheese|cheddar|parmesan|feta|halloumi|mozzarella|yogurt|yoghurt|butter(?! bean)|cream|egg(?! noodle)|creme/i },
-    { id: 'bake', t: 'Bread and bakery', c: '#e8590c', i: 'cart', re: /bread|bun|wrap|tortilla|bagel|pitta|sourdough|naan|roll|crumpet|croissant/i },
-    { id: 'frozen', t: 'Frozen', c: '#0c8599', i: 'snow', re: /frozen|ice cream/i },
-    { id: 'cup', t: 'Tins, jars and dry food', c: '#9c36b5', i: 'list', re: /pasta|spaghetti|orzo|rice|noodle|couscous|lentil|oats|flour|tinned|chopped tomatoes|tomato puree|tomato paste|beans|chickpea|stock|coconut milk|sauce|paste|pesto|mayonnaise|dressing|honey|maple|syrup|sugar|oil|vinegar|granola|hummus|peanut butter|olive|cornflour|baking powder|seed|nut|sweetcorn|tuna/i },
-    { id: 'spice', t: 'Herbs and spices', c: '#f08c00', i: 'leaf', re: /cumin|paprika|chilli|oregano|cinnamon|curry powder|seasoning|turmeric|garam|salt|pepper$|black pepper|nutmeg|dried/i },
-    { id: 'other', t: 'Everything else', c: '#5f6a63', i: 'cart', re: /.*/ }
+    { id: 'veg', t: 'Fruit and veg', c: '#2b8a3e', i: 'leaf' },
+    { id: 'meat', t: 'Meat and fish', c: '#c92a2a', i: 'fork' },
+    { id: 'dairy', t: 'Dairy and eggs', c: '#1c7ed6', i: 'cup' },
+    { id: 'bake', t: 'Bread and bakery', c: '#e8590c', i: 'cart' },
+    { id: 'frozen', t: 'Frozen', c: '#0c8599', i: 'snow' },
+    { id: 'cup', t: 'Tins, jars and dry food', c: '#9c36b5', i: 'list' },
+    { id: 'spice', t: 'Herbs and spices', c: '#f08c00', i: 'leaf' },
+    { id: 'home', t: 'House and bathroom', c: '#3b5bdb', i: 'home' },
+    { id: 'other', t: 'Everything else', c: '#5f6a63', i: 'cart' }
   ];
+  // Whole words only, the first line that fits: shampoo is not ham, a toilet roll is not a bread roll and toothpaste is no paste (30 December 2026)
+  var whole = function (w) { return new RegExp('(?:^|[^a-z])(?:' + w + ')(?:s|es)?(?![a-z])'); };
+  var WHERE = [
+    ['home', 'shampoo|conditioner|tooth ?(?:paste|brush|picks?)|mouthwash|soap|(?:shower|hair) gel|body ?wash|bubble bath|deodorant|razor|(?:toilet|loo|kitchen|baking|tin|wrapping) ?(?:roll|paper|foil)|paper (?:towel|plate|napkin)|kitchen towel|tissue|napkin|wet wipe|baby wipe|wipe|nappy|nappies|diaper|tampon|sanitary (?:pad|towel)|washing (?:up|powder|liquid|tablet|pod|capsule).*|laundry .*|detergent|fabric (?:softener|conditioner)|dishwasher .*|bleach|cleaning .*|.* cleaner|(?:bin|trash|garbage|sandwich|freezer) (?:bag|liner)|cling ?film|plastic wrap|foil|sponge|cotton (?:wool|bud)|candle|batteries|battery|light ?bulb|(?:cat|dog|pet) (?:food|litter|treat)|cat litter|plaster|sun ?cream|sunscreen|hand cream|face cream|shaving (?:foam|cream)|matches'],
+    ['frozen', 'frozen.*|ice ?cream|ice loll(?:y|ies)|sorbet|ice cube|fish finger|oven chip'],
+    ['meat', '(?:ground|minced) (?:beef|pork|turkey|chicken|lamb|meat|bison)'],
+    ['cup', 'ground (?:almond|coffee|rice)|coconut (?:milk|cream|oil|water)|.*coconut milk|coconut|stock(?: cube| pot)?|broth|tinned .*|canned .*|.*tins? .*|cans? of .*|chopped tomatoes|(?:peanut|almond|nut) butter|tomato (?:puree|paste|sauce)|baked bean|(?:orange|apple|lemon|lime) juice|ketchup|crisp|potato chip|baking (?:powder|soda)'],
+    ['spice', 'dried .*|ground .*|.* powder|.* flakes|.*seasoning|smoked paprika|black pepper|salt'],
+    ['veg', 'eggplant|butternut.*|(?:spring |red |white |brown )?onion|shallot|scallion|garlic(?: clove)?|pepper|(?:fresh |red |green )chill?i(?:es)?|chillies|carrot|celery|potato|tomato|cucumber|lettuce|spinach|courgette|zucchini|broccoli|cauliflower|cabbage|mushroom|avocado|lemon|lime|banana|apple|[a-z]*berr(?:y|ies)|pak choi|ginger|bean ?sprout|green bean|leek|kale|herb|coriander|cilantro|parsley|mint|basil|chive|thyme|rosemary|dill|squash|aubergine|sweetcorn cob|pear|peach|plum|orange|grape|cherry|cherries|melon|watermelon|mango|pineapple|kiwi|salad|rocket|arugula|edamame|beetroot|radish|parsnip|swede|turnip|sprout|asparagus|pea shoot|sweet potato'],
+    ['meat', 'chicken|beef|mince|pork|sausage|bacon|lamb|turkey|ham|salmon|cod|tuna steak|prawn|shrimp|crab|fish fillet|fish|haddock|steak|chorizo|pancetta|salami|burger|meatball|duck', 'sauce|paste|bun'],
+    ['dairy', 'milk|cheese|cheddar|parmesan|feta|halloumi|mozzarella|yogh?urt|butter|margarine|cream|creme|egg|custard', 'butter beans?|egg noodles?|egg fried|cream crackers?'],
+    ['bake', 'bread|bun|wrap|tortilla|bagel|pitta|sourdough|naan|roll|crumpet|croissant|muffin|baguette|loaf|cake', 'breadcrumbs?|rice cakes?'],
+    ['cup', 'pasta|spaghetti|macaroni|orzo|rice(?: cake)?|noodle|couscous|quinoa|lentil|oat|flour|bean|chickpea|sauce|paste|pesto|mayonnaise|mayo|dressing|mustard|honey|maple|syrup|jam|sugar|raisin|oil|vinegar|granola|cereal|muesli|hummus|olive|cornflour|cornstarch|breadcrumb|seed|nut|almond|cashew|walnut|sweetcorn|corn|tuna|pea|biscuit|cracker|chocolate|popcorn|tortilla chip'],
+    ['spice', 'peppercorn|cumin|paprika|chilli|oregano|cinnamon|curry|turmeric|garam masala|nutmeg|bay leaves|bay leaf|vanilla.*']
+  ].map(function (x) { return { id: x[0], re: whole(x[1]), not: x[2] ? whole(x[2]) : null }; });
   function aisleOf(name) {
     var n = String(name || '').toLowerCase();
-    if (/frozen/.test(n)) return 'frozen';
-    if (/dried|ground |powder|flakes|seasoning|smoked paprika|black pepper|^salt/.test(n)) return 'spice';
-    if (/coconut|stock|tinned|chopped tomatoes|peanut butter|tomato puree|baked beans/.test(n)) return 'cup';
-    for (var i = 0; i < AISLES.length; i++) if (AISLES[i].re.test(n)) return AISLES[i].id;
+    for (var i = 0; i < WHERE.length; i++) if (WHERE[i].re.test(n) && !(WHERE[i].not && WHERE[i].not.test(n))) return WHERE[i].id;
     return 'other';
   }
   var aisle = function (id) { return AISLES.filter(function (a) { return a.id === id; })[0] || AISLES[AISLES.length - 1]; };
@@ -593,6 +631,10 @@ html[data-depth] .ml-card { box-shadow: none; }
   S.plan = S.plan && typeof S.plan === 'object' ? S.plan : {};
   S.shop = Array.isArray(S.shop) ? S.shop : [];
   S.set = Object.assign({ people: 2, diet: 'any', avoid: [], slots: { b: true, l: true, d: true, s: false }, kcal: true, week: 1, units: UI.units.local('metric', 'us') }, S.set || {});
+  S.drafts = S.drafts && typeof S.drafts === 'object' ? S.drafts : {}; if (S.draft) { S.drafts[S.draft.id || 'new'] = S.draft; S.draft = null; } // half-written recipes: there was room for only one
+  S.hidden = Array.isArray(S.hidden) ? S.hidden : []; // ideas they never want to see again, by the library's own key
+  // "½ lemon" was kept as a name with no amount: read again, so it goes with the servings
+  S.recipes.forEach(function (r) { r.ing = (r.ing || []).map(function (i) { return i && i.q == null && /^\d*\s*[½¼¾⅓⅔]/.test(i.n) ? parseIng(i.n) : i; }); });
   var IMG = {};
   try { IMG = (await UI.store.get(IKEY)) || {}; } catch (e) { IMG = {}; }
   var save = function () { UI.store.set(KEY, S); };
@@ -623,7 +665,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     if (d === 'pesc' && !(t.indexOf('veg') >= 0 || t.indexOf('vegan') >= 0 || t.indexOf('pesc') >= 0)) return false;
     return !(S.set.avoid || []).some(function (a) { return (r.alg || []).indexOf(a) >= 0; });
   }
-  var library = function () { return LIB.map(function (l) { return recipeOf(l.id); }).filter(fits); };
+  var library = function () { return LIB.map(function (l) { return recipeOf(l.id); }).filter(function (r) { return S.hidden.indexOf(r.lib) < 0 && fits(r); }); };
   function metaTxt(r, k) { var bits = []; if (r.mins) bits.push(r.mins + ' min'); if (S.set.kcal && r.kcal) bits.push(r.kcal + ' kcal'); return bits.join(' · '); }
 
   /* ---------- pictures ---------- */
@@ -634,7 +676,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   function foodOf(t) { t = String(t || '').toLowerCase(); for (var i = 0; i < FOOD.length; i++) if (new RegExp('\\b(' + FOOD[i][0] + ')').test(t)) return FOOD[i][1]; return 'fork-knife'; }
   var TINT = ['#fbe6b4', '#d5ebbd', '#fbd2bd'];
   function plate(r) { return '<div class="ml-ph is-pic" style="--g1:' + TINT[hash(r.t) % 3] + '"><img alt="" src="' + UI.asset(foodOf(r.t)) + '"></div>'; }
-  function picOf(r) { return r.img || (r.lib && IMG[r.lib] && IMG[r.lib].src) || ''; }
+  function picOf(r) { return r.img || (r.lib && S.set.photos !== false && IMG[r.lib] && IMG[r.lib].src) || ''; }
   function pic(r) { var s = picOf(r); if (s) return '<div class="ml-ph"><img alt="" src="' + s + '"></div>'; return plate(r); }
   var wanting = {}, IMG_BUSY = 0, IMG_OFF = false, IMG_T = 0;
   function shrink(src, max) {
@@ -646,21 +688,22 @@ html[data-depth] .ml-card { box-shadow: none; }
     });
   }
   async function wantImg(r) {
-    if (!r || !r.lib || r.img || IMG[r.lib] || wanting[r.lib] || !host || typeof host.web !== 'function' || IMG_BUSY > 5) return;
+    if (S.set.photos !== true || !r || !r.lib || r.img || IMG[r.lib] || wanting[r.lib] || !host || typeof host.web !== 'function' || IMG_BUSY > 5) return;
     wanting[r.lib] = 1; IMG_BUSY++;
     try {
       var a = await host.web('image', { q: r.q || r.t });
       if (a && a.found && a.image) { var s = await shrink(a.image, 420); if (s) { IMG[r.lib] = { src: s, credit: a.credit || '', at: Date.now() }; saveImg(); paintImg(r.lib); } }
-      else if (!a) IMG_OFF = true;
+      else if (!a) { IMG_OFF = true; if (await saidNo()) { S.set.photos = undefined; save(); } }
       else IMG[r.lib] = { src: '', credit: '', at: Date.now(), none: true }; // looked up, and there is none. No answer at all ("Not now", no signal) is not that: it is asked again next time
     } catch (e) { /* the drawn plate stays */ }
     IMG_BUSY--; setTimeout(function () { askImgs(true); }, 0);
   }
   function paintImg(lib) { var s = IMG[lib] && IMG[lib].src; if (!s) return; $$('[data-pic="' + lib + '"]').forEach(function (el) { el.innerHTML = '<div class="ml-ph"><img alt="" src="' + s + '"></div>'; var h = el.closest('.ml-hero'); if (h) h.classList.remove('is-art'); /* white words over its shade, as over any photo: they stayed dark (22 December 2026) */ }); }
+  // Only once somebody has turned Real photos on in Settings (30 December 2026: an app asks for nothing by itself; the drawings are there already).
   // Photos are asked for as they come into view, six at a time, and the next as each one lands: only the first four ever were
   // (22 December 2026). No answer (a "Not now", no signal) ends it until a page is drawn again.
   function inView(el) { var b = el.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; }
-  function askImgs(more) { if (more !== true) { IMG_OFF = false; clearTimeout(IMG_T); IMG_T = setTimeout(function () { askImgs(true); }, 500); /* once a page that slides in has arrived */ } if (IMG_OFF) return; $$('[data-pic]').forEach(function (el) { var r = recipeOf('L:' + el.getAttribute('data-pic')); if (r && !picOf(r) && inView(el)) wantImg(r); }); }
+  function askImgs(more) { if (S.set.photos !== true) return; if (more !== true) { IMG_OFF = false; clearTimeout(IMG_T); IMG_T = setTimeout(function () { askImgs(true); }, 500); /* once a page that slides in has arrived */ } if (IMG_OFF) return; $$('[data-pic]').forEach(function (el) { var r = recipeOf('L:' + el.getAttribute('data-pic')); if (r && !picOf(r) && inView(el)) wantImg(r); }); }
   document.addEventListener('scroll', function () { clearTimeout(IMG_T); IMG_T = setTimeout(function () { askImgs(true); }, 140); }, true);
   var picBox = function (r) { return '<div class="ph"' + (r.lib ? ' data-pic="' + r.lib + '"' : '') + '>' + pic(r) + '</div>'; };
 
@@ -676,14 +719,54 @@ html[data-depth] .ml-card { box-shadow: none; }
 
   /* ---------- groceries ---------- */
   var nameKey = function (n) { return String(n).toLowerCase().replace(/\s*\(.*?\)\s*/g, ' ').replace(/\bfresh\b|\bchopped\b(?= (?!tomato))|\bfinely\b/g, '').replace(/\s+/g, ' ').trim().replace(/(ch|sh|x|ss|o)es$/, '$1').replace(/([^aeiou])ies$/, '$1y').replace(/([^s])s$/, '$1'); };
-  function addItem(n, q, u, from, quiet) {
-    n = String(n || '').trim(); if (!n) return null;
-    var k = nameKey(n), it = S.shop.filter(function (x) { return !x.done && nameKey(x.n) === k && (x.u || '') === (u || ''); })[0];
-    if (it) { if (q != null && it.q != null) it.q += q; else if (q != null && it.q == null && !it.n2) it.q = q; if (from && it.from.indexOf(from) < 0) it.from.push(from); return it; }
-    it = { id: uid(), n: n, q: q == null ? null : q, u: u || '', a: aisleOf(n), done: false, from: from ? [from] : [], at: Date.now() };
-    S.shop.push(it); return it;
+  // Each thing on the list keeps what every meal asked for (by: whose, how much, the recipe's name), so one meal can change or go and only its share
+  // does. q stays the total and from the names, as they always were. own: typed in by hand, so it stays when the meals go.
+  function addItem(n, q, u, from, key) {
+    var z = base({ q: q == null ? null : q, u: u || '', n: String(n || '').trim() }); n = z.n; q = z.q; u = z.u; if (!n) return null;
+    var k = nameKey(n), it = S.shop.filter(function (x) { return !x.done && nameKey(x.n) === k && (x.u || '') === u; })[0];
+    if (it) { if (q != null) it.q = (it.q || 0) + q; }
+    else { it = { id: uid(), n: n, q: q, u: u, a: aisleOf(n), done: false, from: [], by: [], at: Date.now() }; S.shop.push(it); }
+    if (!from) it.own = true;
+    else { it.by.push({ k: key || '', q: q, t: from }); names(it); }
+    return it;
   }
-  function addRecipeToList(r, k) { (r.ing || []).forEach(function (i) { addItem(i.n, i.q == null ? null : i.q * (k || 1), i.u, r.t); }); save(); }
+  function names(x) { x.from = x.by.map(function (b) { return b.t; }).filter(function (t, i, a) { return a.indexOf(t) === i; }); }
+  // takes the shares that fit out of what is still to buy; what is in the basket stays
+  function takeOff(fit) {
+    S.shop = S.shop.filter(function (x) {
+      if (x.done || !x.by.some(fit)) return true;
+      x.by = x.by.filter(function (b) { if (!fit(b)) return true; if (b.q != null && x.q != null) x.q -= b.q; return false; }); names(x);
+      if (!x.by.length && !x.own) return false;
+      if (x.q != null && x.q < 1e-6) x.q = null;
+      return true;
+    });
+  }
+  function addRecipeToList(r, k, key) { (r.ing || []).forEach(function (i) { addItem(i.n, i.q == null ? null : i.q * (k || 1), i.u, r.t, key || 'r:' + r.id); }); save(); }
+  // A meal on the list has changed: its own share is put right. all: another recipe, so everything it needs; or else only what they left on the list
+  function relist(m, all) {
+    if (!m.listed) return; var r = recipeOf(m.r), mine = function (b) { return b.k === m.id; }, had = {}, got = {};
+    var id = function (n, u) { return nameKey(n) + '|' + (u || ''); };
+    S.shop.forEach(function (x) { x.by.filter(mine).forEach(function (b) { had[id(x.n, x.u)] = 1; if (x.done) got[id(x.n, x.u)] = (got[id(x.n, x.u)] || 0) + (b.q || 0); }); });
+    if (!Object.keys(had).length && !all) { m.listed = false; return; }
+    takeOff(mine); if (!r) return;
+    (r.ing || []).forEach(function (i) {
+      var z = base(i), w = id(z.n, z.u), q = z.q == null ? null : z.q * (m.serves || r.serves || 1) / (r.serves || 1);
+      if (!all && !had[w]) return;
+      if (w in got) { if (q == null) return; var o = Math.min(q, got[w]); got[w] -= o; q -= o; if (q < 1e-6) return; }
+      addItem(z.n, q, z.u, r.t, m.id);
+    });
+  }
+  // A list from before shares were kept: worked out from the meals marked as on it, where they add up to what it says
+  function shares() {
+    var on = []; Object.keys(S.plan).forEach(function (d) { (S.plan[d] || []).forEach(function (m) { var r = m.listed && recipeOf(m.r); if (r) on.push([m, r]); }); });
+    S.shop.forEach(function (x) {
+      x.from = Array.isArray(x.from) ? x.from : []; if (Array.isArray(x.by)) return;
+      var z = base(x), sum = 0; x.n = z.n; x.q = z.q; x.u = z.u; x.by = []; if (!x.from.length) { x.own = true; return; }
+      on.forEach(function (o) { if (x.from.indexOf(o[1].t) < 0) return; (o[1].ing || []).forEach(function (i) { var y = base(i); if (nameKey(y.n) !== nameKey(x.n) || y.u !== (x.u || '')) return; var q = y.q == null ? null : y.q * (o[0].serves || o[1].serves || 1) / (o[1].serves || 1); sum += q || 0; x.by.push({ k: o[0].id, q: q, t: o[1].t }); }); });
+      if (Math.abs(sum - (x.q || 0)) > 0.02 * (x.q || 0) + 1e-6) x.by = [];
+      x.from.forEach(function (t) { if (!x.by.some(function (b) { return b.t === t; })) x.by.push({ k: '', q: null, t: t }); });
+    });
+  }
   function parseItem(s) { var p = parseIng(s); if (p.q == null) { var m = String(s).trim().match(/^(.+?)\s*(?:x|×)\s*(\d+)$/i); if (m) return { q: +m[2], u: '', n: m[1] }; } return p; }
 
   /* ---------- small helpers ---------- */
@@ -703,9 +786,12 @@ html[data-depth] .ml-card { box-shadow: none; }
   var ART_CART = '<svg class="art" viewBox="0 0 190 150" aria-hidden="true">' + UI.obj3('trolley', 190, 150, .75) + '</svg>';
 
   /* ---------- Meal plan ---------- */
+  // The last two days of a week with nothing planned for them: the plan opens on the week ahead
+  var lastDays = function () { var t = today(); return addDays(weekStart(t), 5) <= t; };
+  var toCome = function (from) { var t = today(); for (var i = 0; i < 7; i++) if (addDays(from, i) >= t && dayItems(addDays(from, i)).length) return true; return false; };
   var PL = { from: null, sel: null };
   function renderPlan() {
-    var t = today(); if (!PL.from) PL.from = weekStart(t); if (!PL.sel) PL.sel = t;
+    var t = today(); if (!PL.from) { PL.from = weekStart(t); if (lastDays() && !toCome(PL.from)) PL.from = PL.sel = addDays(PL.from, 7); } if (!PL.sel) PL.sel = t;
     var from = PL.from, h = '';
     var total = 0; for (var i = 0; i < 7; i++) total += dayItems(addDays(from, i)).length;
     h += '<div class="ml-band" data-top><div class="ml-top"><div><h1>' + (from === weekStart(t) ? 'This week' : from === addDays(weekStart(t), 7) ? 'Next week' : from === addDays(weekStart(t), -7) ? 'Last week' : esc(rangeTxt(from))) + '</h1><small class="num">' + esc(rangeTxt(from)) + (total ? ' · ' + plural(total, 'meal') : '') + '</small></div><div class="ml-acts"><button class="ui-roundbtn" type="button" id="pl-prev" aria-label="Week before">' + icon('back') + '</button><button class="ui-roundbtn" type="button" id="pl-next" aria-label="Week after">' + icon('forward') + '</button><button class="ui-roundbtn" type="button" id="pl-set" aria-label="Settings">' + icon('settings') + '</button></div></div>';
@@ -718,7 +804,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     if (!total) {
       h += '<div class="ml-empty">' + ART_PLAN + '<h2>Plan your week</h2><p>Pick what you\'ll eat each day. Your groceries list fills itself.</p><button class="ui-btn" type="button" id="pl-fill">Fill my week</button><button class="ml-link" type="button" id="pl-one">Or add meals one at a time</button></div>';
     } else {
-      var unadded = weekRecipes(from).filter(function (x) { return !x.m.listed; }).length;
+      var unadded = toShop(from, 7).length, onList = weekRecipes(from).some(function (x) { return x.m.listed; });
       var dayHtml = function (dd, big) {
         var list = dayItems(dd), kc = dayKcal(dd);
         h += '<div class="ml-day' + (big ? ' big' : '') + '" id="day-' + dd + '"><div class="ml-dayh"><h3>' + esc(dayName(dd)) + ' <span>' + esc(dateTxt(dd)) + '</span></h3>' + (S.set.kcal && kc ? '<span>' + kc.toLocaleString('en-GB') + ' kcal</span>' : '') + '</div><div class="ml-row">';
@@ -731,25 +817,26 @@ html[data-depth] .ml-card { box-shadow: none; }
         h += '</div></div>';
       };
       dayHtml(PL.sel, true);
-      h += '<div class="ml-bar"><button class="ui-btn tinted" type="button" id="pl-fill">' + icon('shuffle', 'sm') + ' Fill the gaps</button><button class="ui-btn' + (unadded ? '' : ' gray') + '" type="button" id="pl-shop">' + icon('cart', 'sm') + (unadded ? ' Add to groceries' : ' On your list') + '</button></div>';
+      h += '<div class="ml-bar"><button class="ui-btn tinted" type="button" id="pl-fill">' + icon('shuffle', 'sm') + ' Fill the gaps</button><button class="ui-btn' + (unadded ? '' : ' gray') + '" type="button" id="pl-shop">' + icon('cart', 'sm') + (unadded ? ' Add to groceries' : onList ? ' On your list' : ' Groceries') + '</button></div>';
       h += '<div class="ml-h"><h2>The rest of the week</h2></div>';
       for (var k = 0; k < 7; k++) if (addDays(from, k) !== PL.sel) dayHtml(addDays(from, k));
     }
-    $('#pl-body').innerHTML = h;
+    // The strip above the app has the gear and puts ours away, so the one it knows is kept: drawn afresh it showed for a moment each time
+    var gear = $('#pl-set'); $('#pl-body').innerHTML = h; if (gear) $('#pl-set').replaceWith(gear);
     $('#pl-set').onclick = function () { UI.push('set'); renderSet(); };
     // the week slides in from the side it came from (the kit's pane moves), never a swap with no movement
     var slideWeek = function (dir) { document.querySelectorAll('#pl-strip, #pl-body .ml-bar, #pl-body .ml-day, #pl-body .ml-empty').forEach(function (el) { el.classList.add('ui-pane', dir > 0 ? 'from-r' : 'from-l'); }); };
     $('#pl-prev').onclick = function () { PL.from = addDays(PL.from, -7); PL.sel = PL.from; renderPlan(); slideWeek(-1); };
     $('#pl-next').onclick = function () { PL.from = addDays(PL.from, 7); PL.sel = PL.from; renderPlan(); slideWeek(1); };
     $$('#pl-strip [data-day]').forEach(function (b) { b.onclick = function () { var was = PL.sel; PL.sel = b.getAttribute('data-day'); if (was === PL.sel) return; renderPlan(); $$('#pl-body .ml-day.big').forEach(function (el) { el.classList.add('ui-pane', PL.sel > was ? 'from-r' : 'from-l'); }); }; });
-    var sx = 0, strip = $('#pl-strip'); strip.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true }); strip.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) { PL.from = addDays(PL.from, dx < 0 ? 7 : -7); PL.sel = PL.from; renderPlan(); } }, { passive: true });
+    var sx = 0, strip = $('#pl-strip'); strip.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true }); strip.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) { PL.from = addDays(PL.from, dx < 0 ? 7 : -7); PL.sel = PL.from; renderPlan(); slideWeek(dx < 0 ? 1 : -1); } }, { passive: true });
     $('#pl-fill').onclick = fillWeek;
     var one = $('#pl-one'); if (one) one.onclick = function () { openPick(PL.sel, firstSlot()); };
     var sh = $('#pl-shop'); if (sh) sh.onclick = shopWeek;
     $$('[data-addto]').forEach(function (b) { b.onclick = function () { openPick(b.getAttribute('data-addto'), b.getAttribute('data-slot')); }; });
     $$('[data-meal]').forEach(function (b) {
       var tm = null;
-      b.onclick = function (e) { if (b._held) { b._held = false; return; } var m = mealOf(b.getAttribute('data-meal')); if (!m) return; if (e.target.closest('.tick')) { m.it.done = !m.it.done; save(); renderPlan(); return; } if (m.r) openRecipe(m.r.id, m.it.serves); else mealMenu(b.getAttribute('data-meal')); };
+      b.onclick = function (e) { if (b._held) { b._held = false; return; } var m = mealOf(b.getAttribute('data-meal')); if (!m) return; var tk = e.target.closest('.tick'); if (tk) { m.it.done = !m.it.done; save(); b.classList.toggle('done', m.it.done); tk.setAttribute('aria-checked', m.it.done ? 'true' : 'false'); return; } if (m.r) openRecipe(m.r.id, m.it.serves); else mealMenu(b.getAttribute('data-meal')); };
       b.oncontextmenu = function (e) { e.preventDefault(); mealMenu(b.getAttribute('data-meal')); };
       b.addEventListener('touchstart', function () { tm = setTimeout(function () { b._held = true; mealMenu(b.getAttribute('data-meal')); }, 480); }, { passive: true });
       ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(tm); }, { passive: true }); });
@@ -760,10 +847,10 @@ html[data-depth] .ml-card { box-shadow: none; }
   function mealRow(m, d) {
     var r = recipeOf(m.r), s = slotOf(m.slot);
     var sub = r ? [r.mins ? r.mins + ' min' : '', S.set.kcal && r.kcal ? r.kcal + ' kcal' : ''].filter(Boolean).join(' · ') : 'Note';
-    return '<button type="button" class="ml-meal' + (m.done ? ' done' : '') + '" data-meal="' + m.id + '" style="--c:' + ({ b: '#fbe6b4', l: '#d5ebbd', d: '#fbd2bd' }[m.slot] || '#dfe3f5') + '">' + (r ? picBox(r) : '<span class="ml-note">' + icon('pen') + '</span>') + '<span style="min-width:0"><span class="slot" style="color:color-mix(in oklab, ' + s.c + ' 66%, var(--ink))">' + s.t + '</span><span class="t">' + esc(r ? r.t : m.t) + '</span><span class="m num">' + esc(sub) + '</span></span><span class="tick" role="checkbox" aria-checked="' + (m.done ? 'true' : 'false') + '" aria-label="Eaten">' + icon('check') + '</span></button>';
+    return '<button type="button" class="ml-meal' + (m.done ? ' done' : '') + '" data-meal="' + m.id + '" style="--c:' + ({ b: '#fbe6b4', l: '#d5ebbd', d: '#fbd2bd' }[m.slot] || '#dfe3f5') + '">' + (r ? picBox(r) : '<span class="ml-note">' + icon('pen') + '</span>') + '<span style="min-width:0"><span class="slot" style="color:color-mix(in oklab, ' + s.c + ' 66%, var(--ink))">' + s.t + '</span><span class="t">' + esc(r ? r.t : m.t || 'A recipe you deleted') + '</span><span class="m num">' + esc(sub) + '</span></span><span class="tick" role="checkbox" aria-checked="' + (m.done ? 'true' : 'false') + '" aria-label="Eaten">' + icon('check') + '</span></button>';
   }
   function mealOf(id) { for (var d in S.plan) { var it = (S.plan[d] || []).filter(function (m) { return m.id === id; })[0]; if (it) return { it: it, d: d, r: recipeOf(it.r) }; } return null; }
-  function removeMeal(id) { var m = mealOf(id); if (!m) return null; S.plan[m.d] = S.plan[m.d].filter(function (x) { return x.id !== id; }); if (!S.plan[m.d].length) delete S.plan[m.d]; save(); return m; }
+  function removeMeal(id) { var m = mealOf(id); if (!m) return null; S.plan[m.d] = S.plan[m.d].filter(function (x) { return x.id !== id; }); if (!S.plan[m.d].length) delete S.plan[m.d]; return m; }
   function mealMenu(id) {
     var m = mealOf(id); if (!m) return;
     var items = [];
@@ -772,10 +859,10 @@ html[data-depth] .ml-card { box-shadow: none; }
     items.push({ i: 'calendar', t: 'Move to another day', on: function () { moveMenu(m); } });
     if (m.r) items.push({ i: 'shuffle', t: 'Swap for something else', on: function () { swap(m); } });
     items.push({ i: 'check', t: m.it.done ? 'Not eaten yet' : 'Mark as eaten', on: function () { m.it.done = !m.it.done; save(); renderPlan(); } });
-    items.push({ i: 'delete', t: 'Remove from plan', danger: true, on: function () { var was = clone(m.it), d = m.d; removeMeal(id); renderPlan(); UI.toast('Removed from your plan', { undo: function () { (S.plan[d] = S.plan[d] || []).push(was); save(); renderPlan(); } }); } });
-    menu(m.r ? m.r.t : m.it.t, items);
+    items.push({ i: 'delete', t: 'Remove from plan', danger: true, on: function () { var was = clone(m.it), d = m.d, shop = clone(S.shop); removeMeal(id); takeOff(function (b) { return b.k === id; }); save(); renderPlan(); UI.toast('Removed from your plan', { undo: function () { (S.plan[d] = S.plan[d] || []).push(was); S.shop = shop; save(); renderPlan(); } }); } });
+    menu(m.r ? m.r.t : m.it.t || 'A recipe you deleted', items);
   }
-  function servesMenu(m) { menu('Servings', [1, 2, 3, 4, 5, 6, 8].map(function (n) { return { i: 'people', t: plural(n, 'serving'), on2: (m.it.serves || m.r.serves) === n, on: function () { m.it.serves = n; m.it.listed = false; save(); renderPlan(); } }; })); }
+  function servesMenu(m) { menu('Servings', [1, 2, 3, 4, 5, 6, 8].map(function (n) { return { i: 'people', t: plural(n, 'serving'), on2: (m.it.serves || m.r.serves) === n, on: function () { var on = m.it.listed; m.it.serves = n; relist(m.it); save(); renderPlan(); if (on && m.it.listed) UI.toast('Groceries changed too'); } }; })); }
   function moveMenu(m) {
     var from = weekStart(m.d), items = [];
     for (var i = 0; i < 14; i++) { (function (d) { items.push({ i: 'calendar', t: dayName(d) + ', ' + dateTxt(d), on2: d === m.d, on: function () { removeMeal(m.it.id); (S.plan[d] = S.plan[d] || []).push(m.it); save(); renderPlan(); UI.toast('Moved to ' + dayName(d)); } }); })(addDays(from, i)); }
@@ -783,42 +870,44 @@ html[data-depth] .ml-card { box-shadow: none; }
   }
   function pickFor(slot, avoid) {
     var pool = mine().filter(fits).concat(library().filter(function (r) { return !r.saved; }));
-    var want = pool.filter(function (r) { return (r.tags || []).indexOf(slot) >= 0 || (!r.lib && slot === 'd'); });
-    if (!want.length) want = pool.filter(function (r) { return slot === 'd' ? (r.tags || []).indexOf('l') >= 0 : true; });
-    var fresh2 = want.filter(function (r) { return avoid.indexOf(r.id) < 0; });
-    var list = fresh2.length ? fresh2 : want; if (!list.length) return null;
+    var fit = function (w) { return pool.filter(function (r) { return (r.tags || []).indexOf(w) >= 0; }); }, want = fit(slot);
+    if (!want.length && /^[ld]$/.test(slot)) want = fit(slot === 'd' ? 'l' : 'd'); // lunch and dinner can stand in for each other; a breakfast stays empty rather than be a curry
+    // the ones used least so far, so nothing comes round again while there is something else
+    var n = function (r) { return avoid.filter(function (x) { return x === r.id; }).length; }, least = Math.min.apply(null, want.map(n)), list = want.filter(function (r) { return n(r) === least; }); if (!list.length) return null;
     var saved = list.filter(function (r) { return !r.lib || r.saved; });
     if (saved.length && Math.random() < 0.6) list = saved;
     return list[Math.floor(Math.random() * list.length)];
   }
   function swap(m) {
     var used = weekRecipes(weekStart(m.d)).map(function (x) { return x.r.id; });
-    var r = pickFor(m.it.slot, used.concat([m.r.id])); if (!r) return;
-    var was = m.it.r; m.it.r = r.id; m.it.listed = false; save(); renderPlan();
-    UI.toast('Changed to ' + r.t, { undo: function () { m.it.r = was; save(); renderPlan(); } });
+    var r = pickFor(m.it.slot, used.concat([m.r.id, m.r.id])); if (!r || r.id === m.r.id) { UI.toast('Nothing else fits your settings'); return; }
+    var was = clone(m.it), shop = clone(S.shop); m.it.r = r.id; relist(m.it, true); save(); renderPlan();
+    UI.toast('Changed to ' + r.t, { undo: function () { var o = mealOf(was.id); if (o) Object.assign(o.it, was); S.shop = shop; save(); renderPlan(); } });
   }
   function fillWeek() {
-    var from = PL.from, added = [], used = weekRecipes(from).map(function (x) { return x.r.id; }), t = today();
+    var from = PL.from, added = [], gaps = 0, used = weekRecipes(from).map(function (x) { return x.r.id; }), t = today();
     for (var i = 0; i < 7; i++) {
       var d = addDays(from, i); if (d < t) continue;
       shownSlots().forEach(function (s) {
         if (dayItems(d).some(function (m) { return m.slot === s.id; })) return;
-        var r = pickFor(s.id, used); if (!r) return;
+        var r = pickFor(s.id, used); if (!r) { gaps++; return; }
         used.push(r.id); var it = { id: uid(), slot: s.id, r: r.id, t: '', serves: S.set.people, done: false }; (S.plan[d] = S.plan[d] || []).push(it); added.push([d, it.id]);
       });
     }
     save(); renderPlan();
-    if (!added.length) { UI.toast(from < weekStart(t) ? 'Select this week or a later one' : 'Every meal is planned'); return; }
+    if (!added.length) { UI.toast(from < weekStart(t) ? 'Select this week or a later one' : gaps ? 'No ideas fit your settings' : 'Every meal is planned'); return; }
     UI.toast(plural(added.length, 'meal') + ' added', { undo: function () { added.forEach(function (a) { S.plan[a[0]] = (S.plan[a[0]] || []).filter(function (m) { return m.id !== a[1]; }); if (!S.plan[a[0]].length) delete S.plan[a[0]]; }); save(); renderPlan(); } });
   }
-  function shopWeek() {
-    var w = weekRecipes(PL.from).filter(function (x) { return !x.m.listed; });
+  // What is still to shop for: planned from today on, not eaten and not on the list yet
+  function toShop(from, days) { var t = today(), out = []; for (var i = 0; i < days; i++) { var d = addDays(from, i); if (d >= t) dayItems(d).forEach(function (m) { var r = recipeOf(m.r); if (r && !m.listed && !m.done) out.push({ r: r, k: (m.serves || r.serves) / (r.serves || 1), m: m }); }); } return out; }
+  function shopMeals(w) {
     if (!w.length) { tab('gr'); return; }
     var before = clone(S.shop);
-    w.forEach(function (x) { addRecipeToList(x.r, x.k); x.m.listed = true; });
-    save(); renderPlan();
-    UI.toast(plural(w.length, 'meal') + ' added to groceries', { undo: function () { S.shop = before; w.forEach(function (x) { x.m.listed = false; }); save(); renderPlan(); } });
+    w.forEach(function (x) { takeOff(function (b) { return b.k === x.m.id; }); addRecipeToList(x.r, x.k, x.m.id); x.m.listed = true; });
+    save(); renderAll();
+    UI.toast(plural(w.length, 'meal') + ' added to groceries', { undo: function () { S.shop = before; w.forEach(function (x) { x.m.listed = false; }); save(); renderAll(); } });
   }
+  function shopWeek() { shopMeals(toShop(PL.from, 7)); }
 
   /* ---------- picking a meal for a day ---------- */
   var PK = { d: null, slot: 'd', q: '' };
@@ -914,8 +1003,11 @@ html[data-depth] .ml-card { box-shadow: none; }
   }
   function delRecipe(r) {
     if (r.lib) { var was = S.saved[r.lib]; delete S.saved[r.lib]; save(); renderAll(); UI.toast('Removed from your recipes', { undo: function () { S.saved[r.lib] = was; save(); renderAll(); } }); return; }
-    var i = S.recipes.indexOf(recipeOf(r.id)), o = S.recipes[i]; S.recipes.splice(i, 1); save(); if (UI.top() === 'rp') UI.pop(); renderAll();
-    UI.toast('Recipe deleted', { undo: function () { S.recipes.splice(i, 0, o); save(); renderAll(); } });
+    var i = S.recipes.indexOf(recipeOf(r.id)), o = S.recipes[i]; S.recipes.splice(i, 1); delete S.drafts[r.id];
+    // its meals stay in the plan as a note with its name: an empty card called Note was left there
+    var ms = []; Object.keys(S.plan).forEach(function (d) { S.plan[d].forEach(function (m) { if (m.r === r.id) { m.r = null; m.t = o.t; ms.push(m.id); } }); });
+    save(); if (UI.top() === 'rp') UI.pop(); renderAll();
+    UI.toast('Recipe deleted', { undo: function () { S.recipes.splice(i, 0, o); ms.forEach(function (x) { var m = mealOf(x); if (m) { m.it.r = o.id; m.it.t = ''; } }); save(); renderAll(); } });
   }
   function newBook(r) {
     $('#bk-body').innerHTML = '<label class="lab" for="bk-n">Name</label><input enterkeyhint="done" class="ui-input" id="bk-n" maxlength="30" placeholder="Weeknight dinners" autocomplete="off">';
@@ -967,7 +1059,7 @@ html[data-depth] .ml-card { box-shadow: none; }
   function openRecipe(id, serves) { var r = recipeOf(id); if (!r) return; var tt = document.querySelector('.ui-toast.is-open'); if (tt) tt.classList.remove('is-open'); RP.id = id; RP.serves = serves || r.serves || S.set.people; RP.got = {}; UI.push('rp'); renderRecipe(); var sc = $('#rp .ui-scroll'); if (sc) sc.scrollTop = 0; }
   function renderRecipe() {
     var r = recipeOf(RP.id); if (!r) { UI.pop(); return; }
-    var k = RP.serves / (r.serves || 1), cr = r.lib && IMG[r.lib] && IMG[r.lib].src && !r.img ? IMG[r.lib].credit : '';
+    var k = RP.serves / (r.serves || 1), cr = r.lib && !r.img && picOf(r) ? IMG[r.lib].credit : '';
     var h = '<div class="ml-rhero"' + (r.lib ? ' data-pic="' + r.lib + '"' : '') + '>' + pic(r) + '</div>';
     h += '<div style="position:relative;margin-top:calc(-1 * min(42vh, 330px));height:min(42vh, 330px);pointer-events:none"><div class="ml-rhero" style="height:100%"><div class="btns" style="pointer-events:auto"><button class="ui-roundbtn" type="button" id="rp-back" aria-label="Back">' + icon('back') + '</button><span><button class="ui-roundbtn" type="button" id="rp-fav" aria-label="' + (r.fav ? 'Remove from favourites' : 'Add to favourites') + '">' + icon(r.fav ? 'starfill' : 'star') + '</button><button class="ui-roundbtn" type="button" id="rp-more" aria-label="More">' + icon('more') + '</button></span></div>' + (cr ? '<span class="credit">Photo: ' + esc(cr) + '</span>' : '') + '</div></div>';
     h += '<div class="ml-rbody"><h1>' + esc(r.t) + '</h1><div class="ml-meta">' + (r.mins ? '<span>' + icon('clock') + r.mins + ' min</span>' : '') + '<span>' + icon('people') + plural(r.serves || 1, 'serving') + ' in the recipe</span></div>';
@@ -999,7 +1091,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     $('#rp-dn').onclick = function () { if (RP.serves > 1) { RP.serves--; renderRecipe(); } };
     $('#rp-up').onclick = function () { if (RP.serves < 24) { RP.serves++; renderRecipe(); } };
     $$('#rp-body [data-got]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-got'); RP.got[n] = !RP.got[n]; b.classList.toggle('on', !!RP.got[n]); }; });
-    var ck = $('#rp-cook'), ck2 = $('#rp-cook2'), cook = function () { CK.i = 0; UI.push('ck'); renderCook(); wakeOn(); }; if (ck) ck.onclick = cook; if (ck2) ck2.onclick = cook;
+    var ck = $('#rp-cook'), ck2 = $('#rp-cook2'), cook = function () { if (!(S.cook && CK.timer && S.cook.r === RP.id)) CK.i = 0; UI.push('ck'); renderCook(); wakeOn(); }; if (ck) ck.onclick = cook; if (ck2) ck2.onclick = cook;
     if (r.lib && !picOf(r)) wantImg(r);
   }
   function moreMenu(r) {
@@ -1008,12 +1100,13 @@ html[data-depth] .ml-card { box-shadow: none; }
     else items.push({ i: 'edit', t: 'Make my own copy to edit', on: function () { var c = clone(r); delete c.lib; delete c.saved; c.id = uid(); c.at = Date.now(); c.src = ''; c.t = r.t; c.img = picOf(r) || ''; S.recipes.unshift(c); save(); RP.id = c.id; renderRecipe(); setTimeout(function () { openEditor(c); }, 120); } });
     items.push({ i: 'camera', t: picOf(r) && !r.lib ? 'Change photo' : 'Use my own photo', on: async function () { if (!host || typeof host.photo !== 'function') return; try { var p = await host.photo(); if (p && p.thumb) { if (r.lib) setSaved(r, { img: p.thumb }); else { var o = recipeOf(r.id); o.img = p.thumb; save(); } renderRecipe(); } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } } });
     items.push({ i: 'pen', t: r.note ? 'Edit notes' : 'Add notes', on: function () { noteSheet(r); } });
-    items.push({ i: 'copy', t: 'Copy the recipe', on: function () { var k = RP.serves / (r.serves || 1); showText(r.t, r.t + '\n' + plural(RP.serves, 'serving') + (r.mins ? ', ' + r.mins + ' min' : '') + '\n\nIngredients\n' + (r.ing || []).map(function (i) { var a = amount(i, k); return '- ' + (a ? a + ' ' : '') + i.n; }).join('\n') + '\n\nMethod\n' + (r.steps || []).map(function (s, n) { return (n + 1) + '. ' + s; }).join('\n')); } });
+    items.push({ i: 'copy', t: 'Copy the recipe', on: function () { var k = RP.serves / (r.serves || 1); showText(r.t, r.t + '\n' + plural(RP.serves, 'serving') + (r.mins ? ', ' + r.mins + ' min' : '') + '\n\nIngredients\n' + (r.ing || []).map(function (i) { var a = ingShow(i, k); return '- ' + (a[0] ? a[0] + ' ' : '') + a[1]; }).join('\n') + '\n\nMethod\n' + (r.steps || []).map(function (s, n) { return (n + 1) + '. ' + stepShow(s); }).join('\n')); } });
     items.push({ i: 'book', t: 'Cookbooks', on: function () { recipeMenu(r.id); } });
-    items.push({ i: 'delete', t: r.lib ? (r.saved ? 'Remove from my recipes' : 'Hide this idea') : 'Delete recipe', danger: true, on: function () { if (r.lib && !r.saved) { UI.pop(); renderAll(); return; } delRecipe(r); if (UI.top() === 'rp') renderRecipe(); } });
+    items.push({ i: 'delete', t: r.lib ? (r.saved ? 'Remove from my recipes' : 'Hide this idea') : 'Delete recipe', danger: true, on: function () { if (r.lib && !r.saved) { S.hidden.push(r.lib); save(); UI.pop(); renderAll(); UI.toast('Idea hidden', { undo: function () { S.hidden = S.hidden.filter(function (x) { return x !== r.lib; }); save(); renderAll(); } }); return; } delRecipe(r); if (UI.top() === 'rp') renderRecipe(); } });
     menu(r.t, items);
   }
   function noteSheet(r) {
+    ED = null;
     $('#ed-t').textContent = 'Notes';
     $('#ed-body').innerHTML = '<label class="lab" for="nt">Your notes</label><textarea class="ui-input" id="nt" rows="6" maxlength="1500" placeholder="Swaps, what worked, what to change next time">' + esc(r.note || '') + '</textarea>';
     $('#ed-save').onclick = function () { var v = $('#nt').value.trim(); if (r.lib) setSaved(r, { note: v }); else { recipeOf(r.id).note = v; save(); } UI.close('sh-ed'); renderRecipe(); };
@@ -1058,34 +1151,55 @@ html[data-depth] .ml-card { box-shadow: none; }
   function wakeOff() { try { if (WL) WL.release(); } catch (e) { /* fine */ } WL = null; }
   /* ---------- cooking mode ---------- */
   var CK = { i: 0, timer: null, left: 0, total: 0 };
+  // Where they are and when the timer ends, kept as it happens: leaving with E. put them back at step 1 with no timer (30 December 2026)
+  function keepCook(open) { S.cook = open || CK.timer ? { r: RP.id, serves: RP.serves, i: CK.i, open: !!open, end: CK.timer ? CK.end : 0, total: CK.total, at: Date.now() } : null; save(); }
+  // The minutes in a step: 25 minutes, 1.5 hours, 1½ hours, 1 hour 30 minutes, half an hour. Of "4 to 5 minutes" the shorter
+  function stepMins(s) {
+    s = plainFr(s).replace(/\bhalf an hour\b/gi, '30 minutes').replace(/\b(an|one) hour\b/gi, '1 hour');
+    var N = '(\\d+\\s+\\d\\/\\d|\\d\\/\\d|\\d+(?:[.,]\\d+)?)', m = s.match(new RegExp(N + '\\s*(?:(?:to|-|\\u2013)\\s*' + N + '\\s*)?(minutes?|mins?|hours?|hrs?|seconds?|secs?)\\b(?:\\s*(?:and\\s*)?(\\d+)\\s*(?:minutes?|mins?)\\b)?', 'i')); if (!m) return 0;
+    var v = m[1].split(/\s+/).reduce(function (n, x) { var f = x.split('/'); return n + (f[1] ? f[0] / f[1] : +x.replace(',', '.')); }, 0), h = /^h/i.test(m[3]);
+    return v * (h ? 60 : /^s/i.test(m[3]) ? 1 / 60 : 1) + (h && m[4] ? +m[4] : 0);
+  }
+  function longTxt(m) { m = Math.round(m); var h = Math.floor(m / 60); return m < 60 ? m + ' min' : plural(h, 'hour') + (m % 60 ? ' ' + m % 60 + ' min' : ''); }
   // What a step uses. A word that only says how a thing is cut, or its colour, does not count: "chopped onion" brought in the chopped
   // tomatoes. Three-letter words do (oil, egg), and a stock, a paste or a powder is known by that word alone (22 December 2026).
   var CUTS = /^(chopped|sliced|slices|diced|cooked|grated|red|new|hot|raw|dry|big|and|the|for)$/;
   function renderCook() {
     var r = recipeOf(RP.id); if (!r) { UI.pop(); return; }
     var n = r.steps.length, i = Math.max(0, Math.min(CK.i, n - 1)), s = r.steps[i], k = RP.serves / (r.serves || 1);
-    var tm = s.match(/(\d+)\s*(?:to\s*\d+\s*)?(minutes?|mins?|hours?|hrs?|seconds?)/i), mins = tm ? (+tm[1]) * (/^h/i.test(tm[2]) ? 60 : /^s/i.test(tm[2]) ? 1 / 60 : 1) : 0;
+    var mins = stepMins(s);
     var used = (r.ing || []).filter(function (g) { var w = g.n.toLowerCase().split(/\s+/).map(function (x) { return x.replace(/[^a-z\u00c0-\u017f'-]/g, ''); }).filter(function (x) { return x.length > 2 && !CUTS.test(x); }), l = w[w.length - 1]; if (/^(stock|paste|powder|sauce|oats)$/.test(l)) w = [l]; return w.some(function (x) { return new RegExp('\\b' + x.replace(/(ch|sh|x|ss|o)es$|s$/, '$1')).test(s.toLowerCase()); }); });
     var h = '<div class="ml-ck-top"><button class="ui-roundbtn" type="button" id="ck-x" aria-label="Stop cooking">' + icon('close') + '</button><b>Step ' + (i + 1) + ' of ' + n + '</b><span style="width:38px"></span></div>';
     h += '<div class="ml-ck-prog"><i style="width:' + Math.round((i + 1) / n * 100) + '%"></i></div>';
     h += '<div class="ml-ck-step"><i>' + esc(r.t) + '</i><p>' + esc(stepShow(s)) + '</p>';
     if (used.length) h += '<div class="used">' + used.map(function (g) { var sh = ingShow(g, k); return esc((sh[0] ? sh[0] + ' ' : '') + sh[1]); }).join(' · ') + '</div>';
-    if (mins >= 0.5) h += '<button class="ml-timer' + (CK.timer ? ' run' : '') + '" type="button" id="ck-t">' + icon('timer') + '<span id="ck-tt">' + (CK.timer ? clock(CK.left) : 'Start a ' + (mins >= 60 && mins % 60 === 0 ? plural(mins / 60, 'hour') : Math.round(mins) + ' min') + ' timer') + '</span></button>';
+    if (mins >= 0.5) h += '<button class="ml-timer' + (CK.timer ? ' run' : '') + '" type="button" id="ck-t">' + icon('timer') + '<span id="ck-tt">' + (CK.timer ? clock(CK.left) : 'Start a ' + longTxt(mins) + ' timer') + '</span></button>';
     else if (CK.timer) h += '<button class="ml-timer run" type="button" id="ck-t">' + icon('timer') + '<span id="ck-tt">' + clock(CK.left) + '</span></button>';
     h += '</div><div class="ml-ck-nav"><button class="ui-btn gray" type="button" id="ck-prev"' + (i ? '' : ' disabled') + '>Back</button><button class="ui-btn" type="button" id="ck-next">' + (i < n - 1 ? 'Next step' : 'Done') + '</button></div>';
-    $('#ck-body').innerHTML = h;
-    $('#ck-x').onclick = function () { wakeOff(); UI.pop(); renderRecipe(); };
+    $('#ck-body').innerHTML = h; keepCook(true);
+    $('#ck-x').onclick = function () { wakeOff(); keepCook(false); UI.pop(); renderRecipe(); };
     $('#ck-prev').onclick = function () { if (CK.i > 0) { CK.i--; renderCook(); } };
-    $('#ck-next').onclick = function () { if (CK.i < n - 1) { CK.i++; renderCook(); } else { wakeOff(); UI.pop(); renderRecipe(); setTimeout(function () { madeSheet(recipeOf(RP.id)); }, 380); } };
+    $('#ck-next').onclick = function () { if (CK.i < n - 1) { CK.i++; renderCook(); } else { wakeOff(); CK.i = 0; keepCook(false); UI.pop(); renderRecipe(); setTimeout(function () { madeSheet(recipeOf(RP.id)); }, 380); } };
     var tb = $('#ck-t'); if (tb) tb.onclick = function () { if (CK.timer) { stopTimer(); renderCook(); UI.toast('Timer stopped'); } else { startTimer(Math.round(mins * 60)); renderCook(); } };
     var sx = 0, body = $('#ck-body'); body.ontouchstart = function (e) { sx = e.touches[0].clientX; }; body.ontouchend = function (e) { var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 70) { if (dx < 0 && CK.i < n - 1) CK.i++; else if (dx > 0 && CK.i > 0) CK.i--; renderCook(); } };
   }
   var clock = function (s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-  function startTimer(secs) {
-    stopTimer(); CK.total = secs; var end = CK.end = Date.now() + secs * 1000; CK.left = secs;
-    CK.timer = setInterval(function () { CK.left = (end - Date.now()) / 1000; var el = $('#ck-tt'); if (el) el.textContent = clock(CK.left); if (CK.left <= 0) { stopTimer(); ding(); UI.toast('Time’s up'); if (UI.top() === 'ck') renderCook(); } }, 250);
+  function startTimer(secs) { runTimer(Date.now() + secs * 1000, secs); }
+  function runTimer(end, total) {
+    stopTimer(); CK.total = total; CK.end = end; CK.left = (end - Date.now()) / 1000;
+    CK.timer = setInterval(function () { CK.left = (end - Date.now()) / 1000; var el = $('#ck-tt'); if (el) el.textContent = clock(CK.left); if (CK.left <= 0) { stopTimer(); if (S.cook) { S.cook.end = 0; if (!S.cook.open) S.cook = null; save(); } ding(); UI.toast('Time’s up'); if (UI.top() === 'ck') renderCook(); } }, 250);
   }
   function stopTimer() { if (CK.timer) clearInterval(CK.timer); CK.timer = null; }
+  // Opened again: back to the step they were at, with the timer still going. After three hours that meal is over
+  function cookOn() {
+    var c = S.cook; if (!c) return; var r = recipeOf(c.r), now = Date.now(), last = Math.max(c.at || 0, c.end || 0);
+    if (!r || !(r.steps || []).length || now - last > 3 * 36e5) { S.cook = null; save(); return; }
+    var over = c.end && c.end <= now; RP.id = c.r; RP.serves = c.serves || r.serves || 1; RP.got = {}; CK.i = c.i || 0; if (c.end > now) runTimer(c.end, c.total);
+    if (c.open) { UI.push('rp', { quiet: true }); renderRecipe(); UI.push('ck', { quiet: true }); renderCook(); wakeOn(); } else if (over) { S.cook = null; save(); }
+    if (over) UI.toast('Your timer ended at ' + UI.clock(c.end));
+  }
+  // the kit's own swipe from the edge leaves cooking too
+  document.addEventListener('touchend', function () { setTimeout(function () { if (S.cook && S.cook.open && UI.top() !== 'ck') { wakeOff(); keepCook(false); } }, 400); }, { passive: true });
   function ding() { try { var A = window.AudioContext || window.webkitAudioContext, a = new A(); [0, 0.35, 0.7].forEach(function (t) { var o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.25, a.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t + 0.3); o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.32); }); } catch (e) { } }
 
   /* ---------- adding a recipe to the plan ---------- */
@@ -1108,12 +1222,27 @@ html[data-depth] .ml-card { box-shadow: none; }
 
   /* ---------- writing a recipe ---------- */
   var ED = null;
-  function openEditor(r, draft) {
-    var src = draft || r || {};
-    ED = { id: r ? r.id : null, img: src.img || '', books: (r && r.books) || [], est: !!src.est };
+  // What is half written is kept as it is typed, so Cancel, a swipe or leaving with E. loses none of it. S.drafts: each under its own key (a recipe's id, 'new', or
+  // 'read' for one from a paste or a photo), because editing one recipe threw away the new one that was kept (30 December 2026)
+  function draftNow() {
+    var v = function (q) { return $(q) ? $(q).value : ''; };
+    return { id: ED.id, t: v('#ed-n'), serves: +v('#ed-s') || 0, mins: +v('#ed-m') || 0, ingT: v('#ed-i'), steps: v('#ed-st').split('\n'), kcal: +v('#ed-k') || 0, tags: $$('#ed-slots .on').map(function (b) { return b.getAttribute('data-v'); }), img: ED.img, books: ED.books, est: ED.est, ai: ED.ai, src: ED.src, pro: ED.pro, carb: ED.carb, fat: ED.fat };
+  }
+  function keepDraft() { if (!ED) return; var d = draftNow(); if (d.t.trim() || d.ingT.trim() || d.steps.join('').trim() || d.img) S.drafts[ED.key] = d; else delete S.drafts[ED.key]; save(); }
+  $('#ed-body').addEventListener('input', function () { if (ED) { ED.touched = true; clearTimeout(ED.w); var e = ED; ED.w = setTimeout(function () { if (ED === e) keepDraft(); }, 300); } });
+  function cancelEditor() {
+    var e = ED, box = $('#nt'), note = !e && box && box.value !== box.defaultValue; if (e) clearTimeout(e.w); UI.close('sh-ed');
+    if (e && !e.id && (e.touched || e.ai)) { keepDraft(); if (!S.drafts[e.key]) return; }
+    else if (e && e.id && e.touched) { delete S.drafts[e.key]; save(); }
+    else if (!note) return;
+    setTimeout(function () { UI.toast(e && !e.id ? 'Recipe kept for next time' : 'Closed without saving', { label: 'Open again', undo: function () { UI.sheet('sh-ed', { keepScroll: true }); if (e) keepDraft(); } }); }, 60);
+  }
+  function openEditor(r, draft, fresh) {
+    var key = r ? r.id : draft || (!fresh && !S.drafts.new && S.drafts.read) ? 'read' : 'new', kept = !draft && !fresh && S.drafts[key] || null, src = kept || draft || r || {};
+    ED = { id: r ? r.id : null, key: key, img: src.img || '', books: (r && r.books) || [], est: !!src.est, ai: !!src.ai, touched: !!kept };
     $('#ed-t').textContent = r ? 'Edit recipe' : 'New recipe';
-    var ing = (src.ing || []).map(function (i) { var a = amount(i); return (a ? a + ' ' : '') + i.n; }).join('\n');
-    var h = (src.ai ? '<div class="hint" style="margin:2px 0 10px">Written by AI, so it can be wrong. Check it before you save.</div>' : '') + '<button class="ml-photo" type="button" id="ed-ph" style="margin-top:8px">' + (ED.img ? '<img alt="" src="' + ED.img + '">' : '<span>' + icon('camera') + 'Add a photo</span>') + '</button>';
+    var ing = src.ingT != null ? src.ingT : (src.ing || []).map(exact).join('\n');
+    var h = (kept ? '<div class="hint" style="margin:2px 0 0;display:flex;align-items:center;justify-content:space-between">You started this earlier.<button class="ml-link" type="button" id="ed-new" style="min-height:44px">Start again</button></div>' : '') + (src.ai ? '<div class="hint" style="margin:2px 0 10px">Written by AI, so it can be wrong. Check it before you save.</div>' : '') + '<button class="ml-photo" type="button" id="ed-ph" style="margin-top:8px">' + (ED.img ? '<img alt="" src="' + ED.img + '">' : '<span>' + icon('camera') + 'Add a photo</span>') + '</button>';
     h += '<label class="lab" for="ed-n">Name</label><input enterkeyhint="done" class="ui-input" id="ed-n" maxlength="80" placeholder="Nan\'s shepherd\'s pie" value="' + esc(src.t || '') + '" autocomplete="off">';
     h += '<div class="row2"><div><label class="lab" for="ed-s">Servings</label><input enterkeyhint="done" class="ui-input" id="ed-s" type="number" inputmode="numeric" min="1" max="24" value="' + (src.serves || S.set.people) + '"></div><div><label class="lab" for="ed-m">Minutes</label><input enterkeyhint="done" class="ui-input" id="ed-m" type="number" inputmode="numeric" min="0" max="1440" placeholder="30" value="' + (src.mins || '') + '"></div></div>';
     h += '<label class="lab" for="ed-i">Ingredients</label><textarea class="ui-input" id="ed-i" rows="7" placeholder="500 g beef mince&#10;2 onions&#10;1 tbsp tomato puree">' + esc(ing) + '</textarea><div class="hint">One on each line, with the amount first.</div>';
@@ -1122,8 +1251,10 @@ html[data-depth] .ml-card { box-shadow: none; }
     h += '<label class="lab">Good for</label><div class="ui-chips" id="ed-slots">' + SLOTS.map(function (s) { var on = (src.tags || ['d']).indexOf(s.id) >= 0; return '<button class="ui-chip' + (on ? ' on' : '') + '" type="button" data-v="' + s.id + '">' + s.t + '</button>'; }).join('') + '</div>';
     if (src.src) h += '<div class="hint" style="margin-top:14px">From ' + esc(src.src) + '</div>';
     $('#ed-body').innerHTML = h; ED.src = src.src || ''; ED.pro = src.pro || 0; ED.carb = src.carb || 0; ED.fat = src.fat || 0;
-    $('#ed-ph').onclick = async function () { if (!host || typeof host.photo !== 'function') return; try { var p = await host.photo(); if (p && p.thumb) { ED.img = p.thumb; $('#ed-ph').innerHTML = '<img alt="" src="' + p.thumb + '">'; } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } };
-    $$('#ed-slots [data-v]').forEach(function (b) { b.onclick = function () { b.classList.toggle('on'); }; });
+    $('#ed-ph').onclick = async function () { if (!host || typeof host.photo !== 'function') return; try { var p = await host.photo(); if (p && p.thumb) { ED.img = p.thumb; $('#ed-ph').innerHTML = '<img alt="" src="' + p.thumb + '">'; ED.touched = true; keepDraft(); } } catch (e) { UI.toast('Couldn’t open that photo. Try another one'); } };
+    $$('#ed-slots [data-v]').forEach(function (b) { b.onclick = function () { b.classList.toggle('on'); if (ED.touched) keepDraft(); }; });
+    var nw = $('#ed-new'); if (nw) nw.onclick = function () { delete S.drafts[key]; save(); openEditor(r, null, true); };
+    if (draft) keepDraft();
     var est = $('#ed-est'); if (est) est.onclick = estimate;
     $('#ed-save').onclick = saveEditor;
     UI.sheet('sh-ed');
@@ -1133,7 +1264,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var b = $('#ed-est'); b.disabled = true; b.innerHTML = 'Working it out…';
     try {
       var a = await host.food({ text: 'A whole recipe that serves ' + sv + ': ' + lines.split('\n').join(', ') });
-      if (a && a.total && a.total.kcal) { $('#ed-k').value = Math.round(a.total.kcal / sv); ED.pro = Math.round((a.total.protein || 0) / sv); ED.carb = Math.round((a.total.carbs || 0) / sv); ED.fat = Math.round((a.total.fat || 0) / sv); ED.est = true; $('#ed-kh').textContent = 'Estimated by AI from the ingredients, so it can be wrong. Change it if you know better.'; }
+      if (a && a.total && a.total.kcal) { $('#ed-k').value = Math.round(a.total.kcal / sv); ED.pro = Math.round((a.total.protein || 0) / sv); ED.carb = Math.round((a.total.carbs || 0) / sv); ED.fat = Math.round((a.total.fat || 0) / sv); ED.est = true; $('#ed-kh').textContent = 'Estimated by AI from the ingredients, so it can be wrong. Change it if you know better.'; ED.touched = true; keepDraft(); }
       else if (a && a.no) $('#ed-kh').textContent = String(a.no);
       else UI.toast(!a && await saidNo() ? 'Nothing worked out. Tap to try again' : 'Couldn’t work it out. Try again in a moment');
     } catch (e) { UI.toast('Couldn’t work it out. Try again in a moment'); }
@@ -1146,6 +1277,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     var tags = $$('#ed-slots .on').map(function (b) { return b.getAttribute('data-v'); });
     var kc = Math.max(0, Math.round(+$('#ed-k').value || 0));
     var data = { t: t.slice(0, 80), serves: Math.max(1, Math.min(24, +$('#ed-s').value || 1)), mins: Math.max(0, Math.min(1440, +$('#ed-m').value || 0)), ing: ing, steps: steps, tags: tags.length ? tags : ['d'], kcal: kc, pro: kc ? ED.pro : 0, carb: kc ? ED.carb : 0, fat: kc ? ED.fat : 0, est: kc ? ED.est : false, img: ED.img, src: ED.src };
+    clearTimeout(ED.w); delete S.drafts[ED.key];
     if (ED.id) { var o = recipeOf(ED.id); if (o && !o.lib) Object.assign(o, data); save(); UI.close('sh-ed'); renderAll(); if (UI.top() === 'rp') renderRecipe(); {} return; }
     var r = Object.assign({ id: uid(), at: Date.now(), alg: [], books: RC.book !== 'all' && RC.book !== 'fav' ? [RC.book] : [], fav: false, note: '' }, data);
     S.recipes.unshift(r); save(); UI.close('sh-ed'); if (UI.top() !== 'rc') { UI.show('rc'); } renderAll(); setTimeout(function () { openRecipe(r.id); }, 280);
@@ -1188,8 +1320,9 @@ html[data-depth] .ml-card { box-shadow: none; }
     h += '<div class="ml-add"><span>' + icon('add') + '</span><input id="gr-in" placeholder="Add an item, like 6 eggs" autocomplete="off" enterkeyhint="done" maxlength="60"><button type="button" id="gr-go" disabled>Add</button></div>';
     var froms = []; left.forEach(function (x) { x.from.forEach(function (f) { if (froms.indexOf(f) < 0) froms.push(f); }); });
     if (froms.length) h += '<div class="ml-fromr" aria-label="Recipes on the list">' + froms.map(function (f, i) { return '<span><em>' + esc(f) + '</em><button type="button" data-fr="' + i + '" aria-label="Take ' + esc(f) + ' off the list">' + icon('close') + '</button></span>'; }).join('') + '</div>';
-    var from = weekStart(today()), w = weekRecipes(from).filter(function (x) { return !x.m.listed; });
-    if (w.length) h += '<button class="ml-fromplan" type="button" id="gr-plan"><span class="ic">' + icon('calendar') + '</span><span><b>Add this week\'s meals</b><small>' + plural(w.length, 'meal') + ' from your plan, with the amounts added up</small></span></button>';
+    // At the weekend people shop for the week ahead, so it counts too; and so it does once this week is all on the list
+    var from = weekStart(today()), now = toShop(from, 7), next = lastDays() || !now.length ? toShop(addDays(from, 7), 7) : [], w = now.concat(next);
+    if (w.length) h += '<button class="ml-fromplan" type="button" id="gr-plan"><span class="ic">' + icon('calendar') + '</span><span><b>Add ' + (next.length ? (now.length ? 'this week and next week' : 'next week\'s meals') : 'this week\'s meals') + '</b><small>' + plural(w.length, 'meal') + ' from your plan, with the amounts added up</small></span></button>';
     if (!S.shop.length) {
       h += '<div class="ml-empty">' + ART_CART + '<h2>Your list is empty</h2><p>Add meals to your plan and the ingredients land here, sorted by aisle.</p>' + (w.length ? '' : '<button class="ui-btn" type="button" id="gr-toplan">Plan some meals</button>') + '</div>';
     } else {
@@ -1205,16 +1338,16 @@ html[data-depth] .ml-card { box-shadow: none; }
     $('#gr-body').innerHTML = h;
     var inp = $('#gr-in'), go = $('#gr-go');
     inp.oninput = function () { go.disabled = !inp.value.trim(); };
-    var add = function () { var v = inp.value.trim(); if (!v) return; var p = parseItem(v); addItem(p.n.charAt(0).toUpperCase() + p.n.slice(1), p.q, p.u, '', true); save(); renderGroceries(); setTimeout(function () { var i2 = $('#gr-in'); if (i2) i2.focus(); }, 30); };
+    var add = function () { var v = inp.value.trim(); if (!v) return; var p = parseItem(v); addItem(p.n.charAt(0).toUpperCase() + p.n.slice(1), p.q, p.u); save(); renderGroceries(); setTimeout(function () { var i2 = $('#gr-in'); if (i2) i2.focus(); }, 30); };
     go.onclick = add; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
-    var gp = $('#gr-plan'); if (gp) gp.onclick = function () { PL.from = from; shopWeek(); renderGroceries(); };
-    $$('#gr-body [data-fr]').forEach(function (b) { b.onclick = function () { var f = froms[+b.getAttribute('data-fr')], was = clone(S.shop); S.shop = S.shop.filter(function (x) { if (x.done || x.from.indexOf(f) < 0) return true; if (x.from.length === 1) return false; x.from = x.from.filter(function (y) { return y !== f; }); return true; }); save(); renderGroceries(); UI.toast(f + ' removed from your list', { undo: function () { S.shop = was; save(); renderGroceries(); } }); }; });
+    var gp = $('#gr-plan'); if (gp) gp.onclick = function () { shopMeals(w); };
+    $$('#gr-body [data-fr]').forEach(function (b) { b.onclick = function () { var f = froms[+b.getAttribute('data-fr')], was = clone(S.shop), off = []; left.forEach(function (x) { x.by.forEach(function (y) { if (y.t === f) { var m = mealOf(y.k); if (m && m.it.listed && off.indexOf(m.it) < 0) off.push(m.it); } }); }); takeOff(function (y) { return y.t === f; }); off.forEach(function (m) { m.listed = false; }); save(); renderGroceries(); UI.toast(f + ' removed from your list', { undo: function () { S.shop = was; off.forEach(function (m) { m.listed = true; }); save(); renderGroceries(); } }); }; });
     var tp = $('#gr-toplan'); if (tp) tp.onclick = function () { tab('pl'); };
     var sd = $('#gr-sd'); if (sd) sd.onclick = function () { GR.showDone = !GR.showDone; renderGroceries(); };
     var cl = $('#gr-clear'); if (cl) cl.onclick = function () { var was = clone(S.shop); S.shop = S.shop.filter(function (x) { return !x.done; }); save(); renderGroceries(); UI.toast('Basket cleared', { undo: function () { S.shop = was; save(); renderGroceries(); } }); };
     var mo = $('#gr-more'); if (mo) mo.onclick = function () {
       menu('Groceries', [
-        { i: 'copy', t: 'Copy the list', sub: 'To send or paste anywhere', on: function () { showText('Shopping list', AISLES.map(function (a) { var its = left.filter(function (x) { return x.a === a.id; }); return its.length ? a.t + '\n' + its.map(function (x) { var q = x.u ? amount(x) : x.q == null ? '' : String(Math.max(1, Math.ceil(x.q - 0.05))); return '- ' + x.n.charAt(0).toUpperCase() + x.n.slice(1) + (q ? ', ' + q : ''); }).join('\n') : ''; }).filter(Boolean).join('\n\n')); } },
+        { i: 'copy', t: 'Copy the list', sub: 'To send or paste anywhere', on: function () { showText('Shopping list', AISLES.map(function (a) { var its = left.filter(function (x) { return x.a === a.id; }); return its.length ? a.t + '\n' + its.map(function (x) { var q = shopQ(x); return '- ' + x.n.charAt(0).toUpperCase() + x.n.slice(1) + (q ? ', ' + q : ''); }).join('\n') : ''; }).filter(Boolean).join('\n\n')); } },
         { i: 'check', t: 'Tick everything', on: function () { S.shop.forEach(function (x) { x.done = true; }); save(); renderGroceries(); } },
         { i: 'delete', t: 'Clear the whole list', danger: true, on: function () { var was = clone(S.shop); S.shop = []; save(); renderGroceries(); UI.toast('List cleared', { undo: function () { S.shop = was; save(); renderGroceries(); } }); } }
       ]);
@@ -1226,7 +1359,7 @@ html[data-depth] .ml-card { box-shadow: none; }
     });
   }
   function itemRow(x) {
-    var q = x.u ? amount(x) : x.q == null ? '' : String(Math.max(1, Math.ceil(x.q - 0.05))), f = x.from.length ? 'For ' + x.from.slice(0, 2).join(', ') + (x.from.length > 2 ? ' and ' + (x.from.length - 2) + ' more' : '') : '';
+    var q = shopQ(x), f = x.from.length ? 'For ' + x.from.slice(0, 2).join(', ') + (x.from.length > 2 ? ' and ' + (x.from.length - 2) + ' more' : '') : '';
     return '<div class="ui-swipe" data-it="' + x.id + '"><button class="ui-swipe-act" type="button" aria-label="Delete">' + icon('delete') + '</button><div class="ui-swipe-row"><button type="button" class="ml-gi' + (x.done ? ' on' : '') + '" role="checkbox" aria-checked="' + (x.done ? 'true' : 'false') + '"><span class="c">' + icon('check') + '</span><span style="min-width:0"><span class="n">' + esc(x.n.charAt(0).toUpperCase() + x.n.slice(1)) + '</span>' + (f ? '<span class="f">' + esc(f) + '</span>' : '') + '</span><span class="q">' + esc(q) + '</span></button></div></div>';
   }
   function showText(title, text) { $('#tx-t').textContent = title; $('#tx-text').value = text; $('#tx-copy').textContent = 'Copy'; $('#tx-copy').onclick = function () { var t = $('#tx-text'); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function () { $('#tx-copy').textContent = 'Copied'; }, function () { if (ok) $('#tx-copy').textContent = 'Copied'; }); else if (ok) $('#tx-copy').textContent = 'Copied'; }; UI.sheet('sh-text'); }
@@ -1239,7 +1372,8 @@ html[data-depth] .ml-card { box-shadow: none; }
     h += '<div class="ui-section"><div class="ui-section-head"><h3 class="ml-seth">How you eat</h3></div><div style="padding:0 var(--side)"><div class="ui-seg" id="s-diet">' + [['any', 'Anything'], ['veg', 'Veggie'], ['vegan', 'Vegan'], ['pesc', 'Pescatarian']].map(function (d) { return '<button type="button" data-v="' + d[0] + '"' + (s.diet === d[0] ? ' class="on"' : '') + '>' + d[1] + '</button>'; }).join('') + '</div></div>';
     h += '<div class="ui-section-head" style="margin-top:18px"><h3 class="ml-seth">Leave out</h3></div><div class="ui-chips" id="s-avoid" style="padding:0 var(--side)">' + AVOID.map(function (a) { return '<button class="ui-chip' + (s.avoid.indexOf(a[0]) >= 0 ? ' on' : '') + '" type="button" data-v="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div><div class="ui-section-foot ui-footnote">Ideas and Fill my week only suggest recipes that fit. Always check labels yourself if you have an allergy.</div></div>';
     h += '<div class="ui-section"><div class="ui-section-head"><h3 class="ml-seth">Meals in my plan</h3></div><div class="ui-list">' + SLOTS.map(function (x) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + x.t + '</span></span><button class="ui-switch" type="button" role="switch" data-slot="' + x.id + '" aria-label="' + x.t + '"></button></div>'; }).join('') + '</div></div>';
-    h += '<div class="ui-section"><div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Show calories</span></span><button class="ui-switch" type="button" role="switch" id="s-kc" aria-label="Show calories"></button></div><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Week starts on</span></span><div class="ui-seg" id="s-wk" style="width:170px"><button type="button" data-v="1"' + (s.week !== 7 ? ' class="on"' : '') + '>Monday</button><button type="button" data-v="7"' + (s.week === 7 ? ' class="on"' : '') + '>Sunday</button></div></div></div></div>';
+    h += '<div class="ui-section"><div class="ui-list"><div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Show calories</span></span><button class="ui-switch" type="button" role="switch" id="s-kc" aria-label="Show calories"></button></div>' + (host && typeof host.web === 'function' ? '<div class="ui-row"><span class="ui-row-icon">' + icon('camera') + '</span><span class="ui-row-main"><span class="ui-row-title">Real photos</span><span class="ui-row-sub">Looks up a photo of each dish, in place of the drawing</span></span><button class="ui-switch" type="button" role="switch" id="s-ph" aria-label="Real photos"></button></div>' : '') + '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Week starts on</span></span><div class="ui-seg" id="s-wk" style="width:170px"><button type="button" data-v="1"' + (s.week !== 7 ? ' class="on"' : '') + '>Monday</button><button type="button" data-v="7"' + (s.week === 7 ? ' class="on"' : '') + '>Sunday</button></div></div></div></div>';
+    if (S.hidden.length) h += '<div class="ui-section"><div class="ui-list"><button class="ui-row" type="button" id="s-hid"><span class="ui-row-icon">' + icon('undo') + '</span><span class="ui-row-main"><span class="ui-row-title">Bring back hidden ideas</span><span class="ui-row-sub num">' + plural(S.hidden.length, 'idea') + '</span></span></button></div></div>';
     h += '<div class="ui-section"><div class="ui-list"><button class="ui-row" type="button" id="s-copy"><span class="ui-row-icon">' + icon('copy') + '</span><span class="ui-row-main"><span class="ui-row-title">Copy this week\'s plan</span></span></button></div></div>';
     h += '<div class="ui-section"><div class="ui-list"><button class="ui-row" type="button" id="s-del"><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button></div></div>';
     $('#set-body').innerHTML = h;
@@ -1249,9 +1383,20 @@ html[data-depth] .ml-card { box-shadow: none; }
     $$('#s-avoid [data-v]').forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-v'), i = s.avoid.indexOf(v); if (i >= 0) s.avoid.splice(i, 1); else s.avoid.push(v); save(); b.classList.toggle('on', i < 0); }; });
     $$('#set-body [data-slot]').forEach(function (b) { var k = b.getAttribute('data-slot'); UI.sw(b, !!s.slots[k]); b.onclick = function () { var on = !s.slots[k]; if (!on && shownSlots().length === 1) { UI.toast('Select at least one meal'); return; } s.slots[k] = on; UI.sw(b, on); save(); }; });
     var kc = $('#s-kc'); UI.sw(kc, s.kcal); kc.onclick = function () { s.kcal = !s.kcal; UI.sw(kc, s.kcal); save(); };
+    var ph = $('#s-ph'); if (ph) { UI.sw(ph, s.photos === true); ph.onclick = function () { photos(s.photos !== true); }; }
+    var hd = $('#s-hid'); if (hd) hd.onclick = function () { S.hidden = []; save(); renderSet(); UI.toast('They are back in Discover'); };
     $$('#s-wk [data-v]').forEach(function (b) { b.onclick = function () { s.week = +b.getAttribute('data-v'); PL.from = null; save(); renderSet(); }; });
     $('#s-copy').onclick = function () { var from = weekStart(today()), out = []; for (var i = 0; i < 7; i++) { var d = addDays(from, i), its = dayItems(d); if (!its.length) continue; out.push(dayName(d) + ', ' + dateTxt(d) + '\n' + SLOTS.map(function (x) { return its.filter(function (m) { return m.slot === x.id; }).map(function (m) { var r = recipeOf(m.r); return '- ' + x.t + ': ' + (r ? r.t : m.t); }).join('\n'); }).filter(Boolean).join('\n')); } showText('This week', out.join('\n\n') || 'Nothing planned this week yet.'); };
-    $('#s-del').onclick = function () { menu('Delete everything?', [{ i: 'delete', t: 'Delete your recipes, plan and list', danger: true, on: function () { var was = clone(S); S.recipes = []; S.saved = {}; S.books = []; S.plan = {}; S.shop = []; save(); UI.pop(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = was; save(); renderAll(); } }); } }]); };
+    $('#s-del').onclick = function () { menu('Delete everything?', [{ i: 'delete', t: 'Delete your recipes, plan and list', danger: true, on: function () { var was = clone(S); S.recipes = []; S.saved = {}; S.books = []; S.plan = {}; S.shop = []; S.hidden = []; S.drafts = {}; S.cook = null; stopTimer(); save(); UI.pop(); renderAll(); UI.toast('Everything deleted', { undo: function () { S = was; save(); renderAll(); } }); } }]); };
+  }
+
+  // The tap that needs a look-up. The first photo is asked for at once, so the question comes while they know why; with no answer it goes back off.
+  async function photos(on) {
+    S.set.photos = on; wanting = {}; save(); var show = function () { var b = $('#s-ph'); if (b) UI.sw(b, S.set.photos === true); }; show(); if (!on) return;
+    var r = LIB.filter(function (l) { var x = recipeOf(l.id); return !x.img && !IMG[l.lib]; })[0]; if (!r) return;
+    await wantImg(recipeOf(r.id));
+    if (S.set.photos === true && IMG[r.lib]) { var under = setInterval(function () { if (S.set.photos !== true || !$('#set').hidden) return S.set.photos !== true && clearInterval(under); clearInterval(under); askImgs(); }, 400); return; }
+    S.set.photos = undefined; save(); show(); UI.toast('No photos came back. Tap to try again');
   }
 
   /* ---------- bringing recipes in ---------- */
@@ -1282,12 +1427,13 @@ html[data-depth] .ml-card { box-shadow: none; }
     var plan = [['porridge', 'caesar', 'bolognese'], ['oats', 'greek', 'tikka'], ['eggs', 'lentil', 'salmon'], ['porridge', 'tuna', 'pesto'], ['avotoast', 'caesar', 'thai'], ['pancakes', null, 'fajitas'], ['shakshuka', 'jacket', 'traybake']];
     plan.forEach(function (p, i) { var d = addDays(from, i); if (p[0]) put(d, 'b', p[0], d < t); if (p[1]) put(d, 'l', p[1], d < t); if (p[2]) put(d, 'd', p[2], d < t); });
     (S.plan[addDays(from, 5)] = S.plan[addDays(from, 5)] || []).push({ id: uid(), slot: 'l', r: null, t: 'Eating out', serves: 0, done: false });
-    weekRecipes(from).slice(0, 9).forEach(function (x) { addRecipeToList(x.r, x.k); x.m.listed = true; });
+    weekRecipes(from).slice(0, 9).forEach(function (x) { addRecipeToList(x.r, x.k, x.m.id); x.m.listed = true; });
     S.shop.slice(0, 5).forEach(function (x) { x.done = true; });
-    addItem('Coffee', null, '', '', true); addItem('Kitchen roll', null, '', '', true);
+    addItem('Coffee', null, ''); addItem('Kitchen roll', null, '');
   }
 
   /* ---------- start ---------- */
+  shares();
   if (fresh) { bringIn(); if (!S.recipes.length && root.getAttribute('data-demo') === '1') demo(); save(); }
   function renderAll() {
     var t = UI.top();
@@ -1298,13 +1444,13 @@ html[data-depth] .ml-card { box-shadow: none; }
     UI.show(to); renderAll();
   }
   $$('[data-ti]').forEach(function (s) { s.outerHTML = icon(s.getAttribute('data-ti')); });
-  $$('[data-close]').forEach(function (b) { b.onclick = function () { UI.close(b.getAttribute('data-close')); }; });
+  $$('[data-close]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-close'); if (id === 'sh-ed') cancelEditor(); else UI.close(id); }; });
   $$('[data-back]').forEach(function (b) { b.innerHTML = icon('back'); b.setAttribute('aria-label', 'Back'); b.onclick = function () { UI.pop(); renderAll(); }; });
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { tab(b.getAttribute('data-tab')); }; });
-  UI.bell(function () { return CK.timer ? { at: CK.end, say: 'Your cooking timer is done.', here: true } : null; });
+  UI.bell(function () { return CK.timer ? { at: CK.end, say: 'Your cooking timer is done.' } : null; });
   var lastDay = today();
   document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (today() !== lastDay) { lastDay = today(); PL.from = null; PL.sel = null; } renderAll(); });
-  UI.show('pl'); renderPlan();
+  UI.show('pl'); renderPlan(); cookOn();
 })();
 </script>
 </body>

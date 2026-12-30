@@ -14,8 +14,10 @@ export function numOf(v: unknown, measured?: boolean): number | null {
   const c = t.split(',').length - 1;
   const p = t.split('.').length - 1;
   if (c && p) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (c > 1 && !/^\d{1,3}(,\d{2,3})*,\d{3}$/.test(t)) return null; // 86,8540,00 is a slip, not a number (30 December 2026)
   else if (c > 1 || (c && !measured && /^[1-9]\d{0,2},\d{3}$/.test(t))) t = t.replace(/,/g, '');
   else if (c) t = t.replace(',', '.');
+  else if (p > 1 && !/^\d{1,3}(\.\d{3})+$/.test(t)) return null; // 86.8540.00 was read as 86 million
   else if (p > 1) t = t.replace(/\./g, '');
   const n = parseFloat(t);
   return isFinite(n) ? (/[-(][^\d\w]*$/.test(s.slice(0, m.index)) ? -n : n) : null;

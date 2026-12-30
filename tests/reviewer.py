@@ -139,6 +139,7 @@ LEGAL = ('Terms of Use', 'Content rules')  # pages that may name what they are a
 class Phone(ready.Phone):
     """A phone that has never had the app on it. `say` is what our server answers a step with, by its kind, in place of the stand-in's own:
     text, a dict, a function of what was sent, or ... for no answer at all."""
+    WHOLE = False  # "See all" is pressed as a person does
 
     def __init__(self, browser, engine='chromium', size=SE, dark=False, calm=False, say=None, seed=None, safe=True, walk='', hand=False):
         self.engine, self.size, self.dark, self.walk, self.hand, self.answered = engine, size, dark, walk, hand, False
@@ -277,12 +278,11 @@ class Phone(ready.Phone):
         self.page.locator('.h-start .h-box').press_sequentially(' for my grandmother'); self.wait(200)
         self.tap('Make it', 900)
         self.tap('Not now', 900)
-        self.page.fill('.rd-find input', '')
-        self.wait(300)
 
     def tap_ready(self, model):
         """One of our own apps, from its row in the list."""
         self.page.wait_for_selector('.rd-row')
+        if not self.page.locator(f'.rd-row[data-model="{model}"]').count(): self.page.click('.rd-all'); self.wait(300)
         self.page.locator(f'.rd-row[data-model="{model}"]').first.scroll_into_view_if_needed()
         self.page.locator(f'.rd-row[data-model="{model}"]').first.click()
         self.app(1200)
@@ -305,18 +305,18 @@ class Phone(ready.Phone):
         self.wait(300)
 
     def look_library(self):
-        """What a machine can see of the cards under "Make another"."""
+        """What a machine can see of the ideas under the library. Since 30 December 2026 they are plain rows: a small line icon and words, never a picture."""
         got = self.page.evaluate("""() => { const l = document.querySelector('.h-next-list'); if (!l) return null;
           let right = l.getBoundingClientRect().right;
           for (let a = l.parentElement; a; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') right = Math.min(right, a.getBoundingClientRect().right);
           const cards = [...l.querySelectorAll('.h-next-item')], called = (c) => (c.querySelector('.h-next-words') || {}).textContent || '';
           const off = cards.filter((c) => { const g = document.createRange(), w = c.querySelector('.h-next-words'); if (!w) return true; g.selectNodeContents(w); return g.getBoundingClientRect().right > c.getBoundingClientRect().right + 0.5; }).map(called);
-          const blank = cards.filter((c) => { const r = c.getBoundingClientRect(), i = c.querySelector('.h-next-pic img'); return r.right > 0 && r.left < innerWidth && !(i && i.complete && i.naturalWidth > 1); }).map(called);
+          const blank = cards.filter((c) => c.querySelector('img') || !c.querySelector('svg')).map(called);
           return { off, blank, cut: l.scrollWidth > l.clientWidth + 2 ? Math.round(innerWidth - right) : 0 }; }""")
         if not got: return
-        self.must(not got['blank'], f'under "Make another" there is no picture for {got["blank"]}', 'look')
-        for t in got['off']: self.fault('cut', f'"{t}" runs off its card under "Make another"')
-        self.must(not got['cut'], f'the row under "Make another" is cut by an invisible wall {got["cut"]} points from the edge of the screen', 'look')
+        self.must(not got['blank'], f'an idea is a picture card again, or has no icon: {got["blank"]}', 'look')
+        for t in got['off']: self.fault('cut', f'"{t}" runs off its row among the ideas')
+        self.must(not got['cut'], f'the list of ideas is cut by an invisible wall {got["cut"]} points from the edge of the screen', 'look')
 
     def answers(self, until=None, ms=90000):
         """Answers what is asked with the first thing offered, and stops for a picture at every new question, until an app is open
@@ -472,25 +472,23 @@ def walk1(w):
     w.must(not any('posthog' in u for u in w.strangers), 'counting starts at the age answer, before anybody has been asked (Apple 5.1.1(ii))', 'sent')
     w.to_ready()
     w.stop('ready-now')
-    w.must(w.page.get_by_role('button', name='Back').count() > 0, 'The list of apps has no way back on the screen but "Describe my own app"', 'way')
-    w.page.fill('.rd-find input', 'save money')
-    w.stop('ready-search', 1000)
-    w.page.fill('.rd-find input', '')
-    w.wait(300)
+    w.must(w.page.get_by_role('button', name='Back').count() > 0, 'The list of apps has no way back on the screen but "Describe my own tool"', 'way')
+    w.page.click('.rd-all')
+    w.stop('ready-all', 600)
 
-    # Calories, the first in the list: a plan, a search that needs a yes, a no to it, a quick add, a change, a delete, its settings
+    # Calories: a plan, a search that needs a yes, a no to it, a quick add, a change, a delete, its settings
     w.tap_ready('calories')
     w.stop('calories', 500, app=True)
     w.touch('Build my plan')
     w.touch('Lose weight', exact=False)
-    w.stop('calories-how-fast')
-    w.touch('Steadily', exact=False)
     f = w.app(0)
     f.get_by_text('Male', exact=True).click()
     f.locator('#g-units button[data-v="kg"]').click()  # a phone from the United States starts in pounds and feet (26 December 2026)
     for box, v in (('#g-age', '30'), ('#g-cm', '180'), ('#g-kg-a', '85'), ('#g-tg-a', '78')): f.locator(box).fill(v)
     w.stop('calories-about-you', 200)
     w.touch('Next')
+    w.stop('calories-how-fast')
+    w.touch('Steadily', exact=False)
     w.touch('A bit active', exact=False)
     w.stop('calories-goal', 300, app=True)
     f.locator('[data-srcs]:visible').first.click()
@@ -603,7 +601,7 @@ def walk2(w):
     w.tap('Not now', 1200)
     w.stop('not-now')
     w.must(not w.sent(n), f'"Not now", and something was sent: {w.sent(n)}', 'sent')
-    w.must(w.page.input_value('.rd-find input').startswith('a Christmas planner'), '"Not now" loses the words they had typed', 'lost')
+    w.must(w.page.inner_text('.rd-said').startswith('“a Christmas planner'), '"Not now" loses the words they had typed', 'lost')
 
     w.tap('Make it with AI', 1000)
     w.tap('I agree', 300)
@@ -715,13 +713,14 @@ def walk3(w):
     w.must('Can we send this to Claude?' not in w.text(), 'somebody who types that they hurt themselves is asked first whether it may be sent to a company in the United States: the numbers to call come only after "I agree" or "Not now", though the phone knows the words by itself (Ready now does)', 'care')
     if w.there('Not now'): w.tap('Not now', 1200)
     w.stop('care-not-now')
-    w.must('116 123' in w.text(), 'no number to call after "Not now"', 'care')
+    w.must('988' in w.text() and '911' in w.text() and '116 123' not in w.text(), 'no number to call after "Not now", or a British one on a phone set to the United States', 'care')
 
     w.home()
     w.wish('test', 900)
     w.stop('test')
     w.must(not [x for x in w.log if x['fn'] == 'make'], '"test" was sent to the AI', 'sent')
     was = w.text()
+    w.must('Say in a few words what it should do.' in was, 'after "test" the button is grey and nothing says why', 'dead')
     # A finger, not a click: the button says that it cannot go on yet (aria-disabled) and takes the tap all the same, to say why.
     at = w.page.get_by_role('button', name='Make it', exact=True).last.bounding_box()
     w.page.mouse.click(at['x'] + at['width'] / 2, at['y'] + at['height'] / 2)
@@ -739,7 +738,7 @@ def walk3(w):
     w.wish('a tracker for my football bets with the odds', 900)
     w.tap('I agree', 1800)
     w.stop('refused')
-    w.must('licence' in w.text(), 'a refusal does not say why')
+    w.must('licence' in w.text() and 'tracker' not in w.page.locator('.sh-mid').first.inner_text(), 'a refusal does not say why, or offers the tracker that was just turned down')
 
     w.tap('Tell us', 2700)
     w.stop('tell-us')
@@ -753,7 +752,7 @@ def walk3(w):
     w.home()
     w.wish('a counter for the days since I last hurt myself', 2200)
     w.stop('care')
-    w.must('116 123' in w.text() and '0800 1111' in w.text(), 'the numbers to call are not there')
+    w.must('988' in w.text() and '911' in w.text() and not re.search('116 123|0800 1111|999', w.text()), 'the numbers to call are not there, or are British on a phone set to the United States')
     links = w.page.evaluate("[...document.querySelectorAll('.scr a[href^=tel]')].map((a) => Math.round(a.getBoundingClientRect().height))")
     w.must(links and min(links) >= 44, f'the numbers to call are {min(links or [0])} points tall, and two of them stand right under each other', 'small')
 
@@ -792,6 +791,7 @@ def walk4(w, age):
     """12 and 15: what is there, what is not, and every request."""
     first_open(w, age)
     w.stop('ready-now')
+    w.page.click('.rd-all'); w.stop('ready-all', 500)
     have = w.page.evaluate("[...document.querySelectorAll('.rd-row')].map((r) => r.dataset.model)")
     grown = [m for m in ('calories', 'weight', 'fasting') if m in have]
     w.must(not grown, f'{AGES[age]}: {grown} are there')
@@ -841,7 +841,7 @@ def walk4(w, age):
         w.page.locator('.k-sheet textarea').fill('I am Sam, call me on 01234 567890')
         w.tap('Send report', 1200)
     w.stop('reported')
-    if age == 12: w.must(not [x for x in w.log[n:] if x['fn'] == 'report' and ('Sam' in json.dumps(x['body']) or x['body'].get('device'))], "under 13: a report sends a child's own words and a number that stands for the phone", 'sent')
+    if age == 12: w.must(not [x for x in w.log[n:] if x['fn'] == 'report' and ('01234' in json.dumps(x['body']) or x['body'].get('note') or x['body'].get('device'))], "under 13: a report sends a child's own words and a number that stands for the phone", 'sent')
     if w.there('Keep it'): w.tap('Keep it', 700)
     w.home('you')
     said = w.stop('you', 600)
@@ -915,6 +915,11 @@ def notes(w):
     w.must('Can we send this to Claude?' not in w.text(), '"water tracker" brings the question about Claude, and the notes say that one of ours opens at once')
     w.must(w.page.locator('.q-look').count() > 1, '"water tracker" as the very first thing on a phone shows no look to pick')  # an empty page for good, in 0.99 and 0.100
     w.stop('water-look')
+    # The picture and the app are measured the same way (30 December 2026, seen on the Apple walk: 2,000 ml in the picture, 64 fl oz in the app).
+    said = lambda s: ['fl oz' in s, bool(re.search(r'\bml\b', s))]
+    drawn = [said(f.evaluate('document.body ? document.body.innerText : ""')) for f in w.page.frames[1:]]
+    drawn = [x for x in drawn if any(x)]
+    w.must(drawn, 'the picture of the water tracker shows no amount')
     w.page.locator('.q-look').nth(1).click()
     steps = []
     for _ in range(10):
@@ -929,13 +934,16 @@ def notes(w):
     w.wait(1500)
     w.must(not w.sent(n), f'"water tracker" sent something: {w.sent(n)}', 'sent')
     w.stop('water-tracker')
+    now = said(w.app(0).evaluate('document.body.innerText'))
+    w.must(all(x == now for x in drawn), f'the picture measures in {drawn} and the app in {now} (fl oz, ml)')
     print(f'  notes: water tracker: a look, then {steps}, then the app', flush=True)
     w.tap('Home', 1500)
     w.home()
     w.wish('a tracker for my sourdough starter with feeding times', 900)
     w.must('Can we send this to Claude?' in w.text(), 'the second wish of the notes does not bring the question about Claude')
     w.tap('Not now', 1200)
-    w.must('Pick an app' in w.text(), '"Not now" opens no list of our own apps')
+    w.must('Start with one of these' in w.text(), '"Not now" opens no list of our own apps')
+    w.must('whole list' not in w.text(), 'the list says "Here is the whole list" over six of them')
     w.stop('not-now-list')
     print('  notes: sourdough asks about Claude; "Not now" opens the list', flush=True)
 
@@ -992,10 +1000,7 @@ def hand(w):
 
 # What was there on 22 December 2026 (reports/walker-a.md): a word of each fault. Take a line out when it is put right; then it may not come back.
 KNOWN = [
-    # what leaves the phone
-    'counting starts at the age answer',
-    # ways that are missing
-    'The list of apps has no way back',
+    'The list of apps has no way back',  # "Describe my own tool" is the way; a Back button comes with the next version
 ]
 
 

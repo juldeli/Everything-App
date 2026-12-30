@@ -79,10 +79,11 @@ VIEWS = {'brief': ['#wx-open'], 'subs': ['[data-v="list"]', '[data-v="spend"]', 
 
 
 class Phone:
-    def __init__(self, browser, app, saved=None, page=None, opens=True, host=True):
+    def __init__(self, browser, app, saved=None, page=None, opens=True, host=True, usa=False):
         self.app, self.page = app, page or app
         self.ctx = browser.new_context(viewport={'width': 402, 'height': 874}, has_touch=True, timezone_id='Europe/London', locale='en-GB', reduced_motion='reduce')
         if host: self.ctx.add_init_script(HOST % (OPEN if opens else ''))
+        if host and usa: self.ctx.add_init_script("window.host.sos = '911'; window.host.us = true;")
         if saved: self.ctx.add_init_script("if(!localStorage.getItem('__put')){const s=%s;for(const k in s)localStorage.setItem('ui:'+k,JSON.stringify(s[k]));localStorage.setItem('__put','1')}" % json.dumps(saved))
         self.pg = self.ctx.new_page()
         self.pg.on('pageerror', lambda e: check(False, f'{self.app}: the page broke: {str(e)[:180]}'))
@@ -444,16 +445,19 @@ def part_sources(browser):
         if app == 'meditate' and not m: continue  # it states no health fact
         check(bool(m), f'{app}: no list of sources')
         if not m: continue
-        mine = json.loads(m.group(1))
+        every = json.loads(m.group(1))
         n += 1
-        for opens in (True, False):
-            p = Phone(browser, app, page=app + '-demo', opens=opens)
+        # a row marked us is only for an American phone, and one marked uk is never on it (30 December 2026)
+        for opens, usa in ((True, False), (False, False)) + (((True, True),) if any(r.get('us') for r in every) else ()):
+            mine = [r for r in every if not r.get('uk' if usa else 'us')]
+            p = Phone(browser, app, page=app + '-demo', opens=opens, usa=usa)
             check(p.settings(), f'{app}: no way to its settings')
             hit = p.js("() => { const e = [...document.querySelectorAll('.ui-screen:not([hidden]) .ui-row, .ui-screen:not([hidden]) button, .ui-sheet:not([hidden]) button')].find((x) => /^Sources/.test(x.textContent.trim())); if (e) e.click(); return !!e; }")
             check(hit, f'{app}: no row called Sources in its settings')
             p.wait()
             said = p.js("() => { const s = document.querySelector('#sh-src'); return s && !s.hidden ? s.innerText : ''; }")
             for r in mine: check(r['title'] in said and r['by'] in said, f'{app}: Sources does not show {r["title"]}')
+            check(not any(r['title'] in said for r in every if r.get('us')) or usa, f'{app}: an American source on a British phone')
             sent = p.js("() => { window.__sent = []; [...document.querySelectorAll('#sh-src .ui-row')].forEach((e) => e.click()); return window.__sent; }")
             if opens:
                 check([s[:2] for s in sent] == [['open', r['id']] for r in mine], f'{app}: a tap on a source sends {str(sent)[:120]}')

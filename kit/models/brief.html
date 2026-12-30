@@ -76,12 +76,15 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 /* your day: a few things, ticked off */
 .mb-day { margin: 0 var(--side); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); padding: 4px 0; }
 .mb-task { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 52px; }
-.mb-task + .mb-task { border-top: 1px solid var(--line); }
+.mb-r + .mb-r .mb-task { border-top: 1px solid var(--line); }
+.mb-r > div { margin-right: -14px; padding-right: 14px; } /* the kit's ui-grow cuts at its edge, and the cross reaches past the row */
+.mb-r.shut, .mb-task.done .ui-grow { grid-template-rows: 0fr; }
+.mb-r > div, .mb-task .ui-grow > small { transition: opacity var(--t-row) linear; } .mb-r.shut > div, .mb-task.done .ui-grow > small { opacity: 0; }
 .mb-tick { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--ink3); display: grid; place-items: center; color: #fff; transition: background var(--t-tick) linear, border-color var(--t-tick) linear, transform var(--t-tick) var(--ease); }
-.mb-tick svg { width: 16px; height: 16px; opacity: 0; }
+.mb-tick svg { width: 16px; height: 16px; opacity: 0; transition: opacity var(--t-tick) linear; }
 .mb-task.done .mb-tick { background: var(--good); border-color: var(--good); }
 .mb-task.done .mb-tick svg { opacity: 1; }
-.mb-task b { flex: 1; min-width: 0; font: 500 17px/22px var(--ui-font); overflow-wrap: anywhere; }
+.mb-task b { flex: 1; min-width: 0; font: 500 17px/22px var(--ui-font); overflow-wrap: anywhere; transition: color var(--t-tick) linear; }
 .mb-task.done b { color: var(--ink3); text-decoration: line-through; }
 .mb-task small { display: block; font: 500 13px/17px var(--ui-font); color: var(--warn); margin-top: 1px; text-decoration: none; }
 .mb-task .x { width: 32px; height: 32px; flex: none; display: grid; place-items: center; color: var(--ink3); border-radius: 10px; }
@@ -89,7 +92,7 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 .mb-task.gone { justify-content: space-between; color: var(--ink2); font: 500 15px/20px var(--ui-font); }
 .mb-task.gone button { height: 34px; padding: 0 14px; border-radius: 17px; background: var(--accent-soft); color: var(--accent); font: 600 15px/1 var(--ui-font); }
 .mb-add { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; }
-.mb-add + .mb-task, .mb-task + .mb-add { border-top: 1px solid var(--line); }
+#day-rows:not(:empty) + .mb-add { border-top: 1px solid var(--line); }
 .mb-add svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
 .mb-add input { flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; font: 400 17px/22px var(--ui-font); color: var(--ink); outline: none; }
 
@@ -119,7 +122,8 @@ MODEL: BBC Weather, Met Office Weather, Apple Weather, Google News, BBC News, Th
 .mb-read-row small { display: block; font: 500 13px/18px var(--ui-font); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mb-read-row em { font-style: normal; font: 600 13px/17px var(--ui-font); color: var(--ink3); white-space: nowrap; }
 .mb-read-row:active { background: var(--fill); }
-.mb-ti { display: flex; gap: 12px; padding: 13px 14px; align-items: flex-start; }
+.mb-ti { display: flex; gap: 12px; padding: 13px 14px; align-items: flex-start; width: 100%; text-align: left; color: var(--ink); }
+.mb-ti:active { background: var(--fill); }
 .mb-ti + .mb-ti { border-top: 1px solid var(--line); }
 .mb-ti i { font-style: normal; font: 800 17px/22px var(--ui-display); color: var(--accent); width: 18px; flex: none; }
 .mb-ti b { flex: 1; min-width: 0; font: 600 15px/20px var(--ui-font); }
@@ -377,9 +381,11 @@ button.mb-off:active { background: var(--fill2); }
 .mb-sky::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--v1, rgba(16, 62, 110, .5)), var(--v2, rgba(16, 62, 110, .46))); } .mb-sky > * { position: relative; }
 .mb-sky .mb-top { padding: 0 var(--side); align-items: center; } .mb-sky .mb-top p { font: 400 17px/22px var(--ui-font); color: #fff; } .mb-sky .mb-top h1 { font: 450 36px/40px ui-serif, "New York", Georgia, serif; letter-spacing: -.025em; color: #fff; }
 .mb-sky .acts { gap: 0; margin: 0 -10px 0 0; } .mb-sky .acts .ui-roundbtn { width: 44px; height: 44px; background: none; box-shadow: none; color: #fff; } .mb-sky .acts .ui-roundbtn svg.ui-i { width: 24px; height: 24px; }
-.mb-sky .mb-wx { margin: 0; padding: 0 var(--side); border-radius: 0; background: none; box-shadow: none; }
+.mb-sky .mb-wx { width: 100%; margin: 0; padding: 0 var(--side); border-radius: 0; background: none; box-shadow: none; }
 .mb-wx .pl { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 44px; margin: 4px 0 -4px; padding: 0; color: #fff; font: 600 17px/22px var(--ui-font); } .mb-wx .pl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mb-wx .pl svg { width: 16px; height: 16px; flex: none; }
 .mb-now { display: flex; align-items: center; gap: 14px; width: 100%; margin: 4px 0 14px; text-align: left; color: #fff; } .mb-now b { flex: none; font: 300 68px/64px var(--ui-display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; } .mb-now span { font: 400 17px/22px var(--ui-font); text-wrap: balance; } .mb-now small { display: block; font: 400 15px/20px var(--ui-font); }
+.mb-pl { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .mb-pl .pl { min-width: 0; } .mb-pl .old { flex: none; height: 44px; margin: 4px 0 -4px; display: inline-flex; align-items: center; gap: 5px; color: #fff; font: 400 15px/20px var(--ui-font); } .mb-pl .old svg { width: 15px; height: 15px; }
+.mb-nx { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 44px; margin: 14px 0 -12px; border-top: .5px solid rgba(255, 255, 255, .3); color: #fff; font: 600 15px/20px var(--ui-font); text-align: left; } .mb-nx svg { width: 16px; height: 16px; flex: none; }
 @media (max-width: 380px) { .mb-sky .mb-hours.mb-hours { padding-left: 4px; } } /* "Now" on the page's own edge */
 .mb-sky .mb-hours { gap: 0; margin: 0 calc(var(--side) * -1); padding: 0 3px; border: 0; } .mb-sky .mb-hour { flex: 0 0 min(62px, 16.6%); gap: 0; font: 600 15px/20px var(--ui-font); } .mb-sky .mb-hour small { font: 400 15px/20px var(--ui-font); opacity: 1; } .mb-sky .mb-hour svg { width: 24px; height: 24px; margin: 5px auto; } .mb-sky .mb-hour em { color: #fff; font: 400 13px/17px var(--ui-font); }
 .mb-sky .mb-where { color: var(--ink); margin-top: 18px; box-shadow: none; } .mb-sky .mb-off, .mb-sky .mb-skel { margin-left: var(--side); margin-right: var(--side); }
@@ -398,7 +404,7 @@ button.mb-off:active { background: var(--fill2); }
     <div class="ui-scroll" id="home-scroll"><div class="mb-in">
       <div class="mb-sky" id="sky"><div class="mb-top"><div style="min-width:0"><p id="h-date"></p><h1 id="h-hello">Good morning</h1></div><div class="acts"><button class="ui-roundbtn" type="button" id="h-listen" aria-label="Listen to your brief"></button><button class="ui-roundbtn" type="button" data-settings aria-label="Settings"></button></div></div>
       <div id="wx"></div></div>
-      <div class="mb-sec"><div class="mb-sh"><h2>Your day</h2><span id="d-s"></span></div><div class="mb-day" id="day"></div></div>
+      <div class="mb-sec"><div class="mb-sh"><h2>Your day</h2><span id="d-s"></span></div><div class="mb-day" id="day"><div id="day-rows"></div><label class="mb-add" id="d-add"><input id="d-new" type="text" maxlength="200" enterkeyhint="done"></label></div></div>
       <div class="mb-sec" data-f="news"><div class="mb-sh"><h2>Top stories</h2><span id="n-s"></span></div>
         <div class="mb-seg"><div class="ui-seg" id="n-seg" data-panes="n-panes"><button type="button" class="on" aria-pressed="true">Top stories</button><button type="button" aria-pressed="false">Most read</button><button type="button" aria-pressed="false">Tech</button></div></div>
         <div id="n-panes"><div class="ui-pane"><div id="news"></div></div><div class="ui-pane" hidden><div id="reads"></div></div><div class="ui-pane" hidden><div id="tech"></div></div></div>
@@ -418,7 +424,7 @@ button.mb-off:active { background: var(--fill2); }
     <div class="ui-scroll" id="wxs-scroll"><div class="mb-in">
       <div class="mb-band" id="b-band"></div>
       <div class="mb-sec" style="margin-top:22px"><div class="mb-sh"><h2>Today</h2><span id="b-tday"></span></div><div class="mb-panel" id="b-parts"></div></div>
-      <div class="mb-sec"><div class="mb-sh"><h2>Next 24 hours</h2></div><div class="mb-chart" id="b-chart"></div></div>
+      <div class="mb-sec"><div class="mb-sh"><h2 id="b-ch">Next 24 hours</h2></div><div class="mb-chart" id="b-chart"></div></div>
       <div class="mb-sec"><div class="mb-sh"><h2 id="b-dt">14 days</h2></div><div class="mb-days14" id="b-days"></div></div>
       <div class="mb-sec"><div class="mb-sh"><h2>Right now</h2></div><div class="mb-tiles" id="b-tiles"></div></div>
       <p class="mb-src" style="text-align:center;margin:22px var(--side) 0" id="b-src">Weather and air quality from Open-Meteo</p>
@@ -463,9 +469,9 @@ button.mb-off:active { background: var(--fill2); }
   <div class="ui-sheet-grab"></div>
   <div class="ui-sheet-head"><span></span><h2>Your places</h2><button class="ui-navbtn" type="button" data-close="sh-place">Done</button></div>
   <div class="ui-sheet-body"><div class="ui-pad">
-    <div class="mb-places" id="pl-mine"></div>
-    <input enterkeyhint="search" class="ui-input" id="pl-q" type="search" autocomplete="off" placeholder="Add a town or city, like Leeds" style="margin-top:12px">
+    <input enterkeyhint="search" class="ui-input" id="pl-q" type="search" autocomplete="off" placeholder="Add a town or city">
     <div class="mb-places" id="pl-list"></div>
+    <div class="mb-places" id="pl-mine"></div>
     <div style="height:12px"></div>
   </div></div>
 </div>
@@ -545,7 +551,8 @@ button.mb-off:active { background: var(--fill2); }
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  S.set = Object.assign({ temp: UI.units.local('c', 'f'), wind: UI.units.local('kmh', 'mph', 'mph'), cur: ({ '$': 'USD', '€': 'EUR' })[UI.money.local()] || 'GBP', carry: true, rate: 1 }, S.set || {});
+  var startSet = function () { return { temp: UI.units.local('c', 'f'), wind: UI.units.local('kmh', 'mph', 'mph'), cur: ({ '$': 'USD', '€': 'EUR' })[UI.money.local()] || 'GBP', carry: true, rate: 1 }; };
+  S.set = Object.assign(startSet(), S.set || {});
   // one place became several (the first is home)
   if (!Array.isArray(S.places)) S.places = S.place && typeof S.place === 'object' ? [S.place] : [];
   delete S.place;
@@ -575,7 +582,17 @@ button.mb-off:active { background: var(--fill2); }
   var tC = function (c) { return c == null || isNaN(c) ? '–' : S.set.temp === 'f' ? Math.round(c * 9 / 5 + 32) : Math.round(c); };
   var wsp = function (k) { return k == null ? null : S.set.wind === 'kmh' ? Math.round(k) : Math.round(k * 0.621371); };
   var wu = function () { return S.set.wind === 'kmh' ? 'km/h' : 'mph'; };
-  var ago = function (at) { var m = Math.round((Date.now() - at) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : 'yesterday'; };
+  // a day by its name, from the calendar: today, yesterday, Wednesday, and past a week 12 December
+  var dayWord = function (d) { var n = Math.round((new Date(ymd(new Date()) + 'T12:00') - new Date(d + 'T12:00')) / DAY); return n === 0 ? 'today' : n === 1 ? 'yesterday' : new Date(d + 'T12:00').toLocaleDateString('en-GB', n > 1 && n < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }); };
+  var onDay = function (d) { var w = dayWord(d); return /^(today|yesterday)$/.test(w) ? w : 'on ' + w; };
+  var dayAt = function (at) { return ymd(new Date(at)); }, isToday = function (at) { return dayAt(at) === ymd(new Date()); };
+  var ago = function (at) { var m = Math.round((Date.now() - at) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : isToday(at) || m < 360 ? Math.round(m / 60) + ' h ago' : onDay(dayAt(at)); };
+  // an hour of the forecast, '14:00', as their phone writes it: 14:00, or 2 pm in America
+  var hour = function (t) { var c = UI.clock(String(t)); return / [ap]m$/.test(c) ? c.replace(':00', '').replace(' ', '\u00a0') : c; };
+  var isUS = function () { return UI.units.way() === 'us'; };
+  var wet = function (mm) { return isUS() ? (mm / 25.4 < 0.01 && mm > 0 ? 'under 0.01' : String(+(mm / 25.4).toFixed(2))) : String(Math.round(mm * 10) / 10); };
+  // the first words of something long. The kit lifts a limit on lines that hides words, so a taste of it is cut in words
+  var taste = function (t, n) { t = String(t || ''); return t.length <= n ? t : t.slice(0, n + 1).replace(/\s+\S*$/, '').replace(/[,;:.]$/, '') + '…'; };
   var pct = function (n) { return (n > 0 ? '+' : '') + n.toFixed(Math.abs(n) < 0.1 && n !== 0 ? 2 : 1) + '%'; };
   var KIND_TEXT = { clear: 'Clear', partly: 'Partly cloudy', cloud: 'Cloudy', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', snow: 'Snow', storm: 'Thunder' };
   var BF_KMH = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
@@ -653,7 +670,7 @@ button.mb-off:active { background: var(--fill2); }
     return { now: { temp: h0.temp, feels: h0.feels, kind: h0.kind, text: KIND_TEXT[h0.kind], wind: h0.wind, gust: h0.gust, dir: h0.dir, humidity: seed ? 78 : 86, pressure: seed ? 1018 : 1003, uv: h0.uv, vis: seed ? 32000 : 18000, day: h0.day }, hours: hours, days: days, air: { aqi: seed ? 31 : 17, pm25: 4.6, pm10: 8.2, no2: 12, o3: 51, pollen: { grass: 0, birch: 0, alder: 0, ragweed: 0, olive: 0, mugwort: 0 } } };
   }
   var WORDS = ['serendipity', 'ephemeral', 'petrichor', 'halcyon', 'eloquent', 'luminous', 'quixotic', 'ineffable', 'mellifluous', 'sanguine', 'ebullient', 'lucid', 'wistful', 'resilient', 'gregarious', 'nostalgia', 'meander', 'reverie', 'tenacious', 'whimsical', 'zenith', 'candour', 'effervescent', 'felicity', 'gossamer', 'harbinger', 'idyllic', 'jubilant', 'kindred', 'labyrinth', 'nebulous', 'oblivion', 'panacea', 'quintessential', 'resplendent', 'solace', 'tranquil', 'ubiquitous', 'vivacious', 'zeal', 'aplomb', 'benevolent', 'cacophony', 'dulcet', 'epiphany', 'forlorn', 'gallant', 'hubris', 'incandescent', 'juxtapose', 'languid', 'magnanimous', 'nonchalant', 'opulent', 'paradigm', 'quandary', 'rhetoric', 'sagacious', 'tenuous', 'unfettered', 'vicarious', 'wanderlust', 'zephyr', 'ardent', 'bucolic', 'clandestine', 'diligent', 'enigma', 'fastidious', 'garrulous', 'hiatus', 'impetus', 'jovial', 'kaleidoscope', 'lethargic', 'mercurial', 'nuance', 'oscillate', 'pensive', 'quaint', 'rapport', 'scintillating', 'trepidation', 'unwavering', 'verbose', 'whittle', 'yearn', 'zealous', 'astute', 'brevity', 'cogent', 'demure', 'elated', 'fervent', 'gratitude', 'humble', 'insatiable', 'jaunty', 'keen', 'lament', 'meticulous', 'nimble', 'ominous', 'plethora', 'quell', 'robust', 'serene', 'tactile', 'uncanny', 'vestige', 'wily', 'yonder', 'zest'];
-  var todayWord = function () { var n = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 1)) / DAY); return WORDS[n % WORDS.length]; };
+  var todayWord = function () { var t = new Date(), n = Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - Date.UTC(t.getFullYear(), 0, 1)) / DAY); return WORDS[n % WORDS.length]; };
   /*lines>*/
   var LEAGUES = [['eng.1', 'Premier League'], ['eng.2', 'Championship'], ['sco.1', 'Scottish Premiership'], ['esp.1', 'La Liga'], ['ger.1', 'Bundesliga'], ['ita.1', 'Serie A'], ['fra.1', 'Ligue 1'], ['usa.1', 'MLS']];
   var DEMO_TEAMS = ['Harbour Town', 'Millbrook United', 'Ashford Rovers', 'Castlegate City', 'Kingsbridge FC', 'Riverside Athletic', 'Northfield Albion', 'Westmoor Wanderers', 'Eastbay United', 'Stonebridge Town', 'Oakley City', 'Fenwick Rovers', 'Highmoor FC', 'Larkspur Athletic', 'Mardale United', 'Pennyfield Town', 'Redcliffe City', 'Saltmarsh FC', 'Thornbury Rovers', 'Underwood United'];
@@ -692,7 +709,7 @@ button.mb-off:active { background: var(--fill2); }
     S.cache.word = { w: todayWord(), v: { word: 'serendipity', phonetic: '/ˌsɛr.ənˈdɪp.ɪ.ti/', meanings: [{ part: 'noun', defs: [{ text: 'The happy chance of finding something good without looking for it.', example: 'By pure serendipity, they met again on the same train.' }] }] } };
     var dago = function (n) { var d = new Date(); d.setDate(d.getDate() - n); return d.getTime(); };
     S.words = { seen: [{ w: 'serendipity', m: 'The happy chance of finding something good without looking for it.', at: dago(0) }, { w: 'petrichor', m: 'The pleasant smell of earth after rain.', at: dago(1) }, { w: 'halcyon', m: 'Calm, peaceful and happy, especially of a time in the past.', at: dago(2) }, { w: 'ephemeral', m: 'Lasting for only a short time.', at: dago(3) }, { w: 'lucid', m: 'Clear and easy to understand.', at: dago(4) }, { w: 'zenith', m: 'The highest point reached by something.', at: dago(5) }], saved: ['petrichor', 'halcyon'] };
-    S.day = { date: ymd(new Date()), items: [{ id: uid(), t: 'Reply to the landlord about the boiler', done: true }, { id: uid(), t: 'Book a haircut', done: false }, { id: uid(), t: 'Pick up a birthday card for Mum', done: false, carried: true }] };
+    S.day = { date: ymd(new Date()), items: [{ id: uid(), t: 'Reply to the landlord about the boiler', done: true }, { id: uid(), t: 'Book a haircut', done: false }, { id: uid(), t: 'Pick up a birthday card for Mum', done: false, carried: true, d: ymd(new Date(Date.now() - DAY)) }] };
     save();
   }
 
@@ -703,22 +720,23 @@ button.mb-off:active { background: var(--fill2); }
     if (!hs.length) return null;
     var first = function (f) { for (var i = 0; i < hs.length; i++) if (f(hs[i], i)) return i; return -1; };
     var i = first(function (h) { return h.kind === 'storm'; });
-    if (i >= 0) return { ic: 'bolt', t: i === 0 ? 'Thunder about now. Stay indoors if you can' : 'Thunder possible around ' + hs[i].time };
+    if (i >= 0) return { ic: 'bolt', t: i === 0 ? 'Thunder about now. Stay indoors if you can' : 'Thunder possible around ' + hour(hs[i].time) };
     i = first(function (h) { return h.kind === 'snow' && (h.rain == null || h.rain >= 40); });
-    if (i >= 0) return { ic: 'snow', t: (i === 0 ? 'Snow now' : 'Snow from ' + hs[i].time) + '. Take care on the roads' };
+    if (i >= 0) return { ic: 'snow', t: (i === 0 ? 'Snow now' : 'Snow from ' + hour(hs[i].time)) + '. Take care on the roads' };
     var wet = function (h) { return (h.rain || 0) >= 60 || (h.mm || 0) >= 0.5; };
     i = first(wet);
-    if (i === 0) { var dry = first(function (h, k) { return k > 0 && (h.rain || 0) < 30 && !((h.mm || 0) >= 0.2); }); return { ic: 'umbrella', t: dry > 0 ? 'Rain now, drying up by ' + hs[dry].time : 'Rain on and off all day. Take an umbrella' }; }
-    if (i > 0) return { ic: 'umbrella', t: 'Rain likely from ' + hs[i].time + '. Take an umbrella' };
+    if (i === 0) { var dry = first(function (h, k) { return k > 0 && (h.rain || 0) < 30 && !((h.mm || 0) >= 0.2); }); return { ic: 'umbrella', t: dry > 0 ? 'Rain now, drying up by ' + hour(hs[dry].time) : 'Rain on and off all day. Take an umbrella' }; }
+    if (i > 0) return { ic: 'umbrella', t: 'Rain likely from ' + hour(hs[i].time) + '. Take an umbrella' };
     var temps = hs.map(function (h) { return h.temp; }).filter(function (x) { return x != null; });
     var lo = Math.min.apply(null, temps), hi = Math.max.apply(null, temps);
     if (lo <= 0) return { ic: 'snow', t: 'Frost and ice likely, down to ' + tC(lo) + '°' };
     var g = Math.max.apply(null, hs.map(function (h) { return h.gust || 0; }));
     if (g >= 64) return { ic: 'wind', t: 'Gusts up to ' + wsp(g) + ' ' + wu() + ' today' };
     i = first(function (h) { return h.kind === 'fog'; });
-    if (i >= 0) return { ic: 'eye', t: 'Fog around ' + hs[i].time + '. Allow extra time' };
+    if (i >= 0) return { ic: 'eye', t: 'Fog around ' + hour(hs[i].time) + '. Allow extra time' };
     if ((d0.uv || 0) >= 6) return { ic: 'sun', t: 'UV ' + uvLevel(d0.uv).toLowerCase() + ' around midday. Wear sunscreen' };
     if (hi >= 27) return { ic: 'sun', t: 'Hot, up to ' + tC(hi) + '°. Drink plenty of water' };
+    if (hs.length < 12) return null; // what is left of an older forecast says nothing of the next 12 hours
     if (hs.every(function (h) { return (h.rain || 0) < 20; })) return { ic: 'check', t: 'Dry for the next 12 hours' };
     return { ic: 'cloud', t: 'A small chance of a shower' };
   }
@@ -732,12 +750,16 @@ button.mb-off:active { background: var(--fill2); }
   /* Nothing at all is looked up before they ask for it (22 December 2026, row 7.1 of tests/launch.md): the first time, the page is
      what is on the phone already (the day, their own list) and one button. Anybody who has had an answer before gets the day
      looked up as the page opens, as before: what somebody picks to follow is only ever picked from one. */
-  var ASKED = false, NONE = false; // the button was tapped since the page opened; and nothing came of it
-  var live = function () { var c = S.cache; return DEMO || !can() || ASKED || !!S.set.live || S.places.length > 0 ||/*lines>*/ !!S.team || !!c.sport ||/*<lines*/ !!(c.news || c.tech || c.money || c.word) || Object.keys(c.wxp || {}).length > 0; };
+  var NONE = false; // the button was tapped, and nothing came of it
+  var live = function () { var c = S.cache; return DEMO || !can() || !!S.set.live || S.places.length > 0 ||/*lines>*/ !!S.team || !!c.sport ||/*<lines*/ !!(c.news || c.tech || c.money || c.word) || Object.keys(c.wxp || {}).length > 0; };
+  // the page stays as it is until the first answer: before that they may still be reading our question about look-ups
+  var ASKING = false;
   function getDay() {
-    ASKED = true; NONE = false; render();
-    fetchAll().then(function (n) { if (n > 0) { S.set.live = true; save(); } else if (n === 0) { ASKED = false; NONE = true; render(); } });
+    if (ASKING) return;
+    ASKING = true; NONE = false; renderWx();
+    fetchAll().then(function (n) { ASKING = false; if (live()) return; NONE = n === 0; render(); if (n < 0) openPlaces(); }); // -1: the weather alone, which only needs a town
   }
+  function answered() { if (S.set.live) return; var was = live(); S.set.live = true; save(); if (!was || ASKING) { ASKING = false; render(); } }
   function gap(part, h, off, top) {
     var st = top ? 'margin-top:16px' : '';
     if (!can()) return '<div class="mb-off" style="' + st + '">' + off + '</div>';
@@ -751,7 +773,7 @@ button.mb-off:active { background: var(--fill2); }
   async function look(part, get) {
     var paint = function () { if ($('[data-gap="' + part + '"]')) PAINT[part](); }, got = false;
     OUT[part] = (OUT[part] || 0) + 1; paint();
-    var p = get(); p.then(function (ok) { if (ok) renderEnd(); }, function () { /* the line says so */ });
+    var mine = S, p = get(); p.then(function (ok) { if (ok && S === mine) { answered(); renderEnd(); } }, function () { /* the line says so */ });
     try { got = await Promise.race([p, new Promise(function (r) { setTimeout(r, 15000); })]); } catch (e) { got = false; }
     OUT[part]--; paint(); return !!got;
   }
@@ -765,32 +787,53 @@ button.mb-off:active { background: var(--fill2); }
   function hello() {
     $('#h-hello').textContent = greet();
     $('#h-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '';
-    var c = wxC(), w = c && c.v && c.v.now, k = w && w.kind, hr = new Date().getHours(), night = w ? w.day === false : hr >= 19 || hr < 6, el = $('#sky');   // Poly Haven's skies, CC0
+    var v = wxNow(), w = v && v.now, k = w && w.kind, hr = new Date().getHours(), night = w ? w.day === false : hr >= 19 || hr < 6, el = $('#sky');   // Poly Haven's skies, CC0
     var wet = /rain|drizzle|storm|fog/.test(k || '');
     el.style.backgroundImage = 'url(' + UI.asset(night ? 'ph-stars' : k === 'snow' ? 'ph-snow' : 'ph-sky') + ')';
+    el.style.backgroundColor = night ? '#0c132f' : wet ? '#445367' : k === 'snow' ? '#355c8a' : '#506d8f'; // the colour of the sky at its top, which our strip wears
     el.style.setProperty('--v1', night ? 'rgba(10, 18, 44, .3)' : wet ? 'rgba(38, 54, 74, .72)' : 'rgba(16, 62, 110, .5)'); el.style.setProperty('--v2', night ? 'rgba(10, 18, 44, .5)' : wet ? 'rgba(38, 54, 74, .62)' : 'rgba(16, 62, 110, .46)');
   }
   var wxC = function () { var p = place(); return p ? S.cache.wxp[pkey(p)] || null : null; };
-  var wxNow = function () { var c = wxC(); return c ? c.v : null; };
+  /* The weather that was kept, as it is true now: the hours and the days that have gone are left out, "now" is what was forecast for this
+     hour once the reading is an hour old, and there is no "now" at all once the forecast by the hour has run out. */
+  var wxNow = function () {
+    var c = wxC(), v = c && c.v; if (!v) return null;
+    var off = new Date().getTimezoneOffset() * 6e4, hs = v.hours || [], h0 = hs[0] ? +String(hs[0].time).slice(0, 2) : new Date(c.at).getHours();
+    var gone = Math.max(0, Math.floor((Date.now() - off) / HR) - Math.floor((c.at - off) / HR)), nights = Math.floor((h0 + gone) / 24);
+    if (!gone) return v;
+    var o = Object.assign({}, v, { hours: hs.slice(gone), days: (v.days || []).slice(nights) }), h = o.hours[0];
+    if (nights) o.air = null;
+    if (Date.now() - c.at >= HR) o.now = h ? { temp: h.temp, feels: h.feels, kind: h.kind, text: KIND_TEXT[h.kind], wind: h.wind, gust: h.gust, dir: h.dir, uv: h.uv, day: isDay(h) } : null;
+    return o;
+  };
+  var wxOld = function () { var c = wxC(); return !!c && Date.now() - c.at > 3 * HR; };
+  var wxFrom = function () { var at = wxC().at; return isToday(at) ? hour(('0' + new Date(at).getHours()).slice(-2) + ':00') : dayWord(dayAt(at)); };
   function renderWx() {
     var el = $('#wx');
     if (!live()) {
       var both = UI.on('news');
-      el.innerHTML = '<div class="mb-where">' + ART_WHERE + '<h3>The weather' + (both ? ' and the news' : '') + '</h3><p>' + (NONE ? 'Nothing was looked up. Tap to try again.' : (both ? 'They come' : 'It comes') + ' from the internet, so nothing is looked up until you ask.') + '</p><button class="ui-btn block" type="button" id="wx-get">Get today\'s weather' + (both ? ' and news' : '') + '</button></div>';
+      el.innerHTML = '<div class="mb-where">' + ART_WHERE + '<h3>The weather' + (both ? ' and the news' : '') + '</h3><p>' + (NONE ? 'Nothing was looked up. Tap to try again.' : (both ? 'They come' : 'It comes') + ' from the internet, so nothing is looked up until you ask.') + '</p><button class="ui-btn block" type="button" id="wx-get">' + (ASKING ? 'One moment' : 'Get today\'s weather' + (both ? ' and news' : '')) + '</button></div>';
       $('#wx-get').onclick = getDay; return;
     }
     if (!place()) {
       el.innerHTML = '<div class="mb-where">' + ART_WHERE + '<h3>Where are you?</h3><p>For the weather where you are, each morning.</p><button class="ui-btn block" type="button" id="wx-set">' + icon('search') + ' Find my town</button></div>';
       $('#wx-set').onclick = openPlaces; return;
     }
-    var c = wxC(), v = wxNow();
-    if (!v || !v.now) { el.innerHTML = gap('wx', 250, 'The weather comes in when this app runs inside Everything.', true); return; }
-    var now = v.now, d0 = (v.days || [])[0] || {}, hu = headsUp(v);
-    var hrs = (v.hours || []).slice(0, 24).map(function (h, i) { return '<div class="mb-hour"><small>' + (i ? esc(String(h.time).slice(0, 2)) : 'Now') + '</small>' + wxSign(h.kind, isDay(h)) + '<b>' + tC(h.temp) + '°</b><em>' + (h.rain >= 20 ? h.rain + '%' : '') + '</em></div>'; }).join('');
-    el.innerHTML = '<div class="mb-wx"><button class="pl" type="button" id="wx-pl" aria-label="Change place">' + icon(S.pi === 0 ? 'home' : 'pin') + '<span>' + esc(place().name) + '</span>' + icon('down') + '</button>' +
+    var v = wxNow(), old = wxOld(), d0 = v && (v.days || [])[0] || {}, days = v ? (v.days || []).length : 0;
+    // when it was looked up, once that is over three hours ago; a tap asks again
+    var pl = '<div class="mb-pl"><button class="pl" type="button" id="wx-pl" aria-label="Change place">' + icon(S.pi === 0 ? 'home' : 'pin') + '<span>' + esc(place().name) + '</span>' + icon('down') + '</button>' + (!old || !can() ? '' : OUT.wx ? '<span class="old" data-gap="wx">Getting the latest</span>' : '<button class="old" type="button" data-gap="wx" aria-label="From ' + esc(wxFrom()) + '. Try again">From ' + esc(wxFrom()) + icon('repeat') + '</button>') + '</div>';
+    var nx = days > 1 ? '<button class="mb-nx" type="button" id="wx-more">Next ' + days + ' days' + icon('forward') + '</button>' : '';
+    if (!v || !v.now) {
+      if (days) el.innerHTML = '<div class="mb-wx">' + pl + '<button class="mb-now" type="button" id="wx-open"><span>Today: ' + esc((d0.text || KIND_TEXT[d0.kind] || '').toLowerCase()) + '<small>High ' + tC(d0.hi) + '°, low ' + tC(d0.lo) + '°. This is what was expected ' + esc(onDay(dayAt(wxC().at))) + '.</small></span></button>' + nx + '</div>';
+      else { el.innerHTML = gap('wx', 250, 'The weather comes in when this app runs inside Everything.', true); return; }
+    } else {
+    var now = v.now, hu = headsUp(v);
+    var hrs = (v.hours || []).slice(0, 24).map(function (h, i) { return '<div class="mb-hour"><small>' + (i ? esc(hour(h.time).replace(/:.*/, '')) : 'Now') + '</small>' + wxSign(h.kind, isDay(h)) + '<b>' + tC(h.temp) + '°</b><em>' + (h.rain >= 20 ? h.rain + '%' : '') + '</em></div>'; }).join('');
+    el.innerHTML = '<div class="mb-wx">' + pl +
       '<button class="mb-now" type="button" id="wx-open"><b>' + tC(now.temp) + '°</b><span>' + esc(hu ? hu.t : summary(now)) + '<small>High ' + tC(d0.hi) + '°, low ' + tC(d0.lo) + '°, feels like ' + tC(now.feels) + '°</small></span></button>' +
-      '<div class="mb-hours" role="group" aria-label="Hour by hour" tabindex="0">' + hrs + '</div></div>';
-    $('#wx-open').onclick = openWxs; $('#wx-pl').onclick = openPlaces; hello();
+      '<div class="mb-hours" role="group" aria-label="Hour by hour" tabindex="0">' + hrs + '</div>' + nx + '</div>';
+    }
+    $('#wx-open').onclick = openWxs; $('#wx-pl').onclick = openPlaces; if ($('#wx-more')) $('#wx-more').onclick = openWxs; hello();
   }
   var toH = function (t) { var m = /^(\d\d):(\d\d)/.exec(t || ''); return m ? +m[1] + m[2] / 60 : null; };
 
@@ -798,31 +841,41 @@ button.mb-off:active { background: var(--fill2); }
   function dayRoll() {
     var t = ymd(new Date());
     if (S.day.date === t) return;
-    var left = S.set.carry ? (S.day.items || []).filter(function (x) { return !x.done; }).map(function (x) { return Object.assign({}, x, { carried: true }); }) : [];
+    var left = S.set.carry ? (S.day.items || []).filter(function (x) { return !x.done; }).map(function (x) { return Object.assign({}, x, { carried: true }, x.d || x.carried || !S.day.date ? {} : { d: S.day.date }); }) : [];
     S.day = { date: t, items: left }; save();
   }
   var GONE = {}, goneT = 0; // things just removed: an undo row stays in their place for a few seconds
+  function daySum() { var n = S.day.items.length, done = S.day.items.filter(function (x) { return x.done; }).length; $('#d-s').textContent = !n ? '' : done ? done + ' of ' + n + ' done' : n + ' to do'; $('#d-new').placeholder = n ? 'Something else today' : 'What do you want done today?'; }
+  function dayRow(x) { return '<div class="mb-r ui-grow" data-id="' + x.id + '"><div><div class="mb-task' + (x.done ? ' done' : '') + '"><button class="mb-tick" type="button" data-tick aria-label="' + (x.done ? 'Not done yet' : 'Done') + '">' + icon('check') + '</button><b>' + esc(x.t) + (x.carried ? '<span class="ui-grow"><small>From ' + esc(x.d ? dayWord(x.d) : 'before') + '</small></span>' : '') + '</b><button class="x" type="button" data-x aria-label="Remove">' + icon('close') + '</button></div></div></div>'; }
+  // only the rows are drawn again, never the box: what is half typed in it stays
   function renderDay() {
     dayRoll();
     var now = Date.now(); Object.keys(GONE).forEach(function (id) { if (now - GONE[id].t > 4500) delete GONE[id]; });
-    var items = S.day.items, done = items.filter(function (x) { return x.done; }).length, rows = items.map(function (x) { return { x: x }; });
-    Object.keys(GONE).forEach(function (id) { var g = GONE[id]; rows.splice(Math.min(g.i, rows.length), 0, { g: g, id: id }); });
-    $('#d-s').textContent = !items.length ? '' : done ? done + ' of ' + items.length + ' done' : items.length + ' to do';
-    $('#day').innerHTML = rows.map(function (o) { if (o.g) return '<div class="mb-task gone" data-gone="' + o.id + '"><span>Removed</span><button type="button" data-undo>Undo</button></div>'; var x = o.x; return '<div class="mb-task' + (x.done ? ' done' : '') + '" data-id="' + x.id + '"><button class="mb-tick" type="button" data-tick aria-label="' + (x.done ? 'Not done yet' : 'Done') + '">' + icon('check') + '</button><b>' + esc(x.t) + (x.carried && !x.done ? '<small>From yesterday</small>' : '') + '</b><button class="x" type="button" data-x aria-label="Remove">' + icon('close') + '</button></div>'; }).join('') +
-      '<label class="mb-add">' + icon('add') + '<input id="d-new" type="text" maxlength="80" enterkeyhint="done" placeholder="' + (items.length ? 'Something else today' : 'What do you want done today?') + '"></label>';
-    $$('#day [data-tick]').forEach(function (b) { b.onclick = function () { var x = itemOf(b); x.done = !x.done; save(); renderDay(); if (x.done && S.day.items.every(function (y) { return y.done; })) UI.toast('Everything read for today'); }; });
-    $$('#day [data-x]').forEach(function (b) { b.onclick = function () { var x = itemOf(b), i = S.day.items.indexOf(x); S.day.items.splice(i, 1); save(); GONE[x.id] = { x: x, i: i, t: Date.now() }; renderDay(); clearTimeout(goneT); goneT = setTimeout(renderDay, 4600); }; });
+    var rows = S.day.items.map(dayRow);
+    Object.keys(GONE).forEach(function (id) { rows.splice(Math.min(GONE[id].i, rows.length), 0, '<div class="mb-r ui-grow" data-gone="' + id + '"><div><div class="mb-task gone"><span>Removed</span><button type="button" data-undo>Undo</button></div></div></div>'); });
+    $('#day-rows').innerHTML = rows.join(''); daySum();
+    $$('#day [data-tick]').forEach(function (b) { b.onclick = function () {
+      var x = itemOf(b), row = b.closest('.mb-task'); x.done = !x.done; save();
+      row.classList.toggle('done', x.done); b.setAttribute('aria-label', x.done ? 'Not done yet' : 'Done'); daySum(); // this row alone, so that its tick can move
+      if (x.done && S.day.items.every(function (y) { return y.done; })) UI.toast('All done for today');
+    }; });
+    $$('#day [data-x]').forEach(function (b) { b.onclick = function () { var x = itemOf(b), i = S.day.items.indexOf(x); S.day.items.splice(i, 1); save(); GONE[x.id] = { x: x, i: i, t: Date.now() }; renderDay(); clearTimeout(goneT); goneT = setTimeout(function () { $$('#day [data-gone]').forEach(function (r) { r.classList.add('shut'); }); goneT = setTimeout(renderDay, 380); }, 4600); }; });
     $$('#day [data-undo]').forEach(function (b) { b.onclick = function () { var id = b.closest('[data-gone]').getAttribute('data-gone'), g = GONE[id]; if (!g) return; delete GONE[id]; S.day.items.splice(Math.min(g.i, S.day.items.length), 0, g.x); save(); renderDay(); }; });
-    var inp = $('#d-new');
-    inp.onkeydown = function (e) { if (e.key === 'Enter') { var t = inp.value.trim(); if (!t) return; S.day.items.push({ id: uid(), t: t.slice(0, 80), done: false }); save(); renderDay(); var n = $('#d-new'); if (n) n.focus(); } };
   }
+  $('#d-add').insertAdjacentHTML('afterbegin', icon('add'));
+  $('#d-new').onkeydown = function (e) {
+    if (e.key !== 'Enter') return;
+    var t = this.value.trim(); if (!t) return;
+    var x = { id: uid(), t: t.slice(0, 200), done: false, d: ymd(new Date()) }; dayRoll(); S.day.items.push(x); save(); this.value = ''; renderDay();
+    var row = $('#day [data-id="' + x.id + '"]'); row.classList.add('shut'); row.offsetHeight; row.classList.remove('shut'); // it opens, and what is under it moves down with it
+  };
   var itemOf = function (el) { var id = el.closest('[data-id]').getAttribute('data-id'); return S.day.items.filter(function (x) { return x.id === id; })[0]; };
 
   /* the top stories, what people are reading, tech */
   var newsV = function () { var c = S.cache.news; return c && c.v ? c.v : null; };
   function renderNews() {
     var c = S.cache.news, v = newsV(), items = v ? v.items || [] : [];
-    $('#n-s').textContent = c && live() ? readMins() + ' min read' : '';
+    $('#n-s').textContent = !c || !live() ? '' : isToday(c.at) ? readMins() + ' min read' : 'From ' + dayWord(dayAt(c.at));
     if (!items.length) { $('#news').innerHTML = gap('news', 260, 'Top stories come in when this app runs inside Everything.'); }
     else {
       var lead = items[0], limg = (IMG.items || [])[0];
@@ -841,28 +894,29 @@ button.mb-off:active { background: var(--fill2); }
     var c = S.cache.tech, v = c && c.v, items = v ? v.items || [] : [];
     if (!items.length) { $('#tech').innerHTML = gap('tech', 240, 'Tech stories come in when this app runs inside Everything.'); return; }
     var dom = function (u) { var m = /^(?:https?:\/\/)?(?:www\.)?([^/]+)/.exec(u || ''); return m ? m[1] : ''; };
-    $('#tech').innerHTML = '<div class="mb-list" style="margin-top:0">' + items.slice(0, 5).map(function (t, i) { return '<div class="mb-ti"><i>' + (i + 1) + '</i><b>' + esc(t.title) + (dom(t.url) ? '<small>' + esc(dom(t.url)) + '</small>' : '') + '</b><em>' + icon('chat') + (t.comments != null ? t.comments : t.points || 0) + '</em></div>'; }).join('') + '</div><p class="mb-src" style="margin:10px var(--side) 0">Most talked about on Hacker News · ' + ago(c.at) + '</p>';
+    $('#tech').innerHTML = '<div class="mb-list" style="margin-top:0">' + items.slice(0, 5).map(function (t, i) { return '<button class="mb-ti" type="button" data-t="' + i + '"><i>' + (i + 1) + '</i><b>' + esc(t.title) + (dom(t.url) ? '<small>' + esc(dom(t.url)) + '</small>' : '') + '</b><em>' + icon('chat') + (t.comments != null ? t.comments : t.points || 0) + '</em></button>'; }).join('') + '</div><p class="mb-src" style="margin:10px var(--side) 0">Most talked about on Hacker News · ' + ago(c.at) + '</p>';
+    $$('#tech [data-t]').forEach(function (b) { b.onclick = function () { openTech(items[+b.getAttribute('data-t')]); }; });
   }
 
   /* the picture of the day, and something to read */
   function renderPic() {
     var v = newsV(), p = v && v.pic, a = v && v.article, im = IMG.pic;
-    $('#p-s').textContent = '';
+    var nc = S.cache.news; $('#p-s').textContent = v && !isToday(nc.at) ? 'From ' + dayWord(dayAt(nc.at)) : '';
     var head = $('[data-f~=pic] .mb-sh h2');
     if (head) head.textContent = !v || (p && im) ? 'Picture of the day' : 'Something to read';
-    $('#pic').innerHTML = p && im ? '<button class="mb-pic" type="button" id="pic-open"><img alt="" src="' + esc(im) + '"><span class="cap"><b>' + esc(p.text || p.title) + '</b><small>' + esc(p.credit || '') + '</small></span></button>' : '';
+    $('#pic').innerHTML = p && im ? '<button class="mb-pic" type="button" id="pic-open"><img alt="" src="' + esc(im) + '"><span class="cap"><b>' + esc(taste(p.text || p.title, 90)) + '</b><small>' + esc(p.credit || '') + '</small></span></button>' : '';
     if ($('#pic-open')) $('#pic-open').onclick = openPic;
     if (!v) { $('#long').innerHTML = gap('news', 220, 'The picture of the day comes in when this app runs inside Everything.'); return; }
     if (!a) { $('#long').innerHTML = p && im ? '' : '<div class="mb-off">Nothing here today. Have a look tomorrow.</div>'; return; }
     var ai = IMG.art;
-    $('#long').innerHTML = '<button class="mb-long" type="button" id="long-open"' + (p && im ? '' : ' style="margin-top:0"') + '><span style="min-width:0"><span class="kk">Something to read</span><b>' + esc(a.title) + '</b>' + (a.desc ? '<small>' + esc(a.desc) + '</small>' : '') + '<span class="tx">' + esc(a.text || '') + '</span></span>' + (ai ? '<img alt="" src="' + esc(ai) + '">' : '<span class="bk">' + ART_BOOK + '</span>') + '</button>';
+    $('#long').innerHTML = '<button class="mb-long" type="button" id="long-open"' + (p && im ? '' : ' style="margin-top:0"') + '><span style="min-width:0"><span class="kk">Something to read</span><b>' + esc(a.title) + '</b>' + (a.desc ? '<small>' + esc(a.desc) + '</small>' : '') + '<span class="tx">' + esc(taste(a.text, 95)) + '</span></span>' + (ai ? '<img alt="" src="' + esc(ai) + '">' : '<span class="bk">' + ART_BOOK + '</span>') + '</button>';
     $('#long-open').onclick = openLong;
   }
 
   /* on this day */
   var OTD_ALL = false;
   function renderOtd() {
-    var v = newsV(), od = v ? v.onthisday || [] : [];
+    var v = newsV(), od = v && isToday(S.cache.news.at) ? v.onthisday || [] : []; // another day's history never stands under today's date
     $('#o-s').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
     if (!od.length) { $('#otd').innerHTML = gap('news', 140, 'This day in history comes in when this app runs inside Everything.'); return; }
     var first = od[0], rest = od.slice(1, OTD_ALL ? 6 : 3);
@@ -886,7 +940,7 @@ button.mb-off:active { background: var(--fill2); }
     var g = (v.games || []).filter(function (x) { return same(x.home && x.home.name, t.name) || same(x.away && x.away.name, t.name); })[0];
     var gh = '';
     if (g) {
-      var d = new Date(g.when), when = isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), tm = isNaN(d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      var d = new Date(g.when), when = isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), tm = isNaN(d) ? '' : UI.clock(d);
       var mid = g.state === 'pre' ? esc(tm) + '<small>' + esc(when) + '</small>' : (g.home.score != null ? g.home.score : 0) + ' – ' + (g.away.score != null ? g.away.score : 0) + '<small>' + (g.state === 'in' ? esc(g.clock || 'Playing now') : 'Full time') + '</small>';
       gh = '<div class="mb-game"><div class="side"><b>' + esc(g.home.name) + '</b><small>Home</small></div><div class="mid">' + mid + '</div><div class="side"><b>' + esc(g.away.name) + '</b><small>Away</small></div></div>' + (g.venue ? '<p class="mb-src" style="margin:8px 16px 0;text-align:center">' + esc(g.venue) + '</p>' : '');
     } else gh = '<div class="mb-game none">Not playing in this round of games.</div>';
@@ -905,8 +959,8 @@ button.mb-off:active { background: var(--fill2); }
     if (!v || !v.rates) { $('#money').innerHTML = gap('money', 180, 'Rates come in when this app runs inside Everything.'); return; }
     var others = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; });
     var chg = function (n, label) { if (n == null || isNaN(n)) return '<em></em>'; return '<em class="' + (n > 0.0001 ? 'up' : n < -0.0001 ? 'dn' : '') + '">' + (Math.abs(n) > 0.0001 ? icon(n > 0 ? 'up2' : 'down2') + pct(n) : 'No change') + '</em><span class="w">' + label + '</span>'; };
-    var cells = others.map(function (o) { var r = v.rates[o], p = v.prev && v.prev[o]; return '<div class="mb-rate"><small>' + SYM[cur] + '1 in ' + CNAME[o] + 's</small><b>' + (r ? SYM[o] + r.toFixed(3) : '–') + '</b>' + chg(r && p ? (r - p) / p * 100 : null, 'since ' + (v.prevDay || 'yesterday')) + '</div>'; });
-    [['btc', 'Bitcoin'], ['eth', 'Ethereum']].forEach(function (x) { var b = v[x[0]]; cells.push('<div class="mb-rate"><small>' + x[1] + '</small><b>' + (b && b.price ? SYM[cur] + Math.round(b.price).toLocaleString('en-GB') : '–') + '</b>' + chg(b ? b.change24h : null, 'today') + '</div>'); });
+    var cells = others.map(function (o) { var r = v.rates[o], p = v.prev && v.prev[o]; return '<div class="mb-rate"><small>' + SYM[cur] + '1 in ' + CNAME[o] + 's</small><b>' + (r ? SYM[o] + r.toFixed(3) : '–') + '</b>' + chg(r && p ? (r - p) / p * 100 : null, 'since ' + (v.prevDate ? dayWord(v.prevDate) : v.prevDay || 'yesterday')) + '</div>'; });
+    [['btc', 'Bitcoin'], ['eth', 'Ethereum']].forEach(function (x) { var b = v[x[0]]; cells.push('<div class="mb-rate"><small>' + x[1] + '</small><b>' + (b && b.price ? SYM[cur] + Math.round(b.price).toLocaleString('en-GB') : '–') + '</b>' + chg(b ? b.change24h : null, isToday(c.at) ? 'today' : 'that day') + '</div>'); });
     $('#money').innerHTML = '<div class="mb-money">' + cells.join('') + '</div><div class="mb-conv"><label>' + SYM[cur] + '<input enterkeyhint="done" id="cv" type="text" inputmode="decimal" maxlength="12" value="' + esc(String(S.set.conv || 100)) + '" aria-label="Amount to change"></label><div class="out" id="cv-out"></div></div>';
     var paint = function () { var n = UI.num($('#cv').value); $('#cv-out').innerHTML = n === null ? 'Type an amount' : others.map(function (o) { var r = v.rates[o]; return r ? '<b>' + SYM[o] + (n * r).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>' : ''; }).filter(Boolean).join('<br>'); };
     $('#cv').oninput = function () { var n = UI.num(this.value); if (n !== null) { S.set.conv = n; save(); } paint(); };
@@ -936,7 +990,7 @@ button.mb-off:active { background: var(--fill2); }
      one tomorrow whatever you did today (22 December 2026) */
   function renderEnd() {
     var c = S.cache, w = wxC(), last = Math.max.apply(null, ['news', 'money', 'tech'/*lines>*/, 'sport'/*<lines*/].map(function (k) { return c[k] && c[k].at || 0; }).concat(w ? w.at : 0));
-    $('#end').innerHTML = '<div class="mb-end">' + ART_CUP + '<h3>' + (last ? 'You\'re up to date' : 'That\'s all for now') + '</h3><p>' + (last ? 'That\'s your brief for today.</p><p style="margin-top:10px">Updated ' + ago(last) : 'Tap Refresh to look up the rest.') + '</p><button class="ui-btn gray" type="button" id="end-refresh">' + icon('repeat') + ' Refresh</button><p class="mb-src" id="src"></p></div>';
+    $('#end').innerHTML = '<div class="mb-end">' + ART_CUP + '<h3>' + (last && isToday(last) ? 'You\'re up to date' : 'That\'s all for now') + '</h3><p>' + (last && !isToday(last) ? 'Last looked up ' + onDay(dayAt(last)) + '.' : last ? 'That\'s your brief for today.</p><p style="margin-top:10px">Updated ' + ago(last) : 'Tap Refresh to look up the rest.') + '</p><button class="ui-btn gray" type="button" id="end-refresh">' + icon('repeat') + ' Refresh</button><p class="mb-src" id="src"></p></div>';
     $('#end-refresh').onclick = refresh;
     renderSrc();
   }
@@ -1014,10 +1068,10 @@ button.mb-off:active { background: var(--fill2); }
       if (i % 3) return;
       if (vals[i] != null) out += '<circle cx="' + x.toFixed(1) + '" cy="' + pts[i][1].toFixed(1) + '" r="3" style="fill:var(--surface);stroke:var(--temp)" stroke-width="2"/><text x="' + x.toFixed(1) + '" y="' + (pts[i][1] - 9).toFixed(1) + '" text-anchor="middle" ' + lab + '>' + Math.round(vals[i]) + '°</text>';
       if (r >= 20) out += '<text x="' + x.toFixed(1) + '" y="' + (116 - bh).toFixed(1) + '" text-anchor="middle" style="font:700 9.5px var(--ui-font);fill:var(--rain)">' + r + '%</text>';
-      out += '<text x="' + x.toFixed(1) + '" y="138" text-anchor="middle" ' + sm + '>' + (i ? esc(h.time) : 'Now') + '</text>';
+      out += '<text x="' + x.toFixed(1) + '" y="138" text-anchor="middle" ' + sm + '>' + (i ? esc(hour(h.time)) : 'Now') + '</text>';
       if (h.wind != null) out += '<g transform="translate(' + (x - 7).toFixed(1) + ' 153) rotate(' + (((h.dir || 0) + 180) % 360) + ')"><path d="M0 4.5V-4.5M-3.2 -1.3 0 -4.5l3.2 3.2" fill="none" style="stroke:var(--ink2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g><text x="' + (x - 1).toFixed(1) + '" y="157" ' + sm + '>' + wsp(h.wind) + '</text>';
     });
-    return '<svg viewBox="0 0 340 162" role="img" aria-label="Temperature, rain and wind over the next 24 hours"><defs><linearGradient id="mbc-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--temp)" stop-opacity=".24"/><stop offset="1" style="stop-color:var(--temp)" stop-opacity="0"/></linearGradient></defs>' +
+    return '<svg viewBox="0 0 340 162" role="img" aria-label="Temperature, rain and wind over the next ' + hs.length + ' hours"><defs><linearGradient id="mbc-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--temp)" stop-opacity=".24"/><stop offset="1" style="stop-color:var(--temp)" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + d + ' L' + x1 + ' 88 L' + x0 + ' 88 Z" fill="url(#mbc-g)"/><path d="' + d + '" fill="none" style="stroke:var(--temp)" stroke-width="2" stroke-linecap="round"/>' +
       '<path d="M' + x0 + ' 120.5H' + x1 + '" style="stroke:var(--line)" stroke-width="1"/>' + out + '</svg>' +
       '<div class="key"><span><i style="background:var(--temp)"></i>Temperature</span><span><i style="background:var(--rain)"></i>Chance of rain</span><span>Wind, ' + wu() + '</span></div>';
@@ -1029,9 +1083,9 @@ button.mb-off:active { background: var(--fill2); }
       var l = (d.lo - lo) / span * 100, r = (hi - d.hi) / span * 100, bg = 'background:linear-gradient(90deg,' + tempCol(d.lo) + ',' + tempCol(d.hi) + ')';
       var dot = i === 0 && nowT != null ? '<b style="left:' + clamp((nowT - lo) / span * 100, 0, 100).toFixed(1) + '%"></b>' : '';
       var more = '<b>' + esc(d.text || KIND_TEXT[d.kind] || '') + '.</b> Up to ' + tC(d.hi) + '° by day, down to ' + tC(d.lo) + '° at night.<br>' +
-        'Rain: ' + (d.rain != null ? d.rain + '% chance' : 'unknown') + (d.mm ? ', about ' + d.mm + ' mm' : '') + '.<br>' +
+        'Rain: ' + (d.rain != null ? d.rain + '% chance' : 'unknown') + (d.mm ? ', ' + (isUS() ? wet(d.mm) + ' in' : 'about ' + d.mm + ' mm') : '') + '.<br>' +
         (d.wind != null ? 'Wind: ' + wsp(d.wind) + ' ' + wu() + (d.dir != null ? ' from the ' + dir8(d.dir) : '') + (d.gust ? ', gusts ' + wsp(d.gust) : '') + '.<br>' : '') +
-        'UV ' + uvLevel(d.uv).toLowerCase() + (d.sunrise ? '. Sunrise ' + esc(d.sunrise) + ', sunset ' + esc(d.sunset || '') : '') + '.';
+        'UV ' + uvLevel(d.uv).toLowerCase() + (d.sunrise ? '. Sunrise ' + esc(UI.clock(d.sunrise)) + ', sunset ' + esc(d.sunset ? UI.clock(d.sunset) : '') : '') + '.';
       return '<button class="mb-d14 ui-fold" type="button" aria-expanded="false"><span class="r"><span>' + dShort(d.date, i) + '</span><span class="ic">' + wxArt(d.kind, true, true) + (d.rain >= 20 ? '<span class="rain">' + d.rain + '%</span>' : '') + '</span><span class="lo">' + tC(d.lo) + '°</span><span class="bar"><i style="left:' + l.toFixed(1) + '%;right:' + r.toFixed(1) + '%;' + bg + '"></i>' + dot + '</span><span class="hi">' + tC(d.hi) + '°</span></span></button><div class="ui-grow"><div><div class="mb-more">' + more + '</div></div></div>';
     }).join('');
   }
@@ -1053,7 +1107,7 @@ button.mb-off:active { background: var(--fill2); }
   function sunArc(d0) {
     var sr = toH(d0.sunrise), ss = toH(d0.sunset); if (sr == null || ss == null) return '';
     var sign = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M248,160a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H56.45a73.54,73.54,0,0,1-.45-8,72,72,0,0,1,144,0,73.54,73.54,0,0,1-.45,8H240A8,8,0,0,1,248,160Zm-40,32H48a8,8,0,0,0,0,16H208a8,8,0,0,0,0-16ZM80.84,59.58a8,8,0,0,0,14.32-7.16l-8-16a8,8,0,0,0-14.32,7.16ZM20.42,103.16l16,8a8,8,0,1,0,7.16-14.31l-16-8a8,8,0,1,0-7.16,14.31ZM216,112a8,8,0,0,0,3.57-.84l16-8a8,8,0,1,0-7.16-14.31l-16,8A8,8,0,0,0,216,112ZM164.42,63.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.32-7.16l-8,16A8,8,0,0,0,164.42,63.16Z"/></svg>';
-    return '<div class="mb-suntimes">' + sign + '<span><small>Sunrise</small><b>' + esc(d0.sunrise) + '</b></span><span><small>Sunset</small><b>' + esc(d0.sunset) + '</b></span></div>';
+    return '<div class="mb-suntimes">' + sign + '<span><small>Sunrise</small><b>' + esc(UI.clock(d0.sunrise)) + '</b></span><span><small>Sunset</small><b>' + esc(UI.clock(d0.sunset)) + '</b></span></div>';
   }
   function tile(ic, h, body, wide) { return '<div class="mb-tile' + (wide ? ' wide' : '') + '"><h4>' + icon(ic) + h + '</h4>' + body + '</div>'; }
   function tiles(v) {
@@ -1066,7 +1120,7 @@ button.mb-off:active { background: var(--fill2); }
     out.push(tile('thermo', 'Feels like', '<div class="v">' + tC(now.feels) + '°</div><p>' + (diff <= -1.5 ? 'The wind makes it feel colder than it is.' : diff >= 1.5 ? 'Damp air makes it feel warmer than it is.' : 'About the same as the real temperature.') + '</p>'));
     // rain
     var next = -1; (v.hours || []).some(function (h, i) { if ((h.rain || 0) >= 50 || (h.mm || 0) >= 0.3) { next = i; return true; } return false; });
-    out.push(tile('umbrella', 'Rain', '<div class="v">' + (d0.mm != null ? (Math.round(d0.mm * 10) / 10) : '–') + '<small>mm</small></div><div class="l">' + (d0.rain != null ? d0.rain + '% chance today' : '') + '</div><p>' + (next === 0 ? 'Raining now.' : next > 0 ? 'Rain likely from about ' + esc(v.hours[next].time) + '.' : 'No rain expected in the next 24 hours.') + '</p>'));
+    out.push(tile('umbrella', 'Rain', '<div class="v">' + (d0.mm != null ? wet(d0.mm) : '–') + '<small>' + (isUS() ? 'in' : 'mm') + '</small></div><div class="l">' + (d0.rain != null ? d0.rain + '% chance today' : '') + '</div><p>' + (next === 0 ? 'Raining now.' : next > 0 ? 'Rain likely from about ' + esc(hour(v.hours[next].time)) + '.' : 'No rain expected in the next ' + (v.hours || []).length + ' hours.') + '</p>'));
     // UV
     var uv = d0.uv != null ? d0.uv : now.uv, ul = uvLevel(uv);
     out.push(tile('sun', 'UV', '<div class="v">' + Math.round(uv || 0) + '</div><div class="l">' + ul + '</div><div class="mb-scale uv"><i style="left:' + clamp((uv || 0) / 11 * 100, 0, 100).toFixed(1) + '%"></i></div><p>' + UV_SAY[ul] + '</p>'));
@@ -1078,11 +1132,11 @@ button.mb-off:active { background: var(--fill2); }
       out.push(tile('flower', 'Pollen', g == null && tr == null && we == null ? '<p style="margin-top:8px">Not measured here.</p>' : '<div class="mb-pollen" style="margin-top:6px"><div>Grass<b>' + (g || '–') + '</b></div><div>Trees<b>' + (tr || '–') + '</b></div><div>Weeds<b>' + (we || '–') + '</b></div></div><p>A rough guide from a forecast model.</p>'));
     }
     var hum = now.humidity;
-    out.push(tile('drop', 'Humidity', '<div class="v">' + (hum != null ? hum : '–') + '<small>%</small></div><p>' + (hum == null ? '' : hum >= 85 ? 'Very damp air. It can feel raw and chilly.' : hum >= 60 ? 'Fairly damp air, usual for here.' : hum >= 40 ? 'Comfortable for most people.' : 'Dry air. Skin and lips may feel it.') + '</p>'));
-    var vis = now.vis, vk = vis == null ? null : vis >= 10000 ? Math.round(vis / 1000) : Math.round(vis / 100) / 10;
-    out.push(tile('eye', 'Visibility', '<div class="v">' + (vk != null ? vk : '–') + '<small>km</small></div><div class="l">' + visLevel(vis) + '</div><p>' + (vis != null && vis < 1000 ? 'Fog. Allow extra time on the roads.' : 'How far you can see clearly.') + '</p>'));
+    if (hum != null) out.push(tile('drop', 'Humidity', '<div class="v">' + (hum != null ? hum : '–') + '<small>%</small></div><p>' + (hum == null ? '' : hum >= 85 ? 'Very damp air. It can feel raw and chilly.' : hum >= 60 ? 'Fairly damp air.' : hum >= 40 ? 'Comfortable for most people.' : 'Dry air. Skin and lips may feel it.') + '</p>'));
+    var vis = now.vis, vd = vis == null ? null : vis / (isUS() ? 1609.34 : 1000), vk = vd == null ? null : vd >= 10 ? Math.round(vd) : Math.round(vd * 10) / 10;
+    if (vk != null) out.push(tile('eye', 'Visibility', '<div class="v">' + (vk != null ? vk : '–') + '<small>' + (isUS() ? (vk === 1 ? 'mile' : 'miles') : 'km') + '</small></div><div class="l">' + visLevel(vis) + '</div><p>' + (vis != null && vis < 1000 ? 'Fog. Allow extra time on the roads.' : 'How far you can see clearly.') + '</p>'));
     var pr = now.pressure;
-    out.push(tile('gauge', 'Pressure', '<div class="v">' + (pr != null ? Math.round(pr) : '–') + '<small>hPa</small></div><p>' + (pr == null ? '' : pr < 1000 ? 'Low pressure, often unsettled.' : pr > 1020 ? 'High pressure, often settled.' : 'About average.') + '</p>'));
+    if (pr != null) out.push(tile('gauge', 'Pressure', '<div class="v">' + (isUS() ? (pr * 0.02953).toFixed(2) : Math.round(pr)) + '<small>' + (isUS() ? 'inHg' : 'hPa') + '</small></div><p>' + (pr == null ? '' : pr < 1000 ? 'Low pressure, often unsettled.' : pr > 1020 ? 'High pressure, often settled.' : 'About average.') + '</p>'));
     // sun
     if (d0.sunrise && d0.sunset) {
       var ch = d1.light != null && d0.light != null ? Math.round(d1.light - d0.light) : null;
@@ -1098,24 +1152,25 @@ button.mb-off:active { background: var(--fill2); }
   function renderWxs() {
     var p = place(), band = $('#b-band');
     if (!p) { if (UI.top() === 'wxs') UI.pop(); renderWx(); return; }
-    var c = wxC(), v = c && c.v;
+    var c = wxC(), v = wxNow();
     var chips = S.places.map(function (q, i) { return '<button type="button" data-pi="' + i + '" class="' + (i === S.pi ? 'on' : '') + '">' + icon(i === 0 ? 'home' : 'pin') + esc(q.name) + '</button>'; }).join('') + (S.places.length < 5 ? '<button type="button" id="b-add">' + icon('add') + 'Add a place</button>' : '');
     var back = '<div class="row"><button class="back" type="button" id="b-back">' + icon('back') + 'Brief</button>' + (c ? '<small style="font:500 13px/18px var(--ui-font);opacity:.85">Updated ' + ago(c.at) + '</small>' : '') + '</div>';
     if (!v || !v.now) {
       band.removeAttribute('data-k'); band.removeAttribute('data-night');
-      band.innerHTML = back + '<div class="pls">' + chips + '</div><h2 style="margin-top:22px">' + (!can() ? 'The weather comes in when this app runs inside Everything.' : (OUT.wx ? 'Getting the weather for ' : 'No weather yet for ') + esc(p.name)) + '</h2>';
+      band.innerHTML = back + '<div class="pls">' + chips + '</div><h2 style="margin-top:22px">' + (!can() ? 'The weather comes in when this app runs inside Everything.' : (OUT.wx ? 'Getting the weather for ' : v && (v.days || []).length ? 'No new weather for ' : 'No weather yet for ') + esc(p.name)) + '</h2>' + (v && (v.days || []).length && !OUT.wx ? '<p>What you see here was expected ' + esc(onDay(dayAt(c.at))) + '.</p>' : '');
       $('#b-parts').innerHTML = can() ? gap('wx', 120) : '';
       ['#b-chart', '#b-days', '#b-tiles'].forEach(function (s) { $(s).innerHTML = can() && OUT.wx ? '<div class="mb-skel" style="margin:0;height:120px"></div>' : ''; $(s).closest('.mb-sec').hidden = can() && !OUT.wx; });
       $('#b-tday').textContent = '';
+      if (v && (v.days || []).length) { $('#b-days').innerHTML = days14(v); $('#b-days').closest('.mb-sec').hidden = false; $('#b-dt').textContent = 'The next days'; } // the days ahead are still a forecast
     } else {
       var now = v.now, d0 = (v.days || [])[0] || {}, k = now.kind || 'cloud', night = now.day === false, hu = headsUp(v);
       ['#b-chart', '#b-days', '#b-tiles'].forEach(function (s) { $(s).closest('.mb-sec').hidden = false; });
       band.setAttribute('data-k', k); if (night) band.setAttribute('data-night', ''); else band.removeAttribute('data-night');
       band.innerHTML = back + '<div class="pls">' + chips + '</div><div class="big"><span class="t">' + tC(now.temp) + '°</span><span class="a">' + wxArt(k, !night, false, true) + '</span></div><h2>' + esc(summary(now)) + '</h2><p>High ' + tC(d0.hi) + '° · Low ' + tC(d0.lo) + '° · Feels like ' + tC(now.feels) + '°</p>' + (hu ? '<div class="mb-heads">' + icon(hu.ic) + '<span>' + esc(hu.t) + '</span></div>' : '');
-      $('#b-tday').textContent = d0.sunrise ? 'Sun up ' + d0.sunrise + ' to ' + d0.sunset : '';
+      $('#b-tday').textContent = d0.sunrise ? 'Sun up ' + UI.clock(d0.sunrise) + ' to ' + UI.clock(d0.sunset) : '';
       $('#b-parts').innerHTML = dayParts(v);
-      $('#b-chart').innerHTML = chart(v);
-      $('#b-dt').textContent = (v.days || []).length + ' days';
+      $('#b-chart').innerHTML = chart(v); $('#b-chart').closest('.mb-sec').hidden = (v.hours || []).length < 4; $('#b-ch').textContent = 'Next ' + (v.hours || []).length + ' hours';
+      $('#b-dt').textContent = (v.days || []).length + ((v.days || []).length === 1 ? ' day' : ' days');
       $('#b-days').innerHTML = days14(v);
       $('#b-tiles').innerHTML = tiles(v);
     }
@@ -1132,7 +1187,7 @@ button.mb-off:active { background: var(--fill2); }
     var c = wxC(); if (!c || Date.now() - c.at > 15 * 6e4) look('wx', function () { return fetchWx(S.places[i]); });
   }
   function placeChanged() { renderWx(); if (UI.top() === 'wxs') renderWxs(); renderSet(); renderEnd(); }
-  function openPlaces() { $('#pl-q').value = ''; $('#pl-list').innerHTML = ''; renderMine(); UI.sheet('sh-place'); }
+  function openPlaces() { $('#pl-q').value = ''; $('#pl-list').innerHTML = ''; $('#pl-mine').hidden = false; renderMine(); UI.sheet('sh-place'); }
   function renderMine() {
     $('#pl-mine').innerHTML = S.places.length ? S.places.map(function (p, i) { return '<div class="mb-place' + (i === S.pi ? ' on' : '') + '"><button class="pm" type="button" data-pi="' + i + '">' + icon(i === 0 ? 'home' : 'pin') + '<span><b>' + esc(p.name) + '</b><small>' + esc([i === 0 ? 'Home' : '', p.region, p.country].filter(Boolean).join(' · ')) + '</small></span></button><button class="rm" type="button" data-rm="' + i + '" aria-label="Remove ' + esc(p.name) + '">' + icon('close') + '</button></div>'; }).join('') + '<p class="mb-src" style="margin:8px 0 0">The first place is home. Keep up to five.</p>' : '<p class="ui-sub" style="margin:0">Add the places you want the weather for: home, work, family.</p>';
     $$('#pl-mine [data-pi]').forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-pi'); UI.close('sh-place'); if (i !== S.pi) { pickPlace(i); UI.toast('Weather for ' + S.places[i].name); } }; });
@@ -1145,7 +1200,7 @@ button.mb-off:active { background: var(--fill2); }
   }
   var plT = 0;
   $('#pl-q').oninput = function () {
-    clearTimeout(plT); var q = this.value.trim(), list = $('#pl-list');
+    clearTimeout(plT); var q = this.value.trim(), list = $('#pl-list'); $('#pl-mine').hidden = !!q; // room above the keyboard for what is found
     if (q.length < 2) { list.innerHTML = ''; return; }
     if (!can()) { list.innerHTML = '<div class="mb-off" style="margin:0">Finding a place works when this app runs inside Everything.</div>'; return; }
     plT = setTimeout(async function () {
@@ -1172,6 +1227,14 @@ button.mb-off:active { background: var(--fill2); }
     $('#rd-t').textContent = i === 0 ? 'Top story' : 'In the news';
     $('#rd-body').innerHTML = (im ? '<img alt="" src="' + esc(im) + '"><span class="cr">' + esc(n.pic && n.pic.credit ? 'Photo: ' + n.pic.credit : '') + '</span>' : '') + '<h3>' + esc(n.text) + '</h3>' +
       ((n.about || []).length ? '<h4>The background</h4>' + n.about.map(function (a) { return '<div class="bg"><b>' + esc(a.title) + '</b><span>' + esc(a.text) + '</span></div>'; }).join('') : '') + SRC_NEWS;
+    UI.sheet('sh-read');
+  }
+  function openTech(t) {
+    if (!t) return;
+    var site = (/^(?:https?:\/\/)?(?:www\.)?([^/]+)/.exec(t.url || '') || [])[1] || '', n = function (x, one, many) { return x == null ? '' : x.toLocaleString('en-GB') + ' ' + (x === 1 ? one : many); };
+    $('#rd-t').textContent = 'Tech';
+    $('#rd-body').innerHTML = '<h3>' + esc(t.title) + '</h3><p style="color:var(--ink2)">' + esc([n(t.points, 'person', 'people') && n(t.points, 'person', 'people') + ' liked this', n(t.comments, 'comment', 'comments')].filter(Boolean).join(', ')) + '.' + (site ? ' You can read all of it on ' + esc(site) + '.' : '') + '</p>' + (t.url ? '<button class="ui-btn gray block" type="button" id="rd-copy" style="margin-top:16px">Copy the link</button>' : '') + '<small class="src">Most talked about on Hacker News.</small>';
+    if ($('#rd-copy')) $('#rd-copy').onclick = function () { UI.copy(t.url, 'Copied. Paste it in your browser'); };
     UI.sheet('sh-read');
   }
   var PAGES = {};
@@ -1287,7 +1350,7 @@ button.mb-off:active { background: var(--fill2); }
     var open = S.day.items.filter(function (x) { return !x.done; });
     if (open.length) parts.push({ t: 'Your day', s: 'You have ' + (open.length === 1 ? 'one thing' : open.length + ' things') + ' to do today: ' + andList(open.map(function (x) { return x.t; })) + '.' });
     if (UI.on('news') && n && (n.items || []).length) parts.push({ t: 'Top stories', s: n.items.slice(0, 4).map(function (x) { return x.text; }).join(' ') });
-    if (UI.on('otd') && n && (n.onthisday || []).length) parts.push({ t: 'On this day', s: 'On this day in ' + n.onthisday[0].year + '. ' + n.onthisday[0].text });
+    if (UI.on('otd') && n && isToday(S.cache.news.at) && (n.onthisday || []).length) parts.push({ t: 'On this day', s: 'On this day in ' + n.onthisday[0].year + '. ' + n.onthisday[0].text });
     /*lines>*/
     var t = S.team, sc = S.cache.sport;
     if (UI.on('sport') && t && sc && sc.lg === t.lg && sc.v) {
@@ -1377,16 +1440,16 @@ button.mb-off:active { background: var(--fill2); }
   };
   $('#st-wipe').onclick = function () {
     var was = JSON.stringify(S), wasImg = JSON.stringify(IMG);
-    S = { set: { temp: 'c', wind: 'mph', cur: 'GBP', carry: true, rate: 1 }, places: [], pi: 0, day: { date: ymd(new Date()), items: [] }, cache: { wxp: {} }, team: null, words: { seen: [], saved: [] }, reads: [], qbest: 0 };
-    IMG = {}; save(); saveImg(); render(); renderSet();
+    S = { set: startSet(), places: [], pi: 0, day: { date: ymd(new Date()), items: [] }, cache: { wxp: {} }, team: null, words: { seen: [], saved: [] }, reads: [], qbest: 0 };
+    IMG = {}; ASKING = false; NONE = false; GONE = {}; save(); saveImg(); render(); renderSet();
     UI.toast('Everything deleted', { undo: function () { S = JSON.parse(was); IMG = JSON.parse(wasImg); save(); saveImg(); render(); renderSet(); } });
   };
 
   /* ---------- fetching, kept for a while so the page opens at once. Each says whether something came ---------- */
   async function fetchWx(p) {
     if (!can() || DEMO || !p) return false;
-    var r = null; try { r = await host.web('weather', { lat: p.lat, lon: p.lon, days: 14, air: true }); } catch (e) { r = null; }
-    if (!r || !r.now) return false;
+    var mine = S, r = null; try { r = await host.web('weather', { lat: p.lat, lon: p.lon, days: 14, air: true }); } catch (e) { r = null; }
+    if (!r || !r.now || S !== mine) return false;
     S.cache.wxp[pkey(p)] = { at: Date.now(), v: r };
     Object.keys(S.cache.wxp).forEach(function (k) { if (!S.places.some(function (x) { return pkey(x) === k; })) delete S.cache.wxp[k]; });
     save();
@@ -1394,8 +1457,8 @@ button.mb-off:active { background: var(--fill2); }
     return true;
   }
   async function fetchNews() {
-    var r = await host.web('news', { pics: true });
-    if (!r || !(r.items || r.onthisday)) return false;
+    var mine = S, r = await host.web('news', { pics: true });
+    if (S !== mine || !r || !(r.items || r.onthisday)) return false;
     // the pictures go apart from everything else; only their credits stay with the words
     IMG = { date: ymd(new Date()), items: (r.items || []).map(function (n) { return n.pic && n.pic.image || null; }), pic: r.pic && r.pic.image || null, art: r.article && r.article.pic && r.article.pic.image || null };
     (r.items || []).forEach(function (n) { if (n.pic) n.pic = { credit: n.pic.credit || '' }; });
@@ -1404,23 +1467,24 @@ button.mb-off:active { background: var(--fill2); }
     S.cache.news = { at: Date.now(), v: r }; saveImg(); save();
     hello(); PAINT.news(); return true;
   }
-  async function fetchTech() { var r = await host.web('tech', {}); if (!r || !r.items) return false; S.cache.tech = { at: Date.now(), v: r }; save(); renderTech(); return true; }
-  var dayWord = function (d) { var y = new Date(); y.setDate(y.getDate() - 1); return d === ymd(y) ? 'yesterday' : new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' }); };
+  async function fetchTech() { var mine = S, r = await host.web('tech', {}); if (S !== mine || !r || !r.items) return false; S.cache.tech = { at: Date.now(), v: r }; save(); renderTech(); return true; }
   async function fetchMoney() {
-    var cur = S.set.cur, to = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; }).join(',');
+    var mine = S, cur = S.set.cur, to = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; }).join(',');
     var rr = await Promise.all([host.web('fx', { from: cur, to: to }), host.web('crypto', { ids: 'bitcoin,ethereum', vs: cur.toLowerCase() })].map(function (p) { return p.catch(function () { return null; }); }));
-    var fx = rr[0], cg = rr[1]; if (S.set.cur !== cur) return fetchMoney(); // another currency was picked meanwhile
+    var fx = rr[0], cg = rr[1]; if (S !== mine) return false;
+    if (S.set.cur !== cur) return fetchMoney(); // another currency was picked meanwhile
     if (!fx || !fx.rates) return false;
-    var prev = null, prevDay = '';
-    if (fx.date) { var d = new Date(fx.date + 'T12:00'); d.setDate(d.getDate() - 1); var pr = null; try { pr = await host.web('fx', { from: cur, to: to, date: ymd(d) }); } catch (e) { pr = null; } if (pr && pr.rates && pr.date && pr.date !== fx.date) { prev = pr.rates; prevDay = dayWord(pr.date); } }
+    var prev = null, prevDay = '', prevDate = '';
+    if (fx.date) { var d = new Date(fx.date + 'T12:00'); d.setDate(d.getDate() - 1); var pr = null; try { pr = await host.web('fx', { from: cur, to: to, date: ymd(d) }); } catch (e) { pr = null; } if (pr && pr.rates && pr.date && pr.date !== fx.date) { prev = pr.rates; prevDay = dayWord(pr.date); prevDate = pr.date; } }
+    if (S !== mine) return false;
     if (S.set.cur !== cur) return fetchMoney();
-    S.cache.money = { at: Date.now(), cur: cur, v: { rates: fx.rates, prev: prev, prevDay: prevDay, btc: cg && cg.prices && cg.prices.bitcoin || null, eth: cg && cg.prices && cg.prices.ethereum || null } };
+    S.cache.money = { at: Date.now(), cur: cur, v: { rates: fx.rates, prev: prev, prevDay: prevDay, prevDate: prevDate, btc: cg && cg.prices && cg.prices.bitcoin || null, eth: cg && cg.prices && cg.prices.ethereum || null } };
     save(); renderMoney(); return true;
   }
   /*lines>*/
   // this round's game: today's, else last night's result, else the next one in the coming week
   async function fetchSport() {
-    var t = S.team; if (!t || !can() || DEMO) return false;
+    var mine = S, t = S.team; if (!t || !can() || DEMO) return false;
     var tb = null; try { tb = await host.web('table', { league: t.lg }); } catch (e) { tb = null; }
     var games = [], lg = '', ds = [0, -1, 1, 2, 3, 4, 5, 6];
     for (var i = 0; i < ds.length && !games.length; i++) {
@@ -1431,6 +1495,7 @@ button.mb-off:active { background: var(--fill2); }
       games = (r.games || []).filter(function (x) { return same(x.home && x.home.name, t.name) || same(x.away && x.away.name, t.name); });
       if (ds[i] === -1 && games.length && games[0].state !== 'post') games = [];
     }
+    if (S !== mine) return false;
     if (!S.team || S.team.name !== t.name) return fetchSport();
     if (!(tb && tb.rows && tb.rows.length) && !games.length) return false;
     S.cache.sport = { at: Date.now(), lg: t.lg, v: { league: (tb && tb.league) || lg, rows: tb && tb.rows || [], games: games } };
@@ -1438,11 +1503,12 @@ button.mb-off:active { background: var(--fill2); }
   }
   /*<lines*/
   async function wordToday() {
-    var w = todayWord();
+    var mine = S, w = todayWord();
     var i0 = WORDS.indexOf(w);
     for (var k = 0; k < 3; k++) {
       var ww = WORDS[(i0 + k) % WORDS.length], r = null;
       try { r = await host.web('define', { word: ww }); } catch (e) { r = null; }
+      if (S !== mine) return false;
       if (r && r.meanings && r.meanings.length) { S.cache.word = { w: w, v: r }; seeWord(r); save(); renderWord(); return true; }
     }
     return false;
@@ -1453,7 +1519,7 @@ button.mb-off:active { background: var(--fill2); }
     var old = function (k, mins) { return !(S.cache[k] && S.cache[k].at && Date.now() - S.cache[k].at < mins * 6e4); }, jobs = [], c = wxC(), p = place(), v = newsV();
     var ask = function (part, stale, get) { if ((force || stale) && !OUT[part]) jobs.push(look(part, get)); };
     if (p) ask('wx', !c || Date.now() - c.at > 15 * 6e4, function () { return fetchWx(p); });
-    if (UI.on('news') || UI.on('otd') || UI.on('pic')) ask('news', old('news', 30) || !(v.items || []).length || !(v.onthisday || []).length, fetchNews);
+    if (UI.on('news') || UI.on('otd') || UI.on('pic')) ask('news', old('news', 30) || !isToday(S.cache.news.at) || !(v.items || []).length || !(v.onthisday || []).length, fetchNews);
     if (UI.on('news')) ask('tech', old('tech', 30), fetchTech);
     if (UI.on('money')) ask('money', old('money', 60) || (S.cache.money.cur || 'GBP') !== S.set.cur, fetchMoney);
     /*lines>*/
