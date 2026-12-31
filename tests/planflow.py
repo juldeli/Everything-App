@@ -870,7 +870,7 @@ def part_store(b):
         p.page.locator(f'.h-ban[data-tid="{id}"]').dispatch_event('contextmenu')
         p.page.wait_for_selector('.h-hold-facts')
         row = p.words('.h-hold-facts')
-        if 'Added' not in row or 'AI-made' in row or 'look-ups' in row: fault(name, f'under its held card in the library: "{row[:110]}"')
+        if 'Added' not in row or 'AI-made' in row or 'look things up' in row: fault(name, f'under its held card in the library: "{row[:110]}"')
         p.done(name)
         # Stopped for one thing: put right once, in our server's own words and with its own pass, then read again.
         reads = iter([stopped, passed])

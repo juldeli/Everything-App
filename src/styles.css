@@ -2257,3 +2257,12 @@ html[data-big] .mk2 .mk-ideas { overflow-y: auto; overscroll-behavior: contain; 
 .lib-ic-lean { fill: #ff5a3c; }
 html[data-dark='1'] .lib-ic-lean { fill: #ff6a4d; }
 html[data-big] .un-words { height: 24px; }
+
+/* The library's cards go out softly under the name and over the bar, where there is more of the list (31 December 2026: they were cut off in a straight line). */
+.h-fade { flex: none; position: relative; z-index: 2; height: 0; pointer-events: none; }
+.h-fade::before { content: ''; position: absolute; left: 0; right: 0; top: var(--bans-gap, 14px); height: 26px; background: linear-gradient(var(--h-bg), transparent); opacity: 0; transition: opacity 0.12s linear; }
+.h-fade.is-foot::before { top: auto; bottom: 0; transform: scaleY(-1); }
+[data-above] > .h-fade:not(.is-foot)::before, [data-below] > .h-fade.is-foot::before { opacity: 1; }
+.h-lib2:has(.h-hold) .h-fade { display: none; }
+.app textarea, .app input { caret-color: var(--coral); } /* the cursor on the first screen's box was the phone's blue, and the one that types there ours */
+.h-ban .h-ban-idea { text-wrap: balance; } /* never a last line of one short word */

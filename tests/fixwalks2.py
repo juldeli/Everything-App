@@ -299,7 +299,7 @@ def voice(k):
     opt.first.evaluate('(e) => { e.focus({ preventScroll: true }); e.click(); }')
     w.wait(900)
     said = w.page.evaluate("() => { const m = document.activeElement.closest('.h-hold'); return m ? m.getAttribute('aria-label') + ' ' + document.getElementById(m.getAttribute('aria-describedby')).innerText : ''; }")
-    k.must(all(x in said for x in ('Options for Words', 'Added', 'Can use')), f'the menu of a card is read as "{said}"')
+    k.must(all(x in said for x in ('Options for Words', 'Added', 'Can keep')), f'the menu of a card is read as "{said}"')
     w.ctx.close()
     fresh()
     w = k.phone()

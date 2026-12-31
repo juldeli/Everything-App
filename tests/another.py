@@ -278,7 +278,7 @@ def part_you(browser):
                 p.hold('.h-ban', i)
                 got = p.page.evaluate("() => ({ acts: [...document.querySelectorAll('.h-hold-act')].map((e) => e.textContent.trim()), said: (document.querySelector('.h-hold-facts') || {}).innerText || '' })")
                 if got['acts'] != (['Open', 'Rename', 'Report', 'Remove'] if store else ['Open', 'Rename', 'Remove']): fault(where, f'a held card offers {got["acts"]}')
-                if store and not ('Added ' in got['said'] and 'Can use ' in got['said']): fault(where, f'a held card says {got["said"]!r}')
+                if store and not ('Added ' in got['said'] and 'Can keep ' in got['said']): fault(where, f'a held card says {got["said"]!r}')
                 if not store and got['said']: fault(where, 'the web link’s menu has changed')
                 if i == 0 and store:
                     p.finger('.h-hold-act', 2)

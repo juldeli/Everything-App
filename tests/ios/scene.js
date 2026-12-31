@@ -11,7 +11,8 @@
   };
   Navigator.prototype.sendBeacon = function () { return true; };
   // No tips over an open app (AppFrame.tsx shows none to a browser that a test is driving), or the pictures would show little else.
-  Object.defineProperty(Navigator.prototype, 'webdriver', { configurable: true, get: function () { return true; } });
+  // ('moves': everything moves as it does for a person, which it doesn't for a browser that a test is driving.)
+  if (scene !== 'moves') Object.defineProperty(Navigator.prototype, 'webdriver', { configurable: true, get: function () { return true; } });
   function when(find, then) {
     var t = setInterval(function () { var e = find(); if (e) { clearInterval(t); setTimeout(function () { then(e); }, 700); } }, 200);
   }

@@ -59,19 +59,19 @@ export const ASKED: Record<Asked, string> = {
 };
 
 export const HOST: readonly HostRow[] = [
-  { op: 'set', part: 'use', icon: 'lock', who: 'any', ask: '', name: 'Keep what you put in it', say: 'On this phone, in a space of its own.', can: 'what you save in it' },
+  { op: 'set', part: 'use', icon: 'lock', who: 'any', ask: '', name: 'Keep what you put in it', say: 'On this phone, in a space of its own.', can: 'keep what you save' },
   { op: 'get', part: 'use', icon: 'folder', who: 'any', ask: '', name: 'Read back what it kept', say: 'Only its own. No app can see what is in another.' },
-  { op: 'photo', part: 'use', icon: 'camera', who: AI_PHOTOS ? 'any' : 'ours', ask: 'hand', name: 'A photo', say: 'Only the one you take or choose, each time.', can: 'photos you hand it', by: /\bhost\.photo\b/ },
-  { op: 'web', part: 'use', icon: 'globe', who: 'any', ask: 'made', name: 'Look something up', say: 'Through our server, like the weather or a food. Only what it searches for is sent.', can: 'look-ups', by: /\bhost\.web\b/ },
-  { op: 'ai', part: 'use', icon: 'sparkle', who: 'any', ask: 'first', name: 'Ask Claude', say: 'An AI made by Anthropic. Your question goes to it, with what it needs to answer, and only soon after a tap.', can: 'Claude', by: /\bhost\.(?:ai|food)\b/ },
+  { op: 'photo', part: 'use', icon: 'camera', who: AI_PHOTOS ? 'any' : 'ours', ask: 'hand', name: 'A photo', say: 'Only the one you take or choose, each time.', can: 'see photos you pick', by: /\bhost\.photo\b/ },
+  { op: 'web', part: 'use', icon: 'globe', who: 'any', ask: 'made', name: 'Look something up', say: 'Through our server, like the weather or a food. Only what it searches for is sent.', can: 'look things up', by: /\bhost\.web\b/ },
+  { op: 'ai', part: 'use', icon: 'sparkle', who: 'any', ask: 'first', name: 'Ask Claude', say: 'An AI made by Anthropic. Your question goes to it, with what it needs to answer, and only soon after a tap.', can: 'ask Claude', by: /\bhost\.(?:ai|food)\b/ },
   { op: 'food', part: 'use', icon: 'food', who: 'any', ask: 'first', name: 'Read a meal', say: 'Claude reads it from your words or your photo, and only soon after a tap.' },
   { op: 'import', part: 'use', icon: 'note', who: 'any', ask: 'each', name: 'Bring in a list', say: 'You paste it or choose the file, in our own sheet. It arrives as plain words and numbers.' },
   // Not for an app made with AI in version 1.0 (22 December 2026): it gets no answer at all (AppFrame.tsx).
   { op: 'call', part: 'use', icon: 'chat', who: 'ours', ask: 'phone', name: 'A phone number or an address', say: 'Only one you tap, like a helpline, with no words of ours in a message. An app of ours with a help line keeps it if you have it changed.' },
   { op: 'open', part: 'use', icon: 'globe', who: 'any', ask: '', name: 'A page in Sources', say: 'Only one on our own list, like a page of the NHS, in your browser, and only when you tap it.' },
   { op: 'awake', part: 'use', icon: 'sun', who: 'any', ask: '', name: 'Keep the screen on', say: 'Only while it is open, for a timer or a recipe.' },
-  { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'where you are', by: /\bhost\.location\b/ },
-  { op: 'adult', part: 'use', icon: 'person', who: 'ours', ask: '', name: 'Whether you are 18 or over', say: 'A yes or a no, and nothing else about you.', can: 'whether you are 18 or over', by: /\bhost\.adult\b|\bdata-who\b/ },
+  { op: 'loc', part: 'use', icon: 'pin', who: ['running', 'golf'], ask: 'open', name: 'Where you are', say: 'Only Running and Golf Scorecard, while they are open. It stays on your phone.', can: 'see where you are', by: /\bhost\.location\b/ },
+  { op: 'adult', part: 'use', icon: 'person', who: 'ours', ask: '', name: 'Whether you are 18 or over', say: 'A yes or a no, and nothing else about you.', can: 'ask if you are 18 or over', by: /\bhost\.adult\b|\bdata-who\b/ },
   { op: 'remind', part: 'use', icon: 'bell', who: 'ours', ask: 'each', name: 'A daily reminder', say: 'You choose the time, in our own sheet. For an app AI wrote, only you can set one, in its menu.' },
   { op: 'look', part: 'small', who: 'any', ask: '', name: 'The colour at its top', say: 'So the bar above it matches.' },
   // The phone's own buzz is not handed to a page AI wrote, in the App Store version (4.7.2; 23 December 2026).

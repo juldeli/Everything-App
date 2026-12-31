@@ -362,3 +362,10 @@ Julian picked number 10 of 24 ("yes do 10 for landing screen but puff it up"), a
 - **Why it is smooth:** only place, size and see-through, worked out beforehand as plain steps and handed over in one go, so the phone's chip runs it while the page is free. The next app is made ready while the words are typed. No blur, no clip, no script that draws. Measured with the processor four times slower: no long task in 16 seconds. Whether a real iPhone reaches 120 only a real iPhone says.
 - **By hand:** writing stops it at any moment and brings the app of that kind; a swipe brings the next; a tap on the phone, or the arrow over an empty box, puts the wish in the box. With less motion one app dissolves into the next. Under the launch screen it waits until its full stop has landed (`ev-opened`, `src/lib/native.ts`).
 - **To look at it:** `python3 tools/rise/film.py OUT --to=30` films it picture by picture. **Its test:** `python3 tests/rise.py`, the part `rise`. Under a test nothing moves unless the link says `?moves=1`.
+
+## What his recording of 31 December showed beside the moves (0.110.0)
+- **Home goes as the finger lifts** (`pressNow` in `src/lib/sure.ts`): an iPhone sends no click when anything that can be tapped comes into sight under the finger, and the library is put up as Home is touched.
+- **The clock at the top** goes by what stands under it: the library until an app has grown up to it (200 ms), and again from the moment it leaves (`clockHome` in `src/lib/native.ts`).
+- **The library's cards** fade out under the name and over the bar, only where there is more of the list (`useFades` in `Home.tsx`, `.h-fade`). "Latest" pulled down goes on in the app's colour (`.lb-above`).
+- **What a card can do** is said as a sentence: "Can keep what you save, see photos you pick, look things up and ask Claude" (`can` in `src/lib/host.ts`).
+- **A tap on the first screen's phone** writes the wish that is being typed (`said()` in `RiseStage.tsx`).

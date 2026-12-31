@@ -7,7 +7,10 @@ name: iPhone app
 on:
   workflow_dispatch:
     inputs:
-      only: # 'film': only the build and the film of the opening, in a quarter of the time (29 December 2026)
+      only: # 'film': only the build and the film of the opening, in a quarter of the time (29 December 2026). 'taps': only the presses
+        required: false
+        default: ''
+      old: # with 'taps': a version before, tried on the same phone first
         required: false
         default: ''
   push:
@@ -116,14 +119,32 @@ jobs:
           echo "Simulator: $DEV"
           test -n "$DEV"
           echo "DEV=$DEV" >> "$GITHUB_ENV"
-          if [ "${{ inputs.only }}" != film ]; then DEV="$DEV" python3 tests/ios/cloud.py escape; fi
+          if [ -z "${{ inputs.only }}" ]; then DEV="$DEV" python3 tests/ios/cloud.py escape; fi
 
       # The first seconds of a start, in light and dark (shots/opening-light.mp4 and -dark.mp4). Never fails the run.
       - name: Film the opening
-        if: ${{ !cancelled() && env.DEV }}
+        if: ${{ !cancelled() && env.DEV && inputs.only != 'taps' }}
         timeout-minutes: 30
         continue-on-error: true
         run: python3 tests/ios/cloud.py film
+
+      # A real finger on our own buttons (31 December 2026: the first press on Home was lost, on an iPhone only).
+      - name: How many presses a button takes
+        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
+        timeout-minutes: 60
+        continue-on-error: true
+        env:
+          WAS: ${{ inputs.old }}
+        run: |
+          which xcodegen || brew install xcodegen
+          if [ -n "$WAS" ]; then
+            git fetch -q --depth 1 origin "$WAS" && git worktree add -q /tmp/was "$WAS" && ln -s "$PWD/node_modules" /tmp/was/node_modules
+            (cd /tmp/was && VITE_NATIVE=1 npx vite build --outDir /tmp/was-ios)
+            cp dist-ios/cordova*.js /tmp/was-ios/ 2>/dev/null || true
+            cp ios/App/App/public/cordova*.js /tmp/was-ios/ 2>/dev/null || true
+            export OLD=/tmp/was-ios
+          fi
+          python3 tests/ios/cloud.py taps
 
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() && env.DEV }}
@@ -136,25 +157,25 @@ jobs:
       # Then twelve ways out in the real frame, the last a loop that never ends. What they found is judged below, so that the
       # pictures are taken either way.
       - name: An app that freezes, in the app itself
-        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
+        if: ${{ !cancelled() && env.DEV && !inputs.only }}
         timeout-minutes: 15
         run: python3 tests/ios/cloud.py frozen
 
       - name: The self-test, with the locks on and off
-        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
+        if: ${{ !cancelled() && env.DEV && !inputs.only }}
         timeout-minutes: 25
         run: python3 tests/ios/cloud.py selftest
 
       # An iPhone 17 Pro, a small iPhone and an iPad (upright and turned), one after another. A picture that is missing never fails
       # the run (shots/pictures-notes.txt says which there are).
       - name: Take pictures on three sizes
-        if: ${{ !cancelled() && env.DEV && inputs.only != 'film' }}
+        if: ${{ !cancelled() && env.DEV && !inputs.only }}
         timeout-minutes: 65
         continue-on-error: true
         run: python3 tests/ios/cloud.py pictures
 
       - name: A mini app must not reach the phone, nor freeze it
-        if: ${{ always() && inputs.only != 'film' }}
+        if: ${{ always() && !inputs.only }}
         run: |
           cat shots/escape-notes.txt shots/frozen-notes.txt shots/selftest-notes.txt || true
           set -o pipefail
@@ -224,7 +245,7 @@ jobs:
   # The same on the iOS before this one, with its own Xcode, whenever GitHub has such a machine free. It never holds anything up: it says what it
   # found on a branch of its own, iphone-shots-26.
   older-ios:
-    if: ${{ inputs.only != 'film' }}
+    if: ${{ !inputs.only }}
     runs-on: macos-26-intel # the newer Macs are short today and drop a job after a quarter of an hour; these are free too
     timeout-minutes: 80
     continue-on-error: true

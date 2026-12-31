@@ -156,6 +156,7 @@ src/pieces/RiseStage.tsx       quick @home
 public/rise/**                 quick rise first less reviewer reviewer2
 src/{lib2,land,first}.css      quick @home
 # What moves (29 December 2026): the flight of an app, the full stop that goes along, words that change in place, sheets that are pulled down.
+src/lib/sure.ts                quick @home @host jumps
 src/lib/pagemove.ts            quick @home @you moves jumps
 src/page-move.css              quick @home @you moves jumps
 scripts/page-move.mjs          quick

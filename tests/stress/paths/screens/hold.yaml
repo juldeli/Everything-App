@@ -21,7 +21,7 @@ appId: com.juldeli.everything
     visible: "Rename"
     timeout: 10000
 - assertVisible: "Added [0-9]+ .*"
-- assertVisible: "Can use what you save in it.*"
+- assertVisible: "Can keep what you save.*"
 - takeScreenshot: held
 - tapOn: "Report"
 - extendedWaitUntil:

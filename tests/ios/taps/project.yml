@@ -1,0 +1,10 @@
+name: Taps
+options: { deploymentTarget: { iOS: "17.0" } }
+targets:
+  Taps:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Taps.swift]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.juldeli.everything.taps, CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0" } }
+schemes:
+  Taps: { build: { targets: { Taps: [test] } }, test: { targets: [Taps] } }

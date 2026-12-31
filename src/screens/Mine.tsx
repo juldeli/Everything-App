@@ -52,7 +52,7 @@ function Row({ tool, onReport }: { tool: Tool; onReport: () => void }) {
   const hidden = useHidden(tool.id);
   const app = tool.cfg.kind === 'app';
   const can = app ? reach(html, isPlan(stored)) : [];
-  const small = `${hidden ? 'Hidden, because you reported it. ' : ''}Added ${day(tool.made)}.${can.length > 0 ? ` Can use ${list(can)}.` : ''}`;
+  const small = `${hidden ? 'Hidden, because you reported it. ' : ''}Added ${day(tool.made)}.${can.length > 0 ? ` Can ${list(can)}.` : ''}`;
   // Everything the row says, for VoiceOver (22 December 2026): "Open Water" alone left out what it can use.
   const read = [`Open ${tool.name}`, look.idea?.replace(/\.$/, ''), small].filter(Boolean).join('. ');
   return (

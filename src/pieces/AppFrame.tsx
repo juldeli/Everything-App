@@ -903,7 +903,7 @@ export function AppFrame({ tool, wish, onLook, inset, onMenu, cmd, onHostOp, onS
       <PhotoSheet
         open={!!shot}
         // Only an app that asks Claude can have a photo read, and only where Claude may be asked at all (tooYoung).
-        read={!silent() && !tooYoung() && reach(html, planned).includes('Claude')}
+        read={!silent() && !tooYoung() && reach(html, planned).includes('ask Claude')}
         refused={!!shot?.off}
         name={tool.name}
         onDone={(p) => {

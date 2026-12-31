@@ -1318,7 +1318,7 @@ def w9_held(k):
     options(w)
     k.stop('held')
     menu = w.page.evaluate("() => { const m = document.querySelector('.h-hold'), d = m && document.getElementById(m.getAttribute('aria-describedby')); return m && { name: m.getAttribute('aria-label'), said: d ? d.innerText : '', in: document.activeElement === m }; }")
-    k.must(menu and menu['name'] == 'Options for Words' and 'Added' in menu['said'] and 'Can use' in menu['said'] and menu['in'], f'VoiceOver is given {menu}')
+    k.must(menu and menu['name'] == 'Options for Words' and 'Added' in menu['said'] and 'Can keep' in menu['said'] and menu['in'], f'VoiceOver is given {menu}')
 
 
 def w9_voice(k):

@@ -532,7 +532,7 @@ function HoldFacts({ tool }: { tool: Tool }) {
       {look.idea && <p>{look.idea}</p>}
       {hidden && <p className="is-small">Hidden, because you reported it</p>}
       <p className="is-small">Added {dayOf(tool.made)}</p>
-      {can.length > 0 && <p className="is-small">Can use {listOf(can)}</p>}
+      {can.length > 0 && <p className="is-small">Can {listOf(can)}</p>}
     </div>
   );
 }
@@ -1233,6 +1233,27 @@ function ideaFit(across: number, free: number): { rows: number; iw: number; ih: 
   const rows = Math.max(1, Math.min(3, Math.floor((free + 16) / (iw * 0.94 + IDEA_NAME + 16))));
   return { rows, iw, ih: Math.floor(Math.min(iw * 1.5, (free - (rows - 1) * 16) / rows - IDEA_NAME)) };
 }
+/** Cards fade out under the name and over the bar, and only where there is more of the list: they were cut off in a straight line (31 December 2026). */
+function useFades(ref: React.RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const look = () => {
+      box.toggleAttribute('data-above', el.scrollTop > 2);
+      box.toggleAttribute('data-below', el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+    };
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    const ro = new ResizeObserver(look);
+    [el, ...el.children].forEach((e) => ro.observe(e));
+    return () => {
+      el.removeEventListener('scroll', look);
+      ro.disconnect();
+    };
+  });
+}
+
 function useBanFit(ref: React.RefObject<HTMLDivElement | null>, n: number, have: number, foot = 0) {
   const [fit, setFit] = useState<{ h: number; small: boolean; rows: number; iw: number; ih: number }>({ h: 0, small: false, rows: 0, iw: 0, ih: 0 });
   useLayoutEffect(() => {
@@ -1453,6 +1474,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
   useCalmFrame(useContext(Runs) !== 'off');
   const bans = useRef<HTMLDivElement>(null);
   const cards = useCards(tools, ai);
+  useFades(bans);
   const fit = useBanFit(bans, all.length, cards.length, STORE && cards.length ? ALL : 0);
   // Arriving by a screen change, the page itself slides or rises into place: the cards do not rise in one by one as
   // well (two animations at once looked messy coming back from an app; Julian, 16 December).
@@ -1482,6 +1504,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
         {/* Every app as a wide card with a live peek inside it, the list scrolling when there are more than fit. Never a
             grid of icons with names under them: that reads as a second home screen inside the iPhone, which Apple's review
             guideline 2.5.8 turns away ("apps that create alternate desktop/home screen environments"; Julian, 15 December). */}
+        <i className="h-fade" aria-hidden="true" />
         <div className={cx('h-bans', 'n' + Math.min(all.length, 5), fit.small && 'is-small', STORE && 'has-opt')} ref={bans} style={fit.h ? ({ ['--banh' as string]: fit.h + 'px' } as React.CSSProperties) : undefined}>
           {all.map((t, i) => (
             <Fragment key={t.id}>
@@ -1492,6 +1515,7 @@ function Library({ tools, ai }: { tools: Tool[]; ai: boolean }) {
           {STORE && cards.length > 0 && <PlainIdeas picks={cards} rows={fit.rows} n={all.length} />}
           {!STORE && fit.rows > 0 && <NextIdeas picks={cards} rows={fit.rows} w={fit.iw} h={fit.ih} tools={all} />}
         </div>
+        <i className="h-fade is-foot" aria-hidden="true" />
       </div>
       <HoldMenu />
       <LibFoot ai={ai} />
@@ -1600,7 +1624,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
           )}
           {STORE && tools.length === 0 && <YouButton />}
         </div>
-        <RiseStage at={show.at} onSwipe={show.step} onTap={() => (setWish(RISE_APPS[show.at].words), sfx('tap'))} />
+        <RiseStage at={show.at} onSwipe={show.step} onTap={() => (setWish(RISE_APPS[show.said()].words), sfx('tap')) /* what the box says, which may be the next one already (31 December 2026) */} />
         {promise ? <h1 className="h-make h-promise">{PROMISE}</h1> : <h1 className="h-make">Make me a…</h1>}
         <AskBox wish={wish} setWish={setWish} hint={RISE_APPS[show.at].words} onGo={() => begin(wish)} onTyping={setTyping} onEmptySend={() => setWish(RISE_APPS[show.said()].words)} />
         <MakingLine making={making} typed={wish} />

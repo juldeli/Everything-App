@@ -209,10 +209,13 @@ def hands(b):
     all_ = list(WORDS.values())
     yes(all_.index(on(s)) in ((all_.index(was) - 1) % 8, all_.index(was)), f'a swipe back from {was} brings {on(s)}')
     yes(s.p.evaluate("() => document.querySelector('.ri').style.getPropertyValue('--ri-dx')") == '0.0px', 'the phone does not come back after a swipe')
-    now = on(s)
+    # What the box says as they tap: the next one may be typing itself there while the phone still shows this one (his recording, 31 December 2026).
+    typed = lambda: s.p.locator('.ri-type').text_content()
+    now = typed()
     s.p.touchscreen.tap(x, y)
     until(s, "() => document.querySelector('.h-start .h-box').value !== ''")
-    yes(s.p.locator('.h-start .h-box').input_value() == now, f'a tap on the phone puts “{s.p.locator(".h-start .h-box").input_value()}” in the box, not “{now}”')
+    got = s.p.locator('.h-start .h-box').input_value()
+    yes(got in WORDS.values() and got.startswith(now), f'a tap on the phone puts “{got}” in the box, which said “{now}”')
     s.p.locator('.h-start .h-box').fill('')
     s.p.evaluate('() => document.activeElement.blur()')
     s.p.wait_for_timeout(1300)  # timing: until a wish is half typed

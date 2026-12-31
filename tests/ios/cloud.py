@@ -11,6 +11,7 @@ already built. Nothing in it waits without a limit, and each part says what it f
   python3 tests/ios/cloud.py pictures    first open (light and dark), a ready-made app, the AI question, the library, and a wish being typed with
                                          the keyboard up, on an iPhone 17 Pro, a small iPhone and an iPad, and the iPad turned. One that is not
                                          on this machine is made, or skipped with a line that says so
+  python3 tests/ios/cloud.py taps        how many presses a card, Home, You and Back take from a real finger
   python3 tests/ios/cloud.py verdict [PART ...]    fails if any of the first three is missing or went wrong. The parts themselves fail only
                                          when they could not be run, so that the pictures are taken either way
 
@@ -503,6 +504,41 @@ def film():
     return 0
 
 
+def taps():
+    """How many presses the app's own buttons take from a real finger (tests/ios/taps), Apple's own test tool pressing. OLD: the pages of a version before,
+    for a second look at the same phone (31 December 2026: the first press on Home was lost, and no browser on a computer shows that)."""
+    say, keep = lambda t: note('taps', t), finds('taps')
+    phone = the_phone(say)
+    if not isinstance(phone, Phone): return 1
+    ours = [(f'own{i}', n, (ROOT / f'kit/models/{f}.html').read_text()) for i, (n, f) in enumerate((('To do', 'todo'), ('Water', 'water'), ('Habits', 'habits')))]
+    at = WORK / 'taps'
+    shutil.rmtree(at, ignore_errors=True)
+    shutil.copytree(ROOT / 'tests/ios/taps', at)
+    try: subprocess.run(['xcodegen', 'generate'], cwd=at, check=True, timeout=120)
+    except Exception as e: return say(f'no test could be made: {e}') or 1
+    old = os.environ.get('OLD')
+    for which, pages in ([('old', old)] if old else []) + [('new', None)]:
+        app = copy_of('taps-' + which, pages=pages, scene='moves')
+        if not phone.fresh(app): return say('The app could not be put on the phone.') or 1
+        plant(phone, ours)
+        for _ in range(2): (phone.launch(), nap(12), phone.stop(), nap(3))
+        film = subprocess.Popen(['xcrun', 'simctl', 'io', phone.udid, 'recordVideo', '--codec', 'h264', '--force', str(SHOTS / f'taps-{which}.mp4')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log = SHOTS / f'taps-{which}.log'
+        try:
+            with open(log, 'w') as f:
+                subprocess.run(['xcodebuild', 'test', '-project', 'Taps.xcodeproj', '-scheme', 'Taps', '-destination', f'id={phone.udid}', '-derivedDataPath', str(at / 'build')], cwd=at, stdout=f, stderr=f, timeout=1500)
+        except subprocess.TimeoutExpired: say(f'{which}: it took too long')
+        film.send_signal(2)
+        try: film.wait(60)
+        except subprocess.TimeoutExpired: film.kill()
+        got = re.findall(r'^TAPS (open|home|you|back) ([\d.]+) (.+) (-?\d+)$', log.read_text(errors='replace'), re.M)
+        for what in ('open', 'home', 'you', 'back'): say(f"{which}: {what}: " + ', '.join(f'{n} ({s} s{"" if a == "-" else ", " + a})' for w, s, a, n in got if w == what))
+        if 'TAPS END' not in log.read_text(errors='replace'): say(f'{which}: it did not get to the end')
+        keep(**{which: len(got) == 32 and all(n == '1' for *_, n in got)})
+        phone.stop()
+    return 0
+
+
 # ---------- the verdict ----------
 
 WANT = {
@@ -525,7 +561,7 @@ def verdict():
 
 
 if __name__ == '__main__':
-    part = {'pick': pick, 'escape': escape, 'frozen': frozen, 'selftest': selftest, 'pictures': pictures, 'film': film, 'verdict': verdict}[sys.argv[1]]
+    part = {'pick': pick, 'escape': escape, 'frozen': frozen, 'selftest': selftest, 'pictures': pictures, 'film': film, 'taps': taps, 'verdict': verdict}[sys.argv[1]]
     SHOTS.mkdir(parents=True, exist_ok=True)
     if part not in (pick, verdict):
         if not APP.exists(): sys.exit(f'There is no app at {APP}')

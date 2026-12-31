@@ -111,6 +111,8 @@ html[data-dark='1'] .h-look-pic { --lk-page: #000000; --lk-card: #2c2c2e; color:
 html[data-dark='1'] .lb-tall .lb-shot::after { content: none; } /* the whole sheet is dimmed, not a band of it */
 html[data-dark='1'] .lb-hero .lb-tall::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); }
 .lb-hero { position: sticky; top: 0; height: 367px; margin-bottom: -44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lb-above { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 70vh; } /* the page pulled down: its colour goes on over it, where a bare band stood (31 December 2026) */
+html[data-dark='1'] .lb-above::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); }
 .lb-sheet { position: relative; z-index: 1; border-radius: 36px 36px 0 0; background: var(--lbc); padding: 22px 0 24px; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12); display: flex; flex-direction: column; min-height: calc(100% - 323px); }
 .lb.v2 { --lbp: #ffffff; }
 html[data-dark='1'] .lb.v2 { --lbp: #1c1c1e; }

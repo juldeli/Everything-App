@@ -247,16 +247,23 @@ async function keyboard(): Promise<void> {
 
 // The clock, battery and signal at the top of the screen: white over something dark, black over something light. Left to
 // itself the phone goes by its own light or dark setting alone, so over most apps in the dark they could not be read.
+let away = false; // the app is on its way, and Everything's own page is what stands under the clock
 let over: boolean | null = null; // an app's own colour is under them, and whether it is dark
 let inked = '';
 function ink(): void {
   if (!NATIVE) return;
-  const dark = over ?? document.documentElement.dataset.dark === '1';
+  const dark = (away ? null : over) ?? document.documentElement.dataset.dark === '1';
   if (inked === String(dark)) return;
   inked = String(dark);
   void import('@capacitor/core')
     .then(({ SystemBars, SystemBarsStyle }) => SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }))
     .catch(() => undefined);
+}
+/** An app on its way out of its card or back into it: the clock goes by the page it stands on, not by the app (31 December 2026, his recording: black on black for a
+ *  second after an app was closed, and for a moment before one had grown up to it). */
+export function clockHome(on: boolean): void {
+  away = on;
+  ink();
 }
 /** While this is on the screen the clock reads over that colour (null: over Everything's own page). */
 export function ClockInk({ dark }: { dark: boolean | null }): null {

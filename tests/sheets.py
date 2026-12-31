@@ -835,15 +835,15 @@ def part_hold(browser):
     cards = p.page.evaluate("[...document.querySelectorAll('.h-ban')].map((e) => e.dataset.tid)")
     if sorted(cards) != sorted(t['id'] for t in tools): fault('hold', f'not every app is in the library: {cards}')
     d = lambda n: 'Added ' + time.strftime('%-d %B', time.localtime((NOW - n * DAY - 1000) / 1000)) + (time.strftime(' %Y', time.localtime((NOW - n * DAY - 1000) / 1000)) if time.localtime((NOW - n * DAY - 1000) / 1000).tm_year != time.localtime().tm_year else '')
-    ai = 'Can use what you save in it, photos you hand it, look-ups and Claude'
-    want = {'waterap1': ['Drink enough, one tap a cup', d(9), 'Can use what you save in it'], 'chgapp01': ['Log every set, beat last time', d(1), ai],
+    ai = 'Can keep what you save, see photos you pick, look things up and ask Claude'
+    want = {'waterap1': ['Drink enough, one tap a cup', d(9), 'Can keep what you save'], 'chgapp01': ['Log every set, beat last time', d(1), ai],
             'aiapp001': ['What needs water today', 'Hidden, because you reported it', d(2), ai], 'longapp1': ['What needs water today', d(0), ai]}
     for id in cards:
         h = hold(p, id)
         stands(f'hold, {id}', h, PRO, 0, 0)
         if h['id'] != id: fault('hold', f'holding {id} lifts {h["id"]}')
         if id in want and h['said'] != want[id]: fault('hold', f'{id} says {h["said"]}, wanted {want[id]}')
-        if id == 'runapp01' and (h['said'][-2:] != [d(40), 'Can use what you save in it and where you are'] or len(h['said']) != 3): fault('hold', f'the running app says {h["said"]}')
+        if id == 'runapp01' and (h['said'][-2:] != [d(40), 'Can keep what you save and see where you are'] or len(h['said']) != 3): fault('hold', f'the running app says {h["said"]}')
         if re.search(r'\bget\b|★|☆|£|\bfree\b|\brating|made (for you )?(with|by) AI', ' '.join(h['said']), re.I): fault('hold', f'it reads like a shop, or says who made it: {h["said"]}')
         let_go(p)
     # Somebody who cannot hold: a button after each card, named, that is not seen and that no finger finds; the same menu, and back to where they were.

@@ -892,7 +892,7 @@ def taps(w):
     w.tap('Close', 600)
     w.tap('Home', 1300)
     said = w.hold_card('To Do')
-    w.must('Added ' in said and 'Can use ' in said, f'a held card in the library does not say when the app came and what it can use: {said!r}')
+    w.must('Added ' in said and 'Can keep ' in said, f'a held card in the library does not say when the app came and what it can use: {said!r}')
     w.must(w.there('Report') and w.there('Rename') and w.there('Remove'), 'a held card in the library has no Report, Rename or Remove')
     path('The list of mini apps (4.7.4)', 'the E. at the top right of an open app', 'every card is one mini app')
     path('What a mini app is, when it came and what it can use', 'the library', 'touch and hold its card')

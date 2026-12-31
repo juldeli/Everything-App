@@ -23,6 +23,7 @@ import { factOf, openedOf } from '../lib/fact';
 import { type At, Glide } from '../lib/flight';
 import { drawn, keptAs, useKept } from '../lib/plans';
 import { NATIVE } from '../config';
+import { clockHome } from '../lib/native';
 import { asked, begun, over } from '../lib/felt';
 import { go, moveYourself, moves, movingOn, type Route, useSettled } from '../lib/router';
 import { useHidden } from '../lib/report';
@@ -40,6 +41,7 @@ import { AnimName, AnotherRow, AppPeek, CardOptions, HID, Home, HoldMenu, LibFoo
 import { useCalmFrame } from './Journey';
 import { LockMark, PlanLine } from './Locked';
 import { ToolHost } from './ToolHost';
+import { pressNow, stillOn } from '../lib/sure';
 import { posterOf } from '../lib/units';
 
 const NONE: Record<string, unknown> = {};
@@ -147,6 +149,8 @@ function Tall({ tool, soon }: { tool: Tool; soon?: boolean }) {
   const on = still?.bg || look.bg;
   const light = pale(on); // a pale app darkens into its accent at the foot, a dark or a bright one into its own colour
   return (
+    <>
+    {soon && <i className="lb-above" style={{ background: look.app ? still?.bg || look.bg : undefined }} />}
     <span className={cx('lb-tall', full && 'is-full', locked && 'is-ours', !full && !locked && look.app && light && 'is-pale')} style={{ background: look.app ? still?.bg || look.bg : undefined, ['--deep' as string]: light ? `color-mix(in srgb, ${look.acc || '#333'} 58%, #000)` : `color-mix(in srgb, ${solid(on)} 72%, #000)` }} aria-hidden="true">
       {full && (
         <span className="lb-far">
@@ -157,6 +161,7 @@ function Tall({ tool, soon }: { tool: Tool; soon?: boolean }) {
         <Shot tool={tool} soon={soon} clear={!full} />
       </span>
     </span>
+    </>
   );
 }
 
@@ -656,13 +661,17 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
   };
   // The button that goes home answers as it is touched: the app comes off the screen in the same frame, and the library is put up under it once that has been
   // handed to the phone. (It took a third of a second before anything moved: the library first, then its pictures, and only then the app.)
-  const homeward = () => {
+  // It goes as the finger lifts (lib/sure.ts): with the library come up under it, an iPhone sent no click for the first press.
+  const homeward = (e: React.PointerEvent, b: HTMLElement) => {
+    const finger = e.pointerId;
     glide.size(root.current?.offsetWidth || 1, root.current?.offsetHeight || 1);
     flushSync(() => setPull(true));
     glide.to(lifted(), rim(), () => undefined);
     requestAnimationFrame(() => window.setTimeout(() => now.current.rest && under(), 0));
-    const up = () => {
+    const up = (q: PointerEvent) => {
+      if (q.pointerId !== finger) return;
       for (const k of ['pointerup', 'pointercancel'] as const) window.removeEventListener(k, up);
+      if (q.type === 'pointerup' && stillOn(b, q.clientX, q.clientY)) pressNow(b);
       window.setTimeout(() => {
         const q = now.current;
         if (q.rest && q.held && q.want === q.held) glide.to(glide.whole, rim(), () => (setLib(false), setPull(false))); // it was only touched
@@ -747,6 +756,16 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     }
     landed();
   };
+
+  // The clock at the top is written for what stands under it: the library until the app has grown up to it, and from the moment the app leaves.
+  const alone = !!want && !rest;
+  useEffect(() => {
+    if (!alone) return clockHome(!want);
+    clockHome(true);
+    const t = window.setTimeout(() => clockHome(false), 200);
+    return () => window.clearTimeout(t);
+  }, [alone, want]);
+  useEffect(() => () => clockHome(false), []);
 
   // The address has changed to an app or back: the card grows, or the app goes back into it.
   const was = useRef(want);
@@ -943,7 +962,8 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
             onPointerDown={(e) => {
               const at = e.target as Element;
               if (!rest || !at.closest('.ap-hb') || !moves() || calm()) return;
-              if (at.closest('.hb-home')) return homeward();
+              const home = at.closest<HTMLElement>('.hb-home');
+              if (home) return homeward(e, home);
               if (at.closest('button')) return;
               under();
               pullBy(e);

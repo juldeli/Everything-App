@@ -772,6 +772,22 @@ def t_clock(b, e, s):
         upto(w, '.jn-waiting', 4000)
         w.wait(200)
         ok(w.style() == 'DARK', f'{on} the wait over a dark look asks for {w.style()}')
+        w.ctx.close()
+        # While an app grows out of its card and goes back into it, the library is what stands under the clock (31 December 2026: black on black for a second).
+        w = Phone(b, e, s, Writer(), dark=dark)
+        w.ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })")
+        w.plant([('light1', 'Words', app('<h1>Words</h1>', '', 'Words')), ('night1', 'Night', DARKAPP)])
+        w.wait(2500)
+        id, want = ('light1', 'LIGHT') if dark else ('night1', 'DARK')
+        w.page.evaluate("(id) => document.querySelector(`.h-ban[data-tid=${id}]`).click()", id)
+        w.page.wait_for_selector('.ap-frame', timeout=15000)
+        w.wait(1500)
+        ok(w.style() == want, f'{on} {id} grew out of its card, and the clock is {w.style()}, not {want}')
+        got = w.page.evaluate("""async () => { const n = __calls.length; document.querySelector('.hb-home').click(); const t = performance.now(); while (performance.now() - t < 1500) { await new Promise(requestAnimationFrame);
+          if (__calls.slice(n).some((c) => c[0] === 'SystemBars.setStyle')) return { ms: performance.now() - t, there: !!document.querySelector('.ap-frame') && !location.hash.startsWith('#/t/') }; } return null; }""")
+        ok(got and got['there'], f'{on} the clock turned only once {id} was gone: {got}')
+        w.wait(1200)
+        ok(w.style() == home, f'{on} after {id} the clock is {w.style()}')
         if not dark:
             w.ctx.close()
     return w

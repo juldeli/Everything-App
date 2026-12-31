@@ -1243,7 +1243,7 @@ try {
     }
     if (ours('') || ours('<!doctype html><html><head><title>Water</title></head><body>Water</body></html>')) problems.add('a page the AI wrote is taken for one of ours');
     const uses = (id) => reach(readFileSync(join(root, `kit/models/${id}.html`), 'utf8')).join(', ');
-    if (uses('water') !== 'what you save in it' || uses('running') !== 'what you save in it, where you are') problems.add(`what the library says our own apps can use has changed: water "${uses('water')}", running "${uses('running')}"`);
+    if (uses('water') !== 'keep what you save' || uses('running') !== 'keep what you save, see where you are') problems.add(`what the library says our own apps can use has changed: water "${uses('water')}", running "${uses('running')}"`);
 
     // The address an app store's reviewer, or anybody, writes to is one address everywhere.
     if (!readFileSync(join(root, 'public/support.html'), 'utf8').includes(`mailto:${OUR_EMAIL}`)) problems.add(`the email in the app (${OUR_EMAIL}, lib/report.ts) is not the one on the support page`);

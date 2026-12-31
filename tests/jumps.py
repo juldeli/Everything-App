@@ -4,7 +4,7 @@ of the way, a layout that leapt from one picture to the next, two layers of word
 passed, because they looked at our own clock and the phone's was ahead of its first picture by 60 to 100 ms.
 
   npm run build && python3 tests/jumps.py             everything
-  python3 tests/jumps.py pages apps make hold remove look note     any of the parts
+  python3 tests/jumps.py pages apps make hold remove look note press seen     any of the parts (press=ready: every button of our 32 apps' first screens too)
       --engine=chromium|webkit   --size=402x874   --dist=DIR   --shots=DIR (a sheet of the pictures of pages and apps)
 
 What moves by the phone's graphics chip (pages, apps) is stopped and moved on by hand, as a phone shows it: LOST ms of its clock are gone before the first picture, and then a
@@ -338,7 +338,155 @@ def note(b, o):
     s.end('note')
 
 
-ALL = {'pages': pages, 'apps': apps, 'make': make, 'hold': hold, 'remove': remove, 'look': look, 'note': note}
+# An iPhone sends no click when anything that can be tapped comes into sight between the touch and the lifting of the finger: it takes the tap for a mouse passing
+# over (WebKit: ContentChangeObserver.cpp, handleSyntheticClick). No browser on a computer does that, so its rule is written out here. 'hold' keeps every click
+# back, so that each button of a screen can be pressed with nothing coming of it; 'phone' keeps back only those an iPhone would (31 December 2026, Home).
+IPHONE = r"""(() => { const shown = (e) => { if (!e.getClientRects().length) return false; const s = getComputedStyle(e); if (s.visibility !== 'visible' || s.maxHeight === '0px') return false;
+    for (let p = e, i = 0; p && i < 5; p = p.parentElement, i++) if (+getComputedStyle(p).opacity === 0) return false; const r = e.getBoundingClientRect(); return r.right > 0 && r.bottom > 0; };
+  const taps = () => [...document.querySelectorAll('*')].filter((e) => (e.matches('button, a[href], input, textarea, select, iframe, label, summary, [role=button]') || e.onclick) && shown(e));
+  let was = null; window.__mode = 'phone'; window.__lost = [];
+  const name = (e) => e.tagName.toLowerCase() + '.' + String(e.className.baseVal ?? e.className).trim().split(/\s+/).slice(0, 2).join('.');
+  addEventListener('touchstart', () => { was = new Set(taps()); }, { capture: true, passive: true });
+  addEventListener('touchend', () => { if (!was) return; const w = was; was = null; const come = taps().filter((e) => !w.has(e)); window.__come = come; if (come.length) window.__lost.push([...new Set(come.map(name))].slice(0, 4)); }, { capture: true, passive: true });
+  addEventListener('click', (e) => { if (!e.isTrusted) return; if (window.__mode === 'hold' || (window.__come || []).length) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();"""
+BUTTONS = """() => { const got = []; document.querySelectorAll('button, a[href], [role=button], [data-tap], [data-tid]').forEach((e) => { if (e.matches('.hb-home')) return; const r = e.getBoundingClientRect(), x = r.left + Math.min(60, r.width / 2), y = r.top + Math.min(40, r.height / 2);
+  if (r.width < 4 || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return; const on = document.elementFromPoint(x, y); if (!on || !(e.contains(on) || on.contains(e))) return; got.push([(e.getAttribute('aria-label') || e.textContent || e.className || '').trim().slice(0, 40), x, y]); }); return got; }"""
+
+
+def down(s, x, y, ms):
+    """A real touch, as long as asked for."""
+    c = s.p.context.new_cdp_session(s.p)
+    c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    s.p.wait_for_timeout(ms)  # timing: how long a finger stays
+    c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    c.detach()
+
+
+def every(s, where, frame=None, ms=190):
+    """Each button there, pressed with nothing coming of it: would an iPhone have sent its click?"""
+    f = frame or s.p.main_frame
+    at = frame.frame_element().bounding_box() if frame else {'x': 0, 'y': 0}
+    f.evaluate("() => { window.__mode = 'hold'; }")
+    got, lost = f.evaluate(BUTTONS), 0
+    for name, x, y in got:
+        f.evaluate('() => { window.__lost = []; }')
+        down(s, x + at['x'], y + at['y'], ms)
+        s.p.wait_for_timeout(60)  # timing: the click has come, if it does
+        come = f.evaluate('() => window.__lost')
+        if come:
+            lost += 1
+            yes(False, f'{where}: an iPhone ignores a press on "{name}": {", ".join(come[0])} came into sight under the finger')
+    f.evaluate("() => { window.__mode = 'phone'; }")
+    yes(got, f'{where}: no button was found')
+    print(f'     {where}: {len(got)} buttons pressed, {lost} ignored', flush=True)
+
+
+def press(b, o):
+    if b.browser_type.name != 'chromium': return print('     press: only Chromium can be given a touch that lasts', flush=True)
+    for q in ('', 'apple=1'):
+        s = phone(b, o, q=q, kinds=('todo', 'budget', 'water', 'weight'), init=IPHONE)
+        p = s.p
+        s.seen()
+        p.wait_for_timeout(2500)  # timing: the pictures of the apps are taken
+        every(s, 'library ' + q)
+        for ms in (40, 120, 200, 320):  # one press to open, one press home
+            r = p.locator('.h-ban').first.bounding_box()
+            down(s, r['x'] + 60, r['y'] + 60, ms)
+            try: p.wait_for_selector('.ap-frame.is-loaded', timeout=6000)
+            except Exception:
+                yes(False, f'a card pressed for {ms} ms does not open')
+                continue
+            p.wait_for_timeout(1500)  # timing: the app is up
+            if ms == 40: every(s, 'the strip of an app ' + q)
+            p.wait_for_timeout(1700)  # timing: the library that was put up for a finger is put away again
+            r = p.locator('.hb-home').bounding_box()
+            down(s, r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, ms)
+            p.wait_for_timeout(1500)  # timing: it is home
+            if not yes(p.evaluate("() => !/#\\/t\\//.test(location.hash) && !document.querySelector('.ap-hb')"), f'Home pressed once for {ms} ms: the app is still there'): p.evaluate("() => document.querySelector('.hb-home')?.click()")
+            p.wait_for_timeout(700)  # timing: it has landed
+        for at, sel in (('#/you', '.y2-top, .y2-bar'), ('#/start', '.h-start textarea')):
+            p.evaluate('(a) => { location.hash = a; }', at)
+            p.wait_for_selector(sel, state='attached', timeout=9000)
+            p.wait_for_timeout(1300)  # timing: it has come
+            every(s, at + ' ' + q)
+        s.end('press')
+    if OPT.get('press') != 'ready': return
+    kinds = sorted(re.sub(r'\.html$', '', f) for f in os.listdir(os.path.join(M.ROOT, 'kit/models')) if f.endswith('.html'))
+    for k in kinds:
+        try:
+            s = phone(b, o, kinds=(k,), init=IPHONE)
+            s.seen()
+            s.p.locator('.h-ban').first.tap()
+            s.p.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
+            s.p.wait_for_timeout(1800)  # timing: the app is up
+            every(s, k, s.p.frames[-1])
+            s.end('press')
+        except Exception as e: print('     ', k, 'could not be opened:', str(e)[:140], flush=True)
+
+
+def seen(b, o):
+    """What a phone showed that no move is to blame for (his recording again, "look at every part of the screen", 31 December 2026)."""
+    # An app whose top is a colour of its own (Flashcards: one mixed in the page, which the browser says in other words) opens under a strip of that colour.
+    s = phone(b, o, dark=True, kinds=('todo', 'flashcards'))
+    s.seen()
+    s.p.wait_for_timeout(1500)  # timing: the pictures of the apps are taken
+    p = s.p
+    p.evaluate("""() => { window.__strip = []; (function f() { const e = document.querySelector('.ap.is-strip'); if (e) { const c = getComputedStyle(e).backgroundColor; if (__strip[__strip.length - 1] !== c) __strip.push(c); } requestAnimationFrame(f); })(); }""")
+    finger(s, '.h-ban >> nth=0')
+    p.wait_for_selector('.ap-frame.is-loaded', timeout=9000)
+    p.wait_for_timeout(1200)  # timing: the app is up
+    got = p.evaluate('() => __strip')
+    yes(len(got) == 1, f'Flashcards opens: the strip over it changes colour under the eye: {got}')
+    s.end('strip')
+    # The library's cards go out softly where there is more of the list, and nothing lies over them where there is not.
+    s = phone(b, o, kinds=('todo', 'budget', 'water', 'weight', 'planner', 'meals'))
+    p = s.p
+    p.wait_for_selector('.h-ban', timeout=20000)
+    p.wait_for_timeout(1200)  # timing: the list has its height
+    soft = "() => ['.h-fade:not(.is-foot)', '.h-fade.is-foot'].map((q) => { const e = document.querySelector(q); return e ? +getComputedStyle(e, '::before').opacity : -1; })"
+    for y, want in ((0, [0, 1]), (60, [1, 1]), (9999, [1, 0])):
+        p.evaluate("(y) => document.querySelector('.h-bans').scrollTo(0, y)", y)
+        p.wait_for_timeout(500)  # timing: the edge has come
+        got = p.evaluate(soft)
+        yes(got == want, f'the library at {y}: its edges over and under the cards are {got}, not {want}')
+    # A line under a name never ends in one short word of its own.
+    p.evaluate("() => document.querySelector('.h-bans').scrollTo(0, 0)")
+    wrap = p.evaluate("() => [...document.querySelectorAll('.h-ban-idea')].every((e) => { const s = getComputedStyle(e); return s.textWrapStyle ? s.textWrapStyle === 'balance' : /balance/.test(s.textWrap || 'balance'); })")
+    yes(wrap, 'the lines on the cards are not balanced')
+    s.end('edges')
+    # Pulled down, the library with the last app on top goes on in that app's colour.
+    for dark in (False, True):
+        s = phone(b, o, dark=dark, q='lib=2', kinds=('todo', 'flashcards'))
+        s.p.wait_for_selector('.lb-hero .lb-shot', timeout=15000)
+        s.p.wait_for_timeout(2500)  # timing: its picture is taken
+        s.p.evaluate("() => { for (const e of document.querySelector('.lb-scroll').children) e.style.transform = 'translateY(90px)'; }")
+        im = s.shot()
+        a, z = im.getpixel((20, 40)), im.getpixel((20, 120))
+        yes(max(abs(x - y) for x, y in zip(a, z)) < 12, f'pulled down, a band of {a} stands over a picture of {z}')
+        s.end('pulled')
+    # What is tapped is what is read, also while the next one is being typed.
+    s = phone(b, o, at='#/start')
+    p = s.p
+    p.wait_for_selector('.h-start .ri-phone', timeout=15000)
+    for wait in (900, 2600, 4300):
+        p.wait_for_timeout(wait)  # timing: another moment of its round
+        try: p.wait_for_function("() => { const t = (document.querySelector('.ri-type')?.textContent || '').trim(); return t.length > 5 && t; }", timeout=20000)
+        except Exception:
+            yes(False, 'nothing is ever typed on the first screen')
+            break
+        read, got = p.evaluate("""async () => { const t = document.querySelector('.ri-type').textContent.trim(), e = document.querySelector('.ri-phone'), r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch', button: 0, clientX: r.left + 40, clientY: r.top + 60 };
+          e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('click', o)); await new Promise((k) => setTimeout(k, 150)); return [t, document.querySelector('.h-start textarea').value]; }""")
+        yes(got.startswith(read.rstrip('|')), f'the box says "{read}", and a tap on the phone writes "{got}"')
+        p.fill('.h-start textarea', '')
+        p.evaluate('() => document.activeElement.blur()')
+    ink = p.evaluate("() => getComputedStyle(document.querySelector('.h-start textarea')).caretColor")
+    yes(ink == 'rgb(255, 90, 60)', f'the cursor in the box is {ink}')
+    s.end('typed')
+    print('     seen: the strip, the edges, the pull, the tap and the cursor', flush=True)
+
+
+ALL = {'pages': pages, 'apps': apps, 'make': make, 'hold': hold, 'remove': remove, 'look': look, 'note': note, 'press': press, 'seen': seen}
 
 
 def main():
