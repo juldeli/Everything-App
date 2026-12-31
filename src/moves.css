@@ -12,6 +12,13 @@ html[data-vt='close']::view-transition-old(root) { animation-name: vt-less, vt-u
 /* One page turning into the other, in its place: the new one comes over the old one, which stays. */
 html[data-vt='fade']::view-transition-old(root) { animation-name: vt-stay; }
 html[data-vt='fade']::view-transition-new(root) { animation-name: vt-seen; animation-timing-function: linear; }
+/* The library in another look: the old one goes, then the new one comes; the sheet it was picked on stands still over both (redraw in lib/router.ts). */
+html[data-vt='look'] .k-sheet-wrap { view-transition-name: sheet; }
+html[data-vt='look']::view-transition { background: var(--paper, #fff); pointer-events: none; }
+html[data-vt='look']::view-transition-group(sheet), html[data-vt='look']::view-transition-old(sheet), html[data-vt='look']::view-transition-new(sheet) { animation: none; }
+html[data-vt='look']::view-transition-old(sheet) { display: none; }
+html[data-vt='look']::view-transition-old(root) { animation: vt-unseen 100ms ease-out both; }
+html[data-vt='look']::view-transition-new(root) { animation: vt-seen 200ms ease-out 100ms both; }
 @keyframes vt-size { from { transform: scale(0.92); } to { transform: none; } }
 @keyframes vt-less { from { transform: none; } to { transform: scale(0.92); } }
 @keyframes vt-back { from { transform: none; } to { transform: scale(0.96); } }

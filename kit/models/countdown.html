@@ -286,7 +286,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
 /* ---------- its calm look (his yes to all 34, 25 December 2026): the next one is a photo across the top, the rest are plain rows ---------- */
 #home .cd-in { position: relative; }
 .cd-top.over { position: absolute; left: 0; right: 0; z-index: 3; padding-top: calc(var(--safe-top) + 12px); }
-.cd-top.over h1 { position: absolute; opacity: 0; pointer-events: none; }
+.cd-top.over h1 { position: absolute; opacity: 0; color: transparent; pointer-events: none; }
 .cd-top.over .cd-rbs { margin-left: auto; }
 .cd-rb { width: 44px; height: 44px; box-shadow: none; background: var(--fill); }
 .cd-top.over .cd-rb { background: rgba(12, 24, 40, .3); color: #fff; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -665,7 +665,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   }
   function hero(it) {
     var ph = photo(it);
-    return '<button class="cd-next' + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + full(it.c) + ';--k:' + (ph ? '#fff' : inkOn(it.c)) + '">' + (ph ? '<img alt="" src="' + ph + '">' : '<span class="art">' + thing(it.ic) + '</span>') + '<span class="k">' + (it.pin ? icon('starfill') + 'Pinned' : 'Next up') + '</span><span class="dig" id="next-dig">' + digits(it) + '</span><h2>' + esc(it.n) + '</h2><p>' + esc(dateLine(it)) + '</p></button>';
+    return '<button class="cd-next' + (ph ? ' ph' : '') + '" type="button" data-open="' + it.id + '" style="--c:' + (ph ? '#17263a' : full(it.c)) + ';--k:' + (ph ? '#fff' : inkOn(it.c)) + '">' + (ph ? '<img alt="" src="' + ph + '">' : '<span class="art">' + thing(it.ic) + '</span>') + '<span class="k">' + (it.pin ? icon('starfill') + 'Pinned' : 'Next up') + '</span><span class="dig" id="next-dig">' + digits(it) + '</span><h2>' + esc(it.n) + '</h2><p>' + esc(dateLine(it)) + '</p></button>';
   }
   function wire(scope) {
     $$(scope + ' .ui-swipe').forEach(function (w) { if (w._wired) return; w._wired = true; var it = byId(w.getAttribute('data-id')); UI.swipeRow(w, function () { remove(it); }); });

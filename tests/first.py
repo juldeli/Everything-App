@@ -1017,7 +1017,7 @@ def l_ages(phone, N):
 
 
 def l_halfway(phone, N):
-    ph = phone(gap=250, last='')
+    ph = phone(gap=900, last='')  # the stop button takes a third of a second to come and the test's finger waits for it: another word must not land before that
     mic(ph).tap()
     ph.page.wait_for_function("document.querySelector('.h-start .h-box').value === 'My nan'", timeout=5000)
     square(ph).tap()

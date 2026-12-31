@@ -189,7 +189,7 @@ class Phone(N.Phone):
     def tap(self, name, where=None, exact=True, wait=700, frame=None):
         x = (frame or self.page).locator(where).first if where and name is None else self.on(name, where, exact)
         try: x.click(timeout=15000)
-        except Exception as e: raise Stuck(f'cannot tap "{name or where}": {" ".join(str(e).split())[:220]}')
+        except Exception as e: raise Stuck(f'cannot tap "{name or where}" at {self.page.evaluate("location.hash")}, where it says "{self.text()[:160]}": {" ".join(str(e).split())[:120]}')
         self.wait(wait)
 
     def has(self, what, ms=0):

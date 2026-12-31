@@ -169,7 +169,7 @@ export const MODEL_TOUR: Record<ModelId, TourPlan> = {
   },
   water: {
     tips: [
-      { sel: '#cups', say: 'Tap a cup each time you drink.' },
+      { sel: '#cups', say: 'Tap a drink each time you have one.' },
       { sel: '#add-other', say: 'Had tea or juice? Add any drink here.' },
       { sel: '#boost', say: 'On a hot day or after a workout, tap to raise today\'s goal.' },
       { sel: '[data-tab=chal]', say: 'Try a challenge, like a fizz-free week.' },

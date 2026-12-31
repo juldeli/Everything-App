@@ -1,19 +1,5 @@
 /* The moves that are ours wherever they are met (29 December 2026): the full stop that goes with them (lib/stop.ts) and words that change in place (ui/Swap.tsx). */
 .ev-stop { position: absolute; left: 0; top: 0; z-index: 60; border-radius: 50%; background: var(--h-coral, #ff5a3c); pointer-events: none; will-change: transform; }
-/* Between two of our own screens the browser takes it across, on the kit's smooth spring. No longer than the page itself (380 ms, styles.css): while
-   a change of screens goes on nothing can be tapped, and at 794 ms a quick tap on the new page was lost (29 December 2026). */
-::view-transition-group(full-stop) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.241, .23, .157, .998); z-index: 5; }
-::view-transition-old(full-stop), ::view-transition-new(full-stop) { width: 100%; height: 100%; animation-duration: 160ms; }
-/* The next screen has none, or the last one had none: it goes out where it is, and comes up in its place. */
-::view-transition-old(full-stop):only-child { animation: ev-stop-out 120ms linear both; }
-::view-transition-new(full-stop):only-child { animation: ev-stop-in 300ms cubic-bezier(.284, .272, .185, 1.292) 80ms both; }
-@keyframes ev-stop-out { to { opacity: 0; } }
-@keyframes ev-stop-in { from { transform: scale(0); } }
-/* A block that lifts off the first screen covers the change (pieces/Back.tsx): nothing goes across under it. */
-html[data-lift] .app * { view-transition-name: none !important; }
-/* The button that was pressed is on its way already: no new arrow comes up in it. */
-.h-send.is-launch[style*='full-stop'] .h-ar-back { visibility: hidden; }
-
 .sw { display: inline-block; }
 .sw.is-swap { -webkit-text-fill-color: transparent; }
 .sw-over { position: absolute; pointer-events: none; -webkit-text-fill-color: currentColor; }

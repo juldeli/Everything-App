@@ -1334,16 +1334,12 @@ html:not([data-dark='1']) .h-glow > span { --s: 13%; }
 html[data-vt='push']::view-transition-new(root) { animation-name: vt-in-right; }
 html[data-vt='push']::view-transition-old(root) { animation-name: vt-out-left; }
 html[data-vt='pop']::view-transition-new(root) { animation-name: vt-in-left; z-index: 0; }
-html[data-vt='pop']::view-transition-old(root) { animation-name: vt-out-right; z-index: 1; animation-duration: 0.32s; }
+html[data-vt='pop']::view-transition-old(root) { animation-name: vt-out-right; z-index: 1; }
 html[data-vt='open']::view-transition-new(root) { animation-name: vt-grow; }
 html[data-vt='open']::view-transition-old(root) { animation-name: vt-sink; }
 html[data-vt='close']::view-transition-new(root) { animation-name: vt-rise; z-index: 0; }
 html[data-vt='close']::view-transition-old(root) { animation-name: vt-shrink; z-index: 1; animation-duration: 0.32s; }
 html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-transition-new(root) { animation-duration: 0.2s; }
-@keyframes vt-in-right { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes vt-out-left { from { transform: none; } to { transform: translateX(-28%); filter: brightness(0.82); } }
-@keyframes vt-in-left { from { transform: translateX(-28%); filter: brightness(0.82); } to { transform: none; } }
-@keyframes vt-out-right { from { transform: none; } to { transform: translateX(100%); } }
 @keyframes vt-grow { from { transform: scale(0.9); opacity: 0; border-radius: 28px; } to { transform: none; opacity: 1; } }
 @keyframes vt-sink { from { transform: none; opacity: 1; } to { transform: scale(0.96); opacity: 0.4; } }
 @keyframes vt-shrink { from { transform: none; opacity: 1; } to { transform: scale(0.9); opacity: 0; } }
@@ -1399,15 +1395,16 @@ html[data-vt='fade']::view-transition-old(root), html[data-vt='fade']::view-tran
    buttons spring out under it one after another with a small overshoot; leaving reverses it, quicker. A press shows at
    once: the app sinks slightly while the finger is held. */
 .h-item.is-pressing { transform: scale(0.97); transition: transform 380ms cubic-bezier(.2, .8, .2, 1); }
-.h-hold { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--paper, #fff) 40%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); transition: opacity var(--m-smooth); }
-html[data-dark='1'] .h-hold { background: rgba(0, 0, 0, .45); }
+.h-hold { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--paper, #fff) 99%, transparent); transition: opacity 140ms ease-out; }
+/* The page behind goes first, and quickly, and only then come the words of the menu: with a blur that took its time two layers of words were read at once, and an iPhone let
+   the blur go in a single picture while the menu still faded (his recording, 31 December 2026). */
 /* Transitions, not keyframes: let go of while it still comes, or held again while it goes, it turns round where it is (tests/halfway.py). */
 .h-hold.is-from, .h-hold.is-out { opacity: 0; }
-.h-hold.is-out { transition: opacity 180ms cubic-bezier(.4, 0, 1, 1); }
+.h-hold.is-out { transition: opacity 150ms ease-out 50ms; }
 .h-hold-acts { position: fixed; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; }
-.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; transition: transform var(--m-bouncy) calc(var(--i) * 45ms + 60ms), opacity 370ms ease-out calc(var(--i) * 45ms + 60ms); -webkit-tap-highlight-color: transparent; }
-.h-hold.is-from .h-hold-act, .h-hold.is-from .h-hold-facts { opacity: 0; transform: translateY(-14px) scale(.4); }
-.h-hold.is-out .h-hold-act, .h-hold.is-out .h-hold-facts { opacity: 0; transform: translateY(-8px) scale(.6); transition: transform 160ms cubic-bezier(.4, 0, 1, 1), opacity 160ms cubic-bezier(.4, 0, 1, 1); }
+.h-hold-act { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: none; padding: 0; color: var(--ink, #000); font: 500 13px/16px -apple-system, system-ui, sans-serif; transition: transform var(--m-bouncy) calc(var(--i) * 30ms + 110ms), opacity 150ms ease-out calc(var(--i) * 30ms + 110ms); -webkit-tap-highlight-color: transparent; }
+.h-hold.is-from .h-hold-act, .h-hold.is-from .h-hold-facts { opacity: 0; transform: translateY(-8px) scale(.7); }
+.h-hold.is-out .h-hold-act, .h-hold.is-out .h-hold-facts { opacity: 0; transform: scale(.94); transition: transform 80ms ease-out, opacity 80ms ease-out; } /* its words first, or they are read over the cards that come back */
 .h-hold-dot { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--paper, #fff); color: var(--ink, #000); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 10px 24px -10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .6); transition: transform 140ms ease, background-color 200ms ease, color 200ms ease; }
 html[data-dark='1'] .h-hold-dot { background: #2c2c2e; box-shadow: 0 0 0 .5px rgba(255, 255, 255, .1), 0 10px 24px -10px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
 .h-hold-dot svg { width: 22px; height: 22px; }
@@ -1487,8 +1484,9 @@ html[data-dark='1'] .app[data-jn] .you .y-group { background: #1c1c1e; }
    Everything's own mark, the E and its coral dot. Ready-made apps and AI apps that say so leave room for it; an older
    page starts just below it, on a strip of its own top colour. */
 .app .scr.ap.ap-hosted { position: relative; }
+@keyframes hb-come { from { opacity: 0; } }
 .app .ap-hosted.is-strip .ap-wrap { margin-top: 52px; }
-.app .ap-hb { position: absolute; z-index: 6; top: calc(var(--st) + 6px); right: 8px; color: var(--apink, #111); pointer-events: none; }
+.app .ap-hb { animation: hb-come 160ms ease-out; position: absolute; z-index: 6; top: calc(var(--st) + 6px); right: 8px; color: var(--apink, #111); pointer-events: none; }
 .app .hb-cap {
   pointer-events: auto; display: flex; align-items: center; height: 40px; padding: 0 4px; border-radius: 20px;
   background: rgba(255, 255, 255, .58); -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
@@ -1678,8 +1676,6 @@ html[data-dark='1'] .h-idea1 { background: #2c2c2e; box-shadow: none; }
 /* ---------- Smooth screen changes (0.49, Julian, 16 December: "low FPS... not super smooth") ----------
    Only movement and fading are animated (the graphics chip does those on its own; dimming and rounding corners made the
    page redraw on every frame), and the screen that lands holds back its heavy parts until the move has ended. */
-@keyframes vt-out-left { from { transform: none; } to { transform: translateX(-28%); } }
-@keyframes vt-in-left { from { transform: translateX(-28%); } to { transform: none; } }
 @keyframes vt-grow { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 html[data-vt='push']::view-transition-new(root), html[data-vt='pop']::view-transition-old(root) { box-shadow: -14px 0 34px -10px rgba(0, 0, 0, 0.28); }
 html[data-vt='open']::view-transition-new(root) { animation-duration: 0.34s; }
@@ -2137,8 +2133,15 @@ html[data-dark='1'] .pv-thumb { background: #3a3a3c; }
 .k-sheet-wrap.is-out:has(~ .k-sheet-wrap:not(.is-out))::before { opacity: 0; transition: none; }
 .k-sheet-wrap.is-out ~ .k-sheet-wrap:not(.is-out)::before { transition: none; }
 .k-sheet-wrap.is-from .k-sheet, .k-sheet-wrap.is-out .k-sheet { transform: translateY(100%); }
-.k-sheet-wrap.is-top.is-from .k-sheet, .k-sheet-wrap.is-top.is-out .k-sheet { transform: translateY(-100%); }
+/* The one at the top stands over the clock, and the keyboard comes from below in the same moment: it does not travel, it is there (his recording, 31 December 2026:
+   it dropped over the clock while the keyboard rose). */
+.k-sheet-wrap.is-top .k-sheet { transition: opacity 80ms ease-out; } /* first the sheet, then its words, so that no words are read through others */
+.k-sheet-wrap.is-top .k-sheet > * { transition: opacity 160ms ease-out 60ms, transform 260ms cubic-bezier(.32, .72, 0, 1) 60ms; }
+.k-sheet-wrap.is-top.is-from .k-sheet, .k-sheet-wrap.is-top.is-out .k-sheet { transform: none; opacity: 0; }
+.k-sheet-wrap.is-top.is-from .k-sheet > *, .k-sheet-wrap.is-top.is-out .k-sheet > * { opacity: 0; transform: translateY(-6px); }
 .k-sheet-wrap.is-out .k-sheet { transition-duration: 280ms; }
+.k-sheet-wrap.is-top.is-out .k-sheet { transition: opacity 120ms ease-out 60ms; }
+.k-sheet-wrap.is-top.is-out .k-sheet > * { transition: opacity 70ms ease-out; transform: none; }
 
 /* One promise (orders A, 21 Dec), behind ?promise=1: the sentence as the headline, the three steps under the box. */
 .h-v2 .h-make.h-promise { font-size: 25px; line-height: 1.12; text-wrap: balance; }

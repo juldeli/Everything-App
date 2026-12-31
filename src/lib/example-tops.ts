@@ -24,7 +24,7 @@ export const EXAMPLE_TOP: Record<string, string> = {
  "kit-shopping": "#f6f5ee",
  "kit-sleep": "#101427",
  "kit-subs": "#f7f7f7",
- "kit-water": "#eaf4fc",
+ "kit-water": "#ffffff",
  "kit-weight": "#f4f8f7",
  "kit-workouts": "#ffffff",
   'game-hoop': '#0e1d33'

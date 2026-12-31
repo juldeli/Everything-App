@@ -240,3 +240,8 @@ def the_first_index_is_called_the_first(a):
     "The round that gave the first index at last read 'No change after your last round'."
     _any(a); a.tap(css='[data-n="5"]'); s = _S(a); one = s['rounds'][0]; one['done'] = True; one['sc']['me'] = [5] * 18; s['cur'] = None; s['rounds'] = [dict(one, id=f'r{i}') for i in range(3)]
     a.open({'golf:v1': s}); a.yes('Your first one, from 3 full rounds' in a.text() and 'No change' not in a.text(), 'it says nothing changed')
+
+def a_match_lost_is_down(a):
+    "A match lost on the last hole read 'Lost 2 up'. Golfers say 'Lost 2 down'; only the one who won is up."
+    a.open('demo'); t = a.js("document.body.textContent"); a.js("(() => { const b = document.querySelector('#home [data-tab=\"rd\"]') || document.querySelector('#home .ui-tab:nth-child(2)'); if (b) b.click(); })()"); a.wait(700); t += a.js("document.body.textContent")
+    import re; a.yes(re.search(r'Lost \d+ down', t), 'the example has no match lost by holes'); a.yes(not re.search(r'Lost \d+ up', t), 'a match is lost up')

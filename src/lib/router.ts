@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { APP_LINKS, LINK } from '../config';
 import { asked, begun, type Move, over } from './felt';
-import { nameStop, stopHere } from './stop';
+import { HOLD, gone, wayBack } from './pagemove';
 
 export type Route = { parts: string[]; q: Record<string, string> };
 
@@ -137,14 +137,30 @@ export function holdMove(): () => void {
 }
 
 /** The very first screen, put up in the same way: what comes back is there once the pictures in it are, or after WAIT. */
-export async function firstUp(draw: () => void): Promise<void> {
+export async function firstUp(draw: () => void, most = WAIT): Promise<void> {
   const waits: Promise<void>[] = (landing = []);
   try {
     flushSync(draw);
   } finally {
     landing = null;
   }
-  if (waits.length) await Promise.race([Promise.all(waits), new Promise((r) => window.setTimeout(r, WAIT))]);
+  if (waits.length) await Promise.race([Promise.all(waits), new Promise((r) => window.setTimeout(r, most))]);
+}
+/** The screen that is up is drawn in another way (the library's look): the old one stands until the pictures of the new one are there, goes, and then the new
+ *  one comes up in its place (over each other, two sets of names were read at once), while the sheet over them stays as it is (moves.css). It went from one picture to the next, and for one of them there was bare blue (his recording, 31 December 2026). */
+export function redraw(draw: () => void): void {
+  const doc = document as Document & { startViewTransition?: (f: () => Promise<void>) => Vt };
+  if (!moves() || running || !doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return draw();
+  const root = document.documentElement;
+  root.dataset.vt = 'look';
+  const vt = (running = doc.startViewTransition(() => firstUp(draw, 600)));
+  const end = () => {
+    if (running !== vt) return;
+    running = null;
+    delete root.dataset.vt;
+  };
+  vt.ready.catch(() => undefined);
+  vt.finished.then(end, end);
 }
 
 type Vt = { finished: Promise<void>; ready: Promise<void>; skipTransition: () => void };
@@ -152,63 +168,45 @@ let running: Vt | null = null;
 /** Our own animations of the change of screens under way, or of the pictures the browser moves. */
 const shifting = (): Animation[] => document.getAnimations().filter((a) => /^::view-transition/.test((a.effect as KeyframeEffect | null)?.pseudoElement || ''));
 
-/** Nothing moves before the first picture of the move is on the glass (29 December 2026, his screen recording). An iPhone starts the clock of a move and only then
- *  draws the screen that comes, and the library takes it a twentieth of a second and more. So the first picture he saw of a move back to the library had
- *  already done 55 to 70 hundredths of the way, four times out of four: a jump, and then a slow end. The move is held at its beginning until that
- *  picture has been drawn, and its clock starts there. */
-async function set(): Promise<void> {
-  const all = shifting();
-  for (const a of all) {
-    a.pause();
-    a.currentTime = 0;
-  }
-  const drawn = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-  await Promise.race([drawn, new Promise((r) => window.setTimeout(r, 150))]); // (put away meanwhile, a page is given no pictures)
-  if (slide?.turned) return; // it goes the other way already
-  for (const a of all) a.play();
-  begun(all[0]);
-}
+// (Nothing is lost of a move while an iPhone draws its first picture: it stands still for the first moments, lib/pagemove.ts. Until 31 December 2026 it was stopped here
+// at its beginning until two pictures had been asked for, and on Julian's iPhone it still began a third of the way in.)
 
 // A move turns round where it is (30 December 2026). Asked to go back while You was coming in, it came all the way in first, and only then did a second
 // move begin. On an iPhone nothing waits for a move, and here nothing does now: the two pictures go back from where they are, by the same curve, the
 // page that was there is put up again under its own picture, and it is over.
 type End = { parts: string[]; hash: string };
-type Slide = { kind: 'push' | 'pop'; ends: [End, End]; to: 0 | 1; up: 0 | 1; turned: boolean; runs: Animation[]; at: () => [number, number] };
+type Slide = { kind: 'push' | 'pop'; ends: [End, End]; to: 0 | 1; up: 0 | 1; turned: boolean; runs: Animation[]; at?: (ms: number) => number };
 let slide: Slide | null = null;
-const TURN = 320; // ms: what the page in front takes to go out (styles.css)
-/** How far the phone's own curve for a change of screens has come: cubic-bezier(.32, .72, 0, 1). */
-export function curve(t: number): number {
-  let [lo, hi] = [0, 1];
-  for (let i = 0; i < 24; i++) {
-    const u = (lo + hi) / 2;
-    if (3 * (1 - u) ** 2 * u * 0.32 + u ** 3 < t) lo = u;
-    else hi = u;
-  }
-  return 3 * (1 - lo) ** 2 * lo * 0.72 + 3 * (1 - lo) * lo * lo + lo ** 3;
-}
 const which = (a: Animation): string => (a.effect as KeyframeEffect).pseudoElement || '';
-const share = (a: Animation | undefined): number => (a ? curve(Math.min(1, (Number(a.currentTime) || 0) / Number(a.effect!.getComputedTiming().duration || 1))) : 1);
+const ms = (a: Animation | undefined): number => Number(a?.currentTime) || 0;
 /** The two pictures go to the other end, from where they are, and `there` is called when they are there. */
 function turn(s: Slide, there: () => void): void {
   const all = shifting();
-  const [o, n] = s.runs.length ? s.at() : (['old', 'new'] as const).map((k) => share(all.find((a) => which(a) === `::view-transition-${k}(root)`)));
+  const on = ms(all.find((a) => which(a) === '::view-transition-new(root)'));
+  const at = s.at || gone; // how far they are after so many ms of what moves them
+  const from = at(s.runs[0] ? ms(s.runs[0]) : on);
+  const speed = (from - at((s.runs[0] ? ms(s.runs[0]) : on) - 8)) / 0.008; // it turns with the speed it has, and never from one picture to the next
   s.turned = true;
   const to = s.to;
-  if (Math.abs(o - to) < 0.004 && Math.abs(n - to) < 0.004) {
+  if (Math.abs(from - to) < 0.004) {
     for (const a of all) a.pause(); // or it would still come in for the two pictures that are waited for (30 December 2026)
     return void requestAnimationFrame(() => requestAnimationFrame(there)); // it had not begun (and Chrome falls over where its first picture is skipped)
   }
   const push = s.kind === 'push';
-  const go = (k: 'old' | 'new', from: number): Animation => {
-    const x = (p: number) => ({ transform: `translateX(${(k === 'old' ? p * (push ? -28 : 100) : (1 - p) * (push ? 100 : -28)).toFixed(3)}%)` }); // as in styles.css
-    return document.documentElement.animate([x(from), x(to)], { duration: TURN, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'both', pseudoElement: `::view-transition-${k}(root)` });
+  const steps = wayBack(from - to, speed).map((x) => Math.min(1, Math.max(0, to + x)));
+  const go = (k: 'old' | 'new'): Animation => {
+    const x = (p: number) => ({ transform: `translateX(${(k === 'old' ? p * (push ? -28 : 100) : (1 - p) * (push ? 100 : -28)).toFixed(3)}%)` }); // as in page-move.css
+    return document.documentElement.animate(steps.map(x), { duration: ((steps.length - 1) * 1000) / 60, easing: 'linear', fill: 'both', pseudoElement: `::view-transition-${k}(root)` });
   };
   const was = s.runs;
-  const runs = (s.runs = [go('old', o), go('new', n)]);
-  // What the style sheet began stands still underneath, which keeps the two pictures up; the full stop goes back as well.
-  for (const a of all) if (!was.includes(a)) /\(root\)$/.test(which(a)) ? a.pause() : a.reverse();
+  const runs = (s.runs = [go('old'), go('new')]);
+  s.at = (t) => {
+    const i = Math.max(0, Math.min(steps.length - 1, (t * 60) / 1000));
+    return steps[Math.floor(i)] + (steps[Math.ceil(i)] - steps[Math.floor(i)]) * (i % 1);
+  };
+  // What the style sheet began stands still underneath, which keeps the two pictures up.
+  for (const a of all) if (!was.includes(a)) a.pause();
   was.forEach((a) => a.cancel());
-  s.at = () => [o + (to - o) * share(runs[0]), n + (to - n) * share(runs[1])];
   runs[1].finished.then(() => s.runs === runs && there(), () => undefined);
 }
 
@@ -220,7 +218,7 @@ let lastDown: Spot = { x: 0, y: 0, t: -1e9 };
 let onPictures: Spot | null = null;
 let later: Spot | null = null;
 let changedAt = -1e9; // when they last went to another screen
-let lastClick = { x: 0, y: 0, t: -1e9 };
+let lastClick = { x: 0, y: 0, t: -1e9, on: '' };
 function fingerDown(e: PointerEvent): void {
   const at = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   const again = at.t - lastDown.t < 350 && Math.hypot(at.x - lastDown.x, at.y - lastDown.y) < 30;
@@ -244,8 +242,8 @@ function fingerUp(e: PointerEvent): void {
 function second(e: MouseEvent): void {
   if (!e.isTrusted || !e.detail) return; // (a keyboard's press has no finger)
   const was = lastClick;
-  lastClick = { x: e.clientX, y: e.clientY, t: e.timeStamp }; // when the finger was there, not when a busy phone got round to it
-  if (lastClick.t - was.t > 400 || changedAt < was.t || Math.hypot(lastClick.x - was.x, lastClick.y - was.y) > 30) return;
+  lastClick = { x: e.clientX, y: e.clientY, t: e.timeStamp, on: location.hash }; // when the finger was there, not when a busy phone got round to it
+  if (was.on === lastClick.on || lastClick.t - was.t > 400 || changedAt < was.t || Math.hypot(lastClick.x - was.x, lastClick.y - was.y) > 30) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }
@@ -347,22 +345,18 @@ const on = () => {
   put = false;
   change(kind, show, kind === 'push' || kind === 'pop' ? [from, { parts: to, hash: address }] : null);
 };
-/** The change itself, by the browser: `show` puts the next screen up. `ends`: the two addresses, where it has them, so that it can be turned round. `named`: our full
- *  stop goes across with them. */
-function change(kind: string, show: () => void, ends: [End, End] | null, named = true): void {
+/** The change itself, by the browser: `show` puts the next screen up. `ends`: the two addresses, where it has them, so that it can be turned round. */
+function change(kind: string, show: () => void, ends: [End, End] | null): void {
   const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => Vt };
   const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   asked(slow ? 'fade' : (kind as Move)); // how long it takes and how smooth it is, on this phone (lib/felt.ts)
   document.documentElement.dataset.vt = slow ? 'fade' : kind;
   moving++;
-  const sent = !slow && !!stopHere()?.matches('.h-send');
-  let unname = slow || !named ? () => undefined : nameStop(); // the full stop goes across with them (lib/stop.ts)
   const done = () => {
     const s = slide;
     slide = null;
     s?.runs.forEach((a) => a.cancel()); // or they would hold the pictures of the next move
     over(next || !!s?.turned);
-    unname();
     running = null;
     if (s && s.up !== s.to) bring(s); // cut short on its way back: the phone was put away
     moving = Math.max(0, moving - 1);
@@ -378,19 +372,14 @@ function change(kind: string, show: () => void, ends: [End, End] | null, named =
       const waits: Promise<void>[] = (landing = []);
       try {
         flushSync(show);
-        unname();
       } finally {
         landing = null;
       }
       if (waits.length) await Promise.race([Promise.all(waits), new Promise((r) => window.setTimeout(r, WAIT))]);
-      if (slow || !named) return;
-      // The send button becomes the head of the line on the next screen, whose first part can come a moment after it.
-      for (let i = 0; i < 5 && sent && !stopHere(); i++) await new Promise((r) => window.setTimeout(r, 16));
-      unname = nameStop();
     });
     running = t;
-    slide = !slow && ends && (kind === 'push' || kind === 'pop') ? { kind, ends, to: 1, up: 1, turned: false, runs: [], at: () => [1, 1] } : null;
-    t.ready.then(set, () => undefined); // ended before it began: the phone was put away
+    slide = !slow && ends && (kind === 'push' || kind === 'pop') ? { kind, ends, to: 1, up: 1, turned: false, runs: [] } : null;
+    t.ready.then(() => begun(kind === 'push' || kind === 'pop' ? HOLD : 0), () => undefined); // ended before it began: the phone was put away
     t.finished.catch(() => undefined).then(done);
   } catch {
     done();
@@ -401,7 +390,7 @@ function change(kind: string, show: () => void, ends: [End, End] | null, named =
  *  They change places as two screens do. */
 export function step(kind: 'push' | 'pop', show: () => void): void {
   if (running || !('startViewTransition' in document) || !moves() || document.hidden) return flushSync(show);
-  change(kind, show, null, false);
+  change(kind, show, null);
 }
 const cameBack = (e: PopStateEvent) => void (swiped = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true);
 const listen = (fn: () => void) => {

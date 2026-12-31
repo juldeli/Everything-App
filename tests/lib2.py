@@ -2,7 +2,7 @@
 """The library's looks, the button that picks one, and the way in and out of an app (screens/Lib2.tsx, 23 December 2026), measured.
 
   npm run build && bash scripts/kit-build.sh && python3 tests/lib2.py      everything, about six minutes
-  python3 tests/lib2.py cuts facts page looks moves edges row stop switch               any of the parts
+  python3 tests/lib2.py cuts facts page looks moves edges row switch               any of the parts
       --engine=webkit|chromium   --only=APP,APP (cuts)   --size=375x667 (page)   --dist=DIR   --shots=DIR   --look=0..4 (moves)
 
   cuts    the picture a card shows of each of our 32 apps (src/lib/cuts.ts), empty and with entries, taken from the app at 375, 402 and 440 wide:
@@ -636,49 +636,6 @@ def part_row(pw, b):
         over(s, f'row, look {look}')
 
 
-# Our full stop on its way (lib/stop.ts): where it is at each frame, and whether another one is seen meanwhile.
-STOPS = """() => { window.__s = []; (function f() { const d = document.querySelector('.ev-stop'); if (d) { const r = d.getBoundingClientRect(), seen = (q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).visibility !== 'hidden'; }; window.__s.push([r.x + r.width / 2, r.y + r.height / 2, seen('.lb-under .h-brand > i') || seen('.hb-dot')]); } window.__sf = requestAnimationFrame(f); })(); }"""
-MID = "(q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }"
-
-
-def part_stop(pw, b):
-    s = phone(b, ['water', 'habits'], q='')
-    ready(s)
-    p = s.p
-    p.evaluate(STOPS)
-    brand = p.evaluate(MID, '.lb-under .h-brand > i')
-    for way in ('there', 'back'):
-        p.evaluate('() => { window.__s = []; }')
-        if way == 'there': p.locator('.h-ban').first.tap(); opened(s, 'stop: there', 'habits1')
-        else: p.locator('.hb-home').tap(); shut(s, 'stop: back')
-        p.wait_for_timeout(900)  # timing: it has landed, and nothing may move after
-        strip = p.evaluate(MID, '.hb-dot') if way == 'there' else strip
-        a = p.evaluate('() => window.__s')
-        if not yes(len(a) > 4, f'stop: {way}: the full stop does not go along ({len(a)} frames)'): continue
-        yes(not any(x[2] for x in a), f'stop: {way}: there are two of them on the way')
-        end = strip if way == 'there' else brand
-        yes(near(a[-1][0], end[0], 2) and near(a[-1][1], end[1], 2), f'stop: {way}: it lands at {a[-1][:2]}, and belongs at {end}')
-        yes(not p.locator('.ev-stop').count(), f'stop: {way}: it is still in the air')
-        yes(p.evaluate("(q) => getComputedStyle(document.querySelector(q)).visibility", '.hb-dot' if way == 'there' else '.h-brand > i') == 'visible', f'stop: {way}: where it landed there is none')
-    # Turned round on the way: one of them, and it ends where it belongs.
-    p.locator('.h-ban').first.tap(); p.wait_for_timeout(200); p.evaluate('() => history.back()'); shut(s, 'stop: turned round'); p.wait_for_timeout(900)  # timing: it has landed, and nothing may move after
-    yes(not p.locator('.ev-stop').count() and p.evaluate("() => getComputedStyle(document.querySelector('.h-brand > i')).visibility") == 'visible', 'stop: turned round, and it is lost')
-    # Between two of our own screens: while the change goes on nothing can be tapped, so the full stop may not make it longer than the page's own 380 ms.
-    p.evaluate("() => { const m = (window.__long = { ms: 0, dot: 0 }), o = Document.prototype.startViewTransition; Document.prototype.startViewTransition = function (...a) { const t = o.apply(this, a); t.ready.then(() => { for (const x of document.getAnimations()) { const e = x.effect && x.effect.pseudoElement; if (!e || !e.startsWith('::view-transition')) continue; m.ms = Math.max(m.ms, x.effect.getComputedTiming().endTime); if (e.includes('full-stop')) m.dot++; } }, () => 0); return t; }; }")
-    for to in ('#/ready', '#/'):
-        p.evaluate("(h) => { window.__long.ms = window.__long.dot = 0; location.hash = h; }", to)
-        p.wait_for_timeout(1300)  # timing: a change of screens, whole
-        w = p.evaluate('() => window.__long')
-        yes(w['dot'] and 0 < w['ms'] <= 400, f'stop: a change of screens to {to} leaves the phone deaf for {w["ms"]:.0f} ms ({w["dot"]} moves of the full stop)')
-    over(s, 'stop')
-    s = phone(b, ['water', 'habits'], q='', calm=True)
-    ready(s)
-    s.p.evaluate(STOPS)
-    s.p.locator('.h-ban').first.tap(); opened(s, 'stop: with less motion', 'habits1')
-    yes(not s.p.evaluate('() => window.__s.length'), 'stop: with less motion it flies')
-    over(s, 'stop, less motion')
-
-
 def part_switch(pw, b):
     s = phone(b, ['calories', 'water', 'habits'], q='')
     ready(s)
@@ -686,7 +643,7 @@ def part_switch(pw, b):
     over(s, 'switch')
 
 
-PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'stop': part_stop, 'switch': part_switch, 'swift': part_swift}
+PARTS = {'cuts': part_cuts, 'facts': part_facts, 'page': part_page, 'looks': part_looks, 'moves': part_moves, 'edges': part_edges, 'row': part_row, 'switch': part_switch, 'swift': part_swift}
 
 
 def main():

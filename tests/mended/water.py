@@ -7,10 +7,10 @@ def _full(day, n=4): return [_d(f'2026-12-{day:02d}T{8 + i * 2:02d}:00') for i i
 def _tab(a, id): a.tap(css=f'.ui-screen:not([hidden]) [data-tab={id}]')
 def _words(a, css): return a.js(f"document.querySelector('{css}').innerText.replace(/\\s+/g, ' ').trim()")
 
-def the_number_stays_white_when_the_goal_is_met(a):
+def the_number_stays_blue_when_the_goal_is_met(a):
     "The big number and the line under it turned grey on the blue half a second after the goal was met."
     a.open(_data(_full(15, 3)), at='2026-12-15T15:00'); a.tap(css='[data-cup="3"]'); a.wait(3000); a.page.wait_for_timeout(500); a.wait(1000)  # timing: why the colour fades in by the browser's own clock, not the page's
-    a.yes(a.js("[...document.querySelectorAll('#num b, #num span')].every(e => getComputedStyle(e).color === 'rgb(255, 255, 255)')"), 'the words over the water are not white: ' + str(a.js("[...document.querySelectorAll('#num b, #num span')].map(e => getComputedStyle(e).color)")))
+    a.yes(a.js("[...document.querySelectorAll('#num b')].every(e => (c => c[2] > 180 && c[0] < 40)(getComputedStyle(e).color.match(/\\d+/g).map(Number)))"), 'the number is not in the blue of the goal: ' + str(a.js("[...document.querySelectorAll('#num b, #num span')].map(e => getComputedStyle(e).color)")))
 
 def a_new_goal_leaves_the_days_before_it_alone(a):
     "Raising the goal turned days that had been met into missed ones, in History and in a challenge."
@@ -28,8 +28,8 @@ def a_day_that_has_been_can_be_opened_and_put_right(a):
 
 def undo_takes_back_the_drink_put_in_last(a):
     "Undo on the card took the drink with the latest time, not the one just added for this morning."
-    a.open(_data([_d('2026-12-15T13:00', 250)]), at='2026-12-15T13:30'); a.tap(css='#add-other'); a.tap(css='[data-k=coffee]')
-    a.js("document.querySelector('#dk-when').value = '2026-12-15T08:00'"); a.tap(css='#dk-save'); a.tap(css='#last button')
+    a.open(_data([_d('2026-12-15T13:00', 250)]), at='2026-12-15T13:30'); a.tap(css='#add-other'); a.tap(css='#dk-types [data-k=coffee]')
+    a.js("document.querySelector('#dk-when').value = '2026-12-15T08:00'"); a.tap(css='#dk-save'); a.tap(css='.ui-toast button')
     a.yes([d['k'] for d in a.saved['water:v1']['drinks']] == ['water'], 'the glass of water went and the coffee stayed')
 
 def a_drink_added_for_earlier_can_be_undone_from_its_message(a):
@@ -48,26 +48,27 @@ def the_average_is_the_same_wherever_it_stands(a):
 
 def the_first_drink_moves_nothing_under_the_finger(a):
     "The row of days came in with the first drink: the cups jumped down and the water fell."
-    a.open(_data()); y = "[document.querySelector('.wa-pour').getBoundingClientRect().top, document.querySelector('#glass').getBoundingClientRect().top]"
-    was = a.js(y); a.tap(css='[data-cup="1"]'); now = a.js(y); a.yes(abs(was[0] - now[0]) < 1, f'the cups moved from {was[0]} to {now[0]}'); a.yes(now[1] < was[1], f'the water did not rise: {was[1]} to {now[1]}')
+    a.open(_data()); y = "[document.querySelector('#cups').getBoundingClientRect().top, document.querySelector('#week').getBoundingClientRect().top]"
+    was = a.js(y); a.tap(css='[data-cup="1"]'); now = a.js(y); a.yes(abs(was[0] - now[0]) < 1, f'the drinks moved from {was[0]} to {now[0]}'); a.yes(abs(now[1] - was[1]) < 1, f'the week moved from {was[1]} to {now[1]}')
+    a.wait(2500); a.yes(a.js("document.querySelectorAll('#glass .liq path').length") > 0, 'nothing was poured into the glass')
 
 def in_america_plus_goes_in_round_steps(a):
     "The goal went 64, 67.4, 70.8 and a new drink began at 8.5 fl oz."
     a.open(us=True); _tab(a, 'set'); a.tap(css='#s-goal'); a.tap(css='#gl-p'); a.tap(css='#gl-p'); a.yes('72fl oz' in _words(a, '#gl-amt'), _words(a, '#gl-amt')); a.tap(css='#gl-m'); a.yes('68fl oz' in _words(a, '#gl-amt'), _words(a, '#gl-amt')); a.tap(css='#gl-save')
-    _tab(a, 'home'); a.tap(css='#add-other'); a.yes(_words(a, '#dk-amt').startswith('8fl'), _words(a, '#dk-amt')); a.tap(css='[data-k=cola]'); a.yes(_words(a, '#dk-amt').startswith('12fl'), 'a cola: ' + _words(a, '#dk-amt')); a.tap(css='#dk-p'); a.yes(_words(a, '#dk-amt').startswith('13fl'), _words(a, '#dk-amt'))
+    _tab(a, 'home'); a.tap(css='#add-other'); a.yes(_words(a, '#dk-amt').startswith('8fl'), _words(a, '#dk-amt')); a.tap(css='#dk-types [data-k=cola]'); a.yes(_words(a, '#dk-amt').startswith('12fl'), 'a cola: ' + _words(a, '#dk-amt')); a.tap(css='#dk-p'); a.yes(_words(a, '#dk-amt').startswith('13fl'), _words(a, '#dk-amt'))
 
 def coffee_is_one_tap_from_the_first_screen(a):
     "Any drink but water was below the first screen."
-    a.open(_data(_full(15, 1)), w=375, h=600); a.yes(a.js("(b => !!b && b.getBoundingClientRect().bottom < innerHeight - 60)(document.querySelector('.wa-pour #other'))"), 'no way to another drink in the first view'); a.tap(css='#other'); a.yes(a.count('#sh-drink'), 'the sheet did not open')
+    a.open(_data(_full(15, 1)), w=375, h=600); a.yes(a.js("(b => !!b && b.getBoundingClientRect().right < innerWidth && b.getBoundingClientRect().bottom < innerHeight - 60)(document.querySelector('#cups [data-k=coffee]'))"), 'no coffee in the first view'); a.tap(css='#cups [data-k=coffee]'); a.yes(a.saved['water:v1']['drinks'][-1]['k'] == 'coffee', 'one tap did not add it'); a.tap(css='#other'); a.yes(a.count('#sh-drink'), 'the sheet did not open')
 
 def undoing_the_drink_that_won_takes_the_win_back(a):
     "A challenge stayed won after the drink that won it was undone."
     a.open(_data([d for n in range(9, 15) for d in _full(n, 1)], ch={'waterfirst': {'start': '2026-12-09'}})); a.tap(css='[data-cup="1"]'); a.yes(len(a.saved['water:v1']['won']) == 1, 'it was not won'); a.wait(1500); a.count('#ui-mile') and a.tap('Keep going')
-    a.tap(css='#last button'); s = a.saved['water:v1']; a.yes(not s['won'] and s['ch'].get('waterfirst', {}).get('start') == '2026-12-09', 'still won, or its start is lost'); a.tap(css='[data-cup="1"]'); a.yes(len(a.saved['water:v1']['won']) == 1, 'it can not be won again')
+    a.tap(css='#list [data-d]'); a.tap(css='#dk-del'); s = a.saved['water:v1']; a.yes(not s['won'] and s['ch'].get('waterfirst', {}).get('start') == '2026-12-09', 'still won, or its start is lost'); a.tap(css='[data-cup="1"]'); a.yes(len(a.saved['water:v1']['won']) == 1, 'it can not be won again')
 
 def the_first_tick_says_it_is_for_a_day_logged(a):
     "One glass gave a tick and '1 day', as if the day was done."
-    a.open(_data()); a.tap(css='[data-cup="1"]'); a.yes('logged' in _words(a, '#run-n'), _words(a, '#run-n'))
+    a.open(_data()); a.tap(css='[data-cup="1"]'); a.yes(_words(a, '#streak') == '' and not a.count('#week .now i'), 'one glass and the day looks done: ' + _words(a, '#streak'))
 
 def every_colour_in_the_bars_is_in_the_key(a):
     "The key stopped after six kinds of drink."
@@ -92,23 +93,23 @@ def a_win_stays_won_when_the_goal_goes_up_after_it(a):
         if how == 'hot': a.tap(css='#boost [data-b=hot]')
         else: _tab(a, 'set'); a.tap(css='#s-goal'); a.tap('2,500 ml'); a.tap(css='#gl-save'); _tab(a, 'home')
         a.tap(css='[data-cup="1"]'); a.yes(won() == ['habit21'], f'{how}: one more drink took the win back')
-        a.tap(css='#last #undo'); a.yes(won() == ['habit21'], f'{how}: undoing that drink took the win back')
-        a.tap(css='#last #undo'); a.yes(won() == [], f'{how}: still won without the drink that won it'); a.tap(css='.ui-toast button'); a.yes(won() == ['habit21'], f'{how}: putting that drink back did not bring the win back')
+        a.tap(css='.ui-toast button'); a.yes(won() == ['habit21'], f'{how}: undoing that drink took the win back')
+        a.tap(css='#list [data-d]'); a.tap(css='#dk-del'); a.yes(won() == [], f'{how}: still won without the drink that won it'); a.tap(css='.ui-toast button'); a.yes(won() == ['habit21'], f'{how}: putting that drink back did not bring the win back')
 
 def the_new_day_comes_by_itself(a):
     "Left open past midnight, the screen stayed on yesterday with yesterday's total."
     a.open(_data(_full(15, 2)), at='2026-12-15T23:59'); a.yes('1,000' in _words(a, '#num'), 'did not begin with 1,000'); a.wait(80000)
-    a.yes('16 December' in _words(a, '#home-date') and 'goal' in _words(a, '#num'), _words(a, '#home-date') + ' / ' + _words(a, '#num'))
+    d = a.js("document.querySelector('#week .now').getAttribute('data-day')"); a.yes(d == '2026-12-16' and 'goal' in _words(a, '#num'), d + ' / ' + _words(a, '#num'))
 
 def other_drink_opens_on_your_own_drink_and_mug(a):
     "Other drink opened on water, which has four cups of its own, and every tea began at 250 again."
     a.open(_data([_d('2026-12-14T08:00', 300, 'coffee'), _d('2026-12-14T09:00', 200, 'tea'), _d('2026-12-14T10:00', 500)])); a.tap(css='#other'); a.yes(_words(a, '#dk-types .on') == 'Tea' and _words(a, '#dk-amt').startswith('200'), _words(a, '#dk-types .on') + _words(a, '#dk-amt'))
-    a.tap(css='[data-k=coffee]'); a.yes(_words(a, '#dk-amt').startswith('300'), 'coffee: ' + _words(a, '#dk-amt')); a.tap(css='[data-k=water]'); a.yes(_words(a, '#dk-amt').startswith('250'), 'water: ' + _words(a, '#dk-amt')); a.tap(css='[data-k=tea]'); a.tap(css='#dk-save')
+    a.tap(css='#dk-types [data-k=coffee]'); a.yes(_words(a, '#dk-amt').startswith('300'), 'coffee: ' + _words(a, '#dk-amt')); a.tap(css='#dk-types [data-k=water]'); a.yes(_words(a, '#dk-amt').startswith('250'), 'water: ' + _words(a, '#dk-amt')); a.tap(css='#dk-types [data-k=tea]'); a.tap(css='#dk-save')
     a.yes([(d['k'], d['ml']) for d in a.saved['water:v1']['drinks']][-1] == ('tea', 200), 'the tea did not go in')
 
-def a_usual_drink_stands_right_under_the_cups(a):
+def a_usual_drink_stands_in_the_first_row(a):
     "Your usual tea was below Hot day and out of the first screen."
-    a.open(_data([_d('2026-12-14T08:00', 250, 'tea'), _d('2026-12-14T12:00', 250, 'tea')])); a.yes(a.js("document.querySelector('.wa-us').getBoundingClientRect().top < document.querySelector('.wa-boost').getBoundingClientRect().top"), 'it stands under Hot day'); a.tap(css='.wa-us'); a.yes('250' in _words(a, '#num'), 'one tap did not add it')
+    a.open(_data([_d('2026-12-14T08:00', 250, 'tea'), _d('2026-12-14T12:00', 250, 'tea')])); a.yes(a.js("document.querySelector('#cups [data-k=tea]').getBoundingClientRect().right < innerWidth"), 'your tea is out of sight'); a.tap(css='#cups [data-k=tea]'); a.yes('250' in _words(a, '#num'), 'one tap did not add it')
 
 def today_waits_until_it_is_over(a):
     "Every morning the first glass pulled the average down, and History said the goal was reached on 0 of 1 days."
@@ -122,7 +123,7 @@ def the_goal_is_set_from_the_first_screen(a):
 
 def what_dietitians_say_is_in_whole_ounces(a):
     "In America: Women, 54.1 fl oz, and the first drink then left 45.1 to go."
-    a.open(us=True); _tab(a, 'set'); a.tap(css='#s-goal'); a.yes('.' not in _words(a, '#gl-adv'), _words(a, '#gl-adv')); a.tap(css='#gl-adv button'); a.tap(css='#gl-save'); _tab(a, 'home'); a.yes('54' in _words(a, '#num') and '54.' not in _words(a, '#num'), _words(a, '#num')); a.tap(css='[data-cup="1"]'); a.yes('46 to go' in _words(a, '#num'), _words(a, '#num'))
+    a.open(us=True); _tab(a, 'set'); a.tap(css='#s-goal'); a.yes('.' not in _words(a, '#gl-adv'), _words(a, '#gl-adv')); a.tap(css='#gl-adv button'); a.tap(css='#gl-save'); _tab(a, 'home'); a.yes('54' in _words(a, '#num') and '54.' not in _words(a, '#num'), _words(a, '#num')); a.tap(css='[data-cup="1"]'); a.yes('46 fl oz to go' in _words(a, '#num'), _words(a, '#num'))
 
 def a_flight_moves_no_drink_to_another_day(a):
     "On a phone taken abroad, last week's evening drinks slid into the next day and days that met the goal were missed."
@@ -134,5 +135,5 @@ def four_glasses_of_eight_are_thirty_two(a):
     "Four glasses of 8 fl oz said 32.1, in step 2 of our notes to Apple."
     a.open(us=True)
     for n in range(4): a.tap(css='[data-cup="1"]'); a.wait(300)
-    a.yes(_words(a, '#num').startswith('32 '), _words(a, '#num'))
+    a.yes(_words(a, '#num').startswith('32fl oz'), _words(a, '#num'))
     a.open(_data([_d(f'2026-12-15T0{n}:00', 500) for n in (6, 7, 8)], unit='oz')); a.yes('50.7' in _words(a, '#num'), 'three bottles of 16.9: ' + _words(a, '#num'))

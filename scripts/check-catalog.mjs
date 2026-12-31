@@ -1205,6 +1205,9 @@ try {
       if (key('glasses') === key('glaze') || key('chopped tomatoes') === key('tomatoes')) problems.add('the shopping list takes two things for one');
     }
 
+    const { THEMES, wearTheme, undress, themePrints } = await server.ssrLoadModule('/src/lib/themes.ts');
+    const { carry } = await server.ssrLoadModule('/src/lib/renew.ts');
+    if (themePrints().length) problems.add(`the styles of a theme have changed: add these to WORN in src/lib/themes.ts and leave what is there: ${themePrints().join(' ')}`);
     // Which pages are ours: all 32 as they are now, whatever our own screens did to them, and none with a word of anybody else's.
     const look = { id: 'l1', name: 'Mint', line: '', bg: '#e9f7f0', card: '#ffffff', ink: '#0d2b20', acc: '#0b7a55', acc2: '#e07b39', font: 'grotesk', corner: 'round', mood: '' };
     for (const id of MODEL_IDS) {
@@ -1217,6 +1220,14 @@ try {
       const dressed = withOff(retitle(themeModel(withIdeas(page, ['A walk', 'A book']), look, true), 'Nan\u2019s own'), parts.slice(0, 2));
       if (dressed === page) problems.add(`${id}: the check of our own pages changed nothing, so it measures nothing`);
       if (!ours(dressed)) problems.add(`${id} is no longer taken for ours once it is named, dressed or has a part switched off (plain() in lib/host.ts)`);
+      // In a design theme it is ours still, and nothing can hide in what the theme wrote (30 December 2026: a themed app lost its reminders, its buzz and its updates).
+      for (const theme of Object.keys(THEMES)) {
+        const worn = wearTheme(page, theme);
+        if (worn === page || !ours(worn)) problems.add(`${id} in ${theme} is no longer taken for ours (undress() in lib/themes.ts)`);
+        if (undress(worn).replace(/<html[^>]*>|PALETTE[^\n]*|theme-color[^>]*/g, '') !== page.replace(/<html[^>]*>|PALETTE[^\n]*|theme-color[^>]*/g, '')) problems.add(`${id}: ${theme} taken off again leaves something behind`);
+        if (ours(worn.replace('<style id="theme">', '<style id="theme">\n.x{color:red}'))) problems.add(`${id} in ${theme} with other styles is still taken for ours`);
+        if (!carry(worn, page).includes(`data-theme="${theme}"`)) problems.add(`${id} in ${theme} loses its theme, or its update, when the app is brought up to date (carry() in lib/renew.ts)`);
+      }
       const bad = '<script>host.adult()</script>';
       for (const [how, theirs] of [
         ['with a word changed', page.replace(/<\/body>/i, ' tea</body>')],

@@ -179,7 +179,9 @@ function Count({ n }: { n: number }) {
   });
   const box = useRef<HTMLSpanElement>(null);
   const [rolling, setRolling] = useState(from !== n);
+  const settled = useSettled(); // two moves at once are one too many: they roll when the page stands (31 December 2026)
   useEffect(() => {
+    if (!settled) return;
     write(SEEN, n);
     if (!rolling || !box.current) return;
     const cols = [...box.current.querySelectorAll<HTMLElement>('.y2-roll')];
@@ -193,7 +195,7 @@ function Count({ n }: { n: number }) {
     if (!runs.length) return setRolling(false);
     runs[runs.length - 1].onfinish = () => setRolling(false);
     return () => runs.forEach((r) => r.cancel());
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settled]); // eslint-disable-line react-hooks/exhaustive-deps
   const now = String(n);
   const was = String(from).padStart(now.length, '0');
   // Each figure is where it will stay from the start, and only what rolls past in it moves.

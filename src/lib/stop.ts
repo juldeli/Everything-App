@@ -1,12 +1,7 @@
-// Our orange full stop goes with them (29 December 2026). It is the send button that starts an app, the head of the line while they answer, the end of
-// "NAME is ready.", the dot of the E in every app's strip and of "Everything." over the library: one thing, so it travels from the one place to the other
-// instead of going out here and coming up there.
+// Our orange full stop, as an app that has just been made comes up: it goes from the end of "NAME is ready." to the dot of the E in the app's strip.
 //
-// The idea is Family's (Benji Taylor, benji.org/family-values: "we fly instead of teleport"; there the spinner of one sheet goes on into the next, and
-// a button becomes the sheet it opens). Two ways of the same move:
-//   between two of our own screens   the browser's: one name on the full stop of either screen, and it takes it across (view transitions; router.ts)
-//   an app coming or going           `carry` below: the spring of lib/flight.ts, handed to the phone whole, over everything
-// With less motion it is simply in its place.
+// From 29 to 31 December 2026 it went along with every change of screens and every app that opened as well (Family's "we fly instead of teleport"). On Julian's
+// recording it was a stray dot over the words, each time, so on those it stays where it is (tests/jumps.py).
 import { sprung } from './flight';
 
 /** The middle of it, and how wide, in the points of what it flies over. */
@@ -22,13 +17,6 @@ export function stopHere(): HTMLElement | null {
     }
   return null;
 }
-/** Names it for the browser's change of screens. What comes back takes the name off again. */
-export function nameStop(): () => void {
-  const e = stopHere();
-  e?.style.setProperty('view-transition-name', 'full-stop');
-  return () => e?.style.removeProperty('view-transition-name');
-}
-
 /** Where something of ours lies in `root`, however either is moved or scaled at the moment. */
 export function lies(e: HTMLElement, root: HTMLElement): { x: number; y: number; w: number; h: number } {
   let [x, y] = [0, 0];
@@ -86,5 +74,3 @@ export function carry(root: HTMLElement, from: Spot, to: Spot, hide: Element[] =
   air = { dot, run, at, root, end };
   run.onfinish = end;
 }
-/** It is where it belongs, now. */
-export const landStop = (): void => air?.end();

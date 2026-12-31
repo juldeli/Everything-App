@@ -30,14 +30,13 @@ import { sfx } from '../lib/sound';
 import { PEEK_TOP, markOf, sigOf, stillNow, useStill } from '../lib/still';
 import { read, useStore, write } from '../lib/store';
 import { getTools } from '../lib/tools';
-import { carry, landStop, lies, stripStop } from '../lib/stop';
 import { modelIdOf } from '../lib/tour';
 import { cx } from '../lib/util';
 import { StillFrame } from '../pieces/Still';
 import { isModel } from '../lib/models';
 import type { Tool } from '../recipe/types';
 import { Blob } from '../ui/kit';
-import { AnimName, AnotherRow, AppPeek, CardOptions, HID, Home, HoldMenu, LibFoot, LibTop, type LibLook, PEEK_W, Runs, askHold, drawLibrary, markStyle, useCards, useFirstPlans, useHold, useLib, useLook } from './Home';
+import { AnimName, AnotherRow, AppPeek, CardOptions, HID, Home, HoldMenu, LibFoot, LibTop, type LibLook, onCard, Runs, askHold, drawLibrary, markStyle, useCards, useFirstPlans, useHold, useLib, useLook } from './Home';
 import { useCalmFrame } from './Journey';
 import { LockMark, PlanLine } from './Locked';
 import { ToolHost } from './ToolHost';
@@ -410,11 +409,14 @@ drawLibrary(Lib2);
 //   a phone on a card   its picture is of the very page that comes, laid out a little narrower. The page's main thing is kept in one place, at one size, in both
 //                       (`at` in lib/still.ts), and the cover goes in one frame, as soon as the page under it is drawn.
 //   a cut-out picture   goes on its own colour first, and then the colour goes (Material's "fade through": one is gone before the other comes).
+const HOME = 1.25; // an app goes home a quarter quicker than it came: what leaves is not waited for
 const THERE = 500; // there to the eye: the last hair's breadth of a spring is nobody's to wait for
 const LIFT = 0.94; // how small an app is the moment it is asked to go home
 const RIM = 44; // how round an app is while it is in the air, on a phone whose own screen is round (one with a notch or an island): the screen's corners hide it as it lands
+const AFTER = 6; // pictures: the page of an app is put up this many after it was sent off
 const OFF = 50; // the cover goes this long after the app has left its card
-const ON = 130; // and is back this long after the app has set off for it
+const ON = 90; // and is back this long after the app has set off for it, in SOFT ms, in case it was left on another page than the one on its card
+const SOFT = 120;
 
 let stages = 0;
 let fresh = NATIVE; // no Stage has been up yet
@@ -449,7 +451,7 @@ const flat = (s: Spot): At => ({ x: s.x, y: s.y, w: s.w, h: s.h, X: s.X, Y: s.Y,
 function Picture({ tool, spot }: { tool: Tool; spot: Spot }) {
   const { still } = useShot(tool);
   const look = useLook(tool);
-  const [page] = useState(still?.card || '');
+  const [page] = useState(still?.strip || '');
   if (spot.kind === 'mark')
     return look.app ? (
       <span className="lb-mk2 h-mk" style={{ ...markStyle(look.acc), width: spot.W, height: spot.W }}>
@@ -465,7 +467,7 @@ function Picture({ tool, spot }: { tool: Tool; spot: Spot }) {
         <Shot tool={tool} size={spot.on.k ? CUT : CUT_S} clear />
       </span>
     );
-  return <StillFrame className="lb-card2" page={page} style={{ transform: `translate(${spot.on.x}px, ${spot.on.y}px) scale(${spot.on.k})` }} />;
+  return <StillFrame className="lb-card2" page={page} style={{ transform: `translate(${spot.on.x}px, ${spot.on.y}px) scale(${spot.on.k})`, width: onCard().w, height: onCard().h }} />;
 }
 /** Its own colour under the picture, over the whole window: what goes is one whole sheet, never a picture with a strip of the app on either side of it. It is
  *  the window's, not the page's, so its colours run from edge to edge and are the card's own when it lands. */
@@ -562,14 +564,12 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     }
     const still = stillNow(id2, markOf(drawn(keptAs(id2)), read<string | null>('app-font:' + id2, null), read<string | null>('app-accent:' + id2, null)));
     if (!still) return { ...cut, X: x0, Y: y0, s: small, kind: 'none', on: { x: 0, y: 0, k: 1 } };
-    const k = r.width / PEEK_W;
-    const up = Math.max(PEEK_TOP, still.top);
-    const a = still.at;
-    const by = a ? Math.max(0.8, Math.min(1.35, a[2] / a[5])) : W / PEEK_W;
-    const s = k / by;
-    const X = a ? x0 + k * a[3] - s * a[0] : x0;
-    const Y = a ? y0 + k * (a[4] + up) - s * (st + 60 + a[1]) : y0 + k * up - s * (st + 60);
-    return { ...cut, X, Y, s, kind: 'page', on: { x: (x0 - X) / s, y: (y0 - Y) / s + up * by, k: by } };
+    // One and the same page, as wide in both (onCard in Home.tsx): it stands on the card's picture to the point, whatever is on it.
+    const s = r.width / W;
+    const by = W / onCard().w; // (1 on every iPhone)
+    const X = x0;
+    const Y = y0 + s * by * Math.max(PEEK_TOP, still.over || 0) - s * (st + 60);
+    return { ...cut, X, Y, s, kind: 'page', on: { x: 0, y: st + 60, k: by } };
   };
 
   // ---------- the cover ----------
@@ -593,6 +593,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
         if (!late && needs && !drawnIn.current.has(needs)) return void ((heard.current = () => go2()), later(400, () => go2(true))); // what is about to be seen is not drawn yet
         heard.current = () => undefined;
         // Not to be seen, and yet drawn: one that was hidden came back empty for a frame, because a browser draws nothing of a sealed page that is hidden.
+        el.style.transition = off || !ms ? '' : `opacity ${SOFT}ms linear`;
         el.style.opacity = off ? '0.004' : '1';
       };
       return ms ? later(ms, go2) : go2(true);
@@ -619,7 +620,7 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     const at = x ? measure(x) : null;
     // The one that was made ready under the finger is the one that goes, though the card has given a little under it meanwhile: only where it stands is measured
     // again. (Made anew, its picture was drawn a second time, and every tap waited for that; 30 December 2026.)
-    const card = stillNow(x, markOf(drawn(keptAs(x)), read<string | null>('app-font:' + x, null), read<string | null>('app-accent:' + x, null)))?.card;
+    const card = stillNow(x, markOf(drawn(keptAs(x)), read<string | null>('app-font:' + x, null), read<string | null>('app-accent:' + x, null)))?.strip;
     const same = !!at && now.current.spot?.kind === at.kind && madeOf.current === card;
     madeOf.current = card;
     flushSync(() => {
@@ -711,17 +712,21 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The page of an app that has begun to grow, once the first picture of the move is out.
+  // The page of an app that has begun to grow. Putting it up keeps the phone's own thread for up to a tenth of a second, and if the phone has not been given the
+  // move by then, all of that is lost of it (31 December 2026: the first picture of an app that opened was a third of the way out). A phone asks for the next
+  // picture once it has the one before, so after AFTER of them the move is its own, and it runs on whatever the page does.
   const putUp = () => {
+    let left = AFTER;
     const f = () => {
       window.clearTimeout(late);
+      cancelAnimationFrame(next);
       if (!soonUp) return;
       soonUp = '';
       flushSync(() => setUp2((n) => n + 1));
-      if (now.current.open && !now.current.rest) stopGoes(true); // (from the library's name to its strip, which was not there before)
     };
-    const late = window.setTimeout(f, 100); // (put away meanwhile, a page is given no pictures)
-    requestAnimationFrame(() => window.setTimeout(f, 0));
+    const late = window.setTimeout(f, 400); // (put away meanwhile, a page is given no pictures)
+    const each = () => (left-- > 0 ? (next = requestAnimationFrame(each)) : void window.setTimeout(f, 0));
+    let next = requestAnimationFrame(each);
   };
   const stood = useRef(false); // the library was there before it was asked for: nothing in it has to find its place first
   const end = (to: boolean) => {
@@ -811,18 +816,6 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
     const late = window.setTimeout(() => ((frames = 2), go2(true)), glide.flying ? 60 : 150); // let go by a finger, it is in the air already
     return () => ((over2 = true), cancelAnimationFrame(f), window.clearTimeout(late), void (heard.current = () => undefined));
   }, [wait]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Our full stop goes along: from "Everything." over the library to the E in the app's strip, and back (lib/stop.ts).
-  const stopGoes = (to: boolean) => {
-    const box = root.current;
-    const brand = behind.current?.querySelector<HTMLElement>('.h-brand > i');
-    const strip = box && over.current && stripStop(over.current);
-    if (!box || !brand || !strip) return;
-    const [b, r] = [box.getBoundingClientRect(), (to ? brand : strip.el).getBoundingClientRect()];
-    const l = lies(brand, box);
-    const at = { x: l.x + l.w / 2, y: l.y + l.h / 2, d: l.w };
-    if (at.y < 0 || !r.width) return; // the library is scrolled, and its name with it
-    carry(box, { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height / 2, d: r.width }, to ? strip.at : at, [brand, strip.el]);
-  };
   // Where it stands, and where it goes (lib/flight.ts).
   useLayoutEffect(() => {
     const box = root.current;
@@ -837,16 +830,15 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
       return void (open || !spot ? glide.put(glide.whole, rim()) : glide.put(flat(spot), spot.round));
     }
     begun();
-    stopGoes(open);
     if (open) glide.to(glide.whole, rim(), () => ended.current(true));
-    else if (spot) glide.to(flat(spot), spot.round, () => ended.current(false));
+    else if (spot) glide.to(flat(spot), spot.round, () => ended.current(false), HOME);
   }, [rest, wait, open, spot, held, near, pull]); // eslint-disable-line react-hooks/exhaustive-deps
   const ended = useRef<(to: boolean) => void>(() => undefined);
   ended.current = (to) => {
     const q = now.current;
     if (!q.rest && !q.wait && q.open === to) end(to);
   };
-  useEffect(() => () => (glide.stop(), landStop()), [glide]);
+  useEffect(() => () => glide.stop(), [glide]);
 
   // What is heavy may start once it is there to the eye.
   useEffect(() => {
@@ -971,7 +963,9 @@ export default function Stage({ tool, route, kept }: { tool?: Tool; route: Route
                   }
                 }}
               >
-                <Coat tool={shown} kind={spot.kind} />
+                {/* A phone's picture is the app's own page: only until that is up something has to stand where the strip over it will be. On its way home the strip goes
+                    with it, and out over the window's upper edge (31 December 2026: it was gone from one picture to the next). */}
+                {(spot.kind !== 'page' || !page) && <Coat tool={shown} kind={spot.kind} />}
                 <div className="lb-page2">
                   <div className="lb-fix">
                     <Picture tool={shown} spot={spot} />

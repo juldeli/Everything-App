@@ -104,6 +104,7 @@ class Phone(F.Page):
     def __init__(self, browser, size=(402, 874), dark=False, q='', kinds=('todo', 'budget', 'water'), at='', seed=None, agreed=True, init='', tag=''):
         self.answer, self.tag = {}, tag
         s = seed if seed is not None else F.library(*kinds)
+        s.setdefault('you-count', len(kinds))  # its number has counted up already: it rolls once the page has landed, and that is no part of the move
         s['settings'] = {**SETTINGS, **({} if 'apple' in q else {'age': ''})}
         if agreed: s['ai-ok-2'] = True
         super().__init__(browser, 'moves=1' + (f'&{q}' if q else ''), size=(f'{size[0]}x{size[1]}', size[0], size[1], 0, 0), dark=dark, seed=s, port=PORT, tours=False, init=INIT + init, at=at)
@@ -338,7 +339,7 @@ def grown(s, name, sel, n, opening, id, film):
             swaps += last_seen not in (None, seen)
             last_seen = seen
         if g['kind'] == 'page' and at:
-            sp, sc = g['page'][2] / g['W'], g['card'][2] / 340
+            sp, sc = g['page'][2] / g['W'], 1 * g['card'][2] / g['W']  # the card is laid out as the phone is (31 December 2026)
             d = max(abs(g['page'][0] + sp * at[0] - g['card'][0] - sc * at[3]), abs(g['page'][1] + sp * (g['st'] + 60 + at[1]) - g['card'][1] - sc * at[4]))
             far = max(far, d)
     p.clock.resume()
@@ -580,7 +581,7 @@ def part_steps(b, o):
         pick = p.evaluate("() => { const f = window.__first = () => ['.q-look:not(.jn-ghost)', '.q-opt', '.q-font'].map((q) => [...document.querySelectorAll(q)].filter((x) => x.offsetWidth)[0]).find(Boolean); return f() ? f().className : ''; }")
         if not pick: break
         was = p.evaluate("() => { const h = [...document.querySelectorAll('.q-ask, .q-step h2:not(.sr-only), .jn-waiting .un-name')].pop(); return h ? h.textContent.slice(0, 30) : ''; }")
-        a = p.evaluate(STEPS, [900, 'window.__first().click()'])
+        a = p.evaluate(STEPS, [900, 'window.__first()?.click()'])  # (a slow machine may just now have gone on by itself: then there is nothing to pick)
         gone = [x for x in a if x['o'] < 0.3]
         last = a[-1]['say']
         yes(len(gone) <= 1, f'{o["tag"]} steps, {was!r} to {last!r}: nothing can be read on {len(gone)} frames, {gone[0]["t"] if gone else 0} to {gone[-1]["t"] if gone else 0} ms')

@@ -200,7 +200,7 @@ def comes(p, name, act, sel='.k-sheet', after=False):
     if not seen: return no(f'come: {name}: it never came')
     # Where it ends is looked at again once it stands: 0.7 of a second is not always enough for the cloud's WebKit (31 December 2026: a card still at 0.97).
     a, z = seen[0], ((p.evaluate(FIRST, ['() => {}', sel, 50]) or seen) if seen[-1]['off'] > 0.01 or seen[-1]['seen'] < 0.99 else seen)[-1]
-    if (a['seen'] if sel == '.h-hold' else 1 - a['off']) > (0.35 if ENGINE == 'chromium' else 0.9):  # the cloud's WebKit is slow to a first picture; the fault was a sheet all there in it
+    if (a['seen'] if sel == '.h-hold' else min(a['seen'], 1 - a['off'])) > (0.35 if ENGINE == 'chromium' else 0.9):  # the cloud's WebKit is slow to a first picture; the fault was a sheet all there in it
         no(f'come: {name}: it is there in its first picture and does not come: {a}')
     if z['off'] > 0.01 or z['seen'] < 0.99: no(f'come: {name}: it does not get there: {z}')
     if after and not all(0.98 < x['dark'] < 1.02 for x in seen): no(f'come: {name}: the page behind goes from {min(x["dark"] for x in seen):.2f} to {max(x["dark"] for x in seen):.2f} of its darkness between two sheets')

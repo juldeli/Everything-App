@@ -10,6 +10,7 @@
 //
 // Before a page made again takes the old one's place it is opened unseen with what is really saved (opensWith), here on the phone, and
 // what was saved is kept beside the version before, so that Undo has both (pastOf, undone).
+import { isTheme, wearTheme } from './themes';
 import { fontById } from './fonts';
 import { htmlAttr, kitOf, setAttr } from './kit';
 import { peekDoc, type Brought } from './make';
@@ -258,6 +259,8 @@ export function sameApp(was: string, now: string, ask: string): string {
   const kind = /\n\s*KIND\s*:\s*([a-z]+)/i.exec(was.slice(0, 2500))?.[1] || modelIdOf(was);
   if (kind) out = /\n\s*KIND\s*:/i.test(out.slice(0, 2500)) ? out.replace(/(\n\s*KIND\s*:\s*)[a-z]+/i, (_m, pre: string) => pre + kind) : out.replace(/(<!--\s*NAME\s*:[^\n]*\n)/i, (all) => `${all}KIND: ${kind}\n`);
   if (LOOKS.test(ask) || !kitOf(was) || !kitOf(out)) return out;
+  const theme = htmlAttr(was, 'data-theme');
+  if (isTheme(theme)) out = wearTheme(out, theme);
   out = out.replace(/<html\b[^>]*>/i, (tag) => ['data-seed', 'data-mood', 'data-corners', 'data-pin', 'data-pin-dark'].reduce((t, k) => setAttr(t, k, htmlAttr(was, k) || null), tag));
   const colours = /\n([ \t]*PALETTE[ \t]*:[^\n]*?)(?=\s*(?:-->|\n))/i.exec(was.slice(0, 2500))?.[1];
   return colours ? out.replace(/\n[ \t]*PALETTE[ \t]*:[^\n]*?(?=\s*(?:-->|\n))/i, () => '\n' + colours) : out;

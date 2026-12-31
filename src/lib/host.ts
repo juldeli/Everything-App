@@ -12,6 +12,7 @@ import { LIMITED } from './care';
 import { aiKitOf } from './kit';
 import type { ModelId } from './models';
 import { OURS } from './ours-list';
+import { undress } from './themes';
 import { modelIdOf } from './tour';
 import { getSettings, tooYoung } from './track';
 
@@ -93,12 +94,12 @@ export const HOST: readonly HostRow[] = [
 
 /**
  * The page with everything taken back out that our own screens may put into a ready-made app: its name (retitle in models.ts), the
- * look it was dressed in (themeModel), which of its parts are off (features.ts) and ideas to tap (withIdeas). Each is taken out
+ * look it was dressed in (themeModel, and undress in themes.ts), which of its parts are off (features.ts) and ideas to tap (withIdeas). Each is taken out
  * only in the exact shape we write it, so nothing can hide there: a name with the end of a note in it, a colour that is not a
  * colour or an idea with a tag in it stays, and the page is then not one of ours.
  */
 const plain = (page: string): string =>
-  page
+  undress(page)
     .trim()
     .replace(/<html\b[^>]*>/i, (tag) => tag.replace(/\sdata-(?:seed|mood|corners|pin|pin-dark|off)="[^"<>]*"/gi, '').replace(/\s+/g, ' ').replace(/ >$/, '>'))
     .replace(/(<!--\s*NAME\s*:)([^\n]*)/i, (all, key: string, rest: string) => (/--!?>/.test(rest) ? all : key))

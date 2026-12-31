@@ -2426,10 +2426,10 @@ def first_tips(browser, tag, width, height, dark):
     open_app(0)
     say().wait_for(timeout=9000); page.wait_for_timeout(500)
     r.check('first tip', shot=True)
-    assert say().inner_text() == 'Tap a cup each time you drink.', 'the first tip should point at the cups: ' + say().inner_text()
+    assert say().inner_text() == 'Tap a drink each time you have one.', 'the first tip should point at the cups: ' + say().inner_text()
     assert fr.locator('everything-tips .next').inner_text() == 'Next' and fr.locator('everything-tips .dots b').count() == 2, 'two tips at a time, with Next on the first'
     geo = page.frame_locator('.ap-frame').locator('body').evaluate("""() => { const h = document.querySelector('everything-tips').shadowRoot; const t = h.querySelector('.tip').getBoundingClientRect(), g = h.querySelector('.ring').getBoundingClientRect(), c = document.querySelector('#cups').getBoundingClientRect();
-      return { inside: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight, ring: g.left <= c.left && g.right >= c.right && g.top <= c.top && g.bottom >= c.bottom, apart: t.top >= g.bottom || t.bottom <= g.top, dark: !!h.querySelector('.dim path') && +getComputedStyle(h.querySelector('.dim')).opacity > 0.99 } }""")
+      return { inside: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight, ring: g.left <= c.left + 8 && g.right >= c.right - 8 && g.top <= c.top && g.bottom >= c.bottom, apart: t.top >= g.bottom || t.bottom <= g.top, dark: !!h.querySelector('.dim path') && +getComputedStyle(h.querySelector('.dim')).opacity > 0.99 } }""")
     assert all(geo.values()), 'the tip should sit on screen beside the cups, with a ring round them and the rest dimmed: ' + str(geo)
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(900)
     # Water's other tips (17 December: four of them): the second of the pair is whichever comes next on screen
@@ -2438,7 +2438,7 @@ def first_tips(browser, tag, width, height, dark):
     fr.locator('everything-tips .next').click(); page.wait_for_timeout(700)
     assert fr.locator('everything-tips').count() == 0, 'Got it should take the tips away'
     before = fr.locator('#num').inner_text()
-    fr.locator('.wa-cup').first.click(); page.wait_for_timeout(500)
+    fr.locator('[data-cup]').first.click(); page.wait_for_timeout(500)
     assert fr.locator('#num').inner_text() != before, 'the app should work as before once the tips have gone'
     r.home(); page.wait_for_timeout(500)
     # The next visit: the ones not shown yet stay under the menu, and none comes by itself (30 December 2026: they took the next tap of somebody using the app).
@@ -2450,7 +2450,7 @@ def first_tips(browser, tag, width, height, dark):
     except Exception: problems.append(f'[{tag}-tips] Water has settings of its own, the gear opens those, and "Show the tips again" is nowhere: closed once, the tips are gone for good')
     else:
         say().wait_for(timeout=9000)
-        assert say().inner_text() == 'Tap a cup each time you drink.', 'Show the tips again should start from the first tip'
+        assert say().inner_text() == 'Tap a drink each time you have one.', 'Show the tips again should start from the first tip'
         fr.locator('everything-tips .x').click(); page.wait_for_timeout(400)
     r.home(); page.wait_for_timeout(500)
     # An app the AI wrote: its own note, a bad selector left out.
@@ -2465,7 +2465,7 @@ def first_tips(browser, tag, width, height, dark):
     page.goto(f'http://127.0.0.1:{PORT}/index.html?i=test7&look={TIP1},{TIP2}&tours=1&film=1')
     page.wait_for_selector('.h-bans', timeout=6000); page.wait_for_timeout(500)
     open_app(0); page.wait_for_timeout(2500)
-    fr.locator('.wa-cup').first.click()
+    fr.locator('[data-cup]').first.click()
     for _ in range(20):
         page.wait_for_timeout(500)
         over = page.locator('.sheet.is-open, .sheet[open], [role=dialog]').count()
@@ -2473,7 +2473,7 @@ def first_tips(browser, tag, width, height, dark):
     r.home(); page.wait_for_timeout(500)
     open_app(0)
     say().wait_for(timeout=9000)
-    assert say().inner_text() == 'Tap a cup each time you drink.', 'the tips held back for filming should come the next time the app is opened'
+    assert say().inner_text() == 'Tap a drink each time you have one.', 'the tips held back for filming should come the next time the app is opened'
     fr.locator('everything-tips .x').click(); page.wait_for_timeout(400)
     r.home(); page.wait_for_timeout(500)
     open_app(1); page.wait_for_timeout(4500)

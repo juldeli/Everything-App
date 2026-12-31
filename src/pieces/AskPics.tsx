@@ -16,6 +16,7 @@ import { DESIGN } from '../config';
 import { leftOut, wantedParts } from '../lib/extras';
 import { featuresOf } from '../lib/features';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
+import { themeFont } from '../lib/themes';
 import { forWhom } from '../lib/host';
 import { kitAccent, kitOf } from '../lib/kit';
 import { type Answer, type Brief, type Look, type Q, contrast, frameDoc, nameOf, noneOf, renameApp } from '../lib/make';
@@ -240,7 +241,8 @@ export default function AskPics(given: Handed): ReactElement {
 
   /* ---------- their app, on the phone ---------- */
   const seen = now?.look || look || (o.look === null ? brief.looks[0] : null) || PLAIN;
-  const font = now?.font !== undefined ? now.font : o.font || null;
+  const font = (now?.font !== undefined ? now.font : o.font) || fontById(themeFont(seen)); // a theme comes with a font of its own
+  useEffect(() => void (seen.theme && font && loadFont(font)), [seen.theme, font?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const accent = o.accent || null;
   const called = now?.name || o.named || brief.name || 'My app';
   const parts = useMemo(() => (o.model?.html ? featuresOf(o.model.html) : []), [o.model?.html]);
@@ -248,7 +250,9 @@ export default function AskPics(given: Handed): ReactElement {
   const partOf = (label: string) => parts.find((p) => p.label === label)?.id || '';
   const off = o.feat ? leftOut(kind, parts, wantedParts(o.feat, ans)).map((p) => p.id).join(' ') : '';
   // In our kit it is loaded once and told what to wear; any other page is dressed first and loaded again.
-  const base = o.plan ? '' : bare ? filled(bare) : o.whole && o.page ? o.page : '';
+  const page0 = o.plan ? '' : bare ? filled(bare) : o.whole && o.page ? o.page : '';
+  // A theme changes the page's own styles, so for one of those the page is dressed first and comes in over the one that stands.
+  const base = useMemo(() => (seen.theme && kitOf(page0) && (bare || !brief.named) ? themeModel(page0, seen, true) : page0), [page0, seen.theme]); // eslint-disable-line react-hooks/exhaustive-deps
   const kit = !!base && !!kitOf(base);
   const low = !bare; // our own leave room for the island, and what the AI draws does not know of it
   const doc = useMemo(

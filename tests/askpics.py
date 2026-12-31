@@ -189,7 +189,7 @@ def customise_pictures(b, to):
                 p.page.wait_for_timeout(700); shot('5typed')
                 tap(p, p.page.locator('.cu-go'), 1500); shot('6making')
                 f = F.feed(p, 'edit')
-                f.push(edit_of(PAGE if which == 'water' else made(), 'Nothing yet today' if which == 'water' else 'Until Christmas Day', 'No big glass yet' if which == 'water' else 'Sleeps until Santa')); f.end()
+                f.push(edit_of(PAGE if which == 'water' else made(), 'add-other">Add a drink' if which == 'water' else 'Until Christmas Day', 'add-other">Log a drink' if which == 'water' else 'Sleeps until Santa')); f.end()
                 p.page.locator('.cu-line').wait_for(timeout=40000)
                 for i in range(6): p.page.wait_for_timeout(160); shot(f'7line{i}')
                 p.page.wait_for_timeout(4500); shot('8after')
@@ -507,7 +507,7 @@ def part_wait(b):
 
 def part_change(b):
     """a change they say: made on the same screen, the line, pulled back by a finger, Undo"""
-    EDITS = edit_of(PAGE, 'Nothing yet today', 'No big glass yet')
+    EDITS = edit_of(PAGE, 'add-other">Add a drink', 'add-other">Log a drink')
     p = asking(b)
     if p.page.locator('.cu-head h2').inner_text() != 'Making the change' or p.page.locator('.cu textarea').input_value() != 'Say a big glass': fault('change', 'the screen does not say what is going on')
     if p.page.locator('.cu-sheet').bounding_box()['y'] < 300 or p.page.evaluate("() => [...document.querySelectorAll('.ap-hosted, .cu, #app')].some((x) => x.scrollTop)"): fault('change', 'the whole screen was pushed up')
@@ -516,7 +516,7 @@ def part_change(b):
     if 'shots' in OPT: p.page.screenshot(path=OPT['shots'] + '/change-hourglass.png')
     f = F.feed(p, 'edit'); f.push(EDITS); f.end()
     p.page.locator('.cu-line').wait_for(timeout=60000); p.page.wait_for_timeout(1100)
-    if 'No big glass yet' not in p.read('app:w'): fault('change', 'it was not kept')
+    if 'add-other">Log a drink' not in p.read('app:w'): fault('change', 'it was not kept')
     if p.page.evaluate('() => location.hash') != '#/t/w': fault('change', 'the address was not put back')
     box = p.page.locator('.cu-both').bounding_box(); x = p.page.locator('.cu-line').bounding_box()['x']
     p.page.evaluate("""([a, z, y]) => { const e = document.querySelector('.cu-both'); e.setPointerCapture = () => {}; const go = (t, x) => e.dispatchEvent(new PointerEvent(t, { pointerId: 5, clientX: x, clientY: y, bubbles: true, pointerType: 'touch' })); go('pointerdown', a); go('pointermove', (a + z) / 2); go('pointermove', z); }""", [x, 120, box['y'] + 60])
@@ -525,7 +525,7 @@ def part_change(b):
     if abs(at - 119) > 3: fault('change', f'the line is at {at}, the finger at 120')
     p.page.evaluate("() => document.querySelector('.cu-both').dispatchEvent(new PointerEvent('pointerup', { pointerId: 5, bubbles: true }))")
     tap(p, p.page.locator('.cu-head [aria-label="Undo the last change"]'), 3500)
-    if 'Nothing yet today' not in p.read('app:w'): fault('change', 'Undo did not put it back')
+    if 'add-other">Add a drink' not in p.read('app:w'): fault('change', 'Undo did not put it back')
     if p.read('d:w').get('mine') != {'n': 7}: fault('change', 'what was saved is gone')
     if p.wrong: fault('change', str(p.wrong[:2]))
     p.ctx.close(); say('change: made on the same screen, crossed by the line, pulled back, undone')
@@ -628,23 +628,48 @@ def part_known(b):
     say('known: with more in the words, or with ?ours=0, the AI is asked as ever, and told which of ours is near')
 
 
+def part_theme(b):
+    """The fourth look of our own is a design theme: it is what the phone shows, what the finished app wears, and it takes a font of theirs on top"""
+    for words, theme, font in (('habit tracker', 'pebble', 0), ('to do list', 'typewriter', 0), ('meditation', 'stone', 2)):
+        p = phone(b, query='?i=t-secret'); begin(p, words)
+        looks = p.page.locator('.q-look'); looks.nth(3).wait_for(); looks.nth(3).tap()
+        inside = lambda js: next((f.evaluate(js) for f in p.page.frames if f.parent_frame and f.evaluate("() => !!document.documentElement.dataset.theme")), None)
+        shown, picked = '', ''
+        for n in range(14):
+            p.page.wait_for_timeout(1500)  # timing: why: each step slides in, and which step it is cannot be known before
+            if p.page.locator('.ap-hosted, .ap-frame.is-loaded').count(): break
+            shown = shown or inside("() => document.documentElement.dataset.theme") or ''
+            if OPT.get('to'): p.page.screenshot(path=f"{OPT['to']}/theme-{theme}-{n}.png")
+            if font and p.page.locator('.q-font:visible').count() > font and not picked:
+                tap(p, p.page.locator('.q-font:visible').nth(font)); picked = 'yes'
+                p.page.wait_for_timeout(700)  # timing: why: a font that is picked can end the step by itself
+            on = p.page.get_by_role('button', name=re.compile('^(No thanks|Next|Done|Use this name|Keep this name|Open|Open it|Start|Continue|Go on|Add later|Use this)', re.I))
+            on = (on if on.count() else p.page.locator('.q-none:visible, .q-foot button:visible, .scr-body button:visible')).first
+            if on.count():
+                try: on.tap(timeout=3000)
+                except Exception: pass  # it slid away under the finger: the next time round there is another
+        else: fault('theme', f'"{words}" in {theme} never opened')
+        p.page.wait_for_timeout(1800)  # timing: why: the app draws itself, and its font comes
+        if OPT.get('to'): p.page.screenshot(path=f"{OPT['to']}/theme-{theme}-open.png")
+        page = next((p.read('app:' + t['id']) for t in p.read('tools') or []), '') or ''
+        worn = inside("() => [document.documentElement.dataset.theme, getComputedStyle(document.querySelector('.ui-row-title, .ui-body, h1')).fontFamily.split(',')[0]]")
+        if shown != theme: fault('theme', f'"{words}": while it is asked about, the phone wears {shown!r} and not {theme}')
+        if f'data-theme="{theme}"' not in page or not worn or worn[0] != theme: fault('theme', f'"{words}" is not in {theme} once it is made: {worn}')
+        if font and worn and worn[1].strip('"') in ('ea-onest', 'ea-nunito', 'ea-commit'): fault('theme', f'"{words}": they picked another font and it has the theme\'s, {worn[1]}')
+        if font and not picked: fault('theme', f'"{words}": no font was asked for')
+        if p.to('make'): fault('theme', f'"{words}" was sent to the AI')
+        if p.wrong: fault('theme', f'"{words}": {p.wrong}')
+        say(f'theme: "{words}" wears {worn}'); p.ctx.close()
+
+
 def part_stop(b):
-    """The send button they have pressed goes along as the head of the line, and the words of the big button change in place."""
+    """The orange dot is the head of the line, and the words of the big button change in place. (Until 0.108.0 the send button flew there over the change of
+    screens: loose dots were among what made Julian feel sick, 31 December 2026. tests/jumps.py: nothing flies.)"""
     for calm in (False, True):
         name = 'stop, less motion' if calm else 'stop'
         p = xmas(b, query='?i=t-secret&moves=1', calm=calm); g = p.page
         p.go('start'); g.wait_for_timeout(900); g.locator('.h-ask textarea').first.fill('something for Christmas')  # timing: the first screen has come up
-        g.evaluate("() => { window.__v = []; (function f() { for (const a of document.getAnimations()) { const e = a.effect.pseudoElement; if (e && e.includes('full-stop')) window.__v.push(e); } requestAnimationFrame(f); })(); }")
         g.locator('.h-send').first.tap(); until(p, 'Pick its look'); g.wait_for_timeout(700)  # timing: the move ends
-        v = set(g.evaluate('() => window.__v'))
-        if calm:
-            if v: fault(name, f'the full stop moves: {v}')
-        elif not any('group' in x for x in v): fault(name, f'the send button does not go along to the next screen: {v}')
-        NAMED = "[...document.querySelectorAll('*')].filter((e) => e.style && e.style.viewTransitionName).length"
-        try: g.wait_for_function(f'() => !{NAMED}', timeout=8000)  # a slow machine is still at the move after 700 ms
-        except Exception: pass
-        left = g.evaluate(f'() => {NAMED}')
-        if left: fault(name, 'the full stop keeps its name after the move')
         r = g.locator('.aq-dot').bounding_box(); l = g.locator('.aq-bar').bounding_box()
         if abs(r['y'] + r['height'] / 2 - l['y'] - l['height'] / 2) > 1: fault(name, f'the full stop is not on its line: {r}, {l}')
         tap(p, tile(p, 0)); until(p, 'Who do you buy for?')
@@ -739,7 +764,7 @@ def film(b, to):
             f.on_('.cu textarea', 0, .5)
             for c in 'Say a big glass': f.p.keyboard.type(c); f.wait(.05)
             f.wait(.3); f.on_('.cu-go', 0, 3.2)
-            g = F.feed(f.h, 'edit'); g.push(edit_of(f.h.read('app:w'), 'Nothing yet today', 'No big glass yet')); g.end()
+            g = F.feed(f.h, 'edit'); g.push(edit_of(f.h.read('app:w'), 'add-other">Add a drink', 'add-other">Log a drink')); g.end()
             f.until("() => document.querySelector('.cu-line') && !document.querySelector('.is-coming')"); f.wait(4.8)
         else:
             f = Film(b, 'questions', to, '?i=t-secret', {'ask': lines}, ())

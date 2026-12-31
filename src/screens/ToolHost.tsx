@@ -21,7 +21,7 @@ import { kindTold } from '../lib/brings';
 import { keep, withoutName } from '../lib/keep';
 import { kitOf, withKit } from '../lib/kit';
 import { go, goAs, type Route, useSettled } from '../lib/router';
-import { markOf, useStill } from '../lib/still';
+import { markOf, stillNow, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
 import { removeTool, saveTool, useTools } from '../lib/tools';
 import { fixStep, useFreeFix, useTry } from '../lib/try';
@@ -886,7 +886,12 @@ function WrittenApp({ tool, wish, fresh = false, onReport }: { tool: Tool; wish:
   // What the app really shows at its top (reported by the frame: its own page colour, dark mode included), else its note.
   // In the iPhone app it opens in the colour it had the last time, light or dark, so it never changes a moment after (22 December 2026).
   const [tops] = useState(() => (NATIVE ? read<Record<string, string>>('app-top:' + tool.id, {}) : {}));
-  const [look, setLookRaw] = useState<AppLook>({ bg: tops[shade()] || '', s: false, n: false });
+  const [look, setLookRaw] = useState<AppLook>(() => {
+    // The colour at the top of its last picture, which is what comes out of the card with it: it came with a white strip over a blue app, and turned blue at the end
+    // (31 December 2026).
+    const seen = stillNow(tool.id, markOf(html, read<string | null>('app-font:' + tool.id, null), read<string | null>('app-accent:' + tool.id, null)))?.tint;
+    return { bg: seen || tops[shade()] || '', s: false, n: false };
+  });
   useEffect(() => {
     if (!NATIVE || !look.bg || look.s || tops[shade()] === look.bg) return;
     tops[shade()] = look.bg;

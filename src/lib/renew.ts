@@ -16,6 +16,7 @@ import { loadModel } from './models';
 import { parseHash } from './router';
 import { read, write } from './store';
 import { getTools } from './tools';
+import { isTheme, wearTheme } from './themes';
 import { VERSION } from '../config';
 
 const TAG = /<html\b[^>]*>/i;
@@ -25,16 +26,19 @@ const PICKED = /^bg:#[0-9a-f]{6};surface:#[0-9a-f]{6};surface2:#[0-9a-f]{6};ink:
 
 /** The newest page of one of our apps with what is theirs in the old one put into it, or '' when that would not be one of ours any more. */
 export function carry(was: string, now: string): string {
-  const tag = TAG.exec(now)?.[0] || '';
+  const theme = htmlAttr(was, 'data-theme');
+  const themed = isTheme(theme); // its letters and corners are put on the newest page too
+  const page = themed ? wearTheme(now, theme) : now;
+  const tag = TAG.exec(page)?.[0] || '';
   const pin = htmlAttr(was, 'data-mood') === 'dark' ? 'data-pin-dark' : 'data-pin';
-  const picked = PICKED.test(htmlAttr(was, pin));
+  const picked = themed || PICKED.test(htmlAttr(was, pin));
   const take = (doc: string, line: RegExp): string => {
     const old = line.exec(was);
     return old ? doc.replace(line, () => old[0]) : doc;
   };
   const look = picked ? ['data-seed', 'data-mood', 'data-corners', pin] : [];
   const mine = ['data-off', ...look].reduce((t, k) => (htmlAttr(was, k) ? setAttr(t, k, htmlAttr(was, k)) : t), tag);
-  let out = now.replace(tag, () => mine);
+  let out = page.replace(tag, () => mine);
   out = take(take(out, /<title>[^<]*<\/title>/i), /<!--\s*NAME\s*:[^\n]*/i);
   if (picked) out = take(take(out, /\n[ \t]*PALETTE[ \t]*:[^\n]*/i), /<meta\s+name="theme-color"\s+content="#[0-9a-f]{3,8}"/i);
   return printOf(out) === printOf(now) ? out : '';

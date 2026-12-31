@@ -225,3 +225,13 @@ def counting_up_asks_what_from(a):
     "Days since still asked what you are counting down to, and its boxes had no names for VoiceOver."
     a.open(); a.tap(css='[data-qup]'); t = a.text(); a.yes('What are you counting from?' in t and 'counting down to?' not in t and 'smoking' not in a.js("document.querySelector('#e-name').placeholder"), 'it asks the wrong thing')
     a.yes(a.js("['#e-date', '#e-time', '#e-born', '#e-note'].every((s) => document.querySelector(s).getAttribute('aria-label'))"), 'a box has no name')
+
+
+def no_grey_title_on_the_coloured_top(a):
+    "With no photo behind the next one, the put-away title Countdowns came back grey on its colour."
+    for c in ('#2a9df4', '#f5b301', '#5f6b7a'):
+        a.open(_box(_it('Nana', '2026-12-25', c=c, ic='gift'))); a.wait(500)
+        s = a.js("(() => { const h = document.querySelector('#home .cd-top h1'), s = getComputedStyle(h); return [s.opacity, s.color]; })()")
+        a.yes(s[0] == '0' and s[1] in ('rgba(0, 0, 0, 0)', 'transparent'), f'on {c} the title is there: {s}')
+    a.open(_box(_it('Lisbon', '2026-12-25', c='#f5b301', ic='luggage'))); a.wait(500)
+    a.yes(a.js("getComputedStyle(document.querySelector('.cd-next h2')).color") == 'rgb(255, 255, 255)', 'words on a photo are not white')

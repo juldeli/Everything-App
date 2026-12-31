@@ -47,13 +47,18 @@ html[data-dark='1'] .h-ri .h-ask .h-box { background: rgba(28, 28, 30, .92); box
 .ri-live .h-send { transition: transform .12s cubic-bezier(.3, 0, .2, 1); }
 .ri-live.ri-press .h-send { transform: scale(.82); }
 .h-ri .h-foot { padding-top: 0; }
-.h-ri .h-chips-say, .h-ri .h-chips { animation: ri-in .3s cubic-bezier(.32, .72, 0, 1) both; }
+.h-ri .h-chips-say, .h-ri .h-chips { animation: ri-in .24s ease-out .12s backwards; transition: opacity .13s ease-out; }
+.h-ri.is-leaving .h-chips-say, .h-ri.is-leaving .h-chips { opacity: 0; }
 @keyframes ri-in { from { opacity: 0; } } /* its place comes with the box (RiseStage.tsx) */
 /* The first screen goes on under the keyboard, in its colour, and what is on it stands above (30 December 2026). */
 html[data-native] .app:has(> .h-ri) { bottom: 0; }
 html[data-native][data-kb]:not([data-kbs]) .h-ri { padding-bottom: var(--kb, 0px); }
 .h-ri .h-chip { background: color-mix(in srgb, var(--card) 78%, transparent); }
-@media (max-height: 840px) { html[data-kb]:not([data-kbs]) .h-ri .ri { opacity: 0; } html[data-kb]:not([data-kbs]) .h-ri .ri-dot { visibility: hidden; } }
+/* While they write, the phone is not there: it goes as the box is touched, before anything else moves, and comes back once the words stand again (31 December 2026). */
+.h-ri .ri { transition: opacity .2s ease-out .44s; } /* not before the words have passed the place where it stands */
+.h-ri .ri-dot { transition: opacity .1s linear; }
+.h-ri.is-typing .ri { opacity: 0; transition: opacity .11s ease-out; pointer-events: none; }
+.h-ri.is-typing .ri-dot { opacity: 0; }
 @media (max-height: 700px) { .h-ri .h-make { font-size: 28px; margin: 2px 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .ri.is-set .ri-stand, .ri { transition: none; } .h-ri .h-chips-say, .h-ri .h-chips { animation: none; } }
 @media (min-width: 600px) { html[data-native] .app .h-start .ri { margin-left: calc(0px - var(--aside)); margin-right: calc(0px - var(--aside)); } }

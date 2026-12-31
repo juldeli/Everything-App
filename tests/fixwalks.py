@@ -315,7 +315,7 @@ def part_tips(b):
 
         f = p.enter('waterapp1')
         n = f.evaluate("document.querySelector('#num').innerText")
-        t = lit(p, f, '.wa-cup')
+        t = lit(p, f, '[data-cup]')
         p.ok(gone(f), f'"{t and t["say"]}": a tap on what is lit up leaves the tips there')
         p.ok(f.evaluate("document.querySelector('#num').innerText") != n, f'"{t and t["say"]}": a tap on a cup that is lit up does nothing')
         p.ok(seen('waterapp1') == ['#cups'], f'the tips that are noted as shown are {seen("waterapp1")}, not the one that was')

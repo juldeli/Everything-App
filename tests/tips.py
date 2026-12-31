@@ -355,7 +355,7 @@ def part_hands(b, size, dark, tag):
     where = f'{tag} a tap on the light'
     s.again()
     s.tip()
-    s.on(at(s, f, '.wa-cup'))
+    s.on(at(s, f, '[data-cup]'))
     s.p.wait_for_timeout(700)
     for _ in range(15):  # a crowded cloud machine was once still fading them out after 0.7 s; "all" is what times the fade
         if f.evaluate(GONE): break
@@ -508,7 +508,7 @@ def part_quiet(b, size, dark, tag):
     s.p.evaluate("(id) => { location.hash = '#/t/' + id }", s.ids['water'])
     s.p.wait_for_selector('iframe.ap-frame.is-loaded', timeout=30000)
     s.f = s.p.query_selector('iframe.ap-frame').content_frame()
-    press('.wa-cup')
+    press('[data-cup]')
     none(where, 5)
     yes(s.kept('app-tour:' + s.ids['water']) == [], f'{where}: it is not noted ({s.kept("app-tour:" + s.ids["water"])})')
     s.home()

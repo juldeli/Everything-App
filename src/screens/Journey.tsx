@@ -105,6 +105,7 @@ import { keep, standIn, standInRows } from '../lib/keep';
 import { lintApp, lintAsk } from '../lib/lint';
 import { manyApp } from '../lib/many';
 import { type AppFont, fontById, fontsFor, loadFont } from '../lib/fonts';
+import { themeFont } from '../lib/themes';
 
 // The wait and the reveal with a feel of their own (?feel=wait,reveal; order H, 22 December 2026; sections 5.2 and 5.3 of the research
 // called refs). Only on a link that asks: what they look like (feel.css) is fetched then, and the iPhone app has none of it (lib/feel.ts).
@@ -646,7 +647,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   const [firstOpen, setFirstOpen] = useState(false);
   const [firstAdded, setFirstAdded] = useState(0); // added since the sheet opened, for its line of thanks
   // Picked while the app is written, laid over it when it opens (null: the app's own; undefined: not asked yet).
-  const [font, setFont] = useState<AppFont | null | undefined>(from ? (from.font ? fontById(from.font) || null : (from.font as null | undefined)) : undefined);
+  const [fontPick, setFont] = useState<AppFont | null | undefined>(from ? (from.font ? fontById(from.font) || null : (from.font as null | undefined)) : undefined);
   const [accent, setAccent] = useState<string | null | undefined>(from ? from.accent : undefined);
   const [named, setNamed] = useState<string | undefined>(from ? from.named : undefined);
   const [secs, setSecs] = useState(0);
@@ -690,6 +691,7 @@ export function Journey({ wish, quiet = false, k = '', from = null, onBack, onFa
   useEffect(() => () => window.clearTimeout(overT.current), []);
 
   const lookObj = look && typeof look !== 'string' ? look : null;
+  const font = fontPick === undefined ? undefined : fontPick || fontById(themeFont(lookObj)); // a theme comes with a font of its own
   const [leaving, setLeaving] = useState(false); // asked whether to stop: only once something of theirs would go
   const leave = () => (look === null ? onBack() : setLeaving(true));
   // The drawings on the choices are in the colour of the look they picked, as far towards the ink as it takes to be seen (Julian's pick, 23 December 2026).

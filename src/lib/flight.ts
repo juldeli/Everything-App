@@ -11,6 +11,8 @@
 // keeps the speed of the finger that lets go, and can be turned round or caught half way, is Apple's own rule for this very move (WWDC 2024, 10145, "Enhance your UI
 // animations and transitions"; WWDC 2018, 803, "Designing Fluid Interfaces").
 
+import { HOLD } from './pagemove';
+
 /** The window that is seen (x, y, w, h), where the app's whole page would lie behind it (X, Y) and how large (s), and how far the library is behind it (d, 0 to 1). */
 export type At = { x: number; y: number; w: number; h: number; X: number; Y: number; s: number; d: number };
 const KEYS = ['x', 'y', 'w', 'h', 'X', 'Y', 's', 'd'] as const;
@@ -18,17 +20,23 @@ const FINE: At = { x: 0.3, y: 0.3, w: 0.3, h: 0.3, X: 0.3, Y: 0.3, s: 0.0008, d:
 
 export const OMEGA = (2 * Math.PI) / (0.5 * 1.2); // Motion's own sum for visualDuration 0.5, bounce 0
 /** Where a spring is after t seconds, and how fast it goes, when it set off `off` from its place at speed `v`. */
-export function sprung(off: number, v: number, t: number): [number, number] {
-  const c = v + OMEGA * off;
-  const e = Math.exp(-OMEGA * t);
-  return [(off + c * t) * e, (c - OMEGA * (off + c * t)) * e];
+export function sprung(off: number, v: number, t: number, w = OMEGA): [number, number] {
+  const c = v + w * off;
+  const e = Math.exp(-w * t);
+  return [(off + c * t) * e, (c - w * (off + c * t)) * e];
 }
 
 export type Parts = { over: HTMLElement | null; pages: HTMLElement[]; shade: HTMLElement | null; under: HTMLElement | null };
-type Flight = { from: At; v: At; to: At; round: [number[], number[]]; runs: Animation[] };
+type Now = { at: At; v: At; round: number[] };
+type Flight = { to: At; runs: Animation[]; where: (t: number) => Now };
 const NIL: At = { x: 0, y: 0, w: 0, h: 0, X: 0, Y: 0, s: 0, d: 0 };
 const n = (v: number) => +v.toFixed(4);
 export const NAME = 'glide'; // tests/moves.py finds them by it
+/** What goes before the spring, in seconds (31 December 2026). An iPhone's clock runs 60 to 100 ms ahead of the first picture it shows of a move, so an app that was
+ *  tapped was first seen a third of the way out of its card. What is lost is lost of this now: from rest it stands still for so long, and turned round on its way it
+ *  goes on as it was going, which is what the phone goes on showing until it has the new move. */
+const STILL = HOLD / 1000;
+const ON = 0.08;
 
 export class Glide {
   /** Where it stands while nothing moves it, and how fast a finger had it going. Null: the whole screen, with nothing set on it. */
@@ -60,18 +68,10 @@ export class Glide {
   }
 
   /** Where it is this moment, and how fast. */
-  now(): { at: At; v: At; round: number[] } {
+  now(): Now {
     const f = this.flight;
     if (!f) return { at: this.at || this.whole, v: this.v, round: this.round };
-    const t = Math.max(0, Number(f.runs[0]?.currentTime) || 0) / 1000;
-    const at = { ...NIL }, v = { ...NIL };
-    for (const k of KEYS) {
-      const [p, q] = sprung(f.from[k] - f.to[k], f.v[k], t);
-      at[k] = f.to[k] + p;
-      v[k] = q;
-    }
-    const gone = 1 - sprung(1, 0, t)[0];
-    return { at, v, round: f.round[0].map((a, i) => a + (f.round[1][i] - a) * gone) };
+    return f.where(Math.max(0, Number(f.runs[0]?.currentTime) || 0) / 1000);
   }
 
   /** How far it still has to go, in points: its place or its size, whichever is more. */
@@ -111,25 +111,39 @@ export class Glide {
     if (p.under) p.under.style.transform = '';
   }
 
-  /** From wherever it is, at the speed it has, to there. */
-  to(to: At, round: number[], landed: () => void): void {
+  /** From wherever it is, at the speed it has, to there. `quick`: so many times as quick a spring. */
+  to(to: At, round: number[], landed: () => void, quick = 1): void {
+    const speed = OMEGA * quick;
     const p = this.parts();
     if (!p?.over) return;
-    const { at: from, v, round: was } = this.now();
+    const before = this.flight;
+    const began = before ? Math.max(0, Number(before.runs[0]?.currentTime) || 0) / 1000 : 0;
+    const here = this.now();
+    const moves = KEYS.some((k) => Math.abs(here.v[k]) > FINE[k] * 10);
+    // Let go by a finger it has a speed and nothing that carries it: that goes on at once.
+    const lead = before ? ON : moves ? 0 : STILL;
+    const led = (t: number): Now => (before ? before.where(began + t) : here);
+    const { at: from, v, round: was } = led(lead);
+    const where = (t: number): Now => {
+      if (t < lead) return led(t);
+      const at = { ...NIL }, u = { ...NIL };
+      for (const k of KEYS) {
+        const [p, q] = sprung(from[k] - to[k], v[k], t - lead, speed);
+        at[k] = to[k] + p;
+        u[k] = q;
+      }
+      const left = sprung(1, 0, t - lead, speed)[0];
+      return { at, v: u, round: round.map((b, j) => b + (was[j] - b) * left) };
+    };
     this.stop();
     const steps: { at: At; r: number[]; t: number }[] = [];
+    if (lead) for (let i = 0; i < 3; i++) (before || !i) && steps.push({ at: led((lead * i) / 3).at, r: led((lead * i) / 3).round, t: (lead * i) / 3 });
     for (let i = 0; ; i++) {
       // A step for each sixtieth of a second while it is fast, half as many for its last points: between two of them the phone fills in the rest.
       const t = i <= 24 ? i / 60 : 0.4 + (i - 24) / 30;
-      const at = { ...NIL };
-      let there = t > 0.2;
-      for (const k of KEYS) {
-        const off = sprung(from[k] - to[k], v[k], t)[0];
-        at[k] = to[k] + off;
-        if (Math.abs(off) > FINE[k]) there = false;
-      }
-      const left = sprung(1, 0, t)[0];
-      steps.push({ at: there ? to : at, r: there ? round : round.map((b, j) => b + (was[j] - b) * left), t });
+      const w = where(lead + t);
+      const there = t > 0.2 && KEYS.every((k) => Math.abs(w.at[k] - to[k]) <= FINE[k]);
+      steps.push({ at: there ? to : w.at, r: there ? round : w.round, t: lead + t });
       if (there || t > 1.3) break;
     }
     const long = steps[steps.length - 1].t;
@@ -147,7 +161,7 @@ export class Glide {
       ...run(p.under, (l) => ({ transform: l.under })),
       ...run(p.over, (l) => ({ borderRadius: l.round })), // by itself: the page draws this one, and must not hold the others back
     ];
-    const f: Flight = { from, v, to, round: [was, round], runs };
+    const f: Flight = { to, runs, where };
     this.flight = f;
     runs[0].onfinish = () => {
       if (this.flight !== f) return;

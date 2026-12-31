@@ -8,7 +8,9 @@ import { holdMove, isMoving, moves, useSettled } from '../lib/router';
 import { sfx } from '../lib/sound';
 
 const n = RISE_APPS.length;
-const KEYS = { duration: 250, easing: 'cubic-bezier(0.38, 0.7, 0.125, 1)' }; // as the keyboard and the sheets over it go (styles.css)
+// The kit's smooth spring (--m-smooth in styles.css: Motion's, held against it by scripts/smooth-check.mjs), for a shorter way. It begins at no speed, after a moment in which an
+// iPhone may still be drawing (HOLD in lib/pagemove.ts): with the keyboard's own curve the phone was a third of its size from one picture to the next (31 December 2026).
+const KEYS: KeyframeAnimationOptions = { duration: 440, delay: 40, fill: 'backwards', easing: 'cubic-bezier(.241, .23, .157, .998)' };
 let was = 0; // the app that was on show when they left: there again when they come back
 
 /** From another screen: the phone is full before anybody comes here. */
@@ -39,7 +41,8 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
     // picture of the keyboard, the words leapt 136 points before it moved, and the phone hung over the name.
     let wide = 0;
     let tops = new Map<HTMLElement, number>();
-    const [ask, stand] = [q('.h-ask'), q('.ri-stand')];
+    const [ask, stand, field] = [q('.h-ask'), q('.ri-stand'), q('.h-ask .h-box')];
+    let tall = 0;
     const parts = () => {
       const all = [...room.parentElement!.children] as HTMLElement[];
       return [...all.slice(all.indexOf(room) + 1), ...scr.querySelectorAll<HTMLElement>('.h-send, .h-ask .k-mic')];
@@ -56,6 +59,8 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
       const k = Math.max(0.2, Math.min((h - 22) / PHONE.h, (w * 0.68) / PHONE.w, 1.5));
       const now = parts();
       const next = new Map(now.map((e) => [e, e.offsetTop]));
+      const more = tall ? field.offsetHeight - tall : 0;
+      tall = field.offsetHeight;
       const glide = wide === w && room.classList.contains('is-set') && moves() && !calm() && !isMoving();
       if (glide) {
         const by = (e: HTMLElement) => (tops.has(e) ? tops.get(e)! + off(e) - next.get(e)! : 0);
@@ -66,15 +71,21 @@ export function useRise(root: React.RefObject<HTMLDivElement | null>, wish: stri
           if (Math.abs(to[i]) < 0.5) return void going.delete(e);
           going.set(e, e.animate(inside(e) ? [{ translate: `0 ${to[i]}px` }, { translate: '0 0' }] : [{ transform: `translateY(${to[i]}px)` }, { transform: 'none' }], KEYS));
         });
+        // The box opens at its foot on the same clock.
+        if (more > 1) field.animate([{ clipPath: `inset(0 0 ${more}px 0 round 24px)` }, { clipPath: 'inset(0 0 0 0 round 24px)' }], KEYS);
         r.follow(w / 2 + room.offsetLeft, room.parentElement!.offsetTop + room.offsetTop + h / 2, k, KEYS);
       }
-      const was = glide ? getComputedStyle(stand).transform : '';
+      // While they write it is not to be seen, and goes and comes back where it stood: a big phone that became a tiny one as the keyboard came up was the worst
+      // of his recording. It takes its new size unseen.
+      const away = scr.classList.contains('is-typing');
+      if (away) return void ([wide, tops] = [w, next]);
+      const was = glide && +getComputedStyle(room).opacity > 0.5 ? getComputedStyle(stand).transform : '';
       if (glide) room.style.setProperty('--ri-t', '0s');
       [wide, tops] = [w, next];
       room.style.setProperty('--ri-k', k.toFixed(4));
       room.style.setProperty('--ri-y', (h / 2).toFixed(1) + 'px');
       // The phone by the same clock as the words: a transition that is turned round is cut short by the browser, and the phone ran ahead of them.
-      if (!glide) return;
+      if (!was) return;
       going.get(stand)?.cancel();
       going.set(stand, stand.animate([{ transform: was }, { transform: getComputedStyle(stand).transform }], KEYS));
     };

@@ -119,8 +119,12 @@ class App:
 
 class Water(App):
     sheet = True
+    least = 2  # since 30 December 2026: a day in a row is said from the second
     def log(self, p): p.tap("#cups [data-cup='1']")
-    def n(self, p): return num(r'(\d+) day', p.text('#run-n'))
+    def n(self, p): return num(r'(\d+) day', p.text('#streak'))
+    def day(self, p, d):  # the seven small glasses say it aloud
+        say = p.js("k => (document.querySelector(`#week [data-day='${k}']`) || { getAttribute: () => 'no day' }).getAttribute('aria-label')", iso(d))
+        return 'freeze' if 'a freeze' in say else 'missed' if 'nothing logged' in say else say if say == 'no day' else 'done'
     def best(self, p):
         p.tap('#home [data-tab=hist]')
         return num(r'(\d+) ?best run', p.text('#hist'))
@@ -414,7 +418,7 @@ SMALL = [
     ('meals-demo', ['#pl [data-tab=rc]'], 'the times of two recipes side by side are on one line', "() => { const by = {}; document.querySelectorAll('.ui-screen:not([hidden]) .ml-card').forEach((c) => { const t = Math.round(c.getBoundingClientRect().top), s = c.querySelector('small'); if (s) (by[t] = by[t] || []).push(Math.round(s.getBoundingClientRect().bottom)); }); const off = Object.values(by).filter((v) => Math.max(...v) - Math.min(...v) > 1); return !Object.keys(by).length ? 'no recipes on show' : off.length ? 'rows that do not line up: ' + JSON.stringify(off) : ''; }"),
     ('journal', ['#en [data-new]'], 'the first step of an entry is not a tall empty sheet', "() => { const h = document.querySelector('.ui-sheet.is-open').getBoundingClientRect().height; return h < innerHeight * .56 ? '' : Math.round(h) + ' of ' + innerHeight + ' points tall'; }"),
     ('journal-demo', ["#ask [data-quick='4']"], 'the names of two activities never touch', "() => { const r = [...document.querySelectorAll('#nw-2 .jn-act b')].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return [e.textContent.trim(), g.getBoundingClientRect()]; }).filter((x) => x[1].width); const bad = []; r.forEach(([a, p]) => r.forEach(([b, q]) => { if (a !== b && Math.abs(p.top - q.top) < 8 && q.left >= p.left && q.left - p.right < 4) bad.push(a + ' and ' + b); })); return !r.length ? 'no activities found' : bad.slice(0, 3).join('; '); }"),
-    ('water', ["#cups [data-cup='1']"], 'the note after a drink never covers the heading of the list', "() => { const t = document.querySelector('.ui-toast.is-open'), h = [...document.querySelectorAll('#home h2')].find((x) => /Drinks today/.test(x.textContent)); if (!t || !h) return 'no note or no heading'; const a = t.getBoundingClientRect(), b = h.getBoundingClientRect(); return b.bottom <= a.top + 1 || b.top >= a.bottom - 1 ? '' : 'it covers it'; }"),
+    ('water', ["#cups [data-cup='1']"], 'the note after a drink never covers the drinks to tap next', "() => { const t = document.querySelector('.ui-toast.is-open'), h = document.querySelector('#cups'); if (!t || !h) return 'no note or no drinks'; const a = t.getBoundingClientRect(), b = h.getBoundingClientRect(); return b.bottom <= a.top + 1 || b.top >= a.bottom - 1 ? '' : 'it covers them'; }"),
     ('todo-demo', [], 'the last task clears the bar for adding one', "() => { const s = document.querySelector('#td .ui-scroll'), b = document.querySelector('.td-adbar').getBoundingClientRect(); s.scrollTop = 1e6; const r = [...s.querySelectorAll('button')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect().bottom); const low = Math.max(...r); return low <= b.top ? '' : `the last thing ends at ${Math.round(low)}, the bar starts at ${Math.round(b.top)}`; }"),
     ('todo-demo', ['#td [data-tab=br]'], 'the + never covers a list', BAR),
 ]

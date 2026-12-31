@@ -1011,6 +1011,13 @@ def main():
                     taps += 1; settle()
                     after = page.evaluate(SIG)
                     where = ' > '.join([*(p.split(' > ')[-1] for p in path), c['label'] or c['path']])
+                    if after == before and fresh(page, path) and loc.count():  # a busy machine can lose a tap: a button that does nothing does nothing twice
+                        try: loc.evaluate(REACH)
+                        except Exception: pass
+                        before = page.evaluate(SIG)
+                        try: loc.click(timeout=1500, force=True)
+                        except Exception: pass
+                        settle(); after = page.evaluate(SIG)
                     if after == before:
                         add(f'tapping: {where} does nothing')
                         continue

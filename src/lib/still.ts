@@ -17,10 +17,11 @@ import { kitOf } from './kit';
 
 /** `card` is how it stands in a drawn phone, `strip` how it stands on this phone, under our strip, where its own name and its gear are left
  *  out. `of` is the page it is a picture of, `dark` how the phone was, `tint` the colour at its very top, `top` how far down the app starts in a drawn phone (AppPeek). */
-export type Still = { card: string; strip: string; of: string; dark: boolean; top: number; tint?: string; at?: At; pic?: string; bg?: string; mid?: number; sig?: string };
+export type Still = { card: string; strip: string; of: string; dark: boolean; top: number; over?: number; tint?: string; at?: At; pic?: string; bg?: string; mid?: number; sig?: string };
 // `pic`: its best thing for a card of the library's other looks (lib/cuts.ts), '' when it has none, `bg` the colour that stands on, `mid` how far down its page it is, and `sig` what it had
 // saved, and on which day, when it was taken. `at`: where the page's main thing stands, on `strip` and on `card`. The app grows out of its card with that
 // thing kept in one place (Stage in screens/Lib2.tsx), because the two pages are not laid out the same.
+// `over`: how far down the picture under our strip starts on a card of the library, whose phone has round corners (`top` is the same for `card`).
 /** Its left edge, its top, and its size (a drawing's width, or a number's letters), on this phone under our strip and in a drawn phone. */
 export type At = [number, number, number, number, number, number];
 const MOST = 700_000; // letters: an app full of photographs is not kept twice
@@ -102,24 +103,32 @@ function tint(){var e=document.elementFromPoint(W.innerWidth/2,1),c;while(e){c=g
 function less(t){var o='',i=0,n=t.length,j,c,p,q,h,s;while(i<n){for(j=i,p=-1,q=0;j<n;j++){c=t[j];if(c==='"'||c==="'"){for(j++;j<n&&t[j]!==c;j++)if(t[j]==='\\')j++}else if(c==='{'){if(!q)p=j;q++}else if(c==='}'){if(--q<1)break}else if(c===';'&&!q)break}
 s=t.slice(i,j+1);i=j+1;if(p<0){o+=s;continue}h=t.slice(i-s.length,p).trim();if(/^@media/i.test(h)){if(matchMedia(h.slice(6).trim()).matches)o+=h+'{'+less(s.slice(s.indexOf('{')+1,-1))+'}'}
 else if(h[0]==='@')o+=s;else{h=h.replace(/::[\w-]+(\([^)]*\))?|:(before|after)\b/g,'');c=true;try{c=!h||!!document.querySelector(h)}catch(x){}if(c)o+=s}}return o}
-function page(){var C=R.cloneNode(true),i,a=document.querySelectorAll('canvas'),b=C.querySelectorAll('canvas');for(i=0;i<a.length;i++){var m=document.createElement('img'),k=getComputedStyle(a[i]);m.src=a[i].toDataURL();m.className=a[i].className;m.id=a[i].id;m.setAttribute('style',a[i].getAttribute('style')||'');m.style.width=k.width;m.style.height=k.height;m.style.display=k.display;b[i].replaceWith(m)}
+function page(){var C=R.cloneNode(true),i,a=R.querySelectorAll('body *'),b=C.querySelectorAll('body *'),x,y;for(i=0;i<a.length&&i<4000;i++){x=a[i].scrollLeft;y=a[i].clientHeight<W.innerHeight*.6?a[i].scrollTop:0;if(!x&&!y)continue;[].forEach.call(b[i].children,function(k){if(k.style)k.style.translate=-x+'px '+-y+'px'})}
+a=document.querySelectorAll('canvas'),b=C.querySelectorAll('canvas');for(i=0;i<a.length;i++){var m=document.createElement('img'),k=getComputedStyle(a[i]);m.src=a[i].toDataURL();m.className=a[i].className;m.id=a[i].id;m.setAttribute('style',a[i].getAttribute('style')||'');m.style.width=k.width;m.style.height=k.height;m.style.display=k.display;b[i].replaceWith(m)}
 a=document.querySelectorAll('input,textarea,select');b=C.querySelectorAll('input,textarea,select');for(i=0;i<a.length;i++){var f=a[i],o=b[i];if(f.tagName==='TEXTAREA')o.textContent=f.value;else if(f.tagName==='SELECT')[].forEach.call(o.options,function(q,z){q.toggleAttribute('selected',z===f.selectedIndex)});else if(f.type==='checkbox'||f.type==='radio')o.toggleAttribute('checked',f.checked);else if(f.type!=='password')o.setAttribute('value',f.value)}
 a=document.querySelectorAll('style');b=C.querySelectorAll('style');for(i=0;i<a.length;i++)try{b[i].textContent=less(a[i].textContent.replace(/\/\*[\s\S]*?\*\//g,''))}catch(x){}
 C.querySelectorAll('script').forEach(function(s){s.replaceWith(document.createElement('template'))});return C.outerHTML}
 addEventListener('message',function(e){var d=e.data;if(e.source!==P||!d||!d.__still)return;R.classList.toggle('in-strip',d.__still===1);setTimeout(function(){var v='',t=0;try{t=top(+d.r||0)}catch(x){}try{v=d.keep?page():''}catch(x){}P.postMessage({__still:d.__still,v:v,top:t,tint:tint(),at:d.keep?at():null},'*')},130)})})();`;
+// (A row, a ruler or a wheel that the app had rolled is drawn where it stood: a picture without scripts starts each at its beginning, and Weight's ruler said 64 on
+// its card and 79 in the app, 31 December 2026.)
 // (Of the style sheets only the rules that something on the page goes by are kept, less() above: the picture is a fifth of the size, and is up
 // in a fraction of the time, while the old screen stands and waits for it.)
 export const stillHead = (html: string): string => `<script>${ASK}</` + 'script>' + `<script>${pick()}</` + 'script>' + (kitOf(html) ? '' : STRIP);
 
 /** How much room an app has when it is open: the phone, less the clock and our strip (.ap-wrap). */
-function room(): { w: number; h: number } {
+let had: { of: string; w: number; h: number } | null = null;
+export function room(): { w: number; h: number } {
+  const of = innerWidth + 'x' + innerHeight;
+  if (had?.of === of) return had;
   const app = document.getElementById('app');
   const clock = document.createElement('i');
   clock.style.cssText = 'position:absolute;visibility:hidden;width:1px;height:var(--st)';
   app?.append(clock);
   const st = clock.offsetHeight;
   clock.remove();
-  return { w: app?.clientWidth || innerWidth, h: (app?.clientHeight || innerHeight) - st - 60 };
+  const now = { of, w: app?.clientWidth || innerWidth, h: (app?.clientHeight || innerHeight) - st - 60 };
+  if (app?.clientWidth && !document.documentElement.hasAttribute('data-kb')) had = now; // (a keyboard makes it shorter for a while)
+  return now;
 }
 
 /** The app's best thing, taken off its page and stood by itself (pick in lib/cuts.ts). Null when the app never answered. */
@@ -162,8 +171,8 @@ export function sigOf(data: unknown): string {
 }
 
 /** Asks a preview that has started, and that nobody can see yet, how it looks. Always answers, within a second and a half whatever the page
- *  does: with how far down it starts, or -1 when the page never said. `keep`: its picture is wanted as well. */
-export async function askStill(frame: HTMLIFrameElement, id: string, of: string, corner: number, keep: boolean, lib?: { sig: string; rows: readonly Cut[] }): Promise<{ top: number; tint: string }> {
+ *  does: with how far down it starts, or -1 when the page never said. `keep`: its picture is wanted as well. `bare`: it stands as it does under our strip, and goes on so (the library). */
+export async function askStill(frame: HTMLIFrameElement, id: string, of: string, corner: number, keep: boolean, bare: boolean, lib?: { sig: string; rows: readonly Cut[] }): Promise<{ top: number; tint: string }> {
   if (!of) {
     forget(id); // one from before it could be locked goes too
     keep = false;
@@ -186,23 +195,26 @@ export async function askStill(frame: HTMLIFrameElement, id: string, of: string,
     });
   let strip = '';
   let from: number[] | null = null;
+  let over: { top: number; tint: string } | null = null;
   let pic: { v: string; bg: string; mid: number } | null = null;
-  if (keep) {
+  if (keep || bare) {
     const { w, h } = room();
     frame.style.width = w + 'px';
     frame.style.height = h + 'px';
     const one = await ask(1);
     strip = one.v;
     from = one.at;
-    if (lib) pic = await askPic(frame, lib.rows);
-    frame.style.width = frame.style.height = '';
+    over = { top: one.top, tint: one.tint };
+    if (lib && keep) pic = await askPic(frame, lib.rows);
+    if (!bare) frame.style.width = frame.style.height = '';
   }
-  const { v, top, tint, at } = await ask(2);
+  const { v, top, tint, at } = !bare || keep ? await ask(2) : { v: '', top: 0, tint: '', at: null };
   if (v && strip) {
-    const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, tint, ...(from && at ? { at: [...from, ...at] as At } : {}), ...(pic && lib ? { pic: pic.v && sealStill(pic.v), bg: pic.bg, mid: pic.mid, sig: lib.sig } : {}) };
+    const s: Still = { card: sealStill(v), strip: sealStill(strip), of, dark: isDark(), top, over: over?.top || 0, tint: over?.tint || tint, ...(from && at ? { at: [...from, ...at] as At } : {}), ...(pic && lib ? { pic: pic.v && sealStill(pic.v), bg: pic.bg, mid: pic.mid, sig: lib.sig } : {}) };
     all.set(id, s);
     if (drawer) void set(id, s, drawer).catch(() => undefined);
     say();
   }
-  return { top, tint };
+  if (bare && keep) await ask(1); // it goes on as it was asked first
+  return bare && over ? over : { top, tint };
 }

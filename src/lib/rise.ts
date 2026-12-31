@@ -357,8 +357,8 @@ export class Rise {
       this.go(dot, frames, fly);
       const a = this.go(dot, [{ opacity: 1 }, { opacity: 0 }], 40, fly + 30, 'linear', 'forwards');
       void a.finished.then(() => dot.remove(), () => dot.remove());
-      this.go(btn, [{ transform: 'scale(0)' }, { transform: 'scale(0)' }], fly + 120, 0, 'linear', 'none');
-      this.spring(btn, (p) => `scale(${p.toFixed(4)})`, 0.4, 0.25, fly + 120, 'none');
+      // One move that waits, not two after each other: a busy phone could show the whole button for a picture between them (31 December 2026).
+      this.spring(btn, (p) => `scale(${p.toFixed(4)})`, 0.4, 0.25, fly + 120, 'backwards');
     }
     this.hands.getAnimations().forEach((a) => a.cancel()); // whatever it was doing in the last one
     this.spread(i, from);

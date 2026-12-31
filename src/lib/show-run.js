@@ -14,7 +14,7 @@
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   // Our own apps leave room for the island themselves (--safe-top). A page the AI wrote stands under it already (ShowPhone's `low`).
   var ROOM = root.hasAttribute('data-low') ? 0 : 54;
-  var hide = document.createElement('style'), type = document.createElement('style'), css = document.createElement('style'), band = document.createElement('div');
+  var hide = document.createElement('style'), type = document.createElement('style'), lift = document.createElement('style'), css = document.createElement('style'), band = document.createElement('div');
   css.textContent = '*{caret-color:transparent!important;-webkit-tap-highlight-color:transparent!important}*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s!important;animation-timing-function:ease-in-out!important}';
 
   /* ---------- where it is ---------- */
@@ -23,7 +23,12 @@
   /** The tabs that show something of the app: settings are no screen to show off. */
   var tabs = function () { return all('.ui-tabbar .ui-tab[data-tab]').filter(function (t) { return !t.closest('.ui-screen[hidden]') && !t.hidden && t.offsetWidth && !/^(set|settings|more|you|me|profile)$/i.test(t.getAttribute('data-tab')) && !/^(settings|more)$/i.test(t.textContent.trim()); }); };
   var on = function (l) { return Math.max(0, l.findIndex(function (t) { return t.classList.contains('on'); })); };
-  var open = function (t) { if (!t || t.classList.contains('on')) return Promise.resolve(); t.click(); return wait(30); };
+  /** A tab, and its page on the screen before anything is put to the top: the old page can still stand for a moment, and it was that one that went up (Sleep, 31 December 2026). */
+  var open = async function (t) {
+    if (!t || t.classList.contains('on')) return;
+    var was = here(), own = t.closest('.ui-screen'); t.click();
+    for (var n = 0; n < 12; n++) { await wait(30); if (!own || here() !== was) return; }
+  };
   var find = function (id) { return all(features[id]).filter(function (e) { return shown(e) && !e.closest('.ui-tabbar') && box(e).height > 11 && box(e).width > 11; })[0]; };
   /** Safari gives a text kept to three lines the places of the lines it hides as well, over whatever stands below it: only those in its box count. */
   var inside = function (e, l) { if (getComputedStyle(e).overflowY !== 'hidden') return l; var low = box(e).bottom - 4; return l.filter(function (w) { return w.top < low; }); };
@@ -41,6 +46,10 @@
     nudge();
     for (var tall = -1, same = 0, n = 0; same < 2 && n < 12; n++) { same = s.scrollHeight === tall ? same + 1 : 0; tall = s.scrollHeight; await wait(40); }
     s.scrollTop = 0;
+    // An app with nothing in it yet can be too short to bring a part up from under the tray: its page gets a foot for as long as it is a picture (31 December 2026, Water's Hot days).
+    lift.textContent = '';
+    var up = box(e).bottom - low - (s.scrollHeight - s.clientHeight);
+    if (up > 0) lift.textContent = '.ui-scroll::after{content:"";display:block;height:' + Math.ceil(up + 24) + 'px}';
     if (box(e).bottom - low < 60 || box(e).top < innerHeight * sight * 0.45) return true;
     // As little as shows it, and only to where no line of words is cut in two at the top, which is the island or the app's own bar under it.
     var place = function (top) {
@@ -119,7 +128,7 @@
   });
   addEventListener('load', function () {
     try { JSON.parse((document.getElementById('ui-features') || {}).textContent || '[]').forEach(function (f) { features[f.id] = '[data-f~="' + f.id + '"]' + (f.hide ? ', ' + f.hide : ''); }); } catch (e) { /* none */ }
-    [css, hide, type].forEach(function (e) { document.head.appendChild(e); });
+    [css, hide, type, lift].forEach(function (e) { document.head.appendChild(e); });
     root.style.setProperty('--safe-top', ROOM + 'px'); // as on the phone it stands in, under its island
     // A page that is scrolled ends under the island, as under the bar an iPhone app has there.
     band.hidden = true; band.style.cssText = 'position:fixed;left:0;right:0;top:0;height:' + ROOM + 'px;background:var(--bg,Canvas);z-index:999';

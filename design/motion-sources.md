@@ -41,7 +41,7 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 ## Ours wherever they are met (29 December 2026)
 | Move | Where | Taken from | Version, licence |
 |---|---|---|---|
-| The orange full stop goes with you: out of the send button to the head of the questions' line; from "Everything." to the E. over an app and home again; from "NAME is ready." to that E. | `src/lib/stop.ts`, `src/signature.css` | The idea: the spinner that goes along to the next sheet in Family's wallet ("we fly instead of teleport", Benji Taylor, https://benji.org/family-values). The way: the browser's own view transitions; its slight arc is Material's arc motion | nothing of theirs copied; the kit's smooth spring |
+| The orange full stop goes with you (until 0.108.0 also out of the send button and over every opening: gone, 31 December 2026): from "NAME is ready." to that E. | `src/lib/stop.ts`, `src/signature.css` | The idea: the spinner that goes along to the next sheet in Family's wallet ("we fly instead of teleport", Benji Taylor, https://benji.org/family-values). The way: the browser's own view transitions; its slight arc is Material's arc motion | nothing of theirs copied; the kit's smooth spring |
 | Words change in place: letters both have slide over | `src/ui/Swap.tsx` | Family's Continue that becomes Confirm, same page. The numbers and the method: torph, Lochie Axon, https://github.com/lochie/torph | torph 0.2.0, MIT (`src/ui/LICENSE-torph.txt`) |
 | The app opens: the E. stands there from the first moment, and its full stop flies to its place at the end of "Everything." | `ios/App/App/Opening.swift`, `LaunchScreen.storyboard` | The idea: Family's spinner that flies to the next sheet (the row above); the still first picture: Apple's Human Interface Guidelines, Launching | our own mark; Apple's `CASpringAnimation` on the numbers of the smooth spring above |
 | The same, where two words have little in common: the old goes up, the new comes from under it | the same | Motion Primitives, TextLoop, https://github.com/ibelick/motion-primitives | 0.1.0, MIT |
@@ -59,6 +59,8 @@ Julian's rule (voice, 23 December 2026): no animation is written from scratch. E
 | Our full stop travels from the button into the phone | Family, https://benji.org/family-values , and Material's arc (`src/lib/stop.ts`) | the idea alone |
 | Every spring: the cards, the things, the phone that gives, the button that comes back, the card that turns over | Motion's own sums for `visualDuration` and `bounce`, https://github.com/motiondivision/motion | `motion` 15.0.3, MIT |
 | The phone's size and place when there is less room, the ideas coming in | Ionic's sheet curve, cubic-bezier(.32, .72, 0, 1) | MIT |
+
+**Held against real ones, 31 December 2026** (60 pictures a second, https://60fps.design ): Trackables' card that becomes the screen takes 27 pictures (0.45 seconds), begins slowly, is quickest a third of the way in and slows down again, as our opening does now; Shop's way back takes about 21 (0.35). Neither has anything loose flying over it, and neither swaps its picture on the way. Before 0.108.0 ours was quickest in its first picture.
 
 ## The phone's plain moves, live
 | Move | What it is |

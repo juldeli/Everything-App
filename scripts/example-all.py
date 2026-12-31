@@ -12,12 +12,10 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--no-sandbox'])
     for i,id in enumerate(ids):
         p=b.new_page(viewport={'width':390,'height':774},device_scale_factor=2,reduced_motion='reduce',color_scheme='light')
-        p.clock.install(time='2026-12-15T13:41:00' if id=='meditate' else '2026-12-15T09:41:00')
+        p.clock.install(time='2026-12-15T17:41:00' if id=='water' else '2026-12-15T13:41:00' if id=='meditate' else '2026-12-15T09:41:00')
         p.goto(f'file://{ROOT}/kit/out/{id}-demo.html')
         if id == 'quit': p.evaluate("() => document.documentElement.style.setProperty('--safe-top', '18px')")  # its first row stands where a drawn phone's corner turns
         p.clock.run_for(3000); p.wait_for_timeout(400)
-        if id == 'water':  # one glass leaves the water under the card's edge: most of a day's shows it
-            for _ in range(2): p.get_by_text('500', exact=True).first.click(); p.clock.run_for(6000)
         im=Image.open(io.BytesIO(p.screenshot())).convert('RGB').crop((0,0,780,1161)).resize((500,744),Image.LANCZOS)
         im.save(ROOT / f'public/gallery/ex-kit-{id}.webp', 'WEBP', quality=82, method=6); p.close()
     b.close()

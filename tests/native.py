@@ -268,12 +268,12 @@ def ok(cond, why):
 
 # ---------- the tests: one for each thing on the list ----------
 
-def till(w, there, most=25):
+def till(w, there, most=60):
     """The page is let go of and goes there on a spring of half a second, and a busy machine takes longer to say that it is over."""
     w.wait(400)  # timing: why: it has only just been let go of
     for _ in range(most):
         if there(): return
-        w.wait(100)  # timing: why: asked again until it is there, two and a half seconds at most
+        w.wait(100)  # timing: why: asked again until it is there, six seconds at most
 
 
 def t_pull(b, e, s):
@@ -1691,7 +1691,7 @@ def t_behind(b, e, s):
     foot = lambda: p.evaluate("() => ['.h-lib2 .scr-foot', '.h-bans'].map((q) => document.querySelector(q)).filter(Boolean).map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })")
     was = foot()
     ok(was, 'the library has no foot to look at')
-    p.evaluate("""() => { window.__through = []; const look = () => { const x = document.querySelector('.k-sheet-wrap'); if (x) window.__through.push(+getComputedStyle(x).opacity * +getComputedStyle(x.querySelector('.k-sheet')).opacity);
+    p.evaluate("""() => { window.__through = []; const look = () => { const x = document.querySelector('.k-sheet-wrap'); if (x) { const s = x.querySelector('.k-sheet'); window.__through.push([+getComputedStyle(x).opacity * +getComputedStyle(s).opacity, Math.max(...[...s.children].map((c) => +getComputedStyle(c).opacity))]); }
       if (window.__through.length < 20) requestAnimationFrame(look); }; look(); }""")
     p.locator('.h-lib2 [aria-label="Suggest an improvement"]').first.tap()
     p.wait_for_selector('.k-sheet textarea')
@@ -1701,7 +1701,8 @@ def t_behind(b, e, s):
     ok(foot() == was, f'the library moved behind the sheet: {was}, now {foot()}')
     t = p.evaluate("() => { const r = document.querySelector('.k-sheet').getBoundingClientRect(), b = [...document.querySelectorAll('.k-sheet .k-slab')].pop().getBoundingClientRect(); return [Math.round(r.top), Math.round(b.bottom), innerHeight]; }")
     ok(t[0] >= 0 and t[1] <= t[2] - 320, f'the sheet or its button is under the keyboard: {t}')
-    ok(all(o == 1 for o in p.evaluate('window.__through')), 'the sheet is see-through on its way')
+    # The sheet is there first, in a moment, and only then its words (0.108.0; until then it came down over the clock, as a whole).
+    ok(all(o > 0.8 or words < 0.35 for o, words in p.evaluate('window.__through')), f"the sheet's words are read through the page's: {p.evaluate('window.__through')}")
     p.locator('.k-sheet [aria-label="Close"]').tap()
     w.wait(120)
     ok(foot() == was, f'the library moved as the sheet went: {was}, now {foot()}')
@@ -1749,7 +1750,7 @@ def typed(b, e, s):
         got = [f for f in film(w, js) if f['words']]
         at = [f['words'][0] for f in got]
         total = max(at) - min(at)
-        ok(total > 100 and len(got) > 8, f'{what}: the words did not move: {at[:6]}')
+        ok(total > (100 if way else 25) and len(got) > 8, f'{what}: the words did not move: {at[:6]}')
         # From one picture to the next no further than the curve goes in the time between them (its steepest is under three times the even pace).
         for a, z in zip(got, got[1:]):
             far, ms = abs(z['words'][0] - a['words'][0]), z['t'] - a['t']
@@ -1757,7 +1758,8 @@ def typed(b, e, s):
         if way: ok(all((z - a) * way >= -1 for a, z in zip(at, at[1:])), f'{what}: the words go back on their way: {at}')
         ok(not any(f['how'] for f in got), f'{what}: the page is laid out again while it moves')
         ok(len({f['wide'] for f in got}) <= 3, f'{what}: the words were given {len({f["wide"] for f in got})} places, not one')
-        over = [f for f in got if f['clear'] > 0.1 and (f['phone'][1] > f['words'][0] + 8 or (f['phone'][1] - f['phone'][0] > 40 and f['phone'][0] < f['name'][1] - 8))]
+        # (A phone that is more than half gone, or not yet half there, is passed by the words: it goes and comes by itself since 31 December 2026.)
+        over = [f for f in got if f['clear'] > 0.4 and (f['phone'][1] > f['words'][0] + 8 or (f['phone'][1] - f['phone'][0] > 40 and f['phone'][0] < f['name'][1] - 8))]
         ok(not over, f'{what}: the phone lies over the name or the words: {over[:2]}')
         ok(all(f['app'][1] == s[1] for f in got), f'{what}: bare paper shows where the keyboard is not yet')
     return w

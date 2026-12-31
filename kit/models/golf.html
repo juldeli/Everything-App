@@ -882,8 +882,8 @@ html[data-dark] .gf-mres.l { color: color-mix(in oklab, var(--double) 50%, #fff)
   function matchLine(r, short) {
     var m = matchState(r); if (!m) return '';
     var lead = m.up > 0 ? m.a : m.b, u = Math.abs(m.up), you = lead.me && mName(lead) === 'You';
-    if (m.over) return short ? (m.up > 0 ? 'Won ' : 'Lost ') + (m.over.left ? u + '&' + m.over.left : u + ' up') : (you ? 'You won ' : mName(lead) + ' won ') + (m.over.left ? u + '&' + m.over.left : u + ' up');
-    if (m.played === m.n) return m.up === 0 ? (short ? 'Halved' : 'Match halved') : short ? (m.up > 0 ? 'Won ' : 'Lost ') + u + ' up' : (you ? 'You won ' : mName(lead) + ' won ') + u + ' up';
+    if (m.over) return short ? (m.up > 0 ? 'Won ' : 'Lost ') + (m.over.left ? u + '&' + m.over.left : u + (m.up > 0 ? ' up' : ' down')) : (you ? 'You won ' : mName(lead) + ' won ') + (m.over.left ? u + '&' + m.over.left : u + ' up');
+    if (m.played === m.n) return m.up === 0 ? (short ? 'Halved' : 'Match halved') : short ? (m.up > 0 ? 'Won ' : 'Lost ') + u + (m.up > 0 ? ' up' : ' down') : (you ? 'You won ' : mName(lead) + ' won ') + u + ' up';
     if (!m.played) return 'All square';
     if (!m.up) return 'All square thru ' + m.played;
     return (you ? 'You are ' : mName(lead) + ' is ') + u + ' up thru ' + m.played + (u === m.n - m.played ? ', dormie' : '');

@@ -2,6 +2,7 @@ import '@fontsource-variable/bricolage-grotesque/wdth.css';
 import '@fontsource/newsreader/600.css';
 import './styles.css';
 import './fixwalks.css';
+import './page-move.css';
 import './signature.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

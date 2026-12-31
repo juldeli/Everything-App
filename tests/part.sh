@@ -19,8 +19,8 @@ export WEB="${WEB:-$PWD/dist}" IOS="${IOS:-$PWD/dist-ios}"
 export DIST="$WEB" NATIVE_DIST="$IOS" # the names some of them know these two by
 export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$PWD/tools/sim/fonts.conf}" # words as wide as on an iPhone
 
-ALL=(quick main logs live ai apps mended lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt american)
-CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..3}-3 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit american-{1..3}-3)
+ALL=(quick main logs live ai apps mended lint sheet_cover laws crit streaks escape sealed heavy worn selftest health privacy ready native survive first landing rise consent sheets library lib2 pay plans2 freefix privacy2 plan planflow links feel feelb feelc fixwalks fixwalks2 shell reviewer reviewer2 another keepy moves jumps change opts less tips listen game play menus askpics stage halfway ends testers uncover ease felt american)
+CLOUD=(quick main logs live ai-{1..2}-2 apps-{1..34}-34 mended-{1..8}-8 lint sheet_cover laws-{1..4}-4 crit-chromium crit-webkit streaks escape-chromium escape-webkit sealed-chromium sealed-webkit heavy-chromium heavy-webkit worn-chromium worn-webkit selftest-chromium selftest-webkit health privacy ready native-chromium native-webkit survive-chromium survive-webkit first landing rise-chromium rise-webkit consent sheets library lib2 pay plans2 freefix privacy2 plan-{1..5}-5 planflow-{1..2}-2 links feel-chromium-{1..2}-2 feel-webkit-{1..2}-2 feelb-{1..4}-4 feelc-{1..2}-2 fixwalks fixwalks2-{1..2}-2 shell-chromium shell-webkit reviewer-chromium-{1..2}-2 reviewer-webkit-{1..2}-2 reviewer2-chromium-{1..4}-4 reviewer2-webkit-{1..4}-4 another-chromium another-webkit keepy-chromium keepy-webkit moves-chromium moves-webkit jumps-chromium jumps-webkit change-{1..2}-2 opts-{1..6}-6 less tips-chromium-{1..4}-4 tips-webkit-{1..4}-4 listen-chromium listen-webkit game play menus-chromium menus-webkit askpics halfway-chromium halfway-webkit stage-chromium stage-webkit ends testers uncover-{1..2}-2 ease-chromium ease-webkit felt-chromium felt-webkit american-{1..3}-3)
 
 name="${1:-}"
 [ -z "$name" ] && { printf '%s\n' "${ALL[@]}"; exit 0; }
@@ -123,17 +123,19 @@ case "$name" in
   sheets) built; phone; PORT=8881 python3 tests/sheets.py ;;
   library) built; phone; PORT=8821 python3 tests/library.py ;;
   # An app opens out of its card and goes back into it, comes off the screen in a hand, and the orange full stop goes along (29 December 2026).
-  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py moves edges stop swift ;;
+  lib2) built; DIST="$WEB" PORT=9661 python3 tests/lib2.py moves edges swift ;;
   # Buying: Apple's shop stood in for. Every pay screen and price, every state a plan can be in, and the iPhone app both with plans on (built
   # by the test itself) and as it is sent while they are off.
   pay) built; phone; PORT=8911 python3 tests/pay.py ;;
   # Apps made from descriptions (DESIGN in src/config.ts): the code that draws them by itself, then from the wish to the open app and
   # everything after, in the web build and in the iPhone app built to make apps that way.
   plan)
-    known whole 1-3 2-3 3-3; built
-    case "$share" in '' | 1-3) python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad || exit 1 ;; esac
-    case "$share" in '' | 2-3) { python3 tests/plan.py --set=designs && python3 tests/plan.py --set=filled --part=open,laws,taps && python3 tests/designs.py; } || exit 1 ;; esac
-    case "$share" in '' | 3-3) python3 tests/scene.py || exit 1 ;; esac
+    known whole 1-5 2-5 3-5 4-5 5-5; built
+    case "$share" in '' | 1-5) python3 tests/plan.py --part=sums,open,use,laws,taps,look,bad || exit 1 ;; esac
+    case "$share" in '' | 2-5) python3 tests/plan.py --set=designs --part=open,laws,look || exit 1 ;; esac
+    case "$share" in '' | 3-5) python3 tests/plan.py --set=designs --part=taps || exit 1 ;; esac
+    case "$share" in '' | 4-5) { python3 tests/designs.py && python3 tests/plan.py --set=filled --part=open,laws,taps; } || exit 1 ;; esac
+    case "$share" in '' | 5-5) python3 tests/scene.py || exit 1 ;; esac
     ;;
   planflow)
     known whole 1-2 2-2; built
@@ -205,6 +207,8 @@ case "$name" in
   another) built; phone; DIST="$WEB" IOS="$IOS" PORT=9431 python3 tests/another.py $engine && DIST="$WEB" IOS="$IOS" PORT=9441 python3 tests/nogames.py $engine &&
     VITE_NATIVE=1 VITE_LIST32=1 npx vite build --logLevel warn --outDir "$PWD/dist-list32" --emptyOutDir && DIST="$WEB" IOS="$PWD/dist-list32" PORT=9443 python3 tests/nogames.py --only=every $engine ;; # with the line to all 32, which waits for Julian (LIST32)
   keepy) built; PORT=9411 python3 tests/keepy.py $engine ;;
+  # No move jumps: its first picture is near the start, nothing leaps, pops, or is read through something else (31 December 2026).
+  jumps) built; PORT=9741 python3 tests/jumps.py $engine ;;
   moves) built; PORT=9421 python3 tests/moves.py screens over steps made remove $engine ;;
   change) known whole 1-2 2-2; built; SHARE="$share" WEB="$WEB" PORT=9401 python3 tests/change.py $engine ;;
   opts) # a share is every sixth kind, and its first two again on the iPhone's engine

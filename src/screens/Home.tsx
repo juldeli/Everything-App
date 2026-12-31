@@ -42,8 +42,8 @@ import { shelfOn } from '../lib/match';
 import { opensAnyway } from './HaveIt';
 import { Ready, makeReady, seeAll, useHowMany, useShelf } from './Ready';
 import { LineIcon } from '../ui/icons';
-import { go, isMoving, moves, useSettled } from '../lib/router';
-import { PEEK_TOP, askStill, keepStills, markOf, sigOf, stillHead, useStill } from '../lib/still';
+import { go, isMoving, moves, redraw, useSettled } from '../lib/router';
+import { PEEK_TOP, room, askStill, keepStills, markOf, sigOf, stillHead, useStill } from '../lib/still';
 import { StillFrame } from '../pieces/Still';
 import { sfx } from '../lib/sound';
 import { haptic, keyboardAway } from '../lib/native';
@@ -204,7 +204,9 @@ function LookSheet({ tools }: { tools: Tool[] }) {
     </Sheet>
   );
 }
-function LookRow({ tools, on }: { tools: Tool[]; on: LibLook }) {
+function LookRow({ tools, on: up }: { tools: Tool[]; on: LibLook }) {
+  const [on, setOn] = useState(up); // the mark answers the finger at once; the library behind it comes up a moment later
+  useEffect(() => setOn(up), [up]);
   const colours = tools.slice(-6).reverse().map((t) => colourOf(t.id));
   return (
     <div className="h-looks" role="radiogroup" aria-label="Library look" style={{ gridTemplateColumns: `repeat(${LOOKS.length}, minmax(0, 1fr))` }}>
@@ -218,7 +220,10 @@ function LookRow({ tools, on }: { tools: Tool[]; on: LibLook }) {
           onClick={() => {
             if (l.id === on) return;
             sfx('pick');
-            write('lib-look', l.id);
+            setOn(l.id);
+            const put = () => write('lib-look', l.id);
+            if (document.querySelector('.lb, .h-lib2')) requestAnimationFrame(() => requestAnimationFrame(() => redraw(put)));
+            else put();
             track('lib_look', { look: l.name });
           }}
         >
@@ -796,6 +801,8 @@ function leaveCard(id: string, done: () => void) {
     { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' },
   );
   el.classList.remove('is-held');
+  // The ideas under the list are other ones, in another place, once there is more room: they go with the card and come back when all stands.
+  for (const x of list.querySelectorAll('.h-next')) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards', id: 'ideas' });
   // 2. then the others move to where they will stand once it is gone
   window.setTimeout(() => {
     const all = [...list.children].filter((x): x is HTMLElement => x instanceof HTMLElement && x !== el && !x.classList.contains('h-opt'));
@@ -810,12 +817,13 @@ function leaveCard(id: string, done: () => void) {
     const end = () => {
       if (over) return;
       over = true;
-      const had = new Set(list.querySelectorAll('.h-next, .h-next-item'));
       flushSync(done);
       glide.forEach((g) => g.cancel());
       away.cancel();
-      // Ideas that have come with the room there is now.
-      requestAnimationFrame(() => list.querySelectorAll<HTMLElement>('.h-next, .h-next-item').forEach((x) => had.has(x) || x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })));
+      for (const x of list.querySelectorAll('.h-next')) {
+        for (const a of x.getAnimations()) a.cancel(); // the fade above, or its own coming in, which is slower and showed again as this one ended
+        x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 60, easing: 'ease-out', fill: 'backwards' });
+      }
     };
     if (glide.length) glide[0].onfinish = glide[0].oncancel = end;
     else away.finished.then(end, end);
@@ -991,7 +999,14 @@ const QUIET = 1600; // the two seconds after a move belong to whoever goes on: s
 const inUse = (): boolean => down || performance.now() - touchedAt < 700;
 
 /** The top half of a phone with the app inside it, drawn live from what it has saved (peekDoc in lib/make.ts). */
-export const PEEK_W = 340;
+const PEEK_W = 340;
+/** On a card of the library an app is laid out as wide and as tall as it is when it is open, and without its own name, as under our strip (31 December 2026): the
+ *  card's picture and the app are then one and the same, and nothing changes shape as it grows out of its card or goes back into it. Until then it was laid out 340
+ *  points wide there ("everything a little bigger", 20 December), and its words broke in other places from one picture to the next on the way. */
+export const onCard = (): { w: number; h: number } => {
+  const { w, h } = room();
+  return { w: Math.min(w, 430), h }; // (an iPad's app would be too small to make out)
+};
 let cardCorner = 0; // the round corner of the drawn phones in the library, in the app's own points
 /** `unseen`: drawn behind the app itself, which is open and noted as running already (ToolHost.tsx), so nothing is noted for it here. */
 export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: boolean }) {
@@ -1009,6 +1024,8 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
   const settled = useSettled();
   const said = useContext(Runs);
   const runs = unseen ? 'free' : said;
+  const bare = !unseen && said !== 'free'; // a card of the library
+  const size = bare ? onCard() : { w: PEEK_W, h: 760 };
   const [go2, setGo2] = useState(false);
   const [shown, setShown] = useState(false);
   const [over, setOver] = useState(false); // it has faded in over its picture, which can go
@@ -1026,7 +1043,8 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
   // What it drew the last time (lib/still.ts), from the first moment and until it has drawn itself again.
   const mark = useMemo(() => markOf(html, fontId, accent), [html, fontId, accent]);
   const last = useStill(id, mark);
-  const lastPage = last ? last.card : '';
+  const lastPage = last ? (bare ? last.strip : last.card) : '';
+  const lastTop = (bare ? last?.over : last?.top) || 0;
   const today = !!last && last.sig === sigOf(data); // the picture is of what is saved now: nobody waits for the app itself
   useEffect(() => {
     if (!near || !settled || go2 || stuck || runs === 'off' || runs === 'hold') return;
@@ -1080,14 +1098,14 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     },
     [id], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const [top, setTop] = useState(() => Math.max(PEEK_TOP, last?.top || 0));
+  const [top, setTop] = useState(() => Math.max(PEEK_TOP, lastTop));
   const [tint, setTint] = useState(''); // the app's own colour at its top, for the few points over it, where it needs them
   const corner = useRef(0);
   const up = (e: React.SyntheticEvent<HTMLIFrameElement>) => {
     const el = e.currentTarget;
     // Crossed out before the next one starts, so a stop as one starts points at that one alone.
     window.setTimeout(() => (unseen || started(id), free.current()), 60);
-    void askStill(el, id, mark, corner.current, !isMoving(), { sig: sigOf(data), rows: cutsFor(modelIdOf(html) || '') }).then((t) => {
+    void askStill(el, id, mark, corner.current, !isMoving(), bare, { sig: sigOf(data), rows: cutsFor(modelIdOf(html) || '') }).then((t) => {
       if (!el.isConnected) return;
       if (t.top >= 0) setTop(Math.max(PEEK_TOP, t.top)); // (a slow phone that did not answer in time: it stays where its picture is)
       setTint(t.tint);
@@ -1128,14 +1146,14 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
     io.observe(el);
     return () => io.disconnect();
   }, [near, id]);
-  // The app is laid out on a 340-point phone (zoomed in, Julian's pick A, 20 Dec: everything a little bigger), then
+  // The app is laid out on a 340-point phone (zoomed in, Julian's pick A, 20 Dec: everything a little bigger), or on this very phone (onCard), then
   // shrunk to fit the screen of the drawn phone.
   useLayoutEffect(() => {
     const el = screen.current;
     if (!el) return;
     const fit = () => {
       if (!el.clientWidth) return; // the library is put up and not shown (App.tsx): the apps on the cards stay as they are, or each would start again
-      const kk = el.clientWidth / PEEK_W;
+      const kk = el.clientWidth / (bare ? onCard().w : PEEK_W);
       setK(kk);
       const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
       // One taken unseen (Taker in Lib2.tsx) is for the phone on its card, whose corner is another size there: it would start a few points higher or lower.
@@ -1179,9 +1197,9 @@ export function AppPeek({ tool, n, unseen }: { tool: Tool; n: number; unseen?: b
           </span>
         )}
         {doc && !stuck && k > 0 && near && go2 && fontReady && (
-          <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={up} style={{ transform: `scale(${k}) translateY(${top}px)` }} />
+          <iframe className={cx('h-peek-frame', shown && 'is-shown')} title="" tabIndex={-1} sandbox="allow-scripts" srcDoc={doc} onLoad={up} style={{ transform: `scale(${k}) translateY(${top}px)`, width: size.w, height: size.h }} />
         )}
-        {lastPage && !stuck && !over && sits && k > 0 && (near || n < 5) && <StillFrame key={drawnOf.current.k} className="h-peek-last" page={lastPage} wait={n < 5} style={{ transform: `scale(${k}) translateY(${Math.max(PEEK_TOP, last?.top || 0)}px)` }} />}
+        {lastPage && !stuck && !over && sits && k > 0 && (near || n < 5) && <StillFrame key={drawnOf.current.k} className="h-peek-last" page={lastPage} wait={n < 5} style={{ transform: `scale(${k}) translateY(${Math.max(PEEK_TOP, lastTop)}px)`, width: size.w, height: size.h }} />}
       </span>
     </span>
   );
@@ -1548,11 +1566,25 @@ export function Start({ preview = false }: { preview?: boolean }) {
     holdWish(text.trim().slice(0, 1200));
     go('make', { k: uid() });
   };
+  // What is there only while they write goes out before its room closes, and a tap on the way to another screen closes nothing at all: that screen goes
+  // as it stands (31 December 2026: the page was laid out anew, twice, just before it slid away).
+  const asking = typing || !!wish.trim();
+  const [ideas, setIdeas] = useState(asking);
+  if (asking && !ideas) setIdeas(true);
+  useEffect(() => {
+    if (asking || !ideas) return;
+    const t = window.setTimeout(() => isMoving() || setIdeas(false), 150);
+    return () => window.clearTimeout(t);
+  }, [asking, ideas]);
+  const leave = (to: () => void) => {
+    if (NATIVE) letGo = keyboardAway();
+    to();
+  };
   const chips = suggest(wish);
   const many = useHowMany();
   const promise = promiseOn();
   return (
-    <div className={cx('scr h-start h-v2 h-ri', (typing || !!wish.trim()) && 'is-asking')} ref={root}>
+    <div className={cx('scr h-start h-v2 h-ri', ideas && 'is-asking', typing && 'is-typing', ideas && !asking && 'is-leaving')} ref={root}>
       <div className="ri-page" aria-hidden="true" />
       <div className="scr-body">
         <div className="h-top">
@@ -1560,7 +1592,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
             Everything<i aria-hidden="true" />
           </span>
           {tools.length > 0 && (
-            <button type="button" className="h-lib" aria-label="Your apps" title="Your apps" onClick={() => go('', undefined, true)}>
+            <button type="button" className="h-lib" aria-label="Your apps" title="Your apps" onClick={() => leave(() => go('', undefined, true))}>
               <span>
                 <LibIcon />
               </span>
@@ -1590,7 +1622,7 @@ export function Start({ preview = false }: { preview?: boolean }) {
         )}
         {/* The buttons come once they are writing: until then the screen is one app and one box (29 December 2026). Say what they are for (Maxwell, 20 Dec:
             "it's unclear what the bottom four things are"). */}
-        {(typing || !!wish.trim()) && (
+        {ideas && (
         <>
         <p className="h-chips-say">{chips.length ? (wish.trim() ? 'Tap to add' : 'Or start with one of these') : '\u00a0'}</p>
         {/* In the iPhone app a tap on one leaves the keyboard up, so a sentence can be built word by word (22 December 2026). */}
@@ -1827,7 +1859,8 @@ function AskBox({ wish, setWish, hint, onGo, onTyping, onEmptySend }: { wish: st
       <DictField className="h-box" multiline value={wish} onChange={put} max={WISH_BOX} placeholder={hint} label="Make me a" />
       <span className="ri-type" aria-hidden="true" />
       <canvas className="h-beam" ref={cv} aria-hidden="true" />
-      <button type="button" className="h-send" aria-label="Make it" data-empty={!ready || undefined} onClick={(e) => (ready ? launch(e.currentTarget, onGo) : onEmptySend())}>
+      {/* (Pressing it takes nothing from the box before the tap is through: the page was laid out anew under the finger, and in Safari on a computer the tap was lost.) */}
+      <button type="button" className="h-send" aria-label="Make it" data-empty={!ready || undefined} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (ready ? launch(e.currentTarget, onGo) : onEmptySend())}>
         <SendArrow size={22} />
       </button>
     </div>
@@ -1871,7 +1904,7 @@ export function launch(btn: Element | null | undefined, then: () => void) {
     const at = location.hash;
     then();
     if (location.hash === at) letGo(); // they stay here: it could not be made just now
-  }, 480); // the arrow has left the button by then, which goes along to the next screen as our full stop (lib/stop.ts)
+  }, 480); // the arrow has left the button by then
   window.setTimeout(() => btn.classList.remove('is-launch'), 1300);
 }
 

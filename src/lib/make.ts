@@ -16,6 +16,7 @@ import { getSettings, silent, tooYoung } from './track';
 import { kitOf, aiKitOf, gameOf, htmlAttr, kitAccent, withKit, setAttr } from './kit';
 import { worldly } from './worldly';
 import { type ModelId, isModel, copiesModel } from './models';
+import { isTheme } from './themes';
 import { liveParts } from './features';
 import { heardNo, withoutNote } from './no';
 import { keepPass, leftIn, passIn, passOf, sayOf } from './pass';
@@ -519,6 +520,8 @@ export type Look = {
   acc2: string;
   font: 'round' | 'serif' | 'mono' | 'grotesk';
   corner: 'sharp' | 'soft' | 'pill';
+  /** One of themes.ts: it changes the letters, lines and boxes too. */
+  theme?: string;
 };
 export type Opt = { i: string; l: string; eg: string; sub: string[] };
 /** What the app will bring in while it is being written: the person pastes it then, and the app opens with it. */
@@ -706,6 +709,7 @@ export function readBrief(text: string, ended: boolean, most = MOST_QS): Brief {
         acc2: hex(o.acc2, hex(o.acc, '#ff5a3c')),
         font: oneOf(o.font, ['round', 'serif', 'mono', 'grotesk'] as const),
         corner: oneOf(o.corner, ['soft', 'sharp', 'pill'] as const),
+        ...(o.ours && isTheme(o.theme) ? { theme: o.theme } : {}),
       });
     } else if (o.t === 'q') {
       const ask = clip(o.ask, 90);

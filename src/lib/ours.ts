@@ -11,6 +11,7 @@
 // or a thing from that app's own world, and every colour reads: text 7 to 1, the accent 3 to 1.
 //
 // For everybody since 25 December 2026 (Julian, of "a water tracker": "yes ok fine"). The AI's two questions are not asked then (OURS in config.ts).
+import type { ThemeId } from './themes';
 import { local } from './american';
 import { type ModelId, MODEL_CARD, cardOf } from './models';
 import { bare } from './match';
@@ -242,6 +243,27 @@ const LOOKS: Partial<Record<ModelId, [string[], Row[]]>> = {
   ]],
 };
 
+/** The fourth look of most kinds is a design theme (themes.ts): each kind the one that its own leading apps come nearest to, and no theme for more than five or six.
+ *  Not water (brown water), nor weight (every kilo lost in warning red): looked at and left out, 30 December 2026. */
+const THEME_ROWS: Record<ThemeId, Row> = {
+  swiss: ['Swiss Poster', 'Big plain letters, one red', '#ffffff', '#f4f4f4', '#0f0f0f', '#d4210f', '#d4210f', 'grotesk', 'sharp'],
+  panel: ['Control Panel', 'Black casing, one hot orange', '#0c0c0d', '#18181a', '#f3f3f1', '#ff5a1f', '#ff5a1f', 'grotesk', 'soft'],
+  magazine: ['Magazine', 'Book letters on a white page', '#ffffff', '#f7f7f6', '#121212', '#8f1d2c', '#8f1d2c', 'serif', 'soft'],
+  stone: ['Stone Room', 'Grey stone and dark wood', '#eaebe8', '#f6f6f4', '#33302b', '#6a4a33', '#dcd8d0', 'grotesk', 'soft'],
+  pebble: ['Pebbles', 'Round as beach stones, bright blue', '#eef0fb', '#ffffff', '#0a1038', '#2340e8', '#ffd0f1', 'round', 'pill'],
+  signs: ['Station Signs', 'Black and white, yellow to follow', '#ffffff', '#f4f4f2', '#14130f', '#14130f', '#ffd21a', 'grotesk', 'soft'],
+  typewriter: ['Typewriter', 'Typed on white, one blue mark', '#fcfcfb', '#f3f4f4', '#1c1c1c', '#0b6fa8', '#0b6fa8', 'mono', 'sharp'],
+};
+const THEMED: Partial<Record<ModelId, ThemeId>> = {
+  running: 'swiss', intervals: 'swiss', savings: 'swiss', flashcards: 'swiss',
+  workouts: 'panel', focus: 'panel', fasting: 'panel', golf: 'panel', countdown: 'panel',
+  meals: 'magazine', books: 'magazine', brief: 'magazine',
+  meditate: 'stone', skincare: 'stone', sleep: 'stone',
+  habits: 'pebble', baby: 'pebble', periods: 'pebble', pregnancy: 'pebble', chores: 'pebble',
+  planner: 'signs', shopping: 'signs', subs: 'signs', split: 'signs', budget: 'signs',
+  todo: 'typewriter', journal: 'typewriter', revision: 'typewriter',
+};
+
 // Words that ask for an app and say nothing about which. Few on purpose: "how", "for" and "with" lead to something more.
 const FILL = new Set(bare('a an the my me i im id we our please can could you make create build get give want need would like to have app apps application tracker trackers track tracking simple easy free new good best nice basic'));
 // How people start a wish, before the thing itself: "help me keep an eye on my subscriptions" is "subscriptions". Whatever is left still has to be
@@ -285,7 +307,9 @@ export function oursAsBrief(id: ModelId): string {
   const { name, ask } = cardOf(id);
   const alt = row[0].map(local).filter((x) => x.toLowerCase() !== name.toLowerCase());
   const lines: unknown[] = [{ t: 'app', name, alt, kind: ask.replace(/^an? /, ''), sort: SORT[id] || 'tracker', copy: '', like: '', model: id }];
-  row[1].forEach(([n, line, bg, card, ink, acc, acc2, font, corner], i) => lines.push({ t: 'look', id: `l${i + 1}`, name: local(n), line: local(line), bg, card, ink, acc, acc2, font, corner, ours: true }));
+  const theme = THEMED[id];
+  const looks = theme ? [...row[1].slice(0, 3), THEME_ROWS[theme]] : row[1];
+  looks.forEach(([n, line, bg, card, ink, acc, acc2, font, corner], i) => lines.push({ t: 'look', id: `l${i + 1}`, name: local(n), line: local(line), bg, card, ink, acc, acc2, font, corner, ours: true, ...(theme && i === 3 ? { theme } : {}) }));
   // The one of ours that is empty until it knows a few things of theirs, as its own first step asks (make/index.ts, With "habits").
   if (id === 'habits') lines.push({ t: 'first', what: 'your habits', fields: [{ id: 'name', label: 'Habit', type: 'text', need: true, eg: 'Read 20 pages' }] });
   return lines.map((l) => JSON.stringify(l)).join('\n') + '\n';
