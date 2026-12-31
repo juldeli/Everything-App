@@ -659,7 +659,7 @@ html { --ui-display: ui-rounded, ea-nunito, Nunito, system-ui, sans-serif; } #ho
   // A week as their phone draws it: from Sunday in America, else from Monday. A plan that was saved goes on by the day its own weeks began on (first), so nobody's turns or bins move.
   var weekOf = function (k, first) { var d = parse(k); d.setDate(d.getDate() - (d.getDay() + 7 - (first == null ? UI.first === 0 ? 0 : 1 : first)) % 7); return ymd(d); };
   [].forEach.call(document.querySelectorAll('.ch-cur'), function (x) { x.textContent = UI.money.local(); });
-  var money = function (v) { var n = Math.round(Math.abs(v) * 100) / 100; return (v < -0.004 ? '−' : '') + UI.money.local() + n.toFixed(2); };
+  var money = function (v) { var n = Math.round(Math.abs(v) * 100) / 100; return (v < -0.004 ? '−' : '') + UI.money.local() + n.toFixed(UI.money.dp(UI.money.local())); };
   var pence = function (v) { return v ? (v < 1 && UI.money.local() === '£' ? Math.round(v * 100) + 'p' : money(v)) : ''; };
   var nice = function (k, o) { return parse(k).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' }); };
   var DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

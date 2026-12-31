@@ -11,7 +11,7 @@ import { go } from './router';
 import { stopHere } from './stop';
 import { read, write } from './store';
 import { buzzOn } from './track';
-import { callsHere } from './units';
+import { clockHere } from './units';
 import { who } from './who';
 
 /** A buzz, by what it is for (order H, 22 December 2026; section 4 of the research called refs): tick, an ordinary thing falling into its
@@ -421,7 +421,7 @@ export const REMINDER_TIMES: { label: string; at: Reminder }[] = [
 ];
 export const reminderOf = (toolId: string): Reminder | null => read<Record<string, Reminder>>(KEY, {})[toolId] || null;
 /** 17:30, or 5:30 pm on an American phone. */
-export const timeText = (r: Reminder): string => (callsHere() ? `${r.h % 12 || 12}:${String(r.m).padStart(2, '0')} ${r.h < 12 ? 'am' : 'pm'}` : `${r.h}:${String(r.m).padStart(2, '0')}`);
+export const timeText = (r: Reminder): string => (clockHere() === '12' ? `${r.h % 12 || 12}:${String(r.m).padStart(2, '0')} ${r.h < 12 ? 'am' : 'pm'}` : `${r.h}:${String(r.m).padStart(2, '0')}`);
 
 /** A whole number for each tool, which the phone uses to find its reminder again. */
 const idOf = (toolId: string): number => {

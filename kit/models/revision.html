@@ -62,6 +62,7 @@ MODEL: Exam Countdown, Adapt, Smart Timetable, YPT, Medly, My Past Papers -->
 .rv-ses .m b { display: block; font: 700 17px/22px var(--ui-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-ses .m small { display: block; font: 500 15px/20px var(--ui-font); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-ses .m small .rv-dot { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+.rv-r { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 7px; border-radius: 50%; font: 700 11px/1 var(--ui-font); font-style: normal; color: #fff; vertical-align: 1px; }
 .rv-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .rv-go { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .rv-go svg { width: 20px; height: 20px; }
@@ -414,7 +415,8 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
     <div class="ui-seg" id="j-conf"><button type="button" data-v="1">Not yet</button><button type="button" data-v="2">Getting there</button><button type="button" data-v="3">Confident</button></div>
     <div data-f="grades">
       <div id="j-qw"><span class="rv-lab">Qualification</span>
-      <div class="ui-seg" id="j-q"><button type="button" data-v="gcse">GCSE</button><button type="button" data-v="alevel">A level</button><button type="button" data-v="btec">BTEC</button></div></div>
+      <div class="ui-chips" id="j-q"><button class="ui-chip" type="button" data-v="gcse">GCSE</button><button class="ui-chip" type="button" data-v="alevel">A level</button><button class="ui-chip" type="button" data-v="btec">BTEC</button><button class="ui-chip" type="button" data-v="sqa">National 5 or Higher</button><button class="ui-chip" type="button" data-v="lc">Leaving Cert</button><button class="ui-chip" type="button" data-v="af">A to F</button><button class="ui-chip" type="button" data-v="ap">AP</button><button class="ui-chip" type="button" data-v="ib">IB</button><button class="ui-chip" type="button" data-v="own">My own grades</button></div>
+      <div id="j-ownw" hidden><input enterkeyhint="done" class="ui-input" id="j-own" type="text" maxlength="60" autocomplete="off" aria-label="Your grades, best first" placeholder="Best first, like 1, 2, 3, 4, 5, 6" style="margin-top:10px"></div></div>
       <span class="rv-lab">Target grade</span>
       <div class="rv-gseg" id="j-tg"></div>
       <span class="rv-lab">Working at now</span>
@@ -608,7 +610,7 @@ button:active > .rv-tick, .rv-tick:active { transform: scale(.88); transition-du
   function sesCard(x, k) {
     var s = subOf(x.sub); if (!s) return '';
     var c = col(s), tp = (s.topics || []).filter(function (t) { return t.id === x.topic; })[0];
-    return '<div class="rv-ses' + (x.done ? ' done' : '') + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><i class="rv-line"></i><button type="button" class="m" data-ses="' + k + '|' + x.id + '" style="text-align:left;color:inherit"><b>' + (tp ? esc(tp.t) : esc(s.name)) + '</b><small>' + (tp ? esc(s.name) : 'Any topic') + ', ' + (x.done ? minsOf(x) : x.mins) + ' min' + (tp && tp.r ? '<em class="rv-dot" style="background:' + ['', 'var(--red)', 'var(--amber)', 'var(--green)'][tp.r] + '"></em>' : '') + '</small></button>' +
+    return '<div class="rv-ses' + (x.done ? ' done' : '') + '" style="--c:' + c + ';--t:' + inkOn(c) + '"><i class="rv-line"></i><button type="button" class="m" data-ses="' + k + '|' + x.id + '" style="text-align:left;color:inherit"><b>' + (tp ? esc(tp.t) : esc(s.name)) + '</b><small>' + (tp ? esc(s.name) : 'Any topic') + ', ' + (x.done ? minsOf(x) : x.mins) + ' min' + (tp && tp.r ? '<em class="rv-r" role="img" aria-label="' + ['', 'Red: not yet', u('Amber') + ': getting there', 'Green: got it'][tp.r] + '" style="background:' + ['', 'var(--red)', 'var(--amber)', 'var(--green)'][tp.r] + '">' + ['', 'R', US ? 'O' : 'A', 'G'][tp.r] + '</em>' : '') + '</small></button>' +
       (x.done ? '<button class="rv-go tick" type="button" data-undo="' + k + '|' + x.id + '" aria-label="Done. Tap to undo">' + icon('check') + '</button>' : '<button class="rv-go" type="button" data-start="' + k + '|' + x.id + '" aria-label="Start ' + esc(s.name) + '">' + PLAY + '</button>') + '</div>';
   }
   function renderHome() {
@@ -920,7 +922,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     return '<div class="rv-exam"><span class="rv-tile" style="--c:' + c + ';--t:' + inkOn(c) + '">' + esc(x.s.name.charAt(0).toUpperCase()) + '</span><span class="m"><b>' + esc(x.s.name) + ' · ' + esc(x.p.label || u('Paper')) + '</b><small>' + parse(x.p.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }) + '</small><span class="rv-went">' + W.map(function (w, i) { return '<button type="button" data-went="' + x.s.id + '|' + x.p.id + '|' + (i + 1) + '"' + (x.p.went === i + 1 ? ' class="on"' : '') + ' aria-pressed="' + (x.p.went === i + 1) + '">' + w + '</button>'; }).join('') + '</span></span></div>';
   }
   function subjGrid() {
-    return '<div class="rv-sec"><div class="rv-sh"><h2>Subjects</h2><span data-f="topics">' + u('red, amber, green') + '</span></div><div class="rv-subj">' + S.subs.map(function (sb) { var r = ragOf(sb), n = (sb.topics || []).length || 1, c = col(sb), mins = S.log.filter(function (l) { return l.sub === sb.id; }).reduce(function (a, l) { return a + l.mins; }, 0); return '<button class="rv-sc" type="button" data-subj="' + sb.id + '"><span class="h"><span class="rv-dot" style="background:' + c + ';width:12px;height:12px"></span><b>' + esc(sb.name) + '</b></span><span class="rv-rag" data-f="topics">' + ((sb.topics || []).length ? '<em style="width:' + (r[1] / n * 100) + '%;background:var(--red)"></em><em style="width:' + (r[2] / n * 100) + '%;background:var(--amber)"></em><em style="width:' + (r[3] / n * 100) + '%;background:var(--green)"></em>' : '') + '</span><small>' + (on('topics') ? ((sb.topics || []).length ? plural((sb.topics || []).length, 'topic') : 'No topics yet') + ' · ' : '') + (mins >= 60 ? (Math.round(mins / 6) / 10) + ' h' : mins + ' min') + '' + u(' revised</small>') + '</button>'; }).join('') + '</div></div>';
+    return '<div class="rv-sec"><div class="rv-sh"><h2>Subjects</h2><span data-f="topics">' + u('red, amber, green') + '</span></div><div class="rv-subj">' + S.subs.map(function (sb) { var r = ragOf(sb), n = (sb.topics || []).length || 1, c = col(sb), mins = S.log.filter(function (l) { return l.sub === sb.id; }).reduce(function (a, l) { return a + l.mins; }, 0); return '<button class="rv-sc" type="button" data-subj="' + sb.id + '"><span class="h"><span class="rv-dot" style="background:' + c + ';width:12px;height:12px"></span><b>' + esc(sb.name) + '</b></span><span class="rv-rag" data-f="topics" role="img" aria-label="' + ragSay(r) + '">' + ((sb.topics || []).length ? '<em style="width:' + (r[1] / n * 100) + '%;background:var(--red)"></em><em style="width:' + (r[2] / n * 100) + '%;background:var(--amber)"></em><em style="width:' + (r[3] / n * 100) + '%;background:var(--green)"></em>' : '') + '</span><small>' + (on('topics') ? ((sb.topics || []).length ? plural((sb.topics || []).length, 'topic') : 'No topics yet') + ' · ' : '') + (mins >= 60 ? (Math.round(mins / 6) / 10) + ' h' : mins + ' min') + '' + u(' revised</small>') + '</button>'; }).join('') + '</div></div>';
   }
   function renderExams() {
     var td = today(), ps = allPapers(), up = ps.filter(function (x) { return x.p.date >= td; }), past = ps.filter(function (x) { return x.p.date < td; });
@@ -1061,27 +1063,33 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
       UI.swipeRow(w, function () { var i = s.topics.indexOf(t), was = JSON.stringify(S.slots); s.topics.splice(i, 1); retopic(); save(); renderSubj(); UI.toast('Topic deleted', { undo: function () { s.topics.splice(i, 0, t); S.slots = JSON.parse(was); save(); renderSubj(); } }); });
     });
   }
-  $('#j-edit').onclick = function () { var s = CS; if (!s) return; $('#j-name').value = s.name; JF = { col: s.col || 0, conf: s.conf || 2, q: qOf(s), tg: s.tg || '', now: s.now || '' }; paintJ(); UI.sheet('sh-subj'); };
+  $('#j-edit').onclick = function () { var s = CS; if (!s) return; $('#j-name').value = s.name; JF = { col: s.col || 0, conf: s.conf || 2, q: qOf(s), gs: (s.gs || []).slice(), tg: s.tg || '', now: s.now || '' }; paintJ(); UI.sheet('sh-subj'); };
   var JF = null;
   function paintJ() { $('#j-cols').innerHTML = COLS.map(function (c, i) { return '<button type="button" data-i="' + i + '" aria-label="Colour ' + (i + 1) + '" style="background:' + c + '"' + (JF.col === i ? ' class="on"' : '') + '></button>'; }).join(''); $$('#j-cols [data-i]').forEach(function (b) { b.onclick = function () { JF.col = +b.getAttribute('data-i'); paintJ(); }; }); $$('#j-conf [data-v]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-v') === JF.conf); b.onclick = function () { JF.conf = +b.getAttribute('data-v'); paintJ(); }; });
-    $('#j-qw').hidden = JF.q === 'af'; // an American school has one scale
-    var sc = GR[JF.q] || GR.gcse; if (sc.indexOf(JF.tg) < 0) JF.tg = ''; if (sc.indexOf(JF.now) < 0) JF.now = '';
+    $$('#j-q [data-v]').forEach(function (b) { var v = b.getAttribute('data-v'); b.hidden = v !== JF.q && (US ? ['af', 'ap', 'ib', 'own'] : ['gcse', 'alevel', 'btec', 'sqa', 'lc', 'ib', 'own']).indexOf(v) < 0; });
+    $('#j-ownw').hidden = JF.q !== 'own'; if (document.activeElement !== $('#j-own')) $('#j-own').value = JF.gs.join(', ');
+    $('#j-own').oninput = function () { JF.gs = gradesIn(this.value); paintJ(); };
+    var sc = scale(JF); if (sc.indexOf(JF.tg) < 0) JF.tg = ''; if (sc.indexOf(JF.now) < 0) JF.now = '';
     $$('#j-q [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === JF.q); b.onclick = function () { JF.q = b.getAttribute('data-v'); paintJ(); }; });
-    $('#j-tg').style.setProperty('--n', sc.length); $('#j-now').style.setProperty('--n', sc.length);
+    $('#j-tg').style.setProperty('--n', perRow(sc)); $('#j-now').style.setProperty('--n', perRow(sc));
     $('#j-tg').innerHTML = sc.map(function (g) { return '<button type="button" data-g="' + g + '"' + (JF.tg === g ? ' class="on"' : '') + '>' + g + '</button>'; }).join('');
     $('#j-now').innerHTML = sc.map(function (g) { return '<button type="button" data-g="' + g + '"' + (JF.now === g ? ' class="on"' : '') + '>' + g + '</button>'; }).join('');
     $$('#j-tg [data-g]').forEach(function (b) { b.onclick = function () { JF.tg = JF.tg === b.getAttribute('data-g') ? '' : b.getAttribute('data-g'); paintJ(); }; });
     $$('#j-now [data-g]').forEach(function (b) { b.onclick = function () { JF.now = JF.now === b.getAttribute('data-g') ? '' : b.getAttribute('data-g'); paintJ(); }; }); }
   $('#j-cancel').onclick = function () { UI.close('sh-subj'); };
-  $('#j-save').onclick = function () { var v = $('#j-name').value.trim(); if (!v) { UI.need('#j-name', 'Type a name'); return; } var s = CS, rebuildToo = s.conf !== JF.conf; s.name = v.slice(0, 40); s.col = JF.col; s.conf = JF.conf; s.q = JF.q; s.tg = JF.tg; s.now = JF.now; if (rebuildToo) build(today()); save(); UI.close('sh-subj'); renderSubj(); renderAll(); {} };
+  $('#j-save').onclick = function () { var v = $('#j-name').value.trim(); if (!v) { UI.need('#j-name', 'Type a name'); return; } var s = CS, rebuildToo = s.conf !== JF.conf; s.name = v.slice(0, 40); s.col = JF.col; s.conf = JF.conf; s.q = JF.q; if (JF.gs.length) s.gs = JF.gs; s.tg = JF.tg; s.now = JF.now; if (rebuildToo) build(today()); save(); UI.close('sh-subj'); renderSubj(); renderAll(); {} };
   $('#j-del').onclick = function () { var s = CS, i = S.subs.indexOf(s), was = JSON.stringify(S.slots); S.subs.splice(i, 1); build(today()); save(); UI.close('sh-subj'); UI.pop(); renderAll(); UI.toast(s.name + ' deleted', { undo: function () { S.subs.splice(i, 0, s); S.slots = JSON.parse(was); save(); renderAll(); } }); };
 
 
   /* ---------- grades and past papers ---------- */
-  var GR = { af: ['A', 'B', 'C', 'D', 'F'], gcse: ['9', '8', '7', '6', '5', '4', '3', '2', '1'], alevel: ['A*', 'A', 'B', 'C', 'D', 'E'], btec: ['D*', 'D', 'M', 'P'] };
-  var guessQ = function (sb) { return (sb.papers || []).length && /a.?level/i.test(sb.name) ? 'alevel' : US ? 'af' : 'gcse'; };
+  var GR = { af: ['A', 'B', 'C', 'D', 'F'], gcse: ['9', '8', '7', '6', '5', '4', '3', '2', '1'], alevel: ['A*', 'A', 'B', 'C', 'D', 'E'], btec: ['D*', 'D', 'M', 'P'], sqa: ['A', 'B', 'C', 'D'], ap: ['5', '4', '3', '2', '1'], ib: ['7', '6', '5', '4', '3', '2', '1'],
+    lc: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7', 'O8'], own: ['1', '2', '3', '4', '5', '6'] };
+  // the grades somebody typed, best first
+  var gradesIn = function (v) { return String(v || '').replace(/[<>&"']/g, '').split(/[,;\s]+/).filter(function (g, i, l) { return g && g.length <= 4 && l.indexOf(g) === i; }).slice(0, 20); };
+  var perRow = function (sc) { return sc.length > 9 ? 8 : sc.some(function (g) { return g.length > 2; }) ? Math.min(5, sc.length) : sc.length; };
+  var guessQ = function (sb) { return (sb.papers || []).length && /a.?level/i.test(sb.name) ? 'alevel' : !US && /\b(national 5|nat 5|highers?)\b/i.test(sb.name) ? 'sqa' : /\bIB\b/.test(sb.name) ? 'ib' : /leaving cert/i.test(sb.name) ? 'lc' : US ? 'af' : 'gcse'; };
   var qOf = function (sb) { return sb.q && !(US && sb.q === 'gcse' && !sb.tg && !sb.now) ? sb.q : guessQ(sb); }; // GCSE was saved for Americans who never chose it
-  var scale = function (sb) { return GR[US && sb ? qOf(sb) : (sb && sb.q) || 'gcse'] || GR.gcse; };
+  var scale = function (sb) { if (sb && sb.q === 'own' && sb.gs && sb.gs.length) return sb.gs; return GR[US && sb ? qOf(sb) : (sb && sb.q) || 'gcse'] || GR.gcse; };
   var ppOf = function (id) { return S.pp.filter(function (p) { return p.id === id; })[0]; };
   var pct = function (p) { return p.of ? Math.round(p.got / p.of * 100) : 0; };
   var ppsOf = function (sid) { return S.pp.filter(function (p) { return p.sub === sid; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); };
@@ -1103,7 +1111,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     [/^geometry$/i, 'a list of 7 topics', ['Angles and lines', 'Proofs', 'Triangles', 'Similarity', 'Right triangles', 'Circles', 'Area and volume'], US_NOTE],
     [/^(us|u\.s\.|american) history$/i, 'a list of 8 topics', ['The colonies and the Revolution', 'The Constitution', 'The Civil War and Reconstruction', 'Industry and immigration', 'World War I and the 1920s', 'The Great Depression and World War II', 'The Cold War', 'Civil rights'], US_NOTE]
   ];
-  var listFor = function (sb) { return LISTS.filter(function (l) { return l[0].test(sb.name.trim()); })[0] || null; };
+  var listFor = function (sb) { if (!US && qOf(sb) !== 'gcse') return null; return LISTS.filter(function (l) { return l[0].test(sb.name.trim()); })[0] || null; };
   var PP = null;
   function ppYears() { if (US) return ['Midterm', 'Quiz']; var d = new Date(), y = d.getFullYear() - (d.getMonth() >= 7 ? 0 : 1), out = []; for (var i = 0; i < 4; i++) out.push('June ' + (y - i)); out.push('Specimen', 'Mock'); return out; }
   function openPP(sid, id) {
@@ -1120,7 +1128,7 @@ var ws = weekStart(td), W = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return add(
     $('#pp-sw').hidden = PP.fixed;
     $('#pp-s').innerHTML = S.subs.map(function (o) { return '<button type="button" data-s="' + o.id + '"' + (o.id === PP.sub ? ' class="on"' : '') + '><em style="background:' + col(o) + '"></em>' + esc(o.name) + '</button>'; }).join('');
     $('#pp-q').innerHTML = ppYears().map(function (y) { return '<button type="button" data-y="' + y + '"' + (PP.y === y ? ' class="on"' : '') + '>' + y + '</button>'; }).join('') + (US ? ['Practice test 1', 'Practice test 2', 'Practice test 3'] : ['Paper 1', 'Paper 2', 'Paper 3']).map(function (q) { return '<button type="button" data-pn="' + q + '"' + (PP.pn === q ? ' class="on"' : '') + '>' + q + '</button>'; }).join('');
-    $('#pp-g').style.setProperty('--n', scale(sb).length);
+    $('#pp-g').style.setProperty('--n', perRow(scale(sb)));
     $('#pp-g').innerHTML = scale(sb).map(function (g) { return '<button type="button" data-g="' + g + '"' + (PP.grade === g ? ' class="on"' : '') + ' aria-pressed="' + (PP.grade === g) + '">' + g + '</button>'; }).join('');
     var tops = sb.topics || [];
     $('#pp-ww').hidden = !tops.length || !on('topics');

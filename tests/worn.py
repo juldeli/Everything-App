@@ -7,6 +7,8 @@ morning, or a birthday a day early after a flight.
   newday  an app Claude wrote is opened again on the new day with what was saved in it: not with something half typed, nor while a clock runs in it
   worn    Habits with a year in it, on a French phone, left open overnight: the tick is today's, and still the same day's in New York
   flown   a day counted down to, and an appointment, keep the day and hour they were given, in New York and in Tokyo
+  world   a phone in Brazil, Japan and Saudi Arabia: its own money in every app that counts it and none in pounds, its own first day of the week, its own clock,
+          and no price in pounds or dollars on the first screen; France and Spain have their free line
 
   python3 tests/worn.py [--engine=webkit] [--only=comma,night]      (needs a build in dist/ or DIST=..., and kit/out)"""
 import datetime, functools, http.server, json, os, pathlib, re, sys, threading
@@ -233,6 +235,50 @@ def t_flown(b, e):
             there = until(w, f'(() => {{ const l = {js}; return l.length ? l : null; }})()')
             assert there == said[id], f'{name} in {zone}: {[x for x in there if x not in said[id]][:3]} for {[x for x in said[id] if x not in there][:3]}'
             w.page.evaluate("location.hash='#/'")
+    return w
+
+
+MONIES = ('brief', 'budget', 'chores', 'habits', 'quit', 'savings', 'shopping', 'split', 'subs')
+WORLD = (('Brazil', 'pt-BR', 'America/Sao_Paulo', 'R$', 0, '14:30'), ('Japan', 'ja-JP', 'Asia/Tokyo', '\u00a5', 0, '14:30'), ('Saudi Arabia', 'ar-SA', 'Asia/Riyadh', 'SAR', 0, '2:30'))
+
+
+def t_world(b, e):
+    bad = []
+    for land, tongue, zone, sign, first, half in WORLD:
+        w = phone(b, e, None, zone, tongue)
+        w.page.goto(S.SITE + '?i=test5')
+        for _ in range(30):
+            said = w.page.evaluate("[...document.querySelectorAll('[aria-label*=\"made here\"]')].map((x) => x.getAttribute('aria-label')).join()")
+            if said:
+                break
+            w.page.wait_for_timeout(200)  # timing: looked at five times a second
+        pics = w.page.evaluate("performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /rise\\/(shopping|savings)/.test(n))")
+        if not said or pics or 'shopping' in said or 'savings' in said:
+            bad.append(f'{land}: the first screen opens on {said or "nothing"}, with prices from another country in its picture')
+        demo = lambda n: S.model(n).replace('<html', '<html data-demo="1"', 1)
+        w.plant([(f'w{i}x', 'App ' + n, demo(n)) for i, n in enumerate(MONIES)])
+        for n in MONIES:
+            f = w.enter('App ' + n)
+            text = until(w, "document.body.innerText.trim()") or ''
+            if n == 'budget' and re.search(r'council tax|tv licence', text, re.I):
+                bad.append(f'{land}: Budget speaks of council tax')
+            if '\u00a3' in text:
+                bad.append(f'{land}, {n}: ' + next(x for x in text.split('\n') if '\u00a3' in x)[:60])
+            if n == 'subs':
+                got = f.evaluate("[UI.money.local().trim(), UI.first, UI.clock('14:30')]")
+                if got[0] != sign or got[1] != first or half not in got[2] or sign not in text:
+                    bad.append(f'{land}: apps are told {got}, wanted {[sign, first, half]}')
+            w.page.evaluate("location.hash='#/'")
+            w.page.wait_for_selector('.h-ban')
+        w.ctx.close()
+    for tongue, n in (('fr-FR', '3114'), ('es-ES', '024')):
+        w = phone(b, e, tongue=tongue)
+        w.plant([('pre1', 'Bump', S.model('pregnancy'))])
+        w.enter('Bump')
+        got = until(w, '(window.host && host.line && host.line.n) || "none"')
+        if got != n:
+            bad.append(f'{tongue}: the free line is {got}, not {n}')
+    assert not bad, '; '.join(bad)
     return w
 
 

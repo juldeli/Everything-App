@@ -6,7 +6,7 @@
 // compares. Where there is nothing true to say yet (nothing drunk today, no goal set), and for every app the AI wrote, whose drawer could hold
 // anything, it is when the app was last opened, or when it was made. Never days in a row: the apps that count them have them on their own page
 // (lib/brings.ts), and a line of ours must not hurry anybody.
-import { dayWay } from './units';
+import { dayWay, firstHere, moneyHere, moneyOf } from './units';
 import type { ModelId } from './models';
 
 type Obj = Record<string, unknown>;
@@ -27,14 +27,15 @@ const noon = (day: string): number => new Date(day + 'T12:00:00').getTime();
 const daysTo = (from: string, to: string): number => Math.round((noon(to) - noon(from)) / DAY);
 const some = (n: number, one: string, many = one + 's'): string => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 const money = (n: number, cur: string): string => {
-  const c = ({ GBP: '£', USD: '$', EUR: '€' } as Record<string, string>)[cur] || (cur && cur.length < 3 ? cur : '£');
-  return (n < 0 ? '-' : '') + c + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const c = ({ GBP: '£', USD: '$', EUR: '€' } as Record<string, string>)[cur] || (cur && cur.length < 7 ? cur : '£'); // an app keeps the sign itself: £, R$, kr
+  const dp = c === moneyHere() ? moneyOf().dp : 2; // yen and won have no pennies
+  return (n < 0 ? '-' : '') + c + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 };
-/** Monday of the week a moment is in. */
-const monday = (t: number): number => {
+/** The first day of the week a moment is in: Monday, or Sunday where they live. */
+const weekOf = (t: number): number => {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setDate(d.getDate() - ((d.getDay() + 7 - firstHere()) % 7));
   return d.getTime();
 };
 
@@ -71,7 +72,7 @@ const FACTS: Record<ModelId, (s: Obj, t: number, d: string) => string> = {
     return n > 1 ? n + ' dates to come' : '';
   },
   fasting: (s, t) => {
-    const n = list(s.fasts).filter((x) => num(x.e) >= monday(t)).length;
+    const n = list(s.fasts).filter((x) => num(x.e) >= weekOf(t)).length;
     return n ? some(n, 'fast') + ' this week' : '';
   },
   flashcards: (s) => {
@@ -88,7 +89,7 @@ const FACTS: Record<ModelId, (s: Obj, t: number, d: string) => string> = {
   },
   habits: () => '', // its picture says how many, and of how many
   intervals: (s, t) => {
-    const n = list(s.hist).filter((x) => num(x.at) >= monday(t)).length;
+    const n = list(s.hist).filter((x) => num(x.at) >= weekOf(t)).length;
     return n ? some(n, 'workout') + ' this week' : '';
   },
   journal: (s, _t, d) => {

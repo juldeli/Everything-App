@@ -27,6 +27,11 @@ const [O, M, Make] = await Promise.all(['/src/lib/ours.ts', '/src/lib/models.ts'
   for (const [v, want, measured] of said) ok(`a number typed ${JSON.stringify(v)}`, numOf(v, measured) === want && uiNum(v, measured) === want, [numOf(v, measured), uiNum(v, measured), want]);
   for (const f of readdirSync(join(root, 'kit/models')).filter((x) => x.endsWith('.html') && !/-(v1|draw)\.html$/.test(x))) {
     const t = readFileSync(join(root, 'kit/models', f), 'utf8');
+    // two things of one name at the top of a page: the second takes the first away without a word (31 December 2026: Morning Brief's icons were its money)
+    for (const [, js] of t.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
+      const names = [...js.matchAll(/^ {2}(?:var|let|const|function) ([\w$]+)/gm)].map((m) => m[1]);
+      ok(`${f}: every name at its top is used once`, new Set(names).size === names.length, names.filter((n, i) => names.indexOf(n) !== i));
+    }
     ok(`${f}: no reader of numbers of its own that takes commas out`, !/replace\(\/(?:,|\[[^\]]*,[^\]]*\])\/g?, *''\)(?!\.length)/.test(t));
     ok(`${f}: a box for a number with a point takes a comma too`, !/type="number"[^>]*step="(?:any|0?\.\d+)"|step="(?:any|0?\.\d+)"[^>]*type="number"/.test(t));
   }

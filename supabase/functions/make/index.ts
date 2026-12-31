@@ -1668,8 +1668,11 @@ The United States. American words and spelling in everything they read, also in 
   uk: `WHERE THEY LIVE
 The UK.`,
   else: `WHERE THEY LIVE
-Neither the UK nor the United States. Plain English with British spelling, dates day then month, and no country's own shops, schools, laws or holidays unless they named them.`,
+Neither the UK nor the United States. If their wish is in English, plain English with British spelling. Dates day then month, and no country's own shops, schools, laws or holidays unless they named them.`,
 };
+/** The app speaks the language of the wish (31 December 2026: a French wish was told "plain English"). Under where they live, for the same steps. */
+const TONGUE = `THEIR LANGUAGE
+Every word a person reads is in the language their wish is written in, whichever country they are in: the name, titles, buttons, hints, examples, built-in lists and the questions. The page's lang says that language. A wish in English gets the English of the place above. What this prompt asks for in English in our own fields (kinds, ids, search terms) stays in English. An app that is there already keeps the language it is in, unless they ask for another.`;
 const EASY = (way: string) => `EASY FROM THE FIRST TAP. Nobody should have to ask for a change before they can use it:
 - MEASURES. This person's phone uses ${way === 'us' ? 'pounds, ounces, feet, inches, miles and °F' : way === 'uk' ? 'kilos and grams with feet and inches for height, and miles' : 'kilos, grams, centimetres, kilometres and °C'}. Keep every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and show and read it only through the kit, which knows their way: UI.units.show(kind, v) gives the number with its unit; UI.form takes a box ['kg', 'Your weight', {measure: 'weight'}] and puts a switch beside it by itself; for a box of your own, UI.units.to(kind, v) fills it, UI.units.from(kind, typed) reads it, and UI.units.pick('#id', kind, redraw) puts the switch right there. kind is weight (kg), food (g), height (cm), length (cm), room (m), distance (km), drink (ml) or heat (°C). Never write kg, lb, cm, ft, km or miles beside a number yourself, and never keep the switch only in settings.
 - MONEY. UI.money.local() is the sign to start with.
@@ -1962,7 +1965,7 @@ Deno.serve(sized(2_000_000, cors, holding(db, cors, async (req: Request) => { //
   if (!pl && !play && /^(us|uk|metric)$/.test(String(b.units)) && /^(code|whole|change|edit)$/.test(kind)) plan[kind].user += '\n\n' + EASY(String(b.units));
   // A phone that says where it is (`home`) says it at every step; an older one said only how it measures, and only when the code is written.
   const home = Object.hasOwn(LIVE, String(b.home)) ? String(b.home) : b.units === 'us' ? 'us' : '';
-  if (!pl && home && /^(ask|design|code|whole|change|edit)$/.test(kind)) plan[kind].user += '\n\n' + LIVE[home];
+  if (!pl && home && /^(ask|design|code|whole|change|edit)$/.test(kind)) plan[kind].user += '\n\n' + LIVE[home] + '\n\n' + TONGUE;
   const user = [plan[kind].user, close?.more, ready?.leave].filter(Boolean).join('\n\n');
 
   // One long build at a time per phone (orders D5, 21 Dec: nobody runs up the bill by firing many at once). The lead's own

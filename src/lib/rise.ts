@@ -13,7 +13,7 @@ import { local } from './american';
 import { calm } from './glide';
 import { moves } from './router';
 import { RISE, type RiseCut, type Step } from './rise-cuts';
-import { callsHere } from './units';
+import { callsHere, moneyHere } from './units';
 
 /** One of the things behind the phone: its picture, its middle and its size in the points of the phone (248 wide), and how it leans. */
 type Thing = [pic: string, x: number, y: number, size: number, lean: number];
@@ -23,7 +23,7 @@ const picsOf = (key: string): string => (callsHere() && RISE[key + '-us'] ? key 
 const app = (key: string, words: string, tint: string, dark: string, tags: string, ...things: Thing[]): RiseApp => ({ key, words: local(words), tint, dark, tags: tags.split(' '), things, pics: picsOf(key), ...RISE[picsOf(key)] });
 
 /** In this order. The first is there when the screen opens, and the first few are the plainest use there is: a list, money, a week, learning. None is about the body and none is a game or a puzzle (Apple, 29 December 2026); the knitting is one our own AI wrote, as it came. */
-export const RISE_APPS: readonly RiseApp[] = [
+const EVERY: readonly RiseApp[] = [
   app('shopping', 'shopping list', '#dcebc6', '#1c2811', 'shopping groceries grocery list supermarket food', ['basket', -10, 404, 118, -10], ['tomato', 262, 118, 84, 12], ['avocado', 266, 330, 76, 14]),
   app('savings', 'savings pot for Portugal', '#fdd3c1', '#3a190f', 'savings save saving money budget pot goal', ['coin', 264, 134, 88, 12], ['sunglasses', -16, 214, 92, -14], ['palm', 264, 380, 112, 8]),
   app('planner', 'planner for my week', '#c8e6da', '#0d2c22', 'planner plan week day schedule timetable calendar diary todo tasks', ['clock', 262, 138, 96, 10], ['calendar', -12, 396, 112, -8]),
@@ -33,6 +33,8 @@ export const RISE_APPS: readonly RiseApp[] = [
   app('books', 'log of the books I read', '#ecdcc4', '#2b1d10', 'book books read reading novel novels library log', ['book', -12, 398, 114, -8], ['glasses', 262, 128, 100, 10], ['cup', 266, 372, 86, 6]),
   app('knit', 'row counter for my knitting', '#f8d2db', '#36161f', 'knit knitting crochet wool yarn rows counter', ['yarn', 262, 128, 108, 10], ['thread', -8, 396, 96, -10]),
 ];
+// Two of the pictures have prices in them, in pounds or in dollars. A phone that counts in neither starts with the others (31 December 2026: Tokyo saw £).
+export const RISE_APPS: readonly RiseApp[] = callsHere() || moneyHere() === '£' ? EVERY : EVERY.filter((a) => !/^(shopping|savings)$/.test(a.key));
 
 /** The app that what is in the box asks for, if one does. */
 export function riseFor(text: string): number {

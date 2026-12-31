@@ -88,8 +88,8 @@ export const tellsWhere = (text: string, at: LatLon | null): boolean => {
 // An app drawn from a description keeps things, brings rows in and takes a photo, and our own code draws it (kit/plan/engine.js): it never
 // asks for any of these. So they are a plain no for it, whatever is in it (22 December 2026).
 /** The numbers in our own Quit app as it comes, for one that somebody has changed: nobody who taps one is told that an app can't call. The last six are
- *  American: 911, 988, stopping smoking, drink and drugs, gambling, and mothers (30 December 2026). The same list is in our server's make/page.ts. */
-const HELPLINES = ['999', '116123', '08001111', '03001231044', '03001231110', '03001236600', '08088020133', '08000852219', '0800848484', '03030036464', '08000147800', '911', '988', '18007848669', '18006624357', '18006973738', '18338526262', '18008216819'].map((n) => `tel:${n}`);
+ *  American: 911, 988, stopping smoking, drink and drugs, gambling, and mothers (30 December 2026); then France and Spain (lib/units.ts, LINES). The same list is in our server's make/page.ts. */
+const HELPLINES = ['999', '116123', '08001111', '03001231044', '03001231110', '03001236600', '08088020133', '08000852219', '0800848484', '03030036464', '08000147800', '911', '988', '18007848669', '18006624357', '18006973738', '18338526262', '18008216819', '112', '3114', '024'].map((n) => `tel:${n}`);
 const NOT_DRAWN = ['web', 'ai', 'food', 'loc', 'adult', 'call', 'remind'];
 // Where the phone is goes to our own running and golf apps only (22 December 2026): they are part of Everything. An app the AI
 // wrote is told no, whatever it asks (App Review Guideline 4.7.2: no phone features for mini apps).

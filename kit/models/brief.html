@@ -556,7 +556,10 @@ button.mb-off:active { background: var(--fill2); }
   var S;
   try { S = await UI.store.get(KEY); } catch (e) { S = null; }
   if (!S || typeof S !== 'object') S = {};
-  var startSet = function () { return { temp: UI.units.local('c', 'f'), wind: UI.units.local('kmh', 'mph', 'mph'), cur: ({ '$': 'USD', '€': 'EUR' })[UI.money.local()] || 'GBP', carry: true, rate: 1 }; };
+  // Somebody whose money is none of the three (yen, reais): dollars to begin with, against their own first, when the daily rates have it
+  var MINE = window.host && host.coin && ' AUD CAD NZD CHF JPY CNY HKD SGD INR THB IDR MYR PHP KRW ZAR MXN BRL TRY ILS SEK NOK DKK ISK PLN CZK HUF RON '.indexOf(' ' + host.coin.code + ' ') >= 0 ? host.coin : null;
+  var against = function (cur) { var o = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; }); return MINE ? [MINE.code, o[o.length - 1]] : o; };
+  var startSet = function () { return { temp: UI.units.local('c', 'f'), wind: UI.units.local('kmh', 'mph', 'mph'), cur: ({ '£': 'GBP', '€': 'EUR' })[UI.money.local()] || 'USD', carry: true, rate: 1 }; };
   S.set = Object.assign(startSet(), S.set || {});
   // one place became several (the first is home)
   if (!Array.isArray(S.places)) S.places = S.place && typeof S.place === 'object' ? [S.place] : [];
@@ -983,14 +986,15 @@ button.mb-off:active { background: var(--fill2); }
   /*<lines*/
 
   /* money: today's rates against the day before, and a converter. Bitcoin and Ethereum went on 30 December 2026: what a phone still has of them (btc, eth) is not read */
-  var SYM = { GBP: '£', USD: '$', EUR: '€' }, CNAME = { GBP: 'pound', USD: 'dollar', EUR: 'euro' };
+  var SYM = { GBP: '£', USD: '$', EUR: '€' }, CNAME = { GBP: 'pound', USD: 'dollar', EUR: 'euro' }, many = function (o) { return MINE && o === MINE.code ? MINE.name : CNAME[o] + 's'; };
+  if (MINE) SYM[MINE.code] = MINE.sign;
   function renderMoney() {
     var cur = S.set.cur, c = S.cache.money && (S.cache.money.cur || 'GBP') === cur ? S.cache.money : null, v = c && c.v;
     $('#m-s').textContent = c ? ago(c.at) : '';
     if (!v || !v.rates) { $('#money').innerHTML = gap('money', 180, 'Rates come in when this app runs inside Everything.'); return; }
-    var others = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; });
+    var others = against(cur);
     var chg = function (n, label) { if (n == null || isNaN(n)) return '<em></em>'; return '<em class="' + (n > 0.0001 ? 'up' : n < -0.0001 ? 'dn' : '') + '">' + (Math.abs(n) > 0.0001 ? icon(n > 0 ? 'up2' : 'down2') + pct(n) : 'No change') + '</em><span class="w">' + label + '</span>'; };
-    var cells = others.map(function (o) { var r = v.rates[o], p = v.prev && v.prev[o]; return '<div class="mb-rate"><small>' + SYM[cur] + '1 in ' + CNAME[o] + 's</small><b>' + (r ? SYM[o] + r.toFixed(3) : '–') + '</b>' + chg(r && p ? (r - p) / p * 100 : null, 'since ' + (v.prevDate ? dayWord(v.prevDate) : v.prevDay || 'yesterday')) + '</div>'; });
+    var cells = others.map(function (o) { var r = v.rates[o], p = v.prev && v.prev[o]; return '<div class="mb-rate"><small>' + SYM[cur] + '1 in ' + many(o) + '</small><b>' + (r ? SYM[o] + r.toFixed(r >= 100 ? 1 : 3) : '–') + '</b>' + chg(r && p ? (r - p) / p * 100 : null, 'since ' + (v.prevDate ? dayWord(v.prevDate) : v.prevDay || 'yesterday')) + '</div>'; });
     var box = $('#money .mb-conv'), cv = $('#cv');
     if (box && box.getAttribute('data-cur') === cur) { $('#money .mb-money').innerHTML = cells.join(''); if (document.activeElement !== cv) cv.value = String(S.set.conv || 100); } // the box somebody may be typing in stays
     else $('#money').innerHTML = '<div class="mb-money">' + cells.join('') + '</div><div class="mb-conv" data-cur="' + cur + '"><label>' + SYM[cur] + '<input enterkeyhint="done" id="cv" type="text" inputmode="decimal" maxlength="12" value="' + esc(String(S.set.conv || 100)) + '" aria-label="Amount to change"></label><div class="out" id="cv-out"></div></div>';
@@ -1404,8 +1408,8 @@ button.mb-off:active { background: var(--fill2); }
     /*<lines*/
     var mc = S.cache.money;
     if (UI.on('money') && mc && mc.v && mc.v.rates && (mc.cur || 'GBP') === S.set.cur) {
-      var cur = S.set.cur, o = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; }), m = mc.v;
-      var ms = 'A ' + CNAME[cur] + ' buys ' + o.map(function (x) { return (m.rates[x] || 0).toFixed(2) + ' ' + CNAME[x] + 's'; }).join(' and ') + '.';
+      var cur = S.set.cur, o = against(cur), m = mc.v;
+      var ms = 'A ' + CNAME[cur] + ' buys ' + o.map(function (x) { return (m.rates[x] || 0).toFixed(2) + ' ' + many(x); }).join(' and ') + '.';
       parts.push({ t: 'Money', s: ms });
     }
     var wc = wordNow();
@@ -1504,7 +1508,7 @@ button.mb-off:active { background: var(--fill2); }
   }
   async function fetchTech() { var mine = S, r = await host.web('tech', {}); if (S !== mine || !r || !r.items) return false; S.cache.tech = { at: Date.now(), v: r }; save(); renderTech(); return true; }
   async function fetchMoney() {
-    var mine = S, cur = S.set.cur, to = ['GBP', 'USD', 'EUR'].filter(function (x) { return x !== cur; }).join(',');
+    var mine = S, cur = S.set.cur, to = against(cur).join(',');
     var fx = null; try { fx = await host.web('fx', { from: cur, to: to }); } catch (e) { fx = null; }
     if (S !== mine) return false;
     if (S.set.cur !== cur) return fetchMoney(); // another currency was picked meanwhile

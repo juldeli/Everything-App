@@ -361,7 +361,7 @@ def plant(phone, apps, more=None):
     """These apps, put into the app's own files, as if they had been made here (src/lib/files.ts: one file for each thing, under its name)."""
     terms = re.search(r"TERMS_VERSION = '([^']+)'", (ROOT / 'src/lib/terms.ts').read_text()).group(1)
     tool = lambda i, n: {'v': 1, 'id': i, 'def': 'app', 'name': n, 'look': {'hue': 'leaf', 'mode': 'auto', 'emoji': '\u2728', 'shape': 1}, 'made': 1766361600000, 'a': {}, 'o': {'given': n}, 'cfg': {'kind': 'app', 'wish': 'a test app'}}
-    kept = {'settings': {'invite': 'app-ios', 'seen': True, 'help': 'no', 'track': False, 'sound': False, 'age': 'adult'}, 'terms-ok': {'v': terms, 'at': 1},
+    kept = {'settings': {'invite': 'app-ios', 'seen': True, 'help': 'no', 'track': False, 'share': 'no', 'sound': False, 'age': 'adult'}, 'terms-ok': {'v': terms, 'at': 1},
             **({'tools': [tool(i, n) for i, n, _ in apps]} if apps else {}), **{'app:' + i: html for i, _, html in apps}, **(more or {})}
     to = (phone.docs or until(phone.where, 60, 3)) / 'ea'
     to.mkdir(parents=True, exist_ok=True)

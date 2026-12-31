@@ -583,10 +583,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   function avgLenOf(list) { var d = groupsOf(list).filter(function (p) { return p.e && !p.g; }).map(function (p) { return diff(p.s, p.e) + 1; }).filter(function (n) { return n >= 2 && n <= 14; }).slice(-6); return d.length ? Math.round(mean(d)) : S.set.len; }
   var avgLen = function () { return avgLenOf(S.periods); };
   function cycles() { var P = groups(), out = []; for (var i = 1; i < P.length; i++) out.push({ s: P[i - 1].s, e: P[i - 1].e, next: P[i].s, len: diff(P[i - 1].s, P[i].s) }); return out; }
-  var goodCycles = function () { return cycles().filter(function (c) { return c.len >= 18 && c.len <= 50; }); };
-  var avgCycle = function () { var c = goodCycles().slice(-6).map(function (x) { return x.len; }); return c.length ? Math.round(mean(c)) : S.set.cycle; };
+  // One gap of over 50 days is more often a period nobody wrote down. Two or more, and more than half of the last six, are how their body goes (31 December 2026:
+  // cycles of 63, 65 and 55 days were told "Period in 4 days", from a 28 that nobody had said).
+  var longOnes = function (c) { var l = c.slice(-6), n = l.filter(function (x) { return x.len > 50; }).length; return n > 1 && n * 2 > l.length; };
+  var goodCycles = function () { var c = cycles().filter(function (x) { return x.len >= 18 && x.len <= 180; }); return longOnes(c) ? c : c.filter(function (x) { return x.len <= 50; }); };
+  var middle = function (n) { n = n.slice().sort(function (a, b) { return a - b; }); var h = n.length >> 1; return n.length % 2 ? n[h] : (n[h - 1] + n[h]) / 2; };
+  var avgCycle = function () { var g = goodCycles(), c = g.slice(-6).map(function (x) { return x.len; }); return c.length ? Math.round(longOnes(g) ? middle(c) : mean(c)) : S.set.cycle; };
   var ownData = function () { return goodCycles().length >= 2; };
-  var irregular = function () { var c = goodCycles().slice(-6).map(function (x) { return x.len; }); return c.length >= 3 && Math.max.apply(null, c) - Math.min.apply(null, c) > 7; };
+  var irregular = function () { var c = goodCycles().slice(-6).map(function (x) { return x.len; }); return c.length >= 3 ? Math.max.apply(null, c) - Math.min.apply(null, c) > 7 : !!S.set.vary; };
   var last = function () { var t = today(); return groups().filter(function (p) { return p.s <= t; }).pop() || null; }; // one from a day to come: they flew west over midnight
   var knowLen = function () { return groups().some(function (p) { return p.e && !p.g && p.s !== p.e; }); };
   var fromTag = function () { var n = goodCycles().length; return '<span class="ui-tag">' + (n ? 'From 1 cycle' : 'From your settings') + '</span>'; };
@@ -747,8 +751,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
   // Cycles that vary a lot give no single day: from their shortest to their longest one
   function around() {
     if (!irregular()) return 'Around ' + nice(marks().next, { weekday: 'long', day: 'numeric', month: 'long' });
+    if (goodCycles().length < 2) return 'Only a rough guess, as yours vary';
     var n = goodCycles().slice(-6).map(function (c) { return c.len; }), s = last().s, d = { day: 'numeric', month: 'short' }, lo = add(s, Math.min.apply(null, n)), hi = nice(add(s, Math.max.apply(null, n)), d);
     return lo > today() ? 'Usually between ' + nice(lo, d) + ' and ' + hi : 'Could be any day up to ' + hi;
+  }
+  // the same in the short form of a row
+  function span(nx) {
+    var n = goodCycles().slice(-6).map(function (c) { return c.len; }), s = last().s, d = { day: 'numeric', month: 'short' };
+    return n.length < 2 ? 'Around ' + nice(nx, d) : nice(add(s, Math.min.apply(null, n)), d) + ' to ' + nice(add(s, Math.max.apply(null, n)), d);
   }
   // The symptoms they log most in this part of their cycle: on three days or more, in two cycles or more
   function often(ph) {
@@ -766,7 +776,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     else if (st.kind === 'ovu') { k = 'var(--ovu)'; small = 'Ovulation'; big = 'Today'; p = 'An estimate. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
     else if (st.kind === 'fert') { k = 'var(--fert)'; small = st.toOvu > 0 ? 'Ovulation in' : 'Fertile window'; big = st.toOvu > 0 ? plural(st.toOvu, 'day') : 'Last day'; p = 'Fertile window. Period in ' + plural(st.toNext, 'day') + '.'; btn = 'Log today'; act = 'log'; }
     /*<lines*/
-    else { small = 'Period in'; big = plural(st.toNext, 'day'); p = /*lines>*/S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : /*<lines*/around(); btn = st.cd > 10 ? 'Period started' : isPer(add(today(), -1)) ? 'Still on my period' : 'Bleeding again'; act = 'start'; }
+    else { small = irregular() ? 'Period in about' : 'Period in'; big = plural(st.toNext, 'day'); p = /*lines>*/S.set.fert && st.toOvu > 0 ? 'Ovulation in ' + plural(st.toOvu, 'day') : /*<lines*/around(); btn = st.cd > 10 ? 'Period started' : isPer(add(today(), -1)) ? 'Still on my period' : 'Bleeding again'; act = 'start'; }
     return '<div class="pd-say"><small>' + small + '</small><strong>' + big + '</strong><p>' + p + '</p></div>' + cycBars() + '<button class="ui-btn block pd-go" type="button" data-act="' + act + '">' + btn + '</button>' + (longAgo() && st.kind === 'late' ? '<button class="ui-btn gray block pd-go" type="button" data-act="edit">Mark an earlier day</button>' : '') + (doc ? '<p class="pd-doc">' + say('That could be three missed periods. The NHS says to see a GP about that.') + '</p>' : '');
   }
   function legendHTML() {
@@ -791,13 +801,14 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
       '<div class="pd-q"><b>When did your last period start?</b><div class="ui-chips" id="su-when">' + [['0', 'Today'], ['1', 'Yesterday'], ['pick', 'Pick a day'], ['none', 'I don\'t know']].map(function (o) { return '<button class="ui-chip' + (SU.when === o[0] ? ' on' : '') + '" type="button" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<div style="margin-top:10px" id="su-pick-wrap"' + (SU.when === 'pick' ? '' : ' hidden') + '><input class="ui-input" type="date" id="su-pick" max="' + today() + '" value="' + SU.pick + '"></div></div>' +
       '<div class="pd-q"><div class="row"><b style="margin:0">How long does it last?</b>' + step('len', SU.len) + '</div></div>' +
-      '<div class="pd-q"><div class="row"><b style="margin:0">How long is your cycle?</b>' + step('cyc', SU.cyc) + '</div><p class="ui-footnote" style="margin-top:8px">From the first day of one period to the first day of the next. Not sure? The average is around 28 days.</p></div>' +
+      '<div class="pd-q"><div class="row"><b style="margin:0">How long is your cycle?</b>' + step('cyc', SU.cyc) + '</div><p class="ui-footnote" style="margin-top:8px">From the first day of one period to the first day of the next. Not sure? The average is around 28 days.</p><div class="ui-chips" style="margin-top:8px"><button class="ui-chip' + (SU.vary ? ' on' : '') + '" type="button" id="su-vary" aria-pressed="' + !!SU.vary + '">Mine vary a lot</button></div></div>' +
       '<button class="ui-btn block" type="button" id="su-go"' + (SU.when && (SU.when !== 'pick' || SU.pick) ? '' : ' disabled') + '>Start tracking</button></div>';
     $$('#su-when [data-v]').forEach(function (b) { b.onclick = function () { SU.when = b.getAttribute('data-v'); renderSetup(); if (SU.when === 'pick') setTimeout(function () { try { $('#su-pick').showPicker(); } catch (e) { /* fine */ } }, 50); }; });
     $('#su-pick').onchange = function () { SU.pick = this.value && this.value <= today() ? this.value : ''; $('#su-go').disabled = !SU.pick; if (SU.pick) $('#su-go').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-    $$('[data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'); if (id === 'len') SU.len = Math.max(2, Math.min(10, SU.len + d)); else SU.cyc = Math.max(21, Math.min(45, SU.cyc + d)); $('#su-' + id).textContent = SU[id] + ' days'; }; });
+    $('#su-vary').onclick = function () { SU.vary = !SU.vary; this.classList.toggle('on', SU.vary); this.setAttribute('aria-pressed', String(SU.vary)); };
+    $$('[data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'); if (id === 'len') SU.len = Math.max(2, Math.min(10, SU.len + d)); else SU.cyc = Math.max(18, Math.min(90, SU.cyc + d)); $('#su-' + id).textContent = SU[id] + ' days'; }; });
     $('#su-go').onclick = function () {
-      S.set.len = SU.len; S.set.cycle = SU.cyc;
+      S.set.len = SU.len; S.set.cycle = SU.cyc; if (SU.vary) S.set.vary = 1; else delete S.set.vary;
       if (SU.when && SU.when !== 'none') {
         var s = SU.when === 'pick' ? SU.pick : add(today(), -num(SU.when));
         if (s && s <= today()) { var e = add(s, SU.len - 1); S.periods.push(e < today() ? { s: s, e: e, g: 1 } : { s: s, e: null }); (S.logs[s] || (S.logs[s] = {})).own = 1; }
@@ -840,7 +851,7 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var rows = '';
     if (lp) {
       var nx = R.next, ovu = add(nx, -S.set.luteal); if (ovu < t && !R.late) ovu = add(ovu, R.cyc);
-      rows += row('#e5446d', 'drop', 'Next period', R.late ? 'Late by ' + plural(R.late, 'day') : diff(t, nx) === 0 ? 'Due today' : nice(nx, { weekday: 'long', day: 'numeric', month: 'short' }), R.late ? '' : diff(t, nx) > 0 ? 'in ' + plural(diff(t, nx), 'day') : '');
+      rows += row('#e5446d', 'drop', 'Next period', R.late ? 'Late by ' + plural(R.late, 'day') : irregular() ? span(nx) : diff(t, nx) === 0 ? 'Due today' : nice(nx, { weekday: 'long', day: 'numeric', month: 'short' }), R.late ? '' : diff(t, nx) > 0 ? (irregular() ? 'in about ' : 'in ') + plural(diff(t, nx), 'day') : '');
     /*lines>*/
       if (S.set.fert && !R.late) rows += row('#1ea995', 'leaf', 'Fertile window', nice(add(ovu, -5), { day: 'numeric', month: 'short' }) + ' to ' + nice(add(ovu, 1), { day: 'numeric', month: 'short' }), 'Ovulation ' + nice(ovu, { weekday: 'short' }));
     /*<lines*/
@@ -1034,10 +1045,10 @@ MODEL: Flo, Clue, Period Tracker My Cycle, Stardust -->
     var sw = function (title, id, sub) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + title + '</span>' + (sub ? '<span class="ui-row-sub">' + sub + '</span>' : '') + '</span><button class="ui-switch" type="button" role="switch" data-sw="' + id + '" aria-label="' + title + '" aria-checked="' + (S.set[id] ? 'true' : 'false') + '"></button></div>'; };
     $('#s-track').innerHTML = TRACK.map(function (t) { return '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">' + t[1] + '</span><span class="ui-row-sub">' + t[2] + '</span></span><button class="ui-switch" type="button" role="switch" data-tk="' + t[0] + '" aria-label="Track ' + t[1].toLowerCase() + '" aria-checked="' + (S.set.track[t[0]] ? 'true' : 'false') + '"></button></div>'; }).join('');
     $$('#s-track [data-tk]').forEach(function (b) { b.onclick = function () { var g = b.getAttribute('data-tk'); S.set.track[g] = !S.set.track[g]; UI.sw(b, S.set.track[g]); save(); }; });
-    $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 21, 45) + step('Period length', 'len', S.set.len, 2, 10) /*lines>*/+ (S.set.fert ? step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'The NHS says around 10 to 16 days. This counts 14 unless you change it.') : '')/*<lines*/;
+    $('#s-cycle').innerHTML = step('Cycle length', 'cycle', S.set.cycle, 18, 90) + step('Period length', 'len', S.set.len, 2, 10) /*lines>*/+ (S.set.fert ? step('After ovulation', 'luteal', S.set.luteal, 10, 16, 'The NHS says around 10 to 16 days. This counts 14 unless you change it.') : '')/*<lines*/;
     $('#s-show').innerHTML = /*lines>*/sw('Fertile window and ovulation', 'fert', 'Estimates, never a way to avoid pregnancy') + /*<lines*/sw('Temperature', 'bbt', 'Taken when you wake up') + (S.set.bbt ? '<div class="ui-row"><span class="ui-row-main"><span class="ui-row-title">Temperature in</span></span><div class="ui-seg" id="s-temp"><button type="button" data-v="c"' + (S.set.temp === 'c' ? ' class="on"' : '') + '>°C</button><button type="button" data-v="f"' + (S.set.temp === 'f' ? ' class="on"' : '') + '>°F</button></div></div>' : '');
     $('#s-data').innerHTML = '<button class="ui-row" type="button" id="s-report"><span class="ui-row-main"><span class="ui-row-title">A summary for your doctor</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row" type="button" id="s-src"><span class="ui-row-main"><span class="ui-row-title">Sources</span></span>' + icon('forward', 'ui-chev') + '</button><button class="ui-row center" type="button" id="s-wipe" data-confirm="Every period and every day you logged. You can undo it straight after."><span class="ui-row-main"><span class="ui-row-title" style="color:var(--bad)">Delete everything</span></span></button>';
-    $$('#set [data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'), lo = { cycle: 21, len: 2, luteal: 10 }[id], hi = { cycle: 45, len: 10, luteal: 16 }[id]; S.set[id] = Math.max(lo, Math.min(hi, S.set[id] + d)); save(); refresh(); renderSet(); renderAll(); }; });
+    $$('#set [data-st]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-st'), d = +b.getAttribute('data-d'), lo = { cycle: 18, len: 2, luteal: 10 }[id], hi = { cycle: 90, len: 10, luteal: 16 }[id]; S.set[id] = Math.max(lo, Math.min(hi, S.set[id] + d)); save(); refresh(); renderSet(); renderAll(); }; });
     $$('#set [data-sw]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-sw'); S.set[id] = !S.set[id]; save(); refresh(); renderSet(); renderAll(); }; });
     $$('#s-temp [data-v]').forEach(function (b) { b.onclick = function () { S.set.temp = b.getAttribute('data-v'); heat(); save(); renderSet(); }; });
     $('#s-report').onclick = openReport; $('#s-src').onclick = openSources;

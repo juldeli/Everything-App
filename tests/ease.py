@@ -4,9 +4,9 @@ was hard to find, the questions were hard to read, it asked for his height in ce
 photo" and the answer, and how much he had eaten could only be put right by having the app changed. Each of those is a principle for every app.
 
   python3 tests/ease.py                        everything (needs kit/out, a build in dist/ and the iPhone's in dist-ios/; or WEB=, IOS=)
-  python3 tests/ease.py --only=units,food      units: whose pounds and feet; food: how much; photo: the pop-ups; ask: the questions; rule: the code
+  python3 tests/ease.py --only=units,food      units: whose pounds and feet; food: how much; photo: the pop-ups; ask: the questions; people: whom we left out; rule: the code
   python3 tests/ease.py --engine=chromium --shots=DIR"""
-import json, os, pathlib, re, sys, time, traceback
+import json, os, pathlib, re, sys, tempfile, time, traceback
 
 os.environ.setdefault('PORT', '9561')
 if os.environ.get('WEB'): os.environ.setdefault('DIST', os.environ['WEB'])
@@ -186,6 +186,151 @@ def part_photo(b):
     if len(p.of('net')) != 2: fault('photo', f'{len(p.of("net"))} photos went, and not 2')
     p.done('photo')
     say('photo: one question the first time, none after')
+
+
+def left_out(b, app, units='uk', kv=None, at='2026-12-31T10:00:00Z'):
+    """One of our own apps with things already in it, on a fixed day."""
+    ctx = b.new_context(viewport={'width': 402, 'height': 874}, reduced_motion='reduce', timezone_id='Europe/London', locale='en-GB')
+    p = ctx.new_page()
+    p.set_default_timeout(6000)
+    p.on('pageerror', lambda e: fault(app, 'an error on the page: ' + str(e)[:200]))
+    p.clock.set_fixed_time(at)
+    p.add_init_script(HOST + '(' + json.dumps([units, '£', MEAL]) + ');Object.assign(window.__kv, ' + json.dumps(kv or {}) + ')')
+    p.goto((KIT / f'{app}.html').as_uri())
+    p.wait_for_function('() => !!window.UI && document.body.innerText.trim().length > 12')
+    p.wait_for_timeout(400)  # timing: why — what was saved has been read
+    return p
+
+
+def part_people(b):
+    """whom our apps left out (31 December 2026): long cycles, very small and very heavy adults, slow hands, colour-blind eyes, other faiths, schools and allergies"""
+    # cycles of 63, 65 and 55 days are never told 28
+    P = [{'s': a, 'e': z} for a, z in (('2026-06-20', '2026-06-24'), ('2026-08-22', '2026-08-26'), ('2026-10-26', '2026-10-30'), ('2026-12-20', '2026-12-24'))]
+    p = left_out(b, 'periods', kv={'periods:v1': {'periods': P, 'logs': {}, 'setup': True, 'set': {}}}, at='2027-01-13T10:00:00Z')
+    t = words(p, 'body')
+    if not re.search(r'Next period (in about \d+ days )?\d+ Feb to \d+ Feb', t): fault('people', 'periods: cycles that vary are given one firm day under Your cycle: ' + ' '.join(re.findall(r'Next period.{0,40}', t)))
+    if 'Around Sunday 17 January' in t or 'of 28' in t: fault('people', 'periods: somebody whose cycles are 55 to 65 days is told 28')
+    p.context.close()
+    p = left_out(b, 'calories', 'metric')
+    p.click('#ob-go'), p.click('#g-body [data-c="keep"]'), p.click('#g-sex [data-v="f"]')
+    for cm, kg in (('112', '40'), ('170', '320')):
+        if not p.locator('#g-cm').count(): break
+        p.fill('#g-age', '35'), p.fill('#g-cm', cm), p.fill('#g-kg-a', kg), p.click('#g-next')
+        if not p.locator('#g-size').count(): fault('people', f'calories: {cm} cm and {kg} kg is a dead end')
+    p.context.close()
+    p = left_out(b, 'workouts')
+    p.evaluate("document.querySelector('#log-weight').click()")
+    p.wait_for_selector('#bw-u button')
+    if not any('st' in x for x in p.locator('#bw-u button').all_inner_texts()): fault('people', 'workouts: no stones for body weight')
+    p.context.close()
+    p = left_out(b, 'water')
+    o = p.evaluate("(()=>{const d=document.createElement('div');d.id='zz';document.body.append(d);UI.units.pick('#zz','weight');return [...d.children].map(x=>x.textContent)})()")
+    if not any('st' in x for x in o): fault('people', f'the kit asks for a weight in {o}, with no stones')
+    p.evaluate("UI.toast('Deleted',{undo(){}})")
+    p.wait_for_timeout(7000)  # timing: why — slow hands have at least seven seconds
+    if not p.evaluate("document.querySelector('.ui-toast').classList.contains('is-open')"): fault('people', 'Undo has gone after seven seconds')
+    p.context.close()
+
+    # other faiths' days, from the tables, on the list and in the month
+    SOON = {'Ramadan begins': 'Mon, 8 February', 'Eid al-Fitr': 'Tue, 9 March', 'Eid al-Adha': 'Sun, 16 May', 'Diwali': 'Fri, 29 October', 'Vaisakhi': 'Wed, 14 April', 'Lunar New Year': 'Sat, 6 February', 'Passover': 'Thu, 22 April',
+            'Rosh Hashanah': 'Sat, 2 October', 'Yom Kippur': 'Mon, 11 October', 'Hanukkah': 'Sat, 25 December'}
+    flat = lambda x: re.sub(r'[,.]', '', x)
+    for units in ('uk', 'us'):
+        p = left_out(b, 'countdown', units)
+        p.evaluate("[...document.querySelectorAll('button')].find(b => /^Holidays$/.test(b.innerText.trim())).click()" if units == 'uk' else "[...document.querySelectorAll('button')].filter(b => /holidays/i.test(b.innerText))[0].click()")
+        p.wait_for_selector('#h-list .cd-hol')
+        got = {x.split('\n')[0].strip(): flat(x) for x in p.locator('#h-list .cd-hol').all_inner_texts()}
+        for name, day in SOON.items():
+            if name not in got: fault('people', f'countdown ({units}) has no {name}')
+            elif units == 'uk' and flat(day) not in got[name]: fault('people', f'countdown: {name} is not on {day}: {got[name]!r}')
+        shot(p, f'people-holidays-{units}')
+        p.context.close()
+    # Ramadan falls twice in 2030: the day after the first one it counts to the second
+    IT = {'id': 'r', 'n': 'Ramadan begins', 't': 1893801600000, 'allday': True, 'c': '#12b5a5', 'ic': 'moon', 'tag': '', 'rep': 'y', 'hol': 'ramadan', 'made': 1861920000000}
+    p = left_out(b, 'countdown', kv={'countdown:v1': {'items': [IT], 'set': {}, 'seen': True}}, at='2030-01-07T10:00:00Z')
+    if '353' not in words(p, 'body'): fault('people', 'countdown: after Ramadan in January 2030 it does not count to the one in December: ' + words(p, 'body')[:160])
+    p.context.close()
+
+    # exams outside England, and grades of somebody's own
+    SUB = {'id': 's1', 'name': 'Biology', 'col': 0, 'conf': 2, 'topics': [{'id': 't1', 't': 'Poems', 'r': 1}], 'papers': []}
+    p = left_out(b, 'revision', kv={'revision:v1': {'subs': [SUB], 'setup': True}})
+    p.locator('.ui-tabbar button:visible', has_text='Exams').first.click()
+    p.locator('#e-body [data-subj="s1"]').first.click()
+    p.wait_for_timeout(500)  # timing: why — the subject has slid in
+    p.evaluate("() => document.querySelector('#j-edit').click()")
+    p.wait_for_selector('#j-q .ui-chip.on')
+    have = p.locator('#j-q .ui-chip:visible').all_inner_texts()
+    for w in ('Higher', 'Leaving Cert', 'IB', 'My own'):
+        if not any(w in x for x in have): fault('people', f'revision has no {w}: {have}')
+    grades = lambda: p.locator('#j-tg button').all_inner_texts()
+    p.click('#j-q [data-v="lc"]')
+    same('people', 'Leaving Cert is marked', grades()[:8], ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8'])
+    shot(p, 'people-leaving-cert')
+    p.click('#j-save')
+    p.wait_for_timeout(500)  # timing: why — the sheet has gone
+    if 'GCSE' in words(p, 'body'): fault('people', 'revision: a Leaving Cert pupil is offered GCSE topics')
+    p.evaluate("() => document.querySelector('#j-edit').click()")
+    p.wait_for_selector('#j-q .ui-chip.on')
+    p.click('#j-q [data-v="own"]')
+    p.click('#j-own')
+    p.fill('#j-own', '20, 18 <b>, 16')
+    same('people', "somebody's own grades", grades(), ['20', '18', 'b', '16'])
+    p.click('#j-tg [data-g="18"]')
+    shot(p, 'people-own-grades')
+    p.click('#j-save')
+    sb = p.evaluate("() => { const v = window.__kv['revision:v1']; return (typeof v === 'string' ? JSON.parse(v) : v).subs[0]; }")
+    same('people', 'and they are kept', [sb.get('q'), sb.get('gs'), sb.get('tg')], ['own', ['20', '18', 'b', '16'], '18'])
+    p.context.close()
+
+    # sesame, soya and beef: each recipe's own list of what goes in is read, not only its marks
+    HAS = {'sesame': r'sesame|tahini|hummus|\bbuns?\b|granola', 'beef': r'\bbeef\b',
+           'soya': r'soy sauce|tofu|edamame|miso|\bbread\b|sourdough|brioche|granola|wraps|tortilla|mayonnaise|dressing|stock|sausage|\bpaste\b|vegetable oil|peanut butter',
+           'nuts': r'peanut|almond|cashew|walnut|pesto|granola', 'egg': r'\beggs?\b|mayonnaise', 'fish': r'salmon|tuna|\bcod\b|fish sauce', 'shellfish': r'prawn|shrimp', 'pork': r'pork|bacon|\bham\b',
+           'dairy': r'(?<!oat )(?<!coconut )\bmilk\b|yogurt|(?<!peanut )\bbutter\b(?! beans)|cheese|cheddar|parmesan|feta|halloumi|cream', 'gluten': r'\boats\b|bread|sourdough|flour|\bpasta\b|spaghetti|orzo|couscous|wraps|egg noodles|buns|soy sauce'}
+    lib = re.findall(r"^\s+'([a-z]+\|[^\n]*)',?$", (ROOT / 'kit/models/meals.html').read_text(), re.M)
+    if len(lib) < 38: fault('people', f'meals: only {len(lib)} recipes read')
+    for row in lib:
+        f = row.split('|')
+        for k, rx in HAS.items():
+            if re.search(rx, f[6], re.I) and '!' + k not in f[2].split(','): fault('people', f'meals: {f[1]} has {k} in it and is not marked')
+    # and each one switched on, in our words and in the American ones (31 December 2026: "soya" became "soy" in the recipes' marks too, and the week had tofu in it)
+    said = json.loads(re.search(r'= (\{.*\});?\s*$', (ROOT / 'src/lib/american-pages.ts').read_text(), re.S)[1])['meals']
+    there = KIT / 'meals.html'
+    ours = there.read_text()
+    for units in ('uk', 'us'):
+        html = ours
+        for x, y in (said if units == 'us' else []): html = html.replace(x, y)
+        p = left_out(b, 'meals', units)
+        one = pathlib.Path(tempfile.mkdtemp()) / 'meals.html'
+        one.write_text(html)
+        p.goto(one.as_uri())
+        p.wait_for_function('() => !!window.UI && !!document.querySelector("#pl-fill")')
+        p.wait_for_timeout(400)  # timing: why — what was saved has been read
+        for k in HAS:
+            p.evaluate("() => { document.querySelector('#pl-set').click(); }")
+            p.wait_for_selector('#s-avoid button')
+            for on in p.locator('#s-avoid .on').all(): on.click()
+            for on in p.locator('#s-avoid .on').all(): on.click()
+            p.click(f'#s-avoid [data-v="{k}"]')
+            if k == 'soya':
+                same('people', f'its name on a phone set to {units}', words(p, '#s-avoid [data-v="soya"]'), 'Soy' if units == 'us' else 'Soya')
+                shot(p, f'people-leave-out-{units}')
+            p.evaluate("() => { UI.pop(); }")
+            p.wait_for_timeout(450)  # timing: why — Settings has slid away
+            p.evaluate("() => { document.querySelector('#pl-fill').click(); }")
+            p.wait_for_timeout(300)  # timing: why — the week is filled
+            plan = p.evaluate("() => { const v = window.__kv['meals:v1']; return Object.values((typeof v === 'string' ? JSON.parse(v) : v).plan || {}).flat().map(m => String(m.r || '').replace('L:', '')); }")
+            bad = {row.split('|')[0] for row in lib if re.search(HAS[k], row.split('|')[6], re.I)}
+            if not plan: fault('people', f'meals ({units}): Fill my week put nothing in without {k}')
+            if bad & set(plan): fault('people', f'meals ({units}): left out {k}, and was given {sorted(bad & set(plan))}')
+            p.evaluate("() => { const u = [...document.querySelectorAll('.ui-toast button')].pop(); if (u) u.click(); }")
+            p.wait_for_timeout(200)  # timing: why — Undo has emptied the week
+        p.context.close()
+
+    # nothing told by colour alone
+    if re.search(r'<em class="rv-dot"(?![^>]*aria-label)', (ROOT / 'kit/models/revision.html').read_text()): fault('people', 'revision: how sure you are is a coloured dot and nothing else')
+    if '.cl-imain span i::before' in (ROOT / 'kit/models/calories.html').read_text(): fault('people', "calories: a food's three numbers are told apart by a coloured dot")
+    say('people: periods, sizes, stones, Undo, faiths, exams, allergies and colour')
 
 
 def part_rule(_):

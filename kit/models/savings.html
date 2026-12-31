@@ -336,7 +336,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
 .sv-one .bar { display: block; height: 8px; margin-top: 14px; border-radius: 4px; background: var(--fill2); overflow: hidden; } .sv-one .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width var(--t-row) var(--ease); }
 #fr-put { margin: 20px var(--side) 0; } .sv-am { display: flex; gap: 9px; margin-bottom: 14px; }
 .sv-am button { flex: 1; height: 60px; border-radius: 18px; background: var(--surface); font: 600 20px/1 var(--ui-font); color: var(--ink); } .sv-am button:active { transform: scale(.96); transition-duration: 60ms; } 
-.sv-am button.sm { font-size: 17px; letter-spacing: -0.02em; } .sv-am p { flex: 1; height: 60px; margin: 0; border-radius: 18px; background: var(--surface); display: grid; place-items: center; font: 600 17px/22px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; } .sv-am .on { background: var(--accent); color: var(--accent-ink); }
+.sv-am button.sm { font-size: 17px; letter-spacing: -0.02em; } .sv-am button.xs { font-size: 13px; } .sv-am p { flex: 1; height: 60px; margin: 0; border-radius: 18px; background: var(--surface); display: grid; place-items: center; font: 600 17px/22px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; } .sv-am .on { background: var(--accent); color: var(--accent-ink); }
 .sv-dots { display: flex; justify-content: center; gap: 7px; margin-top: 18px; } .sv-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 28%, var(--bg)); } .sv-dots .on { background: var(--accent); }
 .sv-total { margin-top: 0; background: var(--surface); color: var(--ink); } .sv-total small, .sv-total .sub { color: var(--ink2); opacity: 1; padding: 0; font: 400 15px/20px var(--ui-font); } .sv-total b { font: 650 36px/42px var(--ui-font); }
 .sv-total .bar { background: var(--fill); } .sv-total .bar i { background: var(--accent); } .sv-total .foot .pill { background: var(--fill); } .sv-total .foot .more { color: var(--accent); opacity: 1; }
@@ -516,7 +516,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
   var us = function () { return cur() === '$' && !!host && host.sos === '911'; }, gb = function () { return cur() === '£'; };
   var pence = function (n) { return gb() ? n + 'p' : cur() === '$' ? n + '¢' : money(n / 100, 2); };
   var order = function () { return cur() === '$' ? 'an automatic transfer' : 'a standing order'; };
-  var money = function (v, dp) { var n = Math.abs(v), s = n >= 10000 || dp === 0 || (Math.round(n) === n && dp !== 2) ? Math.round(n).toLocaleString('en-GB') : n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 ? '−' : '') + cur() + s; };
+  var money = function (v, dp) { var n = Math.abs(v), s = n >= 10000 || dp === 0 || !UI.money.dp(cur()) || (Math.round(n) === n && dp !== 2) ? Math.round(n).toLocaleString('en-GB') : n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 ? '−' : '') + cur() + s; };
   var m2 = function (v) { return money(v, Math.round(v * 100) % 100 ? 2 : 0); };
   var amtW = function (v) { var s = String(v || '0'); return Math.max(1.4, s.replace(/[.,]/g, '').length + (s.length - s.replace(/[.,]/g, '').length) * 0.42 + 0.25) + 'ch'; };
   // everything as it is now, to go back to with Undo
@@ -760,7 +760,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     var c = g.kind && g.kind !== 'env' ? curPer(g) : null, owe = c ? owed(g) : 0, A = g.kind ? null : amounts(g);
     // a challenge has a line of the same height where the amounts are, so nothing below moves while they slide
     $('#fr-put').innerHTML = g.kind ? '<div class="sv-am"><p>' + (g.kind === 'env' ? Object.keys(opened(g)).length + ' of ' + g.envN + ' opened' : periods(g).filter(isOk).length + (g.kind === 'w52' ? ' of 52 weeks done' : ' of 365 days done')) + '</p></div><button class="ui-btn block" type="button" id="fr-go">' + (g.kind === 'env' ? 'Pick an envelope' : owe ? 'Put in ' + m2(owe) : 'See the chart') + '</button>'
-      : '<div class="sv-am" role="group" aria-label="How much">' + A.list.map(function (v) { var w = m2(v); return '<button type="button" data-am="' + v + '" class="' + (v === A.pick ? 'on' : '') + (w.length > 5 ? ' sm' : '') + '" aria-pressed="' + (v === A.pick) + '">' + w + '</button>'; }).join('') + '<button type="button" class="sm" id="fr-other">Other</button></div><button class="ui-btn block" type="button" id="fr-go">Put in ' + m2(A.pick) + '</button>';
+      : '<div class="sv-am" role="group" aria-label="How much">' + A.list.map(function (v) { var w = m2(v); return '<button type="button" data-am="' + v + '" class="' + (v === A.pick ? 'on' : '') + (w.length > 8 ? ' sm xs' : w.length > 5 ? ' sm' : '') + '" aria-pressed="' + (v === A.pick) + '">' + w + '</button>'; }).join('') + '<button type="button" class="sm" id="fr-other">Other</button></div><button class="ui-btn block" type="button" id="fr-go">Put in ' + m2(A.pick) + '</button>';
     if (slid) ['#h-title', '#h-by', '#fr-put .sv-am', '#fr-go'].forEach(function (q) { var e = $(q); e.classList.remove('ui-rise'); void e.offsetWidth; e.classList.add('ui-rise'); });
     $$('#fr-put [data-am]').forEach(function (b) { b.onclick = function () { AM[g.id] = +b.getAttribute('data-am'); paintFront(); }; });
     if (!g.kind) $('#fr-other').onclick = function () { openMoney(g.id, 1); };
@@ -1418,6 +1418,7 @@ html.ui-still .sv-open .flap, html.ui-still .sv-open .slip { animation: none !im
     $$('#st-sort [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.set.sort); });
     UI.sw($('#st-fin'), !!S.set.fin);
   }
+  UI.money.pick('#st-cur');
   $$('#st-cur [data-v]').forEach(function (b) { b.onclick = function () { S.set.cur = b.getAttribute('data-v'); words(); save(); renderSet(); renderHome(); }; });
   $$('#st-sort [data-v]').forEach(function (b) { b.onclick = function () { S.set.sort = b.getAttribute('data-v'); save(); renderSet(); renderHome(); }; });
   $('#st-fin').onclick = function () { S.set.fin = !S.set.fin; save(); UI.sw(this, S.set.fin); renderHome(); };

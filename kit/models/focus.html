@@ -534,7 +534,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
   var curTask = function () { if (!UI.on('tasks')) return null; var t = taskOf(S.task); return t && !t.done ? t : null; };
   var taskStats = function (id) { var n = 0, m = 0; S.sessions.forEach(function (x) { if (x.ok && x.task === id) { n++; m += x.mins; } }); return { n: n, mins: m }; };
   var hhmm = function (d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
-  var US = !!host && host.sos === '911';
+  var US = !!host && host.sos === '911', AMPM = / [ap]m$/.test(UI.clock(0));
   if (US) { $('#g2-name').placeholder = 'Math homework'; $('#tag h3').textContent = 'Color'; }
   // the goal a day had then: S.goals holds [from this day, goal], and is only there once the goal has been changed
   var goalOn = function (k) { return (S.goals || []).reduce(function (a, g) { return g[0] <= k ? g[1] : a; }, S.goals ? S.goals[0][1] : S.goal); };
@@ -944,7 +944,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     var best = Object.keys(byDay).reduce(function (a, k) { return Math.max(a, byDay[k]); }, 0), fd = Object.keys(byDay).length, at = ok.reduce(function (a, s) { return Math.min(a, s.t); }, Infinity);
     $('#g-figs').innerHTML = fig(ok.length, 'made') + fig(wilted, 'fell over') + fig(hm(avg), 'average session') + fig(hm(longest), 'longest session') + (per === 'day' ? fig((S.goal ? Math.round(mins / goalOn(r[0]) * 100) : 0) + '%', 'of your daily goal') : fig(hm(best), 'best day')) + (per === 'day' ? fig(ok.length ? UI.clock(at) : '–', 'first session') : fig(fd, fd === 1 ? 'day focused' : 'days focused'));
     var items = [], k, partsFor = function (ss, div) { if (!tON) return null; var by = {}; ss.forEach(function (s) { by[s.tag] = (by[s.tag] || 0) + s.mins; }); return S.tags.filter(function (t) { return by[t.id]; }).map(function (t) { return { v: by[t.id] / (div || 1), color: t.color }; }); }, sum = function (ss) { return ss.reduce(function (a, s) { return a + s.mins; }, 0); };
-    if (per === 'day') { for (var h = 0; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: US ? UI.clock(h * 60).replace(':00', '') : h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
+    if (per === 'day') { for (var h = 0; h < 24; h += 2) { var hh = h, ss = ok.filter(function (s) { var x = new Date(s.t).getHours(); return x >= hh && x < hh + 2; }); items.push({ label: AMPM ? UI.clock(h * 60).replace(':00', '') : h + '', v: sum(ss), parts: partsFor(ss) }); } $('#g-bars-t').textContent = 'Through the day'; }
     else if (per === 'year') { for (var m = 0; m < 12; m++) { var mm = m, ss2 = ok.filter(function (s) { return new Date(s.t).getMonth() === mm; }); items.push({ label: 'JFMAMJJASOND'[m], v: sum(ss2) / 60, parts: partsFor(ss2, 60) }); } $('#g-bars-t').textContent = 'Each month'; }
     else { k = r[0]; while (k <= r[1]) { var kk = k, ss3 = ok.filter(function (s) { return ymd(new Date(s.t)) === kk; }); items.push({ label: per === 'week' ? parse(k).toLocaleDateString('en-GB', { weekday: 'narrow' }) : String(parse(k).getDate()), v: sum(ss3), parts: partsFor(ss3), k: k, cls: k === ymd() ? 'now' : '' }); k = add(k, 1); } $('#g-bars-t').textContent = 'Each day'; }
     UI.bars($('#g-bars'), { items: items, height: 130, goal: per === 'week' || per === 'month' ? goalOn(r[1]) : 0, goalLabel: 'Goal ' + hm(goalOn(r[1])), fmt: per === 'year' ? function (v) { return Math.round(v) + 'h'; } : hm });
@@ -982,7 +982,7 @@ html[data-kit] #home .fo-top h1.ui-largetitle { font: 700 28px/44px var(--ui-dis
     $('#g-when').innerHTML = '<div class="fo-when">' + days.map(function (d) {
       var ss = S.sessions.filter(function (s) { return ymd(new Date(s.t)) === d; });
       return '<div class="fo-wr"><span class="d">' + parse(d).toLocaleDateString('en-GB', { weekday: 'short' }) + '</span><span class="tr">' + ss.map(function (s) { var st = new Date(s.t), m0 = st.getHours() * 60 + st.getMinutes(); first = Math.min(first, m0); last = Math.max(last, Math.min(1439, m0 + s.mins)); return '<i style="left:' + (m0 / 14.4).toFixed(2) + '%;width:' + Math.max(.6, Math.min(1440 - m0, s.mins) / 14.4).toFixed(2) + '%;background:' + (s.ok ? (tON ? tagOf(s.tag).color : 'var(--accent)') : 'var(--fill2)') + '"></i>'; }).join('') + '</span></div>';
-    }).join('') + '<div class="fo-wx"><span></span><span class="ax">' + (US ? ['12 am', '6 am', '12 pm', '6 pm', '12 am'] : [0, 6, 12, 18, 24]).map(function (x) { return '<b>' + x + '</b>'; }).join('') + '</span></div></div>';
+    }).join('') + '<div class="fo-wx"><span></span><span class="ax">' + (AMPM ? ['12 am', '6 am', '12 pm', '6 pm', '12 am'] : [0, 6, 12, 18, 24]).map(function (x) { return '<b>' + x + '</b>'; }).join('') + '</span></div></div>';
     $('#g-when-s').textContent = last >= 0 ? UI.clock(first) + ' to ' + UI.clock(last) : '';
   }
   // every session, newest first, day by day: tap to change it, swipe to delete it

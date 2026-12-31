@@ -530,10 +530,23 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     ['veterans', 'Veterans Day', 'star', '#3d5afe', fixed(10, 11), 'Federal holiday'], ['thanks', 'Thanksgiving', 'leaf', '#a2845e', dow(10, 4, 4), 'Federal holiday'], ['blackfri', 'Black Friday', 'cart', '#111114', function (y) { var d = nthDow(y, 10, 4, 4); d.setDate(d.getDate() + 1); return d; }],
     ['xmaseve', 'Christmas Eve', 'snow', '#2a9df4', fixed(11, 24)], ['xmas', 'Christmas Day', 'fir', '#34c759', fixed(11, 25), 'Federal holiday'], ['nye', 'New Year’s Eve', 'glass', '#8e44ec', fixed(11, 31)]
   ];
-  var HOLS = US ? HOLS_US : HOLS_UK;
+  /* Days that follow the moon, written down for ten years: phones don't work them all out alike (one of their own Chinese calendars puts New Year 2027 a day late).
+     Ramadan and both Eids: Umm al-Qura. Jewish days: the Hebrew calendar, the first whole day. Diwali: Lakshmi Puja in India. Lunar New Year: Hong Kong Observatory. */
+  function moves(s) {
+    var L = s.split(' ').map(function (d) { return new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6)); });
+    var f = function (y) { var i = L.filter(function (d) { return d.getFullYear() === y; }).pop(), z = L[L.length - 1]; return i ? new Date(i) : new Date(y, z.getMonth(), z.getDate()); };
+    f.all = L; return f;
+  }
+  var MOON = 'Can move by a day', EVE = 'Begins the evening before';
+  var HOLS_ALL = [
+    ['ramadan', 'Ramadan begins', 'moon', '#12b5a5', moves('20260218 20270208 20280128 20290116 20300105 20301226 20311216 20321204 20331123 20341112 20351101 20361021'), MOON], ['eidf', 'Eid al-Fitr', 'moon', '#34c759', moves('20260320 20270309 20280226 20290214 20300204 20310124 20320114 20330103 20331223 20341212 20351201 20361119'), MOON], ['eida', 'Eid al-Adha', 'moon', '#2a9df4', moves('20260527 20270516 20280505 20290424 20300413 20310402 20320322 20330312 20340301 20350219 20360208'), MOON],
+    ['diwali', 'Diwali', 'flame', '#ff7a1a', moves('20261108 20271029 20281017 20291105 20301026 20311114 20321102 20331022 20341110 20351030 20361018')], ['vaisakhi', 'Vaisakhi', 'sun', '#f5b301', fixed(3, 14)], ['lunar', 'Lunar New Year', 'star', '#ff3b6b', moves('20260217 20270206 20280126 20290213 20300203 20310123 20320211 20330131 20340219 20350208 20360128')],
+    ['passover', 'Passover', 'glass', '#3d5afe', moves('20260402 20270422 20280411 20290331 20300418 20310408 20320327 20330414 20340404 20350424 20360412'), EVE], ['rosh', 'Rosh Hashanah', 'star', '#f5b301', moves('20260912 20271002 20280921 20290910 20300928 20310918 20320906 20330924 20340914 20351004 20360922'), EVE], ['kippur', 'Yom Kippur', 'book', '#5f6b7a', moves('20260921 20271011 20280930 20290919 20301007 20310927 20320915 20331003 20340923 20351013 20361001'), EVE], ['hanukkah', 'Hanukkah', 'flame', '#2a9df4', moves('20261205 20271225 20281213 20291202 20301221 20311210 20321128 20331217 20341207 20351226 20361214'), EVE]
+  ];
+  var HOLS = (US ? HOLS_US : HOLS_UK).concat(HOLS_ALL);
   // one added on a phone from the other country keeps its day
   var holOf = function (id) { return HOLS.concat(US ? HOLS_UK : HOLS_US).filter(function (h) { return h[0] === id; })[0]; };
-  function holNext(h, from) { var now = new Date(from || Date.now()); now.setHours(0, 0, 0, 0); var y = now.getFullYear(), d = h[4](y); if (d < now) d = h[4](y + 1); return d.getTime(); }
+  function holNext(h, from) { var now = new Date(from || Date.now()); now.setHours(0, 0, 0, 0); var y = now.getFullYear(), d = (h[4].all || []).filter(function (x) { return x >= now; })[0] || h[4](y); if (d < now) d = h[4](y + 1); return d.getTime(); }
   // so many months on, always counted from the first day: the 31st is the last day of a shorter month, and is the 31st again after it
   function addMonths(t, n) { var d = new Date(t), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d.getTime(); }
   // milestones when counting up: days and months since, and every year
@@ -586,11 +599,12 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
   function turn(it, n) { if (it.rep !== 'w') return addMonths(it.t, it.rep === 'y' ? 12 * n : n); var d = new Date(it.t); d.setDate(d.getDate() + 7 * n); return d.getTime(); }
   // which time round it is: the first that is not over at `now`
   function turnAt(it, now) { var n = Math.max(0, Math.floor((now - it.t) / DAY / { y: 366, m: 31, w: 7 }[it.rep]) - 1), guard = 0; while (over(turn(it, n), it.allday) <= now && guard++ < 600) n++; return n; }
-  function holDay(it, y) { var d = holOf(it.hol)[4](y); if (!it.allday) { var h = new Date(it.t); d.setHours(h.getHours(), h.getMinutes()); } return d.getTime(); }
+  function holAt(it, x) { var d = new Date(x); if (!it.allday) { var h = new Date(it.t); d.setHours(h.getHours(), h.getMinutes()); } return d.getTime(); }
+  function holDay(it, y) { return holAt(it, holOf(it.hol)[4](y)); }
   function when(it, from) { // a yearly, monthly or weekly one moves on once it is over
     var now = from || Date.now();
     if (it.up) return it.t;
-    if (it.hol && holOf(it.hol)) { var y = new Date(now).getFullYear(), t = holDay(it, y); return over(t, it.allday) <= now ? holDay(it, y + 1) : t; }
+    if (it.hol && holOf(it.hol)) { var next = (holOf(it.hol)[4].all || []).map(function (d) { return holAt(it, d); }).filter(function (d) { return over(d, it.allday) > now; })[0]; if (next) return next; var y = new Date(now).getFullYear(), t = holDay(it, y); return over(t, it.allday) <= now ? holDay(it, y + 1) : t; }
     return it.rep ? turn(it, turnAt(it, now)) : it.t;
   }
   function dayDiff(t) { var a = new Date(); a.setHours(0, 0, 0, 0); var b = new Date(t); b.setHours(0, 0, 0, 0); return Math.round((b - a) / DAY); }
@@ -841,7 +855,7 @@ MODEL: Countdown: Event Countdown, Countdown, Countdown Star, Days, TimeCount, C
     S.items.forEach(function (it) { // every time it falls in this month
       var from = month.getTime(), end = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime(), mark = function (t) { if (t >= from && t < end) { var k2 = ymd(new Date(t)); (on[k2] = on[k2] || []).push({ it: it, t: t }); } };
       if (it.up) { if (UI.on('up')) mark(it.t); return; }
-      if (it.hol && holOf(it.hol)) { mark(holDay(it, month.getFullYear())); return; }
+      if (it.hol && holOf(it.hol)) { var hs = (holOf(it.hol)[4].all || []).filter(function (d) { return d.getFullYear() === month.getFullYear(); }); if (hs.length) hs.forEach(function (d) { mark(holAt(it, d)); }); else mark(holDay(it, month.getFullYear())); return; }
       if (!it.rep) { mark(it.t); return; }
       for (var n = turnAt(it, from), guard = 0; turn(it, n) < end && guard < 10; n++, guard++) mark(turn(it, n));
     });

@@ -41,8 +41,10 @@ final class EverythingViewController: CAPBridgeViewController {
         let system = Locale.current.measurementSystem
         let way = system == .us ? "us" : system == .uk ? "uk" : "metric"
         let money = Locale.current.currency?.identifier ?? ""
+        let place = Locale.current.region?.identifier ?? "" // the country: who to call, and what a web page can only guess (31 December 2026)
+        let clock = (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? "").contains("a") ? "12" : "24"
         let buzz = CHHapticEngine.capabilitiesForHardware().supportsHaptics // no iPad has one: then You has no switch for it (src/lib/track.ts)
-        messages.addUserScript(WKUserScript(source: "window.phoneUnits='\(way)';window.phoneMoney='\(money)';window.phoneBuzz=\(buzz)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        messages.addUserScript(WKUserScript(source: "window.phoneUnits='\(way)';window.phoneMoney='\(money)';window.phonePlace='\(place)';window.phoneFirst='\(Calendar.current.firstWeekday)';window.phoneClock='\(clock)';window.phoneBuzz=\(buzz)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         SignOfLife.shared.listen(to: web) // a page that stops answering is let go, and a new one opened (SignOfLife.swift)
     }
 

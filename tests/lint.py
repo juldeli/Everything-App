@@ -106,7 +106,7 @@ with sync_playwright() as p:
     upg.goto('file://' + os.path.join(sdir, 'used.html')); upg.wait_for_timeout(900)  # timing: why: the kit's own look at colours and margins runs after a change has settled
     for want, js in [
         ('a day as an American phone writes it', "document.getElementById('day').textContent.startsWith('Saturday, July 4')"),
-        ("UI.units.pick('#id') draws its switch", "document.querySelectorAll('#unit button').length === 2 && document.getElementById('kg').textContent.includes('44 lb')"),
+        ("UI.units.pick('#id') draws its switch", "document.querySelectorAll('#unit button').length === 3 && document.getElementById('kg').textContent.includes('44 lb')"),
         ('words hidden on purpose stay hidden', "getComputedStyle(document.getElementById('hid')).color === 'rgba(0, 0, 0, 0)'"),
         ('full-width rows start where their heading does', "Math.abs(document.querySelector('#jobs .ui-row-title').getBoundingClientRect().left - document.getElementById('head').getBoundingClientRect().left) < 1"),
         ('rows that swipe have their hairline', "getComputedStyle(document.querySelectorAll('#jobs .ui-row')[1], '::before').height === '0.5px'"),

@@ -460,7 +460,7 @@ html.in-host #d-mon svg { width: 22px; height: 22px; }
   var dur = function (m) { m = Math.round(m); if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
   var clock = function (m) { return UI.clock(hm(m)); };
   var spanTxt = function (a, m) { return clock(mins(a)) + ' to ' + clock(mins(a) + m); };
-  var US = !!host && host.sos === '911'; root.classList.toggle('ampm', US);
+  var US = !!host && host.sos === '911'; root.classList.toggle('ampm', / [ap]m$/.test(UI.clock(0)));
 
   /* ---------- what is kept ---------- */
   var S = null;

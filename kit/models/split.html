@@ -631,6 +631,7 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
     DKK: ['kr ', 'Danish krone'], ISK: ['kr ', 'Icelandic króna', 0], PLN: ['zł ', 'Polish złoty'], CZK: ['Kč ', 'Czech koruna'], HUF: ['Ft ', 'Hungarian forint', 0], RON: ['lei ', 'Romanian leu']
   };
   var COMMON = ['GBP', 'EUR', 'USD'];
+  if (window.host && host.coin && COMMON.indexOf(host.coin.code) < 0 && CUR[host.coin.code]) COMMON.unshift(host.coin.code);
   var dec = function (code) { var c = CUR[code]; return c && c[2] != null ? c[2] : 2; };
   var sym = function (code) { return (CUR[code] || CUR.GBP)[0].trim(); };
   function money(v, code) { var c = CUR[code] || CUR.GBP, d = dec(code); return c[0] + Math.abs(v || 0).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }); }
@@ -684,7 +685,11 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   var fresh = !S;
   if (!S || typeof S !== 'object') S = {};
   S.groups = Array.isArray(S.groups) ? S.groups : [];
-  if (!S.code) S.code = ({ '£': 'GBP', '€': 'EUR', '$': 'USD' })[S.cur || UI.money.local()] || 'GBP';
+  // Money the bank gives no rate for (riyals, dirhams): their own all the same, kept with the app so it is still there on another phone
+  var HC = window.host && host.coin;
+  if (HC && HC.code && !CUR[HC.code] && !S.own) S.own = [HC.code, HC.sign, HC.name, HC.dp];
+  if (Array.isArray(S.own) && !CUR[S.own[0]]) CUR[S.own[0]] = [String(S.own[1]), String(S.own[2]).replace(/^./, function (c) { return c.toUpperCase(); }), S.own[3]];
+  if (!S.code) S.code = (!S.cur && window.host && host.coin && CUR[host.coin.code] && host.coin.code) || ({ '£': 'GBP', '€': 'EUR', '$': 'USD' })[S.cur || UI.money.local()] || 'USD';
   S.me = S.me || 'You'; if (S.simp == null) S.simp = true;
   S.groups.forEach(function (g) {
     g.people = Array.isArray(g.people) ? g.people : []; g.items = Array.isArray(g.items) ? g.items : []; g.pays = Array.isArray(g.pays) ? g.pays : []; g.reps = Array.isArray(g.reps) ? g.reps : [];
@@ -828,14 +833,16 @@ html[data-dark] { --owed: #3ecf9b; --owe: #ff8c55; --lift: 0 0 0 .5px var(--line
   if (fresh && root.getAttribute('data-demo') === '1') demo();
   function demo() {
     var D = function (n) { return add(today(), -n); };
-    var mk = function (name, ic, col, names, extra) { var g = { id: uid(), name: name, ic: ic, col: col, cur: 'GBP', simp: true, made: D(70), people: [{ id: uid(), name: 'You', me: true }].concat(names.map(function (n) { return { id: uid(), name: n }; })), items: [], pays: [], reps: [] }; Object.keys(extra || {}).forEach(function (k) { g[k] = extra[k]; }); S.groups.push(g); return g; };
-    var X = function (g, t, amt, by, cat, n, o) { var x = { id: uid(), kind: 'cost', t: t, amt: amt, by: by, cat: cat, date: D(n), at: Date.now() - n * DAY - 3600e3, split: { mode: 'eq', who: g.people.map(function (p) { return p.id; }) } }; Object.keys(o || {}).forEach(function (k) { x[k] = o[k]; }); g.items.push(x); return x; };
-    var Y = function (g, from, to, amt, n, how) { g.pays.push({ id: uid(), from: from, to: to, amt: amt, date: D(n), at: Date.now() - n * DAY, how: how || 'bank' }); };
+    var mk = function (name, ic, col, names, extra) { var g = { id: uid(), name: name, ic: ic, col: col, cur: S.code, simp: true, made: D(70), people: [{ id: uid(), name: 'You', me: true }].concat(names.map(function (n) { return { id: uid(), name: n }; })), items: [], pays: [], reps: [] }; Object.keys(extra || {}).forEach(function (k) { g[k] = extra[k]; }); S.groups.push(g); return g; };
+    // The example in their own money: the euros in it were worked out in pounds, so elsewhere they are written down in that money alone
+    var big = dec(S.code) ? 1 : 100, home = function (x) { delete x.cur; delete x.orig; delete x.rate; x.amt = Math.round(x.amt * big * 100) / 100; var e = x.split.ex; if (e) Object.keys(e).forEach(function (k) { e[k] *= big; }); };
+    var X = function (g, t, amt, by, cat, n, o) { var x = { id: uid(), kind: 'cost', t: t, amt: amt, by: by, cat: cat, date: D(n), at: Date.now() - n * DAY - 3600e3, split: { mode: 'eq', who: g.people.map(function (p) { return p.id; }) } }; Object.keys(o || {}).forEach(function (k) { x[k] = o[k]; }); if (S.code !== 'GBP') home(x); g.items.push(x); return x; };
+    var Y = function (g, from, to, amt, n, how) { g.pays.push({ id: uid(), from: from, to: to, amt: amt * big, date: D(n), at: Date.now() - n * DAY, how: how || 'bank' }); };
     var flat = mk('Flat 4B', 'home', 1, ['Sam', 'Priya', 'Ollie']), F = flat.people;
     X(flat, 'Big shop', 86.40, F[1].id, 'shop', 1);
     var bb = { mode: 'eq', who: F.map(function (p) { return p.id; }) };
     X(flat, 'Broadband', 32, F[2].id, 'bills', 34, { rep: 'r1' }); X(flat, 'Broadband', 32, F[2].id, 'bills', 3, { rep: 'r1' });
-    flat.reps.push({ id: 'r1', every: 'month', day: parse(D(3)).getDate(), next: nextOf({ every: 'month', day: parse(D(3)).getDate() }, D(3)), on: true, x: { kind: 'cost', t: 'Broadband', amt: 32, by: F[2].id, cat: 'bills', split: bb } });
+    flat.reps.push({ id: 'r1', every: 'month', day: parse(D(3)).getDate(), next: nextOf({ every: 'month', day: parse(D(3)).getDate() }, D(3)), on: true, x: { kind: 'cost', t: 'Broadband', amt: 32 * big, by: F[2].id, cat: 'bills', split: bb } });
     X(flat, 'Takeaway', 54.60, F[3].id, 'food', 4);
     X(flat, 'Cleaning stuff', 18.75, F[0].id, 'shop', 9);
     X(flat, 'Electric', 120, F[0].id, 'bills', 12, { note: 'November and the start of December' });

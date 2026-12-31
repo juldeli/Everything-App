@@ -569,7 +569,8 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
   if (fresh) S = {};
   // the starting lists as an American says them; what somebody already has keeps the names it was given
   var US = !!host && host.sos === '911', SAYS = { 'Council tax': 'Insurance', 'Energy': 'Utilities', 'Holiday': 'Vacation', 'Current account': 'Checking account', 'Broadband': 'Internet', 'TV licence': 'Phone insurance', 'Pub': 'Bar', 'Corner shop': 'Deli', 'Petrol': 'Gas' };
-  var here = function (n) { return US && SAYS[n] || n; };
+  var AWAY = !!host && host.sos === 'away' ? { 'Council tax': 'Taxes', 'TV licence': 'Phone insurance', 'Current account': 'Bank account', 'Pub': 'Bar', 'Corner shop': 'Small shop' } : {}; // a phone outside the UK and the US
+  var here = function (n) { return US && SAYS[n] || AWAY[n] || n; };
   var C = function (name, ic) { return { id: uid(), name: here(name), ic: ic }; };
   if (!Array.isArray(S.groups)) S.groups = [
     { id: uid(), name: 'Bills', cats: [C('Rent or mortgage', 'home'), C('Council tax', 'receipt'), C('Energy', 'bolt'), C('Phone and internet', 'phone'), C('Subscriptions', 'tv')] },
@@ -594,7 +595,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
 
   /* ---------- money in words ---------- */
   var money = function (n, o) {
-    o = o || {}; var neg = n < -0.004, a = Math.abs(r2(n)), d = o.whole ? (a >= 1000 || a % 1 === 0 ? 0 : 2) : 2;
+    o = o || {}; var neg = n < -0.004, a = Math.abs(r2(n)), d = o.whole ? (a >= 1000 || a % 1 === 0 ? 0 : 2) : 2; if (!UI.money.dp(S.set.cur)) d = 0;
     return (neg ? '\u2212' : o.plus && n > 0 ? '+' : '') + S.set.cur + a.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
   };
   // a big amount box is as wide as what is in it, so the currency sign sits right beside the number
@@ -1165,7 +1166,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     if (!list.length) {
       $('#bills').innerHTML = '<div class="bg-empty"><svg class="art" viewBox="0 0 140 110" aria-hidden="true">' + UI.obj3('calendar', 140, 110, .95) + '</svg>' +
         '<h3>Never miss a bill</h3><p>Add rent, phone, streaming and the rest. You see what is due, and the plan knows what to set aside.</p></div>' +
-        '<div class="ui-chips" style="justify-content:center;padding:14px var(--side) 0">' + (US ? ['Rent', 'Utilities', 'Phone', 'Streaming', 'Gym', 'Insurance', 'Something else'] : ['Rent', 'Council tax', 'Energy', 'Phone', 'Streaming', 'Gym', 'Insurance', 'Something else']).map(function (n) { return '<button type="button" class="ui-chip" data-qb="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
+        '<div class="ui-chips" style="justify-content:center;padding:14px var(--side) 0">' + (US ? ['Rent', 'Utilities', 'Phone', 'Streaming', 'Gym', 'Insurance', 'Something else'] : ['Rent', here('Council tax'), 'Energy', 'Phone', 'Streaming', 'Gym', 'Insurance', 'Something else']).map(function (n) { return '<button type="button" class="ui-chip" data-qb="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
       $$('#bills [data-qb]').forEach(function (b) { b.onclick = function () { var n = b.getAttribute('data-qb'); openBill(null, n === 'Something else' ? '' : n); }; });
       return;
     }
@@ -1294,7 +1295,7 @@ MODEL: YNAB, Emma, Snoop, Spending Tracker, Money Manager, Spendee -->
     menu(g.name, items);
   }
   function renderSet() {
-    $('#s-money').innerHTML = '<div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('wallet') + '</span><span class="ui-row-main"><span class="ui-row-title">Currency</span></span><span class="ui-seg" id="s-cur" style="width:140px">' + ['£', '$', '€'].map(function (k) { return '<button type="button" data-v="' + k + '"' + (S.set.cur === k ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</span></div>';
+    $('#s-money').innerHTML = '<div class="ui-row" style="cursor:default"><span class="ui-row-icon">' + icon('wallet') + '</span><span class="ui-row-main"><span class="ui-row-title">Currency</span></span><span class="ui-seg" id="s-cur" style="width:' + (/^[£$€]$/.test(UI.money.local()) ? 140 : 200) + 'px">' + ['£', '$', '€'].concat(/^[£$€]$/.test(UI.money.local()) ? [] : UI.money.local()).map(function (k) { return '<button type="button" data-v="' + k + '"' + (S.set.cur === k ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</span></div>';
     $$('#s-cur button').forEach(function (b) { b.onclick = function () { S.set.cur = b.getAttribute('data-v'); save(); renderSet(); renderAll(); }; });
     $('#s-data').innerHTML = (canImport() ? rowB('import', 'Bring in a bank statement', 's-imp', false, 'A CSV or spreadsheet from your banking app') : '') + rowB('copy', 'Copy your spending', 's-copy', false, 'As a spreadsheet, to paste anywhere') + rowB('edit', 'Edit groups', 's-ren', false, 'Rename, move or delete one') + rowB('delete', 'Start again', 's-wipe', true);
     var imp = $('#s-imp'); if (imp) imp.onclick = importStatement;

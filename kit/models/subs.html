@@ -346,7 +346,8 @@ MODEL: Bobby, Orbit, Subee, Subscription Manager, Snoop -->
   if (!S || typeof S !== 'object') S = {};
   S.subs = Array.isArray(S.subs) ? S.subs : []; S.cur = S.cur || UI.money.local(); S.per = S.per || 'm'; S.sort = S.sort || 'date';
   var save = function () { UI.store.set(KEY, S); };
-  var money = function (v, whole) { var n = Math.abs(v), s = n.toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }); return (v < 0 ? '−' : '') + S.cur + s; };
+  UI.money.pick('#st-cur');
+  var money = function (v, whole) { whole = whole || !UI.money.dp(S.cur); var n = Math.abs(v), s = n.toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }); return (v < 0 ? '−' : '') + S.cur + s; };
 
   /* ---------- dates and money ---------- */
   function step(k, sub, n) { // move a date on by n payments

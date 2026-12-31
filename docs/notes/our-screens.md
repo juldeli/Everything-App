@@ -369,3 +369,17 @@ Julian picked number 10 of 24 ("yes do 10 for landing screen but puff it up"), a
 - **The library's cards** fade out under the name and over the bar, only where there is more of the list (`useFades` in `Home.tsx`, `.h-fade`). "Latest" pulled down goes on in the app's colour (`.lb-above`).
 - **What a card can do** is said as a sentence: "Can keep what you save, see photos you pick, look things up and ask Claude" (`can` in `src/lib/host.ts`).
 - **A tap on the first screen's phone** writes the wish that is being typed (`said()` in `RiseStage.tsx`).
+
+## Every country (0.111.0, 31 December 2026)
+
+A phone says its country, money, first day of the week and clock (`phonePlace`, `phoneMoney`, `phoneFirst`, `phoneClock` from `Bridge.swift`); a web page works them out from the country in its language. `src/lib/units.ts` turns them into `moneyOf()`, `firstHere()`, `clockHere()`, `lineHere()`, and every app gets them as `host.money`, `coin`, `first`, `clock`, `line`. In the kit: `UI.money.local()`, `UI.money.dp(sign)` (none for yen), `UI.money.pick('#id')` (their own money as a button beside the three), `UI.first`, `UI.clock()`. A week from Saturday is drawn from Sunday. On the first screen the shopping list and the savings pot have prices in their pictures, so they show only to phones that count in pounds, or in the United States and Canada. The app's own words are still English everywhere. An app Claude writes speaks the language of the wish (`TONGUE` in `make/index.ts`), not proven with a paid run yet.
+
+## Everybody (0.112.0, 31 December 2026)
+Julian: the app must be "very, very usable for like all types of people". `python3 tests/ease.py --only=people` is the check.
+- **Body weight** has kg, lb and st wherever it is asked: `UI.units.pick(box, 'weight')` offers all three, and an app keeps stones for itself (`ui:stones`), because pounds are what is saved.
+- **Undo** and any message with a button stay ten seconds.
+- **Periods** believes long cycles once two or more, and most of the last six, are over 50 days; one long gap is still taken for a forgotten entry.
+- **Days that follow the moon** (Countdown, `moves`) are written down to 2036. A phone's own Chinese calendar is a day late for New Year 2027 and 2030 (checked against the new moon in Hong Kong), so they are not worked out on the phone. Ramadan falls twice in 2030, and Countdown knows. After 2036 the list needs new dates.
+- **Revision**: National 5 and Higher, Leaving Cert, IB, AP, and "My own grades", typed best first (`gs` on the subject).
+- **Meals** marks sliced bread with soya and a bun with sesame, because shop-bought ones often have them. A new recipe is read against its marks by the test.
+- A colour is never the only sign: a letter or a word stands beside it.

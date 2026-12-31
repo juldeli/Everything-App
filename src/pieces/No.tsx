@@ -101,7 +101,7 @@ export function Refused({ sentence, own, asked, change, onChange, onBack, onSafe
 
 // The words Ready now has (screens/Ready.tsx), for when the phone noticed by itself.
 const HARD = 'If things are hard at the moment, talking to someone can help. In the UK you can call Samaritans free on 116 123, any time, day or night. If you are under 19, Childline is free on 0800 1111. If someone is in danger right now, call 999.';
-const NUMBERS = /(116 123|0800 1111|\b(?:999|988|911)\b)/;
+const NUMBERS = /(116 123|0800 1111|\b(?:999|988|911|112|3114|024)\b)/;
 /** The sentences, a new paragraph after each number: so no two of them stand under each other, too close for a finger. */
 function careful(say: string): string[] {
   const out = [''];

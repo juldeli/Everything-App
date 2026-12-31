@@ -662,7 +662,7 @@ html[data-dark] { --mixk: #fff; --deep: 72%; }
   // longer spans, for history: 42 min, 1 h 5 min
   var hm = function (s) { var m = Math.round(s / 60); if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
   var dur = function (s) { return s < 60 ? Math.round(s) + ' s' : hm(s); };
-  var W1 = host && host.sos === '911' ? 0 : 1; // the first day of a week: Sunday in America
+  var W1 = UI.first === 0 ? 0 : 1; // the first day of a week: Sunday in America
   var clamp0 = function (v) { v = Math.round(+v) || 0; return Math.max(0, Math.min(10800, v)); };
   var clampS = function (v, d) { v = Math.round(+v); return v > 0 ? Math.min(10800, v) : d; };
 

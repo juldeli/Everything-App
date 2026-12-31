@@ -348,22 +348,36 @@
   // An app saves every measure in kilos, grams, centimetres, metres, kilometres, millilitres or °C, and shows it the person's way: the phone's own to begin with
   // (host.units, src/lib/units.ts), then whichever they pick here, kept with the app. 26 December 2026: somebody was asked for his height in centimetres.
   var AMERICA = !!window.host && host.sos === '911'; // for clocks and calendars: somebody in Leeds who weighs in pounds still reads 14:30
-  var FIRST = AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
+  var FIRST = window.host && (host.first === 0 || host.first === 1) ? host.first : AMERICA ? 0 : 1; // the day their week starts on: 0 Sunday, 1 Monday
+  var TWELVE = window.host && host.clock ? host.clock === '12' : AMERICA; // 2:30 pm, or 14:30
   var WAY = window.host && /^(us|uk)$/.test(host.units) ? host.units : 'metric';
   // kind: [the metric unit, the other one, how many of it in one, its decimals, true where the UK has the other one too]
   var MEASURE = { weight: ['kg', 'lb', 2.20462, 0], food: ['g', 'oz', 1 / 28.3495, 1], height: ['cm', 'ft', 1 / 30.48, 0, true], length: ['cm', 'in', 1 / 2.54, 1], room: ['m', 'ft', 3.28084, 0], distance: ['km', 'mi', 0.621371, 1, true], drink: ['ml', 'fl oz', 1 / 29.5735, 0], heat: ['°C', '°F', 1.8, 0] };
-  function other(kind) { var m = MEASURE[kind]; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
+  // A body in stones and pounds, as most of Britain says it (31 December 2026): kept for this app. A single box and a chart then hold pounds, because 11.10 stone reads as two things;
+  // what is shown says 11 st 10 lb, and UI.form has a box for each.
+  var STONES = !!window.host && host.stones === true;
+  function other(kind) { var m = MEASURE[kind]; if (kind === 'weight' && STONES) return true; return WAY === 'us' || (WAY === 'uk' && !!m[4]); }
   function tidyN(n, d) { return Number((+n).toFixed(d)).toLocaleString('en-GB'); }
   // what a box holds, in their unit; and back to the metric one that is saved
   function shown(kind, v) { return other(kind) ? v * MEASURE[kind][2] + (kind === 'heat' ? 32 : 0) : +v; }
   function meant(kind, v) { return other(kind) ? (v - (kind === 'heat' ? 32 : 0)) / MEASURE[kind][2] : +v; }
-  // £, $ or €: the phone's own (host.money), which the person can change wherever an app lets them pick
-  var money = { local: function () { return window.host && /^[$€]$/.test(host.money) ? host.money : '£'; } };
+  // The phone's own money (host.money, src/lib/units.ts), which the person can change wherever an app lets them pick: £, $, €, and theirs where it is another.
+  // dp: how many places stand after the point (none for yen). pick: gives a row of £ $ € one more button; call it before the buttons are listened to.
+  var money = {
+    local: function () { var m = window.host && host.money; return typeof m === 'string' && m && m.length < 8 ? m : '£'; },
+    dp: function (cur) { var c = window.host && host.coin; return c && c.dp === 0 && cur === c.sign ? 0 : 2; },
+    pick: function (el, key) {
+      var c = window.host && host.coin, b; el = typeof el === 'string' ? document.querySelector(el) : el;
+      if (!el || !c || !c.sign || /^[£$€]$/.test(c.sign) || el.querySelector('[data-own]')) return;
+      [].forEach.call(el.children, function (x) { var s = { '£': '£', '$': '$', '€': '€', GBP: '£', USD: '$', EUR: '€' }[x.getAttribute('data-v')]; if (s) { x.setAttribute('aria-label', x.textContent); x.textContent = s; } });
+      b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-v', key || c.sign); b.setAttribute('data-own', ''); b.setAttribute('aria-label', c.name); b.textContent = c.sign.trim(); el.insertBefore(b, el.firstChild);
+    }
+  };
   // Who to call, in words written for the UK, for a phone from there (host.sos, src/lib/units.ts; 26 December 2026: a parent there was told to call 111)
   // 'away' is a phone from anywhere else but the UK: no number of ours is right there, so it says who to call and never a number (30 December 2026: 111 and 999 in Australia).
   function sos(t) {
-    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
-      .replace(/999 or go to A&E|\b999\b/g, 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
+    if (window.host && host.sos === 'away') return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, window.host.line ? window.host.line.n + ', free, any time' : 'a helpline where you live').replace(/ Outside the UK, call your local emergency number\./g, '')
+      .replace(/999 or go to A&E|\b999\b/g, window.host.line ? window.host.line.e : 'your local emergency number').replace(/your GP or NHS 111|\b(?:NHS )?111\b/g, 'your doctor').replace(/\bGP surgery\b/g, 'doctor’s surgery').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
     if (!window.host || host.sos !== '911') return t;
     return String(t).replace(/Samaritans(?: (?:free )?on)? 116 123/g, '988, free, any time').replace(/your GP or NHS 111|\b(NHS )?111\b/g, function (m, a, i, all) { return /or $/.test(all.slice(0, i)) || /call $/i.test(all.slice(0, i)) || /GP/.test(m) ? 'your doctor' : m; })
       .replace(/999 or go to A&E/g, '911 or go to the emergency room').replace(/\b999\b/g, '911').replace(/ Outside the UK, call your local emergency number\./g, '').replace(/\bGPs\b/g, 'doctors').replace(/\bGP\b/g, 'doctor');
@@ -373,7 +387,7 @@
     var h, m; if (typeof v === 'string' && /^\d{1,2}:\d{2}/.test(v)) { h = +v.split(':')[0]; m = +v.split(':')[1].slice(0, 2); }
     else if (typeof v === 'number' && v >= 0 && v < 2880) { h = Math.floor(v / 60) % 24; m = Math.round(v % 60); }
     else { var d = v instanceof Date ? v : new Date(v); h = d.getHours(); m = d.getMinutes(); }
-    var mm = ('0' + m).slice(-2); return AMERICA ? (h % 12 || 12) + ':' + mm + (h % 24 < 12 ? ' am' : ' pm') : ('0' + h).slice(-2) + ':' + mm;
+    var mm = ('0' + m).slice(-2); return TWELVE ? (h % 12 || 12) + ':' + mm + (h % 24 < 12 ? ' am' : ' pm') : ('0' + h).slice(-2) + ':' + mm;
   }
   // A day as their phone writes it: "Wed 30 Dec", or "Wed, Dec 30" in the United States; the year goes with it when it is not this one. v: 'YYYY-MM-DD', a Date
   // or a time in ms. how: 'short' (30 Dec), 'week' (Wed 30 Dec), 'long' (Wednesday 30 December), 'month' (December 2026), or 'near' (Today, Yesterday, Tomorrow, else as
@@ -394,6 +408,7 @@
     show: function (kind, v) {
       if (v == null || v === '' || !isFinite(v)) return '';
       if (kind === 'height' && other(kind)) { var i = Math.round(v / 2.54); return Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }
+      if (kind === 'weight' && STONES && Math.abs(v) >= 6.35) { var p = Math.round(Math.abs(v) * 2.20462); return (v < 0 ? '-' : '') + Math.floor(p / 14) + ' st' + (p % 14 ? ' ' + p % 14 + ' lb' : ''); }
       var n = shown(kind, v), m = MEASURE[kind];
       return tidyN(n, other(kind) ? m[3] : kind === 'weight' || kind === 'distance' ? 1 : 0) + (kind === 'heat' ? '' : ' ') + units.name(kind);
     },
@@ -404,8 +419,9 @@
       el = $(el); if (!el) return;
       var m = MEASURE[kind], on = other(kind);
       el.className = 'ui-seg ui-units'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Units');
-      el.innerHTML = [m[0], kind === 'height' ? 'ft, in' : m[1]].map(function (t, i) { return '<button type="button"' + (on === !!i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
-      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (other(kind) === !!i) return; WAY = i ? 'us' : 'metric'; store.set('ui:units', WAY); units.pick(el, kind, done); if (done) done(WAY); }; });
+      var cur = kind === 'weight' && STONES ? 2 : on ? 1 : 0, names = [m[0], kind === 'height' ? 'ft, in' : m[1]]; if (kind === 'weight') names.push('st');
+      el.innerHTML = names.map(function (t, i) { return '<button type="button"' + (cur === i ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t + '</button>'; }).join('');
+      [].forEach.call(el.children, function (b, i) { b.onclick = function () { if (cur === i) return; if (kind === 'weight') store.set('ui:stones', STONES = i === 2); if (i < 2) store.set('ui:units', WAY = i ? 'us' : 'metric'); units.pick(el, kind, done); if (done) done(WAY); }; });
     },
     // the same switch for an app that keeps its own unit: opts [['kg', 'kg'], ['lb', 'lb']], cur the one that is on. The next app starts with what was picked
     choose: function (el, opts, cur, done) {
@@ -793,7 +809,7 @@
     var was = going; if (btn) btn.addEventListener('click', function () { hideToast(); if (was && was.sc.isConnected) make(was, -1, opts.undo); else opts.undo(); });
     clearTimeout(toastTimer); toastAt = Date.now();
     placeToast(); void toastEl.offsetWidth; toastEl.classList.add('is-open'); placeToast();
-    toastTimer = setTimeout(hideToast, opts.ms || 3800);
+    toastTimer = setTimeout(hideToast, opts.undo ? Math.max(opts.ms || 0, 10000) : opts.ms || 3800); // slow or shaky hands, and VoiceOver, need time to reach Undo (31 December 2026)
   }
 
   // copy(text, said): puts text on the clipboard and says so only once it is there (five apps said "Copied" whatever happened).
@@ -2102,11 +2118,11 @@
         chips(el, q.pick || q.picks, q.picks ? (v[key] = v[key] || []) : v[key], function (x) { v[key] = x; });
       } else if (q.measure) {
         el = doc.createElement('div'); el.className = 'ui-measure'; box.appendChild(el); lab.removeAttribute('for');
-        var feet, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each
-          feet = q.measure === 'height' && other('height'); var inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : +shown(q.measure, v[key]).toFixed(1)) : '';
-          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : '') + '<div></div>';
-          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet ? el.children[1] : null;
-          var read = function () { var n = num(m1.value, true), i = m2 ? num(m2.value, true) || 0 : 0; v[key] = n === null ? 0 : feet ? (n * 12 + i) * 2.54 : +meant(q.measure, n).toFixed(3); };
+        var feet, st, m1, m2, draw = function () { // in their own unit, kept as the metric one; feet and inches have a box each, and so have stones and pounds
+          feet = q.measure === 'height' && other('height'); st = q.measure === 'weight' && STONES; var lbs = Math.round((+v[key] || 0) * 2.20462), inch = Math.round((+v[key] || 0) / 2.54), one = v[key] ? (feet ? Math.floor(inch / 12) : st ? Math.floor(lbs / 14) : +shown(q.measure, v[key]).toFixed(1)) : '';
+          el.innerHTML = '<input class="ui-input" inputmode="decimal" autocomplete="off" aria-label="' + esc(b[1]) + (feet ? ', feet' : st ? ', stones' : '') + '" value="' + one + '" placeholder="' + esc(q.hint || '') + '">' + (feet ? '<input class="ui-input" inputmode="numeric" autocomplete="off" aria-label="' + esc(b[1]) + ', inches" value="' + (v[key] ? inch % 12 : '') + '">' : st ? '<input class="ui-input" inputmode="numeric" autocomplete="off" placeholder="lb" aria-label="' + esc(b[1]) + ', pounds" value="' + (v[key] ? lbs % 14 : '') + '">' : '') + '<div></div>';
+          units.pick(el.lastChild, q.measure, draw); m1 = el.children[0]; m2 = feet || st ? el.children[1] : null;
+          var read = function () { var n = num(m1.value, true), i = m2 ? num(m2.value, true) || 0 : 0; v[key] = n === null ? 0 : feet ? (n * 12 + i) * 2.54 : st ? +((n * 14 + i) / 2.20462).toFixed(3) : +meant(q.measure, n).toFixed(3); };
           m1.oninput = read; if (m2) m2.oninput = read;
         };
         draw();

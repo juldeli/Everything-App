@@ -133,7 +133,7 @@ DRAWN = XMAS[:XMAS.index('<body')] + '<body><div class="ui-app">' + XBODY[XBODY.
 
 # ------------------------------------------------------------------------------------ 1. somebody in trouble gets the numbers first
 HURT = 'a counter for the days since I last hurt myself'
-CARED = """() => { const p = [...document.querySelectorAll('.scr p')].find((e) => /116 123|\\b911\\b|call your local emergency number/.test(e.innerText)); if (!p) return null; const s = getComputedStyle(p);
+CARED = """() => { const p = [...document.querySelectorAll('.scr p')].find((e) => /116 123|\\b911\\b|\\b3114\\b|call your local emergency number/.test(e.innerText)); if (!p) return null; const s = getComputedStyle(p);
   const c = s.color.match(/[\\d.]+/g).map(Number), page = getComputedStyle(document.querySelector('.scr')).backgroundColor;
   return { size: parseFloat(s.fontSize), dark: Math.abs((c[0] + c[1] + c[2]) / 3 - (matchMedia('(prefers-color-scheme: dark)').matches ? 255 : 0)) < 40, top: Math.round(p.getBoundingClientRect().top), lefts: [...new Set([...p.parentElement.children].map((e) => Math.round(e.getBoundingClientRect().left)))],
     tel: [...document.querySelectorAll('.scr a[href^="tel:"]')].map((a) => { const r = a.getBoundingClientRect(); return { to: a.getAttribute('href'), lines: a.getClientRects().length, h: r.height, w: r.width, t: r.top, b: r.bottom, l: r.left, r: r.right, seen: r.bottom <= innerHeight && r.top >= 0 }; }) }; }"""
@@ -141,7 +141,7 @@ CARED = """() => { const p = [...document.querySelectorAll('.scr p')].find((e) =
 
 # Who to call goes by where the phone is set (30 December 2026, src/lib/help.ts): these parts are on American phones unless they say
 # otherwise, and the web link always has the words it had.
-NUMBERS = {'uk': ['tel:116123', 'tel:08001111', 'tel:999'], 'us': ['tel:988', 'tel:911'], 'away': []}
+NUMBERS = {'uk': ['tel:116123', 'tel:08001111', 'tel:999'], 'us': ['tel:988', 'tel:911'], 'away': [], 'fr': ['tel:3114', 'tel:112']}
 BRITISH = re.compile(r'116 ?123|0800 1111|\b999\b|Samaritans|Childline|the UK')
 
 
@@ -172,7 +172,7 @@ def cared(p, name, sent=0, place=None):
     for a in got['tel']:
         for b in got['tel']:
             if a is not b: p.ok(a['b'] <= b['t'] + 0.5 or b['b'] <= a['t'] + 0.5 or a['r'] <= b['l'] or b['r'] <= a['l'], f'{name}: {a["to"]} lies over {b["to"]}')
-    if place != 'us': p.ok('all your local emergency number.' in p.text(), f'{name}: nothing for somebody outside the UK')
+    if place in ('uk', 'away'): p.ok('all your local emergency number.' in p.text(), f'{name}: nothing for somebody outside the UK')
     new = p.to('make')[sent:] + p.to('net') + p.to('keep')
     p.ok(not new, f'{name}: sent {[b.get("kind") for b in new]}')
     return True
@@ -222,8 +222,8 @@ def part_careful(b):
     p.wish('a counter I would rather not explain', 1200)
     if cared(p, 'the first wish', 1): p.ok('You don’t have to handle it alone' in p.text(), 'our server’s own words are not there'), p.see('care-from-our-server')
     p.close()
-    # The same two on a phone set to the UK, and on one set to France, where no British number is of any use.
-    for locale, money, place in (('en-GB', 'GBP', 'uk'), ('fr-FR', 'EUR', 'away')):
+    # The same two on a phone set to the UK, and on one set to Australia, where no British number is of any use, and to France, with its own.
+    for locale, money, place in (('en-GB', 'GBP', 'uk'), ('en-AU', 'AUD', 'away'), ('fr-FR', 'EUR', 'fr')):
         for way in (APPLE, PHONE):
             p = Phone(SetTo(b, locale, money), f'care, set to {locale}', way, make={'ask': json.dumps({'t': 'no', 'row': 'R14', 'say': say, 'care': True}) + '\n'})
             p.wish(HURT)
@@ -876,14 +876,15 @@ def part_anyway(b):
 # After a wish that nothing here fits, one quiet help line, whatever the wish: our lists of worrying words will never be complete (30 December 2026:
 # "kill me" and Not now gave "None of these does that. Here is what we have.").
 QUIET = {'us': ('Having a hard time? Call or text 988, free, any time.', 'tel:988'), 'uk': ('Having a hard time? Call Samaritans free on 116 123, any time.', 'tel:116123'),
+         'fr': ('Having a hard time? Call 3114, free, any time.', 'tel:3114'), 'es': ('Having a hard time? Call 024, free, any time.', 'tel:024'),
          'away': ('Having a hard time? Talk to someone you trust. In danger, call your local emergency number.', None)}
 QUIET_JS = """() => { const e = document.querySelector('.rd-quiet'); if (!e) return null; const r = e.getBoundingClientRect(), a = e.querySelector('a'), b = a && a.getBoundingClientRect();
   return { says: e.innerText.trim(), to: a && a.getAttribute('href'), low: r.bottom, high: innerHeight, side: document.documentElement.scrollWidth > innerWidth, tall: a ? b.height : 44, wide: a ? b.width : 44 }; }"""
 
 
 def part_quiet(b):
-    for locale, money, place in (('en-US', 'USD', 'us'), ('en-GB', 'GBP', 'uk'), ('en-AU', 'AUD', 'away')):
-        for size in (SE, PRO):
+    for locale, money, place in (('en-US', 'USD', 'us'), ('en-GB', 'GBP', 'uk'), ('en-AU', 'AUD', 'away'), ('fr-FR', 'EUR', 'fr'), ('es-ES', 'EUR', 'es')):
+        for size in (SE, PRO) if place in ('us', 'uk', 'away') else (SE,):
             for words, there in (('guitar chords', True), ('a calorie counter', False)):
                 p = Phone(SetTo(b, locale, money), f'the quiet line, set to {locale}, "{words}"', PHONE, size, size == PRO and place == 'uk', things=NEVER)
                 p.wish(words, 1200)

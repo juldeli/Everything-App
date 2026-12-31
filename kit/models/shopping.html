@@ -799,7 +799,7 @@ html.kb .sp-foot { visibility: hidden; } html.kb .sp-goes { padding: 8px 0 8px 1
   S.items = obj(S.items); S.basket = obj(S.basket); S.recent = obj(S.recent); S.mine = arr(S.mine); S.hist = obj(S.hist); S.favs = arr(S.favs);
   S.trips = arr(S.trips); S.tpls = arr(S.tpls); S.cards = arr(S.cards); S.aisle = obj(S.aisle); S.photos = obj(S.photos);
   S.view = S.view === 'tiles' ? 'tiles' : 'rows'; S.all = S.all !== false; S.season = S.season !== false; S.goes = S.goes !== false;
-  S.cur$ = ['£', '$', '€'].indexOf(S.cur$) >= 0 ? S.cur$ : UI.money.local();
+  S.cur$ = ['£', '$', '€', UI.money.local()].indexOf(S.cur$) >= 0 ? S.cur$ : UI.money.local();
   if (!S.cur || !S.lists.some(function (l) { return l.id === S.cur; })) S.cur = S.lists[0].id;
   var save = function () { UI.store.set(KEY, S); };
   var L = function () { return S.lists.filter(function (l) { return l.id === S.cur; })[0]; };
@@ -847,7 +847,7 @@ html.kb .sp-foot { visibility: hidden; } html.kb .sp-goes { padding: 8px 0 8px 1
   /* ---------- money ---------- */
   function money(v, whole) {
     if (v == null || !isFinite(v)) return '';
-    var neg = v < 0, a = Math.abs(v), s = whole ? Math.round(a).toLocaleString('en-GB') : a < 1000 ? a.toFixed(2) : a.toLocaleString('en-GB', a % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {});
+    var neg = v < 0, a = Math.abs(v), s = whole || !UI.money.dp(S.cur$) ? Math.round(a).toLocaleString('en-GB') : a < 1000 ? a.toFixed(2) : a.toLocaleString('en-GB', a % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {});
     return (neg ? '−' : '') + S.cur$ + s;
   }
   function readMoney(t) { if (!String(t == null ? '' : t).trim()) return null; var v = UI.num(t); return v !== null && v >= 0 && v < 100000 ? Math.round(v * 100) / 100 : NaN; }
@@ -1822,6 +1822,7 @@ html.kb .sp-foot { visibility: hidden; } html.kb .sp-goes { padding: 8px 0 8px 1
   /* ---------- settings ---------- */
   function renderSet() {
     $$('#st-view [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.view); b.onclick = function () { S.view = b.getAttribute('data-v'); save(); renderSet(); render(); }; });
+    UI.money.pick('#st-cur');
     $$('#st-cur [data-v]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.cur$); b.onclick = function () { S.cur$ = b.getAttribute('data-v'); save(); renderSet(); render(); }; });
     UI.sw($('#st-all'), S.all); UI.sw($('#st-season'), S.season); UI.sw($('#st-goes'), S.goes);
     if (US) $$('#set .ui-row-sub').forEach(function (e) { e.textContent = T(e.textContent); });

@@ -3,7 +3,7 @@
 // The answer arrives as it is written, so the screen can show the app taking shape. What comes back is a web page
 // written by an AI, so it is never trusted: it only ever runs inside a sealed frame (see frameDoc) that cannot
 // reach this app's data, the tools a person has made, or the network.
-import { DAYS_JS, type Units, abroad, asSaid, callsHere, moneyHere, sosHere, statesHere, unitsHere, unitsOf } from './units';
+import { DAYS_JS, type Units, abroad, asSaid, callsHere, clockHere, firstHere, lineHere, moneyOf, sosHere, statesHere, unitsHere, unitsOf } from './units';
 import { kit3dBase } from './depth';
 import { CODE_WAY, MAKE_URL, NATIVE, PLAN_WAY, STORE } from '../config';
 import { heardWhy } from './ai';
@@ -1048,6 +1048,7 @@ else if(d.op==='size'&&document.body&&+d.v&&+d.v!==size){size=+d.v;bigText(size)
 const EDGE = (side: string) => new RegExp(`env\\(\\s*safe-area-inset-(?:${side})\\s*(?:,(?:[^()]|\\([^()]*\\))*)?\\)`, 'gi');
 const fitSafe = (doc: string, live: boolean): string => (NATIVE ? doc.replace(EDGE('top|left|right'), '0px').replace(EDGE('bottom'), live ? `var(--foot,${footInset()}px)` : '0px') : doc);
 
+const inPage = (v: unknown): string => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
 export function frameDoc(html: string, live: boolean, setup?: Record<string, unknown>, brought?: Brought[] | null, font?: AppFont | null, accent?: string | null, inset?: { top: number; cap: number } | null, units?: Units): string {
   // A page built on the design kit gets its kit here, and a picked colour becomes the colour all its others come from.
   const kit = !!kitOf(html);
@@ -1060,9 +1061,10 @@ export function frameDoc(html: string, live: boolean, setup?: Record<string, unk
     doc = doc.replace(/<[^>]*$/, ''); // the writing stopped part-way through a tag: leave the half tag out
   }
   // The answers to the set-up questions are written into the page as data: every < is escaped, so nothing in them can end the script.
+  const money = moneyOf();
   const given = live
     ? // Under 13 an app has nothing to ask with, so it hides the parts that would (22 December 2026): their buttons did nothing. From 13 to 17 it has look-ups and no AI.
-      `<script>${silent() || tooYoung() ? 'delete window.host.ai;delete window.host.food;' : ''}${silent() ? 'delete window.host.web;' : ''}window.host.units='${units || unitsHere()}';window.host.money='${moneyHere()}';window.host.sos='${sosHere()}';window.host.us=${statesHere()};${statesHere() ? DAYS_JS : ''}window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
+      `<script>${silent() || tooYoung() ? 'delete window.host.ai;delete window.host.food;' : ''}${silent() ? 'delete window.host.web;' : ''}window.host.units='${units || unitsHere()}';window.host.money=${inPage(money.sign)};window.host.coin=${inPage(money)};window.host.first=${firstHere()};window.host.clock='${clockHere()}';window.host.sos='${sosHere()}';window.host.line=${inPage(lineHere())};window.host.us=${statesHere()};${statesHere() ? DAYS_JS : ''}window.host.setup=${JSON.stringify(setup || {}).replace(/</g, '\\u003c')};${brought && brought.length ? `window.host.imported=${JSON.stringify(brought).replace(/</g, '\\u003c')};` : ''}<\/script>`
     : '';
   // Phones hide scroll bars; a desktop browser draws a light one even on a dark app. Never show one.
   // A picked font is laid over the app's own two type variables (see lib/fonts.ts).
@@ -1096,9 +1098,10 @@ export function peekDoc(html: string, data: Record<string, unknown>, setup?: Rec
   const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c');
   // The tap check (walk.ts) wants the app moving as it does on a phone; the library's peek stands it still.
   const moving = !!opts?.moving;
+  const money = moneyOf();
   const host =
     `<script>(function(){var D=${json(data)},none=function(){return Promise.resolve(null)};` +
-    `window.host={get:function(k){k=String(k);return Promise.resolve(Object.prototype.hasOwnProperty.call(D,k)?D[k]:null)},set:function(){return Promise.resolve(true)},importRows:none,web:none,ai:none,food:none,photo:none,adult:none,location:{start:function(){},stop:function(){}},units:'${unitsOf(data)}',money:'${moneyHere()}',sos:'${sosHere()}',us:${statesHere()},setup:${json(setup || {})},imported:${brought && brought.length ? json(brought) : 'null'}};` +
+    `window.host={get:function(k){k=String(k);return Promise.resolve(Object.prototype.hasOwnProperty.call(D,k)?D[k]:null)},set:function(){return Promise.resolve(true)},importRows:none,web:none,ai:none,food:none,photo:none,adult:none,location:{start:function(){},stop:function(){}},units:'${unitsOf(data)}',stones:${data['ui:stones'] === true},money:${json(money.sign)},coin:${json(money)},first:${firstHere()},clock:'${clockHere()}',sos:'${sosHere()}',line:${json(lineHere())},us:${statesHere()},setup:${json(setup || {})},imported:${brought && brought.length ? json(brought) : 'null'}};` +
     (moving
       ? ''
       : `var n=0;window.requestAnimationFrame=function(cb){if(++n>360)return 0;return setTimeout(function(){cb(performance.now())},16)};window.cancelAnimationFrame=function(i){clearTimeout(i)};` +

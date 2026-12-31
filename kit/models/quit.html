@@ -908,7 +908,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   var US = !!host && host.sos === '911', STATES = US && host.us === true; // 988 and 911 work in Canada too, the other American lines only in the United States
   // Neither British nor American: a phone that says so (host.sos is a word of its own there), or that counts in dollars or euros. No number is shown there, because
   // none of ours rings; it says your doctor and your local emergency number (30 December 2026: a phone in Australia was given Samaritans and 999).
-  var AWAY = !US && !!host && (!!host.sos || /^[$€]$/.test(host.money || ''));
+  var AWAY = !US && !!host && (!!host.sos || (!!host.money && host.money !== '£'));
   var ourLine = function (e) { var v = e.getAttribute('data-at') || 'uk'; return v === 'states' ? STATES : v === 'canada' ? US && !STATES : v === 'us' ? US : v === 'away' ? AWAY : !US && !AWAY; };
   $$('[data-at]').forEach(function (e) { e.hidden = !ourLine(e); });
   var DOCTOR = US || AWAY ? 'your doctor' : 'your GP', SAMHSA = '<a href="tel:18006624357">1-800-662-4357</a>';
@@ -971,7 +971,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   ['slips', 'urges', 'uses', 'pledges', 'checks', 'goals', 'steps', 'seen'].forEach(function (k) { S[k] = S[k] || {}; });
   S.reasons = S.reasons || []; S.goal = S.goal || 90; S.money = S.money || UI.money.local();
   var save = function () { UI.store.set(KEY, S); };
-  var money = function (n, whole) { n = Math.max(0, n || 0); return S.money + (whole || n >= 1000 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(2)); };
+  var money = function (n, whole) { n = Math.max(0, n || 0); return S.money + (whole || n >= 1000 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(UI.money.dp(S.money))); };
   // An older version kept urges as bare times, and counters without a kind or an aim.
   var older = !fresh && S.v !== 2;
   S.items.forEach(function (it) {
@@ -1476,7 +1476,8 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $$('#set-cur button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === S.money); });
   }
   $$('#set-goal button').forEach(function (b) { b.onclick = function () { S.goal = +b.getAttribute('data-v'); save(); renderSet(); UI.toast('Goal: ' + b.textContent.toLowerCase()); }; });
-  $$('#set-cur button').forEach(function (b) { b.onclick = function () { S.money = b.getAttribute('data-v'); save(); renderSet(); $('#e-cost-l').textContent = 'Money (' + S.money + ')'; $('#g-price-l').textContent = 'Price (' + S.money + ')'; }; });
+  UI.money.pick('#set-cur');
+  $$('#set-cur button').forEach(function (b) { b.onclick = function () { S.money = b.getAttribute('data-v'); save(); renderSet(); $('#e-cost-l').textContent = 'Money (' + S.money.trim() + ')'; $('#g-price-l').textContent = 'Price (' + S.money.trim() + ')'; }; });
   if (AWAY) $('#set-help .ui-row-title').textContent = 'Get help';
   $('#set-help').onclick = function () { openHelp(); };
   $('#set-copy').onclick = function () {
@@ -1509,7 +1510,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
     $('#e-amt').value = it && it.amount ? it.amount : ''; $('#e-unit').value = it ? it.unit || '' : p ? p.u : ''; $('#e-unit')._auto = !it;
     $('#e-cost').value = it && it.cost ? it.cost : ''; $('#e-mins').value = it && it.mins ? it.mins : '';
     $('#e-date').value = localInput(it ? (it.mode === 'cut' ? it.start : sinceOf(it)) : Date.now()); E.dateWas = $('#e-date').value;
-    $('#e-cost-l').textContent = 'Money (' + S.money + ')';
+    $('#e-cost-l').textContent = 'Money (' + S.money.trim() + ')';
     $('#e-del-sec').hidden = isNew;
     paintEdit();
     UI.sheet('edit');
@@ -1809,7 +1810,7 @@ MODEL: I Am Sober, QUITTR, Smoke Free, Sober Time, Nomo -->
   /* ---------- something to save for ---------- */
   function openGoal(it) {
     var g = S.goals[it.id];
-    $('#g-name').value = g ? g.name : ''; $('#g-price').value = g ? g.price : ''; $('#g-price-l').textContent = 'Price (' + S.money + ')';
+    $('#g-name').value = g ? g.name : ''; $('#g-price').value = g ? g.price : ''; $('#g-price-l').textContent = 'Price (' + S.money.trim() + ')';
     $('#g-del-wrap').hidden = !g; UI.sheet('goal-s');
   }
   $('#g-cancel').onclick = function () { UI.close('goal-s'); };

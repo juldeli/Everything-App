@@ -169,7 +169,6 @@ MODEL: Cal AI, Lose It!, MyFitnessPal, Yazio -->
 .cl-imain b { display: block; font: 600 15px/20px var(--ui-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-imain span { display: flex; gap: 8px; margin-top: 3px; font: 500 13px/17px var(--ui-font); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
 .cl-imain span i { font-style: normal; display: inline-flex; align-items: center; gap: 3px; }
-.cl-imain span i::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .cl-imain span i.p { color: color-mix(in oklab, var(--pro) 70%, var(--ink)); } .cl-imain span i.c { color: color-mix(in oklab, var(--carb) 70%, var(--ink)); } .cl-imain span i.f { color: color-mix(in oklab, var(--fat) 70%, var(--ink)); }
 .cl-imain span i.p::after, .cl-imain span i.c::after, .cl-imain span i.f::after { content: none; }
 .cl-ikcal { font: 700 15px/20px var(--ui-font); font-variant-numeric: tabular-nums; flex: none; text-align: right; }
@@ -1143,7 +1142,7 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     var d = !x.thumb && window.UI && UI.pic ? UI.pic(x.name) : '';
     var th = x.thumb ? '<span class="cl-thumb"><img src="' + esc(x.thumb) + '" alt=""></span>' : d ? '<span class="cl-thumb is-pic" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface))">' + d + '</span>' : '<span class="cl-thumb" style="background:color-mix(in srgb,' + m.c + ' 14%,var(--surface));color:' + m.c + '">' + icon(foodIcon(x)) + '</span>';
     return '<div class="ui-swipe" data-swipe="' + x.id + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row"><button class="cl-item" type="button" data-item="' + x.id + '">' + th +
-      '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.amt ? esc(x.amt) + ' ' : '') + (num(x.p) || num(x.c) || num(x.f) ? '<i class="p">' + Math.round(num(x.p)) + 'g</i><i class="c">' + Math.round(num(x.c)) + 'g</i><i class="f">' + Math.round(num(x.f)) + 'g</i>' : x.amt ? '' : 'Quick add') + '</span></span>' +
+      '<span class="cl-imain"><b>' + esc(x.name) + '</b><span>' + (x.amt ? esc(x.amt) + ' ' : '') + (num(x.p) || num(x.c) || num(x.f) ? '<i class="p" role="img" aria-label="Protein ' + Math.round(num(x.p)) + ' g">P ' + Math.round(num(x.p)) + 'g</i><i class="c" role="img" aria-label="Carbs ' + Math.round(num(x.c)) + ' g">C ' + Math.round(num(x.c)) + 'g</i><i class="f" role="img" aria-label="Fat ' + Math.round(num(x.f)) + ' g">F ' + Math.round(num(x.f)) + 'g</i>' : x.amt ? '' : 'Quick add') + '</span></span>' +
       '<span class="cl-ikcal">' + eS(num(x.k)) + '<small>' + eU() + '</small></span></button></div></div>';
   }
   function burnRow(x) {
@@ -1967,11 +1966,15 @@ html[data-kit] .cl-top .cl-streak { font-size: 17px; } .cl-wnow b { font-size: 2
     if ($('#g-k')) { ['p', 'c', 'f'].forEach(function (m) { $('#g-' + m).oninput = function () { own = true; }; });
       $('#g-k').oninput = function () { bad(''); var k = eIn(this.value); if (own || !k0) return; ['p', 'c', 'f'].forEach(function (m) { if (num(G[m])) $('#g-' + m).value = Math.round(num(G[m]) * (k ? k / k0 : 1)); }); }; }
     $$('#g-body [data-srcs]').forEach(function (b) { b.onclick = openSources; });
+    // Nobody is turned away for their size (31 December 2026: under 120 cm it only said "Add your height", with the height filled in)
+    var SIZE = 'This sum wasn\'t made for your height and weight, so its number could be wrong for you. Your doctor or dietitian can give you one, and you can type it here.';
     if ($('#g-next')) $('#g-next').onclick = function () {
+      if ($('#g-size')) $('#g-size').remove();
       if (st === 'you') {
         G.age = num($('#g-age').value); G.cm = hRead(); G.kg = wRead('g-kg'); G.target = G.aim !== 'keep' ? wRead('g-tg') : null;
-        var msg = !G.sex ? 'Pick female or male.' : !(G.age >= 13 && G.age <= 100) ? (G.age && G.age < 13 ? 'This is for people aged 13 and over.' : 'Add your age.') : !(G.cm >= 120 && G.cm <= 230) ? 'Add your height.' : !(G.kg >= 30 && G.kg <= 300) ? 'Add your weight.' : G.target && !(G.target >= 30 && G.target <= 300) ? 'That goal weight doesn\'t look right.' : '';
+        var msg = !G.sex ? 'Pick female or male.' : !(G.age >= 13 && G.age <= 100) ? (G.age && G.age < 13 ? 'This is for people aged 13 and over.' : 'Add your age.') : !(G.cm >= 120 && G.cm <= 230) ? (G.cm >= 60 && G.cm <= 272 ? SIZE : 'Add your height.') : !(G.kg >= 30 && G.kg <= 300) ? (G.kg >= 15 && G.kg <= 650 ? SIZE : 'Add your weight.') : G.target && !(G.target >= 30 && G.target <= 300) ? 'That goal weight doesn\'t look right.' : '';
         if (!msg && G.age >= 18 && G.target && (G.aim === 'lose' ? G.target >= G.kg : G.target <= G.kg)) msg = 'To ' + G.aim + ' weight, your goal weight has to be ' + (G.aim === 'lose' ? 'less' : 'more') + ' than you weigh now.';
+        if (msg === SIZE) { bad(SIZE); var own1 = document.createElement('button'); own1.type = 'button'; own1.className = 'ui-btn gray block'; own1.id = 'g-size'; own1.style.marginTop = '10px'; own1.textContent = 'Type my own number'; own1.onclick = function () { openGoal('mine'); }; $('#g-next').before(own1); own1.scrollIntoView({ block: 'nearest' }); return; }
         if (msg) return bad(msg, !G.sex ? '#g-sex' : !(G.age >= 13 && G.age <= 100) ? '#g-age' : !(G.cm >= 120 && G.cm <= 230) ? S.units.h === 'ft' ? '#g-ft' : '#g-cm' : !(G.kg >= 30 && G.kg <= 300) ? '#g-kg-a' : '#g-tg-a');
         G.i++; renderGoal(); return;
       }

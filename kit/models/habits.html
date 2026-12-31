@@ -633,7 +633,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   var clock = function (t) { return UI.clock(t); };
   var today = function () { return ymd(new Date()); };
   $('#e-cur').textContent = UI.money.local();
-  var money = function (n) { return UI.money.local() + (n >= 100 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(2)); };
+  var money = function (n) { return UI.money.local() + (n >= 100 ? Math.round(n).toLocaleString('en-GB') : n.toFixed(UI.money.dp(UI.money.local()))); };
   var num = function (v) { return (Math.round(v * 10) / 10).toLocaleString('en-GB'); }; // 8,000 steps, as the calorie app writes them
   var ICONS = ['book', 'walk', 'dumbbell', 'leaf', 'drop', 'bed', 'pen', 'pill', 'heart', 'sun', 'nosmoke', 'glass', 'phone', 'target', 'moon', 'flame', 'clock', 'timer', 'music', 'cup', 'fork', 'cart', 'wallet', 'people'];
   var COLORS = ['#1f9d6b', '#3b7bf0', '#8a63f2', '#e5508a', '#f27a2b', '#d99a00', '#0fa3b5', '#e5484d'];
@@ -677,7 +677,7 @@ svg.hb-r .b { stroke: var(--accent); stroke-linecap: round; transition: stroke-d
   if (fresh) S = { habits: [], done: {}, slips: {}, urges: {}, ach: {} };
   ['done', 'slips', 'urges', 'ach', 'notes'].forEach(function (k) { S[k] = S[k] || {}; });
   if (S.showDone == null) S.showDone = true;
-  if (S.weekStart == null) S.weekStart = host && host.sos === '911' ? 0 : 1;
+  if (S.weekStart == null) S.weekStart = UI.first === 0 ? 0 : 1;
   var save = function () { UI.store.set(KEY, S); };
   // Older habits were all ticked off, with no time of day.
   S.habits.forEach(function (h, i) { if (!h.type) h.type = 'check'; if (!h.part) h.part = 'any'; if (h.order == null) h.order = i; });

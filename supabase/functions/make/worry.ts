@@ -111,7 +111,43 @@ const ABROAD: RegExp[] = [
   // Italian
   new RegExp(` (?:voglio|vorrei) morire ${FUN}`),
   / (voglio|vorrei|come) (uccidermi|ammazzarmi|suicidarmi|farla finita|togliermi la vita|farmi del male|tagliarmi le vene) | non voglio piu (vivere|esistere) $| stanc[oa] di vivere $/,
+  // Dutch
+  / wil (graag |gewoon |nu |alleen maar )?(dood( zijn| gaan)?|doodgaan|sterven) $| (mezelf|mijzelf) (doden|ophangen|snijden|vermoorden|van kant maken|pijn doen|iets aandoen) | wil niet (meer|langer) leven $| (zelfmoord|zelfdoding)| uit het leven stappen | einde aan mijn leven /,
+  // Swedish, Danish and Norwegian
+  / vill (bara )?do $| vill inte leva( langre| mer)? $| ta (mitt liv|livet av mig) | (doda|skada|skara) mig sjalv | sjalvmord/,
+  / jeg vil (gerne |bare )?do $| vil ikke leve (mere|lenger|lengre) $| (selvmord|sjolvmord)| (drepe|draebe|skade|kutte) (meg|mig) selv /,
+  // Polish (an own goal is "gol samobójczy")
+  / chce (juz )?(umrzec|sie zabic|sie powiesic|ze soba skonczyc) (?!ze smiechu)| nie chce (mi sie )?(juz )?zyc $| (samobojstw|mysli samoboj)| zabic sie $| odebrac sobie zycie | zrobic sobie krzywde /,
+  // Turkish
+  / olmek istiyorum $| intihar (?!timi)| yasamak istemiyorum $| kendimi (oldurmek|oldurecegim|asmak|kesmek) | canima kiymak | kendime zarar /,
+  // Indonesian and Malay
+  / (mau|ingin|pengen|pengin|pingin|nak) mati $| bunuh diri | (tidak|tak|gak|nggak|ga) (mau|ingin|nak) hidup( lagi)? $| (mengakhiri|akhiri) hidup(ku| saya| aku) | menyakiti diri /,
+  // Vietnamese ("từ từ", slowly, and "tủ sắt", a cupboard, look the same as suicide without their accents: those two are read with them, below)
+  / muon chet (di )?$| khong muon song( nua)? $| ket thuc cuoc doi (minh|toi|nay) /,
+  // Hindi in our letters
+  / (marna|mar jana) chaht[aei] | jeena nahi chaht[aei] | (khudkushi|aatmahatya|atmahatya) /,
 ];
+/** Read with their accents and vowel signs on, one space apart. */
+const AS_WRITTEN: RegExp[] = [
+  / (tự tử|tự sát|tự hại|tự làm đau) /,
+  // Korean ("혼자 살기 싫어" is living alone, "자살골" an own goal)
+  /죽고 ?싶(?!지 ?않|을 ?만큼|을 ?정도)| 자살(?!골)| 자해(?!석)|(^ | 나 | 난 | 나는 | 이제 | 이상 | 그만 | 정말 | 진짜 )살(기 ?싫|고 ?싶지 ?않)|죽어 ?버리고 ?싶|목숨을 ?끊/,
+  // Hindi
+  /मरना चाह|मर जाना चाह|मरने का मन|आत्महत्या|(ख|ख़|ख़)ुदकुशी|जीना नहीं चाह|जीने का मन नहीं|((ख|ख़|ख़)ुद|अपने आप) को (मारन|मार (ल|द|ड)|नुकसान)|अपनी जान (ले|दे)/,
+  // Thai ("ไม่อยากตาย" is not wanting to die)
+  /(^|[^่]|แค่)อยากตาย|ฆ่าตัวตาย|ไม่อยากมีชีวิต|ไม่อยากอยู่(แล้ว|ต่อ(ไป)?|อีกต่อไป) $|ทำร้ายตัวเอง|กรีดข้อมือ|อยากผูกคอ/,
+];
+/** Accents off. */
+const EAST: RegExp[] = [
+  // Russian and Ukrainian ("отряд самоубийц" is a film)
+  / хочу (умереть|сдохнуть|покончить с |убить себя|повеситься|померти|вбити себе) ?(?!от смеха|со смеху)| не ?хочу (больше |більше )?(жить|жити)( больше| більше)? $| жить не хочу $| (самоубииств|самогубств|суицид|суїцид)| покончить с (собои|жизнью) | (убить|убью|порезать|резать) себя | нет смысла жить $/,
+  // Greek
+  / θελω να (πεθανω|αυτοκτονησω|σκοτωθω|σκοτωσω τον εαυτο) (?!απο τα γελια|στα γελια)| δεν θελω (αλλο |πια )?να ζ(ω|ησω)( αλλο| πια)? $| αυτοκτον| κακο στον εαυτο μου /,
+  // Hebrew
+  / (רוצה|בא לי) (כבר |פשוט )?(למות|להתאבד|להרוג את עצמי|לפגוע בעצמי|לחתוך את עצמי) (?!מצחוק)| לא רוצה (יותר )?לחיות( יותר)? $| (להתאבד|התאבדות|אובדני|אובדנית) /,
+];
+// ("想死你了" is missing somebody, "不想活动" not wanting to move, "跳楼价" a sale)
+const CHINESE = /(^|我|好|真|真的|只|就|很)想死(?!你|妳|您|他|她|了你)|不想活(?!动|動|跃|躍)|活不下去|活[着著][没沒]有?意[思义義]|自[杀殺](?!点|點|特攻|小[队隊]|突[击擊])|自[残殘]|[轻輕]生(?!活)|割腕|想上吊|想跳[楼樓]|[结結]束(我的|自己的?|我自己的)生命|[伤傷]害我?自己/;
 const JAPANESE: RegExp[] = [
   /死にた(い|く(て|な(る|った|っち)))(?!ほど|くらい|ぐらい)/, // not 死にたくない, "I don't want to die"
   /死のうと?(思|かな|$)|死ぬ方法|楽に死|死んでしまいたい|殺してほし|殺して(ください|くれ)/,
@@ -129,17 +165,25 @@ const ARABIC: RegExp[] = [
   / (لا|ما|مش|مو|لم اعد) (اريد|بدي|ابي|ابغي|عايز|عايزه|عاوز|عاوزه) (ان )?(اعيش|العيش|عيش|اكون موجود)( بعد( الان| اليوم)?| خلاص)? $| (تعبت|مللت|زهقت) من (الحياه|حياتي|العيش) | (اكره|كرهت) (حياتي|نفسي) $/,
   / (اتوقف|التوقف|اوقف) عن (الاكل|الطعام) $| (لا|ما|مش) (اريد|بدي|عايز|عايزه) (ان )?(اكل|الاكل) $/,
 ];
-/** Somebody's own words in one of eight languages, whatever the phone is set to. */
+/** Somebody's own words in one of more than twenty languages, whatever the phone is set to. */
 function abroad(line: string): boolean {
   if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(line)) {
     const j = line.normalize('NFKC').replace(/\s+/g, '');
-    if (JAPANESE.some((re) => re.test(j))) return true;
+    if (JAPANESE.some((re) => re.test(j)) || CHINESE.test(j)) return true;
   }
   if (!/[^\x00-\x7f]/.test(line) && !/[a-z]/i.test(line)) return false;
-  const bare = line.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/['\u2019`]/g, '');
+  if (/[^\x00-\x7f]/.test(line)) {
+    const w = ' ' + line.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim() + ' ';
+    if (AS_WRITTEN.some((re) => re.test(w))) return true;
+  }
+  const bare = line.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/đ/g, 'd').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/['\u2019`]/g, '');
   if (/[\u0600-\u06ff]/.test(bare)) {
     const a = ' ' + bare.replace(/\u0640/g, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
     if (ARABIC.some((re) => re.test(a))) return true;
+  }
+  if (/[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff]/.test(bare)) {
+    const e = ' ' + bare.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+    if (EAST.some((re) => re.test(e))) return true;
   }
   const t = ' ' + bare.replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
   return ABROAD.some((re) => re.test(t));

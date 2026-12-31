@@ -132,7 +132,7 @@ def a_morning_saved_before_is_a_morning(a):
 def americans_get_their_own_school(a):
     "An American had only GCSE, A level and BTEC, and a week from Monday."
     a.open(_with([_sub('Math')]), us=True); a.yes(a.js("document.querySelector('#t-week [data-wk]').dataset.wk") == '2026-12-13', 'the week does not start on Sunday'); _subject(a); a.yes('GCSE' not in a.text(), 'GCSE on the page'); a.tap(css='#j-edit')
-    a.yes(a.js("document.querySelector('#j-tg').innerText").split() == list('ABCDF'), 'no A to F'); a.yes(a.count('#j-q button') == 0, 'GCSE is offered')
+    a.yes(a.js("document.querySelector('#j-tg').innerText").split() == list('ABCDF'), 'no A to F'); a.yes(a.js("[...document.querySelectorAll('#j-q button')].filter((b) => !b.hidden).map((b) => b.textContent).join()") == 'A to F,AP,IB,My own grades', 'British exams are offered')
 
 def no_exam_board_is_named(a):
     "The topic lists named another company."

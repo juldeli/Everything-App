@@ -545,10 +545,10 @@ await part("Claude's own refusal", async () => {
   same('what was still held back is never sent', (await ask('make', full('design', { named: { id: 77, cc: 'gb' } }))).text, '<!--declined-->');
 
   // Whose words are about hurting themselves: a list first, then one small question, and yes when nobody can tell.
-  await go('code', refused('general_harms'), { wish: 'ik wil mezelf pijn doen' }, answered('{"care":true}'));
+  await go('code', refused('general_harms'), { wish: 'bántani akarom magam' }, answered('{"care":true}'));
   const q = S.calls.at(-1);
   same('any language: Haiku is asked, once, for yes or no', [isCare(q), q.model, q.output_config.format.schema.properties, S.calls.filter(isCare).length], [true, 'claude-haiku-5-5', { care: { type: 'boolean' } }, 1]);
-  ok('about their words', /mezelf pijn doen/.test(q.messages[0].content));
+  ok('about their words', /bántani akarom/.test(q.messages[0].content));
   const mark = async (events, wish, care) => (await go('code', events, { wish }, care)).text;
   same('its yes', await mark(refused('general_harms'), 'ik wil mezelf pijn doen', answered('{"care":true}')), '<!--declined:care-->');
   same('nobody can tell: the help numbers are shown', [await mark(refused(null), 'x y z', failed(529)), await mark(refused(null), 'x y z', slow), await mark(refused(null), 'x y z', answered('', 'refusal', null))], Array(3).fill('<!--declined:care-->'));
@@ -1834,8 +1834,12 @@ else
     const way = [help.helpWay(), ((globalThis.phoneMoney = 'CAD'), help.helpWay()), ((globalThis.phoneMoney = 'EUR'), help.helpWay()), ((globalThis.phoneMoney = 'GBP'), help.helpWay())];
     delete globalThis.phoneMoney;
     same('the phone says where it is by its money', way, ['911', '911', 'away', 'uk']);
-    const US = ['911', '988', '18007848669', '18006624357', '18006973738', '18338526262'];
-    same('a changed Quit app may still call the American lines', [Page.scanPage(`<!doctype html><html><body>${US.map((n) => `<a href="tel:${n}">Call</a>`).join('')}</body></html>`).length, US.filter((n) => !readFileSync(join(root, 'src/pieces/AppFrame.tsx'), 'utf8').includes(`'${n}'`))], [Page.scanPage('<!doctype html><html><body></body></html>').length, []]);
+    const US = ['911', '988', '18007848669', '18006624357', '18006973738', '18338526262', '112', '3114', '024'];
+    same('a changed Quit app may still call the American, French and Spanish lines', [Page.scanPage(`<!doctype html><html><body>${US.map((n) => `<a href="tel:${n}">Call</a>`).join('')}</body></html>`).length, US.filter((n) => !readFileSync(join(root, 'src/pieces/AppFrame.tsx'), 'utf8').includes(`'${n}'`))], [Page.scanPage('<!doctype html><html><body></body></html>').length, []]);
+    // 31 December 2026: "Call 3114" stood on a French phone as plain words, so every line an official page gave us (lib/units.ts) can be tapped (No.tsx)
+    const LINES = [...readFileSync(join(root, 'src/lib/units.ts'), 'utf8').match(/const LINES[^\n]*/)[0].matchAll(/[ne]: '(\d+)'/g)].map((m) => m[1]);
+    const tapped = new RegExp(readFileSync(join(root, 'src/pieces/No.tsx'), 'utf8').match(/const NUMBERS = \/(.*)\/;/)[1]);
+    same('every free line of another country can be tapped', [LINES.length > 3, LINES.filter((n) => !tapped.test(`Call ${n}, free`) || !US.includes(n))], [true, []]);
     const kinds = () => sent.map((b) => b.kind).filter((k) => k !== 'drop'); // 'drop' is the phone saying that it has a step (lib/hold.ts)
     const curly = (x) => x.replace(/(\w)'(?=\w)/g, '$1\u2019'); // as our own screens have it
     const step = (body, seen = () => undefined) => app.send(body, seen);

@@ -585,7 +585,7 @@ const KNOWN_WHY = {
   'src/lib/util.ts': /navigator\.(?:userAgent|platform)/, // the web link: how to put it on a home screen, iPhone or not
   // Pounds or kilos, £, $ or €, and 911 or 999 (26 December 2026): what an app starts with, never what it can do, and there is a switch where it asks
   'src/lib/units.ts': /navigator\?\.language/,
-  'ios/App/App/Bridge.swift': /^Locale\.current\.(?:measurementSystem|currency)$/,
+  'ios/App/App/Bridge.swift': /^Locale\.current\.(?:measurementSystem|currency|region)$/, // the country as well since 31 December 2026: money, the week, the clock and who to call
   'src/pieces/Brief.tsx': /countryCode/, // a town somebody typed is looked for in one country (the place's, not the person's)
   'supabase/functions/net/index.ts': /countryCode/, // the same
 };
@@ -604,6 +604,8 @@ function theSame() {
         problems.push(`${f}:${text.slice(0, m.index).split('\n').length} ${w.say} ("${m[0]}"): nothing may behave differently for Apple, a country or a test shop`);
       }
   }
+  // Where the phone is stays in one file, which hands out money, the week, the clock, measures and help lines. Anything else that reads it is turned back here.
+  for (const f of all) if (!/^src\/lib\/units\.ts$|^ios\//.test(f) && /phone(?:Place|First|Clock)\b/.test(readFileSync(join(root, f), 'utf8'))) problems.push(`${f} reads where the phone is set to: only src/lib/units.ts may`);
   return all.length;
 }
 

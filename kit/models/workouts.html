@@ -945,6 +945,8 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
   var musclesText = function (x) { return (x.p.length ? x.p : x.s).slice(0, 2).map(function (m) { return MUSCLES[m] || m; }).join(', ') || (x.k === 'd' ? 'Cardio' : 'Other'); };
 
   /* ---------- units and words ---------- */
+  // A body is weighed in stones by most of Britain; a barbell never is
+  var bst = function () { return S.set.body === 'st'; }, bshow = function (kg) { if (!bst() || kg == null) return wshow(kg); var p = Math.round(kg * LB); return Math.floor(p / 14) + ' st ' + p % 14; }, bu = function () { return bst() ? 'lb' : wu(); };
   var wu = function () { return S.set.unit === 'lb' ? 'lb' : 'kg'; };
   var wshow = function (kg) { return kg == null ? '' : trim(S.set.unit === 'lb' ? kg * LB : kg, 1); };
   var wfrom = function (v) { var n = num(v); return n == null ? null : (S.set.unit === 'lb' ? n / LB : n); };
@@ -2084,22 +2086,25 @@ html.kb .wo-rest { visibility: hidden; transition-delay: 0s; } /* it lay over th
     var L = S.body.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }), el = $('#p-weight');
     if (!L.length) { el.innerHTML = '<div class="wo-card wo-chartcard"><p class="wo-pnote" style="margin:0">Weigh in now and then to see the line. Morning, before breakfast, is steadiest.</p></div>'; return; }
     var last = L[L.length - 1], first = L.filter(function (p) { return parse(p.d) >= Date.now() - 30 * DAY; })[0] || L[0], d = last.kg - first.kg;
-    el.innerHTML = '<div class="wo-card wo-chartcard" style="margin-top:0"><div class="big"><b>' + wshow(last.kg) + '</b><span>' + wu() + '</span>' + (L.length > 1 && Math.abs(d) >= 0.05 && first !== last ? '<span>' + (d > 0 ? '+' : '−') + wshow(Math.abs(d)) + ' ' + wu() + ' since ' + esc(nice(parse(first.d).getTime(), { day: 'numeric', month: 'short' })) + '</span>' : '') + '</div><div id="p-wline"></div></div>' +
-      '<div class="wo-wlist">' + L.slice().reverse().slice(0, 5).map(function (p) { return '<div class="ui-swipe" data-bw="' + p.d + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row wo-wrow" style="background:var(--bg)"><span>' + esc(nice(parse(p.d).getTime(), { weekday: 'short', day: 'numeric', month: 'short' })) + '</span><span>' + wshow(p.kg) + ' ' + wu() + '</span></div></div>'; }).join('') + '</div>';
-    if (L.length > 1) UI.line($('#p-wline'), { points: L.map(function (p) { return { t: parse(p.d).getTime(), v: S.set.unit === 'lb' ? p.kg * LB : p.kg }; }), fmt: function (v) { return trim(v, 1); }, height: 150 });
+    el.innerHTML = '<div class="wo-card wo-chartcard" style="margin-top:0"><div class="big"><b>' + bshow(last.kg) + '</b><span>' + bu() + '</span>' + (L.length > 1 && Math.abs(d) >= 0.05 && first !== last ? '<span>' + (d > 0 ? '+' : '−') + (bst() ? trim(Math.abs(d) * LB, 1) : wshow(Math.abs(d))) + ' ' + bu() + ' since ' + esc(nice(parse(first.d).getTime(), { day: 'numeric', month: 'short' })) + '</span>' : '') + '</div><div id="p-wline"></div></div>' +
+      '<div class="wo-wlist">' + L.slice().reverse().slice(0, 5).map(function (p) { return '<div class="ui-swipe" data-bw="' + p.d + '"><button class="ui-swipe-act" type="button">Delete</button><div class="ui-swipe-row wo-wrow" style="background:var(--bg)"><span>' + esc(nice(parse(p.d).getTime(), { weekday: 'short', day: 'numeric', month: 'short' })) + '</span><span>' + bshow(p.kg) + ' ' + bu() + '</span></div></div>'; }).join('') + '</div>';
+    if (L.length > 1) UI.line($('#p-wline'), { points: L.map(function (p) { return { t: parse(p.d).getTime(), v: bst() || S.set.unit === 'lb' ? p.kg * LB : p.kg }; }), fmt: function (v) { return bst() ? bshow(v / LB) + ' lb' : trim(v, 1); }, height: 150 });
     $$('#p-weight [data-bw]').forEach(function (w) { UI.swipeRow(w, function () { var d0 = w.getAttribute('data-bw'), at = -1; S.body.forEach(function (p, i) { if (p.d === d0) at = i; }); if (at < 0) return; var gone = S.body.splice(at, 1)[0]; save(); renderWeight(); UI.toast('Weight deleted', { undo: function () { S.body.push(gone); save(); renderWeight(); } }); }); });
   }
   $('#log-weight').onclick = function () {
     var last = S.body.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).pop(), day = today();
+    // what is in the box, or in both of them, in kilos
+    var bread = function () { if (!bst()) return wfrom($('#bw-in').value); var a = num($('#bw-in').value), b = num($('#bw-lb').value); return a == null && b == null ? null : ((a || 0) * 14 + (b || 0)) / LB; };
+    var bfill = function (kg) { if (!bst()) { $('#bw-in').value = kg ? wshow(kg) : ''; return; } var p = Math.round((kg || 0) * LB); $('#bw-in').value = p ? Math.floor(p / 14) : ''; $('#bw-lb').value = p ? p % 14 : ''; };
     var draw = function () {
-      $('#bw-body').innerHTML = '<div class="ui-bigfield"><input enterkeyhint="done" id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span></div><div id="bw-u"></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
-        [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']].map(function (o) { return '<button class="ui-chip' + (day === o[0] ? ' on' : '') + '" type="button" data-bwd="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="wo-pnote">' + (last ? 'Last time: ' + wshow(last.kg) + ' ' + wu() + ', ' + esc(nice(parse(last.d).getTime(), { day: 'numeric', month: 'short' })) : 'Saved only on this phone.') + '</p>';
-      UI.units.choose('bw-u', [['kg', 'kg'], ['lb', 'lb']], S.set.unit, function (v) { var kg = wfrom($('#bw-in').value); setUnit(v); draw(); $('#bw-in').value = kg ? wshow(kg) : ''; });
-      $$('#bw-body [data-bwd]').forEach(function (b) { b.onclick = function () { day = b.getAttribute('data-bwd'); var v = $('#bw-in').value; draw(); $('#bw-in').value = v; }; });
+      $('#bw-body').innerHTML = '<div class="ui-bigfield">' + (bst() ? '<input id="bw-in" inputmode="numeric" style="width:2.2ch" placeholder="' + (last ? Math.floor(Math.round(last.kg * LB) / 14) : '0') + '" aria-label="Your weight, stones"><span>st</span><input enterkeyhint="done" id="bw-lb" inputmode="decimal" style="width:2.2ch" placeholder="' + (last ? Math.round(last.kg * LB) % 14 : '0') + '" aria-label="Your weight, pounds"><span>lb</span>' : '<input enterkeyhint="done" id="bw-in" inputmode="decimal" placeholder="' + (last ? esc(wshow(last.kg)) : '0') + '" aria-label="Your weight"><span>' + wu() + '</span>') + '</div><div id="bw-u"></div><div class="ui-chips" style="justify-content:center;margin-top:6px">' +
+        [[today(), 'Today'], [ymd(new Date(Date.now() - DAY)), 'Yesterday']].map(function (o) { return '<button class="ui-chip' + (day === o[0] ? ' on' : '') + '" type="button" data-bwd="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div><p class="wo-pnote">' + (last ? 'Last time: ' + bshow(last.kg) + ' ' + bu() + ', ' + esc(nice(parse(last.d).getTime(), { day: 'numeric', month: 'short' })) : 'Saved only on this phone.') + '</p>';
+      UI.units.choose('bw-u', [['kg', 'kg'], ['lb', 'lb'], ['st', 'st, lb']], bst() ? 'st' : S.set.unit, function (v) { var kg = bread(); if (v === 'st') S.set.body = 'st'; else { delete S.set.body; setUnit(v); } save(); draw(); renderWeight(); bfill(kg); });
+      $$('#bw-body [data-bwd]').forEach(function (b) { b.onclick = function () { day = b.getAttribute('data-bwd'); var v = $('#bw-in').value, l = $('#bw-lb') && $('#bw-lb').value; draw(); $('#bw-in').value = v; if (l) $('#bw-lb').value = l; }; });
     };
     draw();
     $('#bw-save').onclick = function () {
-      var kg = wfrom($('#bw-in').value);
+      var kg = bread();
       if (!(kg > 20 && kg < 400)) { var i = $('#bw-in'); UI.need(i); return; }
       S.body = S.body.filter(function (p) { return p.d !== day; }); S.body.push({ d: day, kg: Math.round(kg * 100) / 100 }); save();
       UI.close('sh-weight'); renderWeight(); UI.toast('Weight saved');
